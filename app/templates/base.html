@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Licode{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
+  <script src="{{ url_for('static', path='app.js') }}" defer></script>
+</head>
+<body data-screen="{{ screen }}" {% block body_data %}{% endblock %}>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="/weekly" aria-label="Licode weekly item">LI<span>/</span>CODE</a>
+    {% if screen != "weekly" %}
+    <nav aria-label="Primary">
+      <a {% if screen == "archive" %}aria-current="page"{% endif %} href="/archive">Archive</a>
+      <a {% if screen == "relevance" %}aria-current="page"{% endif %} href="/relevance">Relevance</a>
+      <a {% if screen == "personal" %}aria-current="page"{% endif %} href="/personal">Personal view</a>
+    </nav>
+    {% else %}
+    <span class="header-note">WEEKLY REVIEW / 08</span>
+    {% endif %}
+  </header>
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <span>Real changes. Your call before hindsight.</span>
+    <span>Anonymous browser session</span>
+  </footer>
+</body>
+</html>

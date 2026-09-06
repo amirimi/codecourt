@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Archive by motif · Licode{% endblock %}
+{% block content %}
+<section class="page-shell archive-shell">
+  <header class="page-heading split-heading">
+    <div>
+      <p class="eyebrow">THE ARCHIVE</p>
+      <h1>Browse by the thought worth carrying.</h1>
+    </div>
+    <p>Motifs are reusable review prompts. They are not languages, difficulty labels, or defect categories.</p>
+  </header>
+
+  <nav class="motif-filter" aria-label="Filter archive by motif">
+    <a href="/archive" {% if not selected_motif %}aria-current="page"{% endif %}>All motifs</a>
+    {% for motif in motifs %}
+    <a href="/archive?motif={{ motif|urlencode }}" {% if selected_motif == motif %}aria-current="page"{% endif %}>{{ motif }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="archive-groups">
+    {% for motif, items in grouped.items() %}
+    <section class="archive-group">
+      <header>
+        <span>{{ "%02d"|format(loop.index) }}</span>
+        <h2>{{ motif }}</h2>
+        <small>{{ items|length }} change{% if items|length != 1 %}s{% endif %}</small>
+      </header>
+      <div class="archive-list">
+        {% for item in items %}
+        <article>
+          <div class="archive-meta">
+            <span>{{ item.repository }}</span>
+            <span>{{ item.tier }}</span>
+          </div>
+          <h3><a href="/items/{{ item.slug }}">{{ item.title }}</a></h3>
+          <p>{{ item.purpose }}</p>
+          <a class="row-link" href="/items/{{ item.slug }}" aria-label="Review {{ item.title }}">→</a>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% else %}
+    <section class="empty-state"><h2>No items use that motif.</h2><a href="/archive">Clear filter</a></section>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

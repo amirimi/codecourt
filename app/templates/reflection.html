@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Why? · {{ item.repository }}{% endblock %}
+{% block body_data %}data-item-slug="{{ item.slug }}" data-judgment-id="{{ judgment.id }}"{% endblock %}
+{% block content %}
+<section class="reflection-shell">
+  <header class="reflection-header">
+    <p class="eyebrow">JUDGMENT LOCKED</p>
+    <div class="locked-choice">
+      {% if judgment.decision == "merge" %}Merge{% elif judgment.decision == "request_changes" %}Request changes{% else %}Need more context{% endif %}
+      <span>cannot be changed</span>
+    </div>
+    <h1>What drove your call?</h1>
+    <p>Capture the thought now, before the outcome changes how the diff looks.</p>
+  </header>
+
+  <form id="reflection-form" class="reflection-form">
+    <label for="reason">Why? <span>Optional</span></label>
+    <textarea id="reason" name="reason" rows="4" maxlength="600" placeholder="One sentence: what made you pause—or proceed?"></textarea>
+
+    <fieldset>
+      <legend>Confidence <span>Optional</span></legend>
+      <div class="confidence-options">
+        <label><input type="radio" name="confidence" value="1"><span>Low</span></label>
+        <label><input type="radio" name="confidence" value="2"><span>Medium</span></label>
+        <label><input type="radio" name="confidence" value="3"><span>High</span></label>
+      </div>
+    </fieldset>
+
+    <div class="reflection-actions">
+      <button class="primary-action" type="submit">Continue to reveal →</button>
+      <button class="skip-action" id="skip-reflection" type="button">Skip both</button>
+    </div>
+    <p id="reflection-status" class="form-status" role="status"></p>
+  </form>
+</section>
+{% endblock %}

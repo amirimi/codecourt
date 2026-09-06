@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Personal view · Licode{% endblock %}
+{% block content %}
+<section class="page-shell personal-shell">
+  <header class="page-heading">
+    <p class="eyebrow">YOUR REVIEW PATTERNS</p>
+    <h1>A mirror, not a grade.</h1>
+    <p>Computed from the judgments saved in this browser. Nothing here is a rank or a target.</p>
+  </header>
+
+  {% if summary.history_count == 0 %}
+  <section class="empty-state">
+    <span class="empty-index">00</span>
+    <h2>No judgments in this browser yet.</h2>
+    <p>The first pattern appears after you make a call. Precision needs at least two clean changes.</p>
+    <a class="text-action" href="/archive">Choose an item →</a>
+  </section>
+  {% else %}
+  <div class="personal-grid">
+    <section class="motif-map-panel">
+      <div class="section-label-row">
+        <h2>Motif map</h2>
+        <span>{{ summary.history_count }} observation{% if summary.history_count != 1 %}s{% endif %}</span>
+      </div>
+      <p class="panel-intro">A motif is “surfaced” when you requested changes on an item carrying that reviewer thought.</p>
+      <div class="motif-map">
+        {% for row in summary.motif_map %}
+        <article>
+          <div>
+            <span class="motif-signal">{{ row.signal }}</span>
+            <h3>{{ row.motif }}</h3>
+          </div>
+          <div class="motif-count"><strong>{{ row.surfaced }}</strong><span>surfaced / {{ row.observations }}</span></div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="precision-panel">
+      <p class="eyebrow">CLEAN-DIFF PRECISION</p>
+      {% if summary.precision %}
+      <p class="precision-statement">You request changes on <strong>{{ summary.precision.personal }}%</strong> of diffs that shipped clean. The median here is <strong>{{ summary.precision.median }}%</strong>.</p>
+      <p class="precision-context">Your number uses {{ summary.precision.clean_count }} clean diffs from this browser. The median uses every browser session with a clean-diff judgment.</p>
+      {% elif summary.clean_count == 1 %}
+      <h2>One clean diff is too early to summarize.</h2>
+      <p>That judgment is stored. This view will show both your rate and the live median after one more clean item.</p>
+      {% else %}
+      <h2>No clean-diff observations yet.</h2>
+      <p>This measure asks how often you request changes on code that went on to ship without a known problem.</p>
+      {% endif %}
+    </section>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,460 @@
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from statistics import median
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Field
+from sqlalchemy import case, func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.db import BrowserSession, Item, Judgment, SessionLocal, create_schema_with_retry, get_db
+from app.seed import seed_items
+
+
+BASE_DIR = Path(__file__).parent
+COOKIE_NAME = "licode_session"
+DECISIONS = ("merge", "request_changes", "need_context")
+DECISION_LABELS = {
+    "merge": "Merge",
+    "request_changes": "Request changes",
+    "need_context": "Need more context",
+}
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    create_schema_with_retry()
+    with SessionLocal() as db:
+        seed_items(db)
+    yield
+
+
+app = FastAPI(title="Licode", docs_url=None, redoc_url=None, lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+templates = Jinja2Templates(directory=BASE_DIR / "templates")
+
+
+def valid_session_id(value: str | None) -> str | None:
+    if not value:
+        return None
+    try:
+        return str(UUID(value))
+    except ValueError:
+        return None
+
+
+@app.middleware("http")
+async def anonymous_identity(request: Request, call_next):
+    if request.url.path.startswith("/static/"):
+        return await call_next(request)
+
+    supplied = valid_session_id(request.cookies.get(COOKIE_NAME))
+    request.state.session_id = supplied or str(uuid4())
+    response = await call_next(request)
+    if supplied is None:
+        response.set_cookie(
+            COOKIE_NAME,
+            request.state.session_id,
+            max_age=60 * 60 * 24 * 365,
+            httponly=True,
+            samesite="lax",
+        )
+    return response
+
+
+def browser_session(request: Request, db: Annotated[Session, Depends(get_db)]) -> str:
+    session_id = request.state.session_id
+    now = datetime.now(timezone.utc)
+    statement = insert(BrowserSession).values(
+        id=session_id,
+        created_at=now,
+        last_seen_at=now,
+        matched_packages=[],
+    )
+    db.execute(
+        statement.on_conflict_do_update(
+            index_elements=[BrowserSession.id],
+            set_={"last_seen_at": now},
+        )
+    )
+    db.commit()
+    return session_id
+
+
+Identity = Annotated[str, Depends(browser_session)]
+Database = Annotated[Session, Depends(get_db)]
+
+
+def find_item(db: Session, slug: str) -> Item:
+    item = db.scalar(select(Item).where(Item.slug == slug))
+    if item is None:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return item
+
+
+def find_judgment(db: Session, session_id: str, item_id: int) -> Judgment | None:
+    return db.scalar(
+        select(Judgment).where(
+            Judgment.session_id == session_id,
+            Judgment.item_id == item_id,
+        )
+    )
+
+
+def aggregate_for_item(db: Session, item_id: int) -> dict:
+    rows = db.execute(
+        select(Judgment.decision, func.count(Judgment.id))
+        .where(Judgment.item_id == item_id)
+        .group_by(Judgment.decision)
+    ).all()
+    counts = {decision: 0 for decision in DECISIONS}
+    counts.update({decision: count for decision, count in rows})
+    total = sum(counts.values())
+    enough_responses = total >= 5
+    percentages = {
+        decision: round((count / total) * 100) if enough_responses else None
+        for decision, count in counts.items()
+    }
+    return {
+        "response_count": total,
+        "enough_responses": enough_responses,
+        "counts": counts,
+        "percentages": percentages,
+        "labels": DECISION_LABELS,
+    }
+
+
+@app.get("/", include_in_schema=False)
+def index() -> RedirectResponse:
+    return RedirectResponse("/weekly", status_code=307)
+
+
+@app.get("/weekly", response_class=HTMLResponse)
+def weekly(request: Request, db: Database, _: Identity):
+    item = db.scalar(select(Item).where(Item.featured.is_(True)))
+    return templates.TemplateResponse(request, "weekly.html", {"item": item, "screen": "weekly"})
+
+
+@app.get("/items/{slug}", response_class=HTMLResponse)
+def item_screen(request: Request, slug: str, db: Database, session_id: Identity):
+    item = find_item(db, slug)
+    judgment = find_judgment(db, session_id, item.id)
+    return templates.TemplateResponse(
+        request,
+        "item.html",
+        {"item": item, "judgment": judgment, "screen": "item"},
+    )
+
+
+@app.get("/items/{slug}/why", response_class=HTMLResponse)
+def reflection_screen(request: Request, slug: str, db: Database, session_id: Identity):
+    item = find_item(db, slug)
+    judgment = find_judgment(db, session_id, item.id)
+    if judgment is None:
+        return RedirectResponse(f"/items/{slug}", status_code=303)
+    return templates.TemplateResponse(
+        request,
+        "reflection.html",
+        {"item": item, "judgment": judgment, "screen": "reflection"},
+    )
+
+
+@app.get("/items/{slug}/reveal", response_class=HTMLResponse)
+def reveal_screen(request: Request, slug: str, db: Database, session_id: Identity):
+    item = find_item(db, slug)
+    judgment = find_judgment(db, session_id, item.id)
+    if judgment is None:
+        return RedirectResponse(f"/items/{slug}", status_code=303)
+    template = "clean_reveal.html" if item.classification == "clean" else "reveal.html"
+    return templates.TemplateResponse(
+        request,
+        template,
+        {
+            "item": item,
+            "judgment": judgment,
+            "stats": aggregate_for_item(db, item.id),
+            "decision_label": DECISION_LABELS[judgment.decision],
+            "screen": "clean_reveal" if item.classification == "clean" else "reveal",
+        },
+    )
+
+
+@app.get("/archive", response_class=HTMLResponse)
+def archive_screen(
+    request: Request,
+    db: Database,
+    _: Identity,
+    motif: str | None = Query(default=None),
+):
+    motifs = list(db.scalars(select(Item.motif).distinct().order_by(Item.motif)))
+    query = select(Item).order_by(Item.sort_order)
+    if motif in motifs:
+        query = query.where(Item.motif == motif)
+    items = list(db.scalars(query))
+    grouped = defaultdict(list)
+    for item in items:
+        grouped[item.motif].append(item)
+    return templates.TemplateResponse(
+        request,
+        "archive.html",
+        {"motifs": motifs, "selected_motif": motif, "grouped": dict(grouped), "screen": "archive"},
+    )
+
+
+def personal_summary(db: Session, session_id: str) -> dict:
+    history = list(
+        db.execute(
+            select(Judgment, Item)
+            .join(Item, Judgment.item_id == Item.id)
+            .where(Judgment.session_id == session_id)
+            .order_by(Judgment.created_at)
+        )
+    )
+    by_motif: dict[str, list[Judgment]] = defaultdict(list)
+    for judgment, item in history:
+        by_motif[item.motif].append(judgment)
+
+    motif_map = []
+    for motif, judgments in by_motif.items():
+        surfaced = sum(judgment.decision == "request_changes" for judgment in judgments)
+        observations = len(judgments)
+        if observations < 2:
+            signal = "One observation — too early to call a pattern"
+        elif surfaced / observations >= 0.67:
+            signal = "Often surfaced"
+        elif surfaced / observations <= 0.33:
+            signal = "Usually left unstated"
+        else:
+            signal = "Mixed"
+        motif_map.append(
+            {"motif": motif, "surfaced": surfaced, "observations": observations, "signal": signal}
+        )
+
+    clean_history = [judgment for judgment, item in history if item.classification == "clean"]
+    precision = None
+    if len(clean_history) >= 2:
+        personal_rate = 100 * sum(j.decision == "request_changes" for j in clean_history) / len(clean_history)
+        rates = list(
+            db.scalars(
+                select(
+                    func.avg(case((Judgment.decision == "request_changes", 1.0), else_=0.0))
+                )
+                .join(Item, Judgment.item_id == Item.id)
+                .where(Item.classification == "clean")
+                .group_by(Judgment.session_id)
+            )
+        )
+        precision = {
+            "personal": round(personal_rate),
+            "median": round(100 * median(float(rate) for rate in rates)),
+            "clean_count": len(clean_history),
+        }
+
+    return {
+        "history_count": len(history),
+        "clean_count": len(clean_history),
+        "motif_map": motif_map,
+        "precision": precision,
+    }
+
+
+@app.get("/personal", response_class=HTMLResponse)
+def personal_screen(request: Request, db: Database, session_id: Identity):
+    return templates.TemplateResponse(
+        request,
+        "personal.html",
+        {"summary": personal_summary(db, session_id), "screen": "personal"},
+    )
+
+
+@app.get("/relevance", response_class=HTMLResponse)
+def relevance_screen(request: Request, _: Identity):
+    return templates.TemplateResponse(request, "relevance.html", {"screen": "relevance"})
+
+
+class JudgmentPayload(BaseModel):
+    decision: Literal["merge", "request_changes", "need_context"]
+    time_to_judgment_ms: int = Field(ge=0, le=3_600_000)
+    opened_contexts: list[str] = Field(default_factory=list, max_length=4)
+
+
+class ReflectionPayload(BaseModel):
+    reason: str | None = Field(default=None, max_length=600)
+    confidence: int | None = Field(default=None, ge=1, le=3)
+
+
+class ManifestPayload(BaseModel):
+    manifest: str = Field(min_length=1, max_length=100_000)
+
+
+@app.get("/api/items/{slug}/context/{context_key}")
+def item_context(slug: str, context_key: str, db: Database, _: Identity):
+    item = find_item(db, slug)
+    card = next((card for card in item.context_cards if card["key"] == context_key), None)
+    if card is None:
+        raise HTTPException(status_code=404, detail="Context card not found")
+    return card
+
+
+@app.post("/api/items/{slug}/judgments")
+def create_judgment(
+    slug: str,
+    payload: JudgmentPayload,
+    db: Database,
+    session_id: Identity,
+):
+    item = find_item(db, slug)
+    existing = find_judgment(db, session_id, item.id)
+    if existing is not None:
+        return JSONResponse(
+            {"detail": "Judgment is already locked", "reveal_url": f"/items/{slug}/reveal"},
+            status_code=409,
+        )
+
+    allowed_contexts = {card["key"] for card in item.context_cards}
+    opened_contexts = list(dict.fromkeys(payload.opened_contexts))
+    if not set(opened_contexts) <= allowed_contexts:
+        raise HTTPException(status_code=422, detail="Unknown context card")
+
+    judgment = Judgment(
+        id=str(uuid4()),
+        session_id=session_id,
+        item_id=item.id,
+        decision=payload.decision,
+        time_to_judgment_ms=payload.time_to_judgment_ms,
+        opened_contexts=opened_contexts,
+        created_at=datetime.now(timezone.utc),
+    )
+    db.add(judgment)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return JSONResponse(
+            {"detail": "Judgment is already locked", "reveal_url": f"/items/{slug}/reveal"},
+            status_code=409,
+        )
+    return {"judgment_id": judgment.id, "next_url": f"/items/{slug}/why"}
+
+
+@app.post("/api/judgments/{judgment_id}/reflection")
+def save_reflection(
+    judgment_id: str,
+    payload: ReflectionPayload,
+    db: Database,
+    session_id: Identity,
+):
+    judgment = db.scalar(
+        select(Judgment).where(
+            Judgment.id == judgment_id,
+            Judgment.session_id == session_id,
+        )
+    )
+    if judgment is None:
+        raise HTTPException(status_code=404, detail="Judgment not found")
+    judgment.reason = payload.reason.strip() if payload.reason and payload.reason.strip() else None
+    judgment.confidence = payload.confidence
+    db.commit()
+    return {"reveal_url": f"/items/{judgment.item.slug}/reveal"}
+
+
+@app.get("/api/items/{slug}/stats")
+def item_stats(slug: str, db: Database, _: Identity):
+    item = find_item(db, slug)
+    return {"item": item.slug, **aggregate_for_item(db, item.id)}
+
+
+def normalize_python_package(value: str) -> str:
+    return re.sub(r"[-_.]+", "-", value).lower()
+
+
+def parse_manifest(manifest: str) -> list[str]:
+    lines = manifest.splitlines()
+    looks_like_go = any(line.strip().startswith(("module ", "go ", "require ")) for line in lines)
+    packages: set[str] = set()
+
+    if looks_like_go:
+        in_require_block = False
+        for raw_line in lines:
+            line = raw_line.split("//", 1)[0].strip()
+            if line == "require (":
+                in_require_block = True
+                continue
+            if in_require_block and line == ")":
+                in_require_block = False
+                continue
+            if line.startswith("require "):
+                line = line.removeprefix("require ").strip()
+            elif not in_require_block:
+                continue
+            if line:
+                packages.add(line.split()[0])
+    else:
+        for raw_line in lines:
+            line = raw_line.split("#", 1)[0].strip()
+            if not line or line.startswith(("-", "http://", "https://", "git+")):
+                continue
+            package = re.split(r"\s*(?:===|==|~=|!=|<=|>=|<|>|@|;|\[)", line, maxsplit=1)[0]
+            if package:
+                packages.add(normalize_python_package(package))
+    return sorted(packages)
+
+
+@app.post("/api/relevance")
+def match_relevance(
+    payload: ManifestPayload,
+    db: Database,
+    session_id: Identity,
+):
+    packages = parse_manifest(payload.manifest)
+    items = list(db.scalars(select(Item).order_by(Item.sort_order)))
+    matched_packages: set[str] = set()
+    matching_items: list[Item] = []
+    for item in items:
+        item_matched = False
+        for fixture_package in item.package_names:
+            normalized_fixture = (
+                fixture_package if "/" in fixture_package else normalize_python_package(fixture_package)
+            )
+            if normalized_fixture in packages:
+                matched_packages.add(fixture_package)
+                item_matched = True
+        if item_matched:
+            matching_items.append(item)
+
+    browser = db.get(BrowserSession, session_id)
+    browser.matched_packages = sorted(matched_packages)
+    db.commit()
+
+    featured = next((item for item in matching_items if item.classification == "clean"), None)
+    featured = featured or (matching_items[0] if matching_items else None)
+    introduction = None
+    if featured is not None:
+        if featured.classification == "clean":
+            introduction = f"This shipped in {featured.version_context}, which you import."
+        else:
+            introduction = f"This change is from {featured.version_context}; its package is in your manifest."
+
+    return {
+        "import_count": len(packages),
+        "matched_package_count": len(matched_packages),
+        "matched_packages": sorted(matched_packages),
+        "item_count": len(matching_items),
+        "featured_item": (
+            {"slug": featured.slug, "title": featured.title, "introduction": introduction}
+            if featured
+            else None
+        ),
+    }

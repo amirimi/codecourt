@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ item.repository }} · Review{% endblock %}
+{% block body_data %}data-item-slug="{{ item.slug }}"{% endblock %}
+{% block content %}
+<section class="review-shell">
+  <header class="review-heading">
+    <div>
+      <p class="eyebrow">{{ item.repository }} <span>/</span> proposed change</p>
+      <h1>{{ item.title }}</h1>
+      <p class="purpose">{{ item.purpose }}</p>
+    </div>
+    <div class="review-meta">
+      <span class="tier">{{ item.tier }}</span>
+      <span class="timer" aria-label="Elapsed review time"><i></i><span id="review-timer">0:00</span></span>
+    </div>
+  </header>
+
+  {% if judgment %}
+  <aside class="locked-notice">
+    <div><span class="lock-icon">✓</span><strong>Your judgment is locked.</strong></div>
+    <a href="/items/{{ item.slug }}/reveal">Return to the reveal →</a>
+  </aside>
+  {% endif %}
+
+  <div class="code-window review-code" aria-label="Diff for {{ item.title }}">
+    <div class="code-window-header">
+      <span>{{ item.language }} · {{ item.tier|lower }} source diff</span>
+      <span>{{ item.diff.splitlines()|length }} lines</span>
+    </div>
+    <pre><code>{% for line in item.diff.splitlines() %}<span class="diff-line {% if line.startswith('+') and not line.startswith('+++') %}added{% elif line.startswith('-') and not line.startswith('---') %}removed{% elif line.startswith('@@') %}hunk{% endif %}">{{ line }}</span>
+{% endfor %}</code></pre>
+  </div>
+
+  <section class="context-section" aria-labelledby="context-title">
+    <div class="section-label-row">
+      <h2 id="context-title">Optional context</h2>
+      <span>Not required to make your call</span>
+    </div>
+    <div class="context-tabs" role="list">
+      {% for card in item.context_cards %}
+      <button type="button" data-context-key="{{ card.key }}" {% if judgment %}disabled{% endif %}>{{ card.label }} <span>+</span></button>
+      {% endfor %}
+    </div>
+    <div id="context-card" class="context-card" hidden aria-live="polite"></div>
+  </section>
+
+  {% if not judgment %}
+  <section class="decision-dock" aria-labelledby="decision-title">
+    <div>
+      <p class="eyebrow">YOUR REVIEW</p>
+      <h2 id="decision-title">What would you do?</h2>
+    </div>
+    <div class="decision-actions">
+      <button type="button" data-decision="merge">Merge</button>
+      <button type="button" data-decision="request_changes">Request changes</button>
+      <button type="button" data-decision="need_context">Need more context</button>
+    </div>
+    <p id="decision-status" class="form-status" role="status"></p>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
