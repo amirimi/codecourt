@@ -10,8 +10,9 @@ items:
     purpose: Avoid a “resource does not exist” race when a client unsubscribes and immediately subscribes to the same xDS resource again.
     language: Go
     tier: EXCERPTED
+    difficulty_tier: 3
     classification: defect
-    outcome: Reverted five weeks after merge after a second race caused active channels to lose resources.
+    outcome: It was reverted five weeks later.
     motif: Follow cleanup across the ownership boundary
     explanation: The cleanup was scheduled after an ADS send, but it was no longer tied to the generation of the channel that requested it. During rapid channel create, RPC, and close cycles, delayed cleanup could run against a new subscription and make the client report that a still-present Listener had been removed.
     commit_url: https://github.com/grpc/grpc-go/commit/d6a72f1af723f6bdecb40b415e394e4a742c83e3
@@ -33,6 +34,7 @@ items:
         content: The reported bug says a fast unsubscribe/resubscribe can briefly surface “resource does not exist.” The requested behavior is to preserve a cached resource until the unsubscribe has actually left the client.
       - key: history
         label: Change history
+        essential: true
         content: The cache was previously deleted synchronously when the final watcher disappeared. This patch retains empty states and sweeps them after ADS sends.
     diff: |
       @@ -655,6 +655,17 @@ func (a *authority) watchResource(
@@ -106,8 +108,9 @@ items:
     purpose: Use Python’s standard-library parser for more robust Content-Type parameters and enforce a maximum header length.
     language: Python
     tier: EXCERPTED
+    difficulty_tier: 2
     classification: defect
-    outcome: Partially reverted before Django 6.0 after a multipart parsing performance regression.
+    outcome: It was partly reverted before Django 6.0.
     motif: The hot path changes the trade-off
     explanation: Multipart uploads call this helper once for every part. Constructing a general-purpose email Message and asking it to normalize parameters did much more work than the small purpose-built parser, so otherwise valid uploads paid the regression repeatedly.
     commit_url: https://github.com/django/django/commit/9aabe7eae3eeb3e64c5a0f3687118cd806158550
@@ -120,6 +123,7 @@ items:
     context_cards:
       - key: caller
         label: Caller
+        essential: true
         content: MultiPartParser calls parse_header_parameters while walking each MIME boundary, not merely once per request. The helper is also used for Content-Disposition parsing.
       - key: test
         label: Test
@@ -203,8 +207,9 @@ items:
     purpose: Prevent kube-scheduler event storms from creating an unbounded number of goroutines while the API server is slow.
     language: Go
     tier: EXCERPTED
+    difficulty_tier: 3
     classification: defect
-    outcome: Reverted six days after merge when event-series aggregation became flaky under load.
+    outcome: It was reverted six days later.
     motif: Concurrency changes the observable contract
     explanation: The cache still aggregated identical events in call order, but eight workers could deliver the initial create and the later series update out of order. A slower first write could overwrite or invalidate the update, leaving the sink without the expected EventSeries.
     commit_url: https://github.com/kubernetes/kubernetes/commit/112ff970abd6f79f23486550cf15deedab5816ef
@@ -220,6 +225,7 @@ items:
         content: kube-scheduler emits FailedScheduling events at high volume. Multiple callers can report the same event key while the sink is slow.
       - key: test
         label: Test
+        essential: true
         content: TestEventSeriesWithEventSinkImplRace expects two identical Eventf calls to create an EventSeries. Under repeated high-load runs, that assertion is timing-sensitive.
       - key: issue
         label: Issue thread
@@ -315,8 +321,9 @@ items:
     purpose: Prevent credentials crossing an HTTPS-to-HTTP redirect on the same hostname while preserving common HTTP-to-HTTPS upgrades.
     language: Python
     tier: EXCERPTED
+    difficulty_tier: 1
     classification: clean
-    outcome: Merged. The behavior remains in production.
+    outcome: It merged and remains in production.
     motif: The boundary is wider than the function
     explanation: The patch made the trust decision explicit across scheme, host, and port, with a deliberately narrow compatibility exception for standard-port HTTP-to-HTTPS upgrades. It closed CVE-2018-18074 without broadly stripping credentials from safe upgrades.
     commit_url: https://github.com/psf/requests/commit/857e9b7ac20c3accf4cc328f594aecb8b6a644a6
@@ -395,8 +402,9 @@ items:
     purpose: Prevent nested xDS channel shutdown from calling back into the client pool while its mutex is held.
     language: Go
     tier: EXCERPTED
+    difficulty_tier: 2
     classification: clean
-    outcome: Merged and shipped in gRPC-Go v1.75.0.
+    outcome: It merged and shipped in gRPC-Go v1.75.0.
     motif: Follow cleanup across the ownership boundary
     explanation: Client shutdown can close a transport, whose callbacks can re-enter the xDS client package. Moving only that call beyond the unlock preserves the protected bookkeeping while removing the lock cycle; the cleanup functions remain inside the original critical section.
     commit_url: https://github.com/grpc/grpc-go/commit/eb4a783fd542a46437c1ae952a0141916fd3c7d2
@@ -409,6 +417,7 @@ items:
     context_cards:
       - key: caller
         label: Caller
+        essential: true
         content: The returned close function decrements a named client’s reference count. A nested xDS resolver can cause transport shutdown to acquire the same pool through a callback.
       - key: test
         label: Test
@@ -484,8 +493,9 @@ items:
     purpose: Remove a data race when request-context labels are added to metrics that omit the standard code and method labels.
     language: Go
     tier: EXCERPTED
+    difficulty_tier: 1
     classification: clean
-    outcome: Merged. Still in production.
+    outcome: It merged and remains in production.
     motif: The hot path changes the trade-off
     explanation: The saved allocation was also a shared mutable map. Returning a fresh empty map gives each request ownership before context-derived labels are added, removing the concurrent writes without changing the label-selection API.
     commit_url: https://github.com/prometheus/client_golang/commit/59c00e3e9cdfef82a5616aae8abaa053ec657208
@@ -584,8 +594,9 @@ items:
     purpose: Let callers receive an early 4xx response without finishing a streaming chunked request body.
     language: Python
     tier: EXCERPTED
+    difficulty_tier: 2
     classification: rejected
-    outcome: Maintainer requested changes; the pull request closed without merge.
+    outcome: The maintainer requested changes; it did not merge.
     motif: Concurrency changes the observable contract
     explanation: Starting and joining a thread inside every chunked send brought Requests’ transport path onto Python’s threading runtime, including platforms where that module was unavailable or costly. It also made response timing and connection ownership depend on an unbounded helper thread.
     commit_url: https://github.com/psf/requests/commit/9db7ef4d9daec8717cd9f465b276a350b25637bf
@@ -607,6 +618,7 @@ items:
         content: Today a large generator-backed upload may continue producing bytes even after the server has rejected the request, delaying the response the caller needs.
       - key: history
         label: Change history
+        essential: true
         content: Requests intentionally avoids wall-clock timeout machinery that requires threading. This proposal adds a reader thread only to the chunked transfer branch.
     diff: |
       @@ -9,7 +9,12 @@
@@ -699,8 +711,9 @@ items:
     purpose: Avoid storing the same response twice when per-site cache middleware and cache_page wrap the same view with different cache aliases.
     language: Python
     tier: EXCERPTED
+    difficulty_tier: 1
     classification: rejected
-    outcome: Maintainer requested changes; the pull request closed without merge.
+    outcome: The maintainer requested changes; it did not merge.
     motif: The boundary is wider than the function
     explanation: The sentinel solved an internal composition problem by mutating the public HTTP response. That exposed non-standard implementation state to every client and allowed unrelated middleware or upstream services to influence whether Django cached a response.
     commit_url: https://github.com/django/django/commit/f04d3d4c0dd9418c8c28c1c0c5951388c3eab11c

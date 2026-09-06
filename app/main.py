@@ -82,6 +82,8 @@ def browser_session(request: Request, db: Annotated[Session, Depends(get_db)]) -
         created_at=now,
         last_seen_at=now,
         matched_packages=[],
+        resume_path="/weekly",
+        shortcut_hint_seen=False,
     )
     db.execute(
         statement.on_conflict_do_update(
@@ -113,6 +115,26 @@ def find_judgment(db: Session, session_id: str, item_id: int) -> Judgment | None
     )
 
 
+def remember_resume(db: Session, session_id: str, path: str) -> None:
+    browser = db.get(BrowserSession, session_id)
+    browser.resume_path = path
+    db.commit()
+
+
+def next_unjudged_item(db: Session, session_id: str, current: Item) -> Item | None:
+    judged_item_ids = select(Judgment.item_id).where(Judgment.session_id == session_id)
+    remaining = list(
+        db.scalars(
+            select(Item)
+            .where(Item.id.not_in(judged_item_ids))
+            .order_by(Item.sort_order)
+        )
+    )
+    return next((item for item in remaining if item.sort_order > current.sort_order), None) or (
+        remaining[0] if remaining else None
+    )
+
+
 def aggregate_for_item(db: Session, item_id: int) -> dict:
     rows = db.execute(
         select(Judgment.decision, func.count(Judgment.id))
@@ -137,8 +159,9 @@ def aggregate_for_item(db: Session, item_id: int) -> dict:
 
 
 @app.get("/", include_in_schema=False)
-def index() -> RedirectResponse:
-    return RedirectResponse("/weekly", status_code=307)
+def index(db: Database, session_id: Identity) -> RedirectResponse:
+    browser = db.get(BrowserSession, session_id)
+    return RedirectResponse(browser.resume_path or "/weekly", status_code=307)
 
 
 @app.get("/weekly", response_class=HTMLResponse)
@@ -151,10 +174,21 @@ def weekly(request: Request, db: Database, _: Identity):
 def item_screen(request: Request, slug: str, db: Database, session_id: Identity):
     item = find_item(db, slug)
     judgment = find_judgment(db, session_id, item.id)
+    browser = db.get(BrowserSession, session_id)
+    show_shortcut_hint = not browser.shortcut_hint_seen and judgment is None
+    if show_shortcut_hint:
+        browser.shortcut_hint_seen = True
+    browser.resume_path = f"/items/{slug}/reveal" if judgment else f"/items/{slug}"
+    db.commit()
     return templates.TemplateResponse(
         request,
         "item.html",
-        {"item": item, "judgment": judgment, "screen": "item"},
+        {
+            "item": item,
+            "judgment": judgment,
+            "show_shortcut_hint": show_shortcut_hint,
+            "screen": "item",
+        },
     )
 
 
@@ -164,6 +198,7 @@ def reflection_screen(request: Request, slug: str, db: Database, session_id: Ide
     judgment = find_judgment(db, session_id, item.id)
     if judgment is None:
         return RedirectResponse(f"/items/{slug}", status_code=303)
+    remember_resume(db, session_id, f"/items/{slug}/why")
     return templates.TemplateResponse(
         request,
         "reflection.html",
@@ -177,6 +212,8 @@ def reveal_screen(request: Request, slug: str, db: Database, session_id: Identit
     judgment = find_judgment(db, session_id, item.id)
     if judgment is None:
         return RedirectResponse(f"/items/{slug}", status_code=303)
+    remember_resume(db, session_id, f"/items/{slug}/reveal")
+    next_item = next_unjudged_item(db, session_id, item)
     template = "clean_reveal.html" if item.classification == "clean" else "reveal.html"
     return templates.TemplateResponse(
         request,
@@ -186,6 +223,8 @@ def reveal_screen(request: Request, slug: str, db: Database, session_id: Identit
             "judgment": judgment,
             "stats": aggregate_for_item(db, item.id),
             "decision_label": DECISION_LABELS[judgment.decision],
+            "next_item": next_item,
+            "next_url": f"/items/{next_item.slug}" if next_item else "/archive",
             "screen": "clean_reveal" if item.classification == "clean" else "reveal",
         },
     )
@@ -287,7 +326,7 @@ def relevance_screen(request: Request, _: Identity):
 class JudgmentPayload(BaseModel):
     decision: Literal["merge", "request_changes", "need_context"]
     time_to_judgment_ms: int = Field(ge=0, le=3_600_000)
-    opened_contexts: list[str] = Field(default_factory=list, max_length=4)
+    opened_contexts: list[str] = Field(default_factory=list, max_length=6)
 
 
 class ReflectionPayload(BaseModel):
@@ -346,6 +385,7 @@ def create_judgment(
             {"detail": "Judgment is already locked", "reveal_url": f"/items/{slug}/reveal"},
             status_code=409,
         )
+    remember_resume(db, session_id, f"/items/{slug}/why")
     return {"judgment_id": judgment.id, "next_url": f"/items/{slug}/why"}
 
 
@@ -366,6 +406,8 @@ def save_reflection(
         raise HTTPException(status_code=404, detail="Judgment not found")
     judgment.reason = payload.reason.strip() if payload.reason and payload.reason.strip() else None
     judgment.confidence = payload.confidence
+    browser = db.get(BrowserSession, session_id)
+    browser.resume_path = f"/items/{judgment.item.slug}/reveal"
     db.commit()
     return {"reveal_url": f"/items/{judgment.item.slug}/reveal"}
 

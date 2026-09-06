@@ -1,4 +1,5 @@
-const screen = document.body.dataset.screen;
+let screenCleanup = () => {};
+let navigationController = null;
 
 function setStatus(element, message, isError = false) {
   if (!element) return;
@@ -18,116 +19,188 @@ async function jsonRequest(url, options = {}) {
   return { response, data };
 }
 
-if (screen === "item") {
+function copyBody(nextBody) {
+  [...document.body.attributes].forEach((attribute) => document.body.removeAttribute(attribute.name));
+  [...nextBody.attributes].forEach((attribute) => document.body.setAttribute(attribute.name, attribute.value));
+  document.body.innerHTML = nextBody.innerHTML;
+}
+
+async function navigate(url, { historyMode = "push", scrollY = 0 } = {}) {
+  if (navigationController) navigationController.abort();
+  navigationController = new AbortController();
+  const destination = new URL(url, window.location.href);
+
+  try {
+    if (historyMode === "push") {
+      history.replaceState({ ...(history.state || {}), scrollY: window.scrollY }, "", window.location.href);
+    }
+    const response = await fetch(destination, {
+      headers: { "X-Licode-Navigation": "partial" },
+      signal: navigationController.signal,
+    });
+    if (!response.ok) throw new Error(`Navigation failed (${response.status})`);
+
+    const html = await response.text();
+    const nextDocument = new DOMParser().parseFromString(html, "text/html");
+    screenCleanup();
+    document.title = nextDocument.title;
+    copyBody(nextDocument.body);
+
+    const responseUrl = new URL(response.url);
+    if (historyMode === "push") {
+      history.pushState({ scrollY: 0 }, "", `${responseUrl.pathname}${responseUrl.search}${responseUrl.hash}`);
+    } else if (historyMode === "replace") {
+      history.replaceState({ scrollY }, "", `${responseUrl.pathname}${responseUrl.search}${responseUrl.hash}`);
+    }
+
+    initializeScreen();
+    window.scrollTo(0, scrollY);
+    const main = document.querySelector("main");
+    if (main && scrollY === 0) {
+      main.setAttribute("tabindex", "-1");
+      main.focus({ preventScroll: true });
+      main.removeAttribute("tabindex");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") window.location.assign(destination);
+  }
+}
+
+function initializeItem(cleanups) {
   const slug = document.body.dataset.itemSlug;
   const startedAt = performance.now();
   const openedContexts = new Set();
   const timer = document.querySelector("#review-timer");
 
   if (timer) {
-    window.setInterval(() => {
+    const interval = window.setInterval(() => {
       const seconds = Math.floor((performance.now() - startedAt) / 1000);
       timer.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     }, 1000);
+    cleanups.push(() => window.clearInterval(interval));
   }
 
-  const contextPanel = document.querySelector("#context-card");
   document.querySelectorAll("[data-context-key]").forEach((button) => {
-    button.addEventListener("click", async () => {
-      const key = button.dataset.contextKey;
-      try {
-        const { data } = await jsonRequest(`/api/items/${slug}/context/${key}`);
-        openedContexts.add(key);
-        document.querySelectorAll("[data-context-key]").forEach((tab) => tab.classList.remove("active"));
-        button.classList.add("active");
-        button.querySelector("span").textContent = "−";
-        contextPanel.innerHTML = `<span>${data.label}</span><p>${data.content}</p>`;
-        contextPanel.hidden = false;
-      } catch (error) {
-        contextPanel.textContent = error.message;
-        contextPanel.hidden = false;
-      }
+    button.addEventListener("click", () => {
+      const card = button.closest(".context-item").querySelector("[data-context-content]");
+      const expanded = button.getAttribute("aria-expanded") === "true";
+      button.setAttribute("aria-expanded", String(!expanded));
+      button.classList.toggle("active", !expanded);
+      button.querySelector("span").textContent = expanded ? "+" : "−";
+      card.hidden = expanded;
+      if (!expanded) openedContexts.add(button.dataset.contextKey);
     });
   });
 
   const decisionButtons = [...document.querySelectorAll("[data-decision]")];
   const status = document.querySelector("#decision-status");
-  decisionButtons.forEach((button) => {
-    button.addEventListener("click", async () => {
-      decisionButtons.forEach((candidate) => { candidate.disabled = true; });
-      setStatus(status, "Locking your judgment…");
-      try {
-        const { response, data } = await jsonRequest(`/api/items/${slug}/judgments`, {
-          method: "POST",
-          body: JSON.stringify({
-            decision: button.dataset.decision,
-            time_to_judgment_ms: Math.round(performance.now() - startedAt),
-            opened_contexts: [...openedContexts],
-          }),
-        });
-        window.location.assign(response.status === 409 ? data.reveal_url : data.next_url);
-      } catch (error) {
-        decisionButtons.forEach((candidate) => { candidate.disabled = false; });
-        setStatus(status, error.message, true);
-      }
-    });
-  });
+  async function submitDecision(button) {
+    if (!button || button.disabled) return;
+    decisionButtons.forEach((candidate) => { candidate.disabled = true; });
+    setStatus(status, "Saving your locked judgment…");
+    try {
+      const { response, data } = await jsonRequest(`/api/items/${slug}/judgments`, {
+        method: "POST",
+        body: JSON.stringify({
+          decision: button.dataset.decision,
+          time_to_judgment_ms: Math.round(performance.now() - startedAt),
+          opened_contexts: [...openedContexts],
+        }),
+      });
+      await navigate(response.status === 409 ? data.reveal_url : data.next_url);
+    } catch (error) {
+      decisionButtons.forEach((candidate) => { candidate.disabled = false; });
+      setStatus(status, error.message, true);
+    }
+  }
+
+  decisionButtons.forEach((button) => button.addEventListener("click", () => submitDecision(button)));
+  const keyboard = new AbortController();
+  document.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input, textarea, select, [contenteditable]")) return;
+    const button = decisionButtons[Number(event.key) - 1];
+    if (button) {
+      event.preventDefault();
+      submitDecision(button);
+    }
+  }, { signal: keyboard.signal });
+  cleanups.push(() => keyboard.abort());
 }
 
-if (screen === "reflection") {
-  const slug = document.body.dataset.itemSlug;
+function initializeReflection(cleanups) {
   const judgmentId = document.body.dataset.judgmentId;
   const form = document.querySelector("#reflection-form");
   const status = document.querySelector("#reflection-status");
+  let submitting = false;
 
   async function continueToReveal(payload) {
+    if (submitting) return;
+    submitting = true;
     form.querySelectorAll("button").forEach((button) => { button.disabled = true; });
-    setStatus(status, "Opening the record…");
+    setStatus(status, "Saving your note…");
     try {
       const { data } = await jsonRequest(`/api/judgments/${judgmentId}/reflection`, {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      window.location.assign(data.reveal_url);
+      await navigate(data.reveal_url);
     } catch (error) {
+      submitting = false;
       form.querySelectorAll("button").forEach((button) => { button.disabled = false; });
       setStatus(status, error.message, true);
     }
   }
 
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+  function currentPayload() {
     const selected = form.querySelector("input[name='confidence']:checked");
-    continueToReveal({
+    return {
       reason: form.elements.reason.value || null,
       confidence: selected ? Number(selected.value) : null,
-    });
+    };
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    continueToReveal(currentPayload());
   });
   document.querySelector("#skip-reflection").addEventListener("click", () => {
     continueToReveal({ reason: null, confidence: null });
   });
+
+  const keyboard = new AbortController();
+  document.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      continueToReveal({ reason: null, confidence: null });
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      continueToReveal(currentPayload());
+      return;
+    }
+    if (!event.target.matches("input, textarea, select, [contenteditable]") && ["1", "2", "3"].includes(event.key)) {
+      event.preventDefault();
+      form.querySelector(`input[name='confidence'][value='${event.key}']`).checked = true;
+    }
+  }, { signal: keyboard.signal });
+  cleanups.push(() => keyboard.abort());
 }
 
-if (screen === "reveal" || screen === "clean_reveal") {
+function initializeReveal(cleanups) {
   const panel = document.querySelector("[data-stats-url]");
   const summary = document.querySelector("#population-summary");
-  const clean = document.body.dataset.clean === "true";
-  const userDecision = document.body.dataset.userDecision;
 
   async function refreshStats() {
     try {
       const { data } = await jsonRequest(panel.dataset.statsUrl);
       if (!data.enough_responses) {
         const noun = data.response_count === 1 ? "response" : "responses";
-        summary.innerHTML = `${clean ? "This merged and caused no problems. " : ""}Early sample: ${data.response_count} ${noun}. <small>Percentages appear at five.</small>`;
-      } else if (clean && userDecision === "request_changes") {
-        summary.innerHTML = `This merged and caused no problems. ${data.percentages.request_changes}% of reviewers also flagged it. <small>${data.response_count} responses</small>`;
-      } else if (clean) {
-        summary.innerHTML = `${data.percentages.merge}% of reviewers approved this clean change. <small>${data.response_count} responses</small>`;
+        summary.innerHTML = `Early sample: ${data.response_count} ${noun}. <small>Percentages appear at five.</small>`;
       } else {
-        summary.innerHTML = `${data.percentages.merge}% of reviewers approved this. <small>${data.response_count} responses</small>`;
+        summary.innerHTML = `${data.percentages.merge}% said merge. <small>${data.response_count} responses</small>`;
       }
-
       Object.entries(data.counts).forEach(([decision, count]) => {
         const row = document.querySelector(`[data-distribution='${decision}']`);
         row.querySelector("[data-value]").textContent = data.enough_responses ? `${data.percentages[decision]}%` : count;
@@ -139,10 +212,19 @@ if (screen === "reveal" || screen === "clean_reveal") {
   }
 
   document.querySelector("#refresh-stats").addEventListener("click", refreshStats);
-  window.setInterval(refreshStats, 5000);
+  const interval = window.setInterval(refreshStats, 5000);
+  cleanups.push(() => window.clearInterval(interval));
+
+  const keyboard = new AbortController();
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.altKey || event.ctrlKey || event.metaKey || event.target.matches("a, button, input, textarea, select")) return;
+    event.preventDefault();
+    document.querySelector("#next-item").click();
+  }, { signal: keyboard.signal });
+  cleanups.push(() => keyboard.abort());
 }
 
-if (screen === "relevance") {
+function initializeRelevance() {
   const form = document.querySelector("#relevance-form");
   const status = document.querySelector("#relevance-status");
   const result = document.querySelector("#relevance-result");
@@ -178,3 +260,29 @@ if (screen === "relevance") {
     }
   });
 }
+
+function initializeScreen() {
+  const cleanups = [];
+  screenCleanup = () => cleanups.splice(0).forEach((cleanup) => cleanup());
+  const screen = document.body.dataset.screen;
+  if (screen === "item") initializeItem(cleanups);
+  if (screen === "reflection") initializeReflection(cleanups);
+  if (screen === "reveal" || screen === "clean_reveal") initializeReveal(cleanups);
+  if (screen === "relevance") initializeRelevance();
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href]");
+  if (!link || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const url = new URL(link.href, window.location.href);
+  if (url.origin !== window.location.origin || link.target || link.hasAttribute("download") || (url.pathname === window.location.pathname && url.hash)) return;
+  event.preventDefault();
+  navigate(url);
+});
+
+window.addEventListener("popstate", (event) => {
+  navigate(window.location.href, { historyMode: "none", scrollY: event.state?.scrollY || 0 });
+});
+
+history.replaceState({ scrollY: window.scrollY }, "", window.location.href);
+initializeScreen();

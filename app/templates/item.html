@@ -36,12 +36,17 @@
       <h2 id="context-title">Optional context</h2>
       <span>Not required to make your call</span>
     </div>
-    <div class="context-tabs" role="list">
+    <div class="context-list">
       {% for card in item.context_cards %}
-      <button type="button" data-context-key="{{ card.key }}" {% if judgment %}disabled{% endif %}>{{ card.label }} <span>+</span></button>
+      <article class="context-item">
+        <button type="button" data-context-key="{{ card.key }}" aria-expanded="false" {% if judgment %}disabled{% endif %}>{{ card.label }} <span>+</span></button>
+        <div class="context-card" data-context-content hidden>
+          <span>{{ card.label }}</span>
+          <p>{{ card.content }}</p>
+        </div>
+      </article>
       {% endfor %}
     </div>
-    <div id="context-card" class="context-card" hidden aria-live="polite"></div>
   </section>
 
   {% if not judgment %}
@@ -51,10 +56,11 @@
       <h2 id="decision-title">What would you do?</h2>
     </div>
     <div class="decision-actions">
-      <button type="button" data-decision="merge">Merge</button>
-      <button type="button" data-decision="request_changes">Request changes</button>
-      <button type="button" data-decision="need_context">Need more context</button>
+      <button type="button" data-decision="merge"><kbd>1</kbd> Merge</button>
+      <button type="button" data-decision="request_changes"><kbd>2</kbd> Request changes</button>
+      <button type="button" data-decision="need_context"><kbd>3</kbd> Need more context</button>
     </div>
+    {% if show_shortcut_hint %}<p class="shortcut-hint">Keyboard: 1 / 2 / 3 makes the call. Enter advances after it is locked.</p>{% endif %}
     <p id="decision-status" class="form-status" role="status"></p>
   </section>
   {% endif %}

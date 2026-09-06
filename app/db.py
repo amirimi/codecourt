@@ -36,6 +36,7 @@ class Item(Base):
     purpose: Mapped[str] = mapped_column(Text, nullable=False)
     language: Mapped[str] = mapped_column(String(20), nullable=False)
     tier: Mapped[str] = mapped_column(String(20), nullable=False)
+    difficulty_tier: Mapped[int] = mapped_column(Integer, nullable=False)
     classification: Mapped[str] = mapped_column(String(20), nullable=False)
     outcome: Mapped[str] = mapped_column(Text, nullable=False)
     motif: Mapped[str] = mapped_column(String(160), nullable=False)
@@ -47,7 +48,9 @@ class Item(Base):
     outcome_link_label: Mapped[str] = mapped_column(String(160), nullable=False)
     comparison_note: Mapped[str] = mapped_column(Text, nullable=False)
     diff: Mapped[str] = mapped_column(Text, nullable=False)
-    context_cards: Mapped[list[dict[str, str]]] = mapped_column(JSON, nullable=False)
+    context_cards: Mapped[list[dict[str, object]]] = mapped_column(JSON, nullable=False)
+    argument_for: Mapped[str | None] = mapped_column(Text)
+    argument_against: Mapped[str | None] = mapped_column(Text)
     featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     judgments: Mapped[list[Judgment]] = relationship(back_populates="item")
@@ -60,6 +63,8 @@ class BrowserSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     matched_packages: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    resume_path: Mapped[str] = mapped_column(String(240), default="/weekly", nullable=False)
+    shortcut_hint_seen: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     judgments: Mapped[list[Judgment]] = relationship(
         back_populates="session",
