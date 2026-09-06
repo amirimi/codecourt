@@ -1,0 +1,66 @@
+node_modules/
+**/node_modules/
+
+# Ignore every .env.* file…
+.env
+.env.*
+
+# …except the template examples
+!.env.example
+!.env.*.example
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+dist-tools/
+downloads/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ruff
+.ruff_cache/
+
+# IDEs
+.idea/
+**/.idea
+.vscode/
+**/.vscode
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+**/.bash_profile
+**/.bashrc
+**/.profile
+**/.ripgreprc
+**/.zprofile
+**/.zshrc
+
+# Research drafts and prior critiques, not part of the submission
+drafts/
+reviews/
+specs/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Agent instructions, not part of the submission
+CLAUDE.md

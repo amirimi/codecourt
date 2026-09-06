@@ -1,0 +1,1 @@
+"""Licode prototype application."""

@@ -1,0 +1,21 @@
+services:
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-licode}
+      POSTGRES_USER: ${POSTGRES_USER:-licode}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-licode}
+    volumes:
+      - licode-data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    depends_on:
+      - database
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-licode}:${POSTGRES_PASSWORD:-licode}@database:5432/${POSTGRES_DB:-licode}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+
+volumes:
+  licode-data:
