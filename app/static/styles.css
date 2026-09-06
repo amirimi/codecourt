@@ -502,8 +502,21 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .review-meta { grid-row: 1; }
   .context-tabs { grid-template-columns: 1fr 1fr; }
   .context-tabs button { border-bottom: 1px solid var(--line); }
-  .decision-dock { position: static; grid-template-columns: 1fr; }
-  .decision-actions { grid-template-columns: 1fr; }
+  body:has(.decision-dock) { padding-bottom: 92px; }
+  .decision-dock {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 8px;
+    width: auto;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    margin: 0;
+    padding: 8px;
+  }
+  .decision-dock > div:first-child { display: none; }
+  .decision-actions { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .decision-actions button { min-height: 52px; padding: 4px; font-size: 11px; line-height: 1.15; }
   .locked-choice { float: none; width: max-content; align-items: flex-start; margin-bottom: 24px; }
   .reveal-grid, .personal-grid, .comparison-grid, .provenance-panel { grid-template-columns: 1fr; }
   .population-panel { border-right: 0; border-bottom: 1px solid var(--strong-line); }

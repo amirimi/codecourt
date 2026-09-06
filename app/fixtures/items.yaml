@@ -67,8 +67,11 @@ items:
           <-done
       })
       @@ -874,6 +869,34 @@ func (a *authority) close() {
-      +// removeUnsubscribedCacheEntries removes states with no active watchers.
-      +// It runs after a discovery request so an immediate re-watch can reuse state.
+      +// removeUnsubscribedCacheEntries iterates through all resources of the given type and
+      +// removes the state for resources that have no active watchers. This is called
+      +// after sending a discovery request to ensure that resources that were
+      +// unsubscribed (and thus have no watchers) are eventually removed from the
+      +// authority's cache.
       +func (a *authority) removeUnsubscribedCacheEntries(rType ResourceType) {
       +    resources := a.resources[rType]
       +    if resources == nil {
@@ -78,7 +81,7 @@ items:
       +    for name, state := range resources {
       +        if len(state.watchers) == 0 {
       +            if a.logger.V(2) {
-      +                a.logger.Infof("Removing resource state for %q of type %q", name, rType.TypeName)
+      +                a.logger.Infof("Removing resource state for %q of type %q as it has no watchers after an update cycle", name, rType.TypeName)
       +            }
       +            delete(resources, name)
       +        }
@@ -102,7 +105,7 @@ items:
     title: Replace copied header parsing with email.message.Message
     purpose: Use Python’s standard-library parser for more robust Content-Type parameters and enforce a maximum header length.
     language: Python
-    tier: VERBATIM
+    tier: EXCERPTED
     classification: defect
     outcome: Partially reverted before Django 6.0 after a multipart parsing performance regression.
     motif: The convenience parser is still on the hot path
@@ -139,7 +142,7 @@ items:
       +from urllib.parse import quote
        from urllib.parse import urlencode as original_urlencode
        from urllib.parse import urlsplit
-      
+
       +MAX_HEADER_LENGTH = 10_000
       
       -def _parseparam(s):
@@ -240,15 +243,16 @@ items:
       -            e.mu.Lock()
       -            defer e.mu.Unlock()
       -            eventKey := getKey(eventCopy)
-      -            isomorphicEvent, ok := e.eventCache[eventKey]
-      -            if ok {
+      -            isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
+      -            if isIsomorphic {
       -                if isomorphicEvent.Series != nil {
       -                    isomorphicEvent.Series.Count++
       -                    isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
       -                    return nil
       -                }
       -                isomorphicEvent.Series = &eventsv1.EventSeries{
-      -                    Count: 2, LastObservedTime: metav1.MicroTime{Time: clock.Now()},
+      -                    Count:            2,
+      -                    LastObservedTime: metav1.MicroTime{Time: clock.Now()},
       -                }
       -                return isomorphicEvent.DeepCopy()
       -            }
@@ -263,15 +267,16 @@ items:
       +        e.mu.Lock()
       +        defer e.mu.Unlock()
       +        eventKey := getKey(eventCopy)
-      +        isomorphicEvent, ok := e.eventCache[eventKey]
-      +        if ok {
+      +        isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
+      +        if isIsomorphic {
       +            if isomorphicEvent.Series != nil {
       +                isomorphicEvent.Series.Count++
       +                isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
       +                return nil
       +            }
       +            isomorphicEvent.Series = &eventsv1.EventSeries{
-      +                Count: 2, LastObservedTime: metav1.MicroTime{Time: clock.Now()},
+      +                Count:            2,
+      +                LastObservedTime: metav1.MicroTime{Time: clock.Now()},
       +            }
       +            return isomorphicEvent.DeepCopy()
       +        }
@@ -282,7 +287,7 @@ items:
       +        select {
       +        case e.eventQueue <- record:
       +        default:
-      +            klog.FromContext(ctx).Error(nil, "Unable to record event: queue full")
+      +            klog.FromContext(ctx).Error(nil, "Unable to record event: too many queued events, dropped event", "event", record)
       +        }
       +    }
       +}
@@ -309,7 +314,7 @@ items:
     title: Strip Authorization whenever the root URI changes
     purpose: Prevent credentials crossing an HTTPS-to-HTTP redirect on the same hostname while preserving common HTTP-to-HTTPS upgrades.
     language: Python
-    tier: VERBATIM
+    tier: EXCERPTED
     classification: clean
     outcome: Merged. The behavior remains in production.
     motif: The origin tuple, not the hostname, is the boundary
@@ -350,23 +355,19 @@ items:
       +        # breaking backwards compatibility with older versions of requests
       +        # that allowed any redirects on the same host.
       +        if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)
-      +                and new_parsed.scheme == 'https'
-      +                and new_parsed.port in (443, None)):
+      +                and new_parsed.scheme == 'https' and new_parsed.port in (443, None)):
       +            return False
       +        # Standard case: root URI must match
-      +        return (old_parsed.port != new_parsed.port
-      +                or old_parsed.scheme != new_parsed.scheme)
+      +        return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
       
            def resolve_redirects(self, resp, req, stream=False, timeout=None,
-                                 verify=True, cert=None, proxies=None,
-                                 yield_requests=False, **adapter_kwargs):
+                                 verify=True, cert=None, proxies=None, yield_requests=False, **adapter_kwargs):
       @@ -236,16 +252,10 @@ def rebuild_auth(self, prepared_request, response):
            headers = prepared_request.headers
            url = prepared_request.url
       
       -    if 'Authorization' in headers:
-      +    if ('Authorization' in headers and
-      +            self.should_strip_auth(response.request.url, url)):
+      +    if 'Authorization' in headers and self.should_strip_auth(response.request.url, url):
                # If we get redirected to a new host, we should strip out any
                # authentication headers.
       -        original_parsed = urlparse(response.request.url)
@@ -395,14 +396,14 @@ items:
     language: Go
     tier: EXCERPTED
     classification: clean
-    outcome: Merged. Still in production.
+    outcome: Merged and shipped in gRPC-Go v1.75.0.
     motif: Safe alone, unsafe under the caller’s lock
     explanation: Client shutdown can close a transport, whose callbacks can re-enter the xDS client package. Moving only that call beyond the unlock preserves the protected bookkeeping while removing the lock cycle; the cleanup functions remain inside the original critical section.
     commit_url: https://github.com/grpc/grpc-go/commit/eb4a783fd542a46437c1ae952a0141916fd3c7d2
     provenance_label: Inspect the reviewed merge commit
     provenance_placeholder: false
-    outcome_url: https://github.com/grpc/grpc-go/blob/master/xds/internal/xdsclient/pool.go
-    outcome_link_label: See the code on the current branch
+    outcome_url: https://github.com/grpc/grpc-go/blob/v1.75.0/xds/internal/xdsclient/pool.go
+    outcome_link_label: See the code in the v1.75.0 release
     comparison_note: "Give up pool lock before closing xdsclient channel, preventing deadlocks with nested xDS channels."
     featured: false
     context_cards:
@@ -463,7 +464,7 @@ items:
        // newRefCounted creates a new reference counted xDS client implementation for
        // name, if one does not exist already. If an xDS client for the given name
        // exists, it gets a reference to it and returns it.
-       func (p *Pool) newRefCounted(name string, recorder estats.MetricsRecorder) (*clientImpl, func(), error) {
+       func (p *Pool) newRefCounted(name string, metricsRecorder estats.MetricsRecorder) (*clientImpl, func(), error) {
            p.mu.Lock()
            defer p.mu.Unlock()
       
@@ -559,6 +560,18 @@ items:
            s += len(r.Proto)
            for name, values := range r.Header {
                s += len(name)
+               for _, value := range values {
+                   s += len(value)
+               }
+           }
+           s += len(r.Host)
+
+           // N.B. r.Form and r.MultipartForm are assumed to be included in r.URL.
+           if r.ContentLength != -1 {
+               s += int(r.ContentLength)
+           }
+           return s
+       }
 
   - id: 7
     slug: requests-chunked-response-thread
@@ -570,7 +583,7 @@ items:
     title: Read early chunked-upload responses on a helper thread
     purpose: Let callers receive an early 4xx response without finishing a streaming chunked request body.
     language: Python
-    tier: VERBATIM
+    tier: EXCERPTED
     classification: rejected
     outcome: Maintainer requested changes; the pull request closed without merge.
     motif: The helper thread becomes part of the platform contract
@@ -626,8 +639,11 @@ items:
       +                    except TypeError:
       +                        r = low_conn.getresponse()
       +                    resp = HTTPResponse.from_httplib(
-      +                        r, pool=conn, connection=low_conn,
-      +                        preload_content=False, decode_content=False
+      +                        r,
+      +                        pool=conn,
+      +                        connection=low_conn,
+      +                        preload_content=False,
+      +                        decode_content=False
       +                    )
       +                    response_queue.put(resp)
       +                except Exception as e:
@@ -642,8 +658,11 @@ items:
       -                r = low_conn.getresponse()
       -
       -            resp = HTTPResponse.from_httplib(
-      -                r, pool=conn, connection=low_conn,
-      -                preload_content=False, decode_content=False
+      -                r,
+      -                pool=conn,
+      -                connection=low_conn,
+      -                preload_content=False,
+      -                decode_content=False
       -            )
       +                for i in request.body:
       +                    if not response_queue.empty():
@@ -661,8 +680,11 @@ items:
       +            resp_result = response_queue.get()
       +            if isinstance(resp_result, BaseException):
       +                raise resp_result
-      +            resp = resp_result
+      +            else:
+      +                resp = resp_result
                except:
+                   # If we hit any problems here, clean up the connection.
+                   # Then, reraise so that we can handle the actual exception.
                    low_conn.close()
                    raise
 
@@ -702,19 +724,26 @@ items:
         label: Change history
         content: Review had already questioned whether runtime prevention belonged here. This revision communicates “already cached” by attaching a new X-prefixed header.
     diff: |
-      @@ -116,12 +116,18 @@ class UpdateCacheMiddleware(MiddlewareMixin):
-           timeout = get_max_age(response)
+      @@ -108,25 +108,31 @@ class UpdateCacheMiddleware(MiddlewareMixin):
+           # Page timeout takes precedence over the "max-age" and the default
+           # cache timeout.
+           timeout = self.page_timeout
            if timeout is None:
-               timeout = self.page_timeout
-           if timeout == 0:
-               return response
+               # The timeout from the "max-age" section of the "Cache-Control"
+               # header takes precedence over the default cache timeout.
+               timeout = get_max_age(response)
+               if timeout is None:
+                   timeout = self.cache_timeout
+               elif timeout == 0:
+                   # max-age was set to 0, don't cache.
+                   return response
            patch_response_headers(response, timeout)
            if timeout and response.status_code == 200:
                cache_key = learn_cache_key(
                    request, response, timeout, self.key_prefix, cache=self.cache
                )
-      +        # Check the header to avoid multiple cache sets. If it is not
-      +        # present, expose the cache key used to later wrappers.
+      +        # check header for "x-successive-cache" to avoid multiple cache sets
+      +        # if not found, set it as key used
       +        if response.has_header("x-successive-cache"):
       +            return response
       +        response["x-successive-cache"] = cache_key
@@ -727,9 +756,22 @@ items:
                    self.cache.set(cache_key, response, timeout)
            return response
       
-      @@ -2984,3 +2990,28 @@ class DuplicateCacheKey(TestCase):
+      @@ -2984,3 +2990,41 @@ def test_all(self):
+      +
+      +
+      +@override_settings(
+      +    CACHES={
+      +        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+      +        "other": {
+      +            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+      +            "LOCATION": "other",
+      +        },
+      +    },
+      +)
+      +class DuplicateCacheKey(TestCase):
       +    def test_cache_page_conflict(self):
-      +        """cache_page doesn't duplicate work with middleware."""
+      +        """cache_page isn't causing duplicates with middlewares"""
+      +
       +        @cache_page(3000, cache="other")
       +        def test_view(request):
       +            return HttpResponse(b"Hello, world")
@@ -737,17 +779,19 @@ items:
       +        request = RequestFactory().get("/view/")
       +        cache_key = (
       +            "views.decorators.cache.cache_page..GET."
-      +            "5b30bdb36b35025daf3570b18c3bb916."
-      +            "d41d8cd98f00b204e9800998ecf8427e.en"
+      +            "5b30bdb36b35025daf3570b18c3bb916.d41d8cd98f00b204e9800998ecf8427e.en"
       +        )
       +
-      +        self.assertFalse(caches["default"].has_key(cache_key))
-      +        self.assertFalse(caches["other"].has_key(cache_key))
+      +        self.assertEqual(caches["default"].has_key(cache_key), False)
+      +        self.assertEqual(caches["other"].has_key(cache_key), False)
       +
       +        UpdateCacheMiddleware(test_view)(request)
-      +        self.assertTrue(caches["other"].has_key(cache_key))
-      +        self.assertFalse(caches["default"].has_key(cache_key))
+      +        self.assertEqual(caches["other"].has_key(cache_key), True)
+      +        self.assertEqual(caches["default"].has_key(cache_key), False)
       +
       +        CacheMiddleware(test_view)(request)
-      +        self.assertTrue(caches["other"].has_key(cache_key))
-      +        self.assertFalse(caches["default"].has_key(cache_key))
+      +        self.assertEqual(caches["other"].has_key(cache_key), True)
+      +        self.assertEqual(caches["default"].has_key(cache_key), False)
+      +
+      +        response = test_view(request)
+      +        self.assertEqual(response.content, b"Hello, world")
