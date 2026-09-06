@@ -43,6 +43,8 @@ class Item(Base):
     commit_url: Mapped[str] = mapped_column(Text, nullable=False)
     provenance_label: Mapped[str] = mapped_column(String(160), nullable=False)
     provenance_placeholder: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    outcome_url: Mapped[str] = mapped_column(Text, nullable=False)
+    outcome_link_label: Mapped[str] = mapped_column(String(160), nullable=False)
     comparison_note: Mapped[str] = mapped_column(Text, nullable=False)
     diff: Mapped[str] = mapped_column(Text, nullable=False)
     context_cards: Mapped[list[dict[str, str]]] = mapped_column(JSON, nullable=False)
