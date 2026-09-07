@@ -55,7 +55,9 @@ There are no leaderboards, public ranks, points, XP, streaks, or badges. Every i
 
 ## The home page
 
-`/` presents the corpus. A masthead states what the site is, the featured change appears as a lede with its repository, language, tier, size and response count, and one button opens its diff. Below it the whole corpus is an index of every change with the same metadata and its reviewed state; a rail lists topic, language, project and tier facets with counts, each linking into a scoped archive run. Motif is a filter in the archive, never a label on an unjudged item.
+`/` is the publication frame around a working queue. A serif question and a mono stat strip sit on paper; below them the featured change and the corpus appear as white bordered tool surfaces with GitHub's list density — 14px semibold titles, a 12px muted metadata line, and a right-aligned ± tally. One button on the featured card opens its diff. A rail lists topic, language, project and tier facets with counts, each linking into a scoped archive run. Motif is a filter in the archive, never a label on an unjudged item.
+
+Serif is reserved for the page's one question. Everything a reader acts on is set in the UI font at tool density, which keeps the home page from reading as an essay about the product.
 
 A returning browser that loads `/` is redirected to its resume path, so an interrupted run continues where it stopped. The wordmark navigates within the client and always reaches the home page.
 

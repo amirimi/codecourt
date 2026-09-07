@@ -51,8 +51,16 @@ function Judgment({locked, submitting, status, showShortcutHint, onDecide, onRet
         <h2 className="rail-heading">Your review</h2>
         <Stack gap="condensed">
           {decisions.map((choice) => (
-            <Button key={choice.value} block disabled={submitting} onClick={() => onDecide(choice.value)}>
-              <KeybindingHint keys={choice.key} /> {choice.label}
+            <Button
+              key={choice.value}
+              className="split-button"
+              block
+              alignContent="start"
+              trailingVisual={<KeybindingHint keys={choice.key} />}
+              disabled={submitting}
+              onClick={() => onDecide(choice.value)}
+            >
+              {choice.label}
             </Button>
           ))}
         </Stack>

@@ -82,8 +82,8 @@ test('a clean disagreement is revealed without grading', async ({page}) => {
 test('the home page presents the corpus and leads into a judgment in one click', async ({page}) => {
   await page.goto('/')
   await expect(page.getByText('REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.')).toBeVisible()
-  await expect(page.getByRole('heading', {name: '8 changes, each with a verifiable commit.'})).toBeVisible()
-  await expect(page.locator('.index-row')).toHaveCount(8)
+  await expect(page.getByRole('heading', {name: '8 changes, each with a verifiable commit'})).toBeVisible()
+  await expect(page.locator('.corpus-row')).toHaveCount(8)
   await expect(page.getByText('REVIEW MOTIF')).toHaveCount(0)
 
   await page.getByRole('button', {name: 'Read the diff and decide'}).click()

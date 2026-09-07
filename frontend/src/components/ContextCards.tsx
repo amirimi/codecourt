@@ -25,6 +25,7 @@ export function ContextCards({cards, opened, locked, onToggle}: Props) {
           return (
             <div className="context-card" key={meta.key}>
               <Button
+                className="split-button"
                 variant="invisible"
                 block
                 alignContent="start"

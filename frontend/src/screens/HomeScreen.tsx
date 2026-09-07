@@ -1,5 +1,5 @@
-import {Button, Label, PageLayout, Stack, Text} from '@primer/react'
-import {ArrowRightIcon, CheckIcon} from '@primer/octicons-react'
+import {Button, Label, PageLayout, Stack} from '@primer/react'
+import {ArrowRightIcon, CheckIcon, CodeIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
@@ -7,46 +7,49 @@ import {InternalLink} from '../components/InternalLink'
 import type {FacetGroup, HomeResponse, ReviewCard} from '../types'
 
 function responseNote(count: number) {
-  if (count === 0) return 'No responses yet'
+  if (count === 0) return 'no responses yet'
   if (count === 1) return '1 response'
   return `${count} responses`
 }
 
+function Tally({card}: {card: ReviewCard}) {
+  return (
+    <span className="tally">
+      <b>+{card.additions}</b> <b>−{card.deletions}</b>
+    </span>
+  )
+}
+
 function CorpusRow({card, featured}: {card: ReviewCard; featured: boolean}) {
   return (
-    <article className="index-row">
-      <Stack gap="condensed">
-        <Stack direction="horizontal" gap="normal" align="center" wrap="wrap" className="meta-row">
-        <span>{card.repository}</span>
-        <span>{card.language}</span>
-        <Label variant="secondary">{card.tier}</Label>
-        <span>
-          {card.file_count} {card.file_count === 1 ? 'file' : 'files'} · +{card.additions} −{card.deletions}
-        </span>
-          <span>{responseNote(card.response_count)}</span>
-          {featured && <span>Featured</span>}
-          {card.reviewed && <Label variant="secondary"><CheckIcon size={12} /> Reviewed</Label>}
-        </Stack>
-        <h3><InternalLink to={card.url}>{card.title}</InternalLink></h3>
-        <p>{card.purpose}</p>
-      </Stack>
-    </article>
+    <li className="corpus-row">
+      <p className="corpus-title"><InternalLink to={card.url}>{card.title}</InternalLink></p>
+      <p className="corpus-meta">
+        {card.repository} · {card.language} · {card.tier} · {card.file_count}{' '}
+        {card.file_count === 1 ? 'file' : 'files'} · {responseNote(card.response_count)}
+        {featured && ' · featured'}
+      </p>
+      <span className="corpus-numbers">
+        <Tally card={card} />
+        {card.reviewed && <span className="corpus-state"><CheckIcon size={12} /> Reviewed</span>}
+      </span>
+    </li>
   )
 }
 
 function FacetList({facet}: {facet: FacetGroup}) {
+  const options = facet.options.filter((option) => option.count > 0)
+  if (options.length === 0) return null
   return (
-    <Stack gap="condensed">
+    <Stack gap="condensed" className="facet-list">
       <h2 className="eyebrow">{facet.label}</h2>
       <Stack gap="none">
-        {facet.options
-          .filter((option) => option.count > 0)
-          .map((option) => (
-            <Stack key={option.value} direction="horizontal" justify="space-between" gap="condensed" align="center">
-              <InternalLink to={option.href} muted>{option.label}</InternalLink>
-              <span className="facet-count">{option.count}</span>
-            </Stack>
-          ))}
+        {options.map((option) => (
+          <Stack key={option.value} direction="horizontal" justify="space-between" gap="condensed" align="center">
+            <InternalLink to={option.href} muted>{option.label}</InternalLink>
+            <span className="facet-count">{option.count}</span>
+          </Stack>
+        ))}
       </Stack>
     </Stack>
   )
@@ -68,62 +71,61 @@ export function HomeScreen() {
       className="register-publication"
     >
       <PageLayout.Header>
-        <Stack gap="normal">
+        <Stack gap="condensed">
           <p className="eyebrow">REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.</p>
-          <h1 className="display display-hero measure">Would you have merged it?</h1>
-          <p className="lede measure">
-            Every change here was taken from public repository history. Some were reverted, hotfixed, or
-            drew a CVE. Some were rejected in review. Some merged and caused no known problem. You decide
-            first; the record comes after.
+          <h1 className="display display-large">Would you have merged it?</h1>
+          <p className="home-lede">
+            You are accountable for every change you approve, including the ones a model wrote. Each item
+            here is a real change from public history — later reverted, hotfixed, CVE-linked, rejected in
+            review, or merged with no known problem. Decide first. The record comes after.
+          </p>
+          <p className="stat-strip">
+            {data.item_count} changes · {data.response_count} responses recorded ·{' '}
+            {data.reviewed_count} judged in this browser
           </p>
         </Stack>
       </PageLayout.Header>
 
       <PageLayout.Content>
-        <Stack gap="spacious">
-          <Stack as="section" gap="normal" aria-labelledby="featured-heading">
-            <p className="eyebrow">START HERE</p>
-            <h2 className="display display-large" id="featured-heading">{featured.title}</h2>
-            <Stack direction="horizontal" gap="normal" align="center" wrap="wrap" className="meta-row">
-              <span>{featured.repository}</span>
-              <span>{featured.language}</span>
-              <Label variant="secondary">{featured.tier}</Label>
-              <span>
-                {featured.file_count} {featured.file_count === 1 ? 'file' : 'files'} · +{featured.additions} −{featured.deletions}
-              </span>
-              <span>{responseNote(featured.response_count)}</span>
-            </Stack>
-            <p className="lede measure">{featured.purpose}</p>
-            <Stack direction="horizontal" gap="condensed" wrap="wrap">
-              <Button variant="primary" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(featured.url)}>
-                {featured.reviewed ? 'Open the reveal' : 'Read the diff and decide'}
-              </Button>
-              {data.start_url && !featured.reviewed && (
-                <Button size="large" onClick={() => navigate(data.start_url!)}>
-                  Start a run through everything
-                </Button>
-              )}
-            </Stack>
-          </Stack>
-
-          <hr className="rule" />
-
-          <Stack as="section" gap="none" aria-labelledby="corpus-heading">
-            <div className="section-head">
+        <Stack gap="normal">
+          <section className="tool-surface" aria-labelledby="featured-heading">
+            <header className="tool-surface-head">
+              <span className="eyebrow">START HERE</span>
+              <span className="corpus-meta">{featured.repository} · {featured.language} · {featured.tier}</span>
+            </header>
+            <div className="featured-body">
               <Stack gap="condensed">
-              <p className="eyebrow">THE CORPUS</p>
-              <h2 className="display display-medium" id="corpus-heading">
-                {data.item_count} changes, each with a verifiable commit.
-              </h2>
-                <Text size="small" className="meta-row">
-                  {data.reviewed_count} judged in this browser · {responseNote(data.response_count)} recorded across everyone
-                </Text>
+                <h2 id="featured-heading" className="featured-title">{featured.title}</h2>
+                <p className="corpus-meta">
+                  <CodeIcon size={14} /> {featured.file_count} {featured.file_count === 1 ? 'file' : 'files'} changed{' '}
+                  <Tally card={featured} /> · {responseNote(featured.response_count)}
+                </p>
+                <p className="featured-purpose">{featured.purpose}</p>
+                <Stack direction="horizontal" gap="condensed" wrap="wrap">
+                  <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => navigate(featured.url)}>
+                    {featured.reviewed ? 'Open the reveal' : 'Read the diff and decide'}
+                  </Button>
+                  {data.start_url && (
+                    <Button onClick={() => navigate(data.start_url!)}>Run the whole set</Button>
+                  )}
+                </Stack>
               </Stack>
             </div>
-            {data.corpus.map((card) => (
-              <CorpusRow key={card.slug} card={card} featured={card.slug === featured.slug} />
-            ))}
-          </Stack>
+          </section>
+
+          <section className="tool-surface" aria-labelledby="corpus-heading">
+            <header className="tool-surface-head">
+              <h2 className="corpus-heading" id="corpus-heading">
+                {data.item_count} changes, each with a verifiable commit
+              </h2>
+              <Label variant="secondary">{data.item_count - data.reviewed_count} unjudged</Label>
+            </header>
+            <ul className="corpus-list">
+              {data.corpus.map((card) => (
+                <CorpusRow key={card.slug} card={card} featured={card.slug === featured.slug} />
+              ))}
+            </ul>
+          </section>
         </Stack>
       </PageLayout.Content>
 
