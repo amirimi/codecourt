@@ -28,7 +28,26 @@
         <article>
           <div>
             <span class="motif-signal">{{ row.signal }}</span>
-            <h3>{{ row.motif }}</h3>
+            <h3>{{ row.label }}</h3>
+          </div>
+          <div class="motif-count"><strong>{{ row.surfaced }}</strong><span>surfaced / {{ row.observations }}</span></div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="motif-map-panel topic-map-panel">
+      <div class="section-label-row">
+        <h2>Topic map</h2>
+        <span>Domain breakdown</span>
+      </div>
+      <p class="panel-intro">The same signal, grouped by the domain topics carried by each item.</p>
+      <div class="motif-map">
+        {% for row in summary.topic_map %}
+        <article>
+          <div>
+            <span class="motif-signal">{{ row.signal }}</span>
+            <h3>{{ row.label }}</h3>
           </div>
           <div class="motif-count"><strong>{{ row.surfaced }}</strong><span>surfaced / {{ row.observations }}</span></div>
         </article>

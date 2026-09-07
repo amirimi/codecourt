@@ -16,7 +16,7 @@
     <a class="wordmark" href="/" aria-label="Resume Licode review">LI<span>/</span>CODE</a>
     {% if screen != "weekly" %}
     <nav aria-label="Primary">
-      <a {% if screen == "archive" %}aria-current="page"{% endif %} href="/archive">Archive</a>
+      <a {% if screen == "archive" %}aria-current="page"{% endif %} href="{{ archive_url|default('/archive') }}">Archive</a>
       <a {% if screen == "relevance" %}aria-current="page"{% endif %} href="/relevance">Relevance</a>
       <a {% if screen == "personal" %}aria-current="page"{% endif %} href="/personal">Personal view</a>
     </nav>

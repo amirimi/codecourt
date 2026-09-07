@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_diff.html" import render_diff with context %}
 {% block title %}{{ item.repository }} · Review{% endblock %}
-{% block body_data %}data-item-slug="{{ item.slug }}"{% endblock %}
+{% block body_data %}data-item-slug="{{ item.slug }}" data-run-query="{{ run_query }}"{% endblock %}
 {% block content %}
 <section class="review-shell">
   <header class="review-heading">
@@ -19,9 +19,11 @@
   {% if judgment %}
   <aside class="locked-notice">
     <div><span class="lock-icon">✓</span><strong>Your judgment is locked.</strong></div>
-    <a href="/items/{{ item.slug }}/reveal">Return to the reveal →</a>
+    <a href="{{ reveal_url }}">Return to the reveal →</a>
   </aside>
   {% endif %}
+
+  {% if scope_active %}<p class="run-scope-note">Scoped run · {{ scope_item_count }} item{% if scope_item_count != 1 %}s{% endif %} in this set · <a href="{{ archive_url }}">view filters</a></p>{% endif %}
 
   {{ render_diff(item, diff_files, diff_added, diff_removed, cited_lines, citation_enabled=true, locked=judgment, surface="review") }}
 

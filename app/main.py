@@ -9,7 +9,7 @@ from statistics import median
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.db import BrowserSession, Item, Judgment, SessionLocal, create_schema_with_retry, get_db
 from app.diffview import CitedLineKey, build_files, cited_line_keys
+from app.filtering import ReviewScope, facet_groups, matching_items, selected_filters
 from app.seed import seed_items
 
 
@@ -122,18 +123,34 @@ def remember_resume(db: Session, session_id: str, path: str) -> None:
     db.commit()
 
 
-def next_unjudged_item(db: Session, session_id: str, current: Item) -> Item | None:
-    judged_item_ids = select(Judgment.item_id).where(Judgment.session_id == session_id)
-    remaining = list(
-        db.scalars(
-            select(Item)
-            .where(Item.id.not_in(judged_item_ids))
-            .order_by(Item.sort_order)
-        )
+def items_and_scope(db: Session, request: Request) -> tuple[list[Item], ReviewScope, list[Item]]:
+    items = list(db.scalars(select(Item).order_by(Item.sort_order)))
+    scope = ReviewScope.from_query(request.query_params).normalized(items)
+    return items, scope, list(matching_items(items, scope))
+
+
+def next_unjudged_item(
+    db: Session,
+    session_id: str,
+    current: Item,
+    candidates: list[Item],
+) -> Item | None:
+    judged_item_ids = set(
+        db.scalars(select(Judgment.item_id).where(Judgment.session_id == session_id))
     )
+    remaining = [item for item in candidates if item.id not in judged_item_ids]
     return next((item for item in remaining if item.sort_order > current.sort_order), None) or (
         remaining[0] if remaining else None
     )
+
+
+def scope_template_context(scope: ReviewScope, scoped_items: list[Item]) -> dict[str, object]:
+    return {
+        "run_query": scope.query_string,
+        "scope_active": scope.active,
+        "scope_item_count": len(scoped_items),
+        "archive_url": scope.url("/archive"),
+    }
 
 
 def stored_line_keys(judgment: Judgment | None) -> set[CitedLineKey]:
@@ -193,12 +210,15 @@ def weekly(request: Request, db: Database, _: Identity):
 @app.get("/items/{slug}", response_class=HTMLResponse)
 def item_screen(request: Request, slug: str, db: Database, session_id: Identity):
     item = find_item(db, slug)
+    _, scope, scoped_items = items_and_scope(db, request)
     judgment = find_judgment(db, session_id, item.id)
     browser = db.get(BrowserSession, session_id)
     show_shortcut_hint = not browser.shortcut_hint_seen and judgment is None
     if show_shortcut_hint:
         browser.shortcut_hint_seen = True
-    browser.resume_path = f"/items/{slug}/reveal" if judgment else f"/items/{slug}"
+    browser.resume_path = scope.url(
+        f"/items/{slug}/reveal" if judgment else f"/items/{slug}"
+    )
     db.commit()
     diff_files = build_files(item.files)
     return templates.TemplateResponse(
@@ -212,7 +232,9 @@ def item_screen(request: Request, slug: str, db: Database, session_id: Identity)
             "diff_added": sum(diff_file.added for diff_file in diff_files),
             "diff_removed": sum(diff_file.removed for diff_file in diff_files),
             "cited_lines": stored_line_keys(judgment),
+            "reveal_url": scope.url(f"/items/{slug}/reveal"),
             "screen": "item",
+            **scope_template_context(scope, scoped_items),
         },
     )
 
@@ -220,25 +242,32 @@ def item_screen(request: Request, slug: str, db: Database, session_id: Identity)
 @app.get("/items/{slug}/why", response_class=HTMLResponse)
 def reflection_screen(request: Request, slug: str, db: Database, session_id: Identity):
     item = find_item(db, slug)
+    _, scope, scoped_items = items_and_scope(db, request)
     judgment = find_judgment(db, session_id, item.id)
     if judgment is None:
-        return RedirectResponse(f"/items/{slug}", status_code=303)
-    remember_resume(db, session_id, f"/items/{slug}/why")
+        return RedirectResponse(scope.url(f"/items/{slug}"), status_code=303)
+    remember_resume(db, session_id, scope.url(f"/items/{slug}/why"))
     return templates.TemplateResponse(
         request,
         "reflection.html",
-        {"item": item, "judgment": judgment, "screen": "reflection"},
+        {
+            "item": item,
+            "judgment": judgment,
+            "screen": "reflection",
+            **scope_template_context(scope, scoped_items),
+        },
     )
 
 
 @app.get("/items/{slug}/reveal", response_class=HTMLResponse)
 def reveal_screen(request: Request, slug: str, db: Database, session_id: Identity):
     item = find_item(db, slug)
+    _, scope, scoped_items = items_and_scope(db, request)
     judgment = find_judgment(db, session_id, item.id)
     if judgment is None:
-        return RedirectResponse(f"/items/{slug}", status_code=303)
-    remember_resume(db, session_id, f"/items/{slug}/reveal")
-    next_item = next_unjudged_item(db, session_id, item)
+        return RedirectResponse(scope.url(f"/items/{slug}"), status_code=303)
+    remember_resume(db, session_id, scope.url(f"/items/{slug}/reveal"))
+    next_item = next_unjudged_item(db, session_id, item, scoped_items)
     template = "clean_reveal.html" if item.classification == "clean" else "reveal.html"
     return templates.TemplateResponse(
         request,
@@ -249,8 +278,9 @@ def reveal_screen(request: Request, slug: str, db: Database, session_id: Identit
             "stats": aggregate_for_item(db, item.id),
             "decision_label": DECISION_LABELS[judgment.decision],
             "next_item": next_item,
-            "next_url": f"/items/{next_item.slug}" if next_item else "/archive",
+            "next_url": scope.url(f"/items/{next_item.slug}") if next_item else scope.url("/archive"),
             "screen": "clean_reveal" if item.classification == "clean" else "reveal",
+            **scope_template_context(scope, scoped_items),
         },
     )
 
@@ -259,21 +289,31 @@ def reveal_screen(request: Request, slug: str, db: Database, session_id: Identit
 def archive_screen(
     request: Request,
     db: Database,
-    _: Identity,
-    motif: str | None = Query(default=None),
+    session_id: Identity,
 ):
-    motifs = list(db.scalars(select(Item.motif).distinct().order_by(Item.motif)))
-    query = select(Item).order_by(Item.sort_order)
-    if motif in motifs:
-        query = query.where(Item.motif == motif)
-    items = list(db.scalars(query))
+    all_items, scope, items = items_and_scope(db, request)
     grouped = defaultdict(list)
     for item in items:
         grouped[item.motif].append(item)
+    judged_item_ids = set(
+        db.scalars(select(Judgment.item_id).where(Judgment.session_id == session_id))
+    )
+    start_item = next((item for item in items if item.id not in judged_item_ids), None)
     return templates.TemplateResponse(
         request,
         "archive.html",
-        {"motifs": motifs, "selected_motif": motif, "grouped": dict(grouped), "screen": "archive"},
+        {
+            "grouped": dict(grouped),
+            "items": items,
+            "item_urls": {item.id: scope.url(f"/items/{item.slug}") for item in items},
+            "facets": facet_groups(all_items, scope),
+            "active_filters": selected_filters(scope),
+            "scope": scope,
+            "archive_url": scope.url("/archive"),
+            "start_url": scope.url(f"/items/{start_item.slug}") if start_item else None,
+            "reviewed_all": bool(items) and start_item is None,
+            "screen": "archive",
+        },
     )
 
 
@@ -286,25 +326,37 @@ def personal_summary(db: Session, session_id: str) -> dict:
             .order_by(Judgment.created_at)
         )
     )
-    by_motif: dict[str, list[Judgment]] = defaultdict(list)
-    for judgment, item in history:
-        by_motif[item.motif].append(judgment)
 
-    motif_map = []
-    for motif, judgments in by_motif.items():
-        surfaced = sum(judgment.decision == "request_changes" for judgment in judgments)
-        observations = len(judgments)
-        if observations < 2:
-            signal = "One observation — too early to call a pattern"
-        elif surfaced / observations >= 0.67:
-            signal = "Often surfaced"
-        elif surfaced / observations <= 0.33:
-            signal = "Usually left unstated"
-        else:
-            signal = "Mixed"
-        motif_map.append(
-            {"motif": motif, "surfaced": surfaced, "observations": observations, "signal": signal}
-        )
+    def pattern_map(labels_for_item) -> list[dict[str, object]]:
+        by_label: dict[str, list[Judgment]] = defaultdict(list)
+        for judgment, item in history:
+            for label in labels_for_item(item):
+                by_label[label].append(judgment)
+
+        rows = []
+        for label, judgments in by_label.items():
+            surfaced = sum(judgment.decision == "request_changes" for judgment in judgments)
+            observations = len(judgments)
+            if observations < 2:
+                signal = "One observation — too early to call a pattern"
+            elif surfaced / observations >= 0.67:
+                signal = "Often surfaced"
+            elif surfaced / observations <= 0.33:
+                signal = "Usually left unstated"
+            else:
+                signal = "Mixed"
+            rows.append(
+                {
+                    "label": label,
+                    "surfaced": surfaced,
+                    "observations": observations,
+                    "signal": signal,
+                }
+            )
+        return rows
+
+    motif_map = pattern_map(lambda item: (item.motif,))
+    topic_map = pattern_map(lambda item: item.topics)
 
     clean_history = [judgment for judgment, item in history if item.classification == "clean"]
     precision = None
@@ -330,6 +382,7 @@ def personal_summary(db: Session, session_id: str) -> dict:
         "history_count": len(history),
         "clean_count": len(clean_history),
         "motif_map": motif_map,
+        "topic_map": topic_map,
         "precision": precision,
     }
 
@@ -392,16 +445,20 @@ def citations_within(item: Item, cited: list[CitedLine]) -> list[dict[str, objec
 
 @app.post("/api/items/{slug}/judgments")
 def create_judgment(
+    request: Request,
     slug: str,
     payload: JudgmentPayload,
     db: Database,
     session_id: Identity,
 ):
     item = find_item(db, slug)
+    _, scope, _ = items_and_scope(db, request)
+    reveal_url = scope.url(f"/items/{slug}/reveal")
+    why_url = scope.url(f"/items/{slug}/why")
     existing = find_judgment(db, session_id, item.id)
     if existing is not None:
         return JSONResponse(
-            {"detail": "Judgment is already locked", "reveal_url": f"/items/{slug}/reveal"},
+            {"detail": "Judgment is already locked", "reveal_url": reveal_url},
             status_code=409,
         )
 
@@ -426,20 +483,22 @@ def create_judgment(
     except IntegrityError:
         db.rollback()
         return JSONResponse(
-            {"detail": "Judgment is already locked", "reveal_url": f"/items/{slug}/reveal"},
+            {"detail": "Judgment is already locked", "reveal_url": reveal_url},
             status_code=409,
         )
-    remember_resume(db, session_id, f"/items/{slug}/why")
-    return {"judgment_id": judgment.id, "next_url": f"/items/{slug}/why"}
+    remember_resume(db, session_id, why_url)
+    return {"judgment_id": judgment.id, "next_url": why_url}
 
 
 @app.post("/api/judgments/{judgment_id}/reflection")
 def save_reflection(
+    request: Request,
     judgment_id: str,
     payload: ReflectionPayload,
     db: Database,
     session_id: Identity,
 ):
+    _, scope, _ = items_and_scope(db, request)
     judgment = db.scalar(
         select(Judgment).where(
             Judgment.id == judgment_id,
@@ -451,9 +510,10 @@ def save_reflection(
     judgment.reason = payload.reason.strip() if payload.reason and payload.reason.strip() else None
     judgment.confidence = payload.confidence
     browser = db.get(BrowserSession, session_id)
-    browser.resume_path = f"/items/{judgment.item.slug}/reveal"
+    reveal_url = scope.url(f"/items/{judgment.item.slug}/reveal")
+    browser.resume_path = reveal_url
     db.commit()
-    return {"reveal_url": f"/items/{judgment.item.slug}/reveal"}
+    return {"reveal_url": reveal_url}
 
 
 @app.get("/api/items/{slug}/stats")

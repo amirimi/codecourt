@@ -35,6 +35,7 @@ class Item(Base):
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     purpose: Mapped[str] = mapped_column(Text, nullable=False)
     language: Mapped[str] = mapped_column(String(20), nullable=False)
+    topics: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     tier: Mapped[str] = mapped_column(String(20), nullable=False)
     difficulty_tier: Mapped[int] = mapped_column(Integer, nullable=False)
     classification: Mapped[str] = mapped_column(String(20), nullable=False)
@@ -63,7 +64,7 @@ class BrowserSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     matched_packages: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
-    resume_path: Mapped[str] = mapped_column(String(240), default="/weekly", nullable=False)
+    resume_path: Mapped[str] = mapped_column(Text, default="/weekly", nullable=False)
     shortcut_hint_seen: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     judgments: Mapped[list[Judgment]] = relationship(

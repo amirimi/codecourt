@@ -19,6 +19,11 @@ async function jsonRequest(url, options = {}) {
   return { response, data };
 }
 
+function scopedUrl(path) {
+  const query = document.body.dataset.runQuery;
+  return query ? `${path}?${query}` : path;
+}
+
 function copyBody(nextBody) {
   [...document.body.attributes].forEach((attribute) => document.body.removeAttribute(attribute.name));
   [...nextBody.attributes].forEach((attribute) => document.body.setAttribute(attribute.name, attribute.value));
@@ -287,7 +292,7 @@ function initializeItem(cleanups, citedLines) {
     decisionButtons.forEach((candidate) => { candidate.disabled = true; });
     setStatus(status, "Saving your locked judgment…");
     try {
-      const { response, data } = await jsonRequest(`/api/items/${slug}/judgments`, {
+      const { response, data } = await jsonRequest(scopedUrl(`/api/items/${slug}/judgments`), {
         method: "POST",
         body: JSON.stringify({
           decision: button.dataset.decision,
@@ -328,7 +333,7 @@ function initializeReflection(cleanups) {
     form.querySelectorAll("button").forEach((button) => { button.disabled = true; });
     setStatus(status, "Saving your note…");
     try {
-      const { data } = await jsonRequest(`/api/judgments/${judgmentId}/reflection`, {
+      const { data } = await jsonRequest(scopedUrl(`/api/judgments/${judgmentId}/reflection`), {
         method: "POST",
         body: JSON.stringify(payload),
       });

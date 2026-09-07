@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Archive by motif · Licode{% endblock %}
+{% block title %}Review archive · Licode{% endblock %}
 {% block content %}
 <section class="page-shell archive-shell">
   <header class="page-heading split-heading">
@@ -7,41 +7,83 @@
       <p class="eyebrow">THE ARCHIVE</p>
       <h1>Browse by the thought worth carrying.</h1>
     </div>
-    <p>Motifs are reusable review prompts. They are not languages, difficulty labels, or defect categories.</p>
+    <p>Motifs describe the reviewer thought. Topics describe the domain. Combine either with language, project, and tier to define a run.</p>
   </header>
 
-  <nav class="motif-filter" aria-label="Filter archive by motif">
-    <a href="/archive" {% if not selected_motif %}aria-current="page"{% endif %}>All motifs</a>
-    {% for motif in motifs %}
-    <a href="/archive?motif={{ motif|urlencode }}" {% if selected_motif == motif %}aria-current="page"{% endif %}>{{ motif }}</a>
+  <section class="archive-scope" aria-live="polite">
+    <div>
+      <p class="eyebrow">CURRENT SET</p>
+      {% if items|length == 0 %}
+      <h2>No items match this combination.</h2>
+      <p>Remove a filter or choose a neighboring facet. With a small corpus, an empty intersection is expected.</p>
+      {% elif items|length == 1 %}
+      <h2>One item matches.</h2>
+      <p>This will be a one-item run; the reveal returns here when the set is complete.</p>
+      {% elif items|length == 2 %}
+      <h2>Two items match.</h2>
+      <p>This is a short run. Each reveal advances within these filters.</p>
+      {% else %}
+      <h2>{{ items|length }} items match.</h2>
+      <p>Each reveal advances to the next unjudged item in this set.</p>
+      {% endif %}
+    </div>
+    <div class="archive-scope-actions">
+      {% if start_url %}<a class="primary-action" href="{{ start_url }}">Start this run →</a>{% endif %}
+      {% if reviewed_all %}<span>Every item in this set has a judgment in this browser.</span>{% endif %}
+      {% if scope.active %}<a class="skip-action" href="/archive">Clear all filters</a>{% endif %}
+    </div>
+  </section>
+
+  {% if active_filters %}
+  <div class="active-filters" aria-label="Active filters">
+    {% for filter in active_filters %}
+    <a href="{{ filter.href }}"><span>{{ filter.facet }}</span>{{ filter.value }} ×</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <nav class="facet-browser" aria-label="Filter the archive">
+    {% for facet in facets %}
+    <details open>
+      <summary>{{ facet.label }} <span>{{ facet.options|selectattr('selected')|list|length }} selected</span></summary>
+      <div>
+        {% for option in facet.options %}
+        <a href="{{ option.href }}" {% if option.selected %}aria-current="true"{% endif %}>
+          <span>{{ option.label }}</span><strong>{{ option.count }}</strong>
+        </a>
+        {% endfor %}
+      </div>
+    </details>
     {% endfor %}
   </nav>
 
   <div class="archive-groups">
-    {% for motif, items in grouped.items() %}
+    {% for motif, motif_items in grouped.items() %}
     <section class="archive-group">
       <header>
         <span>{{ "%02d"|format(loop.index) }}</span>
         <h2>{{ motif }}</h2>
-        <small>{{ items|length }} change{% if items|length != 1 %}s{% endif %}</small>
+        <small>{{ motif_items|length }} change{% if motif_items|length != 1 %}s{% endif %}</small>
       </header>
       <div class="archive-list">
-        {% for item in items %}
+        {% for item in motif_items %}
         <article>
           <div class="archive-meta">
             <span>{{ item.repository }}</span>
+            <span>{{ item.language }}</span>
             <span>{{ item.tier }}</span>
             <span>Tier {{ item.difficulty_tier }}</span>
           </div>
-          <h3><a href="/items/{{ item.slug }}">{{ item.title }}</a></h3>
+          <h3><a href="{{ item_urls[item.id] }}">{{ item.title }}</a></h3>
           <p>{{ item.purpose }}</p>
-          <a class="row-link" href="/items/{{ item.slug }}" aria-label="Review {{ item.title }}">→</a>
+          <div class="archive-topics">{% for topic in item.topics %}<span>{{ topic }}</span>{% endfor %}</div>
+          <a class="row-link" href="{{ item_urls[item.id] }}" aria-label="Review {{ item.title }}">→</a>
         </article>
         {% endfor %}
       </div>
     </section>
     {% else %}
-    <section class="empty-state"><h2>No items use that motif.</h2><a href="/archive">Clear filter</a></section>
+    <section class="empty-state"><h2>No review items in this set.</h2><a href="/archive">Clear all filters</a></section>
     {% endfor %}
   </div>
 </section>

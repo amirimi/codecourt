@@ -1,4 +1,5 @@
 <article class="reveal-shell">
+  {% if scope_active %}<p class="run-scope-note">Scoped run · {{ scope_item_count }} item{% if scope_item_count != 1 %}s{% endif %} in this set · <a href="{{ archive_url }}">view filters</a></p>{% endif %}
   <header class="outcome-block">
     <p class="eyebrow">WHAT ACTUALLY HAPPENED</p>
     <div class="outcome-collision">
@@ -69,7 +70,7 @@
 
   <div class="reveal-next">
     <a class="next-item-action" id="next-item" href="{{ next_url }}">{% if next_item %}Next item <kbd>Enter</kbd> →{% else %}Review the archive →{% endif %}</a>
-    <a href="/archive">Browse by review motif →</a>
+    <a href="{{ archive_url }}">Browse the archive →</a>
     <a href="/personal">See your patterns →</a>
   </div>
 </article>

@@ -9,6 +9,9 @@ items:
     title: Delay xDS resource cache deletion until unsubscribe is sent
     purpose: Avoid a “resource does not exist” race when a client unsubscribes and immediately subscribes to the same xDS resource again.
     language: Go
+    topics:
+      - concurrency
+      - resource lifecycle
     tier: EXCERPTED
     difficulty_tier: 3
     classification: defect
@@ -108,6 +111,9 @@ items:
     title: Replace copied header parsing with email.message.Message
     purpose: Use Python’s standard-library parser for more robust Content-Type parameters and enforce a maximum header length.
     language: Python
+    topics:
+      - performance
+      - API contracts and compatibility
     tier: EXCERPTED
     difficulty_tier: 2
     classification: defect
@@ -208,6 +214,9 @@ items:
     title: Bound EventBroadcaster writes with a worker queue
     purpose: Prevent kube-scheduler event storms from creating an unbounded number of goroutines while the API server is slow.
     language: Go
+    topics:
+      - concurrency
+      - observability
     tier: EXCERPTED
     difficulty_tier: 3
     classification: defect
@@ -323,6 +332,9 @@ items:
     title: Strip Authorization whenever the root URI changes
     purpose: Prevent credentials crossing an HTTPS-to-HTTP redirect on the same hostname while preserving common HTTP-to-HTTPS upgrades.
     language: Python
+    topics:
+      - security
+      - API contracts and compatibility
     tier: EXCERPTED
     difficulty_tier: 1
     classification: clean
@@ -405,6 +417,9 @@ items:
     title: Close the xDS client after releasing the pool lock
     purpose: Prevent nested xDS channel shutdown from calling back into the client pool while its mutex is held.
     language: Go
+    topics:
+      - concurrency
+      - resource lifecycle
     tier: EXCERPTED
     difficulty_tier: 2
     classification: clean
@@ -497,6 +512,9 @@ items:
     title: Return a fresh label map for unpartitioned HTTP metrics
     purpose: Remove a data race when request-context labels are added to metrics that omit the standard code and method labels.
     language: Go
+    topics:
+      - concurrency
+      - observability
     tier: EXCERPTED
     difficulty_tier: 1
     classification: clean
@@ -599,6 +617,10 @@ items:
     title: Read early chunked-upload responses on a helper thread
     purpose: Let callers receive an early 4xx response without finishing a streaming chunked request body.
     language: Python
+    topics:
+      - concurrency
+      - error handling
+      - resource lifecycle
     tier: EXCERPTED
     difficulty_tier: 2
     classification: rejected
@@ -717,6 +739,10 @@ items:
     title: Use a response header to prevent duplicate cache writes
     purpose: Avoid storing the same response twice when per-site cache middleware and cache_page wrap the same view with different cache aliases.
     language: Python
+    topics:
+      - data and transactions
+      - API contracts and compatibility
+      - performance
     tier: EXCERPTED
     difficulty_tier: 1
     classification: rejected

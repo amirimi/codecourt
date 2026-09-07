@@ -16,6 +16,8 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-licode}:${POSTGRES_PASSWORD:-licode}@database:5432/${POSTGRES_DB:-licode}
     ports:
       - "${APP_PORT:-8000}:8000"
+    volumes:
+      - ./app/fixtures:/workspace/app/fixtures:ro
 
 volumes:
   licode-data:

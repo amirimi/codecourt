@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Why? · {{ item.repository }}{% endblock %}
-{% block body_data %}data-item-slug="{{ item.slug }}" data-judgment-id="{{ judgment.id }}"{% endblock %}
+{% block body_data %}data-item-slug="{{ item.slug }}" data-judgment-id="{{ judgment.id }}" data-run-query="{{ run_query }}"{% endblock %}
 {% block content %}
 <section class="reflection-shell">
   <header class="reflection-header">
