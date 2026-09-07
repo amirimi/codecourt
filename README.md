@@ -4,6 +4,10 @@ LiCode is a persistent code-review application for practising senior engineers a
 
 Its claim is deliberately narrow: the changes are real, their provenance is inspectable, and the call happens before hindsight. It does not claim to train or improve review skill. Anonymous browser cookies retain a personal history; PostgreSQL shares aggregate response data across concurrent users.
 
+## Product tour
+
+![LiCode walkthrough showing the corpus, diff review, locked judgment, outcome reveal, archive filters, and personal review patterns](docs/assets/licode-demo.gif)
+
 ## Architecture
 
 FastAPI exposes JSON endpoints and serves the production Vite bundle. The client is React and TypeScript, with Primer React and Primer primitives for the application UI. The one diff component delegates patch rendering to `react-diff-view`; Shiki applies the `github-light` grammar to Go and Python content. SQLAlchemy and PostgreSQL retain anonymous browser sessions, judgments, reflections, and aggregate response data. Docker Compose builds both stages and seeds the hand-authorable YAML corpus at startup.
