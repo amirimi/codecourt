@@ -41,7 +41,7 @@ The starting topic taxonomy is:
 - `testing` — test design, coverage, determinism, and test infrastructure
 - `observability` — metrics, logs, traces, and operational signals
 
-The archive combines `topic`, `motif`, `language`, `project`, and `tier` query parameters. Repeating one parameter is OR; different facets combine with AND. Facet counts respect every active facet except their own. `tier` means the 1–3 difficulty tier; source fidelity remains the separate `VERBATIM` or `EXCERPTED` field shown on each item.
+The archive combines `topic`, `motif`, `language`, `project`, and `tier` query parameters. Once a dependency manifest has been parsed, `stack=1` adds the **Your stack** facet to the same combination. Repeating one parameter is OR; different facets combine with AND. Facet counts respect every active facet except their own. `tier` means the 1–3 difficulty tier; source fidelity remains the separate `VERBATIM` or `EXCERPTED` field shown on each item.
 
 For example:
 
@@ -50,6 +50,12 @@ For example:
 ```
 
 All item, judgment, reflection, reveal, next-item, and archive links preserve this query string, so the filtered view and its run are shareable.
+
+## Your stack
+
+After the second completed item, the reveal offers an optional, dismissible `go.mod` or `requirements.txt` input. Submission returns matched package names and a direct **Start a run from your stack →** action in place. It never interrupts or gates an item judgment.
+
+The raw manifest is not stored. LiCode retains only normalized direct-dependency names and their matching fixture package names with the anonymous browser session. Settings provides the durable place to view that parsed list, replace it, or clear it. Clearing or choosing **Never ask again** keeps the reveal prompt dismissed for that browser session.
 
 ## Fixture format
 
@@ -163,4 +169,4 @@ With the stack running:
 docker compose exec app pytest -q
 ```
 
-The suite covers diff parsing and word spans, fixture rendering, combined facet behavior and counts, and concurrent aggregate judgments.
+The suite covers diff parsing and word spans, fixture rendering, combined facet behavior and counts, prompt timing and dismissal, manifest lifecycle and stack-scoped runs, and concurrent aggregate judgments.

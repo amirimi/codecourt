@@ -17,8 +17,8 @@
     {% if screen != "weekly" %}
     <nav aria-label="Primary">
       <a {% if screen == "archive" %}aria-current="page"{% endif %} href="{{ archive_url|default('/archive') }}">Archive</a>
-      <a {% if screen == "relevance" %}aria-current="page"{% endif %} href="/relevance">Relevance</a>
       <a {% if screen == "personal" %}aria-current="page"{% endif %} href="/personal">Personal view</a>
+      <a {% if screen == "settings" %}aria-current="page"{% endif %} href="/settings">Settings</a>
     </nav>
     {% else %}
     <span class="header-note">WEEKLY REVIEW / 08</span>

@@ -21,7 +21,13 @@ from sqlalchemy.orm import Session
 
 from app.db import BrowserSession, Item, Judgment, SessionLocal, create_schema_with_retry, get_db
 from app.diffview import CitedLineKey, build_files, cited_line_keys
-from app.filtering import ReviewScope, facet_groups, matching_items, selected_filters
+from app.filtering import (
+    ReviewScope,
+    facet_groups,
+    matching_items,
+    selected_filters,
+    stack_filter,
+)
 from app.seed import seed_items
 
 
@@ -83,7 +89,9 @@ def browser_session(request: Request, db: Annotated[Session, Depends(get_db)]) -
         id=session_id,
         created_at=now,
         last_seen_at=now,
+        direct_dependencies=[],
         matched_packages=[],
+        manifest_prompt_dismissed=False,
         resume_path="/weekly",
         shortcut_hint_seen=False,
     )
@@ -125,8 +133,14 @@ def remember_resume(db: Session, session_id: str, path: str) -> None:
 
 def items_and_scope(db: Session, request: Request) -> tuple[list[Item], ReviewScope, list[Item]]:
     items = list(db.scalars(select(Item).order_by(Item.sort_order)))
-    scope = ReviewScope.from_query(request.query_params).normalized(items)
-    return items, scope, list(matching_items(items, scope))
+    browser = db.get(BrowserSession, request.state.session_id)
+    stack_available = bool(browser and browser.direct_dependencies)
+    stack_packages = browser.matched_packages if browser else []
+    scope = ReviewScope.from_query(request.query_params).normalized(
+        items,
+        stack_available=stack_available,
+    )
+    return items, scope, list(matching_items(items, scope, stack_packages))
 
 
 def next_unjudged_item(
@@ -268,6 +282,15 @@ def reveal_screen(request: Request, slug: str, db: Database, session_id: Identit
         return RedirectResponse(scope.url(f"/items/{slug}"), status_code=303)
     remember_resume(db, session_id, scope.url(f"/items/{slug}/reveal"))
     next_item = next_unjudged_item(db, session_id, item, scoped_items)
+    browser = db.get(BrowserSession, session_id)
+    completed_items = db.scalar(
+        select(func.count()).select_from(Judgment).where(Judgment.session_id == session_id)
+    )
+    show_manifest_prompt = (
+        completed_items >= 2
+        and not browser.direct_dependencies
+        and not browser.manifest_prompt_dismissed
+    )
     template = "clean_reveal.html" if item.classification == "clean" else "reveal.html"
     return templates.TemplateResponse(
         request,
@@ -279,6 +302,7 @@ def reveal_screen(request: Request, slug: str, db: Database, session_id: Identit
             "decision_label": DECISION_LABELS[judgment.decision],
             "next_item": next_item,
             "next_url": scope.url(f"/items/{next_item.slug}") if next_item else scope.url("/archive"),
+            "show_manifest_prompt": show_manifest_prompt,
             "screen": "clean_reveal" if item.classification == "clean" else "reveal",
             **scope_template_context(scope, scoped_items),
         },
@@ -292,6 +316,7 @@ def archive_screen(
     session_id: Identity,
 ):
     all_items, scope, items = items_and_scope(db, request)
+    browser = db.get(BrowserSession, session_id)
     grouped = defaultdict(list)
     for item in items:
         grouped[item.motif].append(item)
@@ -306,7 +331,16 @@ def archive_screen(
             "grouped": dict(grouped),
             "items": items,
             "item_urls": {item.id: scope.url(f"/items/{item.slug}") for item in items},
-            "facets": facet_groups(all_items, scope),
+            "facets": facet_groups(
+                all_items,
+                scope,
+                stack_packages=browser.matched_packages,
+            ),
+            "stack_filter": (
+                stack_filter(all_items, scope, browser.matched_packages)
+                if browser.direct_dependencies
+                else None
+            ),
             "active_filters": selected_filters(scope),
             "scope": scope,
             "archive_url": scope.url("/archive"),
@@ -396,9 +430,29 @@ def personal_screen(request: Request, db: Database, session_id: Identity):
     )
 
 
-@app.get("/relevance", response_class=HTMLResponse)
-def relevance_screen(request: Request, _: Identity):
-    return templates.TemplateResponse(request, "relevance.html", {"screen": "relevance"})
+@app.get("/settings", response_class=HTMLResponse)
+def settings_screen(request: Request, db: Database, session_id: Identity):
+    browser = db.get(BrowserSession, session_id)
+    item_count = sum(
+        bool(set(item.package_names).intersection(browser.matched_packages))
+        for item in db.scalars(select(Item).order_by(Item.sort_order))
+    )
+    return templates.TemplateResponse(
+        request,
+        "settings.html",
+        {
+            "stack": {
+                "configured": bool(browser.direct_dependencies),
+                "dependencies": browser.direct_dependencies,
+                "dependency_count": len(browser.direct_dependencies),
+                "matched_packages": browser.matched_packages,
+                "matched_package_count": len(browser.matched_packages),
+                "item_count": item_count,
+                "run_url": "/archive?stack=1",
+            },
+            "screen": "settings",
+        },
+    )
 
 
 class CitedLine(BaseModel):
@@ -558,49 +612,73 @@ def parse_manifest(manifest: str) -> list[str]:
     return sorted(packages)
 
 
-@app.post("/api/relevance")
-def match_relevance(
-    payload: ManifestPayload,
-    db: Database,
-    session_id: Identity,
-):
-    packages = parse_manifest(payload.manifest)
-    items = list(db.scalars(select(Item).order_by(Item.sort_order)))
+def match_dependencies(
+    items: list[Item],
+    dependencies: list[str],
+) -> tuple[list[str], list[Item]]:
+    dependency_set = set(dependencies)
     matched_packages: set[str] = set()
     matching_items: list[Item] = []
     for item in items:
         item_matched = False
         for fixture_package in item.package_names:
             normalized_fixture = (
-                fixture_package if "/" in fixture_package else normalize_python_package(fixture_package)
+                fixture_package
+                if "/" in fixture_package
+                else normalize_python_package(fixture_package)
             )
-            if normalized_fixture in packages:
+            if normalized_fixture in dependency_set:
                 matched_packages.add(fixture_package)
                 item_matched = True
         if item_matched:
             matching_items.append(item)
+    return sorted(matched_packages), matching_items
+
+
+@app.post("/api/manifest")
+def save_manifest(
+    payload: ManifestPayload,
+    db: Database,
+    session_id: Identity,
+):
+    dependencies = parse_manifest(payload.manifest)
+    if not dependencies:
+        raise HTTPException(
+            status_code=422,
+            detail="No direct dependencies were found. Paste a go.mod or requirements.txt.",
+        )
+
+    items = list(db.scalars(select(Item).order_by(Item.sort_order)))
+    matched_packages, matching_items = match_dependencies(items, dependencies)
 
     browser = db.get(BrowserSession, session_id)
-    browser.matched_packages = sorted(matched_packages)
+    browser.direct_dependencies = dependencies
+    browser.matched_packages = matched_packages
+    browser.manifest_prompt_dismissed = True
     db.commit()
 
-    featured = next((item for item in matching_items if item.classification == "clean"), None)
-    featured = featured or (matching_items[0] if matching_items else None)
-    introduction = None
-    if featured is not None:
-        if featured.classification == "clean":
-            introduction = f"This shipped in {featured.version_context}, which you import."
-        else:
-            introduction = f"This change is from {featured.version_context}; its package is in your manifest."
-
     return {
-        "import_count": len(packages),
+        "dependency_count": len(dependencies),
         "matched_package_count": len(matched_packages),
-        "matched_packages": sorted(matched_packages),
+        "matched_packages": matched_packages,
         "item_count": len(matching_items),
-        "featured_item": (
-            {"slug": featured.slug, "title": featured.title, "introduction": introduction}
-            if featured
-            else None
-        ),
+        "run_url": "/archive?stack=1",
     }
+
+
+@app.post("/api/manifest/dismiss")
+def dismiss_manifest_prompt(db: Database, session_id: Identity):
+    browser = db.get(BrowserSession, session_id)
+    browser.manifest_prompt_dismissed = True
+    db.commit()
+    return {"dismissed": True}
+
+
+@app.delete("/api/manifest")
+def clear_manifest(db: Database, session_id: Identity):
+    browser = db.get(BrowserSession, session_id)
+    browser.direct_dependencies = []
+    browser.matched_packages = []
+    browser.manifest_prompt_dismissed = True
+    db.commit()
+    return {"cleared": True}

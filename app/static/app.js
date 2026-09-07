@@ -418,39 +418,99 @@ function initializeReveal(cleanups) {
   cleanups.push(() => keyboard.abort());
 }
 
-function initializeRelevance() {
-  const form = document.querySelector("#relevance-form");
-  const status = document.querySelector("#relevance-status");
-  const result = document.querySelector("#relevance-result");
+function resizeManifestInput(textarea) {
+  textarea.style.height = "auto";
+  textarea.style.height = `${textarea.scrollHeight}px`;
+}
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const button = form.querySelector("button[type='submit']");
-    button.disabled = true;
-    setStatus(status, "Reading package names…");
-    try {
-      const { data } = await jsonRequest("/api/relevance", {
-        method: "POST",
-        body: JSON.stringify({ manifest: form.elements.manifest.value }),
-      });
-      document.querySelector("#relevance-summary").textContent = `You import ${data.import_count} packages. ${data.matched_package_count} have items (${data.item_count} changes).`;
-      document.querySelector("#matched-packages").innerHTML = data.matched_packages
-        .map((name) => `<span>${name}</span>`).join("");
-      const item = document.querySelector("#relevant-item");
-      if (data.featured_item) {
-        document.querySelector("#relevant-introduction").textContent = data.featured_item.introduction;
-        document.querySelector("#relevant-title").textContent = data.featured_item.title;
-        document.querySelector("#relevant-link").href = `/items/${data.featured_item.slug}`;
-        item.hidden = false;
-      } else {
-        item.hidden = true;
-      }
-      result.hidden = false;
-      setStatus(status, "");
-    } catch (error) {
-      setStatus(status, error.message, true);
-    } finally {
-      button.disabled = false;
+function renderPackageNames(container, names) {
+  container.replaceChildren();
+  const values = names.length > 0 ? names : ["No package matches yet."];
+  values.forEach((name) => {
+    const label = document.createElement("span");
+    label.textContent = name;
+    container.append(label);
+  });
+}
+
+function initializeManifestSurfaces(cleanups) {
+  document.querySelectorAll("[data-manifest-surface]").forEach((surface) => {
+    const controller = new AbortController();
+    cleanups.push(() => controller.abort());
+    const options = { signal: controller.signal };
+    const form = surface.querySelector("[data-manifest-form]");
+    const status = surface.querySelector("[data-manifest-status]");
+
+    if (form) {
+      const textarea = form.querySelector("[data-manifest-input]");
+      resizeManifestInput(textarea);
+      textarea.addEventListener("input", () => resizeManifestInput(textarea), options);
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = form.querySelector("button[type='submit']");
+        button.disabled = true;
+        setStatus(status, "Reading direct dependencies…");
+        try {
+          const { data } = await jsonRequest("/api/manifest", {
+            method: "POST",
+            body: JSON.stringify({ manifest: form.elements.manifest.value }),
+          });
+          const noun = data.dependency_count === 1 ? "dependency" : "dependencies";
+          const verb = data.matched_package_count === 1 ? "has" : "have";
+          const result = surface.querySelector("[data-manifest-result]");
+          result.querySelector("[data-manifest-summary]").textContent =
+            `${data.matched_package_count} of your ${data.dependency_count} direct ${noun} ${verb} items here.`;
+          renderPackageNames(
+            result.querySelector("[data-matched-packages]"),
+            data.matched_packages,
+          );
+          result.querySelector("[data-stack-run]").href = data.run_url;
+          result.hidden = false;
+          const current = surface.querySelector("[data-current-manifest]");
+          if (current) current.hidden = true;
+          form.reset();
+          resizeManifestInput(textarea);
+          if (surface.dataset.manifestContext === "prompt") form.hidden = true;
+          const dismiss = surface.querySelector("[data-manifest-dismiss]");
+          if (dismiss) dismiss.hidden = true;
+          setStatus(status, "");
+        } catch (error) {
+          setStatus(status, error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      }, options);
+    }
+
+    const dismiss = surface.querySelector("[data-manifest-dismiss]");
+    if (dismiss) {
+      dismiss.addEventListener("click", async () => {
+        dismiss.disabled = true;
+        setStatus(status, "Saving this choice…");
+        try {
+          await jsonRequest("/api/manifest/dismiss", { method: "POST" });
+          surface.remove();
+        } catch (error) {
+          dismiss.disabled = false;
+          setStatus(status, error.message, true);
+        }
+      }, options);
+    }
+
+    const clear = surface.querySelector("[data-manifest-clear]");
+    if (clear) {
+      clear.addEventListener("click", async () => {
+        clear.disabled = true;
+        clear.textContent = "Clearing…";
+        try {
+          await jsonRequest("/api/manifest", { method: "DELETE" });
+          await navigate("/settings", { historyMode: "replace" });
+        } catch (error) {
+          clear.disabled = false;
+          clear.textContent = "Clear manifest";
+          setStatus(status, error.message, true);
+        }
+      }, options);
     }
   });
 }
@@ -463,7 +523,7 @@ function initializeScreen() {
   if (screen === "item") initializeItem(cleanups, citedLines);
   if (screen === "reflection") initializeReflection(cleanups);
   if (screen === "reveal" || screen === "clean_reveal") initializeReveal(cleanups);
-  if (screen === "relevance") initializeRelevance();
+  initializeManifestSurfaces(cleanups);
 }
 
 document.addEventListener("click", (event) => {

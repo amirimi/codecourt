@@ -73,4 +73,18 @@
     <a href="{{ archive_url }}">Browse the archive →</a>
     <a href="/personal">See your patterns →</a>
   </div>
+
+  {% if show_manifest_prompt %}
+  {% from "_manifest_form.html" import manifest_form with context %}
+  <section class="manifest-prompt" data-manifest-surface data-manifest-context="prompt">
+    <header class="manifest-prompt-heading">
+      <div>
+        <p class="eyebrow">NARROW THE NEXT RUN</p>
+        <h2>These items come from every project in the archive. Paste a go.mod or requirements.txt and we'll pull from libraries you actually import.</h2>
+      </div>
+      <button class="skip-action" type="button" data-manifest-dismiss>Never ask again</button>
+    </header>
+    {{ manifest_form("reveal-manifest", "Use my stack →") }}
+  </section>
+  {% endif %}
 </article>

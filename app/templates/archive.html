@@ -7,7 +7,7 @@
       <p class="eyebrow">THE ARCHIVE</p>
       <h1>Browse by the thought worth carrying.</h1>
     </div>
-    <p>Motifs describe the reviewer thought. Topics describe the domain. Combine either with language, project, and tier to define a run.</p>
+    <p>Motifs describe the reviewer thought. Topics describe the domain. Combine either with language, project, tier, and your stack to define a run.</p>
   </header>
 
   <section class="archive-scope" aria-live="polite">
@@ -42,7 +42,13 @@
   </div>
   {% endif %}
 
-  <nav class="facet-browser" aria-label="Filter the archive">
+  <nav class="facet-browser{% if stack_filter %} has-stack{% endif %}" aria-label="Filter the archive">
+    {% if stack_filter %}
+    <a class="stack-filter{% if stack_filter.selected %} is-selected{% endif %}" href="{{ stack_filter.href }}" {% if stack_filter.selected %}aria-current="true"{% endif %}>
+      <span>Your stack ({{ stack_filter.count }})</span>
+      <small>From your manifest</small>
+    </a>
+    {% endif %}
     {% for facet in facets %}
     <details open>
       <summary>{{ facet.label }} <span>{{ facet.options|selectattr('selected')|list|length }} selected</span></summary>

@@ -5,7 +5,18 @@ import time
 from collections.abc import Generator
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, create_engine
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    create_engine,
+    text,
+)
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
@@ -63,7 +74,9 @@ class BrowserSession(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    direct_dependencies: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     matched_packages: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    manifest_prompt_dismissed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     resume_path: Mapped[str] = mapped_column(Text, default="/weekly", nullable=False)
     shortcut_hint_seen: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
@@ -104,6 +117,19 @@ def create_schema_with_retry(attempts: int = 30) -> None:
     for attempt in range(attempts):
         try:
             Base.metadata.create_all(engine)
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "ALTER TABLE sessions ADD COLUMN IF NOT EXISTS "
+                        "direct_dependencies JSON NOT NULL DEFAULT '[]'::json"
+                    )
+                )
+                connection.execute(
+                    text(
+                        "ALTER TABLE sessions ADD COLUMN IF NOT EXISTS "
+                        "manifest_prompt_dismissed BOOLEAN NOT NULL DEFAULT FALSE"
+                    )
+                )
             return
         except OperationalError:
             if attempt == attempts - 1:
