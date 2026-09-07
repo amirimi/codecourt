@@ -32,7 +32,6 @@ DECISION_LABELS = {
     "request_changes": "Request changes",
     "need_context": "Need more context",
 }
-WEEKLY_PREVIEW_LINES = 16
 
 
 @asynccontextmanager
@@ -177,11 +176,17 @@ def index(db: Database, session_id: Identity) -> RedirectResponse:
 @app.get("/weekly", response_class=HTMLResponse)
 def weekly(request: Request, db: Database, _: Identity):
     item = db.scalar(select(Item).where(Item.featured.is_(True)))
-    preview_lines = item.files[0]["diff"].splitlines()[:WEEKLY_PREVIEW_LINES]
+    diff_files = build_files(item.files)
     return templates.TemplateResponse(
         request,
         "weekly.html",
-        {"item": item, "preview_lines": preview_lines, "screen": "weekly"},
+        {
+            "item": item,
+            "diff_files": diff_files,
+            "diff_added": sum(diff_file.added for diff_file in diff_files),
+            "diff_removed": sum(diff_file.removed for diff_file in diff_files),
+            "screen": "weekly",
+        },
     )
 
 

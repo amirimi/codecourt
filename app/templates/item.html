@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_diff.html" import render_diff with context %}
 {% block title %}{{ item.repository }} · Review{% endblock %}
 {% block body_data %}data-item-slug="{{ item.slug }}"{% endblock %}
 {% block content %}
@@ -22,7 +23,7 @@
   </aside>
   {% endif %}
 
-  {% include "_diff.html" %}
+  {{ render_diff(item, diff_files, diff_added, diff_removed, cited_lines, citation_enabled=true, locked=judgment, surface="review") }}
 
   <section class="context-section" aria-labelledby="context-title">
     <div class="section-label-row">

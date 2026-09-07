@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_diff.html" import render_diff with context %}
 {% block title %}Weekly review · Licode{% endblock %}
 {% block content %}
 <section class="feed-stage">
@@ -20,11 +21,7 @@
       <h1>Would you merge this?</h1>
       <p>{{ item.purpose }}</p>
     </div>
-    <div class="code-window compact" aria-label="Code excerpt">
-      <div class="code-window-header"><span>{{ item.repository }}</span><span>{{ item.language }}</span></div>
-      <pre><code>{% for line in preview_lines %}<span class="diff-line {% if line.startswith('+') and not line.startswith('+++') %}added{% elif line.startswith('-') and not line.startswith('---') %}removed{% elif line.startswith('@@') %}hunk{% endif %}">{{ line }}</span>
-{% endfor %}<span class="diff-fade">… open the review for the full excerpt</span></code></pre>
-    </div>
+    {{ render_diff(item, diff_files, diff_added, diff_removed, [], surface="feed") }}
     <div class="feed-question">
       <div>
         <span class="index-mark">01</span>

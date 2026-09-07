@@ -68,13 +68,77 @@ async function navigate(url, { historyMode = "push", scrollY = 0 } = {}) {
 
 const EXPAND_STEP = 10;
 
+function wordRanges(code) {
+  const ranges = [];
+  const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+  let offset = 0;
+  let node;
+  while ((node = walker.nextNode())) {
+    const end = offset + node.data.length;
+    if (node.parentElement.closest(".diff-word")) ranges.push([offset, end]);
+    offset = end;
+  }
+  return ranges;
+}
+
+function restoreWordRanges(code, ranges) {
+  if (ranges.length === 0) return;
+  const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let node;
+  while ((node = walker.nextNode())) nodes.push(node);
+
+  let offset = 0;
+  nodes.forEach((textNode) => {
+    const start = offset;
+    const end = start + textNode.data.length;
+    offset = end;
+    const cuts = new Set([start, end]);
+    ranges.forEach(([rangeStart, rangeEnd]) => {
+      if (start < rangeStart && rangeStart < end) cuts.add(rangeStart);
+      if (start < rangeEnd && rangeEnd < end) cuts.add(rangeEnd);
+    });
+    const points = [...cuts].sort((left, right) => left - right);
+    if (points.length === 2 && !ranges.some(([rangeStart, rangeEnd]) => rangeStart <= start && start < rangeEnd)) return;
+
+    const fragment = document.createDocumentFragment();
+    points.slice(0, -1).forEach((point, index) => {
+      const piece = document.createTextNode(textNode.data.slice(point - start, points[index + 1] - start));
+      if (ranges.some(([rangeStart, rangeEnd]) => rangeStart <= point && point < rangeEnd)) {
+        const mark = document.createElement("span");
+        mark.className = "diff-word";
+        mark.append(piece);
+        fragment.append(mark);
+      } else {
+        fragment.append(piece);
+      }
+    });
+    textNode.replaceWith(fragment);
+  });
+}
+
+function highlightDiff(view) {
+  if (!window.Prism) return;
+  view.querySelectorAll(".diff-code code[data-language]").forEach((code) => {
+    const language = code.dataset.language;
+    const grammar = window.Prism.languages[language];
+    if (!grammar) return;
+    const ranges = wordRanges(code);
+    const source = code.textContent;
+    code.innerHTML = window.Prism.highlight(source, grammar, language);
+    restoreWordRanges(code, ranges);
+  });
+}
+
 function initializeDiff() {
-  const view = document.querySelector(".diff-view");
+  const view = document.querySelector("[data-diff-view]");
   if (!view) return () => [];
+
+  highlightDiff(view);
 
   const summary = view.querySelector("#citation-summary");
   const clearButton = view.querySelector("#clear-citations");
-  const numbers = [...view.querySelectorAll(".diff-num:not([disabled])")];
+  const numbers = [...view.querySelectorAll("button.diff-num:not([disabled])")];
   let activeNumber = numbers.find((button) => !button.closest("tr").hidden);
   if (activeNumber) activeNumber.tabIndex = 0;
 
@@ -190,11 +254,10 @@ function initializeDiff() {
     }));
 }
 
-function initializeItem(cleanups) {
+function initializeItem(cleanups, citedLines) {
   const slug = document.body.dataset.itemSlug;
   const startedAt = performance.now();
   const openedContexts = new Set();
-  const citedLines = initializeDiff();
   const timer = document.querySelector("#review-timer");
 
   if (timer) {
@@ -391,7 +454,8 @@ function initializeScreen() {
   const cleanups = [];
   screenCleanup = () => cleanups.splice(0).forEach((cleanup) => cleanup());
   const screen = document.body.dataset.screen;
-  if (screen === "item") initializeItem(cleanups);
+  const citedLines = initializeDiff();
+  if (screen === "item") initializeItem(cleanups, citedLines);
   if (screen === "reflection") initializeReflection(cleanups);
   if (screen === "reveal" || screen === "clean_reveal") initializeReveal(cleanups);
   if (screen === "relevance") initializeRelevance();

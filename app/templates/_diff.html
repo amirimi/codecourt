@@ -1,27 +1,36 @@
-{% macro gutter(path, side, number, cited, locked) %}
+{% macro gutter(path, side, number, cited, citation_enabled, locked) %}
 <td class="diff-num-cell">
-  {%- if number %}<button type="button" class="diff-num" data-path="{{ path }}" data-side="{{ side }}" data-line="{{ number }}" tabindex="-1" aria-pressed="{% if cited %}true{% else %}false{% endif %}" aria-label="Cite line {{ number }} of {{ path }}"{% if locked %} disabled{% endif %}>{{ number }}</button>{% endif -%}
+  {%- if number -%}
+    {% if citation_enabled %}
+    <button type="button" class="diff-num" data-path="{{ path }}" data-side="{{ side }}" data-line="{{ number }}" tabindex="-1" aria-pressed="{% if cited %}true{% else %}false{% endif %}" aria-label="Cite line {{ number }} of {{ path }}"{% if locked %} disabled{% endif %}>{{ number }}</button>
+    {% else %}
+    <span class="diff-num diff-num-static" aria-hidden="true">{{ number }}</span>
+    {% endif %}
+  {%- endif -%}
 </td>
 {% endmacro %}
 
-<section class="diff-view" aria-label="Proposed change to {{ item.repository }}">
+{% macro render_diff(item, diff_files, diff_added, diff_removed, cited_lines, citation_enabled=false, locked=false, surface="review") %}
+<section class="diff-view diff-view--{{ surface }}" aria-label="Proposed change to {{ item.repository }}" data-diff-view>
   <div class="diff-toolbar">
     <p class="diff-files-changed">
       {{ diff_files|length }} file{% if diff_files|length != 1 %}s{% endif %} changed
       <span class="diff-tally"><span class="diff-added">+{{ diff_added }}</span> <span class="diff-removed">&minus;{{ diff_removed }}</span></span>
     </p>
+    {% if citation_enabled %}
     <p class="diff-citation" id="citation-summary" role="status">
-      {%- if judgment -%}
+      {%- if locked -%}
         {% if cited_lines %}{{ cited_lines|length }} line{% if cited_lines|length != 1 %}s{% endif %} cited with your judgment.{% endif %}
       {%- else -%}
         Click a line number to cite it as evidence.
       {%- endif -%}
     </p>
-    {% if not judgment %}<button type="button" class="quiet-button diff-clear" id="clear-citations" hidden>Clear citations</button>{% endif %}
+    {% if not locked %}<button type="button" class="quiet-button diff-clear" id="clear-citations" hidden>Clear citations</button>{% endif %}
+    {% endif %}
   </div>
 
   {% for file in diff_files %}
-  <article class="diff-file">
+  <article class="diff-file" data-language="{{ file.language }}">
     <header class="diff-file-header">
       <span class="diff-path">{{ file.path }}</span>
       <span class="diff-tally"><span class="diff-added">+{{ file.added }}</span> <span class="diff-removed">&minus;{{ file.removed }}</span></span>
@@ -49,9 +58,9 @@
           {% set old_cited = (file.path, "old", row.old_number) in cited_lines %}
           {% set new_cited = (file.path, "new", row.new_number) in cited_lines %}
           <tr class="diff-line-row diff-{{ row.line_kind }}{% if old_cited or new_cited %} is-cited{% endif %}"{% if row.band is not none %} data-band="{{ row.band }}" hidden{% endif %}>
-            {{ gutter(file.path, "old", row.old_number, old_cited, judgment) }}
-            {{ gutter(file.path, "new", row.new_number, new_cited, judgment) }}
-            <td class="diff-code"><span class="diff-sign" aria-hidden="true">{{ row.sign }}</span><code>{% for segment in row.segments %}{% if segment.css %}<span class="{{ segment.css }}">{{ segment.text }}</span>{% else %}{{ segment.text }}{% endif %}{% endfor %}</code></td>
+            {{ gutter(file.path, "old", row.old_number, old_cited, citation_enabled, locked) }}
+            {{ gutter(file.path, "new", row.new_number, new_cited, citation_enabled, locked) }}
+            <td class="diff-code"><span class="diff-sign" aria-hidden="true">{{ row.sign }}</span><code class="language-{{ file.language }}" data-language="{{ file.language }}">{% for segment in row.segments %}{% if segment.css %}<span class="{{ segment.css }}">{{ segment.text }}</span>{% else %}{{ segment.text }}{% endif %}{% endfor %}</code></td>
           </tr>
           {% endif %}
         {% endfor %}
@@ -61,3 +70,4 @@
   </article>
   {% endfor %}
 </section>
+{% endmacro %}

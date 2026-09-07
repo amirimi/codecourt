@@ -47,15 +47,14 @@ def test_hunk_header_is_its_own_row():
     assert header.section == "func labels(code bool) Labels {"
 
 
-def test_go_keywords_are_highlighted_on_both_sides():
+def test_server_keeps_both_sides_plain_for_prism():
     diff_file = build_files([{"path": "labels.go", "diff": GO_PATCH}])[0]
     changed_lines = [line for line in rows_of(diff_file, "line") if line.line_kind != "context"]
 
     assert len(changed_lines) == 2
     for line in changed_lines:
-        assert any(
-            segment.css_class == "k" and segment.text == "return" for segment in line.segments
-        )
+        assert {segment.css_class for segment in line.segments} == {""}
+        assert "return" in "".join(segment.text for segment in line.segments)
 
 
 def test_word_level_marks_only_the_changed_span():

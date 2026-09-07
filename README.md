@@ -8,7 +8,7 @@ FastAPI was chosen because a small typed HTTP surface and SQLAlchemy `create_all
 
 ## Diff rendering
 
-The item page renders a change the way a pull request does. `unidiff` parses each fixture patch into hunks, Pygments lexes the old and the new side of the file so Go and Python stay highlighted on deletions as well as additions, `difflib` marks the changed span inside a modified line, and Jinja emits the row table of line-number gutters, hunk headers and code. No frontend build system was added for it.
+Every code-bearing page uses the same pull-request diff component. `unidiff` parses each fixture patch into hunks, a locally vendored Prism bundle highlights Go and Python on deletions and additions alike, `difflib` marks the changed span inside a modified line, and Jinja emits the row table of line-number gutters, hunk headers, and code. No frontend build system is required.
 
 Two controls sit close together and do different things. The `↑` and `↓` arrows on a collapsed band reveal more of the same file. A context card below the diff reveals a different artifact, and which cards you opened before judging is stored with your judgment.
 
