@@ -1,5 +1,5 @@
 const toolRoute = /^\/items\/[^/]+(?:\/why)?\/?$/
-const voiceRoute = /^(?:\/personal\/?|\/items\/[^/]+\/reveal\/?)$/
+const voiceRoute = /^\/items\/[^/]+\/reveal\/?$/
 
 export function isToolRoute(pathname: string) {
   return toolRoute.test(pathname)

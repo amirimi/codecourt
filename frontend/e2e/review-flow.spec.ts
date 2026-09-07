@@ -91,18 +91,23 @@ test('the home page presents the corpus and leads into a judgment in one click',
   await expect(page.getByRole('heading', {name: 'Your review'})).toBeVisible()
 })
 
-test('the shared shell keeps publication rails aligned and never overflows on mobile', async ({page}) => {
+test('the shared shell keeps publication pages aligned and never overflows on mobile', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 900})
   const publicationPaths = ['/', '/archive', '/personal', '/settings']
   const leftEdges: number[] = []
+  const backgrounds: string[] = []
 
   for (const path of publicationPaths) {
     await page.goto(path)
-    await expect(page.locator('[data-component="PageLayout.Header"]')).toBeVisible()
-    leftEdges.push(await page.locator('[data-component="PageLayout.Header"]').evaluate((element) => element.getBoundingClientRect().left))
+    const layout = page.locator('[data-component="PageLayout"]')
+    const header = page.locator('[data-component="PageLayout.Header"]')
+    await expect(header).toBeVisible()
+    leftEdges.push(await header.evaluate((element) => element.getBoundingClientRect().left))
+    backgrounds.push(await layout.evaluate((element) => getComputedStyle(element).backgroundColor))
   }
 
   expect(new Set(leftEdges).size).toBe(1)
+  expect(new Set(backgrounds).size).toBe(1)
 
   await page.setViewportSize({width: 375, height: 812})
   for (const path of publicationPaths) {

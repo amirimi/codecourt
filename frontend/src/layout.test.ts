@@ -8,9 +8,9 @@ describe('page shell route registers', () => {
     expect(routeRegisterClass('/items/example-change/why')).toBe('register-tool')
   })
 
-  it('uses the editorial voice register only for outcome and personal pages', () => {
+  it('uses the editorial voice register only for outcome pages', () => {
     expect(routeRegisterClass('/archive')).toBe('register-publication')
-    expect(routeRegisterClass('/personal')).toBe('register-publication register-voice')
+    expect(routeRegisterClass('/personal')).toBe('register-publication')
     expect(routeRegisterClass('/items/example-change/reveal')).toBe('register-publication register-voice')
   })
 })
