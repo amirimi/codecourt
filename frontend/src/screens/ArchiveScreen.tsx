@@ -1,6 +1,5 @@
-import {useMemo} from 'react'
-import {Button, Checkbox, FormControl, Label, Stack} from '@primer/react'
-import {ArrowRightIcon, CheckIcon, FilterIcon} from '@primer/octicons-react'
+import {Button, Checkbox, FormControl, Label, PageLayout, Stack, Text} from '@primer/react'
+import {ArrowRightIcon, CheckIcon} from '@primer/octicons-react'
 import {useLocation, useNavigate} from 'react-router-dom'
 import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
@@ -18,10 +17,7 @@ function FilterOption({option}: {option: FacetOption}) {
   const navigate = useNavigate()
   return (
     <FormControl disabled={option.count === 0 && !option.selected}>
-      <Checkbox
-        checked={option.selected}
-        onChange={() => navigate(option.href)}
-      />
+      <Checkbox checked={option.selected} onChange={() => navigate(option.href)} />
       <FormControl.Label>{option.label} <span className="facet-count">{option.count}</span></FormControl.Label>
     </FormControl>
   )
@@ -29,15 +25,18 @@ function FilterOption({option}: {option: FacetOption}) {
 
 function ArchiveRow({item}: {item: ArchiveItem}) {
   return (
-    <article className="archive-row">
-      <div className="archive-row-meta">
-        <span>{item.repository}</span>
-        <span>{item.language}</span>
-        <Label variant="secondary">{item.tier}</Label>
-        {item.reviewed && <Label variant="secondary"><CheckIcon size={12} /> Reviewed</Label>}
-      </div>
-      <h3><InternalLink to={item.url}>{item.title}</InternalLink></h3>
-      <p>{item.purpose}</p>
+    <article className="index-row">
+      <Stack gap="condensed">
+        <Stack direction="horizontal" gap="normal" align="center" wrap="wrap" className="meta-row">
+          <span>{item.repository}</span>
+          <span>{item.language}</span>
+          <Label variant="secondary">{item.tier}</Label>
+          {item.reviewed && <Label variant="secondary"><CheckIcon size={12} /> Reviewed</Label>}
+        </Stack>
+        <h3><InternalLink to={item.url}>{item.title}</InternalLink></h3>
+        <p>{item.purpose}</p>
+        {item.reviewed && <Text size="small" className="body-muted">Motif · {item.motif}</Text>}
+      </Stack>
     </article>
   )
 }
@@ -46,31 +45,33 @@ export function ArchiveScreen() {
   const location = useLocation()
   const navigate = useNavigate()
   const {data, error, loading} = useApi<ArchiveResponse>(`/api/archive${location.search}`)
-  const grouped = useMemo(() => {
-    const output = new Map<string, ArchiveItem[]>()
-    data?.items.forEach((item) => output.set(item.motif, [...(output.get(item.motif) ?? []), item]))
-    return output
-  }, [data])
 
   if (loading) return <Loading label="Reading the archive" />
   if (error || !data) return <Failure error={error ?? new Error('The archive is unavailable.')} />
 
   return (
-    <main className="publication-page archive-page">
-      <header className="publication-heading">
-        <div>
+    <PageLayout
+      containerWidth="xlarge"
+      padding="none"
+      rowGap="normal"
+      columnGap="normal"
+      className="register-publication"
+    >
+      <PageLayout.Header>
+        <Stack gap="condensed">
           <p className="eyebrow">THE ARCHIVE</p>
-          <h1>Real changes, with receipts.</h1>
-        </div>
-        <p>Browse the corpus, combine facets, and carry that exact selection through a continuous run.</p>
-      </header>
+          <h1 className="display display-hero">Real changes, with receipts.</h1>
+          <p className="lede measure">
+            Browse the corpus, combine facets, and carry that exact selection through a continuous run.
+          </p>
+        </Stack>
+      </PageLayout.Header>
 
-      <div className="archive-layout">
-        <aside className="filter-panel" aria-labelledby="filters-heading">
-          <h2 id="filters-heading"><FilterIcon size={18} /> Filters</h2>
+      <PageLayout.Pane position="start" width="medium" divider="line" aria-label="Filters">
+        <Stack gap="spacious">
           {data.stack_filter && (
-            <fieldset>
-              <legend>Your stack</legend>
+            <Stack gap="condensed">
+              <h2 className="eyebrow">Your stack</h2>
               <FormControl>
                 <Checkbox
                   checked={data.stack_filter.selected}
@@ -78,63 +79,67 @@ export function ArchiveScreen() {
                 />
                 <FormControl.Label>Your stack <span className="facet-count">{data.stack_filter.count}</span></FormControl.Label>
               </FormControl>
-            </fieldset>
+            </Stack>
           )}
           {data.facets.map((facet) => (
-            <fieldset key={facet.key}>
-              <legend>{facet.label}</legend>
+            <Stack key={facet.key} gap="condensed">
+              <h2 className="eyebrow">{facet.label}</h2>
               <Stack gap="condensed">
                 {facet.options.map((option) => <FilterOption key={option.value} option={option} />)}
               </Stack>
-            </fieldset>
+            </Stack>
           ))}
-        </aside>
+        </Stack>
+      </PageLayout.Pane>
 
-        <section className="archive-results" aria-labelledby="results-heading">
-          <header className="archive-results-heading">
-            <div>
+      <PageLayout.Content>
+        <Stack gap="normal">
+          <Stack direction="horizontal" justify="space-between" align="start" gap="normal" wrap="wrap">
+            <Stack gap="condensed">
               <p className="eyebrow">CURRENT SET</p>
-              <h2 id="results-heading">{resultSentence(data.items.length)}</h2>
-              {data.items.length > 0 && data.items.length < 3 && <p>Small sets are expected in this corpus; the run contains only these matches.</p>}
-            </div>
+              <h2 className="display display-large">{resultSentence(data.items.length)}</h2>
+              {data.items.length > 0 && data.items.length < 3 && (
+                <Text size="small" className="body-muted">
+                  Small sets are expected in this corpus; the run contains only these matches.
+                </Text>
+              )}
+            </Stack>
             {data.start_url && (
-              <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => navigate(data.start_url!)}>
+              <Button variant="primary" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(data.start_url!)}>
                 Start this run
               </Button>
             )}
-          </header>
+          </Stack>
 
           {data.active_filters.length > 0 && (
-            <div className="active-filters" aria-label="Active filters">
+            <Stack direction="horizontal" gap="condensed" wrap="wrap" aria-label="Active filters">
               {data.active_filters.map((filter) => (
                 <Button key={`${filter.facet}-${filter.value}`} size="small" onClick={() => navigate(filter.href)}>
                   {filter.facet}: {filter.value} ×
                 </Button>
               ))}
               <Button size="small" variant="invisible" onClick={() => navigate('/archive')}>Clear all</Button>
-            </div>
+            </Stack>
           )}
 
           {data.items.length === 0 && (
-            <section className="plain-empty-state">
-              <h3>There is no change behind this combination.</h3>
-              <p>Remove a facet to widen the set.</p>
-            </section>
+            <Stack gap="condensed">
+              <h3 className="display display-medium">There is no change behind this combination.</h3>
+              <Text className="body-muted">Remove a facet to widen the set.</Text>
+            </Stack>
           )}
           {data.reviewed_all && (
-            <section className="plain-empty-state">
-              <h3>Every item in this set is already in this browser’s history.</h3>
-              <p>Nothing is reset or silently repeated.</p>
-            </section>
+            <Stack gap="condensed">
+              <h3 className="display display-medium">Every item in this set is already in this browser’s history.</h3>
+              <Text className="body-muted">Nothing is reset or silently repeated.</Text>
+            </Stack>
           )}
-          {[...grouped.entries()].map(([motif, items]) => (
-            <section className="archive-group" key={motif}>
-              <header><p className="eyebrow">REVIEW MOTIF</p><h2>{motif}</h2></header>
-              {items.map((item) => <ArchiveRow key={item.slug} item={item} />)}
-            </section>
-          ))}
-        </section>
-      </div>
-    </main>
+
+          <Stack gap="none">
+            {data.items.map((item) => <ArchiveRow key={item.slug} item={item} />)}
+          </Stack>
+        </Stack>
+      </PageLayout.Content>
+    </PageLayout>
   )
 }

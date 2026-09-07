@@ -58,6 +58,23 @@ export interface Stats {
   labels: Record<Decision, string>
 }
 
+export interface ReviewCard {
+  slug: string
+  repository: string
+  version_context: string | null
+  title: string
+  purpose: string
+  language: string
+  topics: string[]
+  tier: string
+  file_count: number
+  additions: number
+  deletions: number
+  response_count: number
+  reviewed: boolean
+  url: string
+}
+
 export interface ItemResponse {
   item: ReviewItem
   judgment: Judgment | null
@@ -99,6 +116,17 @@ export interface RevealResponse {
   show_manifest_prompt: boolean
   completed_items: number
   scope: Scope
+}
+
+export interface HomeResponse {
+  featured: ReviewCard
+  corpus: ReviewCard[]
+  facets: FacetGroup[]
+  stack_filter: {count: number; selected: boolean; href: string} | null
+  item_count: number
+  reviewed_count: number
+  response_count: number
+  start_url: string | null
 }
 
 export interface FacetOption {

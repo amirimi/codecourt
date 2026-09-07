@@ -27,6 +27,7 @@ from app.seed import seed_items
 BASE_DIR = Path(__file__).parent
 FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 COOKIE_NAME = "licode_session"
+HOME_PATH = "/"
 DECISIONS = ("merge", "request_changes", "need_context")
 DECISION_LABELS = {
     "merge": "Merge",
@@ -89,7 +90,7 @@ def browser_session(request: Request, db: Annotated[Session, Depends(get_db)]) -
         direct_dependencies=[],
         matched_packages=[],
         manifest_prompt_dismissed=False,
-        resume_path="/weekly",
+        resume_path=HOME_PATH,
         shortcut_hint_seen=False,
     )
     db.execute(
@@ -142,16 +143,27 @@ def items_and_scope(db: Session, request: Request) -> tuple[list[Item], ReviewSc
     return items, scope, list(matching_items(items, scope, stack_packages))
 
 
+def judged_item_ids(db: Session, session_id: str) -> set[int]:
+    return set(
+        db.scalars(select(Judgment.item_id).where(Judgment.session_id == session_id))
+    )
+
+
+def response_counts(db: Session) -> dict[int, int]:
+    rows = db.execute(
+        select(Judgment.item_id, func.count(Judgment.id)).group_by(Judgment.item_id)
+    ).all()
+    return {item_id: count for item_id, count in rows}
+
+
 def next_unjudged_item(
     db: Session,
     session_id: str,
     current: Item,
     candidates: list[Item],
 ) -> Item | None:
-    judged_item_ids = set(
-        db.scalars(select(Judgment.item_id).where(Judgment.session_id == session_id))
-    )
-    remaining = [item for item in candidates if item.id not in judged_item_ids]
+    judged = judged_item_ids(db, session_id)
+    remaining = [item for item in candidates if item.id not in judged]
     return next((item for item in remaining if item.sort_order > current.sort_order), None) or (
         remaining[0] if remaining else None
     )
@@ -183,6 +195,26 @@ def review_item_payload(item: Item) -> dict[str, object]:
             for card in item.context_cards
         ],
         **patch_summary(item.files),
+    }
+
+
+def review_card_payload(item: Item, reviewed: bool, response_count: int) -> dict[str, object]:
+    summary = patch_summary(item.files)
+    return {
+        "slug": item.slug,
+        "repository": item.repository,
+        "version_context": item.version_context,
+        "title": item.title,
+        "purpose": item.purpose,
+        "language": item.language,
+        "topics": item.topics,
+        "tier": item.tier,
+        "file_count": summary["file_count"],
+        "additions": summary["additions"],
+        "deletions": summary["deletions"],
+        "response_count": response_count,
+        "reviewed": reviewed,
+        "url": f"/items/{item.slug}/reveal" if reviewed else f"/items/{item.slug}",
     }
 
 
@@ -223,17 +255,45 @@ def aggregate_for_item(db: Session, item_id: int) -> dict[str, object]:
 
 
 @app.get("/", include_in_schema=False)
-def index(db: Database, session_id: Identity) -> RedirectResponse:
+def index(db: Database, session_id: Identity):
     browser = db.get(BrowserSession, session_id)
-    return RedirectResponse(browser.resume_path or "/weekly", status_code=307)
+    if browser.resume_path and browser.resume_path != HOME_PATH:
+        return RedirectResponse(browser.resume_path, status_code=307)
+    return frontend_document()
 
 
-@app.get("/api/weekly")
-def weekly_payload(db: Database, _: Identity):
-    item = db.scalar(select(Item).where(Item.featured.is_(True)))
-    if item is None:
+@app.get("/api/home")
+def home_payload(db: Database, session_id: Identity):
+    featured = db.scalar(select(Item).where(Item.featured.is_(True)))
+    if featured is None:
         raise HTTPException(status_code=404, detail="No featured item is configured")
-    return {"item": review_item_payload(item), "item_url": f"/items/{item.slug}"}
+    items = list(db.scalars(select(Item).order_by(Item.sort_order)))
+    judged = judged_item_ids(db, session_id)
+    counts = response_counts(db)
+    browser = db.get(BrowserSession, session_id)
+    scope = ReviewScope()
+    unjudged = [item for item in items if item.id not in judged]
+    return {
+        "featured": review_card_payload(
+            featured,
+            featured.id in judged,
+            counts.get(featured.id, 0),
+        ),
+        "corpus": [
+            review_card_payload(item, item.id in judged, counts.get(item.id, 0))
+            for item in items
+        ],
+        "facets": facet_groups(items, scope, stack_packages=browser.matched_packages),
+        "stack_filter": (
+            stack_filter(items, scope, browser.matched_packages)
+            if browser.direct_dependencies
+            else None
+        ),
+        "item_count": len(items),
+        "reviewed_count": len(items) - len(unjudged),
+        "response_count": sum(counts.values()),
+        "start_url": f"/items/{unjudged[0].slug}" if unjudged else None,
+    }
 
 
 @app.get("/api/items/{slug}")
@@ -355,10 +415,8 @@ def reveal_screen_payload(
 def archive_screen_payload(request: Request, db: Database, session_id: Identity):
     all_items, scope, items = items_and_scope(db, request)
     browser = db.get(BrowserSession, session_id)
-    judged_item_ids = set(
-        db.scalars(select(Judgment.item_id).where(Judgment.session_id == session_id))
-    )
-    start_item = next((item for item in items if item.id not in judged_item_ids), None)
+    judged = judged_item_ids(db, session_id)
+    start_item = next((item for item in items if item.id not in judged), None)
     return {
         "items": [
             {
@@ -370,7 +428,7 @@ def archive_screen_payload(request: Request, db: Database, session_id: Identity)
                 "tier": item.tier,
                 "motif": item.motif,
                 "topics": item.topics,
-                "reviewed": item.id in judged_item_ids,
+                "reviewed": item.id in judged,
                 "url": scope.url(f"/items/{item.slug}"),
             }
             for item in items
@@ -706,6 +764,16 @@ def clear_manifest(db: Database, session_id: Identity):
     return {"cleared": True}
 
 
+def frontend_document() -> FileResponse:
+    index_file = FRONTEND_DIST / "index.html"
+    if not index_file.is_file():
+        raise HTTPException(
+            status_code=503,
+            detail="Frontend build is missing. Run `npm run build` in frontend/.",
+        )
+    return FileResponse(index_file)
+
+
 @app.get("/{path:path}", include_in_schema=False)
 def frontend(path: str, _: Identity):
     if path.startswith("api/"):
@@ -715,10 +783,4 @@ def frontend(path: str, _: Identity):
     if requested.is_relative_to(FRONTEND_DIST.resolve()) and requested.is_file():
         return FileResponse(requested)
 
-    index_file = FRONTEND_DIST / "index.html"
-    if not index_file.is_file():
-        raise HTTPException(
-            status_code=503,
-            detail="Frontend build is missing. Run `npm run build` in frontend/.",
-        )
-    return FileResponse(index_file)
+    return frontend_document()

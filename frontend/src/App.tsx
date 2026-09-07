@@ -1,20 +1,21 @@
 import {useEffect} from 'react'
-import {Route, Routes, useLocation} from 'react-router-dom'
+import {Navigate, Route, Routes, useLocation} from 'react-router-dom'
+import {Stack} from '@primer/react'
 import {AppHeader} from './components/AppHeader'
 import {ArchiveScreen} from './screens/ArchiveScreen'
+import {HomeScreen} from './screens/HomeScreen'
 import {ItemScreen} from './screens/ItemScreen'
 import {PersonalScreen} from './screens/PersonalScreen'
 import {ReflectionScreen} from './screens/ReflectionScreen'
 import {RevealScreen} from './screens/RevealScreen'
 import {SettingsScreen} from './screens/SettingsScreen'
-import {WeeklyScreen} from './screens/WeeklyScreen'
 
 function NotFound() {
   return (
-    <main className="async-state">
+    <Stack as="main" className="async-state" align="center" gap="condensed">
       <p className="eyebrow">404</p>
-      <h1>This page is not in the archive.</h1>
-    </main>
+      <h1 className="display display-medium">This page is not in the archive.</h1>
+    </Stack>
   )
 }
 
@@ -39,7 +40,8 @@ export default function App() {
       <RouteEffects />
       <AppHeader />
       <Routes>
-        <Route path="/weekly" element={<WeeklyScreen />} />
+        <Route path="/" element={<HomeScreen />} />
+        <Route path="/weekly" element={<Navigate to="/" replace />} />
         <Route path="/items/:slug" element={<ItemScreen />} />
         <Route path="/items/:slug/why" element={<ReflectionScreen />} />
         <Route path="/items/:slug/reveal" element={<RevealScreen />} />

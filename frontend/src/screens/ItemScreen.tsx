@@ -1,19 +1,12 @@
 import {useEffect, useRef, useState} from 'react'
-import {Banner, Button, Label, Stack} from '@primer/react'
-import {ChevronDownIcon, ChevronUpIcon, LockIcon} from '@primer/octicons-react'
-import {KeybindingHint} from '@primer/react/experimental'
+import {PageHeader, PageLayout, Stack} from '@primer/react'
 import {useLocation, useNavigate, useParams} from 'react-router-dom'
 import {ApiError, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {DiffView} from '../components/DiffView'
+import {ReviewRail, decisions} from '../components/ReviewRail'
 import {ScopeNote} from '../components/ScopeNote'
 import type {CitedLine, ContextCard, Decision, ItemResponse} from '../types'
-
-const decisions: Array<{value: Decision; label: string; key: string}> = [
-  {value: 'merge', label: 'Merge', key: '1'},
-  {value: 'request_changes', label: 'Request changes', key: '2'},
-  {value: 'need_context', label: 'Need more context', key: '3'},
-]
 
 function formatElapsed(milliseconds: number) {
   const seconds = Math.floor(milliseconds / 1000)
@@ -121,97 +114,72 @@ export function ItemScreen() {
   const {item, judgment} = data
 
   return (
-    <main className="tool-page review-page">
-      <header className="review-heading">
-        <div>
-          <p className="review-repository">{item.repository} <span>/</span> proposed change</p>
-          <h1>{item.title}</h1>
-          <p>{item.purpose}</p>
-        </div>
-        <Stack direction="horizontal" align="center" gap="condensed">
-          <Label variant="secondary">{item.tier}</Label>
-          <span className="review-timer" aria-label={`Elapsed review time ${formatElapsed(elapsed)}`}>
-            {formatElapsed(elapsed)}
-          </span>
-        </Stack>
-      </header>
+    <PageLayout
+      containerWidth="full"
+      padding="normal"
+      rowGap="normal"
+      columnGap="normal"
+      className="register-tool pane-sticky"
+    >
+      <PageLayout.Header divider="line">
+        <PageHeader>
+          <PageHeader.TitleArea variant="large">
+            <PageHeader.Title as="h1">{item.title}</PageHeader.Title>
+          </PageHeader.TitleArea>
+          <PageHeader.Description>
+            <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
+              <span>{item.repository}</span>
+              <span className="rail-muted">·</span>
+              <span className="rail-muted">
+                {item.file_count} {item.file_count === 1 ? 'file' : 'files'} changed
+              </span>
+              <span className="rail-muted">·</span>
+              <span className="rail-muted">{item.language}</span>
+              <ScopeNote scope={data.scope} />
+            </Stack>
+          </PageHeader.Description>
+        </PageHeader>
+      </PageLayout.Header>
 
-      {judgment && (
-        <Banner
-          variant="info"
-          title="Your judgment is locked."
-          leadingVisual={<LockIcon />}
-          primaryAction={<Banner.PrimaryAction onClick={() => navigate(data.reveal_url)}>Return to the reveal</Banner.PrimaryAction>}
+      <PageLayout.Content width="full">
+        <DiffView
+          patch={item.patch}
+          language={item.language}
+          repository={item.repository}
+          additions={item.additions}
+          deletions={item.deletions}
+          fileCount={item.file_count}
+          citationEnabled
+          locked={Boolean(judgment)}
+          selectedLines={selectedLines}
+          onSelectedLinesChange={setSelectedLines}
         />
-      )}
-      <ScopeNote scope={data.scope} />
+      </PageLayout.Content>
 
-      <DiffView
-        patch={item.patch}
-        language={item.language}
-        repository={item.repository}
-        additions={item.additions}
-        deletions={item.deletions}
-        fileCount={item.file_count}
-        citationEnabled
-        locked={Boolean(judgment)}
-        selectedLines={selectedLines}
-        onSelectedLinesChange={setSelectedLines}
-      />
-
-      <section className="context-section" aria-labelledby="context-heading">
-        <header>
-          <h2 id="context-heading">Optional context</h2>
-          <span>Other artifacts · not required to make your call</span>
-        </header>
-        <div className="context-list">
-          {item.context_cards.map((meta) => {
-            const card = contexts[meta.key]
-            const expanded = Boolean(card)
-            return (
-              <article className="context-item" key={meta.key}>
-                <Button
-                  variant="invisible"
-                  block
-                  alignContent="start"
-                  trailingVisual={expanded ? ChevronUpIcon : ChevronDownIcon}
-                  aria-expanded={expanded}
-                  disabled={Boolean(judgment)}
-                  onClick={() => void toggleContext(meta.key)}
-                >
-                  {meta.label}
-                </Button>
-                {card === 'loading' && <p className="context-content">Loading…</p>}
-                {card && card !== 'loading' && <p className="context-content">{card.content}</p>}
-              </article>
-            )
-          })}
-        </div>
-      </section>
-
-      {!judgment && (
-        <section className="decision-dock" aria-labelledby="decision-heading">
-          <div>
-            <p className="eyebrow">YOUR REVIEW</p>
-            <h2 id="decision-heading">What would you do?</h2>
-          </div>
-          <div className="decision-actions">
-            {decisions.map((choice) => (
-              <Button
-                key={choice.value}
-                size="large"
-                block
-                disabled={submitting}
-                onClick={() => void submitDecision(choice.value)}
-              >
-                <KeybindingHint keys={choice.key} /> {choice.label}
-              </Button>
-            ))}
-          </div>
-          {data.show_shortcut_hint && <p className="shortcut-hint">Keyboard: 1 / 2 / 3 makes the call.</p>}
-          <p className="form-status" role="status">{status}</p>
-        </section>
-      )}
-    </main>
+      <PageLayout.Pane
+        position="end"
+        width="large"
+        sticky
+        offsetHeader="var(--header-height)"
+        divider="line"
+        aria-label="Review this change"
+      >
+        <ReviewRail
+          item={item}
+          elapsed={formatElapsed(elapsed)}
+          locked={Boolean(judgment)}
+          submitting={submitting}
+          status={status}
+          showShortcutHint={data.show_shortcut_hint}
+          citedLines={selectedLines}
+          contextCards={item.context_cards}
+          openedContexts={contexts}
+          onDecide={(decision) => void submitDecision(decision)}
+          onCitedLinesChange={setSelectedLines}
+          onToggleContext={(key) => void toggleContext(key)}
+          onReturnToReveal={() => navigate(data.reveal_url)}
+        />
+      </PageLayout.Pane>
+    </PageLayout>
   )
 }

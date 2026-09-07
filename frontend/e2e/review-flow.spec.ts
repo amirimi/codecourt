@@ -1,7 +1,7 @@
 import {expect, test, type Page} from '@playwright/test'
 
 async function judgeAndSkip(page: Page) {
-  await expect(page.getByRole('heading', {name: 'What would you do?'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Your review'})).toBeVisible()
   await page.keyboard.press('1')
   await expect(page).toHaveURL(/\/why(?:\?|$)/)
   await expect(page.getByText('JUDGMENT LOCKED')).toBeVisible()
@@ -29,7 +29,7 @@ test('the eight-item fixture is fully traversable by keyboard', async ({page}) =
 
 test('judgment is blind, citations persist, and the manifest resolves inline', async ({page}) => {
   await page.goto('/items/grpc-xds-cache-retention')
-  await expect(page.getByText('What would you do?')).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Your review'})).toBeVisible()
   await expect(page.getByText('WHAT ACTUALLY HAPPENED')).toHaveCount(0)
   await expect(page.getByText('REVIEW MOTIF')).toHaveCount(0)
 
@@ -46,7 +46,7 @@ test('judgment is blind, citations persist, and the manifest resolves inline', a
 
   await page.keyboard.press('Enter')
   await judgeAndSkip(page)
-  const prompt = page.locator('.manifest-surface--prompt')
+  const prompt = page.locator('.manifest-prompt')
   await prompt.getByRole('textbox', {name: 'Dependency manifest'}).fill(
     'module example.test/reviewer\n\nrequire google.golang.org/grpc v1.75.0\n',
   )
@@ -59,7 +59,7 @@ test('judgment is blind, citations persist, and the manifest resolves inline', a
 test('archive facets combine and survive entry into the run', async ({page}) => {
   await page.goto('/archive?topic=resource%20lifecycle&language=Go')
   await expect(page.getByRole('heading', {name: 'Two items match.'})).toBeVisible()
-  await expect(page.locator('.archive-row')).toHaveCount(2)
+  await expect(page.locator('.index-row')).toHaveCount(2)
   await expect(page.getByText('Topic: resource lifecycle ×')).toBeVisible()
   await expect(page.getByText('Language: Go ×')).toBeVisible()
 
@@ -76,5 +76,17 @@ test('a clean disagreement is revealed without grading', async ({page}) => {
   await expect(page).toHaveURL('/items/grpc-close-outside-pool-lock/reveal')
   await expect(page.getByText(/This merged and caused no known problems\./)).toBeVisible()
   await expect(page.getByText('WHAT ACTUALLY HAPPENED')).toBeVisible()
-  await expect(page.locator('.outcome-block')).not.toHaveClass(/success|danger|correct|wrong/)
+  await expect(page.locator('.outcome-statement')).not.toHaveClass(/success|danger|correct|wrong/)
+})
+
+test('the home page presents the corpus and leads into a judgment in one click', async ({page}) => {
+  await page.goto('/')
+  await expect(page.getByText('REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.')).toBeVisible()
+  await expect(page.getByRole('heading', {name: '8 changes, each with a verifiable commit.'})).toBeVisible()
+  await expect(page.locator('.index-row')).toHaveCount(8)
+  await expect(page.getByText('REVIEW MOTIF')).toHaveCount(0)
+
+  await page.getByRole('button', {name: 'Read the diff and decide'}).click()
+  await expect(page).toHaveURL(/\/items\//)
+  await expect(page.getByRole('heading', {name: 'Your review'})).toBeVisible()
 })

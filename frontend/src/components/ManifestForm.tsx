@@ -1,5 +1,5 @@
 import {useState, type FormEvent} from 'react'
-import {Button, FormControl, Label, Textarea} from '@primer/react'
+import {Button, FormControl, Label, Stack, Text, Textarea} from '@primer/react'
 import {ArrowRightIcon, XIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {requestJson} from '../api'
@@ -55,17 +55,21 @@ export function ManifestForm({context, submitLabel, onSaved, onDismissed}: Props
   const matches = result?.matched_package_count ?? 0
 
   return (
-    <section className={`manifest-surface manifest-surface--${context}`}>
+    <section className={context === 'prompt' ? 'manifest-prompt' : undefined}>
+      <Stack gap="normal">
       {context === 'prompt' && (
-        <header>
+        <Stack gap="condensed">
           <p className="eyebrow">YOUR STACK</p>
-          <h2>Review changes closer to home.</h2>
-          <p>These items come from every project in the archive. Paste a go.mod or requirements.txt and we'll pull from libraries you actually import.</p>
-        </header>
+          <h2 className="display display-large">Review changes closer to home.</h2>
+          <p className="lede measure">
+            These items come from every project in the archive. Paste a go.mod or requirements.txt and we'll
+            pull from libraries you actually import.
+          </p>
+        </Stack>
       )}
 
       {!result ? (
-        <form onSubmit={submit}>
+        <Stack as="form" gap="normal" onSubmit={submit}>
           <FormControl>
             <FormControl.Label visuallyHidden>Dependency manifest</FormControl.Label>
             <Textarea
@@ -81,7 +85,7 @@ export function ManifestForm({context, submitLabel, onSaved, onDismissed}: Props
               onChange={(event) => setManifest(event.target.value)}
             />
           </FormControl>
-          <div className="manifest-actions">
+          <Stack direction="horizontal" gap="condensed" wrap="wrap">
             <Button type="submit" variant="primary" loading={busy} disabled={!manifest.trim()}>
               {submitLabel}
             </Button>
@@ -90,23 +94,28 @@ export function ManifestForm({context, submitLabel, onSaved, onDismissed}: Props
                 Never ask again
               </Button>
             )}
-          </div>
-        </form>
+          </Stack>
+        </Stack>
       ) : (
-        <div className="manifest-result" role="status">
-          <p className="manifest-result-summary">
+        <Stack gap="normal" role="status">
+          <p className="display display-medium">
             {matches} of your {dependencies} direct {dependencies === 1 ? 'dependency has' : 'dependencies have'} items here.
           </p>
-          <div className="package-list">
-            {result.matched_packages.length ? result.matched_packages.map((name) => <Label key={name}>{name}</Label>) : <span>No package matches yet.</span>}
-          </div>
-          <Button trailingVisual={ArrowRightIcon} onClick={() => navigate(result.run_url)}>
-            Start a run from your stack
-          </Button>
-        </div>
+          <Stack direction="horizontal" gap="condensed" wrap="wrap">
+            {result.matched_packages.length
+              ? result.matched_packages.map((name) => <Label key={name}>{name}</Label>)
+              : <Text className="body-muted">No package matches yet.</Text>}
+          </Stack>
+          <Stack direction="horizontal">
+            <Button trailingVisual={ArrowRightIcon} onClick={() => navigate(result.run_url)}>
+              Start a run from your stack
+            </Button>
+          </Stack>
+        </Stack>
       )}
-      <p className="manifest-privacy">No account. The manifest itself is not stored.</p>
-      <p className="form-status" role="status">{status}</p>
+        <Text size="small" className="body-muted">No account. The manifest itself is not stored.</Text>
+        <p className="form-status" role="status">{status}</p>
+      </Stack>
     </section>
   )
 }

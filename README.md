@@ -12,10 +12,34 @@ The API does not send classification, outcome, motif, difficulty, explanation, o
 
 ## Two visual registers
 
-- **Tool** — the item page and every code surface use a white, dense Primer/GitHub register. The diff has the width; supporting prose is chrome.
-- **Publication** — the weekly feed, reflection, reveal, archive, and personal view use serif display type, monospace metadata, generous space, and warm paper. This is where LiCode speaks after the reviewer commits a call.
+- **Tool** — the item page and every code surface use a white, dense Primer/GitHub register. The diff has the width; supporting prose is chrome. Section labels here are 12px semibold sans in the muted foreground colour, the way a GitHub sidebar labels Reviewers and Assignees. Nothing in this register is set in serif or in monospace uppercase.
+- **Publication** — the home page, reflection, reveal, archive, and personal view use serif display type, monospace uppercase metadata, generous space, and warm paper. This is where LiCode speaks after the reviewer commits a call.
 
 The transition is the judgment: the user works in a familiar review tool, locks a decision, and receives the record in a publication voice.
+
+A register is applied by one class on the `PageLayout` root: `register-tool` paints the white surface, `register-publication` paints paper and adds the page's outer breathing room. Nothing else in a screen decides which register it is in.
+
+## Layout system
+
+Every screen composes from Primer's own layout primitives. `PageLayout` supplies the page skeleton, `PageLayout.Header` the masthead or subhead, `PageLayout.Content` the main column, and `PageLayout.Pane` the rail. `Stack` handles every vertical and horizontal run inside those regions, `PageHeader` renders the item page's title area, and `Heading`, `Text`, `Label`, `Link` and `Button` carry the rest. Primer React 38 exports no `Box` and no `sx` prop, so a layout decision is a primitive with props, never a bespoke grid.
+
+The three page shapes are:
+
+| Screen | Container | Header | Content | Pane |
+| --- | --- | --- | --- | --- |
+| Item | `full` | repository, title, file summary | the diff at full width | review rail, `position="end"`, sticky |
+| Home, Archive | `xlarge` | masthead | featured item and corpus index | facets, `position="end"` on home and `start` on the archive |
+| Reflection, Reveal, Settings | `medium` or `large` | masthead | one column | none |
+
+`PageLayout` accepts only `none`, `condensed` and `normal` for its own padding, so publication pages pass `padding="none"` and take their outer spacing from `register-publication`. Padding is never set through a class on a `Stack`; Primer's own padding rule owns that property, so a padded surface is a plain element wrapping a `Stack`.
+
+`frontend/src/styles/app.css` holds what Primer has no primitive for and nothing else: the publication type scale and paper palette, the two register classes, the rail's GitHub-sidebar headings and dividers, the index row used by the home page and the archive, and the three typographic figures (the outcome statement, the two-column pair, the provenance panel). It draws its colours from `@primer/primitives` custom properties. `frontend/src/styles/diff.css` is separate and pins the diff palette; it is not part of this layer.
+
+## The item page
+
+The item page is a main column and a persistent right rail. The diff owns the main column at full container width. The rail is a sticky `PageLayout.Pane` at the end position, offset by the site header, and it holds everything the reviewer needs while reading code: the tier and the elapsed timer, the change's description, the three judgment actions, the cited lines, and the context cards.
+
+The context cards live in the rail rather than under the diff so that opening one never scrolls the code out of view. The judgment actions are three equally weighted buttons in a neutral panel, with no colour coding by outcome, answering to keys 1, 2 and 3.
 
 ## UI philosophy
 
@@ -28,6 +52,12 @@ The transition is the judgment: the user works in a familiar review tool, locks 
 7. Honesty over polish in every empty state. “1 response — percentages appear at five”, never a number that isn't earned.
 
 There are no leaderboards, public ranks, points, XP, streaks, or badges. Every item has inspectable public provenance, so a ranked score would be easy to game; that grammar would also misrepresent this as a junior practice product.
+
+## The home page
+
+`/` presents the corpus. A masthead states what the site is, the featured change appears as a lede with its repository, language, tier, size and response count, and one button opens its diff. Below it the whole corpus is an index of every change with the same metadata and its reviewed state; a rail lists topic, language, project and tier facets with counts, each linking into a scoped archive run. Motif is a filter in the archive, never a label on an unjudged item.
+
+A returning browser that loads `/` is redirected to its resume path, so an interrupted run continues where it stopped. The wordmark navigates within the client and always reaches the home page.
 
 ## Review flow
 
@@ -199,4 +229,4 @@ npm run test:e2e
 
 Run the browser suite while the Compose stack is available at port 8000; set `PLAYWRIGHT_BASE_URL` if using another port. It uses installed Chrome when available, or a Playwright-managed Chromium.
 
-The Python suite covers patch parsing, all fixture entries, combined facet behavior and counts, prompt timing and dismissal, manifest lifecycle, stack-scoped runs, route locking, and concurrent aggregates. The frontend suites cover multi-file/hunk/gutter rendering, word/citation behavior, exact diff colors, a complete keyboard run, blind judgment, inline manifest results, and URL-preserving archive filters.
+The Python suite covers patch parsing, all fixture entries, combined facet behavior and counts, prompt timing and dismissal, manifest lifecycle, stack-scoped runs, route locking, and concurrent aggregates. The frontend suites cover multi-file/hunk/gutter rendering, word/citation behavior, exact diff colors, a complete keyboard run, blind judgment, inline manifest results, URL-preserving archive filters, and the home page's corpus index and one-click entry into a judgment.

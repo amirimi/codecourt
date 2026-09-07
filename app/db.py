@@ -77,7 +77,7 @@ class BrowserSession(Base):
     direct_dependencies: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     matched_packages: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     manifest_prompt_dismissed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    resume_path: Mapped[str] = mapped_column(Text, default="/weekly", nullable=False)
+    resume_path: Mapped[str] = mapped_column(Text, default="/", nullable=False)
     shortcut_hint_seen: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     judgments: Mapped[list[Judgment]] = relationship(

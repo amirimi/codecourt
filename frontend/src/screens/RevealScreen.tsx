@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react'
-import {Button, CounterLabel, Label, Link, ProgressBar, Stack} from '@primer/react'
+import {Button, CounterLabel, Label, Link, PageLayout, ProgressBar, Stack, Text} from '@primer/react'
 import {ArrowRightIcon, MarkGithubIcon, SyncIcon} from '@primer/octicons-react'
 import {KeybindingHint} from '@primer/react/experimental'
 import {useLocation, useNavigate, useParams} from 'react-router-dom'
@@ -14,31 +14,38 @@ const confidenceLabels = ['Low', 'Medium', 'High']
 
 function Population({stats, refresh}: {stats: Stats; refresh: () => void}) {
   return (
-    <section className="population-panel" aria-labelledby="population-heading">
-      <header>
-        <div>
+    <Stack as="section" gap="normal" aria-labelledby="population-heading">
+      <Stack direction="horizontal" justify="space-between" align="start" gap="normal">
+        <Stack gap="none">
           <p className="eyebrow">THE ROOM</p>
-          <h2 id="population-heading">What other reviewers decided</h2>
-        </div>
+          <h2 className="display display-large" id="population-heading">What other reviewers decided</h2>
+        </Stack>
         <Button size="small" variant="invisible" leadingVisual={SyncIcon} onClick={refresh}>Refresh</Button>
-      </header>
-      <p className="population-summary">
+      </Stack>
+      <p className="lede">
         {stats.enough_responses
           ? `${stats.response_count} responses.`
           : `Early sample: ${stats.response_count} ${stats.response_count === 1 ? 'response' : 'responses'}. Percentages appear at five.`}
       </p>
-      <div className="distribution-list">
+      <Stack gap="normal">
         {decisionOrder.map((decision) => {
           const value = stats.enough_responses ? stats.percentages[decision] ?? 0 : stats.counts[decision]
           return (
-            <div className="distribution-row" key={decision}>
-              <div><span>{stats.labels[decision]}</span><strong>{stats.enough_responses ? `${value}%` : value}</strong></div>
-              <ProgressBar aria-label={`${stats.labels[decision]} ${value}${stats.enough_responses ? ' percent' : ' responses'}`} progress={stats.enough_responses ? value : 0} />
-            </div>
+            <Stack key={decision} gap="none">
+              <Stack direction="horizontal" justify="space-between" gap="condensed">
+                <Text size="small">{stats.labels[decision]}</Text>
+                <Text size="small" weight="semibold">{stats.enough_responses ? `${value}%` : value}</Text>
+              </Stack>
+              <ProgressBar
+                bg="neutral.emphasis"
+                aria-label={`${stats.labels[decision]} ${value}${stats.enough_responses ? ' percent' : ' responses'}`}
+                progress={stats.enough_responses ? value : 0}
+              />
+            </Stack>
           )
         })}
-      </div>
-    </section>
+      </Stack>
+    </Stack>
   )
 }
 
@@ -47,7 +54,7 @@ function CleanCounterpart({data, stats}: {data: RevealResponse; stats: Stats}) {
   const flagged = stats.enough_responses
     ? `${stats.percentages.request_changes}% of reviewers also flagged it.`
     : `${stats.counts.request_changes} ${stats.counts.request_changes === 1 ? 'reviewer also flagged' : 'reviewers also flagged'} it; percentages appear at five.`
-  return <p className="clean-counterpart">This merged and caused no known problems. {flagged}</p>
+  return <p className="pull-quote measure">This merged and caused no known problems. {flagged}</p>
 }
 
 export function RevealScreen() {
@@ -102,73 +109,98 @@ export function RevealScreen() {
   const {item, judgment} = data
 
   return (
-    <main className="publication-page reveal-page">
-      <ScopeNote scope={data.scope} />
-      <header className="outcome-block">
-        <p className="eyebrow">WHAT ACTUALLY HAPPENED</p>
-        <div className="outcome-statement">
-          <h1><span>You said:</span> {judgment.decision_label}.</h1>
-          <h1>{item.outcome}</h1>
-        </div>
-        {judgment.confidence && <p className="outcome-meta">Confidence: <strong>{confidenceLabels[judgment.confidence - 1]}</strong></p>}
-        <CleanCounterpart data={data} stats={stats} />
-      </header>
-
-      <Population stats={stats} refresh={() => void refreshStats()} />
-
-      <section className="motif-panel">
-        <p className="eyebrow">REVIEW MOTIF <CounterLabel>Tier {item.difficulty_tier}</CounterLabel></p>
-        <h2>{item.motif}</h2>
-        <p>{item.explanation}</p>
-        {item.classification === 'unresolved' && (
-          <div className="unresolved-arguments">
-            <p><strong>The case for it:</strong> {item.argument_for}</p>
-            <p><strong>The case against:</strong> {item.argument_against}</p>
-          </div>
-        )}
-      </section>
-
-      {judgment.reason && (
-        <section className="reason-comparison" aria-labelledby="reason-heading">
-          <div>
-            <p className="eyebrow">YOUR REASON</p>
-            <h2 id="reason-heading">“{judgment.reason}”</h2>
-          </div>
-          <div>
-            <p className="eyebrow">THE MAINTAINER RECORD</p>
-            <p>{item.comparison_note}</p>
-          </div>
-        </section>
-      )}
-
-      <section className="provenance-panel" aria-labelledby="provenance-heading">
-        <div>
-          <p className="eyebrow">PROVENANCE</p>
-          <h2 id="provenance-heading">Don't take the reveal on trust.</h2>
-          <p>Inspect the exact change, then verify the later record independently.</p>
-        </div>
-        <div className="provenance-links">
-          <Stack gap="normal">
-            <Link href={item.commit_url} target="_blank" rel="noreferrer"><MarkGithubIcon /> {item.provenance_label}</Link>
-            <Link href={item.outcome_url} target="_blank" rel="noreferrer"><MarkGithubIcon /> {item.outcome_link_label}</Link>
+    <PageLayout containerWidth="large" padding="none" rowGap="normal" className="register-publication">
+      <PageLayout.Content>
+        <Stack gap="spacious">
+          <Stack as="header" gap="normal" className="outcome-block">
+            <ScopeNote scope={data.scope} />
+            <p className="eyebrow">WHAT ACTUALLY HAPPENED</p>
+            <div className="outcome-statement">
+              <h1><span>You said:</span> {judgment.decision_label}.</h1>
+              <h1>{item.outcome}</h1>
+            </div>
+            {judgment.confidence && (
+              <Text size="small" className="body-muted">Confidence: {confidenceLabels[judgment.confidence - 1]}</Text>
+            )}
+            <CleanCounterpart data={data} stats={stats} />
           </Stack>
-        </div>
-      </section>
 
-      <section className="reveal-next">
-        <div>
-          <p className="eyebrow">{data.next_item ? `NEXT · ${data.completed_items + 1}` : 'RUN COMPLETE'}</p>
-          <h2>{data.next_item ? data.next_item.title : 'You’ve reached the end of this set.'}</h2>
-          {data.next_item && <p>{data.next_item.repository}</p>}
-        </div>
-        <Button id="next-item" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(data.next_url)}>
-          {data.next_item ? 'Review next change' : 'Review the archive'} <KeybindingHint keys="Enter" />
-        </Button>
-      </section>
+          <hr className="rule" />
+          <Population stats={stats} refresh={() => void refreshStats()} />
 
-      {showManifest && (
-        <ManifestForm context="prompt" submitLabel="Use this stack" onDismissed={() => setShowManifest(false)} />
-      )}
-    </main>
+          <hr className="rule" />
+          <Stack as="section" gap="normal">
+            <Stack direction="horizontal" align="center" gap="condensed">
+              <p className="eyebrow">REVIEW MOTIF</p>
+              <CounterLabel>Tier {item.difficulty_tier}</CounterLabel>
+            </Stack>
+            <h2 className="display display-large">{item.motif}</h2>
+            <p className="lede measure">{item.explanation}</p>
+            {item.classification === 'unresolved' && (
+              <Stack gap="condensed" className="measure">
+                <p className="lede"><strong>The case for it:</strong> {item.argument_for}</p>
+                <p className="lede"><strong>The case against:</strong> {item.argument_against}</p>
+              </Stack>
+            )}
+          </Stack>
+
+          {judgment.reason && (
+            <>
+              <hr className="rule" />
+              <section className="figure-pair" aria-labelledby="reason-heading">
+                <Stack gap="condensed">
+                  <p className="eyebrow">YOUR REASON</p>
+                  <h2 className="display display-medium" id="reason-heading">“{judgment.reason}”</h2>
+                </Stack>
+                <Stack gap="condensed">
+                  <p className="eyebrow">THE MAINTAINER RECORD</p>
+                  <p className="lede">{item.comparison_note}</p>
+                </Stack>
+              </section>
+            </>
+          )}
+
+          <section className="provenance-panel figure-pair" aria-labelledby="provenance-heading">
+            <Stack gap="condensed">
+              <p className="eyebrow">PROVENANCE</p>
+              <h2 className="display display-medium" id="provenance-heading">Don't take the reveal on trust.</h2>
+              <p>Inspect the exact change, then verify the later record independently.</p>
+            </Stack>
+            <Stack gap="normal" justify="center">
+              <Link href={item.commit_url} target="_blank" rel="noreferrer"><MarkGithubIcon /> {item.provenance_label}</Link>
+              <Link href={item.outcome_url} target="_blank" rel="noreferrer"><MarkGithubIcon /> {item.outcome_link_label}</Link>
+            </Stack>
+          </section>
+
+          <hr className="rule" />
+          <Stack
+            as="section"
+            direction="horizontal"
+            justify="space-between"
+            align="center"
+            gap="normal"
+            wrap="wrap"
+          >
+            <Stack gap="condensed">
+              <Stack direction="horizontal" align="center" gap="condensed">
+                <p className="eyebrow">{data.next_item ? `NEXT · ${data.completed_items + 1}` : 'RUN COMPLETE'}</p>
+                {data.next_item && <Label variant="secondary">{data.next_item.repository}</Label>}
+              </Stack>
+              <h2 className="display display-medium">
+                {data.next_item ? data.next_item.title : 'You’ve reached the end of this set.'}
+              </h2>
+              {!data.next_item && <Text size="small" className="body-muted">Widen the filter to continue.</Text>}
+            </Stack>
+            <Button id="next-item" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(data.next_url)}>
+              {data.next_item ? 'Review next change' : 'Review the archive'} <KeybindingHint keys="Enter" />
+            </Button>
+          </Stack>
+
+          {showManifest && (
+            <ManifestForm context="prompt" submitLabel="Use this stack" onDismissed={() => setShowManifest(false)} />
+          )}
+        </Stack>
+      </PageLayout.Content>
+    </PageLayout>
   )
 }
