@@ -120,6 +120,12 @@ def create_schema_with_retry(attempts: int = 30) -> None:
             with engine.begin() as connection:
                 connection.execute(
                     text(
+                        "ALTER TABLE items ADD COLUMN IF NOT EXISTS "
+                        "topics JSON NOT NULL DEFAULT '[]'::json"
+                    )
+                )
+                connection.execute(
+                    text(
                         "ALTER TABLE sessions ADD COLUMN IF NOT EXISTS "
                         "direct_dependencies JSON NOT NULL DEFAULT '[]'::json"
                     )
