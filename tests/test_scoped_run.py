@@ -1,6 +1,4 @@
-import html
 import os
-import re
 import time
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -16,13 +14,13 @@ FIRST_ITEM = "grpc-xds-cache-retention"
 SECOND_ITEM = "grpc-close-outside-pool-lock"
 
 
-def wait_for_archive(client: httpx.Client) -> httpx.Response:
+def wait_for_archive(client: httpx.Client) -> dict:
     deadline = time.monotonic() + 10
     while True:
         try:
-            response = client.get(f"/archive?{SCOPE}")
+            response = client.get(f"/api/archive?{SCOPE}")
             response.raise_for_status()
-            return response
+            return response.json()
         except httpx.ConnectError:
             if time.monotonic() >= deadline:
                 raise
@@ -68,27 +66,33 @@ def test_filtered_session_advances_within_scope_and_finishes_at_filtered_archive
 
     try:
         archive = wait_for_archive(client)
-        assert "Two items match." in archive.text
-        assert f'/items/{FIRST_ITEM}?{html.escape(SCOPE)}' in archive.text
-        assert f'/items/{SECOND_ITEM}?{html.escape(SCOPE)}' in archive.text
+        assert len(archive["items"]) == 2
+        assert [item["slug"] for item in archive["items"]] == [FIRST_ITEM, SECOND_ITEM]
+        assert [item["url"] for item in archive["items"]] == [
+            f"/items/{FIRST_ITEM}?{SCOPE}",
+            f"/items/{SECOND_ITEM}?{SCOPE}",
+        ]
 
         first = submit_judgment(client, FIRST_ITEM, "request_changes", ["caller"])
         assert first["next_url"] == f"/items/{FIRST_ITEM}/why?{SCOPE}"
         first_reveal_url = skip_reflection(client, first["judgment_id"])["reveal_url"]
         assert first_reveal_url == f"/items/{FIRST_ITEM}/reveal?{SCOPE}"
 
-        first_reveal = html.unescape(client.get(first_reveal_url).text)
-        assert f'id="next-item" href="/items/{SECOND_ITEM}?{SCOPE}"' in first_reveal
+        first_reveal = client.get(f"/api/items/{FIRST_ITEM}/reveal?{SCOPE}").json()
+        assert first_reveal["next_url"] == f"/items/{SECOND_ITEM}?{SCOPE}"
+        assert first_reveal["next_item"]["slug"] == SECOND_ITEM
 
         second = submit_judgment(client, SECOND_ITEM, "merge")
         second_reveal_url = skip_reflection(client, second["judgment_id"])["reveal_url"]
-        second_reveal = html.unescape(client.get(second_reveal_url).text)
-        assert f'id="next-item" href="/archive?{SCOPE}"' in second_reveal
-        assert "Review the archive" in second_reveal
+        assert second_reveal_url == f"/items/{SECOND_ITEM}/reveal?{SCOPE}"
+        second_reveal = client.get(f"/api/items/{SECOND_ITEM}/reveal?{SCOPE}").json()
+        assert second_reveal["next_url"] == f"/archive?{SCOPE}"
+        assert second_reveal["next_item"] is None
 
-        personal = client.get("/personal").text
-        assert "Topic map" in personal
-        assert re.search(r"resource lifecycle.*surfaced / 2", personal, re.DOTALL)
+        personal = client.get("/api/personal").json()
+        lifecycle = next(row for row in personal["topic_map"] if row["label"] == "resource lifecycle")
+        assert lifecycle["observations"] == 2
+        assert lifecycle["surfaced"] == 1
 
         resumed = client.get("/")
         assert resumed.url.path == f"/items/{SECOND_ITEM}/reveal"

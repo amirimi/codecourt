@@ -10,9 +10,8 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -20,18 +19,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import BrowserSession, Item, Judgment, SessionLocal, create_schema_with_retry, get_db
-from app.diffview import CitedLineKey, build_files, cited_line_keys
-from app.filtering import (
-    ReviewScope,
-    facet_groups,
-    matching_items,
-    selected_filters,
-    stack_filter,
-)
+from app.filtering import ReviewScope, facet_groups, matching_items, selected_filters, stack_filter
+from app.patches import cited_line_keys, patch_summary
 from app.seed import seed_items
 
 
 BASE_DIR = Path(__file__).parent
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 COOKIE_NAME = "licode_session"
 DECISIONS = ("merge", "request_changes", "need_context")
 DECISION_LABELS = {
@@ -49,9 +43,12 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Licode", docs_url=None, redoc_url=None, lifespan=lifespan)
-app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
-templates = Jinja2Templates(directory=BASE_DIR / "templates")
+app = FastAPI(title="LiCode", docs_url=None, redoc_url=None, lifespan=lifespan)
+app.mount(
+    "/assets",
+    StaticFiles(directory=FRONTEND_DIST / "assets", check_dir=False),
+    name="frontend-assets",
+)
 
 
 def valid_session_id(value: str | None) -> str | None:
@@ -65,7 +62,7 @@ def valid_session_id(value: str | None) -> str | None:
 
 @app.middleware("http")
 async def anonymous_identity(request: Request, call_next):
-    if request.url.path.startswith("/static/"):
+    if request.url.path.startswith("/assets/"):
         return await call_next(request)
 
     supplied = valid_session_id(request.cookies.get(COOKIE_NAME))
@@ -127,6 +124,8 @@ def find_judgment(db: Session, session_id: str, item_id: int) -> Judgment | None
 
 def remember_resume(db: Session, session_id: str, path: str) -> None:
     browser = db.get(BrowserSession, session_id)
+    if browser is None:
+        raise RuntimeError("Anonymous browser session was not initialized.")
     browser.resume_path = path
     db.commit()
 
@@ -158,24 +157,49 @@ def next_unjudged_item(
     )
 
 
-def scope_template_context(scope: ReviewScope, scoped_items: list[Item]) -> dict[str, object]:
+def scope_payload(scope: ReviewScope, scoped_items: list[Item]) -> dict[str, object]:
     return {
-        "run_query": scope.query_string,
-        "scope_active": scope.active,
-        "scope_item_count": len(scoped_items),
+        "query": scope.query_string,
+        "active": scope.active,
+        "item_count": len(scoped_items),
         "archive_url": scope.url("/archive"),
     }
 
 
-def stored_line_keys(judgment: Judgment | None) -> set[CitedLineKey]:
-    if judgment is None:
-        return set()
+def review_item_payload(item: Item) -> dict[str, object]:
     return {
-        (entry["path"], entry["side"], entry["line"]) for entry in judgment.selected_lines
+        "slug": item.slug,
+        "repository": item.repository,
+        "version_context": item.version_context,
+        "title": item.title,
+        "purpose": item.purpose,
+        "language": item.language,
+        "tier": item.tier,
+        "context_cards": [
+            {
+                "key": card["key"],
+                "label": card["label"],
+            }
+            for card in item.context_cards
+        ],
+        **patch_summary(item.files),
     }
 
 
-def aggregate_for_item(db: Session, item_id: int) -> dict:
+def judgment_payload(judgment: Judgment) -> dict[str, object]:
+    return {
+        "id": judgment.id,
+        "decision": judgment.decision,
+        "decision_label": DECISION_LABELS[judgment.decision],
+        "reason": judgment.reason,
+        "confidence": judgment.confidence,
+        "time_to_judgment_ms": judgment.time_to_judgment_ms,
+        "opened_contexts": judgment.opened_contexts,
+        "selected_lines": judgment.selected_lines,
+    }
+
+
+def aggregate_for_item(db: Session, item_id: int) -> dict[str, object]:
     rows = db.execute(
         select(Judgment.decision, func.count(Judgment.id))
         .where(Judgment.item_id == item_id)
@@ -204,25 +228,21 @@ def index(db: Database, session_id: Identity) -> RedirectResponse:
     return RedirectResponse(browser.resume_path or "/weekly", status_code=307)
 
 
-@app.get("/weekly", response_class=HTMLResponse)
-def weekly(request: Request, db: Database, _: Identity):
+@app.get("/api/weekly")
+def weekly_payload(db: Database, _: Identity):
     item = db.scalar(select(Item).where(Item.featured.is_(True)))
-    diff_files = build_files(item.files)
-    return templates.TemplateResponse(
-        request,
-        "weekly.html",
-        {
-            "item": item,
-            "diff_files": diff_files,
-            "diff_added": sum(diff_file.added for diff_file in diff_files),
-            "diff_removed": sum(diff_file.removed for diff_file in diff_files),
-            "screen": "weekly",
-        },
-    )
+    if item is None:
+        raise HTTPException(status_code=404, detail="No featured item is configured")
+    return {"item": review_item_payload(item), "item_url": f"/items/{item.slug}"}
 
 
-@app.get("/items/{slug}", response_class=HTMLResponse)
-def item_screen(request: Request, slug: str, db: Database, session_id: Identity):
+@app.get("/api/items/{slug}")
+def item_screen_payload(
+    request: Request,
+    slug: str,
+    db: Database,
+    session_id: Identity,
+):
     item = find_item(db, slug)
     _, scope, scoped_items = items_and_scope(db, request)
     judgment = find_judgment(db, session_id, item.id)
@@ -234,52 +254,59 @@ def item_screen(request: Request, slug: str, db: Database, session_id: Identity)
         f"/items/{slug}/reveal" if judgment else f"/items/{slug}"
     )
     db.commit()
-    diff_files = build_files(item.files)
-    return templates.TemplateResponse(
-        request,
-        "item.html",
-        {
-            "item": item,
-            "judgment": judgment,
-            "show_shortcut_hint": show_shortcut_hint,
-            "diff_files": diff_files,
-            "diff_added": sum(diff_file.added for diff_file in diff_files),
-            "diff_removed": sum(diff_file.removed for diff_file in diff_files),
-            "cited_lines": stored_line_keys(judgment),
-            "reveal_url": scope.url(f"/items/{slug}/reveal"),
-            "screen": "item",
-            **scope_template_context(scope, scoped_items),
-        },
-    )
+    return {
+        "item": review_item_payload(item),
+        "judgment": judgment_payload(judgment) if judgment else None,
+        "show_shortcut_hint": show_shortcut_hint,
+        "reveal_url": scope.url(f"/items/{slug}/reveal"),
+        "scope": scope_payload(scope, scoped_items),
+    }
 
 
-@app.get("/items/{slug}/why", response_class=HTMLResponse)
-def reflection_screen(request: Request, slug: str, db: Database, session_id: Identity):
+@app.get("/api/items/{slug}/reflection")
+def reflection_screen_payload(
+    request: Request,
+    slug: str,
+    db: Database,
+    session_id: Identity,
+):
     item = find_item(db, slug)
     _, scope, scoped_items = items_and_scope(db, request)
     judgment = find_judgment(db, session_id, item.id)
     if judgment is None:
-        return RedirectResponse(scope.url(f"/items/{slug}"), status_code=303)
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "message": "Make a judgment before reflecting.",
+                "item_url": scope.url(f"/items/{slug}"),
+            },
+        )
     remember_resume(db, session_id, scope.url(f"/items/{slug}/why"))
-    return templates.TemplateResponse(
-        request,
-        "reflection.html",
-        {
-            "item": item,
-            "judgment": judgment,
-            "screen": "reflection",
-            **scope_template_context(scope, scoped_items),
-        },
-    )
+    return {
+        "item": {"slug": item.slug, "repository": item.repository, "title": item.title},
+        "judgment": judgment_payload(judgment),
+        "scope": scope_payload(scope, scoped_items),
+    }
 
 
-@app.get("/items/{slug}/reveal", response_class=HTMLResponse)
-def reveal_screen(request: Request, slug: str, db: Database, session_id: Identity):
+@app.get("/api/items/{slug}/reveal")
+def reveal_screen_payload(
+    request: Request,
+    slug: str,
+    db: Database,
+    session_id: Identity,
+):
     item = find_item(db, slug)
     _, scope, scoped_items = items_and_scope(db, request)
     judgment = find_judgment(db, session_id, item.id)
     if judgment is None:
-        return RedirectResponse(scope.url(f"/items/{slug}"), status_code=303)
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "message": "Make a judgment before viewing the outcome.",
+                "item_url": scope.url(f"/items/{slug}"),
+            },
+        )
     remember_resume(db, session_id, scope.url(f"/items/{slug}/reveal"))
     next_item = next_unjudged_item(db, session_id, item, scoped_items)
     browser = db.get(BrowserSession, session_id)
@@ -291,67 +318,77 @@ def reveal_screen(request: Request, slug: str, db: Database, session_id: Identit
         and not browser.direct_dependencies
         and not browser.manifest_prompt_dismissed
     )
-    template = "clean_reveal.html" if item.classification == "clean" else "reveal.html"
-    return templates.TemplateResponse(
-        request,
-        template,
-        {
-            "item": item,
-            "judgment": judgment,
-            "stats": aggregate_for_item(db, item.id),
-            "decision_label": DECISION_LABELS[judgment.decision],
-            "next_item": next_item,
-            "next_url": scope.url(f"/items/{next_item.slug}") if next_item else scope.url("/archive"),
-            "show_manifest_prompt": show_manifest_prompt,
-            "screen": "clean_reveal" if item.classification == "clean" else "reveal",
-            **scope_template_context(scope, scoped_items),
+    next_url = scope.url(f"/items/{next_item.slug}") if next_item else scope.url("/archive")
+    return {
+        "item": {
+            "slug": item.slug,
+            "repository": item.repository,
+            "title": item.title,
+            "classification": item.classification,
+            "outcome": item.outcome,
+            "motif": item.motif,
+            "difficulty_tier": item.difficulty_tier,
+            "explanation": item.explanation,
+            "commit_url": item.commit_url,
+            "provenance_label": item.provenance_label,
+            "outcome_url": item.outcome_url,
+            "outcome_link_label": item.outcome_link_label,
+            "comparison_note": item.comparison_note,
+            "argument_for": item.argument_for,
+            "argument_against": item.argument_against,
         },
-    )
+        "judgment": judgment_payload(judgment),
+        "stats": aggregate_for_item(db, item.id),
+        "next_item": (
+            {"slug": next_item.slug, "repository": next_item.repository, "title": next_item.title}
+            if next_item
+            else None
+        ),
+        "next_url": next_url,
+        "show_manifest_prompt": show_manifest_prompt,
+        "completed_items": completed_items,
+        "scope": scope_payload(scope, scoped_items),
+    }
 
 
-@app.get("/archive", response_class=HTMLResponse)
-def archive_screen(
-    request: Request,
-    db: Database,
-    session_id: Identity,
-):
+@app.get("/api/archive")
+def archive_screen_payload(request: Request, db: Database, session_id: Identity):
     all_items, scope, items = items_and_scope(db, request)
     browser = db.get(BrowserSession, session_id)
-    grouped = defaultdict(list)
-    for item in items:
-        grouped[item.motif].append(item)
     judged_item_ids = set(
         db.scalars(select(Judgment.item_id).where(Judgment.session_id == session_id))
     )
     start_item = next((item for item in items if item.id not in judged_item_ids), None)
-    return templates.TemplateResponse(
-        request,
-        "archive.html",
-        {
-            "grouped": dict(grouped),
-            "items": items,
-            "item_urls": {item.id: scope.url(f"/items/{item.slug}") for item in items},
-            "facets": facet_groups(
-                all_items,
-                scope,
-                stack_packages=browser.matched_packages,
-            ),
-            "stack_filter": (
-                stack_filter(all_items, scope, browser.matched_packages)
-                if browser.direct_dependencies
-                else None
-            ),
-            "active_filters": selected_filters(scope),
-            "scope": scope,
-            "archive_url": scope.url("/archive"),
-            "start_url": scope.url(f"/items/{start_item.slug}") if start_item else None,
-            "reviewed_all": bool(items) and start_item is None,
-            "screen": "archive",
-        },
-    )
+    return {
+        "items": [
+            {
+                "slug": item.slug,
+                "repository": item.repository,
+                "title": item.title,
+                "purpose": item.purpose,
+                "language": item.language,
+                "tier": item.tier,
+                "motif": item.motif,
+                "topics": item.topics,
+                "reviewed": item.id in judged_item_ids,
+                "url": scope.url(f"/items/{item.slug}"),
+            }
+            for item in items
+        ],
+        "facets": facet_groups(all_items, scope, stack_packages=browser.matched_packages),
+        "stack_filter": (
+            stack_filter(all_items, scope, browser.matched_packages)
+            if browser.direct_dependencies
+            else None
+        ),
+        "active_filters": selected_filters(scope),
+        "scope": scope_payload(scope, items),
+        "start_url": scope.url(f"/items/{start_item.slug}") if start_item else None,
+        "reviewed_all": bool(items) and start_item is None,
+    }
 
 
-def personal_summary(db: Session, session_id: str) -> dict:
+def personal_summary(db: Session, session_id: str) -> dict[str, object]:
     history = list(
         db.execute(
             select(Judgment, Item)
@@ -372,7 +409,7 @@ def personal_summary(db: Session, session_id: str) -> dict:
             surfaced = sum(judgment.decision == "request_changes" for judgment in judgments)
             observations = len(judgments)
             if observations < 2:
-                signal = "One observation — too early to call a pattern"
+                signal = "ONE OBSERVATION — TOO EARLY TO CALL A PATTERN."
             elif surfaced / observations >= 0.67:
                 signal = "Often surfaced"
             elif surfaced / observations <= 0.33:
@@ -391,11 +428,12 @@ def personal_summary(db: Session, session_id: str) -> dict:
 
     motif_map = pattern_map(lambda item: (item.motif,))
     topic_map = pattern_map(lambda item: item.topics)
-
     clean_history = [judgment for judgment, item in history if item.classification == "clean"]
     precision = None
     if len(clean_history) >= 2:
-        personal_rate = 100 * sum(j.decision == "request_changes" for j in clean_history) / len(clean_history)
+        personal_rate = 100 * sum(
+            judgment.decision == "request_changes" for judgment in clean_history
+        ) / len(clean_history)
         rates = list(
             db.scalars(
                 select(
@@ -421,38 +459,31 @@ def personal_summary(db: Session, session_id: str) -> dict:
     }
 
 
-@app.get("/personal", response_class=HTMLResponse)
-def personal_screen(request: Request, db: Database, session_id: Identity):
-    return templates.TemplateResponse(
-        request,
-        "personal.html",
-        {"summary": personal_summary(db, session_id), "screen": "personal"},
-    )
+@app.get("/api/personal")
+def personal_screen_payload(db: Database, session_id: Identity):
+    return personal_summary(db, session_id)
 
 
-@app.get("/settings", response_class=HTMLResponse)
-def settings_screen(request: Request, db: Database, session_id: Identity):
-    browser = db.get(BrowserSession, session_id)
+def stack_payload(db: Session, browser: BrowserSession) -> dict[str, object]:
     item_count = sum(
         bool(set(item.package_names).intersection(browser.matched_packages))
         for item in db.scalars(select(Item).order_by(Item.sort_order))
     )
-    return templates.TemplateResponse(
-        request,
-        "settings.html",
-        {
-            "stack": {
-                "configured": bool(browser.direct_dependencies),
-                "dependencies": browser.direct_dependencies,
-                "dependency_count": len(browser.direct_dependencies),
-                "matched_packages": browser.matched_packages,
-                "matched_package_count": len(browser.matched_packages),
-                "item_count": item_count,
-                "run_url": "/archive?stack=1",
-            },
-            "screen": "settings",
-        },
-    )
+    return {
+        "configured": bool(browser.direct_dependencies),
+        "dependencies": browser.direct_dependencies,
+        "dependency_count": len(browser.direct_dependencies),
+        "matched_packages": browser.matched_packages,
+        "matched_package_count": len(browser.matched_packages),
+        "item_count": item_count,
+        "run_url": "/archive?stack=1",
+    }
+
+
+@app.get("/api/settings")
+def settings_screen_payload(db: Database, session_id: Identity):
+    browser = db.get(BrowserSession, session_id)
+    return {"stack": stack_payload(db, browser)}
 
 
 class CitedLine(BaseModel):
@@ -489,7 +520,7 @@ def item_context(slug: str, context_key: str, db: Database, _: Identity):
 def citations_within(item: Item, cited: list[CitedLine]) -> list[dict[str, object]]:
     if not cited:
         return []
-    allowed = cited_line_keys(build_files(item.files))
+    allowed = cited_line_keys(item.files)
     unique = dict.fromkeys((line.path, line.side, line.line) for line in cited)
     for key in unique:
         if key not in allowed:
@@ -613,8 +644,7 @@ def parse_manifest(manifest: str) -> list[str]:
 
 
 def match_dependencies(
-    items: list[Item],
-    dependencies: list[str],
+    items: list[Item], dependencies: list[str]
 ) -> tuple[list[str], list[Item]]:
     dependency_set = set(dependencies)
     matched_packages: set[str] = set()
@@ -623,9 +653,7 @@ def match_dependencies(
         item_matched = False
         for fixture_package in item.package_names:
             normalized_fixture = (
-                fixture_package
-                if "/" in fixture_package
-                else normalize_python_package(fixture_package)
+                fixture_package if "/" in fixture_package else normalize_python_package(fixture_package)
             )
             if normalized_fixture in dependency_set:
                 matched_packages.add(fixture_package)
@@ -636,11 +664,7 @@ def match_dependencies(
 
 
 @app.post("/api/manifest")
-def save_manifest(
-    payload: ManifestPayload,
-    db: Database,
-    session_id: Identity,
-):
+def save_manifest(payload: ManifestPayload, db: Database, session_id: Identity):
     dependencies = parse_manifest(payload.manifest)
     if not dependencies:
         raise HTTPException(
@@ -650,13 +674,11 @@ def save_manifest(
 
     items = list(db.scalars(select(Item).order_by(Item.sort_order)))
     matched_packages, matching_items = match_dependencies(items, dependencies)
-
     browser = db.get(BrowserSession, session_id)
     browser.direct_dependencies = dependencies
     browser.matched_packages = matched_packages
     browser.manifest_prompt_dismissed = True
     db.commit()
-
     return {
         "dependency_count": len(dependencies),
         "matched_package_count": len(matched_packages),
@@ -682,3 +704,21 @@ def clear_manifest(db: Database, session_id: Identity):
     browser.manifest_prompt_dismissed = True
     db.commit()
     return {"cleared": True}
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def frontend(path: str, _: Identity):
+    if path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    requested = (FRONTEND_DIST / path).resolve()
+    if requested.is_relative_to(FRONTEND_DIST.resolve()) and requested.is_file():
+        return FileResponse(requested)
+
+    index_file = FRONTEND_DIST / "index.html"
+    if not index_file.is_file():
+        raise HTTPException(
+            status_code=503,
+            detail="Frontend build is missing. Run `npm run build` in frontend/.",
+        )
+    return FileResponse(index_file)

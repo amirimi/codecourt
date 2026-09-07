@@ -65,3 +65,9 @@ __pycache__/
 
 # Agent instructions, not part of the submission
 CLAUDE.md
+
+# Frontend test artifacts
+*.tsbuildinfo
+frontend/.vite/
+playwright-report/
+test-results/

@@ -1,4 +1,0 @@
-{% extends "base.html" %}
-{% block title %}What happened · {{ item.repository }}{% endblock %}
-{% block body_data %}data-item-slug="{{ item.slug }}" data-user-decision="{{ judgment.decision }}" data-clean="false" data-run-query="{{ run_query }}"{% endblock %}
-{% block content %}{% include "_reveal_content.html" %}{% endblock %}

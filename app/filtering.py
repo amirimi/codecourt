@@ -40,7 +40,7 @@ class FilterableItem(Protocol):
     motif: str
     language: str
     repository: str
-    difficulty_tier: int
+    tier: str
     package_names: Sequence[str]
 
 
@@ -101,7 +101,7 @@ class ReviewScope:
             "motif": _distinct(item.motif for item in items),
             "language": _distinct(item.language for item in items),
             "project": _distinct(item.repository for item in items),
-            "tier": _distinct(str(item.difficulty_tier) for item in items),
+            "tier": _distinct(item.tier for item in items),
         }
         values = {
             FIELD_BY_FACET[key]: tuple(value for value in self.selected(key) if value in allowed[key])
@@ -152,7 +152,7 @@ def item_values(item: FilterableItem, facet: str) -> tuple[str, ...]:
     if facet == "project":
         return (item.repository,)
     if facet == "tier":
-        return (str(item.difficulty_tier),)
+        return (item.tier,)
     raise ValueError(f"Unknown facet: {facet}")
 
 
@@ -175,7 +175,7 @@ def facet_groups(
         "motif": _distinct(item.motif for item in items),
         "language": _distinct(item.language for item in items),
         "project": _distinct(item.repository for item in items),
-        "tier": tuple(sorted(_distinct(str(item.difficulty_tier) for item in items), key=int)),
+        "tier": _distinct(item.tier for item in items),
     }
     groups = []
     for key, label in FACETS:
@@ -189,7 +189,7 @@ def facet_groups(
             options.append(
                 {
                     "value": value,
-                    "label": f"Tier {value}" if key == "tier" else value,
+                    "label": value,
                     "count": count,
                     "selected": value in scope.selected(key),
                     "href": scope.toggled(key, value).url(archive_path),
@@ -221,7 +221,7 @@ def selected_filters(scope: ReviewScope) -> list[dict[str, str]]:
     filters = [
         {
             "facet": labels[key],
-            "value": f"Tier {value}" if key == "tier" else value,
+            "value": value,
             "href": scope.toggled(key, value).url("/archive"),
         }
         for key, _ in FACETS

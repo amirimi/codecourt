@@ -1,29 +1,52 @@
 # LiCode
 
-LiCode is a persistent code-review application for practising senior engineers. It presents a real change from public repository history, asks for a Merge, Request changes, or Need more context judgment, and only then reveals the recorded outcome, live response counts, and a reusable review motif.
+LiCode is a persistent code-review application for practising senior engineers accountable for code they approve—including code an AI wrote. It presents a real change from public repository history, asks for a Merge, Request changes, or Need more context judgment, and only then reveals the recorded outcome, live response counts, and a reusable review motif. It is not a course, tutorial, puzzle, or game.
 
 Its claim is deliberately narrow: the changes are real, their provenance is inspectable, and the call happens before hindsight. It does not claim to train or improve review skill. Anonymous browser cookies retain a personal history; PostgreSQL shares aggregate response data across concurrent users.
 
 ## Architecture
 
-The application is a FastAPI service with server-rendered Jinja templates, focused vanilla JavaScript, SQLAlchemy, and PostgreSQL. Docker Compose runs the application and database. The item corpus lives in one hand-authorable YAML fixture and is validated and seeded at startup.
+FastAPI exposes JSON endpoints and serves the production Vite bundle. The client is React and TypeScript, with Primer React and Primer primitives for the application UI. The one diff component delegates patch rendering to `react-diff-view`; Shiki applies the `github-light` grammar to Go and Python content. SQLAlchemy and PostgreSQL retain anonymous browser sessions, judgments, reflections, and aggregate response data. Docker Compose builds both stages and seeds the hand-authorable YAML corpus at startup.
+
+The API does not send classification, outcome, motif, difficulty, explanation, or provenance with the pre-judgment item payload. Those fields exist only in the locked reveal response. Fixture hunk bodies are wrapped as standard multi-file git patches and validated with `unidiff` before they reach the client.
+
+## Two visual registers
+
+- **Tool** — the item page and every code surface use a white, dense Primer/GitHub register. The diff has the width; supporting prose is chrome.
+- **Publication** — the weekly feed, reflection, reveal, archive, and personal view use serif display type, monospace metadata, generous space, and warm paper. This is where LiCode speaks after the reviewer commits a call.
+
+The transition is the judgment: the user works in a familiar review tool, locks a decision, and receives the record in a publication voice.
+
+## UI philosophy
+
+1. This is a review tool, not a learning product. Where ambiguous, do what GitHub does. Familiarity is the feature.
+2. Code is the content; everything else is chrome. Code gets width, density and full attention. Prose gets a readable measure. Never one width rule.
+3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and personal view are destinations. Manifest paste and the “why” box are moments.
+4. Never ask for input before delivering value.
+5. Nothing is named for what it does to the system. Labels name what the user gets. “Relevance” was a nav item and was removed for this reason.
+6. Reveal, never grade. Agreement and disagreement render identically; only the words differ. No color coding by outcome, no celebration, no marking wrong.
+7. Honesty over polish in every empty state. “1 response — percentages appear at five”, never a number that isn't earned.
+
+There are no leaderboards, public ranks, points, XP, streaks, or badges. Every item has inspectable public provenance, so a ranked score would be easy to game; that grammar would also misrepresent this as a junior practice product.
 
 ## Review flow
 
 The judgment controls are available on arrival at an item. Opening a context card and citing diff lines are optional; the keys of context cards opened before judgment are stored with the locked judgment. The reason and confidence controls appear only afterward, and **Skip both** always reaches the reveal.
 
-Population percentages appear only at five responses. Smaller samples show counts and the existing low-sample message. A scoped run advances directly to the next unjudged item matching its URL filters and returns to the filtered archive when complete.
+Population percentages appear only at five responses. Smaller samples show counts and the existing low-sample message. A scoped run advances directly to the next unjudged item matching its URL filters and returns to the filtered archive when complete. Keys 1/2/3 lock the decision, Escape skips the optional reflection, and Enter opens the next item. The checked-in fixture currently contains eight unique items, so an unfiltered run contains eight—not ten—and never fabricates or silently repeats a judgment.
 
 ## One diff renderer
 
-Every page that displays a change imports the same Jinja diff component. `unidiff` parses fixture patches into files and hunks. A locally vendored Prism bundle highlights Go and Python additions and deletions in the browser, while `difflib` identifies word-level changed spans. The component supplies file headers, old/new gutters, addition/deletion totals, evidence-line controls, and expandable unchanged regions.
+Every page that displays a change imports the same React `DiffView`. It passes a standard patch to `react-diff-view` for files, hunks, lines, gutters, and word-level edit spans; there is no local row renderer or vendored highlighter. Shiki tokens are supplied through the library's token API. The wrapper adds file summaries, evidence-line controls, sticky headers, and Primer expand-context controls while leaving changed lines permanently visible.
+
+Diff code is 12px/20px monospace, keeps tabs at four spaces, never wraps, and scrolls horizontally. Code is always pure white. The unadapted GitHub values are addition row `#e6ffec`, addition gutter `#ccffd8`, deletion row `#ffebe9`, deletion gutter `#ffd7d5`, word addition `#abf2bc`, word deletion `#ffc1c0`, hunk background `#f6f8fa`, hunk text/gutter text `#656d76`, and border `#d1d9e0`.
 
 The two disclosure controls are intentionally separate:
 
 - An arrow or unchanged-line count between hunks reveals more lines from that same file.
 - Caller, Test, Issue thread, and Change history cards reveal other artifacts; opened cards are recorded with the judgment.
 
-The table keeps code on one line and scrolls horizontally only when its wide container is insufficient. Prose and headings retain a narrower readable measure.
+The shared component supports multiple files, standard hunk rows, old and new line-number gutters, citations, syntax highlighting on every line kind, and expansion between hunks. Prose and headings retain a narrower readable measure.
 
 ## Topics and scoped filters
 
@@ -41,12 +64,12 @@ The starting topic taxonomy is:
 - `testing` — test design, coverage, determinism, and test infrastructure
 - `observability` — metrics, logs, traces, and operational signals
 
-The archive combines `topic`, `motif`, `language`, `project`, and `tier` query parameters. Once a dependency manifest has been parsed, `stack=1` adds the **Your stack** facet to the same combination. Repeating one parameter is OR; different facets combine with AND. Facet counts respect every active facet except their own. `tier` means the 1–3 difficulty tier; source fidelity remains the separate `VERBATIM` or `EXCERPTED` field shown on each item.
+The archive combines `topic`, `motif`, `language`, `project`, and `tier` query parameters. Once a dependency manifest has been parsed, `stack=1` adds the **Your stack** facet to the same combination. Repeating one parameter is OR; different facets combine with AND. Facet counts respect every active facet except their own. Because difficulty may not appear before judgment, archive `tier` is source fidelity (`VERBATIM` or `EXCERPTED`); the numeric difficulty tier appears only on the reveal.
 
 For example:
 
 ```text
-/archive?topic=concurrency&topic=security&language=Go&tier=2
+/archive?topic=concurrency&topic=security&language=Go&tier=EXCERPTED
 ```
 
 All item, judgment, reflection, reveal, next-item, and archive links preserve this query string, so the filtered view and its run are shareable.
@@ -59,7 +82,7 @@ The raw manifest is not stored. LiCode retains only normalized direct-dependency
 
 ## Fixture format
 
-One item is one YAML block under `items` in `app/fixtures/items.yaml`. Adding an item requires no Python or template change. This fully worked example is based on a live seeded item and uses a shorter valid diff excerpt:
+One item is one YAML block under `items` in `app/fixtures/items.yaml`. Adding an item requires no Python or React change. This fully worked example is based on a live seeded item and uses a shorter valid diff excerpt:
 
 ```yaml
 items:
@@ -137,7 +160,7 @@ items:
            }
 ```
 
-Each `diff` is a standard unified-diff body: hunk headers plus lines prefixed with a space, `+`, or `-`. Remove the `diff --git`, `---`, and `+++` headers from `git diff -U12 -- <path>`. Hunk counts must match the body. Wider source context gives the reviewer useful regions to expand.
+Each `diff` is a standard unified-diff body: hunk headers plus lines prefixed with a space, `+`, or `-`. Remove the `diff --git`, `---`, and `+++` headers from `git diff -U12 -- <path>`; the backend restores those headers before parsing and delivery. Hunk counts must match the body. Wider source context gives the reviewer useful regions to expand.
 
 `classification` accepts `defect`, `clean`, `rejected`, or `unresolved`; unresolved items also provide `argument_for` and `argument_against`. Every source `tier` must be `VERBATIM` or `EXCERPTED`, every item needs a non-empty motif and known topics, and commit/outcome links must be HTTPS. Startup also enforces a roughly 40% clean corpus.
 
@@ -167,6 +190,13 @@ With the stack running:
 
 ```sh
 docker compose exec app pytest -q
+cd frontend
+npm ci
+npm test
+npm run build
+npm run test:e2e
 ```
 
-The suite covers diff parsing and word spans, fixture rendering, combined facet behavior and counts, prompt timing and dismissal, manifest lifecycle and stack-scoped runs, and concurrent aggregate judgments.
+Run the browser suite while the Compose stack is available at port 8000; set `PLAYWRIGHT_BASE_URL` if using another port. It uses installed Chrome when available, or a Playwright-managed Chromium.
+
+The Python suite covers patch parsing, all fixture entries, combined facet behavior and counts, prompt timing and dismissal, manifest lifecycle, stack-scoped runs, route locking, and concurrent aggregates. The frontend suites cover multi-file/hunk/gutter rendering, word/citation behavior, exact diff colors, a complete keyboard run, blind judgment, inline manifest results, and URL-preserving archive filters.

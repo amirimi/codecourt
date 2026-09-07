@@ -11,14 +11,14 @@ class Item:
     motif: str
     language: str
     repository: str
-    difficulty_tier: int
+    tier: str
     package_names: list[str] = field(default_factory=list)
 
 
 ITEMS = [
-    Item(["concurrency", "observability"], "Ordering is a contract", "Go", "acme/one", 3, ["go/one"]),
-    Item(["concurrency", "resource lifecycle"], "Follow cleanup", "Go", "acme/two", 2, ["go/two"]),
-    Item(["security"], "Trust boundary", "Python", "acme/one", 1, ["python-one"]),
+    Item(["concurrency", "observability"], "Ordering is a contract", "Go", "acme/one", "VERBATIM", ["go/one"]),
+    Item(["concurrency", "resource lifecycle"], "Follow cleanup", "Go", "acme/two", "EXCERPTED", ["go/two"]),
+    Item(["security"], "Trust boundary", "Python", "acme/one", "VERBATIM", ["python-one"]),
 ]
 
 
@@ -35,7 +35,7 @@ def test_filters_combine_across_facets_and_or_within_a_facet():
 
 def test_unknown_values_are_removed_during_normalization():
     scope = ReviewScope.from_query(
-        QueryParams("topic=not-real&tier=9&project=acme%2Fone")
+        QueryParams("topic=not-real&tier=UNKNOWN&project=acme%2Fone")
     ).normalized(ITEMS)
 
     assert scope.topics == ()
@@ -57,8 +57,8 @@ def test_facet_counts_respect_the_other_active_facets():
 def test_toggling_a_facet_preserves_the_rest_of_the_shareable_scope():
     scope = ReviewScope(topics=("concurrency",), languages=("Go",))
 
-    assert scope.toggled("tier", "2").url("/items/example") == (
-        "/items/example?topic=concurrency&language=Go&tier=2"
+    assert scope.toggled("tier", "EXCERPTED").url("/items/example") == (
+        "/items/example?topic=concurrency&language=Go&tier=EXCERPTED"
     )
 
 
@@ -78,8 +78,8 @@ def test_stack_filter_combines_with_facets_and_survives_in_the_url():
         option["value"]: option["count"] for option in groups["project"]["options"]
     }
     assert project_counts == {"acme/one": 0, "acme/two": 1}
-    assert scope.toggled("tier", "2").url("/archive") == (
-        "/archive?topic=concurrency&tier=2&stack=1"
+    assert scope.toggled("tier", "EXCERPTED").url("/archive") == (
+        "/archive?topic=concurrency&tier=EXCERPTED&stack=1"
     )
     assert scope.toggled_stack().url("/archive") == "/archive?topic=concurrency"
 

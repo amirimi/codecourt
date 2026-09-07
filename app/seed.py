@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 from unidiff.errors import UnidiffParseError
 
 from app.db import Item
-from app.diffview import build_files
 from app.filtering import TOPIC_TAXONOMY
+from app.patches import validate_paths
 
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "items.yaml"
@@ -69,7 +69,7 @@ def validate_changed_files(item: dict) -> None:
         raise RuntimeError(f"{slug} lists the same path more than once.")
 
     try:
-        build_files(files)
+        validate_paths(files)
     except (UnidiffParseError, ValueError) as error:
         raise RuntimeError(f"{slug} has a diff the review page cannot render: {error}") from error
 
