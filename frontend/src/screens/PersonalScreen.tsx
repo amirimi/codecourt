@@ -40,7 +40,7 @@ export function PersonalScreen() {
   if (error || !data) return <Failure error={error ?? new Error('The personal view is unavailable.')} />
 
   return (
-    <PageLayout containerWidth="xlarge" padding="none" rowGap="normal" className="register-publication">
+    <PageLayout containerWidth="xlarge" padding="none" rowGap="normal" className="register-publication register-voice">
       <PageLayout.Header>
         <Stack gap="condensed">
           <p className="eyebrow">YOUR REVIEW PATTERNS</p>

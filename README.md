@@ -13,11 +13,11 @@ The API does not send classification, outcome, motif, difficulty, explanation, o
 ## Two visual registers
 
 - **Tool** — the item page and every code surface use a white, dense Primer/GitHub register. The diff has the width; supporting prose is chrome. Section labels here are 12px semibold sans in the muted foreground colour, the way a GitHub sidebar labels Reviewers and Assignees. Nothing in this register is set in serif or in monospace uppercase.
-- **Publication** — the home page, reflection, reveal, archive, and personal view use serif display type, monospace uppercase metadata, generous space, and warm paper. This is where LiCode speaks after the reviewer commits a call.
+- **Publication** — the home page, archive, reflection, reveal, and personal view use serif display type, monospace uppercase metadata and generous space. It is applied at two strengths. Browsing surfaces (home, archive, settings) sit on a near-white warm canvas so the listed changes, not the ground, are what the eye lands on. The surfaces where LiCode speaks after a call — reflection, reveal, personal — sit on full warm paper. Spending paper only there widens the change at the moment of judgment instead of tinting the whole product.
 
 The transition is the judgment: the user works in a familiar review tool, locks a decision, and receives the record in a publication voice.
 
-A register is applied by one class on the `PageLayout` root: `register-tool` paints the white surface, `register-publication` paints paper and adds the page's outer breathing room. Nothing else in a screen decides which register it is in.
+A register is applied by one class on the `PageLayout` root: `register-tool` paints the white surface, `register-publication` paints the canvas and adds the page's outer breathing room, and `register-voice` alongside it swaps the canvas for paper. Nothing else in a screen decides which register it is in.
 
 ## Layout system
 
@@ -55,7 +55,7 @@ There are no leaderboards, public ranks, points, XP, streaks, or badges. Every i
 
 ## The home page
 
-`/` is the publication frame around a working queue. A serif question and a mono stat strip sit on paper; below them the featured change and the corpus appear as white bordered tool surfaces with GitHub's list density — 14px semibold titles, a 12px muted metadata line, and a right-aligned ± tally. One button on the featured card opens its diff. A rail lists topic, language, project and tier facets with counts, each linking into a scoped archive run. Motif is a filter in the archive, never a label on an unjudged item.
+`/` is the publication frame around a working queue. A serif question and a mono stat strip sit on the canvas; below them the featured change and the corpus appear as white bordered tool surfaces with GitHub's list density — 14px semibold titles, a 12px muted metadata line, and a right-aligned ± tally. One button on the featured card opens its diff. A rail lists topic, language, project and tier facets with counts, each linking into a scoped archive run. Motif is a filter in the archive, never a label on an unjudged item.
 
 Serif is reserved for the page's one question. Everything a reader acts on is set in the UI font at tool density, which keeps the home page from reading as an essay about the product.
 

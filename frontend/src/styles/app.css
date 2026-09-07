@@ -2,6 +2,8 @@
   color-scheme: light;
   --paper: #f1efe9;
   --paper-rule: #cfc9bd;
+  --canvas: #fbfaf8;
+  --canvas-rule: #e6e2da;
   --serif: Georgia, 'Times New Roman', serif;
   --mono: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
   --header-height: 53px;
@@ -28,8 +30,14 @@ body {
 }
 
 .register-publication {
+  --ground-rule: var(--canvas-rule);
   min-height: calc(100vh - var(--header-height));
-  padding: clamp(40px, 5vw, 72px) clamp(20px, 4vw, 56px) 96px;
+  padding: clamp(32px, 4vw, 56px) clamp(20px, 4vw, 56px) 96px;
+  background: var(--canvas);
+}
+
+.register-voice {
+  --ground-rule: var(--paper-rule);
   background: var(--paper);
 }
 
@@ -100,7 +108,7 @@ hr.rule {
 }
 
 .register-publication hr.rule {
-  border-top-color: var(--paper-rule);
+  border-top-color: var(--ground-rule);
 }
 
 .body-muted {
@@ -122,8 +130,8 @@ hr.rule {
 }
 
 .site-header--publication {
-  background: var(--paper);
-  border-bottom-color: var(--paper-rule);
+  background: var(--canvas);
+  border-bottom-color: var(--canvas-rule);
 }
 
 .wordmark {
@@ -239,7 +247,7 @@ hr.rule {
   line-height: 1.55;
 }
 
-/* Tool surfaces on paper — the review tool inside the publication */
+/* Tool surfaces on the canvas — the review tool inside the publication */
 
 .tool-surface {
   border: 1px solid var(--borderColor-default, #d1d9e0);
@@ -462,7 +470,7 @@ hr.rule {
 
 .manifest-prompt {
   padding: clamp(24px, 4vw, 44px);
-  border: 1px solid var(--paper-rule);
+  border: 1px solid var(--ground-rule, var(--canvas-rule));
   background: rgba(255, 255, 255, 0.5);
 }
 

@@ -74,7 +74,7 @@ export function ReflectionScreen() {
   if (error || !data) return <Failure error={error ?? new Error('This reflection is unavailable.')} />
 
   return (
-    <PageLayout containerWidth="medium" padding="none" rowGap="normal" className="register-publication">
+    <PageLayout containerWidth="medium" padding="none" rowGap="normal" className="register-publication register-voice">
       <PageLayout.Content>
         <Stack gap="spacious">
           <Stack gap="condensed">

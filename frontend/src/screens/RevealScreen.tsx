@@ -109,7 +109,7 @@ export function RevealScreen() {
   const {item, judgment} = data
 
   return (
-    <PageLayout containerWidth="large" padding="none" rowGap="normal" className="register-publication">
+    <PageLayout containerWidth="large" padding="none" rowGap="normal" className="register-publication register-voice">
       <PageLayout.Content>
         <Stack gap="spacious">
           <Stack as="header" gap="normal" className="outcome-block">
