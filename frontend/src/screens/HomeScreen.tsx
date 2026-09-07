@@ -5,6 +5,7 @@ import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {ChangeList, ChangeRow, Tally, responseNote} from '../components/ChangeList'
 import {FacetRail} from '../components/FacetRail'
+import {PublicationLayout} from '../components/PageShell'
 import type {HomeResponse} from '../types'
 
 export function HomeScreen() {
@@ -15,13 +16,7 @@ export function HomeScreen() {
   const {featured} = data
 
   return (
-    <PageLayout
-      containerWidth="xlarge"
-      padding="none"
-      rowGap="normal"
-      columnGap="normal"
-      className="register-publication"
-    >
+    <PublicationLayout>
       <PageLayout.Header>
         <Stack gap="condensed">
           <p className="eyebrow">REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.</p>
@@ -84,6 +79,6 @@ export function HomeScreen() {
       <PageLayout.Pane position="end" width="medium" divider="line" aria-label="Browse the corpus by facet">
         <FacetRail facets={data.facets} stackFilter={data.stack_filter} hiddenFacets={['motif']} />
       </PageLayout.Pane>
-    </PageLayout>
+    </PublicationLayout>
   )
 }

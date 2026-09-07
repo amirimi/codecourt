@@ -1,6 +1,7 @@
 import {Button, Stack, Text} from '@primer/react'
 import {GearIcon, GraphIcon, ListUnorderedIcon} from '@primer/octicons-react'
 import {useLocation, useNavigate} from 'react-router-dom'
+import {isToolRoute} from '../layout'
 
 const destinations = [
   {path: '/archive', label: 'Archive', icon: ListUnorderedIcon},
@@ -8,12 +9,10 @@ const destinations = [
   {path: '/settings', label: 'Settings', icon: GearIcon},
 ]
 
-const toolRoute = /^\/items\/[^/]+$/
-
 export function AppHeader() {
   const navigate = useNavigate()
   const location = useLocation()
-  const tool = toolRoute.test(location.pathname)
+  const tool = isToolRoute(location.pathname)
 
   return (
     <header className={`site-header ${tool ? 'site-header--tool' : 'site-header--publication'}`}>
@@ -27,10 +26,11 @@ export function AppHeader() {
               key={path}
               leadingVisual={Icon}
               variant="invisible"
+              aria-label={label}
               aria-current={location.pathname === path ? 'page' : undefined}
               onClick={() => navigate(path)}
             >
-              {label}
+              <span className="site-nav-label">{label}</span>
             </Button>
           ))}
         </Stack>

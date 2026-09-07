@@ -2,6 +2,7 @@ import {CounterLabel, Label, PageLayout, Stack, Text} from '@primer/react'
 import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
+import {PublicationLayout} from '../components/PageShell'
 import type {PatternRow, PersonalResponse} from '../types'
 
 function PatternMap({title, subtitle, rows}: {title: string; subtitle: string; rows: PatternRow[]}) {
@@ -40,7 +41,7 @@ export function PersonalScreen() {
   if (error || !data) return <Failure error={error ?? new Error('The personal view is unavailable.')} />
 
   return (
-    <PageLayout containerWidth="xlarge" padding="none" rowGap="normal" className="register-publication register-voice">
+    <PublicationLayout voice>
       <PageLayout.Header>
         <Stack gap="condensed">
           <p className="eyebrow">YOUR REVIEW PATTERNS</p>
@@ -105,6 +106,6 @@ export function PersonalScreen() {
           </Stack>
         )}
       </PageLayout.Content>
-    </PageLayout>
+    </PublicationLayout>
   )
 }

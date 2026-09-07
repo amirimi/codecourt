@@ -1,8 +1,11 @@
 import {Spinner, Stack} from '@primer/react'
+import {useLocation} from 'react-router-dom'
+import {routeRegisterClass} from '../layout'
 
 export function Loading({label = 'Loading'}: {label?: string}) {
+  const location = useLocation()
   return (
-    <main className="async-state" aria-busy="true">
+    <main className={`async-state ${routeRegisterClass(location.pathname)}`} aria-busy="true">
       <Stack align="center" gap="condensed">
         <Spinner size="large" />
         <p>{label}…</p>
@@ -12,8 +15,9 @@ export function Loading({label = 'Loading'}: {label?: string}) {
 }
 
 export function Failure({error}: {error: Error}) {
+  const location = useLocation()
   return (
-    <main className="async-state" role="alert">
+    <main className={`async-state ${routeRegisterClass(location.pathname)}`} role="alert">
       <Stack align="center" gap="condensed">
         <p className="eyebrow">REQUEST FAILED</p>
         <h1 className="display display-medium">That view could not be loaded.</h1>

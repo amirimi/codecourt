@@ -11,7 +11,7 @@ import {SettingsScreen} from './screens/SettingsScreen'
 
 function NotFound() {
   return (
-    <Stack as="main" className="async-state" align="center" gap="condensed">
+    <Stack as="main" className="async-state register-publication" align="center" gap="condensed">
       <p className="eyebrow">404</p>
       <h1 className="display display-medium">This page is not in the archive.</h1>
     </Stack>

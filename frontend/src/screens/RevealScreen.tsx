@@ -7,6 +7,7 @@ import {ApiError, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {DiffView} from '../components/DiffView'
 import {ManifestForm} from '../components/ManifestForm'
+import {PublicationLayout} from '../components/PageShell'
 import {ScopeNote} from '../components/ScopeNote'
 import type {Decision, RevealResponse, Stats} from '../types'
 
@@ -110,7 +111,7 @@ export function RevealScreen() {
   const {item, judgment} = data
 
   return (
-    <PageLayout containerWidth="large" padding="none" rowGap="normal" className="register-publication register-voice">
+    <PublicationLayout voice>
       <PageLayout.Content>
         <Stack gap="spacious">
           <Stack as="header" gap="normal" className="outcome-block">
@@ -221,6 +222,6 @@ export function RevealScreen() {
           )}
         </Stack>
       </PageLayout.Content>
-    </PageLayout>
+    </PublicationLayout>
   )
 }

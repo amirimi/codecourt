@@ -159,7 +159,7 @@ export function ItemScreen() {
   return (
     <PageLayout
       containerWidth="full"
-      padding="normal"
+      padding="none"
       rowGap="normal"
       columnGap="normal"
       className="register-tool pane-sticky"

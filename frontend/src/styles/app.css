@@ -7,6 +7,7 @@
   --serif: Georgia, 'Times New Roman', serif;
   --mono: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
   --header-height: 53px;
+  --page-gutter: clamp(20px, 4vw, 56px);
 }
 
 * {
@@ -15,9 +16,12 @@
 
 html {
   background: var(--bgColor-default, #fff);
+  scrollbar-gutter: stable;
 }
 
 body {
+  min-width: 320px;
+  min-height: 100vh;
   margin: 0;
   color: var(--fgColor-default, #1f2328);
 }
@@ -26,13 +30,14 @@ body {
 
 .register-tool {
   min-height: calc(100vh - var(--header-height));
+  padding: 24px var(--page-gutter) 56px;
   background: var(--bgColor-default, #fff);
 }
 
 .register-publication {
   --ground-rule: var(--canvas-rule);
   min-height: calc(100vh - var(--header-height));
-  padding: clamp(32px, 4vw, 56px) clamp(20px, 4vw, 56px) 96px;
+  padding: clamp(32px, 4vw, 56px) var(--page-gutter) 96px;
   background: var(--canvas);
 }
 
@@ -118,10 +123,11 @@ hr.rule {
 /* Chrome */
 
 .site-header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 30;
-  min-height: var(--header-height);
-  padding: 8px clamp(16px, 3vw, 32px);
+  height: var(--header-height);
+  padding: 8px var(--page-gutter);
   border-bottom: 1px solid var(--borderColor-default, #d1d9e0);
 }
 
@@ -138,6 +144,12 @@ hr.rule {
   font-family: var(--mono);
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+@media (max-width: 600px) {
+  .site-nav-label {
+    display: none;
+  }
 }
 
 .async-state {

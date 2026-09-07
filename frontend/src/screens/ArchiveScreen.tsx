@@ -5,6 +5,7 @@ import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {ChangeList, ChangeRow} from '../components/ChangeList'
 import {FacetRail} from '../components/FacetRail'
+import {PublicationLayout} from '../components/PageShell'
 import type {ArchiveResponse} from '../types'
 
 function resultSentence(count: number) {
@@ -23,13 +24,7 @@ export function ArchiveScreen() {
   if (error || !data) return <Failure error={error ?? new Error('The archive is unavailable.')} />
 
   return (
-    <PageLayout
-      containerWidth="xlarge"
-      padding="none"
-      rowGap="normal"
-      columnGap="normal"
-      className="register-publication"
-    >
+    <PublicationLayout>
       <PageLayout.Header>
         <Stack gap="condensed">
           <p className="eyebrow">THE ARCHIVE</p>
@@ -96,6 +91,6 @@ export function ArchiveScreen() {
       <PageLayout.Pane position="end" width="medium" divider="line" aria-label="Filters">
         <FacetRail facets={data.facets} stackFilter={data.stack_filter} />
       </PageLayout.Pane>
-    </PageLayout>
+    </PublicationLayout>
   )
 }

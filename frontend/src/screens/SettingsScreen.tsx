@@ -5,6 +5,7 @@ import {useNavigate} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {ManifestForm} from '../components/ManifestForm'
+import {PublicationLayout} from '../components/PageShell'
 import type {StackState} from '../types'
 
 interface SettingsResponse {
@@ -33,7 +34,7 @@ export function SettingsScreen() {
   const {stack} = data
 
   return (
-    <PageLayout containerWidth="large" padding="none" rowGap="normal" className="register-publication">
+    <PublicationLayout>
       <PageLayout.Header>
         <Stack gap="condensed">
           <p className="eyebrow">SETTINGS</p>
@@ -100,6 +101,6 @@ export function SettingsScreen() {
           <p className="form-status" role="status">{status}</p>
         </Stack>
       </PageLayout.Content>
-    </PageLayout>
+    </PublicationLayout>
   )
 }

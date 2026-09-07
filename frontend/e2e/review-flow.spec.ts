@@ -90,3 +90,24 @@ test('the home page presents the corpus and leads into a judgment in one click',
   await expect(page).toHaveURL(/\/items\//)
   await expect(page.getByRole('heading', {name: 'Your review'})).toBeVisible()
 })
+
+test('the shared shell keeps publication rails aligned and never overflows on mobile', async ({page}) => {
+  await page.setViewportSize({width: 1440, height: 900})
+  const publicationPaths = ['/', '/archive', '/personal', '/settings']
+  const leftEdges: number[] = []
+
+  for (const path of publicationPaths) {
+    await page.goto(path)
+    await expect(page.locator('[data-component="PageLayout.Header"]')).toBeVisible()
+    leftEdges.push(await page.locator('[data-component="PageLayout.Header"]').evaluate((element) => element.getBoundingClientRect().left))
+  }
+
+  expect(new Set(leftEdges).size).toBe(1)
+
+  await page.setViewportSize({width: 375, height: 812})
+  for (const path of publicationPaths) {
+    await page.goto(path)
+    await expect(page.locator('.site-header')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  }
+})
