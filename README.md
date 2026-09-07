@@ -1,12 +1,12 @@
 # LiCode
 
+![Full-page LiCode walkthrough showing the corpus, complete diff review, locked judgment, full outcome and provenance reveal, archive filters, and personal review patterns](./docs/assets/licode-demo.gif)
+
+_Full-page walkthrough: corpus → review → reveal and provenance → archive → personal patterns._
+
 LiCode is a persistent code-review application for practising senior engineers accountable for code they approve—including code an AI wrote. It presents a real change from public repository history, asks for a Merge, Request changes, or Need more context judgment, and only then reveals the recorded outcome, live response counts, and a reusable review motif. It is not a course, tutorial, puzzle, or game.
 
 Its claim is deliberately narrow: the changes are real, their provenance is inspectable, and the call happens before hindsight. It does not claim to train or improve review skill. Anonymous browser cookies retain a personal history; PostgreSQL shares aggregate response data across concurrent users.
-
-## Product tour
-
-![LiCode walkthrough showing the corpus, diff review, locked judgment, outcome reveal, archive filters, and personal review patterns](docs/assets/licode-demo.gif)
 
 ## Architecture
 
