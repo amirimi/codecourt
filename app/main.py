@@ -20,6 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import BrowserSession, Item, Judgment, SessionLocal, create_schema_with_retry, get_db
+from app.diffview import CitedLineKey, build_files, cited_line_keys
 from app.seed import seed_items
 
 
@@ -31,6 +32,7 @@ DECISION_LABELS = {
     "request_changes": "Request changes",
     "need_context": "Need more context",
 }
+WEEKLY_PREVIEW_LINES = 16
 
 
 @asynccontextmanager
@@ -135,6 +137,14 @@ def next_unjudged_item(db: Session, session_id: str, current: Item) -> Item | No
     )
 
 
+def stored_line_keys(judgment: Judgment | None) -> set[CitedLineKey]:
+    if judgment is None:
+        return set()
+    return {
+        (entry["path"], entry["side"], entry["line"]) for entry in judgment.selected_lines
+    }
+
+
 def aggregate_for_item(db: Session, item_id: int) -> dict:
     rows = db.execute(
         select(Judgment.decision, func.count(Judgment.id))
@@ -167,7 +177,12 @@ def index(db: Database, session_id: Identity) -> RedirectResponse:
 @app.get("/weekly", response_class=HTMLResponse)
 def weekly(request: Request, db: Database, _: Identity):
     item = db.scalar(select(Item).where(Item.featured.is_(True)))
-    return templates.TemplateResponse(request, "weekly.html", {"item": item, "screen": "weekly"})
+    preview_lines = item.files[0]["diff"].splitlines()[:WEEKLY_PREVIEW_LINES]
+    return templates.TemplateResponse(
+        request,
+        "weekly.html",
+        {"item": item, "preview_lines": preview_lines, "screen": "weekly"},
+    )
 
 
 @app.get("/items/{slug}", response_class=HTMLResponse)
@@ -180,6 +195,7 @@ def item_screen(request: Request, slug: str, db: Database, session_id: Identity)
         browser.shortcut_hint_seen = True
     browser.resume_path = f"/items/{slug}/reveal" if judgment else f"/items/{slug}"
     db.commit()
+    diff_files = build_files(item.files)
     return templates.TemplateResponse(
         request,
         "item.html",
@@ -187,6 +203,10 @@ def item_screen(request: Request, slug: str, db: Database, session_id: Identity)
             "item": item,
             "judgment": judgment,
             "show_shortcut_hint": show_shortcut_hint,
+            "diff_files": diff_files,
+            "diff_added": sum(diff_file.added for diff_file in diff_files),
+            "diff_removed": sum(diff_file.removed for diff_file in diff_files),
+            "cited_lines": stored_line_keys(judgment),
             "screen": "item",
         },
     )
@@ -323,10 +343,17 @@ def relevance_screen(request: Request, _: Identity):
     return templates.TemplateResponse(request, "relevance.html", {"screen": "relevance"})
 
 
+class CitedLine(BaseModel):
+    path: str = Field(max_length=240)
+    side: Literal["old", "new"]
+    line: int = Field(ge=1)
+
+
 class JudgmentPayload(BaseModel):
     decision: Literal["merge", "request_changes", "need_context"]
     time_to_judgment_ms: int = Field(ge=0, le=3_600_000)
     opened_contexts: list[str] = Field(default_factory=list, max_length=6)
+    selected_lines: list[CitedLine] = Field(default_factory=list, max_length=40)
 
 
 class ReflectionPayload(BaseModel):
@@ -345,6 +372,17 @@ def item_context(slug: str, context_key: str, db: Database, _: Identity):
     if card is None:
         raise HTTPException(status_code=404, detail="Context card not found")
     return card
+
+
+def citations_within(item: Item, cited: list[CitedLine]) -> list[dict[str, object]]:
+    if not cited:
+        return []
+    allowed = cited_line_keys(build_files(item.files))
+    unique = dict.fromkeys((line.path, line.side, line.line) for line in cited)
+    for key in unique:
+        if key not in allowed:
+            raise HTTPException(status_code=422, detail="Cited line is not part of this diff")
+    return [{"path": path, "side": side, "line": line} for path, side, line in unique]
 
 
 @app.post("/api/items/{slug}/judgments")
@@ -374,6 +412,7 @@ def create_judgment(
         decision=payload.decision,
         time_to_judgment_ms=payload.time_to_judgment_ms,
         opened_contexts=opened_contexts,
+        selected_lines=citations_within(item, payload.selected_lines),
         created_at=datetime.now(timezone.utc),
     )
     db.add(judgment)

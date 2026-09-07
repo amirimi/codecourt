@@ -66,10 +66,135 @@ async function navigate(url, { historyMode = "push", scrollY = 0 } = {}) {
   }
 }
 
+const EXPAND_STEP = 10;
+
+function initializeDiff() {
+  const view = document.querySelector(".diff-view");
+  if (!view) return () => [];
+
+  const summary = view.querySelector("#citation-summary");
+  const clearButton = view.querySelector("#clear-citations");
+  const numbers = [...view.querySelectorAll(".diff-num:not([disabled])")];
+  let activeNumber = numbers.find((button) => !button.closest("tr").hidden);
+  if (activeNumber) activeNumber.tabIndex = 0;
+
+  function citedButtons() {
+    return numbers.filter((button) => button.getAttribute("aria-pressed") === "true");
+  }
+
+  function describeCitations() {
+    if (!clearButton) return;
+    const count = citedButtons().length;
+    clearButton.hidden = count === 0;
+    if (count === 0) {
+      summary.textContent = "Click a line number to cite it as evidence.";
+    } else {
+      summary.textContent = `${count} line${count === 1 ? "" : "s"} cited as evidence.`;
+    }
+  }
+
+  function toggleCitation(button) {
+    const pressed = button.getAttribute("aria-pressed") === "true";
+    button.setAttribute("aria-pressed", String(!pressed));
+    const row = button.closest("tr");
+    const anyPressed = [...row.querySelectorAll(".diff-num")].some(
+      (candidate) => candidate.getAttribute("aria-pressed") === "true"
+    );
+    row.classList.toggle("is-cited", anyPressed);
+    describeCitations();
+  }
+
+  function expandBand(band, direction) {
+    const expander = view.querySelector(`.diff-expander-row[data-band="${band}"]`);
+    const hidden = [...view.querySelectorAll(`.diff-line-row[data-band="${band}"][hidden]`)];
+    if (!expander || hidden.length === 0) return;
+
+    let revealed = hidden;
+    if (direction === "up") revealed = hidden.slice(-EXPAND_STEP);
+    if (direction === "down") revealed = hidden.slice(0, EXPAND_STEP);
+    revealed.forEach((row) => { row.hidden = false; });
+
+    const remaining = hidden.filter((row) => row.hidden);
+    if (remaining.length === 0) {
+      expander.remove();
+      return;
+    }
+    remaining[0].before(expander);
+    expander.querySelector("[data-hidden-count]").textContent = String(remaining.length);
+  }
+
+  function makeActive(button) {
+    if (!button || button === activeNumber) return;
+    if (activeNumber) activeNumber.tabIndex = -1;
+    button.tabIndex = 0;
+    activeNumber = button;
+  }
+
+  function neighbour(button, step) {
+    const column = numbers.filter(
+      (candidate) => candidate.dataset.side === button.dataset.side && !candidate.closest("tr").hidden
+    );
+    return column[column.indexOf(button) + step];
+  }
+
+  function acrossGutters(button, side) {
+    return button.closest("tr").querySelector(`.diff-num[data-side="${side}"]`);
+  }
+
+  view.addEventListener("click", (event) => {
+    const expander = event.target.closest("[data-expand]");
+    if (expander) {
+      expandBand(expander.dataset.band, expander.dataset.expand);
+      return;
+    }
+    const number = event.target.closest(".diff-num");
+    if (number && !number.disabled) {
+      makeActive(number);
+      toggleCitation(number);
+    }
+  });
+
+  view.addEventListener("keydown", (event) => {
+    const button = event.target.closest(".diff-num");
+    if (!button || event.altKey || event.ctrlKey || event.metaKey) return;
+    const moves = {
+      ArrowUp: () => neighbour(button, -1),
+      ArrowDown: () => neighbour(button, 1),
+      ArrowLeft: () => acrossGutters(button, "old"),
+      ArrowRight: () => acrossGutters(button, "new"),
+    };
+    const move = moves[event.key];
+    if (!move) return;
+    const next = move();
+    if (!next || next.disabled) return;
+    event.preventDefault();
+    makeActive(next);
+    next.focus();
+  });
+
+  if (clearButton) {
+    clearButton.addEventListener("click", () => {
+      citedButtons().forEach((button) => button.setAttribute("aria-pressed", "false"));
+      view.querySelectorAll(".is-cited").forEach((row) => row.classList.remove("is-cited"));
+      describeCitations();
+    });
+  }
+
+  describeCitations();
+
+  return () =>
+    citedButtons().map((button) => ({
+      path: button.dataset.path,
+      side: button.dataset.side,
+      line: Number(button.dataset.line),
+    }));
+}
+
 function initializeItem(cleanups) {
   const slug = document.body.dataset.itemSlug;
   const startedAt = performance.now();
   const openedContexts = new Set();
+  const citedLines = initializeDiff();
   const timer = document.querySelector("#review-timer");
 
   if (timer) {
@@ -105,6 +230,7 @@ function initializeItem(cleanups) {
           decision: button.dataset.decision,
           time_to_judgment_ms: Math.round(performance.now() - startedAt),
           opened_contexts: [...openedContexts],
+          selected_lines: citedLines(),
         }),
       });
       await navigate(response.status === 409 ? data.reveal_url : data.next_url);

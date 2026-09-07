@@ -6,6 +6,46 @@ Licode is a local, persistent review prototype for practising senior engineers: 
 
 FastAPI was chosen because a small typed HTTP surface and SQLAlchemy `create_all` keep the persistence layer direct and compact. Server-rendered Jinja templates with focused vanilla JavaScript keep the reveal interaction polished without adding a separate frontend build system or a third service.
 
+## Diff rendering
+
+The item page renders a change the way a pull request does. `unidiff` parses each fixture patch into hunks, Pygments lexes the old and the new side of the file so Go and Python stay highlighted on deletions as well as additions, `difflib` marks the changed span inside a modified line, and Jinja emits the row table of line-number gutters, hunk headers and code. No frontend build system was added for it.
+
+Two controls sit close together and do different things. The `↑` and `↓` arrows on a collapsed band reveal more of the same file. A context card below the diff reveals a different artifact, and which cards you opened before judging is stored with your judgment.
+
+Clicking a line number cites that line as the evidence behind your call. Citations travel with the judgment into `judgments.selected_lines` and reappear on the locked item page. Arrow keys move between line numbers once one has focus, and Enter cites the focused line.
+
+The diff is unified. A split view would need a second renderer, so the prototype does not offer one.
+
+## Fixture format
+
+One item is one hand-written YAML block. Its `files` list names every file the change touches, in the order a reviewer should read them:
+
+```yaml
+  - id: 9
+    slug: example-change
+    sort_order: 9
+    repository: django/django
+    files:
+      - path: django/middleware/cache.py
+        diff: |
+          @@ -108,2 +108,4 @@ class UpdateCacheMiddleware(MiddlewareMixin):
+                   patch_response_headers(response, timeout)
+          +        if response.has_header("x-successive-cache"):
+          +            return response
+                   return response
+      - path: tests/cache/tests.py
+        diff: |
+          @@ -2984,0 +2990,2 @@ def test_all(self):
+          +class DuplicateCacheKey(TestCase):
+          +    def test_cache_page_conflict(self):
+```
+
+Each `diff` holds a standard unified diff body, meaning hunk headers followed by lines prefixed with a space, `+` or `-`. Take the output of `git diff -U12 -- <path>` and drop its `diff --git`, `---` and `+++` lines. The counts in `@@ -a,b +c,d @@` have to match the body, because startup refuses a patch that does not parse and names the item that broke. A blank context line may be written as an empty line.
+
+Wide context is deliberate. The page keeps three unchanged lines beside each change and folds the rest into an expandable band, so a hunk taken with `-U12` gives the reviewer something to expand. Adding an item needs no code change.
+
+`django-cache-sentinel-header` is the seeded change that spans two files, a middleware and its test.
+
 ## Run locally
 
 From a clean checkout:
@@ -27,12 +67,12 @@ docker compose down -v
 docker compose up
 ```
 
-The next startup recreates the schema and reloads exactly eight items.
+The next startup recreates the schema and reloads exactly eight items. The prototype has no migration framework, so a database created before the diff view landed lacks the `judgments.selected_lines` column and needs this reset once.
 
 ## First click-through
 
 1. Start at `/weekly`, the feed-style acquisition view, and open the featured diff.
-2. On the item, make one of the three equally weighted judgments; optional context is available but never blocks the choice.
+2. On the item, expand context inside a file or open a context card, cite lines by clicking their numbers, then make one of the three equally weighted judgments. None of it blocks the choice.
 3. On the post-judgment screen, add one sentence and a confidence tap, or use **Skip both**.
 4. Read the reveal, including the live response count, outcome, motif, explanation, and public commit record.
 5. Open `/archive` to browse all eight items by motif. Request changes on any item marked as a shipped-clean change to see the separate clean-counterpart reveal.
