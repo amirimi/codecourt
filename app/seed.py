@@ -8,34 +8,52 @@ from unidiff.errors import UnidiffParseError
 
 from app.db import Item
 from app.diffview import build_files
+from app.filtering import TOPIC_TAXONOMY
 
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "items.yaml"
-EXPECTED_CONTEXTS = {"caller", "test", "issue", "history"}
-MINIMUM_DIFF_LINES = 40
-MAXIMUM_DIFF_LINES = 80
+CLASSIFICATIONS = {"defect", "clean", "rejected", "unresolved"}
 
 
 def load_items() -> list[dict]:
     fixture = yaml.safe_load(FIXTURE_PATH.read_text())
     items = fixture["items"]
 
-    if len(items) != 8:
-        raise RuntimeError("The prototype must contain exactly eight fixture items.")
-    if [item["classification"] for item in items].count("defect") != 3:
-        raise RuntimeError("Fixtures must contain exactly three defect items.")
-    if [item["classification"] for item in items].count("clean") != 3:
-        raise RuntimeError("Fixtures must contain exactly three clean items.")
-    if [item["classification"] for item in items].count("rejected") != 2:
-        raise RuntimeError("Fixtures must contain exactly two rejected items.")
+    if not items:
+        raise RuntimeError("The fixture must contain at least one review item.")
+    for key in ("id", "slug", "sort_order"):
+        values = [item[key] for item in items]
+        if len(values) != len(set(values)):
+            raise RuntimeError(f"Fixture values for {key} must be unique.")
+
+    clean_share = sum(item["classification"] == "clean" for item in items) / len(items)
+    if not 0.3 <= clean_share <= 0.5:
+        raise RuntimeError("Roughly 40% of fixture items must be clean counterparts.")
 
     for item in items:
         validate_changed_files(item)
-        context_keys = {card["key"] for card in item["context_cards"]}
-        if context_keys != EXPECTED_CONTEXTS:
-            raise RuntimeError(f"{item['slug']} must expose caller, test, issue, and history context.")
+        if not isinstance(item["motif"], str) or not item["motif"].strip():
+            raise RuntimeError(f"{item['slug']} must have exactly one non-empty motif.")
+        context_keys = [card["key"] for card in item["context_cards"]]
+        if not context_keys or len(context_keys) != len(set(context_keys)):
+            raise RuntimeError(f"{item['slug']} must expose uniquely keyed context cards.")
+        topics = item["topics"]
+        if not topics or len(topics) != len(set(topics)):
+            raise RuntimeError(f"{item['slug']} must have one or more unique topics.")
+        unknown_topics = set(topics) - set(TOPIC_TAXONOMY)
+        if unknown_topics:
+            raise RuntimeError(f"{item['slug']} has unknown topics: {sorted(unknown_topics)}.")
         if item["tier"] not in {"VERBATIM", "EXCERPTED"}:
             raise RuntimeError(f"Invalid tier on {item['slug']}.")
+        if item["difficulty_tier"] not in {1, 2, 3}:
+            raise RuntimeError(f"Invalid difficulty tier on {item['slug']}.")
+        if item["classification"] not in CLASSIFICATIONS:
+            raise RuntimeError(f"Invalid classification on {item['slug']}.")
+        if item.get("provenance_placeholder"):
+            raise RuntimeError(f"{item['slug']} must use working provenance, not a placeholder.")
+        for link in ("commit_url", "outcome_url"):
+            if not item[link].startswith("https://"):
+                raise RuntimeError(f"{item['slug']} has an invalid {link}.")
 
     return items
 
@@ -49,13 +67,6 @@ def validate_changed_files(item: dict) -> None:
     paths = [changed_file["path"] for changed_file in files]
     if len(set(paths)) != len(paths):
         raise RuntimeError(f"{slug} lists the same path more than once.")
-
-    line_count = sum(len(changed_file["diff"].splitlines()) for changed_file in files)
-    if not MINIMUM_DIFF_LINES <= line_count <= MAXIMUM_DIFF_LINES:
-        raise RuntimeError(
-            f"{slug} has {line_count} diff lines across {len(files)} files; "
-            f"expected {MINIMUM_DIFF_LINES}–{MAXIMUM_DIFF_LINES}."
-        )
 
     try:
         build_files(files)
@@ -77,5 +88,7 @@ def seed_items(db: Session) -> None:
     db.commit()
 
     item_count = db.scalar(select(func.count()).select_from(Item))
-    if item_count != 8:
-        raise RuntimeError("Database contains items outside the eight-item fixture; reset it with docker compose down -v.")
+    if item_count != len(items):
+        raise RuntimeError(
+            "Database contains items outside the fixture; run the documented fixture reseed command."
+        )
