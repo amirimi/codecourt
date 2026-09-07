@@ -4,12 +4,16 @@ import yaml
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
+from unidiff.errors import UnidiffParseError
 
 from app.db import Item
+from app.diffview import build_files
 
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "items.yaml"
 EXPECTED_CONTEXTS = {"caller", "test", "issue", "history"}
+MINIMUM_DIFF_LINES = 40
+MAXIMUM_DIFF_LINES = 80
 
 
 def load_items() -> list[dict]:
@@ -26,9 +30,7 @@ def load_items() -> list[dict]:
         raise RuntimeError("Fixtures must contain exactly two rejected items.")
 
     for item in items:
-        line_count = len(item["diff"].splitlines())
-        if not 40 <= line_count <= 80:
-            raise RuntimeError(f"{item['slug']} has {line_count} diff lines; expected 40–80.")
+        validate_changed_files(item)
         context_keys = {card["key"] for card in item["context_cards"]}
         if context_keys != EXPECTED_CONTEXTS:
             raise RuntimeError(f"{item['slug']} must expose caller, test, issue, and history context.")
@@ -36,6 +38,29 @@ def load_items() -> list[dict]:
             raise RuntimeError(f"Invalid tier on {item['slug']}.")
 
     return items
+
+
+def validate_changed_files(item: dict) -> None:
+    files = item["files"]
+    slug = item["slug"]
+
+    if not files:
+        raise RuntimeError(f"{slug} must name at least one changed file.")
+    paths = [changed_file["path"] for changed_file in files]
+    if len(set(paths)) != len(paths):
+        raise RuntimeError(f"{slug} lists the same path more than once.")
+
+    line_count = sum(len(changed_file["diff"].splitlines()) for changed_file in files)
+    if not MINIMUM_DIFF_LINES <= line_count <= MAXIMUM_DIFF_LINES:
+        raise RuntimeError(
+            f"{slug} has {line_count} diff lines across {len(files)} files; "
+            f"expected {MINIMUM_DIFF_LINES}–{MAXIMUM_DIFF_LINES}."
+        )
+
+    try:
+        build_files(files)
+    except (UnidiffParseError, ValueError) as error:
+        raise RuntimeError(f"{slug} has a diff the review page cannot render: {error}") from error
 
 
 def seed_items(db: Session) -> None:

@@ -36,67 +36,68 @@ items:
         label: Change history
         essential: true
         content: The cache was previously deleted synchronously when the final watcher disappeared. This patch retains empty states and sweeps them after ADS sends.
-    diff: |
-      @@ -655,6 +655,17 @@ func (a *authority) watchResource(
+    files:
+      - path: xds/internal/xdsclient/authority.go
+        diff: |
+          @@ -655,5 +655,16 @@ func (a *authority) watchResource(
+                      }
+                      resources[resourceName] = state
+                      xdsChannel.channel.subscribe(rType, resourceName)
+          +       } else if len(state.watchers) == 0 {
+          +           if a.logger.V(2) {
+          +               a.logger.Infof("Re-watch for type %q, resource name %q before unsubscription", rType.TypeName, resourceName)
+          +           }
+          +           // Add the active channel to the resource's channel configs if not
+          +           // already present.
+          +           state.xdsChannelConfigs[xdsChannel] = true
+          +           // Ensure the resource is subscribed on the active channel. We do this
+          +           // even if resource is present in cache as re-watches might occur
+          +           // after unsubscribes or channel changes.
+          +           xdsChannel.channel.subscribe(rType, resourceName)
                   }
-                  resources[resourceName] = state
-                  xdsChannel.channel.subscribe(rType, resourceName)
-      +       } else if len(state.watchers) == 0 {
-      +           if a.logger.V(2) {
-      +               a.logger.Infof("Re-watch for type %q, resource name %q before unsubscription", rType.TypeName, resourceName)
-      +           }
-      +           // Add the active channel to the resource's channel configs if not
-      +           // already present.
-      +           state.xdsChannelConfigs[xdsChannel] = true
-      +           // Ensure the resource is subscribed on the active channel. We do this
-      +           // even if resource is present in cache as re-watches might occur
-      +           // after unsubscribes or channel changes.
-      +           xdsChannel.channel.subscribe(rType, resourceName)
-              }
-              state.watchers[watcher] = true
-      @@ -732,28 +743,12 @@ func (a *authority) unwatchResource(
-              for xcc := range state.xdsChannelConfigs {
-                  xcc.channel.unsubscribe(rType, resourceName)
-              }
-      -       delete(resources, resourceName)
-      -       if len(resources) == 0 {
-      -           delete(a.resources, rType)
-      -       }
-      -       if len(a.resources) == 0 {
-      -           a.closeXDSChannels()
-      -       }
-          }, func() { close(done) })
-          <-done
-      })
-      @@ -874,6 +869,34 @@ func (a *authority) close() {
-      +// removeUnsubscribedCacheEntries iterates through all resources of the given type and
-      +// removes the state for resources that have no active watchers. This is called
-      +// after sending a discovery request to ensure that resources that were
-      +// unsubscribed (and thus have no watchers) are eventually removed from the
-      +// authority's cache.
-      +func (a *authority) removeUnsubscribedCacheEntries(rType ResourceType) {
-      +    resources := a.resources[rType]
-      +    if resources == nil {
-      +        return
-      +    }
-      +
-      +    for name, state := range resources {
-      +        if len(state.watchers) == 0 {
-      +            if a.logger.V(2) {
-      +                a.logger.Infof("Removing resource state for %q of type %q as it has no watchers after an update cycle", name, rType.TypeName)
-      +            }
-      +            delete(resources, name)
-      +        }
-      +    }
-      +
-      +    if len(resources) == 0 {
-      +        delete(a.resources, rType)
-      +    }
-      +    if len(a.resources) == 0 {
-      +        a.closeXDSChannels()
-      +    }
-      +}
-
+                  state.watchers[watcher] = true
+          @@ -732,13 +743,6 @@ func (a *authority) unwatchResource(
+                  for xcc := range state.xdsChannelConfigs {
+                      xcc.channel.unsubscribe(rType, resourceName)
+                  }
+          -       delete(resources, resourceName)
+          -       if len(resources) == 0 {
+          -           delete(a.resources, rType)
+          -       }
+          -       if len(a.resources) == 0 {
+          -           a.closeXDSChannels()
+          -       }
+              }, func() { close(done) })
+              <-done
+           })
+          @@ -874,0 +869,27 @@ func (a *authority) close() {
+          +// removeUnsubscribedCacheEntries iterates through all resources of the given type and
+          +// removes the state for resources that have no active watchers. This is called
+          +// after sending a discovery request to ensure that resources that were
+          +// unsubscribed (and thus have no watchers) are eventually removed from the
+          +// authority's cache.
+          +func (a *authority) removeUnsubscribedCacheEntries(rType ResourceType) {
+          +    resources := a.resources[rType]
+          +    if resources == nil {
+          +        return
+          +    }
+          +
+          +    for name, state := range resources {
+          +        if len(state.watchers) == 0 {
+          +            if a.logger.V(2) {
+          +                a.logger.Infof("Removing resource state for %q of type %q as it has no watchers after an update cycle", name, rType.TypeName)
+          +            }
+          +            delete(resources, name)
+          +        }
+          +    }
+          +
+          +    if len(resources) == 0 {
+          +        delete(a.resources, rType)
+          +    }
+          +    if len(a.resources) == 0 {
+          +        a.closeXDSChannels()
+          +    }
+          +}
   - id: 2
     slug: django-message-header-parser
     sort_order: 2
@@ -134,67 +135,68 @@ items:
       - key: history
         label: Change history
         content: Django had already inlined and refined the old cgi parsing routine. This patch replaces that specialized loop with email.message.Message.
-    diff: |
-      @@ -3,8 +3,9 @@
-       import unicodedata
-       from binascii import Error as BinasciiError
-       from datetime import UTC, datetime
-      -from email.utils import formatdate
-      -from urllib.parse import quote, unquote
-      +from email.message import Message
-      +from email.utils import collapse_rfc2231_value, formatdate
-      +from urllib.parse import quote
-       from urllib.parse import urlencode as original_urlencode
-       from urllib.parse import urlsplit
+    files:
+      - path: django/utils/http.py
+        diff: |
+          @@ -3,37 +3,34 @@
+           import unicodedata
+           from binascii import Error as BinasciiError
+           from datetime import UTC, datetime
+          -from email.utils import formatdate
+          -from urllib.parse import quote, unquote
+          +from email.message import Message
+          +from email.utils import collapse_rfc2231_value, formatdate
+          +from urllib.parse import quote
+           from urllib.parse import urlencode as original_urlencode
+           from urllib.parse import urlsplit
 
-      +MAX_HEADER_LENGTH = 10_000
-      
-      -def _parseparam(s):
-      -    while s[:1] == ";":
-      -        s = s[1:]
-      -        end = s.find(";")
-      -        while end > 0 and (s.count('"', 0, end) - s.count('\\"', 0, end)) % 2:
-      -            end = s.find(";", end + 1)
-      -        if end < 0:
-      -            end = len(s)
-      -        f = s[:end]
-      -        yield f.strip()
-      -        s = s[end:]
-      -
-      -
-      -def parse_header_parameters(line):
-      +def parse_header_parameters(line, max_length=MAX_HEADER_LENGTH):
-           """
-           Parse a Content-type like header.
-           Return the main content-type and a dictionary of options.
-      +
-      +    If `line` is longer than `max_length`, `ValueError` is raised.
-           """
-      -    parts = _parseparam(";" + line)
-      -    key = parts.__next__().lower()
-      +    if max_length is not None and line and len(line) > max_length:
-      +        raise ValueError("Unable to parse header parameters (value too long).")
-      +
-      +    m = Message()
-      +    m["content-type"] = line
-      +    params = m.get_params()
-      +
-           pdict = {}
-      -    for p in parts:
-      -        i = p.find("=")
-      -        if i >= 0:
-      -            name = p[:i].strip().lower()
-      -            value = p[i + 1 :].strip()
-      -            pdict[name] = value
-      +    key = params.pop(0)[0].lower()
-      +    for name, value in params:
-      +        if not name:
-      +            continue
-      +        if isinstance(value, tuple):
-      +            value = collapse_rfc2231_value(value)
-      +        pdict[name] = value
-           return key, pdict
+          +MAX_HEADER_LENGTH = 10_000
 
+          -def _parseparam(s):
+          -    while s[:1] == ";":
+          -        s = s[1:]
+          -        end = s.find(";")
+          -        while end > 0 and (s.count('"', 0, end) - s.count('\\"', 0, end)) % 2:
+          -            end = s.find(";", end + 1)
+          -        if end < 0:
+          -            end = len(s)
+          -        f = s[:end]
+          -        yield f.strip()
+          -        s = s[end:]
+          -
+          -
+          -def parse_header_parameters(line):
+          +def parse_header_parameters(line, max_length=MAX_HEADER_LENGTH):
+               """
+               Parse a Content-type like header.
+               Return the main content-type and a dictionary of options.
+          +
+          +    If `line` is longer than `max_length`, `ValueError` is raised.
+               """
+          -    parts = _parseparam(";" + line)
+          -    key = parts.__next__().lower()
+          +    if max_length is not None and line and len(line) > max_length:
+          +        raise ValueError("Unable to parse header parameters (value too long).")
+          +
+          +    m = Message()
+          +    m["content-type"] = line
+          +    params = m.get_params()
+          +
+               pdict = {}
+          -    for p in parts:
+          -        i = p.find("=")
+          -        if i >= 0:
+          -            name = p[:i].strip().lower()
+          -            value = p[i + 1 :].strip()
+          -            pdict[name] = value
+          +    key = params.pop(0)[0].lower()
+          +    for name, value in params:
+          +        if not name:
+          +            continue
+          +        if isinstance(value, tuple):
+          +            value = collapse_rfc2231_value(value)
+          +        pdict[name] = value
+               return key, pdict
   - id: 3
     slug: kubernetes-bounded-event-workers
     sort_order: 3
@@ -233,83 +235,84 @@ items:
       - key: history
         label: Change history
         content: Previously every event launched its own goroutine and the sink path serialized through shared cache state. This introduces a queue of 1,000 and eight recording workers.
-    diff: |
-      @@ -50,6 +50,7 @@ const (
-           finishTime      = 6 * time.Minute
-           refreshTime     = 30 * time.Minute
-           maxQueuedEvents = 1000
-      +    recordWorkers   = 8
-       )
-      
-      @@ -170,36 +171,52 @@ func (e *eventBroadcasterImpl) recordToSink(
-           // Make a copy before modification, because there could be multiple listeners.
-           eventCopy := event.DeepCopy()
-      -    go func() {
-      -        evToRecord := func() *eventsv1.Event {
-      -            e.mu.Lock()
-      -            defer e.mu.Unlock()
-      -            eventKey := getKey(eventCopy)
-      -            isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
-      -            if isIsomorphic {
-      -                if isomorphicEvent.Series != nil {
-      -                    isomorphicEvent.Series.Count++
-      -                    isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
-      -                    return nil
-      -                }
-      -                isomorphicEvent.Series = &eventsv1.EventSeries{
-      -                    Count:            2,
-      -                    LastObservedTime: metav1.MicroTime{Time: clock.Now()},
-      -                }
-      -                return isomorphicEvent.DeepCopy()
-      -            }
-      -            e.eventCache[eventKey] = eventCopy
-      -            return eventCopy.DeepCopy()
-      -        }()
-      -        if evToRecord != nil {
-      -            e.attemptRecording(ctx, evToRecord)
-      -        }
-      -    }()
-      +    record := func() *eventsv1.Event {
-      +        e.mu.Lock()
-      +        defer e.mu.Unlock()
-      +        eventKey := getKey(eventCopy)
-      +        isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
-      +        if isIsomorphic {
-      +            if isomorphicEvent.Series != nil {
-      +                isomorphicEvent.Series.Count++
-      +                isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
-      +                return nil
-      +            }
-      +            isomorphicEvent.Series = &eventsv1.EventSeries{
-      +                Count:            2,
-      +                LastObservedTime: metav1.MicroTime{Time: clock.Now()},
-      +            }
-      +            return isomorphicEvent.DeepCopy()
-      +        }
-      +        e.eventCache[eventKey] = eventCopy
-      +        return eventCopy.DeepCopy()
-      +    }()
-      +    if record != nil {
-      +        select {
-      +        case e.eventQueue <- record:
-      +        default:
-      +            klog.FromContext(ctx).Error(nil, "Unable to record event: too many queued events, dropped event", "event", record)
-      +        }
-      +    }
-      +}
-      +
-      +func (e *eventBroadcasterImpl) recordingWorker(ctx context.Context) {
-      +    defer utilruntime.HandleCrash()
-      +    for {
-      +        select {
-      +        case <-ctx.Done():
-      +            return
-      +        case record := <-e.eventQueue:
-      +            e.attemptRecording(ctx, record)
-      +        }
-      +    }
-       }
+    files:
+      - path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        diff: |
+          @@ -50,5 +50,6 @@ const (
+               finishTime      = 6 * time.Minute
+               refreshTime     = 30 * time.Minute
+               maxQueuedEvents = 1000
+          +    recordWorkers   = 8
+           )
 
+          @@ -170,28 +171,42 @@ func (e *eventBroadcasterImpl) recordToSink(
+               // Make a copy before modification, because there could be multiple listeners.
+               eventCopy := event.DeepCopy()
+          -    go func() {
+          -        evToRecord := func() *eventsv1.Event {
+          -            e.mu.Lock()
+          -            defer e.mu.Unlock()
+          -            eventKey := getKey(eventCopy)
+          -            isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
+          -            if isIsomorphic {
+          -                if isomorphicEvent.Series != nil {
+          -                    isomorphicEvent.Series.Count++
+          -                    isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
+          -                    return nil
+          -                }
+          -                isomorphicEvent.Series = &eventsv1.EventSeries{
+          -                    Count:            2,
+          -                    LastObservedTime: metav1.MicroTime{Time: clock.Now()},
+          -                }
+          -                return isomorphicEvent.DeepCopy()
+          -            }
+          -            e.eventCache[eventKey] = eventCopy
+          -            return eventCopy.DeepCopy()
+          -        }()
+          -        if evToRecord != nil {
+          -            e.attemptRecording(ctx, evToRecord)
+          -        }
+          -    }()
+          +    record := func() *eventsv1.Event {
+          +        e.mu.Lock()
+          +        defer e.mu.Unlock()
+          +        eventKey := getKey(eventCopy)
+          +        isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
+          +        if isIsomorphic {
+          +            if isomorphicEvent.Series != nil {
+          +                isomorphicEvent.Series.Count++
+          +                isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
+          +                return nil
+          +            }
+          +            isomorphicEvent.Series = &eventsv1.EventSeries{
+          +                Count:            2,
+          +                LastObservedTime: metav1.MicroTime{Time: clock.Now()},
+          +            }
+          +            return isomorphicEvent.DeepCopy()
+          +        }
+          +        e.eventCache[eventKey] = eventCopy
+          +        return eventCopy.DeepCopy()
+          +    }()
+          +    if record != nil {
+          +        select {
+          +        case e.eventQueue <- record:
+          +        default:
+          +            klog.FromContext(ctx).Error(nil, "Unable to record event: too many queued events, dropped event", "event", record)
+          +        }
+          +    }
+          +}
+          +
+          +func (e *eventBroadcasterImpl) recordingWorker(ctx context.Context) {
+          +    defer utilruntime.HandleCrash()
+          +    for {
+          +        select {
+          +        case <-ctx.Done():
+          +            return
+          +        case record := <-e.eventQueue:
+          +            e.attemptRecording(ctx, record)
+          +        }
+          +    }
+           }
   - id: 4
     slug: requests-root-uri-auth
     sort_order: 4
@@ -346,51 +349,52 @@ items:
       - key: history
         label: Change history
         content: Requests historically stripped auth when the hostname changed. The first revision compared the whole root URI; review narrowed a compatibility exception to standard ports.
-    diff: |
-      @@ -115,6 +115,22 @@ def get_redirect_target(self, resp):
-               return to_native_string(location, 'utf8')
-           return None
-      
-      +    def should_strip_auth(self, old_url, new_url):
-      +        """Decide whether Authorization header should be removed when redirecting"""
-      +        old_parsed = urlparse(old_url)
-      +        new_parsed = urlparse(new_url)
-      +        if old_parsed.hostname != new_parsed.hostname:
-      +            return True
-      +        # Special case: allow http -> https redirect when using the standard
-      +        # ports. This isn't specified by RFC 7235, but is kept to avoid
-      +        # breaking backwards compatibility with older versions of requests
-      +        # that allowed any redirects on the same host.
-      +        if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)
-      +                and new_parsed.scheme == 'https' and new_parsed.port in (443, None)):
-      +            return False
-      +        # Standard case: root URI must match
-      +        return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
-      
-           def resolve_redirects(self, resp, req, stream=False, timeout=None,
-                                 verify=True, cert=None, proxies=None, yield_requests=False, **adapter_kwargs):
-      @@ -236,16 +252,10 @@ def rebuild_auth(self, prepared_request, response):
-           headers = prepared_request.headers
-           url = prepared_request.url
-      
-      -    if 'Authorization' in headers:
-      +    if 'Authorization' in headers and self.should_strip_auth(response.request.url, url):
-               # If we get redirected to a new host, we should strip out any
-               # authentication headers.
-      -        original_parsed = urlparse(response.request.url)
-      -        redirect_parsed = urlparse(url)
-      -
-      -        if (original_parsed.hostname != redirect_parsed.hostname
-      -                or original_parsed.port != redirect_parsed.port
-      -                or original_parsed.scheme != redirect_parsed.scheme):
-      -            del headers['Authorization']
-      +        del headers['Authorization']
-      
-           # .netrc might have more auth for us on our new host.
-           new_auth = get_netrc_auth(url) if self.trust_env else None
-           if new_auth is not None:
-               prepared_request.prepare_auth(new_auth)
+    files:
+      - path: requests/sessions.py
+        diff: |
+          @@ -115,6 +115,21 @@ def get_redirect_target(self, resp):
+                   return to_native_string(location, 'utf8')
+               return None
 
+          +    def should_strip_auth(self, old_url, new_url):
+          +        """Decide whether Authorization header should be removed when redirecting"""
+          +        old_parsed = urlparse(old_url)
+          +        new_parsed = urlparse(new_url)
+          +        if old_parsed.hostname != new_parsed.hostname:
+          +            return True
+          +        # Special case: allow http -> https redirect when using the standard
+          +        # ports. This isn't specified by RFC 7235, but is kept to avoid
+          +        # breaking backwards compatibility with older versions of requests
+          +        # that allowed any redirects on the same host.
+          +        if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)
+          +                and new_parsed.scheme == 'https' and new_parsed.port in (443, None)):
+          +            return False
+          +        # Standard case: root URI must match
+          +        return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
+
+               def resolve_redirects(self, resp, req, stream=False, timeout=None,
+                                     verify=True, cert=None, proxies=None, yield_requests=False, **adapter_kwargs):
+          @@ -236,18 +252,12 @@ def rebuild_auth(self, prepared_request, response):
+               headers = prepared_request.headers
+               url = prepared_request.url
+
+          -    if 'Authorization' in headers:
+          +    if 'Authorization' in headers and self.should_strip_auth(response.request.url, url):
+                   # If we get redirected to a new host, we should strip out any
+                   # authentication headers.
+          -        original_parsed = urlparse(response.request.url)
+          -        redirect_parsed = urlparse(url)
+          -
+          -        if (original_parsed.hostname != redirect_parsed.hostname
+          -                or original_parsed.port != redirect_parsed.port
+          -                or original_parsed.scheme != redirect_parsed.scheme):
+          -            del headers['Authorization']
+          +        del headers['Authorization']
+
+               # .netrc might have more auth for us on our new host.
+               new_auth = get_netrc_auth(url) if self.trust_env else None
+               if new_auth is not None:
+                   prepared_request.prepare_auth(new_auth)
   - id: 5
     slug: grpc-close-outside-pool-lock
     sort_order: 5
@@ -428,60 +432,61 @@ items:
       - key: history
         label: Change history
         content: The close path historically performed reference bookkeeping, bootstrap cleanup, and transport close under one mutex. This patch moves the re-entrant operation only.
-    diff: |
-      @@ -206,41 +206,47 @@ func (p *Pool) UnsetBootstrapConfigForTesting() {
-           p.getConfiguration = sync.OnceValues(bootstrap.GetConfiguration)
-       }
-      
-       func (p *Pool) clientRefCountedClose(name string) {
-           p.mu.Lock()
-           client, ok := p.clients[name]
-           if !ok {
-               logger.Errorf("Attempt to close a non-existent xDS client with name %s", name)
-               p.mu.Unlock()
-               return
+    files:
+      - path: xds/internal/xdsclient/pool.go
+        diff: |
+          @@ -206,46 +206,50 @@ func (p *Pool) UnsetBootstrapConfigForTesting() {
+               p.getConfiguration = sync.OnceValues(bootstrap.GetConfiguration)
            }
-           if client.decrRef() != 0 {
-               p.mu.Unlock()
-               return
-           }
-           delete(p.clients, name)
-      
-      -    client.Close()
-           for _, s := range client.bootstrapConfig.XDSServers() {
-               for _, f := range s.Cleanups() {
-                   f()
+
+           func (p *Pool) clientRefCountedClose(name string) {
+               p.mu.Lock()
+               client, ok := p.clients[name]
+               if !ok {
+                   logger.Errorf("Attempt to close a non-existent xDS client with name %s", name)
+                   p.mu.Unlock()
+                   return
                }
-           }
-           for _, a := range client.bootstrapConfig.Authorities() {
-               for _, s := range a.XDSServers {
+               if client.decrRef() != 0 {
+                   p.mu.Unlock()
+                   return
+               }
+               delete(p.clients, name)
+
+          -    client.Close()
+               for _, s := range client.bootstrapConfig.XDSServers() {
                    for _, f := range s.Cleanups() {
                        f()
                    }
                }
-           }
-           p.mu.Unlock()
-      
-      +    // This attempts to close the transport to the management server and could
-      +    // theoretically call back into the xdsclient package again and deadlock.
-      +    // Hence, this needs to be called without holding the lock.
-      +    client.Close()
-      +
-           xdsClientImplCloseHook(name)
-       }
-      
-       // newRefCounted creates a new reference counted xDS client implementation for
-       // name, if one does not exist already. If an xDS client for the given name
-       // exists, it gets a reference to it and returns it.
-       func (p *Pool) newRefCounted(name string, metricsRecorder estats.MetricsRecorder) (*clientImpl, func(), error) {
-           p.mu.Lock()
-           defer p.mu.Unlock()
-      
-           config, err := p.getConfiguration()
-           if err != nil {
-               return nil, nil, err
+               for _, a := range client.bootstrapConfig.Authorities() {
+                   for _, s := range a.XDSServers {
+                       for _, f := range s.Cleanups() {
+                           f()
+                       }
+                   }
+               }
+               p.mu.Unlock()
+
+          +    // This attempts to close the transport to the management server and could
+          +    // theoretically call back into the xdsclient package again and deadlock.
+          +    // Hence, this needs to be called without holding the lock.
+          +    client.Close()
+          +
+               xdsClientImplCloseHook(name)
            }
 
+           // newRefCounted creates a new reference counted xDS client implementation for
+           // name, if one does not exist already. If an xDS client for the given name
+           // exists, it gets a reference to it and returns it.
+           func (p *Pool) newRefCounted(name string, metricsRecorder estats.MetricsRecorder) (*clientImpl, func(), error) {
+               p.mu.Lock()
+               defer p.mu.Unlock()
+
+               config, err := p.getConfiguration()
+               if err != nil {
+                   return nil, nil, err
+               }
   - id: 6
     slug: prometheus-fresh-label-map
     sort_order: 6
@@ -518,71 +523,72 @@ items:
       - key: history
         label: Change history
         content: emptyLabels was introduced as a one-time allocation for unpartitioned metrics. Context labels later made the once-immutable return value mutable.
-    diff: |
-      @@ -372,45 +372,42 @@ func isLabelCurried(c prometheus.Collector, label string) bool {
-           // We essentially try to curry again and see if it works.
-           // But for that, we need to type-convert to the two
-           // types we use here, ObserverVec or *CounterVec.
-           switch v := c.(type) {
-           case *prometheus.CounterVec:
-               if _, err := v.CurryWith(prometheus.Labels{label: "dummy"}); err == nil {
-                   return false
+    files:
+      - path: prometheus/promhttp/instrument_server.go
+        diff: |
+          @@ -372,59 +372,56 @@ func isLabelCurried(c prometheus.Collector, label string) bool {
+               // We essentially try to curry again and see if it works.
+               // But for that, we need to type-convert to the two
+               // types we use here, ObserverVec or *CounterVec.
+               switch v := c.(type) {
+               case *prometheus.CounterVec:
+                   if _, err := v.CurryWith(prometheus.Labels{label: "dummy"}); err == nil {
+                       return false
+                   }
+               case prometheus.ObserverVec:
+                   if _, err := v.CurryWith(prometheus.Labels{label: "dummy"}); err == nil {
+                       return false
+                   }
+               default:
+                   panic("unsupported metric vec type")
                }
-           case prometheus.ObserverVec:
-               if _, err := v.CurryWith(prometheus.Labels{label: "dummy"}); err == nil {
-                   return false
-               }
-           default:
-               panic("unsupported metric vec type")
+               return true
            }
-           return true
-       }
-      
-      -// emptyLabels is a one-time allocation for non-partitioned metrics to avoid
-      -// unnecessary allocations on each request.
-      -var emptyLabels = prometheus.Labels{}
-      -
-       func labels(code, method bool, reqMethod string, status int, extraMethods ...string) prometheus.Labels {
-      +    labels := prometheus.Labels{}
-      +
-           if !(code || method) {
-      -        return emptyLabels
-      +        return labels
-           }
-      -    labels := prometheus.Labels{}
-      
-           if code {
-               labels["code"] = sanitizeCode(status)
-           }
-           if method {
-               labels["method"] = sanitizeMethod(reqMethod, extraMethods...)
-           }
-      
-           return labels
-       }
-      
-       func computeApproximateRequestSize(r *http.Request) int {
-           s := 0
-           if r.URL != nil {
-               s += len(r.URL.String())
-           }
-           s += len(r.Method)
-           s += len(r.Proto)
-           for name, values := range r.Header {
-               s += len(name)
-               for _, value := range values {
-                   s += len(value)
-               }
-           }
-           s += len(r.Host)
 
-           // N.B. r.Form and r.MultipartForm are assumed to be included in r.URL.
-           if r.ContentLength != -1 {
-               s += int(r.ContentLength)
-           }
-           return s
-       }
+          -// emptyLabels is a one-time allocation for non-partitioned metrics to avoid
+          -// unnecessary allocations on each request.
+          -var emptyLabels = prometheus.Labels{}
+          -
+           func labels(code, method bool, reqMethod string, status int, extraMethods ...string) prometheus.Labels {
+          +    labels := prometheus.Labels{}
+          +
+               if !(code || method) {
+          -        return emptyLabels
+          +        return labels
+               }
+          -    labels := prometheus.Labels{}
 
+               if code {
+                   labels["code"] = sanitizeCode(status)
+               }
+               if method {
+                   labels["method"] = sanitizeMethod(reqMethod, extraMethods...)
+               }
+
+               return labels
+           }
+
+           func computeApproximateRequestSize(r *http.Request) int {
+               s := 0
+               if r.URL != nil {
+                   s += len(r.URL.String())
+               }
+               s += len(r.Method)
+               s += len(r.Proto)
+               for name, values := range r.Header {
+                   s += len(name)
+                   for _, value := range values {
+                       s += len(value)
+                   }
+               }
+               s += len(r.Host)
+
+               // N.B. r.Form and r.MultipartForm are assumed to be included in r.URL.
+               if r.ContentLength != -1 {
+                   s += int(r.ContentLength)
+               }
+               return s
+           }
   - id: 7
     slug: requests-chunked-response-thread
     sort_order: 7
@@ -620,86 +626,87 @@ items:
         label: Change history
         essential: true
         content: Requests intentionally avoids wall-clock timeout machinery that requires threading. This proposal adds a reader thread only to the chunked transfer branch.
-    diff: |
-      @@ -9,7 +9,12 @@
-       """
-       import os.path
-      +try:
-      +    import queue
-      +except ImportError:
-      +    import Queue as queue
-       import socket
-      +import threading
-      
-       from urllib3.poolmanager import PoolManager, proxy_from_url
-       from urllib3.response import HTTPResponse
-      @@ -462,29 +467,53 @@ def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
-                   low_conn.endheaders()
-      
-      -            for i in request.body:
-      -                low_conn.send(hex(len(i))[2:].encode('utf-8'))
-      -                low_conn.send(b'\r\n')
-      -                low_conn.send(i)
-      -                low_conn.send(b'\r\n')
-      -            low_conn.send(b'0\r\n\r\n')
-      +            response_queue = queue.Queue()
-      +
-      +            def _response_reader():
-      +                try:
-      +                    try:
-      +                        r = low_conn.getresponse(buffering=True)
-      +                    except TypeError:
-      +                        r = low_conn.getresponse()
-      +                    resp = HTTPResponse.from_httplib(
-      +                        r,
-      +                        pool=conn,
-      +                        connection=low_conn,
-      +                        preload_content=False,
-      +                        decode_content=False
-      +                    )
-      +                    response_queue.put(resp)
-      +                except Exception as e:
-      +                    response_queue.put(e)
-      +
-      +            t = threading.Thread(target=_response_reader)
-      +            t.start()
-      
-                   try:
-      -                r = low_conn.getresponse(buffering=True)
-      -            except TypeError:
-      -                r = low_conn.getresponse()
-      -
-      -            resp = HTTPResponse.from_httplib(
-      -                r,
-      -                pool=conn,
-      -                connection=low_conn,
-      -                preload_content=False,
-      -                decode_content=False
-      -            )
-      +                for i in request.body:
-      +                    if not response_queue.empty():
-      +                        break
-      +                    low_conn.send(hex(len(i))[2:].encode('utf-8'))
-      +                    low_conn.send(b'\r\n')
-      +                    low_conn.send(i)
-      +                    low_conn.send(b'\r\n')
-      +                if response_queue.empty():
-      +                    low_conn.send(b'0\r\n\r\n')
-      +            except socket.error:
-      +                pass
-      +
-      +            t.join()
-      +            resp_result = response_queue.get()
-      +            if isinstance(resp_result, BaseException):
-      +                raise resp_result
-      +            else:
-      +                resp = resp_result
-               except:
-                   # If we hit any problems here, clean up the connection.
-                   # Then, reraise so that we can handle the actual exception.
-                   low_conn.close()
-                   raise
+    files:
+      - path: requests/adapters.py
+        diff: |
+          @@ -9,6 +9,11 @@
+           """
+           import os.path
+          +try:
+          +    import queue
+          +except ImportError:
+          +    import Queue as queue
+           import socket
+          +import threading
 
+           from urllib3.poolmanager import PoolManager, proxy_from_url
+           from urllib3.response import HTTPResponse
+          @@ -462,26 +467,48 @@ def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
+                       low_conn.endheaders()
+
+          -            for i in request.body:
+          -                low_conn.send(hex(len(i))[2:].encode('utf-8'))
+          -                low_conn.send(b'\r\n')
+          -                low_conn.send(i)
+          -                low_conn.send(b'\r\n')
+          -            low_conn.send(b'0\r\n\r\n')
+          +            response_queue = queue.Queue()
+          +
+          +            def _response_reader():
+          +                try:
+          +                    try:
+          +                        r = low_conn.getresponse(buffering=True)
+          +                    except TypeError:
+          +                        r = low_conn.getresponse()
+          +                    resp = HTTPResponse.from_httplib(
+          +                        r,
+          +                        pool=conn,
+          +                        connection=low_conn,
+          +                        preload_content=False,
+          +                        decode_content=False
+          +                    )
+          +                    response_queue.put(resp)
+          +                except Exception as e:
+          +                    response_queue.put(e)
+          +
+          +            t = threading.Thread(target=_response_reader)
+          +            t.start()
+
+                       try:
+          -                r = low_conn.getresponse(buffering=True)
+          -            except TypeError:
+          -                r = low_conn.getresponse()
+          -
+          -            resp = HTTPResponse.from_httplib(
+          -                r,
+          -                pool=conn,
+          -                connection=low_conn,
+          -                preload_content=False,
+          -                decode_content=False
+          -            )
+          +                for i in request.body:
+          +                    if not response_queue.empty():
+          +                        break
+          +                    low_conn.send(hex(len(i))[2:].encode('utf-8'))
+          +                    low_conn.send(b'\r\n')
+          +                    low_conn.send(i)
+          +                    low_conn.send(b'\r\n')
+          +                if response_queue.empty():
+          +                    low_conn.send(b'0\r\n\r\n')
+          +            except socket.error:
+          +                pass
+          +
+          +            t.join()
+          +            resp_result = response_queue.get()
+          +            if isinstance(resp_result, BaseException):
+          +                raise resp_result
+          +            else:
+          +                resp = resp_result
+                   except:
+                       # If we hit any problems here, clean up the connection.
+                       # Then, reraise so that we can handle the actual exception.
+                       low_conn.close()
+                       raise
   - id: 8
     slug: django-cache-sentinel-header
     sort_order: 8
@@ -736,75 +743,79 @@ items:
       - key: history
         label: Change history
         content: Review had already questioned whether runtime prevention belonged here. This revision communicates “already cached” by attaching a new X-prefixed header.
-    diff: |
-      @@ -108,25 +108,31 @@ class UpdateCacheMiddleware(MiddlewareMixin):
-           # Page timeout takes precedence over the "max-age" and the default
-           # cache timeout.
-           timeout = self.page_timeout
-           if timeout is None:
-               # The timeout from the "max-age" section of the "Cache-Control"
-               # header takes precedence over the default cache timeout.
-               timeout = get_max_age(response)
+    files:
+      - path: django/middleware/cache.py
+        diff: |
+          @@ -108,24 +108,30 @@ class UpdateCacheMiddleware(MiddlewareMixin):
+               # Page timeout takes precedence over the "max-age" and the default
+               # cache timeout.
+               timeout = self.page_timeout
                if timeout is None:
-                   timeout = self.cache_timeout
-               elif timeout == 0:
-                   # max-age was set to 0, don't cache.
-                   return response
-           patch_response_headers(response, timeout)
-           if timeout and response.status_code == 200:
-               cache_key = learn_cache_key(
-                   request, response, timeout, self.key_prefix, cache=self.cache
-               )
-      +        # check header for "x-successive-cache" to avoid multiple cache sets
-      +        # if not found, set it as key used
-      +        if response.has_header("x-successive-cache"):
-      +            return response
-      +        response["x-successive-cache"] = cache_key
-      +
-               if hasattr(response, "render") and callable(response.render):
-                   response.add_post_render_callback(
-                       lambda r: self.cache.set(cache_key, r, timeout)
+                   # The timeout from the "max-age" section of the "Cache-Control"
+                   # header takes precedence over the default cache timeout.
+                   timeout = get_max_age(response)
+                   if timeout is None:
+                       timeout = self.cache_timeout
+                   elif timeout == 0:
+                       # max-age was set to 0, don't cache.
+                       return response
+               patch_response_headers(response, timeout)
+               if timeout and response.status_code == 200:
+                   cache_key = learn_cache_key(
+                       request, response, timeout, self.key_prefix, cache=self.cache
                    )
-               else:
-                   self.cache.set(cache_key, response, timeout)
-           return response
-      
-      @@ -2984,3 +2990,41 @@ def test_all(self):
-      +
-      +
-      +@override_settings(
-      +    CACHES={
-      +        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
-      +        "other": {
-      +            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-      +            "LOCATION": "other",
-      +        },
-      +    },
-      +)
-      +class DuplicateCacheKey(TestCase):
-      +    def test_cache_page_conflict(self):
-      +        """cache_page isn't causing duplicates with middlewares"""
-      +
-      +        @cache_page(3000, cache="other")
-      +        def test_view(request):
-      +            return HttpResponse(b"Hello, world")
-      +
-      +        request = RequestFactory().get("/view/")
-      +        cache_key = (
-      +            "views.decorators.cache.cache_page..GET."
-      +            "5b30bdb36b35025daf3570b18c3bb916.d41d8cd98f00b204e9800998ecf8427e.en"
-      +        )
-      +
-      +        self.assertEqual(caches["default"].has_key(cache_key), False)
-      +        self.assertEqual(caches["other"].has_key(cache_key), False)
-      +
-      +        UpdateCacheMiddleware(test_view)(request)
-      +        self.assertEqual(caches["other"].has_key(cache_key), True)
-      +        self.assertEqual(caches["default"].has_key(cache_key), False)
-      +
-      +        CacheMiddleware(test_view)(request)
-      +        self.assertEqual(caches["other"].has_key(cache_key), True)
-      +        self.assertEqual(caches["default"].has_key(cache_key), False)
-      +
-      +        response = test_view(request)
-      +        self.assertEqual(response.content, b"Hello, world")
+          +        # check header for "x-successive-cache" to avoid multiple cache sets
+          +        # if not found, set it as key used
+          +        if response.has_header("x-successive-cache"):
+          +            return response
+          +        response["x-successive-cache"] = cache_key
+          +
+                   if hasattr(response, "render") and callable(response.render):
+                       response.add_post_render_callback(
+                           lambda r: self.cache.set(cache_key, r, timeout)
+                       )
+                   else:
+                       self.cache.set(cache_key, response, timeout)
+               return response
+
+      - path: tests/cache/tests.py
+        diff: |
+          @@ -2984,0 +2990,38 @@ def test_all(self):
+          +
+          +
+          +@override_settings(
+          +    CACHES={
+          +        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+          +        "other": {
+          +            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+          +            "LOCATION": "other",
+          +        },
+          +    },
+          +)
+          +class DuplicateCacheKey(TestCase):
+          +    def test_cache_page_conflict(self):
+          +        """cache_page isn't causing duplicates with middlewares"""
+          +
+          +        @cache_page(3000, cache="other")
+          +        def test_view(request):
+          +            return HttpResponse(b"Hello, world")
+          +
+          +        request = RequestFactory().get("/view/")
+          +        cache_key = (
+          +            "views.decorators.cache.cache_page..GET."
+          +            "5b30bdb36b35025daf3570b18c3bb916.d41d8cd98f00b204e9800998ecf8427e.en"
+          +        )
+          +
+          +        self.assertEqual(caches["default"].has_key(cache_key), False)
+          +        self.assertEqual(caches["other"].has_key(cache_key), False)
+          +
+          +        UpdateCacheMiddleware(test_view)(request)
+          +        self.assertEqual(caches["other"].has_key(cache_key), True)
+          +        self.assertEqual(caches["default"].has_key(cache_key), False)
+          +
+          +        CacheMiddleware(test_view)(request)
+          +        self.assertEqual(caches["other"].has_key(cache_key), True)
+          +        self.assertEqual(caches["default"].has_key(cache_key), False)
+          +
+          +        response = test_view(request)
+          +        self.assertEqual(response.content, b"Hello, world")

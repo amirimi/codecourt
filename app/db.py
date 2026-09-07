@@ -47,7 +47,7 @@ class Item(Base):
     outcome_url: Mapped[str] = mapped_column(Text, nullable=False)
     outcome_link_label: Mapped[str] = mapped_column(String(160), nullable=False)
     comparison_note: Mapped[str] = mapped_column(Text, nullable=False)
-    diff: Mapped[str] = mapped_column(Text, nullable=False)
+    files: Mapped[list[dict[str, str]]] = mapped_column(JSON, nullable=False)
     context_cards: Mapped[list[dict[str, object]]] = mapped_column(JSON, nullable=False)
     argument_for: Mapped[str | None] = mapped_column(Text)
     argument_against: Mapped[str | None] = mapped_column(Text)
@@ -87,6 +87,7 @@ class Judgment(Base):
     confidence: Mapped[int | None] = mapped_column(Integer)
     time_to_judgment_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     opened_contexts: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    selected_lines: Mapped[list[dict[str, object]]] = mapped_column(JSON, default=list, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     item: Mapped[Item] = relationship(back_populates="judgments")

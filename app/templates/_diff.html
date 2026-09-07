@@ -1,0 +1,63 @@
+{% macro gutter(path, side, number, cited, locked) %}
+<td class="diff-num-cell">
+  {%- if number %}<button type="button" class="diff-num" data-path="{{ path }}" data-side="{{ side }}" data-line="{{ number }}" tabindex="-1" aria-pressed="{% if cited %}true{% else %}false{% endif %}" aria-label="Cite line {{ number }} of {{ path }}"{% if locked %} disabled{% endif %}>{{ number }}</button>{% endif -%}
+</td>
+{% endmacro %}
+
+<section class="diff-view" aria-label="Proposed change to {{ item.repository }}">
+  <div class="diff-toolbar">
+    <p class="diff-files-changed">
+      {{ diff_files|length }} file{% if diff_files|length != 1 %}s{% endif %} changed
+      <span class="diff-tally"><span class="diff-added">+{{ diff_added }}</span> <span class="diff-removed">&minus;{{ diff_removed }}</span></span>
+    </p>
+    <p class="diff-citation" id="citation-summary" role="status">
+      {%- if judgment -%}
+        {% if cited_lines %}{{ cited_lines|length }} line{% if cited_lines|length != 1 %}s{% endif %} cited with your judgment.{% endif %}
+      {%- else -%}
+        Click a line number to cite it as evidence.
+      {%- endif -%}
+    </p>
+    {% if not judgment %}<button type="button" class="quiet-button diff-clear" id="clear-citations" hidden>Clear citations</button>{% endif %}
+  </div>
+
+  {% for file in diff_files %}
+  <article class="diff-file">
+    <header class="diff-file-header">
+      <span class="diff-path">{{ file.path }}</span>
+      <span class="diff-tally"><span class="diff-added">+{{ file.added }}</span> <span class="diff-removed">&minus;{{ file.removed }}</span></span>
+    </header>
+    <div class="diff-scroll">
+      <table class="diff-table">
+        <tbody>
+        {% for row in file.rows %}
+          {% if row.kind == "hunk" %}
+          <tr class="diff-hunk-row">
+            <td class="diff-hunk-gutter" colspan="2"></td>
+            <td class="diff-hunk-text"><span class="diff-hunk-range">{{ row.header }}</span>{% if row.section %} {{ row.section }}{% endif %}</td>
+          </tr>
+          {% elif row.kind == "expander" %}
+          <tr class="diff-expander-row" data-band="{{ row.band }}">
+            <td class="diff-expand-gutter" colspan="2">
+              {% if row.direction != "down" %}<button type="button" class="diff-expand" data-expand="up" data-band="{{ row.band }}" aria-label="Show earlier lines of {{ file.path }}">↑</button>{% endif %}
+              {% if row.direction != "up" %}<button type="button" class="diff-expand" data-expand="down" data-band="{{ row.band }}" aria-label="Show later lines of {{ file.path }}">↓</button>{% endif %}
+            </td>
+            <td class="diff-expand-text">
+              <button type="button" class="diff-expand-all" data-expand="all" data-band="{{ row.band }}"><span data-hidden-count>{{ row.hidden }}</span> unchanged lines</button>
+            </td>
+          </tr>
+          {% else %}
+          {% set old_cited = (file.path, "old", row.old_number) in cited_lines %}
+          {% set new_cited = (file.path, "new", row.new_number) in cited_lines %}
+          <tr class="diff-line-row diff-{{ row.line_kind }}{% if old_cited or new_cited %} is-cited{% endif %}"{% if row.band is not none %} data-band="{{ row.band }}" hidden{% endif %}>
+            {{ gutter(file.path, "old", row.old_number, old_cited, judgment) }}
+            {{ gutter(file.path, "new", row.new_number, new_cited, judgment) }}
+            <td class="diff-code"><span class="diff-sign" aria-hidden="true">{{ row.sign }}</span><code>{% for segment in row.segments %}{% if segment.css %}<span class="{{ segment.css }}">{{ segment.text }}</span>{% else %}{{ segment.text }}{% endif %}{% endfor %}</code></td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+  {% endfor %}
+</section>
