@@ -5,6 +5,7 @@ import {KeybindingHint} from '@primer/react/experimental'
 import {useLocation, useNavigate, useParams} from 'react-router-dom'
 import {ApiError, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
+import {DiffView} from '../components/DiffView'
 import {ManifestForm} from '../components/ManifestForm'
 import {ScopeNote} from '../components/ScopeNote'
 import type {Decision, RevealResponse, Stats} from '../types'
@@ -159,6 +160,25 @@ export function RevealScreen() {
               </section>
             </>
           )}
+
+          <hr className="rule" />
+          <Stack as="section" gap="normal" aria-labelledby="diff-heading">
+            <Stack gap="condensed">
+              <p className="eyebrow">THE CHANGE, WITH HINDSIGHT</p>
+              <h2 className="display display-medium" id="diff-heading">{item.title}</h2>
+            </Stack>
+            <DiffView
+              patch={item.patch}
+              language={item.language}
+              repository={item.repository}
+              additions={item.additions}
+              deletions={item.deletions}
+              fileCount={item.file_count}
+              citationEnabled
+              locked
+              selectedLines={judgment.selected_lines}
+            />
+          </Stack>
 
           <section className="provenance-panel figure-pair" aria-labelledby="provenance-heading">
             <Stack gap="condensed">

@@ -326,6 +326,7 @@ export function DiffView({
       aria-label={`Proposed change to ${repository}`}
     >
       <div className="diff-toolbar">
+        <div className="diff-toolbar-group">
         <p>
           <CodeIcon size={16} /> {fileCount} {fileCount === 1 ? 'file' : 'files'} changed
           <span className="diff-total"><b>+{additions}</b> <b>−{deletions}</b></span>
@@ -343,6 +344,7 @@ export function DiffView({
           </div>
         )}
         {!citationEnabled && <Label variant="secondary">{language}</Label>}
+        </div>
         {!compact && (
           <SegmentedControl aria-label="Diff layout" size="small">
             <SegmentedControl.Button

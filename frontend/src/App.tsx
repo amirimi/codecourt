@@ -6,7 +6,6 @@ import {ArchiveScreen} from './screens/ArchiveScreen'
 import {HomeScreen} from './screens/HomeScreen'
 import {ItemScreen} from './screens/ItemScreen'
 import {PersonalScreen} from './screens/PersonalScreen'
-import {ReflectionScreen} from './screens/ReflectionScreen'
 import {RevealScreen} from './screens/RevealScreen'
 import {SettingsScreen} from './screens/SettingsScreen'
 
@@ -43,7 +42,7 @@ export default function App() {
         <Route path="/" element={<HomeScreen />} />
         <Route path="/weekly" element={<Navigate to="/" replace />} />
         <Route path="/items/:slug" element={<ItemScreen />} />
-        <Route path="/items/:slug/why" element={<ReflectionScreen />} />
+        <Route path="/items/:slug/why" element={<ItemScreen />} />
         <Route path="/items/:slug/reveal" element={<RevealScreen />} />
         <Route path="/archive" element={<ArchiveScreen />} />
         <Route path="/personal" element={<PersonalScreen />} />

@@ -3,8 +3,7 @@ import {expect, test, type Page} from '@playwright/test'
 async function judgeAndSkip(page: Page) {
   await expect(page.getByRole('heading', {name: 'Your review'})).toBeVisible()
   await page.keyboard.press('1')
-  await expect(page).toHaveURL(/\/why(?:\?|$)/)
-  await expect(page.getByText('JUDGMENT LOCKED')).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Judgment locked'})).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/\/reveal(?:\?|$)/)
   await expect(page.getByText('WHAT ACTUALLY HAPPENED')).toBeVisible()
@@ -72,6 +71,7 @@ test('a clean disagreement is revealed without grading', async ({page}) => {
   await page.goto('/items/grpc-close-outside-pool-lock')
   await page.getByRole('button', {name: /Request changes/}).click()
   await page.getByRole('button', {name: /Skip both/}).click()
+  await page.waitForURL(/\/reveal/)
 
   await expect(page).toHaveURL('/items/grpc-close-outside-pool-lock/reveal')
   await expect(page.getByText(/This merged and caused no known problems\./)).toBeVisible()

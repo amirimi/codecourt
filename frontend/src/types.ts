@@ -93,6 +93,11 @@ export interface RevealItem {
   slug: string
   repository: string
   title: string
+  language: string
+  patch: string
+  file_count: number
+  additions: number
+  deletions: number
   classification: 'defect' | 'clean' | 'rejected' | 'unresolved'
   outcome: string
   motif: string

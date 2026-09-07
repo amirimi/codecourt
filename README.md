@@ -65,7 +65,9 @@ A returning browser that loads `/` is redirected to its resume path, so an inter
 
 ## Review flow
 
-The judgment controls are available on arrival at an item. Opening a context card and citing diff lines are optional; the keys of context cards opened before judgment are stored with the locked judgment. The reason and confidence controls appear only afterward, and **Skip both** always reaches the reveal.
+The judgment controls are available on arrival at an item. Opening a context card and citing diff lines are optional; the keys of context cards opened before judgment are stored with the locked judgment. Locking a call does not leave the page: the rail's review panel becomes the reason and confidence controls with the diff still on screen, and **Skip both** or Escape reaches the reveal in one action. `/items/<slug>/why` stays as a resume path and renders the item page.
+
+The reveal repeats the change under the record, so the code is never lost at the moment hindsight arrives. Its diff is locked and carries whatever lines the reviewer cited.
 
 Population percentages appear only at five responses. Smaller samples show counts and the existing low-sample message. A scoped run advances directly to the next unjudged item matching its URL filters and returns to the filtered archive when complete. Keys 1/2/3 lock the decision, Escape skips the optional reflection, and Enter opens the next item. The checked-in fixture currently contains eight unique items, so an unfiltered run contains eight—not ten—and never fabricates or silently repeats a judgment.
 

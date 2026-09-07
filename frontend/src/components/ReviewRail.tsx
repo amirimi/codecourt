@@ -1,3 +1,4 @@
+import type {ReactNode} from 'react'
 import {Button, IconButton, Label, Stack, Text} from '@primer/react'
 import {ArrowRightIcon, LockIcon, XIcon} from '@primer/octicons-react'
 import {KeybindingHint} from '@primer/react/experimental'
@@ -20,6 +21,7 @@ interface Props {
   citedLines: CitedLine[]
   contextCards: ContextCardMeta[]
   openedContexts: Record<string, ContextCard | 'loading'>
+  reflection: ReactNode
   onDecide: (decision: Decision) => void
   onCitedLinesChange: (lines: CitedLine[]) => void
   onToggleContext: (key: string) => void
@@ -122,7 +124,7 @@ export function ReviewRail(props: Props) {
         {item.version_context && <Text size="small" className="meta-row">{item.version_context}</Text>}
       </Stack>
 
-      <div className="rail-section"><Judgment {...props} /></div>
+      <div className="rail-section">{props.reflection ?? <Judgment {...props} />}</div>
       <Evidence citedLines={citedLines} locked={locked} onCitedLinesChange={onCitedLinesChange} />
       <ContextCards cards={contextCards} opened={openedContexts} locked={locked} onToggle={onToggleContext} />
     </Stack>

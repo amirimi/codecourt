@@ -4,6 +4,7 @@ import {useLocation, useNavigate, useParams} from 'react-router-dom'
 import {ApiError, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {DiffView} from '../components/DiffView'
+import {ReflectionPanel} from '../components/ReflectionPanel'
 import {ReviewRail, decisions} from '../components/ReviewRail'
 import {ScopeNote} from '../components/ScopeNote'
 import type {CitedLine, ContextCard, Decision, ItemResponse} from '../types'
@@ -26,12 +27,16 @@ export function ItemScreen() {
   const [contexts, setContexts] = useState<Record<string, ContextCard | 'loading'>>({})
   const [submitting, setSubmitting] = useState(false)
   const [status, setStatus] = useState('')
+  const [reflection, setReflection] = useState<{judgmentId: string; revealUrl: string; label: string} | null>(null)
+  const [confidence, setConfidence] = useState<number | null>(null)
 
   useEffect(() => {
     startedAt.current = performance.now()
     setElapsed(0)
     setOpenedContexts(new Set())
     setContexts({})
+    setReflection(null)
+    setConfidence(null)
     const interval = window.setInterval(() => setElapsed(performance.now() - startedAt.current), 1000)
     return () => window.clearInterval(interval)
   }, [slug])
@@ -71,7 +76,7 @@ export function ItemScreen() {
     setSubmitting(true)
     setStatus('Saving your locked judgment…')
     try {
-      const response = await requestJson<{judgment_id: string; next_url: string}>(
+      const response = await requestJson<{judgment_id: string; reveal_url: string}>(
         `/api/items/${slug}/judgments${location.search}`,
         {
           method: 'POST',
@@ -83,7 +88,13 @@ export function ItemScreen() {
           }),
         },
       )
-      navigate(response.next_url)
+      setSubmitting(false)
+      setStatus('')
+      setReflection({
+        judgmentId: response.judgment_id,
+        revealUrl: response.reveal_url,
+        label: decisions.find((choice) => choice.value === decision)!.label,
+      })
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) {
         const payload = caught.payload as {reveal_url?: string}
@@ -99,7 +110,26 @@ export function ItemScreen() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) return
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      const typing =
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLSelectElement
+      if (reflection) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          void skipReflection()
+          return
+        }
+        if (typing) return
+        const level = Number(event.key)
+        if (level >= 1 && level <= 3) {
+          event.preventDefault()
+          setConfidence(level)
+        }
+        return
+      }
+      if (typing) return
       const choice = decisions[Number(event.key) - 1]
       if (!choice) return
       event.preventDefault()
@@ -108,6 +138,19 @@ export function ItemScreen() {
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   })
+
+  async function skipReflection() {
+    if (!reflection) return
+    try {
+      const response = await requestJson<{reveal_url: string}>(
+        `/api/judgments/${reflection.judgmentId}/reflection${location.search}`,
+        {method: 'POST', body: JSON.stringify({reason: null, confidence: null})},
+      )
+      navigate(response.reveal_url)
+    } catch {
+      navigate(reflection.revealUrl)
+    }
+  }
 
   if (loading) return <Loading label="Loading the review" />
   if (error || !data) return <Failure error={error ?? new Error('This review is unavailable.')} />
@@ -171,6 +214,18 @@ export function ItemScreen() {
           submitting={submitting}
           status={status}
           showShortcutHint={data.show_shortcut_hint}
+          reflection={
+            reflection && (
+              <ReflectionPanel
+                judgmentId={reflection.judgmentId}
+                decisionLabel={reflection.label}
+                search={location.search}
+                confidence={confidence}
+                onConfidenceChange={setConfidence}
+                onSaved={(revealUrl) => navigate(revealUrl)}
+              />
+            )
+          }
           citedLines={selectedLines}
           contextCards={item.context_cards}
           openedContexts={contexts}

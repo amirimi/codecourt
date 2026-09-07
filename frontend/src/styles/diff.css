@@ -32,6 +32,13 @@
   font-size: 12px;
 }
 
+.diff-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
 .diff-toolbar p,
 .citation-help {
   display: flex;

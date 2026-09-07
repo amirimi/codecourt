@@ -396,6 +396,8 @@ def reveal_screen_payload(
             "comparison_note": item.comparison_note,
             "argument_for": item.argument_for,
             "argument_against": item.argument_against,
+            "language": item.language,
+            **patch_summary(item.files),
         },
         "judgment": judgment_payload(judgment),
         "stats": aggregate_for_item(db, item.id),
@@ -627,7 +629,7 @@ def create_judgment(
             status_code=409,
         )
     remember_resume(db, session_id, why_url)
-    return {"judgment_id": judgment.id, "next_url": why_url}
+    return {"judgment_id": judgment.id, "next_url": why_url, "reveal_url": reveal_url}
 
 
 @app.post("/api/judgments/{judgment_id}/reflection")
