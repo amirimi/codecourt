@@ -416,23 +416,20 @@ def archive_screen_payload(request: Request, db: Database, session_id: Identity)
     all_items, scope, items = items_and_scope(db, request)
     browser = db.get(BrowserSession, session_id)
     judged = judged_item_ids(db, session_id)
+    counts = response_counts(db)
     start_item = next((item for item in items if item.id not in judged), None)
     return {
         "items": [
             {
-                "slug": item.slug,
-                "repository": item.repository,
-                "title": item.title,
-                "purpose": item.purpose,
-                "language": item.language,
-                "tier": item.tier,
+                **review_card_payload(item, item.id in judged, counts.get(item.id, 0)),
                 "motif": item.motif,
-                "topics": item.topics,
-                "reviewed": item.id in judged,
                 "url": scope.url(f"/items/{item.slug}"),
             }
             for item in items
         ],
+        "item_count": len(items),
+        "reviewed_count": sum(item.id in judged for item in items),
+        "response_count": sum(counts.get(item.id, 0) for item in items),
         "facets": facet_groups(all_items, scope, stack_packages=browser.matched_packages),
         "stack_filter": (
             stack_filter(all_items, scope, browser.matched_packages)

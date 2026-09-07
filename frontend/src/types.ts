@@ -143,21 +143,15 @@ export interface FacetGroup {
   options: FacetOption[]
 }
 
-export interface ArchiveItem {
-  slug: string
-  repository: string
-  title: string
-  purpose: string
-  language: string
-  tier: string
+export interface ArchiveItem extends ReviewCard {
   motif: string
-  topics: string[]
-  reviewed: boolean
-  url: string
 }
 
 export interface ArchiveResponse {
   items: ArchiveItem[]
+  item_count: number
+  reviewed_count: number
+  response_count: number
   facets: FacetGroup[]
   stack_filter: {count: number; selected: boolean; href: string} | null
   active_filters: Array<{facet: string; value: string; href: string}>

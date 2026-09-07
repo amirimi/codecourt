@@ -1,59 +1,11 @@
 import {Button, Label, PageLayout, Stack} from '@primer/react'
-import {ArrowRightIcon, CheckIcon, CodeIcon} from '@primer/octicons-react'
+import {ArrowRightIcon, CodeIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
-import {InternalLink} from '../components/InternalLink'
-import type {FacetGroup, HomeResponse, ReviewCard} from '../types'
-
-function responseNote(count: number) {
-  if (count === 0) return 'no responses yet'
-  if (count === 1) return '1 response'
-  return `${count} responses`
-}
-
-function Tally({card}: {card: ReviewCard}) {
-  return (
-    <span className="tally">
-      <b>+{card.additions}</b> <b>−{card.deletions}</b>
-    </span>
-  )
-}
-
-function CorpusRow({card, featured}: {card: ReviewCard; featured: boolean}) {
-  return (
-    <li className="corpus-row">
-      <p className="corpus-title"><InternalLink to={card.url}>{card.title}</InternalLink></p>
-      <p className="corpus-meta">
-        {card.repository} · {card.language} · {card.tier} · {card.file_count}{' '}
-        {card.file_count === 1 ? 'file' : 'files'} · {responseNote(card.response_count)}
-        {featured && ' · featured'}
-      </p>
-      <span className="corpus-numbers">
-        <Tally card={card} />
-        {card.reviewed && <span className="corpus-state"><CheckIcon size={12} /> Reviewed</span>}
-      </span>
-    </li>
-  )
-}
-
-function FacetList({facet}: {facet: FacetGroup}) {
-  const options = facet.options.filter((option) => option.count > 0)
-  if (options.length === 0) return null
-  return (
-    <Stack gap="condensed" className="facet-list">
-      <h2 className="eyebrow">{facet.label}</h2>
-      <Stack gap="none">
-        {options.map((option) => (
-          <Stack key={option.value} direction="horizontal" justify="space-between" gap="condensed" align="center">
-            <InternalLink to={option.href} muted>{option.label}</InternalLink>
-            <span className="facet-count">{option.count}</span>
-          </Stack>
-        ))}
-      </Stack>
-    </Stack>
-  )
-}
+import {ChangeList, ChangeRow, Tally, responseNote} from '../components/ChangeList'
+import {FacetRail} from '../components/FacetRail'
+import type {HomeResponse} from '../types'
 
 export function HomeScreen() {
   const navigate = useNavigate()
@@ -113,37 +65,24 @@ export function HomeScreen() {
             </div>
           </section>
 
-          <section className="tool-surface" aria-labelledby="corpus-heading">
-            <header className="tool-surface-head">
-              <h2 className="corpus-heading" id="corpus-heading">
-                {data.item_count} changes, each with a verifiable commit
-              </h2>
-              <Label variant="secondary">{data.item_count - data.reviewed_count} unjudged</Label>
-            </header>
-            <ul className="corpus-list">
-              {data.corpus.map((card) => (
-                <CorpusRow key={card.slug} card={card} featured={card.slug === featured.slug} />
-              ))}
-            </ul>
-          </section>
+          <ChangeList
+            heading={`${data.item_count} changes, each with a verifiable commit`}
+            headingId="corpus-heading"
+            action={<Label variant="secondary">{data.item_count - data.reviewed_count} unjudged</Label>}
+          >
+            {data.corpus.map((card) => (
+              <ChangeRow
+                key={card.slug}
+                card={card}
+                note={card.slug === featured.slug ? 'featured' : undefined}
+              />
+            ))}
+          </ChangeList>
         </Stack>
       </PageLayout.Content>
 
       <PageLayout.Pane position="end" width="medium" divider="line" aria-label="Browse the corpus by facet">
-        <Stack gap="spacious">
-          {data.stack_filter && data.stack_filter.count > 0 && (
-            <Stack gap="condensed">
-              <h2 className="eyebrow">Your stack</h2>
-              <Stack direction="horizontal" justify="space-between" gap="condensed" align="center">
-                <InternalLink to={data.stack_filter.href} muted>Projects you import</InternalLink>
-                <span className="facet-count">{data.stack_filter.count}</span>
-              </Stack>
-            </Stack>
-          )}
-          {data.facets
-            .filter((facet) => facet.key !== 'motif')
-            .map((facet) => <FacetList key={facet.key} facet={facet} />)}
-        </Stack>
+        <FacetRail facets={data.facets} stackFilter={data.stack_filter} hiddenFacets={['motif']} />
       </PageLayout.Pane>
     </PageLayout>
   )

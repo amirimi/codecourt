@@ -11,6 +11,13 @@ vi.mock('@primer/react', async () => {
     Button: ({children, leadingVisual: _leading, trailingVisual: _trailing, variant: _variant, block: _block, alignContent: _align, ...props}: Record<string, unknown>) => React.createElement('button', props, children as React.ReactNode),
     IconButton: ({icon: Icon, variant: _variant, ...props}: {icon: React.ComponentType; variant?: string}) => React.createElement('button', props, React.createElement(Icon)),
     Label: ({children}: {children: React.ReactNode}) => React.createElement('span', null, children),
+    SegmentedControl: Object.assign(
+      ({children}: {children: React.ReactNode}) => React.createElement('div', null, children),
+      {
+        Button: ({children, selected: _selected, leadingIcon: _icon, ...props}: Record<string, unknown>) =>
+          React.createElement('button', props, children as React.ReactNode),
+      },
+    ),
   }
 })
 

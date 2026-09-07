@@ -28,7 +28,7 @@ The three page shapes are:
 | Screen | Container | Header | Content | Pane |
 | --- | --- | --- | --- | --- |
 | Item | `full` | repository, title, file summary | the diff at full width | review rail, `position="end"`, sticky |
-| Home, Archive | `xlarge` | masthead | featured item and corpus index | facets, `position="end"` on home and `start` on the archive |
+| Home, Archive | `xlarge` | masthead | featured item and change list | facets, `position="end"` |
 | Reflection, Reveal, Settings | `medium` or `large` | masthead | one column | none |
 
 `PageLayout` accepts only `none`, `condensed` and `normal` for its own padding, so publication pages pass `padding="none"` and take their outer spacing from `register-publication`. Padding is never set through a class on a `Stack`; Primer's own padding rule owns that property, so a padded surface is a plain element wrapping a `Stack`.
@@ -59,6 +59,8 @@ There are no leaderboards, public ranks, points, XP, streaks, or badges. Every i
 
 Serif is reserved for the page's one question. Everything a reader acts on is set in the UI font at tool density, which keeps the home page from reading as an essay about the product.
 
+The archive is the same object as the home page with a filter applied. Both compose `ChangeList` and `FacetRail`, both keep the facets in the end pane, and both use the same masthead proportions and stat strip, so choosing a facet changes the rows and adds a filter chip without moving anything else. The archive payload therefore carries the same card shape as the home corpus.
+
 A returning browser that loads `/` is redirected to its resume path, so an interrupted run continues where it stopped. The wordmark navigates within the client and always reaches the home page.
 
 ## Review flow
@@ -71,7 +73,7 @@ Population percentages appear only at five responses. Smaller samples show count
 
 Every page that displays a change imports the same React `DiffView`. It passes a standard patch to `react-diff-view` for files, hunks, lines, gutters, and word-level edit spans; there is no local row renderer or vendored highlighter. Shiki tokens are supplied through the library's token API. The wrapper adds file summaries, evidence-line controls, sticky headers, and Primer expand-context controls while leaving changed lines permanently visible.
 
-Diff code is 12px/20px monospace, keeps tabs at four spaces, never wraps, and scrolls horizontally. Code is always pure white. The unadapted GitHub values are addition row `#e6ffec`, addition gutter `#ccffd8`, deletion row `#ffebe9`, deletion gutter `#ffd7d5`, word addition `#abf2bc`, word deletion `#ffc1c0`, hunk background `#f6f8fa`, hunk text/gutter text `#656d76`, and border `#d1d9e0`.
+The toolbar carries a Unified and Split control, the same choice GitHub offers on a Files changed tab. Split renders both sides of every hunk with their own gutters and a rule between the panes; the choice is remembered per browser. Diff code is 12px/20px monospace, keeps tabs at four spaces, never wraps, and scrolls horizontally, in either layout. Code is always pure white. The unadapted GitHub values are addition row `#e6ffec`, addition gutter `#ccffd8`, deletion row `#ffebe9`, deletion gutter `#ffd7d5`, word addition `#abf2bc`, word deletion `#ffc1c0`, hunk background `#f6f8fa`, hunk text/gutter text `#656d76`, and border `#d1d9e0`.
 
 The two disclosure controls are intentionally separate:
 

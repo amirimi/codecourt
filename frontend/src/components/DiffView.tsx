@@ -15,18 +15,39 @@ import {
   type RenderToken,
   type TokenNode,
 } from 'react-diff-view'
-import {Button, IconButton, Label} from '@primer/react'
+import {Button, IconButton, Label, SegmentedControl} from '@primer/react'
 import {
   ChevronDownIcon,
   ChevronUpIcon,
   CodeIcon,
+  ColumnsIcon,
   FileDiffIcon,
+  RowsIcon,
 } from '@primer/octicons-react'
 import type {CitedLine, Side} from '../types'
 import {highlightHunks} from './diffHighlight'
 
 const CONTEXT_RADIUS = 3
 const EXPAND_STEP = 10
+const VIEW_TYPE_KEY = 'licode.diff-view-type'
+
+type ViewType = 'unified' | 'split'
+
+function storedViewType(): ViewType {
+  try {
+    return window.localStorage.getItem(VIEW_TYPE_KEY) === 'split' ? 'split' : 'unified'
+  } catch {
+    return 'unified'
+  }
+}
+
+function rememberViewType(value: ViewType) {
+  try {
+    window.localStorage.setItem(VIEW_TYPE_KEY, value)
+  } catch {
+    // A browser that refuses storage still switches views for this visit.
+  }
+}
 
 interface Props {
   patch: string
@@ -171,6 +192,7 @@ function FileDiff({
   selected,
   toggleCitation,
   compact,
+  viewType,
 }: {
   file: FileData
   language: string
@@ -179,6 +201,7 @@ function FileDiff({
   selected: Set<string>
   toggleCitation: (line: CitedLine) => void
   compact: boolean
+  viewType: ViewType
 }) {
   const path = pathOf(file)
   const [tokens, setTokens] = useState<HunkTokens | null>(null)
@@ -244,7 +267,7 @@ function FileDiff({
       </header>
       <div className="diff-scroll" tabIndex={0} aria-label={`Diff for ${path}`}>
         <Diff
-          viewType="unified"
+          viewType={viewType}
           diffType={file.type}
           hunks={file.hunks}
           tokens={tokens}
@@ -276,7 +299,13 @@ export function DiffView({
   onSelectedLinesChange,
   compact = false,
 }: Props) {
+  const [viewType, setViewType] = useState<ViewType>(storedViewType)
   const files = useMemo(() => parseDiff(patch, {nearbySequences: 'zip'}), [patch])
+
+  function changeViewType(next: ViewType) {
+    setViewType(next)
+    rememberViewType(next)
+  }
   const selected = useMemo(
     () => new Set(selectedLines.map((line) => citationKey(line.path, line.side, line.line))),
     [selectedLines],
@@ -291,7 +320,11 @@ export function DiffView({
   }
 
   return (
-    <section className={`diff-view ${compact ? 'diff-view--compact' : ''}`} aria-label={`Proposed change to ${repository}`}>
+    <section
+      className={`diff-view ${compact ? 'diff-view--compact' : ''}`}
+      data-view-type={viewType}
+      aria-label={`Proposed change to ${repository}`}
+    >
       <div className="diff-toolbar">
         <p>
           <CodeIcon size={16} /> {fileCount} {fileCount === 1 ? 'file' : 'files'} changed
@@ -310,6 +343,24 @@ export function DiffView({
           </div>
         )}
         {!citationEnabled && <Label variant="secondary">{language}</Label>}
+        {!compact && (
+          <SegmentedControl aria-label="Diff layout" size="small">
+            <SegmentedControl.Button
+              selected={viewType === 'unified'}
+              leadingIcon={RowsIcon}
+              onClick={() => changeViewType('unified')}
+            >
+              Unified
+            </SegmentedControl.Button>
+            <SegmentedControl.Button
+              selected={viewType === 'split'}
+              leadingIcon={ColumnsIcon}
+              onClick={() => changeViewType('split')}
+            >
+              Split
+            </SegmentedControl.Button>
+          </SegmentedControl>
+        )}
       </div>
       {files.map((file) => (
         <FileDiff
@@ -321,6 +372,7 @@ export function DiffView({
           selected={selected}
           toggleCitation={toggleCitation}
           compact={compact}
+          viewType={viewType}
         />
       ))}
     </section>

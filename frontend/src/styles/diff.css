@@ -253,6 +253,34 @@
   display: inline-flex;
 }
 
+/* Split view — GitHub's side-by-side layout */
+
+.diff-view .diff-split td.diff-gutter + td.diff-code {
+  border-right: 1px solid var(--borderColor-default, #d1d9e0);
+}
+
+.diff-view .diff-split .diff-code {
+  padding-right: 24px;
+}
+
+.diff-view .diff-split .diff-code {
+  width: 50%;
+}
+
+.diff-view .diff-split .diff-code-omit,
+.diff-view .diff-split .diff-gutter-omit {
+  background: #f6f8fa;
+  box-shadow: none;
+}
+
+.diff-view .diff-split .diff-code-omit::before {
+  content: ' ';
+}
+
+.diff-view .diff-split .diff-gutter-omit::before {
+  display: none;
+}
+
 .diff-view--compact .diff-file-header {
   position: static;
 }

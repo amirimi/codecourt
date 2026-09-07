@@ -12,7 +12,7 @@ async function judgeAndSkip(page: Page) {
 
 test('the eight-item fixture is fully traversable by keyboard', async ({page}) => {
   await page.goto('/archive')
-  await expect(page.getByRole('heading', {name: '8 items match.'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: '8 items match'})).toBeVisible()
   await page.getByRole('button', {name: 'Start this run'}).click()
 
   for (let index = 0; index < 8; index += 1) {
@@ -58,10 +58,10 @@ test('judgment is blind, citations persist, and the manifest resolves inline', a
 
 test('archive facets combine and survive entry into the run', async ({page}) => {
   await page.goto('/archive?topic=resource%20lifecycle&language=Go')
-  await expect(page.getByRole('heading', {name: 'Two items match.'})).toBeVisible()
-  await expect(page.locator('.index-row')).toHaveCount(2)
-  await expect(page.getByText('Topic: resource lifecycle ×')).toBeVisible()
-  await expect(page.getByText('Language: Go ×')).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Two items match'})).toBeVisible()
+  await expect(page.locator('.corpus-row')).toHaveCount(2)
+  await expect(page.getByRole('button', {name: 'Topic: resource lifecycle'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Language: Go'})).toBeVisible()
 
   await page.getByRole('button', {name: 'Start this run'}).click()
   await expect(page).toHaveURL(/\/items\/grpc-xds-cache-retention\?topic=resource\+lifecycle&language=Go$/)
