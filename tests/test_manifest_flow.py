@@ -114,7 +114,9 @@ def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
         scoped_reveal = client.get(
             "/api/items/requests-root-uri-auth/reveal?stack=1"
         ).json()
-        assert scoped_reveal["next_url"] == "/items/requests-chunked-response-thread?stack=1"
+        assert scoped_reveal["carry_url"] == "/items/requests-root-uri-auth/carry?stack=1"
+        scoped_carry = client.get("/api/items/requests-root-uri-auth/carry?stack=1").json()
+        assert scoped_carry["next_url"] == "/items/requests-chunked-response-thread?stack=1"
 
         settings = client.get("/api/settings").json()["stack"]
         assert settings["configured"] is True

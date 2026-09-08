@@ -1,20 +1,28 @@
 import {useState, type FormEvent} from 'react'
-import {Button, FormControl, SegmentedControl, Stack, Text, Textarea} from '@primer/react'
+import {Button, FormControl, Stack, Text, Textarea} from '@primer/react'
 import {KeybindingHint} from '@primer/react/experimental'
 import {requestJson} from '../api'
-
-const confidenceLabels = ['Low', 'Medium', 'High']
+import {ConfidenceScale} from './ConfidenceScale'
 
 interface Props {
   judgmentId: string
   decisionLabel: string
   search: string
+  confidenceLabels: Record<string, string>
   confidence: number | null
   onConfidenceChange: (value: number | null) => void
   onSaved: (revealUrl: string) => void
 }
 
-export function ReflectionPanel({judgmentId, decisionLabel, search, confidence, onConfidenceChange, onSaved}: Props) {
+export function ReflectionPanel({
+  judgmentId,
+  decisionLabel,
+  search,
+  confidenceLabels,
+  confidence,
+  onConfidenceChange,
+  onSaved,
+}: Props) {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -44,7 +52,7 @@ export function ReflectionPanel({judgmentId, decisionLabel, search, confidence, 
   }
 
   return (
-    <div className="rail-panel">
+    <div className="railbox railbox--call">
       <Stack as="form" gap="condensed" onSubmit={onSubmit}>
         <h2 className="rail-heading">Judgment locked</h2>
         <Text size="small">
@@ -52,35 +60,29 @@ export function ReflectionPanel({judgmentId, decisionLabel, search, confidence, 
         </Text>
         <FormControl>
           <FormControl.Label>What drove your call?</FormControl.Label>
-          <FormControl.Caption>Optional</FormControl.Caption>
+          <FormControl.Caption>Optional. It is what the reveal reads back to you.</FormControl.Caption>
           <Textarea
             block
             rows={3}
             maxLength={600}
             resize="vertical"
             value={reason}
-            placeholder="One sentence: what made you pause—or proceed?"
+            placeholder="One sentence: what made you pause, or proceed?"
             onChange={(event) => setReason(event.target.value)}
           />
         </FormControl>
-        <SegmentedControl aria-label="Confidence" size="small" fullWidth>
-          {confidenceLabels.map((label, index) => (
-            <SegmentedControl.Button
-              key={label}
-              selected={confidence === index + 1}
-              onClick={() => onConfidenceChange(index + 1)}
-            >
-              {label}
-            </SegmentedControl.Button>
-          ))}
-        </SegmentedControl>
+        <ConfidenceScale labels={confidenceLabels} value={confidence} onChange={onConfidenceChange} />
         <Stack direction="horizontal" gap="condensed" wrap="wrap">
-          <Button type="submit" variant="primary" loading={busy}>See the outcome</Button>
+          <Button type="submit" variant="primary" loading={busy}>
+            See the outcome
+          </Button>
           <Button type="button" variant="invisible" disabled={busy} onClick={() => void save(true)}>
             Skip both <KeybindingHint keys="Escape" />
           </Button>
         </Stack>
-        <p className="form-status" role="status">{status}</p>
+        <p className="form-status" role="status">
+          {status}
+        </p>
       </Stack>
     </div>
   )

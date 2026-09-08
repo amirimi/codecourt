@@ -1,847 +1,1124 @@
+motifs:
+- key: cleanup-across-ownership
+  name: Follow cleanup across the ownership boundary
+  move: Find the places where one component schedules cleanup for something another component owns. For each one, ask what happens if the owner is replaced between the moment cleanup is scheduled and the moment it runs.
+  move_note: Defer, AfterFunc, finalize and atexit are the words to look for. The bug is the gap between deciding to clean up and cleaning up.
+  command: rg -n -e 'defer .*\.(Close|Release|Delete|Remove)\(' -e 'time\.AfterFunc' -e 'atexit\.register' -e 'weakref\.finalize' -g '!*_test*'
+  hits:
+  - pattern: Cleanup scheduled on one task and run after the owner may have been replaced
+    weight: likely
+  - pattern: A deferred close that reads a field rather than the value it held at schedule time
+    weight: likely
+  - pattern: A cache entry deleted with no generation or epoch anywhere in the delete path
+    weight: subtle
+  - pattern: A finalizer that touches state another component now owns
+    weight: subtle
+- key: hot-path-trade-off
+  name: The hot path changes the trade-off
+  move: Find the helpers a request calls more than once. For each one, ask what the change costs per call rather than per request.
+  move_note: A correctness fix and a throughput regression look identical in a diff. Only the call site tells them apart.
+  command: rg -n -B4 -e 'json\.loads\(' -e 'copy\.deepcopy\(' -e 're\.compile\(' -e '\.DeepCopy\(\)' -e 'json\.Marshal\(' | rg -B4 -e 'for ' -e 'while '
+  hits:
+  - pattern: A general-purpose parser standing in for a small purpose-built one
+    weight: likely
+  - pattern: A construction inside a loop that the loop does not vary
+    weight: likely
+  - pattern: A correctness fix added to a function called once per element
+    weight: likely
+  - pattern: A cached value replaced by a computation that is cheap once and expensive per item
+    weight: subtle
+- key: concurrency-observable-contract
+  name: Concurrency changes the observable contract
+  move: Find every place a change moved work onto a queue, a pool, or another thread. For each one, ask which ordering a caller could already observe before the change.
+  move_note: Bounding work and preserving order are different operations. A queue gives you the first and silently takes the second.
+  command: rg -n -A4 -e 'go func\(' -e 'chan ' -e 'threading\.Thread' -e 'ThreadPoolExecutor' -e 'asyncio\.create_task' -g '!*_test*'
+  hits:
+  - pattern: Work moved onto a pool where callers previously saw call order
+    weight: likely
+  - pattern: A queue between a producer and a sink that used to be one call
+    weight: likely
+  - pattern: A test that asserts the effect of two calls without asserting their order
+    weight: likely
+  - pattern: An aggregation or retry path where two identical items can now interleave
+    weight: subtle
+- key: boundary-wider-than-function
+  name: The boundary is wider than the function
+  move: Find changes that solve an internal problem by writing to something outside the module. For each one, ask who else can read that thing, and who else can set it.
+  move_note: Response headers, environment variables and shared attributes are the usual carriers. If a client can set it, it is an input.
+  command: rg -n -e 'headers\[' -e 'Header\(\)\.Set' -e 'os\.environ\[' -e 'response\[.X-' -e 'setattr\('
+  hits:
+  - pattern: Internal state carried on a public response, header, or environment variable
+    weight: likely
+  - pattern: A sentinel an intermediary could set to change server behaviour
+    weight: likely
+  - pattern: A trust decision made on a hostname when scheme and port also carry it
+    weight: likely
+  - pattern: A private field reachable from another package through an exported accessor
+    weight: subtle
+team:
+  cohort: payments-platform
+  name: Payments platform
+  engineer_count: 9
+  calls:
+  - item: grpc-xds-cache-retention
+    decisions: [merge, merge, request_changes, merge, need_context, merge, request_changes, merge, merge]
+  - item: django-message-header-parser
+    decisions: [merge, request_changes, merge, merge, merge, need_context, merge, merge, request_changes]
+  - item: kubernetes-bounded-event-workers
+    decisions: [merge, merge, need_context, merge, request_changes, merge, merge, merge, need_context]
+  - item: requests-root-uri-auth
+    decisions: [merge, merge, request_changes, merge, merge, merge, request_changes, merge, merge]
+  - item: grpc-close-outside-pool-lock
+    decisions: [merge, merge, merge, request_changes, merge, merge, need_context, merge, merge]
+  - item: prometheus-fresh-label-map
+    decisions: [merge, merge, merge, merge, request_changes, merge, merge, merge, merge]
+  - item: requests-chunked-response-thread
+    decisions: [request_changes, request_changes, merge, request_changes, need_context, request_changes, request_changes, merge, request_changes]
+  - item: django-cache-sentinel-header
+    decisions: [request_changes, merge, request_changes, request_changes, request_changes, merge, need_context, request_changes, request_changes]
 items:
-  - id: 1
-    slug: grpc-xds-cache-retention
-    sort_order: 1
-    repository: grpc/grpc-go
-    package_names:
-      - google.golang.org/grpc
-    version_context: gRPC-Go main, July 2025
-    title: Delay xDS resource cache deletion until unsubscribe is sent
-    purpose: Avoid a “resource does not exist” race when a client unsubscribes and immediately subscribes to the same xDS resource again.
-    language: Go
-    topics:
-      - concurrency
-      - resource lifecycle
-    tier: EXCERPTED
-    difficulty_tier: 3
-    classification: defect
-    outcome: It was reverted five weeks later.
-    motif: Follow cleanup across the ownership boundary
-    explanation: The cleanup was scheduled after an ADS send, but it was no longer tied to the generation of the channel that requested it. During rapid channel create, RPC, and close cycles, delayed cleanup could run against a new subscription and make the client report that a still-present Listener had been removed.
-    commit_url: https://github.com/grpc/grpc-go/commit/d6a72f1af723f6bdecb40b415e394e4a742c83e3
-    provenance_label: Inspect the reviewed commit
-    provenance_placeholder: false
-    outcome_url: https://github.com/grpc/grpc-go/commit/b0bc6dc1ce38bd93dc19552b07dc97d1f59dbd5f
-    outcome_link_label: Verify the revert
-    comparison_note: "Revert a change that introduces a race with xDS resource processing, leading to RPC failures."
-    featured: true
-    context_cards:
-      - key: caller
-        label: Caller
-        content: Both watchResource and unwatchResource run through the authority serializer. The new cleanup callback is initiated by an ADS stream after a discovery request is sent.
-      - key: test
-        label: Test
-        content: The added regression test cancels and recreates one watch immediately. It does not repeatedly create a channel, make an RPC, close it, and race that lifecycle from multiple goroutines.
-      - key: issue
-        label: Issue thread
-        content: The reported bug says a fast unsubscribe/resubscribe can briefly surface “resource does not exist.” The requested behavior is to preserve a cached resource until the unsubscribe has actually left the client.
-      - key: history
-        label: Change history
-        essential: true
-        content: The cache was previously deleted synchronously when the final watcher disappeared. This patch retains empty states and sweeps them after ADS sends.
-    files:
-      - path: xds/internal/xdsclient/authority.go
-        diff: |
-          @@ -655,5 +655,16 @@ func (a *authority) watchResource(
-                      }
-                      resources[resourceName] = state
-                      xdsChannel.channel.subscribe(rType, resourceName)
-          +       } else if len(state.watchers) == 0 {
-          +           if a.logger.V(2) {
-          +               a.logger.Infof("Re-watch for type %q, resource name %q before unsubscription", rType.TypeName, resourceName)
-          +           }
-          +           // Add the active channel to the resource's channel configs if not
-          +           // already present.
-          +           state.xdsChannelConfigs[xdsChannel] = true
-          +           // Ensure the resource is subscribed on the active channel. We do this
-          +           // even if resource is present in cache as re-watches might occur
-          +           // after unsubscribes or channel changes.
-          +           xdsChannel.channel.subscribe(rType, resourceName)
+- id: 1
+  slug: grpc-xds-cache-retention
+  sort_order: 1
+  repository: grpc/grpc-go
+  package_names:
+  - google.golang.org/grpc
+  version_context: gRPC-Go main, July 2025
+  title: Delay xDS resource cache deletion until unsubscribe is sent
+  purpose: Avoid a “resource does not exist” race when a client unsubscribes and immediately subscribes to the same xDS resource again.
+  language: Go
+  topics:
+  - concurrency
+  - resource lifecycle
+  tier: EXCERPTED
+  difficulty_tier: 3
+  classification: defect
+  outcome: It was reverted five weeks later.
+  motif_key: cleanup-across-ownership
+  explanation: The cleanup was scheduled after an ADS send, but it was no longer tied to the generation of the channel that requested it. During rapid channel create, RPC, and close cycles, delayed cleanup could run against a new subscription and make the client report that a still-present Listener had been removed.
+  commit_url: https://github.com/grpc/grpc-go/commit/d6a72f1af723f6bdecb40b415e394e4a742c83e3
+  provenance_label: Inspect the reviewed commit
+  provenance_placeholder: false
+  outcome_url: https://github.com/grpc/grpc-go/commit/b0bc6dc1ce38bd93dc19552b07dc97d1f59dbd5f
+  outcome_link_label: Verify the revert
+  comparison_note: Revert a change that introduces a race with xDS resource processing, leading to RPC failures.
+  featured: true
+  findings:
+  - key: rewatch-resubscribe
+    label: Re-watch resubscribes on the active channel
+    detail: The empty-watcher branch adds the channel config and subscribes again, which is the behaviour the report asked for.
+    names_outcome: false
+  - key: deferred-sweep
+    label: Cache removal is no longer tied to the caller
+    detail: removeUnsubscribedCacheEntries runs after an ADS send rather than at the unwatch that scheduled it.
+    names_outcome: true
+  - key: unsubscribe-loop
+    label: Unsubscribe still walks every channel config
+    detail: The loop over xdsChannelConfigs is unchanged while the delete moved away from it.
+    names_outcome: false
+  silence: Nothing flagged about a channel being closed and recreated between the unwatch and the sweep.
+  diagnosis:
+    finding: deferred-sweep
+    merge:
+      held: The resubscribe branch does fix the reported race, and that is why this merged.
+      missed: What you did not name is that the delete moved out of the unwatch and into a sweep that runs after an unrelated send, so a resource can be swept for a subscription that no longer owns it.
+    request_changes:
+      held: Blocking on the moved cleanup is the call the maintainers reached five weeks later.
+      missed: The part worth naming precisely is ownership rather than delay. The sweep stays safe until a new channel takes over the resource between the unwatch and the send.
+    need_context:
+      held: Asking for more was reasonable, because the diff never shows the ADS send that now drives the sweep.
+      missed: The context you needed was the channel lifecycle rather than the watcher bookkeeping. Nothing in the visible hunk tells you which generation the sweep runs against.
+  context_cards:
+  - key: caller
+    label: Caller
+    content: Both watchResource and unwatchResource run through the authority serializer. The new cleanup callback is initiated by an ADS stream after a discovery request is sent.
+  - key: test
+    label: Test
+    content: The added regression test cancels and recreates one watch immediately. It does not repeatedly create a channel, make an RPC, close it, and race that lifecycle from multiple goroutines.
+  - key: issue
+    label: Issue thread
+    content: The reported bug says a fast unsubscribe/resubscribe can briefly surface “resource does not exist.” The requested behavior is to preserve a cached resource until the unsubscribe has actually left the client.
+  - key: history
+    label: Change history
+    essential: true
+    content: The cache was previously deleted synchronously when the final watcher disappeared. This patch retains empty states and sweeps them after ADS sends.
+  files:
+  - path: xds/internal/xdsclient/authority.go
+    diff: |
+      @@ -655,5 +655,16 @@ func (a *authority) watchResource(
                   }
-                  state.watchers[watcher] = true
-          @@ -732,13 +743,6 @@ func (a *authority) unwatchResource(
-                  for xcc := range state.xdsChannelConfigs {
-                      xcc.channel.unsubscribe(rType, resourceName)
-                  }
-          -       delete(resources, resourceName)
-          -       if len(resources) == 0 {
-          -           delete(a.resources, rType)
-          -       }
-          -       if len(a.resources) == 0 {
-          -           a.closeXDSChannels()
-          -       }
-              }, func() { close(done) })
-              <-done
-           })
-          @@ -874,0 +869,27 @@ func (a *authority) close() {
-          +// removeUnsubscribedCacheEntries iterates through all resources of the given type and
-          +// removes the state for resources that have no active watchers. This is called
-          +// after sending a discovery request to ensure that resources that were
-          +// unsubscribed (and thus have no watchers) are eventually removed from the
-          +// authority's cache.
-          +func (a *authority) removeUnsubscribedCacheEntries(rType ResourceType) {
-          +    resources := a.resources[rType]
-          +    if resources == nil {
-          +        return
-          +    }
-          +
-          +    for name, state := range resources {
-          +        if len(state.watchers) == 0 {
-          +            if a.logger.V(2) {
-          +                a.logger.Infof("Removing resource state for %q of type %q as it has no watchers after an update cycle", name, rType.TypeName)
-          +            }
-          +            delete(resources, name)
-          +        }
-          +    }
-          +
-          +    if len(resources) == 0 {
-          +        delete(a.resources, rType)
-          +    }
-          +    if len(a.resources) == 0 {
-          +        a.closeXDSChannels()
-          +    }
-          +}
-  - id: 2
-    slug: django-message-header-parser
-    sort_order: 2
-    repository: django/django
-    package_names:
-      - django
-    version_context: Django main, March 2025
-    title: Replace copied header parsing with email.message.Message
-    purpose: Use Python’s standard-library parser for more robust Content-Type parameters and enforce a maximum header length.
-    language: Python
-    topics:
-      - performance
-      - API contracts and compatibility
-    tier: EXCERPTED
-    difficulty_tier: 2
-    classification: defect
-    outcome: It was partly reverted before Django 6.0.
-    motif: The hot path changes the trade-off
-    explanation: Multipart uploads call this helper once for every part. Constructing a general-purpose email Message and asking it to normalize parameters did much more work than the small purpose-built parser, so otherwise valid uploads paid the regression repeatedly.
-    commit_url: https://github.com/django/django/commit/9aabe7eae3eeb3e64c5a0f3687118cd806158550
-    provenance_label: Inspect the reviewed commit
-    provenance_placeholder: false
-    outcome_url: https://github.com/django/django/commit/424e0d86973d88b402b55f20884938715aad740b
-    outcome_link_label: Verify the partial revert
-    comparison_note: "The simplification using stdlib's Message is reverted due to a performance regression."
-    featured: false
-    context_cards:
-      - key: caller
-        label: Caller
-        essential: true
-        content: MultiPartParser calls parse_header_parameters while walking each MIME boundary, not merely once per request. The helper is also used for Content-Disposition parsing.
-      - key: test
-        label: Test
-        content: The patch expands malformed quoting and RFC 2231 cases and adds a 10,000-character limit. The suite contains correctness assertions but no per-part throughput benchmark.
-      - key: issue
-        label: Issue thread
-        content: The proposal follows removal of the deprecated cgi module. It aims to delete locally copied parsing logic in favor of a maintained standard-library implementation.
-      - key: history
-        label: Change history
-        content: Django had already inlined and refined the old cgi parsing routine. This patch replaces that specialized loop with email.message.Message.
-    files:
-      - path: django/utils/http.py
-        diff: |
-          @@ -3,37 +3,34 @@
-           import unicodedata
-           from binascii import Error as BinasciiError
-           from datetime import UTC, datetime
-          -from email.utils import formatdate
-          -from urllib.parse import quote, unquote
-          +from email.message import Message
-          +from email.utils import collapse_rfc2231_value, formatdate
-          +from urllib.parse import quote
-           from urllib.parse import urlencode as original_urlencode
-           from urllib.parse import urlsplit
+                  resources[resourceName] = state
+                  xdsChannel.channel.subscribe(rType, resourceName)
+      +       } else if len(state.watchers) == 0 {
+      +           if a.logger.V(2) {
+      +               a.logger.Infof("Re-watch for type %q, resource name %q before unsubscription", rType.TypeName, resourceName)
+      +           }
+      +           // Add the active channel to the resource's channel configs if not
+      +           // already present.
+      +           state.xdsChannelConfigs[xdsChannel] = true
+      +           // Ensure the resource is subscribed on the active channel. We do this
+      +           // even if resource is present in cache as re-watches might occur
+      +           // after unsubscribes or channel changes.
+      +           xdsChannel.channel.subscribe(rType, resourceName)
+              }
+              state.watchers[watcher] = true
+      @@ -732,13 +743,6 @@ func (a *authority) unwatchResource(
+              for xcc := range state.xdsChannelConfigs {
+                  xcc.channel.unsubscribe(rType, resourceName)
+              }
+      -       delete(resources, resourceName)
+      -       if len(resources) == 0 {
+      -           delete(a.resources, rType)
+      -       }
+      -       if len(a.resources) == 0 {
+      -           a.closeXDSChannels()
+      -       }
+          }, func() { close(done) })
+          <-done
+       })
+      @@ -874,0 +869,27 @@ func (a *authority) close() {
+      +// removeUnsubscribedCacheEntries iterates through all resources of the given type and
+      +// removes the state for resources that have no active watchers. This is called
+      +// after sending a discovery request to ensure that resources that were
+      +// unsubscribed (and thus have no watchers) are eventually removed from the
+      +// authority's cache.
+      +func (a *authority) removeUnsubscribedCacheEntries(rType ResourceType) {
+      +    resources := a.resources[rType]
+      +    if resources == nil {
+      +        return
+      +    }
+      +
+      +    for name, state := range resources {
+      +        if len(state.watchers) == 0 {
+      +            if a.logger.V(2) {
+      +                a.logger.Infof("Removing resource state for %q of type %q as it has no watchers after an update cycle", name, rType.TypeName)
+      +            }
+      +            delete(resources, name)
+      +        }
+      +    }
+      +
+      +    if len(resources) == 0 {
+      +        delete(a.resources, rType)
+      +    }
+      +    if len(a.resources) == 0 {
+      +        a.closeXDSChannels()
+      +    }
+      +}
+- id: 2
+  slug: django-message-header-parser
+  sort_order: 2
+  repository: django/django
+  package_names:
+  - django
+  version_context: Django main, March 2025
+  title: Replace copied header parsing with email.message.Message
+  purpose: Use Python’s standard-library parser for more robust Content-Type parameters and enforce a maximum header length.
+  language: Python
+  topics:
+  - performance
+  - API contracts and compatibility
+  tier: EXCERPTED
+  difficulty_tier: 2
+  classification: defect
+  outcome: It was partly reverted before Django 6.0.
+  motif_key: hot-path-trade-off
+  explanation: Multipart uploads call this helper once for every part. Constructing a general-purpose email Message and asking it to normalize parameters did much more work than the small purpose-built parser, so otherwise valid uploads paid the regression repeatedly.
+  commit_url: https://github.com/django/django/commit/9aabe7eae3eeb3e64c5a0f3687118cd806158550
+  provenance_label: Inspect the reviewed commit
+  provenance_placeholder: false
+  outcome_url: https://github.com/django/django/commit/424e0d86973d88b402b55f20884938715aad740b
+  outcome_link_label: Verify the partial revert
+  comparison_note: The simplification using stdlib's Message is reverted due to a performance regression.
+  featured: false
+  findings:
+  - key: stdlib-parser
+    label: Parsing delegates to email.message.Message
+    detail: Locally copied RFC 2231 handling is removed in favour of the standard library.
+    names_outcome: false
+  - key: header-limit
+    label: A maximum header length is enforced
+    detail: Headers longer than 10,000 characters now raise instead of parsing.
+    names_outcome: false
+  - key: return-shape
+    label: The return shape is preserved
+    detail: Callers still receive the main value and a dict of parameters.
+    names_outcome: false
+  silence: Nothing flagged about how often this helper is called.
+  diagnosis:
+    finding: null
+    merge:
+      held: Deleting copied parsing in favour of the standard library is the right instinct, and every correctness case improves.
+      missed: What the diff does not show is the call site. MultiPartParser runs this once per MIME part, so a general-purpose email parser is paid per part rather than per request.
+    request_changes:
+      held: Blocking here matches what Django did before 6.0.
+      missed: The reason that held is throughput. If you blocked on the parsing behaviour rather than the per-part cost, you were right for a reason the record does not support.
+    need_context:
+      held: The caller is exactly what was missing, and asking for it was the strongest move available.
+      missed: Nothing in the findings would have led you there. The tool read the function and said nothing about how often it runs.
+  context_cards:
+  - key: caller
+    label: Caller
+    essential: true
+    content: MultiPartParser calls parse_header_parameters while walking each MIME boundary, not merely once per request. The helper is also used for Content-Disposition parsing.
+  - key: test
+    label: Test
+    content: The patch expands malformed quoting and RFC 2231 cases and adds a 10,000-character limit. The suite contains correctness assertions but no per-part throughput benchmark.
+  - key: issue
+    label: Issue thread
+    content: The proposal follows removal of the deprecated cgi module. It aims to delete locally copied parsing logic in favor of a maintained standard-library implementation.
+  - key: history
+    label: Change history
+    content: Django had already inlined and refined the old cgi parsing routine. This patch replaces that specialized loop with email.message.Message.
+  files:
+  - path: django/utils/http.py
+    diff: |
+      @@ -3,37 +3,34 @@
+       import unicodedata
+       from binascii import Error as BinasciiError
+       from datetime import UTC, datetime
+      -from email.utils import formatdate
+      -from urllib.parse import quote, unquote
+      +from email.message import Message
+      +from email.utils import collapse_rfc2231_value, formatdate
+      +from urllib.parse import quote
+       from urllib.parse import urlencode as original_urlencode
+       from urllib.parse import urlsplit
 
-          +MAX_HEADER_LENGTH = 10_000
+      +MAX_HEADER_LENGTH = 10_000
 
-          -def _parseparam(s):
-          -    while s[:1] == ";":
-          -        s = s[1:]
-          -        end = s.find(";")
-          -        while end > 0 and (s.count('"', 0, end) - s.count('\\"', 0, end)) % 2:
-          -            end = s.find(";", end + 1)
-          -        if end < 0:
-          -            end = len(s)
-          -        f = s[:end]
-          -        yield f.strip()
-          -        s = s[end:]
-          -
-          -
-          -def parse_header_parameters(line):
-          +def parse_header_parameters(line, max_length=MAX_HEADER_LENGTH):
-               """
-               Parse a Content-type like header.
-               Return the main content-type and a dictionary of options.
-          +
-          +    If `line` is longer than `max_length`, `ValueError` is raised.
-               """
-          -    parts = _parseparam(";" + line)
-          -    key = parts.__next__().lower()
-          +    if max_length is not None and line and len(line) > max_length:
-          +        raise ValueError("Unable to parse header parameters (value too long).")
-          +
-          +    m = Message()
-          +    m["content-type"] = line
-          +    params = m.get_params()
-          +
-               pdict = {}
-          -    for p in parts:
-          -        i = p.find("=")
-          -        if i >= 0:
-          -            name = p[:i].strip().lower()
-          -            value = p[i + 1 :].strip()
-          -            pdict[name] = value
-          +    key = params.pop(0)[0].lower()
-          +    for name, value in params:
-          +        if not name:
-          +            continue
-          +        if isinstance(value, tuple):
-          +            value = collapse_rfc2231_value(value)
-          +        pdict[name] = value
-               return key, pdict
-  - id: 3
-    slug: kubernetes-bounded-event-workers
-    sort_order: 3
-    repository: kubernetes/kubernetes
-    package_names:
-      - k8s.io/client-go
-      - k8s.io/kubernetes
-    version_context: Kubernetes main, July 2026
-    title: Bound EventBroadcaster writes with a worker queue
-    purpose: Prevent kube-scheduler event storms from creating an unbounded number of goroutines while the API server is slow.
-    language: Go
-    topics:
-      - concurrency
-      - observability
-    tier: EXCERPTED
-    difficulty_tier: 3
-    classification: defect
-    outcome: It was reverted six days later.
-    motif: Concurrency changes the observable contract
-    explanation: The cache still aggregated identical events in call order, but eight workers could deliver the initial create and the later series update out of order. A slower first write could overwrite or invalidate the update, leaving the sink without the expected EventSeries.
-    commit_url: https://github.com/kubernetes/kubernetes/commit/112ff970abd6f79f23486550cf15deedab5816ef
-    provenance_label: Inspect the reviewed merge commit
-    provenance_placeholder: false
-    outcome_url: https://github.com/kubernetes/kubernetes/commit/20c07aa8699e1431e0c9056003670ba862934f87
-    outcome_link_label: Verify the revert
-    comparison_note: "Reverted because the follow-up fix requires risky rework too close to the release candidates."
-    featured: false
-    context_cards:
-      - key: caller
-        label: Caller
-        content: kube-scheduler emits FailedScheduling events at high volume. Multiple callers can report the same event key while the sink is slow.
-      - key: test
-        label: Test
-        essential: true
-        content: TestEventSeriesWithEventSinkImplRace expects two identical Eventf calls to create an EventSeries. Under repeated high-load runs, that assertion is timing-sensitive.
-      - key: issue
-        label: Issue thread
-        content: Production profiles show one goroutine per event accumulating behind a mutex and API writes. The patch must bound memory without losing aggregation semantics.
-      - key: history
-        label: Change history
-        content: Previously every event launched its own goroutine and the sink path serialized through shared cache state. This introduces a queue of 1,000 and eight recording workers.
-    files:
-      - path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
-        diff: |
-          @@ -50,5 +50,6 @@ const (
-               finishTime      = 6 * time.Minute
-               refreshTime     = 30 * time.Minute
-               maxQueuedEvents = 1000
-          +    recordWorkers   = 8
-           )
+      -def _parseparam(s):
+      -    while s[:1] == ";":
+      -        s = s[1:]
+      -        end = s.find(";")
+      -        while end > 0 and (s.count('"', 0, end) - s.count('\\"', 0, end)) % 2:
+      -            end = s.find(";", end + 1)
+      -        if end < 0:
+      -            end = len(s)
+      -        f = s[:end]
+      -        yield f.strip()
+      -        s = s[end:]
+      -
+      -
+      -def parse_header_parameters(line):
+      +def parse_header_parameters(line, max_length=MAX_HEADER_LENGTH):
+           """
+           Parse a Content-type like header.
+           Return the main content-type and a dictionary of options.
+      +
+      +    If `line` is longer than `max_length`, `ValueError` is raised.
+           """
+      -    parts = _parseparam(";" + line)
+      -    key = parts.__next__().lower()
+      +    if max_length is not None and line and len(line) > max_length:
+      +        raise ValueError("Unable to parse header parameters (value too long).")
+      +
+      +    m = Message()
+      +    m["content-type"] = line
+      +    params = m.get_params()
+      +
+           pdict = {}
+      -    for p in parts:
+      -        i = p.find("=")
+      -        if i >= 0:
+      -            name = p[:i].strip().lower()
+      -            value = p[i + 1 :].strip()
+      -            pdict[name] = value
+      +    key = params.pop(0)[0].lower()
+      +    for name, value in params:
+      +        if not name:
+      +            continue
+      +        if isinstance(value, tuple):
+      +            value = collapse_rfc2231_value(value)
+      +        pdict[name] = value
+           return key, pdict
+- id: 3
+  slug: kubernetes-bounded-event-workers
+  sort_order: 3
+  repository: kubernetes/kubernetes
+  package_names:
+  - k8s.io/client-go
+  - k8s.io/kubernetes
+  version_context: Kubernetes main, July 2026
+  title: Bound EventBroadcaster writes with a worker queue
+  purpose: Prevent kube-scheduler event storms from creating an unbounded number of goroutines while the API server is slow.
+  language: Go
+  topics:
+  - concurrency
+  - observability
+  tier: EXCERPTED
+  difficulty_tier: 3
+  classification: defect
+  outcome: It was reverted six days later.
+  motif_key: concurrency-observable-contract
+  explanation: The cache still aggregated identical events in call order, but eight workers could deliver the initial create and the later series update out of order. A slower first write could overwrite or invalidate the update, leaving the sink without the expected EventSeries.
+  commit_url: https://github.com/kubernetes/kubernetes/commit/112ff970abd6f79f23486550cf15deedab5816ef
+  provenance_label: Inspect the reviewed merge commit
+  provenance_placeholder: false
+  outcome_url: https://github.com/kubernetes/kubernetes/commit/20c07aa8699e1431e0c9056003670ba862934f87
+  outcome_link_label: Verify the revert
+  comparison_note: Reverted because the follow-up fix requires risky rework too close to the release candidates.
+  featured: false
+  findings:
+  - key: bounded-goroutines
+    label: Unbounded goroutines fixed
+    detail: One goroutine per event is replaced by a queue and eight workers.
+    names_outcome: false
+  - key: drop-on-full
+    label: Events are dropped when the queue is full
+    detail: The default branch logs and discards rather than blocking the caller.
+    names_outcome: false
+  - key: worker-count
+    label: Worker count is a package constant
+    detail: recordWorkers is hardcoded at eight with no field on the struct.
+    names_outcome: false
+  silence: Nothing flagged about ordering.
+  diagnosis:
+    finding: null
+    merge:
+      held: Bounding the goroutines was the point of the change, and it does that.
+      missed: What you did not name is that the cache still aggregates in call order while eight workers deliver in any order, so the create and the later series update can reach the sink reversed.
+    request_changes:
+      held: Blocking matches the revert six days later.
+      missed: The record turned on ordering rather than on the drop path or the hardcoded worker count. If you blocked on either of those, you reached the right call from a reason the maintainers did not use.
+    need_context:
+      held: The visible hunk does not show the sink, so asking for it was fair.
+      missed: The ordering hazard is in the hunk itself. The cache decides under a lock, and delivery no longer happens on the same call.
+  context_cards:
+  - key: caller
+    label: Caller
+    content: kube-scheduler emits FailedScheduling events at high volume. Multiple callers can report the same event key while the sink is slow.
+  - key: test
+    label: Test
+    essential: true
+    content: TestEventSeriesWithEventSinkImplRace expects two identical Eventf calls to create an EventSeries. Under repeated high-load runs, that assertion is timing-sensitive.
+  - key: issue
+    label: Issue thread
+    content: Production profiles show one goroutine per event accumulating behind a mutex and API writes. The patch must bound memory without losing aggregation semantics.
+  - key: history
+    label: Change history
+    content: Previously every event launched its own goroutine and the sink path serialized through shared cache state. This introduces a queue of 1,000 and eight recording workers.
+  files:
+  - path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+    diff: |
+      @@ -50,5 +50,6 @@ const (
+           finishTime      = 6 * time.Minute
+           refreshTime     = 30 * time.Minute
+           maxQueuedEvents = 1000
+      +    recordWorkers   = 8
+       )
 
-          @@ -170,28 +171,42 @@ func (e *eventBroadcasterImpl) recordToSink(
-               // Make a copy before modification, because there could be multiple listeners.
-               eventCopy := event.DeepCopy()
-          -    go func() {
-          -        evToRecord := func() *eventsv1.Event {
-          -            e.mu.Lock()
-          -            defer e.mu.Unlock()
-          -            eventKey := getKey(eventCopy)
-          -            isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
-          -            if isIsomorphic {
-          -                if isomorphicEvent.Series != nil {
-          -                    isomorphicEvent.Series.Count++
-          -                    isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
-          -                    return nil
-          -                }
-          -                isomorphicEvent.Series = &eventsv1.EventSeries{
-          -                    Count:            2,
-          -                    LastObservedTime: metav1.MicroTime{Time: clock.Now()},
-          -                }
-          -                return isomorphicEvent.DeepCopy()
-          -            }
-          -            e.eventCache[eventKey] = eventCopy
-          -            return eventCopy.DeepCopy()
-          -        }()
-          -        if evToRecord != nil {
-          -            e.attemptRecording(ctx, evToRecord)
-          -        }
-          -    }()
-          +    record := func() *eventsv1.Event {
-          +        e.mu.Lock()
-          +        defer e.mu.Unlock()
-          +        eventKey := getKey(eventCopy)
-          +        isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
-          +        if isIsomorphic {
-          +            if isomorphicEvent.Series != nil {
-          +                isomorphicEvent.Series.Count++
-          +                isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
-          +                return nil
-          +            }
-          +            isomorphicEvent.Series = &eventsv1.EventSeries{
-          +                Count:            2,
-          +                LastObservedTime: metav1.MicroTime{Time: clock.Now()},
-          +            }
-          +            return isomorphicEvent.DeepCopy()
-          +        }
-          +        e.eventCache[eventKey] = eventCopy
-          +        return eventCopy.DeepCopy()
-          +    }()
-          +    if record != nil {
-          +        select {
-          +        case e.eventQueue <- record:
-          +        default:
-          +            klog.FromContext(ctx).Error(nil, "Unable to record event: too many queued events, dropped event", "event", record)
-          +        }
-          +    }
-          +}
-          +
-          +func (e *eventBroadcasterImpl) recordingWorker(ctx context.Context) {
-          +    defer utilruntime.HandleCrash()
-          +    for {
-          +        select {
-          +        case <-ctx.Done():
-          +            return
-          +        case record := <-e.eventQueue:
-          +            e.attemptRecording(ctx, record)
-          +        }
-          +    }
+      @@ -170,28 +171,42 @@ func (e *eventBroadcasterImpl) recordToSink(
+           // Make a copy before modification, because there could be multiple listeners.
+           eventCopy := event.DeepCopy()
+      -    go func() {
+      -        evToRecord := func() *eventsv1.Event {
+      -            e.mu.Lock()
+      -            defer e.mu.Unlock()
+      -            eventKey := getKey(eventCopy)
+      -            isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
+      -            if isIsomorphic {
+      -                if isomorphicEvent.Series != nil {
+      -                    isomorphicEvent.Series.Count++
+      -                    isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
+      -                    return nil
+      -                }
+      -                isomorphicEvent.Series = &eventsv1.EventSeries{
+      -                    Count:            2,
+      -                    LastObservedTime: metav1.MicroTime{Time: clock.Now()},
+      -                }
+      -                return isomorphicEvent.DeepCopy()
+      -            }
+      -            e.eventCache[eventKey] = eventCopy
+      -            return eventCopy.DeepCopy()
+      -        }()
+      -        if evToRecord != nil {
+      -            e.attemptRecording(ctx, evToRecord)
+      -        }
+      -    }()
+      +    record := func() *eventsv1.Event {
+      +        e.mu.Lock()
+      +        defer e.mu.Unlock()
+      +        eventKey := getKey(eventCopy)
+      +        isomorphicEvent, isIsomorphic := e.eventCache[eventKey]
+      +        if isIsomorphic {
+      +            if isomorphicEvent.Series != nil {
+      +                isomorphicEvent.Series.Count++
+      +                isomorphicEvent.Series.LastObservedTime = metav1.MicroTime{Time: clock.Now()}
+      +                return nil
+      +            }
+      +            isomorphicEvent.Series = &eventsv1.EventSeries{
+      +                Count:            2,
+      +                LastObservedTime: metav1.MicroTime{Time: clock.Now()},
+      +            }
+      +            return isomorphicEvent.DeepCopy()
+      +        }
+      +        e.eventCache[eventKey] = eventCopy
+      +        return eventCopy.DeepCopy()
+      +    }()
+      +    if record != nil {
+      +        select {
+      +        case e.eventQueue <- record:
+      +        default:
+      +            klog.FromContext(ctx).Error(nil, "Unable to record event: too many queued events, dropped event", "event", record)
+      +        }
+      +    }
+      +}
+      +
+      +func (e *eventBroadcasterImpl) recordingWorker(ctx context.Context) {
+      +    defer utilruntime.HandleCrash()
+      +    for {
+      +        select {
+      +        case <-ctx.Done():
+      +            return
+      +        case record := <-e.eventQueue:
+      +            e.attemptRecording(ctx, record)
+      +        }
+      +    }
+       }
+- id: 4
+  slug: requests-root-uri-auth
+  sort_order: 4
+  repository: psf/requests
+  package_names:
+  - requests
+  version_context: Requests 2.20.0
+  title: Strip Authorization whenever the root URI changes
+  purpose: Prevent credentials crossing an HTTPS-to-HTTP redirect on the same hostname while preserving common HTTP-to-HTTPS upgrades.
+  language: Python
+  topics:
+  - security
+  - API contracts and compatibility
+  tier: EXCERPTED
+  difficulty_tier: 1
+  classification: clean
+  outcome: It merged and remains in production.
+  motif_key: boundary-wider-than-function
+  explanation: The patch made the trust decision explicit across scheme, host, and port, with a deliberately narrow compatibility exception for standard-port HTTP-to-HTTPS upgrades. It closed CVE-2018-18074 without broadly stripping credentials from safe upgrades.
+  commit_url: https://github.com/psf/requests/commit/857e9b7ac20c3accf4cc328f594aecb8b6a644a6
+  provenance_label: Inspect the reviewed commit
+  provenance_placeholder: false
+  outcome_url: https://github.com/psf/requests/blob/main/src/requests/sessions.py
+  outcome_link_label: See the behavior in current Requests
+  comparison_note: Strip Authorization header whenever root URL changes; keep the standard-port HTTP-to-HTTPS compatibility exception.
+  featured: false
+  findings:
+  - key: scheme-port
+    label: The trust decision now includes scheme and port
+    detail: should_strip_auth compares the whole root URI rather than the hostname alone.
+    names_outcome: false
+  - key: upgrade-exception
+    label: A compatibility exception is retained
+    detail: Standard-port HTTP to HTTPS upgrades keep the Authorization header.
+    names_outcome: false
+  - key: netrc-order
+    label: netrc credentials are still applied afterwards
+    detail: The new_auth path is unchanged and runs for the destination host.
+    names_outcome: false
+  silence: Nothing flagged about proxies, or about redirects that change only the path.
+  diagnosis:
+    finding: null
+    merge:
+      held: This is the call the maintainers made, and the reasoning that carries it is that the boundary is the root URI rather than the host.
+      missed: The one thing worth checking, which the diff does not answer, is whether the retained exception is narrow enough to stay an upgrade rather than a downgrade in disguise.
+    request_changes:
+      held: The exception is the part that deserves suspicion, and reviewers who blocked usually named it.
+      missed: It shipped and stayed. The exception is bounded to standard ports on both sides, which is the detail that makes it safe.
+    need_context:
+      held: Asking what calls rebuild_auth is the right question for any credential path.
+      missed: The diff carries the answer. The comparison and the deletion sit in the same function, and the redirect caller does not change the decision.
+  context_cards:
+  - key: caller
+    label: Caller
+    content: rebuild_auth runs for every followed redirect after Requests has copied the prepared request, just before netrc credentials may be applied for the destination.
+  - key: test
+    label: Test
+    content: Cases cover host changes, HTTPS downgrades, standard and non-standard HTTP upgrades, and port changes. Existing on-host authorization behavior is retained.
+  - key: issue
+    label: Issue thread
+    content: A request to an HTTPS URL can redirect to HTTP on the same host. Host-only comparison preserves Authorization and exposes credentials on the wire.
+  - key: history
+    label: Change history
+    content: Requests historically stripped auth when the hostname changed. The first revision compared the whole root URI; review narrowed a compatibility exception to standard ports.
+  files:
+  - path: requests/sessions.py
+    diff: |
+      @@ -115,6 +115,21 @@ def get_redirect_target(self, resp):
+               return to_native_string(location, 'utf8')
+           return None
+
+      +    def should_strip_auth(self, old_url, new_url):
+      +        """Decide whether Authorization header should be removed when redirecting"""
+      +        old_parsed = urlparse(old_url)
+      +        new_parsed = urlparse(new_url)
+      +        if old_parsed.hostname != new_parsed.hostname:
+      +            return True
+      +        # Special case: allow http -> https redirect when using the standard
+      +        # ports. This isn't specified by RFC 7235, but is kept to avoid
+      +        # breaking backwards compatibility with older versions of requests
+      +        # that allowed any redirects on the same host.
+      +        if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)
+      +                and new_parsed.scheme == 'https' and new_parsed.port in (443, None)):
+      +            return False
+      +        # Standard case: root URI must match
+      +        return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
+
+           def resolve_redirects(self, resp, req, stream=False, timeout=None,
+                                 verify=True, cert=None, proxies=None, yield_requests=False, **adapter_kwargs):
+      @@ -236,18 +252,12 @@ def rebuild_auth(self, prepared_request, response):
+           headers = prepared_request.headers
+           url = prepared_request.url
+
+      -    if 'Authorization' in headers:
+      +    if 'Authorization' in headers and self.should_strip_auth(response.request.url, url):
+               # If we get redirected to a new host, we should strip out any
+               # authentication headers.
+      -        original_parsed = urlparse(response.request.url)
+      -        redirect_parsed = urlparse(url)
+      -
+      -        if (original_parsed.hostname != redirect_parsed.hostname
+      -                or original_parsed.port != redirect_parsed.port
+      -                or original_parsed.scheme != redirect_parsed.scheme):
+      -            del headers['Authorization']
+      +        del headers['Authorization']
+
+           # .netrc might have more auth for us on our new host.
+           new_auth = get_netrc_auth(url) if self.trust_env else None
+           if new_auth is not None:
+               prepared_request.prepare_auth(new_auth)
+- id: 5
+  slug: grpc-close-outside-pool-lock
+  sort_order: 5
+  repository: grpc/grpc-go
+  package_names:
+  - google.golang.org/grpc
+  version_context: gRPC-Go v1.75.0
+  title: Close the xDS client after releasing the pool lock
+  purpose: Prevent nested xDS channel shutdown from calling back into the client pool while its mutex is held.
+  language: Go
+  topics:
+  - concurrency
+  - resource lifecycle
+  tier: EXCERPTED
+  difficulty_tier: 2
+  classification: clean
+  outcome: It merged and shipped in gRPC-Go v1.75.0.
+  motif_key: cleanup-across-ownership
+  explanation: Client shutdown can close a transport, whose callbacks can re-enter the xDS client package. Moving only that call beyond the unlock preserves the protected bookkeeping while removing the lock cycle; the cleanup functions remain inside the original critical section.
+  commit_url: https://github.com/grpc/grpc-go/commit/eb4a783fd542a46437c1ae952a0141916fd3c7d2
+  provenance_label: Inspect the reviewed merge commit
+  provenance_placeholder: false
+  outcome_url: https://github.com/grpc/grpc-go/blob/v1.75.0/xds/internal/xdsclient/pool.go
+  outcome_link_label: See the code in the v1.75.0 release
+  comparison_note: Give up pool lock before closing xdsclient channel, preventing deadlocks with nested xDS channels.
+  featured: false
+  findings:
+  - key: unlock-before-close
+    label: Close moved outside the critical section
+    detail: Only the client close call is deferred past the unlock.
+    names_outcome: false
+  - key: bookkeeping-kept
+    label: Reference bookkeeping stays under the lock
+    detail: The map delete and the reference count remain protected.
+    names_outcome: false
+  - key: reentrancy
+    label: The close path can re-enter this package
+    detail: Transport shutdown callbacks can reach the pool again.
+    names_outcome: false
+  silence: Nothing flagged about what a concurrent caller sees between the unlock and the close.
+  diagnosis:
+    finding: null
+    merge:
+      held: Moving only the close past the unlock is the minimal fix, and this is what shipped in v1.75.0.
+      missed: The window worth naming is between the unlock and the close, where another caller finds the entry already gone while the client is still shutting down.
+    request_changes:
+      held: Blocking on a lock-ordering change is a defensible instinct on any pool.
+      missed: This one merged and stayed. The protected bookkeeping is unchanged, so the only thing that moved is the call that could re-enter.
+    need_context:
+      held: The nested resolver case is genuinely not visible here.
+      missed: The caller card names it. A nested xDS channel is what turns the held lock into a cycle.
+  context_cards:
+  - key: caller
+    label: Caller
+    essential: true
+    content: The returned close function decrements a named client’s reference count. A nested xDS resolver can cause transport shutdown to acquire the same pool through a callback.
+  - key: test
+    label: Test
+    content: A companion test builds nested xDS channels and closes them concurrently, exercising the callback path rather than only direct pool use.
+  - key: issue
+    label: Issue thread
+    content: A shutdown hangs only when one xDS channel resolves another. Ordinary clients close normally, which made the lock inversion easy to miss.
+  - key: history
+    label: Change history
+    content: The close path historically performed reference bookkeeping, bootstrap cleanup, and transport close under one mutex. This patch moves the re-entrant operation only.
+  files:
+  - path: xds/internal/xdsclient/pool.go
+    diff: |
+      @@ -206,46 +206,50 @@ func (p *Pool) UnsetBootstrapConfigForTesting() {
+           p.getConfiguration = sync.OnceValues(bootstrap.GetConfiguration)
+       }
+
+       func (p *Pool) clientRefCountedClose(name string) {
+           p.mu.Lock()
+           client, ok := p.clients[name]
+           if !ok {
+               logger.Errorf("Attempt to close a non-existent xDS client with name %s", name)
+               p.mu.Unlock()
+               return
            }
-  - id: 4
-    slug: requests-root-uri-auth
-    sort_order: 4
-    repository: psf/requests
-    package_names:
-      - requests
-    version_context: Requests 2.20.0
-    title: Strip Authorization whenever the root URI changes
-    purpose: Prevent credentials crossing an HTTPS-to-HTTP redirect on the same hostname while preserving common HTTP-to-HTTPS upgrades.
-    language: Python
-    topics:
-      - security
-      - API contracts and compatibility
-    tier: EXCERPTED
-    difficulty_tier: 1
-    classification: clean
-    outcome: It merged and remains in production.
-    motif: The boundary is wider than the function
-    explanation: The patch made the trust decision explicit across scheme, host, and port, with a deliberately narrow compatibility exception for standard-port HTTP-to-HTTPS upgrades. It closed CVE-2018-18074 without broadly stripping credentials from safe upgrades.
-    commit_url: https://github.com/psf/requests/commit/857e9b7ac20c3accf4cc328f594aecb8b6a644a6
-    provenance_label: Inspect the reviewed commit
-    provenance_placeholder: false
-    outcome_url: https://github.com/psf/requests/blob/main/src/requests/sessions.py
-    outcome_link_label: See the behavior in current Requests
-    comparison_note: "Strip Authorization header whenever root URL changes; keep the standard-port HTTP-to-HTTPS compatibility exception."
-    featured: false
-    context_cards:
-      - key: caller
-        label: Caller
-        content: rebuild_auth runs for every followed redirect after Requests has copied the prepared request, just before netrc credentials may be applied for the destination.
-      - key: test
-        label: Test
-        content: Cases cover host changes, HTTPS downgrades, standard and non-standard HTTP upgrades, and port changes. Existing on-host authorization behavior is retained.
-      - key: issue
-        label: Issue thread
-        content: A request to an HTTPS URL can redirect to HTTP on the same host. Host-only comparison preserves Authorization and exposes credentials on the wire.
-      - key: history
-        label: Change history
-        content: Requests historically stripped auth when the hostname changed. The first revision compared the whole root URI; review narrowed a compatibility exception to standard ports.
-    files:
-      - path: requests/sessions.py
-        diff: |
-          @@ -115,6 +115,21 @@ def get_redirect_target(self, resp):
-                   return to_native_string(location, 'utf8')
-               return None
-
-          +    def should_strip_auth(self, old_url, new_url):
-          +        """Decide whether Authorization header should be removed when redirecting"""
-          +        old_parsed = urlparse(old_url)
-          +        new_parsed = urlparse(new_url)
-          +        if old_parsed.hostname != new_parsed.hostname:
-          +            return True
-          +        # Special case: allow http -> https redirect when using the standard
-          +        # ports. This isn't specified by RFC 7235, but is kept to avoid
-          +        # breaking backwards compatibility with older versions of requests
-          +        # that allowed any redirects on the same host.
-          +        if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)
-          +                and new_parsed.scheme == 'https' and new_parsed.port in (443, None)):
-          +            return False
-          +        # Standard case: root URI must match
-          +        return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
-
-               def resolve_redirects(self, resp, req, stream=False, timeout=None,
-                                     verify=True, cert=None, proxies=None, yield_requests=False, **adapter_kwargs):
-          @@ -236,18 +252,12 @@ def rebuild_auth(self, prepared_request, response):
-               headers = prepared_request.headers
-               url = prepared_request.url
-
-          -    if 'Authorization' in headers:
-          +    if 'Authorization' in headers and self.should_strip_auth(response.request.url, url):
-                   # If we get redirected to a new host, we should strip out any
-                   # authentication headers.
-          -        original_parsed = urlparse(response.request.url)
-          -        redirect_parsed = urlparse(url)
-          -
-          -        if (original_parsed.hostname != redirect_parsed.hostname
-          -                or original_parsed.port != redirect_parsed.port
-          -                or original_parsed.scheme != redirect_parsed.scheme):
-          -            del headers['Authorization']
-          +        del headers['Authorization']
-
-               # .netrc might have more auth for us on our new host.
-               new_auth = get_netrc_auth(url) if self.trust_env else None
-               if new_auth is not None:
-                   prepared_request.prepare_auth(new_auth)
-  - id: 5
-    slug: grpc-close-outside-pool-lock
-    sort_order: 5
-    repository: grpc/grpc-go
-    package_names:
-      - google.golang.org/grpc
-    version_context: gRPC-Go v1.75.0
-    title: Close the xDS client after releasing the pool lock
-    purpose: Prevent nested xDS channel shutdown from calling back into the client pool while its mutex is held.
-    language: Go
-    topics:
-      - concurrency
-      - resource lifecycle
-    tier: EXCERPTED
-    difficulty_tier: 2
-    classification: clean
-    outcome: It merged and shipped in gRPC-Go v1.75.0.
-    motif: Follow cleanup across the ownership boundary
-    explanation: Client shutdown can close a transport, whose callbacks can re-enter the xDS client package. Moving only that call beyond the unlock preserves the protected bookkeeping while removing the lock cycle; the cleanup functions remain inside the original critical section.
-    commit_url: https://github.com/grpc/grpc-go/commit/eb4a783fd542a46437c1ae952a0141916fd3c7d2
-    provenance_label: Inspect the reviewed merge commit
-    provenance_placeholder: false
-    outcome_url: https://github.com/grpc/grpc-go/blob/v1.75.0/xds/internal/xdsclient/pool.go
-    outcome_link_label: See the code in the v1.75.0 release
-    comparison_note: "Give up pool lock before closing xdsclient channel, preventing deadlocks with nested xDS channels."
-    featured: false
-    context_cards:
-      - key: caller
-        label: Caller
-        essential: true
-        content: The returned close function decrements a named client’s reference count. A nested xDS resolver can cause transport shutdown to acquire the same pool through a callback.
-      - key: test
-        label: Test
-        content: A companion test builds nested xDS channels and closes them concurrently, exercising the callback path rather than only direct pool use.
-      - key: issue
-        label: Issue thread
-        content: A shutdown hangs only when one xDS channel resolves another. Ordinary clients close normally, which made the lock inversion easy to miss.
-      - key: history
-        label: Change history
-        content: The close path historically performed reference bookkeeping, bootstrap cleanup, and transport close under one mutex. This patch moves the re-entrant operation only.
-    files:
-      - path: xds/internal/xdsclient/pool.go
-        diff: |
-          @@ -206,46 +206,50 @@ func (p *Pool) UnsetBootstrapConfigForTesting() {
-               p.getConfiguration = sync.OnceValues(bootstrap.GetConfiguration)
+           if client.decrRef() != 0 {
+               p.mu.Unlock()
+               return
            }
+           delete(p.clients, name)
 
-           func (p *Pool) clientRefCountedClose(name string) {
-               p.mu.Lock()
-               client, ok := p.clients[name]
-               if !ok {
-                   logger.Errorf("Attempt to close a non-existent xDS client with name %s", name)
-                   p.mu.Unlock()
-                   return
+      -    client.Close()
+           for _, s := range client.bootstrapConfig.XDSServers() {
+               for _, f := range s.Cleanups() {
+                   f()
                }
-               if client.decrRef() != 0 {
-                   p.mu.Unlock()
-                   return
-               }
-               delete(p.clients, name)
-
-          -    client.Close()
-               for _, s := range client.bootstrapConfig.XDSServers() {
+           }
+           for _, a := range client.bootstrapConfig.Authorities() {
+               for _, s := range a.XDSServers {
                    for _, f := range s.Cleanups() {
                        f()
                    }
                }
-               for _, a := range client.bootstrapConfig.Authorities() {
-                   for _, s := range a.XDSServers {
-                       for _, f := range s.Cleanups() {
-                           f()
-                       }
-                   }
-               }
-               p.mu.Unlock()
+           }
+           p.mu.Unlock()
 
-          +    // This attempts to close the transport to the management server and could
-          +    // theoretically call back into the xdsclient package again and deadlock.
-          +    // Hence, this needs to be called without holding the lock.
-          +    client.Close()
-          +
-               xdsClientImplCloseHook(name)
+      +    // This attempts to close the transport to the management server and could
+      +    // theoretically call back into the xdsclient package again and deadlock.
+      +    // Hence, this needs to be called without holding the lock.
+      +    client.Close()
+      +
+           xdsClientImplCloseHook(name)
+       }
+
+       // newRefCounted creates a new reference counted xDS client implementation for
+       // name, if one does not exist already. If an xDS client for the given name
+       // exists, it gets a reference to it and returns it.
+       func (p *Pool) newRefCounted(name string, metricsRecorder estats.MetricsRecorder) (*clientImpl, func(), error) {
+           p.mu.Lock()
+           defer p.mu.Unlock()
+
+           config, err := p.getConfiguration()
+           if err != nil {
+               return nil, nil, err
+           }
+- id: 6
+  slug: prometheus-fresh-label-map
+  sort_order: 6
+  repository: prometheus/client_golang
+  package_names:
+  - github.com/prometheus/client_golang
+  version_context: client_golang v1.17.0
+  title: Return a fresh label map for unpartitioned HTTP metrics
+  purpose: Remove a data race when request-context labels are added to metrics that omit the standard code and method labels.
+  language: Go
+  topics:
+  - concurrency
+  - observability
+  tier: EXCERPTED
+  difficulty_tier: 1
+  classification: clean
+  outcome: It merged and remains in production.
+  motif_key: hot-path-trade-off
+  explanation: The saved allocation was also a shared mutable map. Returning a fresh empty map gives each request ownership before context-derived labels are added, removing the concurrent writes without changing the label-selection API.
+  commit_url: https://github.com/prometheus/client_golang/commit/59c00e3e9cdfef82a5616aae8abaa053ec657208
+  provenance_label: Inspect the reviewed merge commit
+  provenance_placeholder: false
+  outcome_url: https://github.com/prometheus/client_golang/blob/main/prometheus/promhttp/instrument_server.go
+  outcome_link_label: See the code on the current branch
+  comparison_note: Fix data race in metric without code and method but with WithLabelFromCtx.
+  featured: false
+  findings:
+  - key: shared-map
+    label: The shared map is replaced by a fresh one
+    detail: The unpartitioned branch allocates per call instead of returning package state.
+    names_outcome: false
+  - key: extra-alloc
+    label: An allocation is added to every instrumented request
+    detail: The saved allocation was the reason the shared map existed.
+    names_outcome: false
+  - key: api-unchanged
+    label: The label-selection API is unchanged
+    detail: Callers see the same signature and the same label set.
+    names_outcome: false
+  silence: Nothing flagged about the other branches that still return the shared value.
+  diagnosis:
+    finding: null
+    merge:
+      held: Ownership per request is what removes the race, and this is what shipped.
+      missed: The cost is real and worth saying out loud. Every instrumented request now allocates a map it may never write to.
+    request_changes:
+      held: An allocation on a metrics hot path is exactly the thing to question.
+      missed: It merged and stayed. The map was shared mutable state, so the allocation buys ownership rather than convenience.
+    need_context:
+      held: Knowing whether the branch is common is the right question for a hot path.
+      missed: The race needs only one concurrent pair. Frequency changes the cost of the fix rather than whether the fix is needed.
+  context_cards:
+  - key: caller
+    label: Caller
+    content: Every instrumented HTTP request calls labels. WithLabelFromCtx then mutates the returned map with values extracted from that request’s context.
+  - key: test
+    label: Test
+    content: The race appears only when both standard labels are disabled and at least one context label is enabled while requests overlap.
+  - key: issue
+    label: Issue thread
+    content: Users reported Go’s race detector flagging concurrent writes inside promhttp middleware even though each request had an independent context.
+  - key: history
+    label: Change history
+    content: emptyLabels was introduced as a one-time allocation for unpartitioned metrics. Context labels later made the once-immutable return value mutable.
+  files:
+  - path: prometheus/promhttp/instrument_server.go
+    diff: |
+      @@ -372,59 +372,56 @@ func isLabelCurried(c prometheus.Collector, label string) bool {
+           // We essentially try to curry again and see if it works.
+           // But for that, we need to type-convert to the two
+           // types we use here, ObserverVec or *CounterVec.
+           switch v := c.(type) {
+           case *prometheus.CounterVec:
+               if _, err := v.CurryWith(prometheus.Labels{label: "dummy"}); err == nil {
+                   return false
+               }
+           case prometheus.ObserverVec:
+               if _, err := v.CurryWith(prometheus.Labels{label: "dummy"}); err == nil {
+                   return false
+               }
+           default:
+               panic("unsupported metric vec type")
+           }
+           return true
+       }
+
+      -// emptyLabels is a one-time allocation for non-partitioned metrics to avoid
+      -// unnecessary allocations on each request.
+      -var emptyLabels = prometheus.Labels{}
+      -
+       func labels(code, method bool, reqMethod string, status int, extraMethods ...string) prometheus.Labels {
+      +    labels := prometheus.Labels{}
+      +
+           if !(code || method) {
+      -        return emptyLabels
+      +        return labels
+           }
+      -    labels := prometheus.Labels{}
+
+           if code {
+               labels["code"] = sanitizeCode(status)
+           }
+           if method {
+               labels["method"] = sanitizeMethod(reqMethod, extraMethods...)
            }
 
-           // newRefCounted creates a new reference counted xDS client implementation for
-           // name, if one does not exist already. If an xDS client for the given name
-           // exists, it gets a reference to it and returns it.
-           func (p *Pool) newRefCounted(name string, metricsRecorder estats.MetricsRecorder) (*clientImpl, func(), error) {
-               p.mu.Lock()
-               defer p.mu.Unlock()
+           return labels
+       }
 
-               config, err := p.getConfiguration()
-               if err != nil {
-                   return nil, nil, err
-               }
-  - id: 6
-    slug: prometheus-fresh-label-map
-    sort_order: 6
-    repository: prometheus/client_golang
-    package_names:
-      - github.com/prometheus/client_golang
-    version_context: client_golang v1.17.0
-    title: Return a fresh label map for unpartitioned HTTP metrics
-    purpose: Remove a data race when request-context labels are added to metrics that omit the standard code and method labels.
-    language: Go
-    topics:
-      - concurrency
-      - observability
-    tier: EXCERPTED
-    difficulty_tier: 1
-    classification: clean
-    outcome: It merged and remains in production.
-    motif: The hot path changes the trade-off
-    explanation: The saved allocation was also a shared mutable map. Returning a fresh empty map gives each request ownership before context-derived labels are added, removing the concurrent writes without changing the label-selection API.
-    commit_url: https://github.com/prometheus/client_golang/commit/59c00e3e9cdfef82a5616aae8abaa053ec657208
-    provenance_label: Inspect the reviewed merge commit
-    provenance_placeholder: false
-    outcome_url: https://github.com/prometheus/client_golang/blob/main/prometheus/promhttp/instrument_server.go
-    outcome_link_label: See the code on the current branch
-    comparison_note: "Fix data race in metric without code and method but with WithLabelFromCtx."
-    featured: false
-    context_cards:
-      - key: caller
-        label: Caller
-        content: Every instrumented HTTP request calls labels. WithLabelFromCtx then mutates the returned map with values extracted from that request’s context.
-      - key: test
-        label: Test
-        content: The race appears only when both standard labels are disabled and at least one context label is enabled while requests overlap.
-      - key: issue
-        label: Issue thread
-        content: Users reported Go’s race detector flagging concurrent writes inside promhttp middleware even though each request had an independent context.
-      - key: history
-        label: Change history
-        content: emptyLabels was introduced as a one-time allocation for unpartitioned metrics. Context labels later made the once-immutable return value mutable.
-    files:
-      - path: prometheus/promhttp/instrument_server.go
-        diff: |
-          @@ -372,59 +372,56 @@ func isLabelCurried(c prometheus.Collector, label string) bool {
-               // We essentially try to curry again and see if it works.
-               // But for that, we need to type-convert to the two
-               // types we use here, ObserverVec or *CounterVec.
-               switch v := c.(type) {
-               case *prometheus.CounterVec:
-                   if _, err := v.CurryWith(prometheus.Labels{label: "dummy"}); err == nil {
-                       return false
-                   }
-               case prometheus.ObserverVec:
-                   if _, err := v.CurryWith(prometheus.Labels{label: "dummy"}); err == nil {
-                       return false
-                   }
-               default:
-                   panic("unsupported metric vec type")
-               }
-               return true
+       func computeApproximateRequestSize(r *http.Request) int {
+           s := 0
+           if r.URL != nil {
+               s += len(r.URL.String())
            }
-
-          -// emptyLabels is a one-time allocation for non-partitioned metrics to avoid
-          -// unnecessary allocations on each request.
-          -var emptyLabels = prometheus.Labels{}
-          -
-           func labels(code, method bool, reqMethod string, status int, extraMethods ...string) prometheus.Labels {
-          +    labels := prometheus.Labels{}
-          +
-               if !(code || method) {
-          -        return emptyLabels
-          +        return labels
+           s += len(r.Method)
+           s += len(r.Proto)
+           for name, values := range r.Header {
+               s += len(name)
+               for _, value := range values {
+                   s += len(value)
                }
-          -    labels := prometheus.Labels{}
-
-               if code {
-                   labels["code"] = sanitizeCode(status)
-               }
-               if method {
-                   labels["method"] = sanitizeMethod(reqMethod, extraMethods...)
-               }
-
-               return labels
            }
+           s += len(r.Host)
 
-           func computeApproximateRequestSize(r *http.Request) int {
-               s := 0
-               if r.URL != nil {
-                   s += len(r.URL.String())
-               }
-               s += len(r.Method)
-               s += len(r.Proto)
-               for name, values := range r.Header {
-                   s += len(name)
-                   for _, value := range values {
-                       s += len(value)
-                   }
-               }
-               s += len(r.Host)
-
-               // N.B. r.Form and r.MultipartForm are assumed to be included in r.URL.
-               if r.ContentLength != -1 {
-                   s += int(r.ContentLength)
-               }
-               return s
+           // N.B. r.Form and r.MultipartForm are assumed to be included in r.URL.
+           if r.ContentLength != -1 {
+               s += int(r.ContentLength)
            }
-  - id: 7
-    slug: requests-chunked-response-thread
-    sort_order: 7
-    repository: psf/requests
-    package_names:
-      - requests
-    version_context: Requests pull request 4447
-    title: Read early chunked-upload responses on a helper thread
-    purpose: Let callers receive an early 4xx response without finishing a streaming chunked request body.
-    language: Python
-    topics:
-      - concurrency
-      - error handling
-      - resource lifecycle
-    tier: EXCERPTED
-    difficulty_tier: 2
-    classification: rejected
-    outcome: The maintainer requested changes; it did not merge.
-    motif: Concurrency changes the observable contract
-    explanation: Starting and joining a thread inside every chunked send brought Requests’ transport path onto Python’s threading runtime, including platforms where that module was unavailable or costly. It also made response timing and connection ownership depend on an unbounded helper thread.
-    commit_url: https://github.com/psf/requests/commit/9db7ef4d9daec8717cd9f465b276a350b25637bf
-    provenance_label: Inspect the rejected commit
-    provenance_placeholder: false
-    outcome_url: https://github.com/psf/requests/pull/4447
-    outcome_link_label: Read the maintainer review
-    comparison_note: "We may be able to enable early responses, but we really need not to use threading; on Python 2.7 it brings baggage and unsupported platforms."
-    featured: false
-    context_cards:
-      - key: caller
-        label: Caller
-        content: HTTPAdapter.send owns the urllib3 connection while iterating an arbitrary request body. Servers may reply as soon as headers arrive and stop reading that body.
-      - key: test
-        label: Test
-        content: The proposed behavior handles an early 404 and propagates reader exceptions. There is no bound or alternate path for runtimes without usable threads.
-      - key: issue
-        label: Issue thread
-        content: Today a large generator-backed upload may continue producing bytes even after the server has rejected the request, delaying the response the caller needs.
-      - key: history
-        label: Change history
-        essential: true
-        content: Requests intentionally avoids wall-clock timeout machinery that requires threading. This proposal adds a reader thread only to the chunked transfer branch.
-    files:
-      - path: requests/adapters.py
-        diff: |
-          @@ -9,6 +9,11 @@
-           """
-           import os.path
-          +try:
-          +    import queue
-          +except ImportError:
-          +    import Queue as queue
-           import socket
-          +import threading
+           return s
+       }
+- id: 7
+  slug: requests-chunked-response-thread
+  sort_order: 7
+  repository: psf/requests
+  package_names:
+  - requests
+  version_context: Requests pull request 4447
+  title: Read early chunked-upload responses on a helper thread
+  purpose: Let callers receive an early 4xx response without finishing a streaming chunked request body.
+  language: Python
+  topics:
+  - concurrency
+  - error handling
+  - resource lifecycle
+  tier: EXCERPTED
+  difficulty_tier: 2
+  classification: rejected
+  outcome: The maintainer requested changes; it did not merge.
+  motif_key: concurrency-observable-contract
+  explanation: Starting and joining a thread inside every chunked send brought Requests’ transport path onto Python’s threading runtime, including platforms where that module was unavailable or costly. It also made response timing and connection ownership depend on an unbounded helper thread.
+  commit_url: https://github.com/psf/requests/commit/9db7ef4d9daec8717cd9f465b276a350b25637bf
+  provenance_label: Inspect the rejected commit
+  provenance_placeholder: false
+  outcome_url: https://github.com/psf/requests/pull/4447
+  outcome_link_label: Read the maintainer review
+  comparison_note: We may be able to enable early responses, but we really need not to use threading; on Python 2.7 it brings baggage and unsupported platforms.
+  featured: false
+  findings:
+  - key: helper-thread
+    label: A helper thread is started inside the send path
+    detail: HTTPAdapter.send creates and joins a thread on the chunked branch.
+    names_outcome: true
+  - key: exception-propagation
+    label: Reader exceptions are propagated
+    detail: Failures inside the helper are re-raised to the caller.
+    names_outcome: false
+  - key: no-fallback
+    label: There is no path for runtimes without threading
+    detail: The chunked branch has no alternative when the module is unavailable.
+    names_outcome: true
+  silence: Nothing flagged about who owns the connection when the helper returns first.
+  diagnosis:
+    finding: helper-thread
+    merge:
+      held: The problem is real. A generator-backed upload can keep producing bytes after the server has already answered.
+      missed: What you did not weigh is where the fix lives. Putting a thread in the transport path commits Requests to the threading runtime on every platform it supports.
+    request_changes:
+      held: This is the call the maintainer made, and the reason was the dependency rather than the behaviour.
+      missed: If you blocked on the early-response semantics, you reached the right outcome from the wrong reason. The maintainer wanted the feature and refused the mechanism.
+    need_context:
+      held: Asking about platform support is the question that decided this.
+      missed: The findings named the thread. The support surface is a project constraint rather than something the diff could show you.
+  context_cards:
+  - key: caller
+    label: Caller
+    content: HTTPAdapter.send owns the urllib3 connection while iterating an arbitrary request body. Servers may reply as soon as headers arrive and stop reading that body.
+  - key: test
+    label: Test
+    content: The proposed behavior handles an early 404 and propagates reader exceptions. There is no bound or alternate path for runtimes without usable threads.
+  - key: issue
+    label: Issue thread
+    content: Today a large generator-backed upload may continue producing bytes even after the server has rejected the request, delaying the response the caller needs.
+  - key: history
+    label: Change history
+    essential: true
+    content: Requests intentionally avoids wall-clock timeout machinery that requires threading. This proposal adds a reader thread only to the chunked transfer branch.
+  files:
+  - path: requests/adapters.py
+    diff: |
+      @@ -9,6 +9,11 @@
+       """
+       import os.path
+      +try:
+      +    import queue
+      +except ImportError:
+      +    import Queue as queue
+       import socket
+      +import threading
 
-           from urllib3.poolmanager import PoolManager, proxy_from_url
-           from urllib3.response import HTTPResponse
-          @@ -462,26 +467,48 @@ def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
-                       low_conn.endheaders()
+       from urllib3.poolmanager import PoolManager, proxy_from_url
+       from urllib3.response import HTTPResponse
+      @@ -462,26 +467,48 @@ def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
+                   low_conn.endheaders()
 
-          -            for i in request.body:
-          -                low_conn.send(hex(len(i))[2:].encode('utf-8'))
-          -                low_conn.send(b'\r\n')
-          -                low_conn.send(i)
-          -                low_conn.send(b'\r\n')
-          -            low_conn.send(b'0\r\n\r\n')
-          +            response_queue = queue.Queue()
-          +
-          +            def _response_reader():
-          +                try:
-          +                    try:
-          +                        r = low_conn.getresponse(buffering=True)
-          +                    except TypeError:
-          +                        r = low_conn.getresponse()
-          +                    resp = HTTPResponse.from_httplib(
-          +                        r,
-          +                        pool=conn,
-          +                        connection=low_conn,
-          +                        preload_content=False,
-          +                        decode_content=False
-          +                    )
-          +                    response_queue.put(resp)
-          +                except Exception as e:
-          +                    response_queue.put(e)
-          +
-          +            t = threading.Thread(target=_response_reader)
-          +            t.start()
+      -            for i in request.body:
+      -                low_conn.send(hex(len(i))[2:].encode('utf-8'))
+      -                low_conn.send(b'\r\n')
+      -                low_conn.send(i)
+      -                low_conn.send(b'\r\n')
+      -            low_conn.send(b'0\r\n\r\n')
+      +            response_queue = queue.Queue()
+      +
+      +            def _response_reader():
+      +                try:
+      +                    try:
+      +                        r = low_conn.getresponse(buffering=True)
+      +                    except TypeError:
+      +                        r = low_conn.getresponse()
+      +                    resp = HTTPResponse.from_httplib(
+      +                        r,
+      +                        pool=conn,
+      +                        connection=low_conn,
+      +                        preload_content=False,
+      +                        decode_content=False
+      +                    )
+      +                    response_queue.put(resp)
+      +                except Exception as e:
+      +                    response_queue.put(e)
+      +
+      +            t = threading.Thread(target=_response_reader)
+      +            t.start()
 
-                       try:
-          -                r = low_conn.getresponse(buffering=True)
-          -            except TypeError:
-          -                r = low_conn.getresponse()
-          -
-          -            resp = HTTPResponse.from_httplib(
-          -                r,
-          -                pool=conn,
-          -                connection=low_conn,
-          -                preload_content=False,
-          -                decode_content=False
-          -            )
-          +                for i in request.body:
-          +                    if not response_queue.empty():
-          +                        break
-          +                    low_conn.send(hex(len(i))[2:].encode('utf-8'))
-          +                    low_conn.send(b'\r\n')
-          +                    low_conn.send(i)
-          +                    low_conn.send(b'\r\n')
-          +                if response_queue.empty():
-          +                    low_conn.send(b'0\r\n\r\n')
-          +            except socket.error:
-          +                pass
-          +
-          +            t.join()
-          +            resp_result = response_queue.get()
-          +            if isinstance(resp_result, BaseException):
-          +                raise resp_result
-          +            else:
-          +                resp = resp_result
-                   except:
-                       # If we hit any problems here, clean up the connection.
-                       # Then, reraise so that we can handle the actual exception.
-                       low_conn.close()
-                       raise
-  - id: 8
-    slug: django-cache-sentinel-header
-    sort_order: 8
-    repository: django/django
-    package_names:
-      - django
-    version_context: Django pull request 18297
-    title: Use a response header to prevent duplicate cache writes
-    purpose: Avoid storing the same response twice when per-site cache middleware and cache_page wrap the same view with different cache aliases.
-    language: Python
-    topics:
-      - data and transactions
-      - API contracts and compatibility
-      - performance
-    tier: EXCERPTED
-    difficulty_tier: 1
-    classification: rejected
-    outcome: The maintainer requested changes; it did not merge.
-    motif: The boundary is wider than the function
-    explanation: The sentinel solved an internal composition problem by mutating the public HTTP response. That exposed non-standard implementation state to every client and allowed unrelated middleware or upstream services to influence whether Django cached a response.
-    commit_url: https://github.com/django/django/commit/f04d3d4c0dd9418c8c28c1c0c5951388c3eab11c
-    provenance_label: Inspect the rejected commit
-    provenance_placeholder: false
-    outcome_url: https://github.com/django/django/pull/18297
-    outcome_link_label: Read the maintainer review
-    comparison_note: "Returning a header to the client is no option: it is not a standard header, and this information should not be exposed to the requester."
-    featured: false
-    context_cards:
-      - key: caller
-        label: Caller
-        content: UpdateCacheMiddleware runs after a view; cache_page can wrap that same view with another cache alias. Both receive and return the same HttpResponse object.
-      - key: test
-        label: Test
-        content: The test proves the second wrapper avoids work and the response remains readable. It does not assert the response header surface or behavior behind an intermediary.
-      - key: issue
-        label: Issue thread
-        content: Combining the two supported cache mechanisms can write identical bytes under different cache keys and double memory use. The original ticket asks primarily for clearer guidance.
-      - key: history
-        label: Change history
-        content: Review had already questioned whether runtime prevention belonged here. This revision communicates “already cached” by attaching a new X-prefixed header.
-    files:
-      - path: django/middleware/cache.py
-        diff: |
-          @@ -108,24 +108,30 @@ class UpdateCacheMiddleware(MiddlewareMixin):
-               # Page timeout takes precedence over the "max-age" and the default
-               # cache timeout.
-               timeout = self.page_timeout
+                   try:
+      -                r = low_conn.getresponse(buffering=True)
+      -            except TypeError:
+      -                r = low_conn.getresponse()
+      -
+      -            resp = HTTPResponse.from_httplib(
+      -                r,
+      -                pool=conn,
+      -                connection=low_conn,
+      -                preload_content=False,
+      -                decode_content=False
+      -            )
+      +                for i in request.body:
+      +                    if not response_queue.empty():
+      +                        break
+      +                    low_conn.send(hex(len(i))[2:].encode('utf-8'))
+      +                    low_conn.send(b'\r\n')
+      +                    low_conn.send(i)
+      +                    low_conn.send(b'\r\n')
+      +                if response_queue.empty():
+      +                    low_conn.send(b'0\r\n\r\n')
+      +            except socket.error:
+      +                pass
+      +
+      +            t.join()
+      +            resp_result = response_queue.get()
+      +            if isinstance(resp_result, BaseException):
+      +                raise resp_result
+      +            else:
+      +                resp = resp_result
+               except:
+                   # If we hit any problems here, clean up the connection.
+                   # Then, reraise so that we can handle the actual exception.
+                   low_conn.close()
+                   raise
+- id: 8
+  slug: django-cache-sentinel-header
+  sort_order: 8
+  repository: django/django
+  package_names:
+  - django
+  version_context: Django pull request 18297
+  title: Use a response header to prevent duplicate cache writes
+  purpose: Avoid storing the same response twice when per-site cache middleware and cache_page wrap the same view with different cache aliases.
+  language: Python
+  topics:
+  - data and transactions
+  - API contracts and compatibility
+  - performance
+  tier: EXCERPTED
+  difficulty_tier: 1
+  classification: rejected
+  outcome: The maintainer requested changes; it did not merge.
+  motif_key: boundary-wider-than-function
+  explanation: The sentinel solved an internal composition problem by mutating the public HTTP response. That exposed non-standard implementation state to every client and allowed unrelated middleware or upstream services to influence whether Django cached a response.
+  commit_url: https://github.com/django/django/commit/f04d3d4c0dd9418c8c28c1c0c5951388c3eab11c
+  provenance_label: Inspect the rejected commit
+  provenance_placeholder: false
+  outcome_url: https://github.com/django/django/pull/18297
+  outcome_link_label: Read the maintainer review
+  comparison_note: 'Returning a header to the client is no option: it is not a standard header, and this information should not be exposed to the requester.'
+  featured: false
+  findings:
+  - key: public-header
+    label: Internal state is written to a public response header
+    detail: The sentinel is an X-prefixed header returned to the client.
+    names_outcome: true
+  - key: double-write-fixed
+    label: The duplicate write is prevented
+    detail: The second wrapper sees the marker and skips storing the response.
+    names_outcome: false
+  - key: intermediary
+    label: Any intermediary can set this header
+    detail: Nothing distinguishes a marker Django set from one it received.
+    names_outcome: true
+  silence: Nothing flagged about what the header does to a cache sitting in front of Django.
+  diagnosis:
+    finding: public-header
+    merge:
+      held: The composition problem is real, and the fix does prevent the second write.
+      missed: What you did not name is the surface. The marker is a response header, so it leaves the process and anything upstream can read it or set it.
+    request_changes:
+      held: This is the call the maintainer made, and the reason was the header rather than the caching.
+      missed: If you blocked on the memory cost or the test coverage, the outcome matches and the reason does not. The objection was that non-standard implementation state should not reach the requester.
+    need_context:
+      held: Asking how the two cache mechanisms compose is the right frame for this ticket.
+      missed: The findings already named the header. The composition question does not change what a public sentinel exposes.
+  context_cards:
+  - key: caller
+    label: Caller
+    content: UpdateCacheMiddleware runs after a view; cache_page can wrap that same view with another cache alias. Both receive and return the same HttpResponse object.
+  - key: test
+    label: Test
+    content: The test proves the second wrapper avoids work and the response remains readable. It does not assert the response header surface or behavior behind an intermediary.
+  - key: issue
+    label: Issue thread
+    content: Combining the two supported cache mechanisms can write identical bytes under different cache keys and double memory use. The original ticket asks primarily for clearer guidance.
+  - key: history
+    label: Change history
+    content: Review had already questioned whether runtime prevention belonged here. This revision communicates “already cached” by attaching a new X-prefixed header.
+  files:
+  - path: django/middleware/cache.py
+    diff: |
+      @@ -108,24 +108,30 @@ class UpdateCacheMiddleware(MiddlewareMixin):
+           # Page timeout takes precedence over the "max-age" and the default
+           # cache timeout.
+           timeout = self.page_timeout
+           if timeout is None:
+               # The timeout from the "max-age" section of the "Cache-Control"
+               # header takes precedence over the default cache timeout.
+               timeout = get_max_age(response)
                if timeout is None:
-                   # The timeout from the "max-age" section of the "Cache-Control"
-                   # header takes precedence over the default cache timeout.
-                   timeout = get_max_age(response)
-                   if timeout is None:
-                       timeout = self.cache_timeout
-                   elif timeout == 0:
-                       # max-age was set to 0, don't cache.
-                       return response
-               patch_response_headers(response, timeout)
-               if timeout and response.status_code == 200:
-                   cache_key = learn_cache_key(
-                       request, response, timeout, self.key_prefix, cache=self.cache
+                   timeout = self.cache_timeout
+               elif timeout == 0:
+                   # max-age was set to 0, don't cache.
+                   return response
+           patch_response_headers(response, timeout)
+           if timeout and response.status_code == 200:
+               cache_key = learn_cache_key(
+                   request, response, timeout, self.key_prefix, cache=self.cache
+               )
+      +        # check header for "x-successive-cache" to avoid multiple cache sets
+      +        # if not found, set it as key used
+      +        if response.has_header("x-successive-cache"):
+      +            return response
+      +        response["x-successive-cache"] = cache_key
+      +
+               if hasattr(response, "render") and callable(response.render):
+                   response.add_post_render_callback(
+                       lambda r: self.cache.set(cache_key, r, timeout)
                    )
-          +        # check header for "x-successive-cache" to avoid multiple cache sets
-          +        # if not found, set it as key used
-          +        if response.has_header("x-successive-cache"):
-          +            return response
-          +        response["x-successive-cache"] = cache_key
-          +
-                   if hasattr(response, "render") and callable(response.render):
-                       response.add_post_render_callback(
-                           lambda r: self.cache.set(cache_key, r, timeout)
-                       )
-                   else:
-                       self.cache.set(cache_key, response, timeout)
-               return response
-
-      - path: tests/cache/tests.py
-        diff: |
-          @@ -2984,0 +2990,38 @@ def test_all(self):
-          +
-          +
-          +@override_settings(
-          +    CACHES={
-          +        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
-          +        "other": {
-          +            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-          +            "LOCATION": "other",
-          +        },
-          +    },
-          +)
-          +class DuplicateCacheKey(TestCase):
-          +    def test_cache_page_conflict(self):
-          +        """cache_page isn't causing duplicates with middlewares"""
-          +
-          +        @cache_page(3000, cache="other")
-          +        def test_view(request):
-          +            return HttpResponse(b"Hello, world")
-          +
-          +        request = RequestFactory().get("/view/")
-          +        cache_key = (
-          +            "views.decorators.cache.cache_page..GET."
-          +            "5b30bdb36b35025daf3570b18c3bb916.d41d8cd98f00b204e9800998ecf8427e.en"
-          +        )
-          +
-          +        self.assertEqual(caches["default"].has_key(cache_key), False)
-          +        self.assertEqual(caches["other"].has_key(cache_key), False)
-          +
-          +        UpdateCacheMiddleware(test_view)(request)
-          +        self.assertEqual(caches["other"].has_key(cache_key), True)
-          +        self.assertEqual(caches["default"].has_key(cache_key), False)
-          +
-          +        CacheMiddleware(test_view)(request)
-          +        self.assertEqual(caches["other"].has_key(cache_key), True)
-          +        self.assertEqual(caches["default"].has_key(cache_key), False)
-          +
-          +        response = test_view(request)
-          +        self.assertEqual(response.content, b"Hello, world")
+               else:
+                   self.cache.set(cache_key, response, timeout)
+           return response
+  - path: tests/cache/tests.py
+    diff: |
+      @@ -2984,0 +2990,38 @@ def test_all(self):
+      +
+      +
+      +@override_settings(
+      +    CACHES={
+      +        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+      +        "other": {
+      +            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+      +            "LOCATION": "other",
+      +        },
+      +    },
+      +)
+      +class DuplicateCacheKey(TestCase):
+      +    def test_cache_page_conflict(self):
+      +        """cache_page isn't causing duplicates with middlewares"""
+      +
+      +        @cache_page(3000, cache="other")
+      +        def test_view(request):
+      +            return HttpResponse(b"Hello, world")
+      +
+      +        request = RequestFactory().get("/view/")
+      +        cache_key = (
+      +            "views.decorators.cache.cache_page..GET."
+      +            "5b30bdb36b35025daf3570b18c3bb916.d41d8cd98f00b204e9800998ecf8427e.en"
+      +        )
+      +
+      +        self.assertEqual(caches["default"].has_key(cache_key), False)
+      +        self.assertEqual(caches["other"].has_key(cache_key), False)
+      +
+      +        UpdateCacheMiddleware(test_view)(request)
+      +        self.assertEqual(caches["other"].has_key(cache_key), True)
+      +        self.assertEqual(caches["default"].has_key(cache_key), False)
+      +
+      +        CacheMiddleware(test_view)(request)
+      +        self.assertEqual(caches["other"].has_key(cache_key), True)
+      +        self.assertEqual(caches["default"].has_key(cache_key), False)
+      +
+      +        response = test_view(request)
+      +        self.assertEqual(response.content, b"Hello, world")

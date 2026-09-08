@@ -8,7 +8,7 @@ from app.filtering import ReviewScope, facet_groups, matching_items, stack_filte
 @dataclass
 class Item:
     topics: list[str]
-    motif: str
+    motif_name: str
     language: str
     repository: str
     tier: str

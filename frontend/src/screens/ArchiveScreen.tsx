@@ -24,16 +24,17 @@ export function ArchiveScreen() {
   if (error || !data) return <Failure error={error ?? new Error('The archive is unavailable.')} />
 
   return (
-    <PublicationLayout>
+    <PublicationLayout width="xlarge">
       <PageLayout.Header>
         <Stack gap="condensed">
-          <p className="eyebrow">THE ARCHIVE</p>
-          <h1 className="display display-large">Real changes, with receipts.</h1>
-          <p className="home-lede">
-            Combine facets, then carry that exact selection through a continuous run.
+          <p className="eyebrow">The archive</p>
+          <h1 className="display display-hero">Real changes, with receipts.</h1>
+          <p className="lede">
+            The front door is one change waiting. This is the whole corpus when you want a particular
+            kind of change. Combine facets, then carry that exact selection through a continuous run.
           </p>
           <p className="stat-strip">
-            {data.item_count} changes in this set · {data.response_count} responses recorded ·{' '}
+            {data.item_count} changes in this set · {data.response_count} calls recorded ·{' '}
             {data.reviewed_count} judged in this browser
           </p>
         </Stack>
@@ -75,14 +76,14 @@ export function ArchiveScreen() {
 
           {data.items.length === 0 && (
             <Stack gap="condensed">
-              <h3 className="display display-medium">There is no change behind this combination.</h3>
+              <h2 className="display display-medium">There is no change behind this combination.</h2>
               <Text className="body-muted">Remove a facet to widen the set.</Text>
             </Stack>
           )}
           {data.reviewed_all && (
             <Stack gap="condensed">
-              <h3 className="display display-medium">Every item in this set is already in this browser’s history.</h3>
-              <Text className="body-muted">Nothing is reset or silently repeated.</Text>
+              <h2 className="display display-medium">Every item in this set is already in this browser’s history.</h2>
+              <Text className="body-muted">Nothing is reset or silently repeated. Widen the set to continue.</Text>
             </Stack>
           )}
         </Stack>

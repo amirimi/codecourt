@@ -1,70 +1,104 @@
 import {expect, test, type Page} from '@playwright/test'
 
 async function judgeAndSkip(page: Page) {
-  await expect(page.getByRole('heading', {name: 'Your review'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Your call'})).toBeVisible()
   await page.keyboard.press('1')
   await expect(page.getByRole('heading', {name: 'Judgment locked'})).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/\/reveal(?:\?|$)/)
-  await expect(page.getByText('WHAT ACTUALLY HAPPENED')).toBeVisible()
+  await expect(page.getByText('What actually happened')).toBeVisible()
 }
 
-test('the eight-item fixture is fully traversable by keyboard', async ({page}) => {
-  await page.goto('/archive')
-  await expect(page.getByRole('heading', {name: '8 items match'})).toBeVisible()
-  await page.getByRole('button', {name: 'Start this run'}).click()
+async function carryAndAdvance(page: Page) {
+  await page.getByRole('button', {name: 'Take this to your own code'}).click()
+  await expect(page).toHaveURL(/\/carry(?:\?|$)/)
+  await expect(page.getByText('Nothing leaves your machine. This is a grep, not an upload.')).toBeVisible()
+  await page.getByRole('button', {name: 'Not now'}).click()
+}
+
+test('a session runs home to case to reveal to carry to the next item without a menu', async ({page}) => {
+  await page.goto('/')
+  await expect(page.getByText('REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.')).toBeVisible()
+  await page.getByRole('button', {name: 'Open the change'}).click()
 
   for (let index = 0; index < 8; index += 1) {
+    await expect(page).toHaveURL(/\/items\//)
     await judgeAndSkip(page)
     if (index === 1) {
       await expect(page.getByRole('heading', {name: 'Review changes closer to home.'})).toBeVisible()
     }
-    await page.keyboard.press('Enter')
+    await carryAndAdvance(page)
+    await page.getByRole('button', {name: index === 7 ? 'Widen the set' : 'Next change'}).click()
   }
 
   await expect(page).toHaveURL('/archive')
-  await expect(page.getByRole('heading', {name: 'Every item in this set is already in this browser’s history.'})).toBeVisible()
+  await expect(
+    page.getByRole('heading', {name: 'Every item in this set is already in this browser’s history.'}),
+  ).toBeVisible()
 })
 
-test('judgment is blind, citations persist, and the manifest resolves inline', async ({page}) => {
+test('the motif and the outcome stay hidden until the call is committed', async ({page}) => {
   await page.goto('/items/grpc-xds-cache-retention')
-  await expect(page.getByRole('heading', {name: 'Your review'})).toBeVisible()
-  await expect(page.getByText('WHAT ACTUALLY HAPPENED')).toHaveCount(0)
-  await expect(page.getByText('REVIEW MOTIF')).toHaveCount(0)
+  await expect(page.getByRole('heading', {name: 'Your call'})).toBeVisible()
+  await expect(page.getByText('What actually happened')).toHaveCount(0)
+  await expect(page.getByText('Review motif')).toHaveCount(0)
+  await expect(page.getByText('Follow cleanup across the ownership boundary')).toHaveCount(0)
+
+  await expect(page.getByRole('heading', {name: 'Reviewer findings · 3'})).toBeVisible()
+  await expect(page.getByText('Nothing flagged about a channel being closed')).toBeVisible()
 
   const citation = page.getByRole('button', {name: /Cite line .* new side/}).first()
   await citation.click()
   await expect(citation).toHaveAttribute('aria-pressed', 'true')
   await judgeAndSkip(page)
 
+  await expect(page.getByText('Review motif')).toBeVisible()
   await page.goto('/items/grpc-xds-cache-retention')
   await expect(page.getByText('1 line cited with your judgment.')).toBeVisible()
   await expect(page.locator('.line-number-static.is-cited')).not.toHaveCount(0)
-  await page.goto('/items/grpc-xds-cache-retention/reveal')
-  await expect(page.getByText('WHAT ACTUALLY HAPPENED')).toBeVisible()
-
-  await page.keyboard.press('Enter')
-  await judgeAndSkip(page)
-  const prompt = page.locator('.manifest-prompt')
-  await prompt.getByRole('textbox', {name: 'Dependency manifest'}).fill(
-    'module example.test/reviewer\n\nrequire google.golang.org/grpc v1.75.0\n',
-  )
-  await prompt.getByRole('button', {name: 'Use this stack'}).click()
-  await expect(prompt.getByText('1 of your 1 direct dependency has items here.')).toBeVisible()
-  await expect(prompt.getByText('google.golang.org/grpc')).toBeVisible()
-  await expect(prompt.getByRole('button', {name: 'Start a run from your stack'})).toBeVisible()
 })
 
-test('archive facets combine and survive entry into the run', async ({page}) => {
-  await page.goto('/archive?topic=resource%20lifecycle&language=Go')
-  await expect(page.getByRole('heading', {name: 'Two items match'})).toBeVisible()
-  await expect(page.locator('.corpus-row')).toHaveCount(2)
-  await expect(page.getByRole('button', {name: 'Topic: resource lifecycle'})).toBeVisible()
-  await expect(page.getByRole('button', {name: 'Language: Go'})).toBeVisible()
+test('a written reason comes back as a reasoning diagnosis', async ({page}) => {
+  await page.goto('/items/kubernetes-bounded-event-workers')
+  await page.getByRole('button', {name: 'Unbounded goroutines fixed'}).click()
+  await expect(page.getByText('One goroutine per event is replaced by a queue and eight workers.')).toBeVisible()
 
-  await page.getByRole('button', {name: 'Start this run'}).click()
-  await expect(page).toHaveURL(/\/items\/grpc-xds-cache-retention\?topic=resource\+lifecycle&language=Go$/)
-  await expect(page.getByText(/Scoped run · 2 items in this set/)).toBeVisible()
+  await page.getByRole('button', {name: /^Merge/}).click()
+  await page
+    .getByRole('textbox', {name: 'What drove your call?'})
+    .fill('Bounding the goroutines removes the leak without changing what the sink sees.')
+  await page.getByRole('button', {name: 'Certain'}).click()
+  await page.getByRole('button', {name: 'See the outcome'}).click()
+
+  await expect(page).toHaveURL(/\/reveal$/)
+  await expect(page.getByText('What you wrote before the reveal')).toBeVisible()
+  await expect(page.getByText('Where that held, and where it did not')).toBeVisible()
+  await expect(page.getByText('Bounding the goroutines was the point of the change')).toBeVisible()
+  await expect(page.getByText('You rated yourself certain.')).toBeVisible()
+})
+
+test('a carry outcome persists and becomes the reason to come back', async ({page}) => {
+  await page.goto('/items/requests-root-uri-auth')
+  await judgeAndSkip(page)
+  await page.getByRole('button', {name: 'Take this to your own code'}).click()
+
+  await expect(page.getByRole('heading', {name: /You have this pattern too/})).toBeVisible()
+  await expect(page.locator('.cmd')).toBeVisible()
+  await page.getByRole('button', {name: 'Yes, found something'}).click()
+  await expect(page.getByRole('button', {name: 'Yes, found something'})).toHaveAttribute('aria-pressed', 'true')
+
+  await page.reload()
+  await expect(page.getByRole('button', {name: 'Yes, found something'})).toHaveAttribute('aria-pressed', 'true')
+
+  await page.goto('/')
+  await expect(page.getByText('You carried this')).toBeVisible()
+  await expect(page.getByText('The boundary is wider than the function')).toBeVisible()
+  await expect(page.getByText('never what you found or where')).toBeVisible()
+
+  await page.goto('/patterns')
+  await expect(page.getByRole('heading', {name: 'A mirror, not a grade.'})).toBeVisible()
+  await expect(page.getByText('What you carried, and what it found')).toBeVisible()
+  await expect(page.getByText('yes, found something')).toBeVisible()
 })
 
 test('a clean disagreement is revealed without grading', async ({page}) => {
@@ -73,46 +107,55 @@ test('a clean disagreement is revealed without grading', async ({page}) => {
   await page.getByRole('button', {name: /Skip both/}).click()
   await page.waitForURL(/\/reveal/)
 
-  await expect(page).toHaveURL('/items/grpc-close-outside-pool-lock/reveal')
   await expect(page.getByText(/This merged and caused no known problems\./)).toBeVisible()
-  await expect(page.getByText('WHAT ACTUALLY HAPPENED')).toBeVisible()
-  await expect(page.locator('.outcome-statement')).not.toHaveClass(/success|danger|correct|wrong/)
+  await expect(page.locator('.collision')).not.toHaveClass(/success|danger|correct|wrong/)
+  await expect(page.getByText('Don\'t take the reveal on trust.')).toBeVisible()
 })
 
-test('the home page presents the corpus and leads into a judgment in one click', async ({page}) => {
-  await page.goto('/')
-  await expect(page.getByText('REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.')).toBeVisible()
-  await expect(page.getByRole('heading', {name: '8 changes, each with a verifiable commit'})).toBeVisible()
-  await expect(page.locator('.corpus-row')).toHaveCount(8)
-  await expect(page.getByText('REVIEW MOTIF')).toHaveCount(0)
-
-  await page.getByRole('button', {name: 'Read the diff and decide'}).click()
-  await expect(page).toHaveURL(/\/items\//)
-  await expect(page.getByRole('heading', {name: 'Your review'})).toBeVisible()
+test('the team view reports coverage and names nobody', async ({page}) => {
+  await page.goto('/team')
+  await expect(page.getByRole('heading', {name: "Where this team's judgment is thin."})).toBeVisible()
+  await expect(page.getByText('No individual is named, ranked, or comparable here.')).toBeVisible()
+  await expect(page.getByText('Missed by both')).toBeVisible()
+  await expect(page.getByText('Motifs this team does not surface')).toBeVisible()
 })
 
-test('the shared shell keeps publication pages aligned and never overflows on mobile', async ({page}) => {
+test('the archive stays filterable behind the front door', async ({page}) => {
+  await page.goto('/archive?topic=resource%20lifecycle&language=Go')
+  await expect(page.getByRole('heading', {name: 'Two items match'})).toBeVisible()
+  await expect(page.locator('.corpus-row')).toHaveCount(2)
+  await expect(page.getByRole('button', {name: 'Topic: resource lifecycle'})).toBeVisible()
+
+  await page.getByRole('button', {name: 'Start this run'}).click()
+  await expect(page).toHaveURL(/\/items\/grpc-xds-cache-retention\?topic=resource\+lifecycle&language=Go$/)
+  await expect(page.getByText(/Scoped run · 2 items in this set/)).toBeVisible()
+})
+
+test('the two registers stay distinct and nothing overflows on mobile', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 900})
-  const publicationPaths = ['/', '/archive', '/personal', '/settings']
-  const leftEdges: number[] = []
+  const publicationPaths = ['/', '/archive', '/patterns', '/team', '/settings']
   const backgrounds: string[] = []
 
   for (const path of publicationPaths) {
     await page.goto(path)
     const layout = page.locator('[data-component="PageLayout"]')
-    const header = page.locator('[data-component="PageLayout.Header"]')
-    await expect(header).toBeVisible()
-    leftEdges.push(await header.evaluate((element) => element.getBoundingClientRect().left))
+    await expect(layout).toBeVisible()
     backgrounds.push(await layout.evaluate((element) => getComputedStyle(element).backgroundColor))
   }
 
-  expect(new Set(leftEdges).size).toBe(1)
   expect(new Set(backgrounds).size).toBe(1)
+  expect(backgrounds[0]).toBe('rgb(234, 238, 242)')
+
+  await page.goto('/items/grpc-xds-cache-retention')
+  const toolBackground = await page
+    .locator('[data-component="PageLayout"]')
+    .evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(toolBackground).toBe('rgb(255, 255, 255)')
 
   await page.setViewportSize({width: 375, height: 812})
-  for (const path of publicationPaths) {
+  for (const path of [...publicationPaths, '/items/grpc-xds-cache-retention']) {
     await page.goto(path)
-    await expect(page.locator('.site-header')).toBeVisible()
+    await expect(page.locator('.chrome')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   }
 })

@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react'
-import {Button, CounterLabel, Label, Link, PageLayout, ProgressBar, Stack, Text} from '@primer/react'
-import {ArrowRightIcon, MarkGithubIcon, SyncIcon} from '@primer/octicons-react'
+import {Button, Link, PageLayout, Stack, Text} from '@primer/react'
+import {ArrowRightIcon, ChevronDownIcon, ChevronUpIcon, MarkGithubIcon, SyncIcon} from '@primer/octicons-react'
 import {KeybindingHint} from '@primer/react/experimental'
 import {useLocation, useNavigate, useParams} from 'react-router-dom'
 import {ApiError, requestJson, useApi} from '../api'
@@ -9,45 +9,75 @@ import {DiffView} from '../components/DiffView'
 import {ManifestForm} from '../components/ManifestForm'
 import {PublicationLayout} from '../components/PageShell'
 import {ScopeNote} from '../components/ScopeNote'
-import type {Decision, RevealResponse, Stats} from '../types'
+import type {Decision, Diagnosis, MotifHistory, RevealResponse, Stats} from '../types'
 
 const decisionOrder: Decision[] = ['merge', 'request_changes', 'need_context']
-const confidenceLabels = ['Low', 'Medium', 'High']
 
-function Population({stats, refresh}: {stats: Stats; refresh: () => void}) {
+function Room({stats, refresh}: {stats: Stats; refresh: () => void}) {
   return (
-    <Stack as="section" gap="normal" aria-labelledby="population-heading">
-      <Stack direction="horizontal" justify="space-between" align="start" gap="normal">
-        <Stack gap="none">
-          <p className="eyebrow">THE ROOM</p>
-          <h2 className="display display-large" id="population-heading">What other reviewers decided</h2>
+    <div className="quiet">
+      <Stack gap="condensed">
+        <Stack direction="horizontal" justify="space-between" align="center" gap="condensed">
+          <p className="eyebrow">The room · {stats.response_count} calls</p>
+          <Button size="small" variant="invisible" leadingVisual={SyncIcon} onClick={refresh}>
+            Refresh
+          </Button>
         </Stack>
-        <Button size="small" variant="invisible" leadingVisual={SyncIcon} onClick={refresh}>Refresh</Button>
+        <div>
+          {decisionOrder.map((decision) => {
+            const percentage = stats.percentages[decision]
+            return (
+              <div key={decision}>
+                <p className="rowline">
+                  <span>{stats.labels[decision]}</span>
+                  <span>
+                    {stats.enough_responses ? `${percentage}%` : `${stats.counts[decision]} calls`}
+                  </span>
+                </p>
+                <div className="bar">
+                  <i style={{width: stats.enough_responses ? `${percentage}%` : '0%'}} />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        {!stats.enough_responses && (
+          <p className="note">
+            Early sample: {stats.response_count}{' '}
+            {stats.response_count === 1 ? 'response' : 'responses'}. Percentages appear at five.
+          </p>
+        )}
       </Stack>
-      <p className="lede">
-        {stats.enough_responses
-          ? `${stats.response_count} responses.`
-          : `Early sample: ${stats.response_count} ${stats.response_count === 1 ? 'response' : 'responses'}. Percentages appear at five.`}
-      </p>
+    </div>
+  )
+}
+
+function metSentence(history: MotifHistory) {
+  if (history.observations <= 1) return 'first time you have met this'
+  const blocked =
+    history.surfaced === 0
+      ? 'you merged every time'
+      : `you blocked ${history.surfaced} of them`
+  return `you have met this ${history.observations} times · ${blocked}`
+}
+
+function Reasoning({diagnosis}: {diagnosis: Diagnosis}) {
+  return (
+    <div className="quiet">
       <Stack gap="normal">
-        {decisionOrder.map((decision) => {
-          const value = stats.enough_responses ? stats.percentages[decision] ?? 0 : stats.counts[decision]
-          return (
-            <Stack key={decision} gap="none">
-              <Stack direction="horizontal" justify="space-between" gap="condensed">
-                <Text size="small">{stats.labels[decision]}</Text>
-                <Text size="small" weight="semibold">{stats.enough_responses ? `${value}%` : value}</Text>
-              </Stack>
-              <ProgressBar
-                bg="neutral.emphasis"
-                aria-label={`${stats.labels[decision]} ${value}${stats.enough_responses ? ' percent' : ' responses'}`}
-                progress={stats.enough_responses ? value : 0}
-              />
-            </Stack>
-          )
-        })}
+        <Stack gap="condensed">
+          <p className="eyebrow">What you wrote before the reveal</p>
+          <p className="lede">“{diagnosis.reason}”</p>
+        </Stack>
+        <Stack gap="condensed">
+          <p className="eyebrow">Where that held, and where it did not</p>
+          <p className="lede">
+            {diagnosis.held} {diagnosis.missed}
+            {diagnosis.finding_note ? ` ${diagnosis.finding_note}` : ''}
+          </p>
+        </Stack>
       </Stack>
-    </Stack>
+    </div>
   )
 }
 
@@ -55,8 +85,8 @@ function CleanCounterpart({data, stats}: {data: RevealResponse; stats: Stats}) {
   if (data.item.classification !== 'clean' || data.judgment.decision !== 'request_changes') return null
   const flagged = stats.enough_responses
     ? `${stats.percentages.request_changes}% of reviewers also flagged it.`
-    : `${stats.counts.request_changes} ${stats.counts.request_changes === 1 ? 'reviewer also flagged' : 'reviewers also flagged'} it; percentages appear at five.`
-  return <p className="pull-quote measure">This merged and caused no known problems. {flagged}</p>
+    : `${stats.counts.request_changes} ${stats.counts.request_changes === 1 ? 'reviewer' : 'reviewers'} also flagged it; percentages appear at five.`
+  return <p className="note">This merged and caused no known problems. {flagged}</p>
 }
 
 export function RevealScreen() {
@@ -67,6 +97,7 @@ export function RevealScreen() {
   const {data, error, loading} = useApi<RevealResponse>(requestUrl)
   const [stats, setStats] = useState<Stats | null>(null)
   const [showManifest, setShowManifest] = useState(true)
+  const [showDiff, setShowDiff] = useState(false)
 
   useEffect(() => {
     if (data) {
@@ -98,9 +129,15 @@ export function RevealScreen() {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Enter' || event.altKey || event.ctrlKey || event.metaKey) return
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLButtonElement ||
+        event.target instanceof HTMLAnchorElement
+      )
+        return
       event.preventDefault()
-      if (data) navigate(data.next_url)
+      if (data) navigate(data.carry_url)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -111,109 +148,113 @@ export function RevealScreen() {
   const {item, judgment} = data
 
   return (
-    <PublicationLayout voice>
+    <PublicationLayout>
       <PageLayout.Content>
-        <Stack gap="spacious">
-          <Stack as="header" gap="normal" className="outcome-block">
+        <Stack gap="normal">
+          <Stack gap="condensed">
             <ScopeNote scope={data.scope} />
-            <p className="eyebrow">WHAT ACTUALLY HAPPENED</p>
-            <div className="outcome-statement">
-              <h1><span>You said:</span> {judgment.decision_label}.</h1>
-              <h1>{item.outcome}</h1>
-            </div>
-            {judgment.confidence && (
-              <Text size="small" className="body-muted">Confidence: {confidenceLabels[judgment.confidence - 1]}</Text>
+            <p className="eyebrow">What actually happened</p>
+          </Stack>
+
+          <div className="collision">
+            <p>You said: {judgment.decision_label}.</p>
+            <p className="outcome">{item.outcome}</p>
+          </div>
+
+          <Stack gap="condensed">
+            {judgment.confidence_label && (
+              <Text size="small" className="body-muted">
+                You rated yourself {judgment.confidence_label.toLowerCase()}.
+              </Text>
             )}
             <CleanCounterpart data={data} stats={stats} />
           </Stack>
 
-          <hr className="rule" />
-          <Population stats={stats} refresh={() => void refreshStats()} />
+          {data.diagnosis && <Reasoning diagnosis={data.diagnosis} />}
 
-          <hr className="rule" />
-          <Stack as="section" gap="normal">
-            <Stack direction="horizontal" align="center" gap="condensed">
-              <p className="eyebrow">REVIEW MOTIF</p>
-              <CounterLabel>Tier {item.difficulty_tier}</CounterLabel>
-            </Stack>
-            <h2 className="display display-large">{item.motif}</h2>
-            <p className="lede measure">{item.explanation}</p>
-            {item.classification === 'unresolved' && (
-              <Stack gap="condensed" className="measure">
-                <p className="lede"><strong>The case for it:</strong> {item.argument_for}</p>
-                <p className="lede"><strong>The case against:</strong> {item.argument_against}</p>
+          <div className="grid2">
+            <Room stats={stats} refresh={() => void refreshStats()} />
+            <div className="quiet">
+              <Stack gap="condensed">
+                <p className="eyebrow">Review motif</p>
+                <h2 className="display display-medium">“{item.motif.name}”</h2>
+                <p className="note">{item.explanation}</p>
+                <p className="mono">{metSentence(data.motif_history)}</p>
               </Stack>
-            )}
-          </Stack>
+            </div>
+          </div>
 
-          {judgment.reason && (
-            <>
-              <hr className="rule" />
-              <section className="figure-pair" aria-labelledby="reason-heading">
-                <Stack gap="condensed">
-                  <p className="eyebrow">YOUR REASON</p>
-                  <h2 className="display display-medium" id="reason-heading">“{judgment.reason}”</h2>
-                </Stack>
-                <Stack gap="condensed">
-                  <p className="eyebrow">THE MAINTAINER RECORD</p>
-                  <p className="lede">{item.comparison_note}</p>
-                </Stack>
-              </section>
-            </>
+          {item.classification === 'unresolved' && (
+            <div className="quiet">
+              <Stack gap="condensed">
+                <p className="eyebrow">Still argued both ways</p>
+                <p className="note">
+                  <strong>The case for it:</strong> {item.argument_for}
+                </p>
+                <p className="note">
+                  <strong>The case against:</strong> {item.argument_against}
+                </p>
+              </Stack>
+            </div>
           )}
 
-          <hr className="rule" />
-          <Stack as="section" gap="normal" aria-labelledby="diff-heading">
+          <section className="provenance-panel" aria-labelledby="provenance-heading">
             <Stack gap="condensed">
-              <p className="eyebrow">THE CHANGE, WITH HINDSIGHT</p>
-              <h2 className="display display-medium" id="diff-heading">{item.title}</h2>
+              <p className="eyebrow">Provenance</p>
+              <h2 className="display display-medium" id="provenance-heading">
+                Don't take the reveal on trust.
+              </h2>
             </Stack>
-            <DiffView
-              patch={item.patch}
-              language={item.language}
-              repository={item.repository}
-              additions={item.additions}
-              deletions={item.deletions}
-              fileCount={item.file_count}
-              citationEnabled
-              locked
-              selectedLines={judgment.selected_lines}
-            />
-          </Stack>
-
-          <section className="provenance-panel figure-pair" aria-labelledby="provenance-heading">
-            <Stack gap="condensed">
-              <p className="eyebrow">PROVENANCE</p>
-              <h2 className="display display-medium" id="provenance-heading">Don't take the reveal on trust.</h2>
-              <p>Inspect the exact change, then verify the later record independently.</p>
-            </Stack>
-            <Stack gap="normal" justify="center">
-              <Link href={item.commit_url} target="_blank" rel="noreferrer"><MarkGithubIcon /> {item.provenance_label}</Link>
-              <Link href={item.outcome_url} target="_blank" rel="noreferrer"><MarkGithubIcon /> {item.outcome_link_label}</Link>
+            <Stack gap="none" justify="center">
+              <Link href={item.commit_url} target="_blank" rel="noreferrer">
+                <MarkGithubIcon size={12} /> {item.provenance_label} ↗
+              </Link>
+              <Link href={item.outcome_url} target="_blank" rel="noreferrer">
+                <MarkGithubIcon size={12} /> {item.outcome_link_label} ↗
+              </Link>
             </Stack>
           </section>
 
+          <Stack gap="condensed">
+            <Button
+              alignContent="start"
+              leadingVisual={showDiff ? ChevronUpIcon : ChevronDownIcon}
+              onClick={() => setShowDiff((current) => !current)}
+            >
+              {showDiff ? 'Hide the diff' : 'Read the diff again, with hindsight'}
+            </Button>
+            {showDiff && (
+              <div className="tool-band">
+                <DiffView
+                  patch={item.patch}
+                  language={item.language}
+                  repository={item.repository}
+                  additions={item.additions}
+                  deletions={item.deletions}
+                  fileCount={item.file_count}
+                  citationEnabled
+                  locked
+                  selectedLines={judgment.selected_lines}
+                />
+              </div>
+            )}
+          </Stack>
+
           <hr className="rule" />
-          <Stack
-            as="section"
-            direction="horizontal"
-            justify="space-between"
-            align="center"
-            gap="normal"
-            wrap="wrap"
-          >
-            <Stack gap="condensed">
-              <Stack direction="horizontal" align="center" gap="condensed">
-                <p className="eyebrow">{data.next_item ? `NEXT · ${data.completed_items + 1}` : 'RUN COMPLETE'}</p>
-                {data.next_item && <Label variant="secondary">{data.next_item.repository}</Label>}
-              </Stack>
-              <h2 className="display display-medium">
-                {data.next_item ? data.next_item.title : 'You’ve reached the end of this set.'}
-              </h2>
-              {!data.next_item && <Text size="small" className="body-muted">Widen the filter to continue.</Text>}
+
+          <Stack direction="horizontal" justify="space-between" align="center" gap="normal" wrap="wrap">
+            <Stack gap="none">
+              <p className="eyebrow">Next</p>
+              <p className="note">One minute in your own repository, then the next change.</p>
             </Stack>
-            <Button id="next-item" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(data.next_url)}>
-              {data.next_item ? 'Review next change' : 'Review the archive'} <KeybindingHint keys="Enter" />
+            <Button
+              id="carry-item"
+              variant="primary"
+              size="large"
+              trailingVisual={ArrowRightIcon}
+              onClick={() => navigate(data.carry_url)}
+            >
+              Take this to your own code <KeybindingHint keys="Enter" />
             </Button>
           </Stack>
 

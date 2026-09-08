@@ -1,4 +1,5 @@
 export type Decision = 'merge' | 'request_changes' | 'need_context'
+export type CarryOutcome = 'found' | 'looked_nothing' | 'not_now'
 export type Side = 'old' | 'new'
 
 export interface CitedLine {
@@ -10,11 +11,30 @@ export interface CitedLine {
 export interface ContextCardMeta {
   key: string
   label: string
-  essential: boolean
 }
 
 export interface ContextCard extends ContextCardMeta {
   content: string
+}
+
+export interface Finding {
+  key: string
+  label: string
+  detail: string
+}
+
+export interface MotifHit {
+  pattern: string
+  weight: 'likely' | 'subtle'
+}
+
+export interface Motif {
+  key: string
+  name: string
+  move: string
+  move_note: string
+  command: string
+  hits: MotifHit[]
 }
 
 export interface ReviewItem {
@@ -25,6 +45,8 @@ export interface ReviewItem {
   purpose: string
   language: string
   tier: 'VERBATIM' | 'EXCERPTED'
+  findings: Finding[]
+  silence: string
   context_cards: ContextCardMeta[]
   patch: string
   file_count: number
@@ -38,6 +60,8 @@ export interface Judgment {
   decision_label: string
   reason: string | null
   confidence: number | null
+  confidence_label: string | null
+  findings_read: boolean
   time_to_judgment_ms: number
   opened_contexts: string[]
   selected_lines: CitedLine[]
@@ -75,17 +99,18 @@ export interface ReviewCard {
   url: string
 }
 
+export interface ItemReference {
+  slug: string
+  repository: string
+  title: string
+}
+
 export interface ItemResponse {
   item: ReviewItem
   judgment: Judgment | null
   show_shortcut_hint: boolean
   reveal_url: string
-  scope: Scope
-}
-
-export interface ReflectionResponse {
-  item: Pick<ReviewItem, 'slug' | 'repository' | 'title'>
-  judgment: Judgment
+  confidence_labels: Record<string, string>
   scope: Scope
 }
 
@@ -100,7 +125,7 @@ export interface RevealItem {
   deletions: number
   classification: 'defect' | 'clean' | 'rejected' | 'unresolved'
   outcome: string
-  motif: string
+  motif: Motif
   difficulty_tier: number
   explanation: string
   commit_url: string
@@ -110,28 +135,60 @@ export interface RevealItem {
   comparison_note: string
   argument_for: string | null
   argument_against: string | null
+  silence: string
+}
+
+export interface Diagnosis {
+  reason: string
+  held: string
+  missed: string
+  finding_note: string | null
+}
+
+export interface MotifHistory {
+  observations: number
+  surfaced: number
 }
 
 export interface RevealResponse {
   item: RevealItem
   judgment: Judgment
+  diagnosis: Diagnosis | null
+  motif_history: MotifHistory
   stats: Stats
-  next_item: Pick<ReviewItem, 'slug' | 'repository' | 'title'> | null
-  next_url: string
+  carry_url: string
   show_manifest_prompt: boolean
   completed_items: number
   scope: Scope
 }
 
+export interface CarryRecord {
+  motif_key: string
+  motif_name: string
+  outcome: CarryOutcome
+  outcome_label: string
+  item_slug: string
+  created_at: string
+}
+
+export interface CarryResponse {
+  item: ItemReference
+  motif: Motif
+  carry: CarryRecord | null
+  outcome_labels: Record<CarryOutcome, string>
+  next_item: ItemReference | null
+  next_url: string
+  scope: Scope
+}
+
 export interface HomeResponse {
-  featured: ReviewCard
-  corpus: ReviewCard[]
-  facets: FacetGroup[]
-  stack_filter: {count: number; selected: boolean; href: string} | null
+  waiting: ReviewCard | null
+  remaining_count: number
   item_count: number
   reviewed_count: number
   response_count: number
-  start_url: string | null
+  last_carry: CarryRecord | null
+  archive_url: string
 }
 
 export interface FacetOption {
@@ -165,19 +222,68 @@ export interface ArchiveResponse {
   reviewed_all: boolean
 }
 
-export interface PatternRow {
-  label: string
-  surfaced: number
-  observations: number
-  signal: string
+export interface CarriedMotif {
+  motif_key: string
+  name: string
+  outcome: CarryOutcome | null
+  outcome_label: string
 }
 
-export interface PersonalResponse {
+export interface MotifRow {
+  motif_key: string
+  name: string
+  surfaced: number
+  observations: number
+  enough: boolean
+}
+
+export interface ConfidenceLevel {
+  level: number
+  label: string
+  calls: number
+  matched: number
+}
+
+export interface PatternsResponse {
   history_count: number
-  clean_count: number
-  motif_map: PatternRow[]
-  topic_map: PatternRow[]
-  precision: {personal: number; median: number; clean_count: number} | null
+  carried: CarriedMotif[]
+  carry_count: number
+  found_count: number
+  motif_count: number
+  motifs: MotifRow[]
+  precision: {
+    blocked: number
+    clean_count: number
+    enough: boolean
+    personal: number | null
+    median: number | null
+  } | null
+  confidence: {levels: ConfidenceLevel[]; call_count: number; enough: boolean}
+}
+
+export interface TeamMotifRow {
+  motif_key: string
+  name: string
+  surfaced: number
+  observations: number
+  engineers_missing: number
+  engineer_count: number
+}
+
+export interface TeamResponse {
+  name: string
+  engineer_count: number
+  call_count: number
+  since: string | null
+  coverage: {
+    both: number
+    tool_only: number
+    humans_only: number
+    neither: number
+    problem_calls: number
+  }
+  motifs: TeamMotifRow[]
+  clean_precision: {blocked: number; clean_calls: number; rate: number | null}
 }
 
 export interface StackState {

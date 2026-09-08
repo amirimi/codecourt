@@ -1,14 +1,16 @@
 import type {PropsWithChildren} from 'react'
 import {PageLayout} from '@primer/react'
 
-export function PublicationLayout({children, voice = false}: PropsWithChildren<{voice?: boolean}>) {
+type Width = 'medium' | 'large' | 'xlarge'
+
+export function PublicationLayout({children, width = 'medium'}: PropsWithChildren<{width?: Width}>) {
   return (
     <PageLayout
-      containerWidth="xlarge"
+      containerWidth={width}
       padding="none"
       rowGap="normal"
       columnGap="normal"
-      className={`register-publication${voice ? ' register-voice' : ''}`}
+      className="register-publication"
     >
       {children}
     </PageLayout>

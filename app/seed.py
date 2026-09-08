@@ -1,4 +1,8 @@
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
 
 import yaml
 from sqlalchemy import func, select
@@ -6,19 +10,48 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 from unidiff.errors import UnidiffParseError
 
-from app.db import Item
+from app.db import BrowserSession, Item, Judgment, Motif
 from app.filtering import TOPIC_TAXONOMY
 from app.patches import validate_paths
+from app.payloads import ORDINALS
+from app.review import DECISIONS
 
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "items.yaml"
 CLASSIFICATIONS = {"defect", "clean", "rejected", "unresolved"}
+HIT_WEIGHTS = {"likely", "subtle"}
+COHORT_EPOCH = datetime(2026, 2, 2, 9, 0, tzinfo=timezone.utc)
 
 
-def load_items() -> list[dict]:
+def load_fixture() -> dict:
     fixture = yaml.safe_load(FIXTURE_PATH.read_text())
+    motifs = fixture["motifs"]
     items = fixture["items"]
+    team = fixture["team"]
 
+    validate_motifs(motifs)
+    validate_items(items, {motif["key"] for motif in motifs})
+    validate_team(team, {item["slug"] for item in items})
+    return fixture
+
+
+def validate_motifs(motifs: list[dict]) -> None:
+    if not motifs:
+        raise RuntimeError("The fixture must define at least one motif.")
+    keys = [motif["key"] for motif in motifs]
+    if len(keys) != len(set(keys)):
+        raise RuntimeError("Motif keys must be unique.")
+    for motif in motifs:
+        if not motif["command"].strip():
+            raise RuntimeError(f"Motif {motif['key']} must carry a starting command.")
+        if not motif["hits"]:
+            raise RuntimeError(f"Motif {motif['key']} must describe what a hit looks like.")
+        for hit in motif["hits"]:
+            if hit["weight"] not in HIT_WEIGHTS:
+                raise RuntimeError(f"Motif {motif['key']} has an unknown hit weight.")
+
+
+def validate_items(items: list[dict], motif_keys: set[str]) -> None:
     if not items:
         raise RuntimeError("The fixture must contain at least one review item.")
     for key in ("id", "slug", "sort_order"):
@@ -32,8 +65,9 @@ def load_items() -> list[dict]:
 
     for item in items:
         validate_changed_files(item)
-        if not isinstance(item["motif"], str) or not item["motif"].strip():
-            raise RuntimeError(f"{item['slug']} must have exactly one non-empty motif.")
+        validate_findings(item)
+        if item["motif_key"] not in motif_keys:
+            raise RuntimeError(f"{item['slug']} names an unknown motif.")
         context_keys = [card["key"] for card in item["context_cards"]]
         if not context_keys or len(context_keys) != len(set(context_keys)):
             raise RuntimeError(f"{item['slug']} must expose uniquely keyed context cards.")
@@ -55,7 +89,44 @@ def load_items() -> list[dict]:
             if not item[link].startswith("https://"):
                 raise RuntimeError(f"{item['slug']} has an invalid {link}.")
 
-    return items
+
+def validate_findings(item: dict) -> None:
+    slug = item["slug"]
+    findings = item["findings"]
+    if not findings:
+        raise RuntimeError(f"{slug} must carry at least one machine finding.")
+    keys = [finding["key"] for finding in findings]
+    if len(keys) != len(set(keys)):
+        raise RuntimeError(f"{slug} repeats a finding key.")
+    if len(findings) > len(ORDINALS):
+        raise RuntimeError(f"{slug} carries more findings than the reveal can name in order.")
+    if not item["silence"].strip():
+        raise RuntimeError(f"{slug} must name one thing the tool did not flag.")
+
+    diagnosis = item["diagnosis"]
+    named = diagnosis["finding"]
+    if named is not None and named not in keys:
+        raise RuntimeError(f"{slug} diagnoses a finding it does not carry.")
+    for decision in DECISIONS:
+        branch = diagnosis[decision]
+        if not branch["held"].strip() or not branch["missed"].strip():
+            raise RuntimeError(f"{slug} is missing a diagnosis for {decision}.")
+
+
+def validate_team(team: dict, slugs: set[str]) -> None:
+    engineer_count = team["engineer_count"]
+    if engineer_count < 2:
+        raise RuntimeError("A team needs more than one engineer to be a team.")
+    covered = {call["item"] for call in team["calls"]}
+    if covered != slugs:
+        raise RuntimeError("Every fixture item needs one team call row.")
+    for call in team["calls"]:
+        decisions = call["decisions"]
+        if len(decisions) != engineer_count:
+            raise RuntimeError(f"{call['item']} needs one decision per engineer.")
+        unknown = set(decisions) - set(DECISIONS)
+        if unknown:
+            raise RuntimeError(f"{call['item']} has unknown decisions: {sorted(unknown)}.")
 
 
 def validate_changed_files(item: dict) -> None:
@@ -74,21 +145,94 @@ def validate_changed_files(item: dict) -> None:
         raise RuntimeError(f"{slug} has a diff the review page cannot render: {error}") from error
 
 
-def seed_items(db: Session) -> None:
-    items = load_items()
-    columns = [column.name for column in Item.__table__.columns]
-
-    for values in items:
-        statement = insert(Item).values(**values)
-        statement = statement.on_conflict_do_update(
-            index_elements=[Item.id],
-            set_={name: getattr(statement.excluded, name) for name in columns if name != "id"},
+def upsert(db: Session, model, values: dict, index_elements: list) -> None:
+    statement = insert(model).values(**values)
+    columns = [column.name for column in model.__table__.columns]
+    keys = {element.name for element in index_elements}
+    db.execute(
+        statement.on_conflict_do_update(
+            index_elements=index_elements,
+            set_={
+                name: getattr(statement.excluded, name)
+                for name in columns
+                if name not in keys and name in values
+            },
         )
-        db.execute(statement)
+    )
+
+
+def seed_motifs(db: Session, motifs: list[dict]) -> None:
+    for sort_order, motif in enumerate(motifs, start=1):
+        upsert(db, Motif, {**motif, "sort_order": sort_order}, [Motif.key])
+
+
+def seed_items(db: Session, items: list[dict]) -> None:
+    for item in items:
+        upsert(db, Item, item, [Item.id])
+
+
+def cohort_session_id(cohort: str, index: int) -> str:
+    return str(uuid5(NAMESPACE_URL, f"licode://cohort/{cohort}/engineer/{index}"))
+
+
+def seed_team(db: Session, team: dict) -> None:
+    """Write the cohort as real sessions and judgments so every team figure is a query."""
+    cohort = team["cohort"]
+    session_ids = [cohort_session_id(cohort, index) for index in range(team["engineer_count"])]
+    for index, session_id in enumerate(session_ids):
+        created_at = COHORT_EPOCH + timedelta(days=index)
+        upsert(
+            db,
+            BrowserSession,
+            {
+                "id": session_id,
+                "created_at": created_at,
+                "last_seen_at": created_at,
+                "direct_dependencies": [],
+                "matched_packages": [],
+                "manifest_prompt_dismissed": True,
+                "resume_path": "/",
+                "shortcut_hint_seen": True,
+                "cohort": cohort,
+            },
+            [BrowserSession.id],
+        )
+
+    item_ids = dict(db.execute(select(Item.slug, Item.id)).all())
+    for day, call in enumerate(team["calls"]):
+        item_id = item_ids[call["item"]]
+        for index, decision in enumerate(call["decisions"]):
+            session_id = session_ids[index]
+            upsert(
+                db,
+                Judgment,
+                {
+                    "id": str(uuid5(NAMESPACE_URL, f"licode://cohort/{session_id}/{call['item']}")),
+                    "session_id": session_id,
+                    "item_id": item_id,
+                    "decision": decision,
+                    "reason": None,
+                    "confidence": None,
+                    "findings_read": True,
+                    "time_to_judgment_ms": 0,
+                    "opened_contexts": [],
+                    "selected_lines": [],
+                    "created_at": COHORT_EPOCH + timedelta(days=day, minutes=index * 7),
+                },
+                [Judgment.id],
+            )
+
+
+def seed_fixture(db: Session) -> None:
+    fixture = load_fixture()
+    seed_motifs(db, fixture["motifs"])
+    seed_items(db, fixture["items"])
+    db.flush()
+    seed_team(db, fixture["team"])
     db.commit()
 
     item_count = db.scalar(select(func.count()).select_from(Item))
-    if item_count != len(items):
+    if item_count != len(fixture["items"]):
         raise RuntimeError(
             "Database contains items outside the fixture; run the documented fixture reseed command."
         )

@@ -9,6 +9,8 @@ import {ReviewRail, decisions} from '../components/ReviewRail'
 import {ScopeNote} from '../components/ScopeNote'
 import type {CitedLine, ContextCard, Decision, ItemResponse} from '../types'
 
+const CONFIDENCE_LEVELS = 5
+
 function formatElapsed(milliseconds: number) {
   const seconds = Math.floor(milliseconds / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -24,6 +26,7 @@ export function ItemScreen() {
   const [elapsed, setElapsed] = useState(0)
   const [selectedLines, setSelectedLines] = useState<CitedLine[]>([])
   const [openedContexts, setOpenedContexts] = useState<Set<string>>(new Set())
+  const [openedFindings, setOpenedFindings] = useState<Set<string>>(new Set())
   const [contexts, setContexts] = useState<Record<string, ContextCard | 'loading'>>({})
   const [submitting, setSubmitting] = useState(false)
   const [status, setStatus] = useState('')
@@ -34,6 +37,7 @@ export function ItemScreen() {
     startedAt.current = performance.now()
     setElapsed(0)
     setOpenedContexts(new Set())
+    setOpenedFindings(new Set())
     setContexts({})
     setReflection(null)
     setConfidence(null)
@@ -45,6 +49,15 @@ export function ItemScreen() {
     if (data?.judgment) setSelectedLines(data.judgment.selected_lines)
     else setSelectedLines([])
   }, [data])
+
+  function toggleFinding(key: string) {
+    setOpenedFindings((current) => {
+      const next = new Set(current)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
 
   async function toggleContext(key: string) {
     if (data?.judgment) return
@@ -83,6 +96,7 @@ export function ItemScreen() {
           body: JSON.stringify({
             decision,
             time_to_judgment_ms: Math.round(performance.now() - startedAt.current),
+            findings_read: openedFindings.size > 0,
             opened_contexts: [...openedContexts],
             selected_lines: selectedLines,
           }),
@@ -108,6 +122,19 @@ export function ItemScreen() {
     }
   }
 
+  async function skipReflection() {
+    if (!reflection) return
+    try {
+      const response = await requestJson<{reveal_url: string}>(
+        `/api/judgments/${reflection.judgmentId}/reflection${location.search}`,
+        {method: 'POST', body: JSON.stringify({reason: null, confidence: null})},
+      )
+      navigate(response.reveal_url)
+    } catch {
+      navigate(reflection.revealUrl)
+    }
+  }
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey) return
@@ -123,7 +150,7 @@ export function ItemScreen() {
         }
         if (typing) return
         const level = Number(event.key)
-        if (level >= 1 && level <= 3) {
+        if (level >= 1 && level <= CONFIDENCE_LEVELS) {
           event.preventDefault()
           setConfidence(level)
         }
@@ -138,19 +165,6 @@ export function ItemScreen() {
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   })
-
-  async function skipReflection() {
-    if (!reflection) return
-    try {
-      const response = await requestJson<{reveal_url: string}>(
-        `/api/judgments/${reflection.judgmentId}/reflection${location.search}`,
-        {method: 'POST', body: JSON.stringify({reason: null, confidence: null})},
-      )
-      navigate(response.reveal_url)
-    } catch {
-      navigate(reflection.revealUrl)
-    }
-  }
 
   if (loading) return <Loading label="Loading the review" />
   if (error || !data) return <Failure error={error ?? new Error('This review is unavailable.')} />
@@ -170,14 +184,12 @@ export function ItemScreen() {
             <PageHeader.Title as="h1">{item.title}</PageHeader.Title>
           </PageHeader.TitleArea>
           <PageHeader.Description>
-            <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
-              <span>{item.repository}</span>
-              <span className="rail-muted">·</span>
-              <span className="rail-muted">
-                {item.file_count} {item.file_count === 1 ? 'file' : 'files'} changed
+            <Stack gap="none">
+              <span className="mono">
+                {item.repository} / proposed change
+                {item.version_context ? ` · ${item.version_context}` : ''}
               </span>
-              <span className="rail-muted">·</span>
-              <span className="rail-muted">{item.language}</span>
+              <span className="note measure">{item.purpose}</span>
               <ScopeNote scope={data.scope} />
             </Stack>
           </PageHeader.Description>
@@ -220,6 +232,7 @@ export function ItemScreen() {
                 judgmentId={reflection.judgmentId}
                 decisionLabel={reflection.label}
                 search={location.search}
+                confidenceLabels={data.confidence_labels}
                 confidence={confidence}
                 onConfidenceChange={setConfidence}
                 onSaved={(revealUrl) => navigate(revealUrl)}
@@ -229,7 +242,9 @@ export function ItemScreen() {
           citedLines={selectedLines}
           contextCards={item.context_cards}
           openedContexts={contexts}
+          openedFindings={openedFindings}
           onDecide={(decision) => void submitDecision(decision)}
+          onOpenFinding={toggleFinding}
           onCitedLinesChange={setSelectedLines}
           onToggleContext={(key) => void toggleContext(key)}
           onReturnToReveal={() => navigate(data.reveal_url)}

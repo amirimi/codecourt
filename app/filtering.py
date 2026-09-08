@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
 from urllib.parse import urlencode
@@ -37,7 +37,7 @@ FIELD_BY_FACET = {
 
 class FilterableItem(Protocol):
     topics: Sequence[str]
-    motif: str
+    motif_name: str
     language: str
     repository: str
     tier: str
@@ -98,7 +98,7 @@ class ReviewScope:
     ) -> ReviewScope:
         allowed = {
             "topic": TOPIC_TAXONOMY,
-            "motif": _distinct(item.motif for item in items),
+            "motif": _distinct(item.motif_name for item in items),
             "language": _distinct(item.language for item in items),
             "project": _distinct(item.repository for item in items),
             "tier": _distinct(item.tier for item in items),
@@ -146,7 +146,7 @@ def item_values(item: FilterableItem, facet: str) -> tuple[str, ...]:
     if facet == "topic":
         return tuple(item.topics)
     if facet == "motif":
-        return (item.motif,)
+        return (item.motif_name,)
     if facet == "language":
         return (item.language,)
     if facet == "project":
@@ -172,7 +172,7 @@ def facet_groups(
 ) -> list[dict[str, object]]:
     values_by_facet = {
         "topic": TOPIC_TAXONOMY,
-        "motif": _distinct(item.motif for item in items),
+        "motif": _distinct(item.motif_name for item in items),
         "language": _distinct(item.language for item in items),
         "project": _distinct(item.repository for item in items),
         "tier": _distinct(item.tier for item in items),

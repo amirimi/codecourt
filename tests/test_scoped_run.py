@@ -79,23 +79,29 @@ def test_filtered_session_advances_within_scope_and_finishes_at_filtered_archive
         assert first_reveal_url == f"/items/{FIRST_ITEM}/reveal?{SCOPE}"
 
         first_reveal = client.get(f"/api/items/{FIRST_ITEM}/reveal?{SCOPE}").json()
-        assert first_reveal["next_url"] == f"/items/{SECOND_ITEM}?{SCOPE}"
-        assert first_reveal["next_item"]["slug"] == SECOND_ITEM
+        assert first_reveal["carry_url"] == f"/items/{FIRST_ITEM}/carry?{SCOPE}"
+
+        first_carry = client.get(f"/api/items/{FIRST_ITEM}/carry?{SCOPE}").json()
+        assert first_carry["next_url"] == f"/items/{SECOND_ITEM}?{SCOPE}"
+        assert first_carry["next_item"]["slug"] == SECOND_ITEM
 
         second = submit_judgment(client, SECOND_ITEM, "merge")
         second_reveal_url = skip_reflection(client, second["judgment_id"])["reveal_url"]
         assert second_reveal_url == f"/items/{SECOND_ITEM}/reveal?{SCOPE}"
-        second_reveal = client.get(f"/api/items/{SECOND_ITEM}/reveal?{SCOPE}").json()
-        assert second_reveal["next_url"] == f"/archive?{SCOPE}"
-        assert second_reveal["next_item"] is None
+        second_carry = client.get(f"/api/items/{SECOND_ITEM}/carry?{SCOPE}").json()
+        assert second_carry["next_url"] == f"/archive?{SCOPE}"
+        assert second_carry["next_item"] is None
 
-        personal = client.get("/api/personal").json()
-        lifecycle = next(row for row in personal["topic_map"] if row["label"] == "resource lifecycle")
-        assert lifecycle["observations"] == 2
-        assert lifecycle["surfaced"] == 1
+        patterns = client.get("/api/patterns").json()
+        assert patterns["history_count"] == 2
+        cleanup = next(
+            row for row in patterns["motifs"] if row["motif_key"] == "cleanup-across-ownership"
+        )
+        assert cleanup["observations"] == 1
+        assert cleanup["surfaced"] == 1
 
         resumed = client.get("/")
-        assert resumed.url.path == f"/items/{SECOND_ITEM}/reveal"
+        assert resumed.url.path == f"/items/{SECOND_ITEM}/carry"
         assert resumed.url.query.decode() == SCOPE
 
         database_url = os.environ["DATABASE_URL"].replace(

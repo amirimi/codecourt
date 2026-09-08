@@ -1,12 +1,13 @@
-import {Button, Stack, Text} from '@primer/react'
-import {GearIcon, GraphIcon, ListUnorderedIcon} from '@primer/octicons-react'
+import {IconButton} from '@primer/react'
+import {GearIcon} from '@primer/octicons-react'
 import {useLocation, useNavigate} from 'react-router-dom'
 import {isToolRoute} from '../layout'
+import {InternalLink} from './InternalLink'
 
 const destinations = [
-  {path: '/archive', label: 'Archive', icon: ListUnorderedIcon},
-  {path: '/personal', label: 'Personal', icon: GraphIcon},
-  {path: '/settings', label: 'Settings', icon: GearIcon},
+  {path: '/', label: 'Today'},
+  {path: '/patterns', label: 'Patterns'},
+  {path: '/team', label: 'Team'},
 ]
 
 export function AppHeader() {
@@ -15,26 +16,28 @@ export function AppHeader() {
   const tool = isToolRoute(location.pathname)
 
   return (
-    <header className={`site-header ${tool ? 'site-header--tool' : 'site-header--publication'}`}>
-      <Stack direction="horizontal" align="center" justify="space-between" gap="normal">
-        <Button variant="invisible" onClick={() => navigate('/')} aria-label="LiCode home">
-          <Text className="wordmark">LiCode</Text>
-        </Button>
-        <Stack as="nav" direction="horizontal" gap="none" aria-label="Primary navigation">
-          {destinations.map(({path, label, icon: Icon}) => (
-            <Button
-              key={path}
-              leadingVisual={Icon}
-              variant="invisible"
-              aria-label={label}
-              aria-current={location.pathname === path ? 'page' : undefined}
-              onClick={() => navigate(path)}
-            >
-              <span className="site-nav-label">{label}</span>
-            </Button>
-          ))}
-        </Stack>
-      </Stack>
+    <header className={`chrome ${tool ? 'chrome--tool' : 'chrome--publication'}`}>
+      <InternalLink to="/" className="wordmark">
+        li<span>/</span>code
+      </InternalLink>
+      <nav className="chrome-nav" aria-label="Primary navigation">
+        {destinations.map(({path, label}) => (
+          <InternalLink
+            key={path}
+            to={path}
+            className={location.pathname === path ? 'chrome-nav-link on' : 'chrome-nav-link'}
+          >
+            {label}
+          </InternalLink>
+        ))}
+        <IconButton
+          size="small"
+          variant="invisible"
+          icon={GearIcon}
+          aria-label="Settings"
+          onClick={() => navigate('/settings')}
+        />
+      </nav>
     </header>
   )
 }

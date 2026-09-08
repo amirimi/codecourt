@@ -3,11 +3,13 @@ import {Navigate, Route, Routes, useLocation} from 'react-router-dom'
 import {Stack} from '@primer/react'
 import {AppHeader} from './components/AppHeader'
 import {ArchiveScreen} from './screens/ArchiveScreen'
+import {CarryScreen} from './screens/CarryScreen'
 import {HomeScreen} from './screens/HomeScreen'
 import {ItemScreen} from './screens/ItemScreen'
-import {PersonalScreen} from './screens/PersonalScreen'
+import {PatternsScreen} from './screens/PatternsScreen'
 import {RevealScreen} from './screens/RevealScreen'
 import {SettingsScreen} from './screens/SettingsScreen'
+import {TeamScreen} from './screens/TeamScreen'
 
 function NotFound() {
   return (
@@ -44,8 +46,11 @@ export default function App() {
         <Route path="/items/:slug" element={<ItemScreen />} />
         <Route path="/items/:slug/why" element={<ItemScreen />} />
         <Route path="/items/:slug/reveal" element={<RevealScreen />} />
+        <Route path="/items/:slug/carry" element={<CarryScreen />} />
         <Route path="/archive" element={<ArchiveScreen />} />
-        <Route path="/personal" element={<PersonalScreen />} />
+        <Route path="/patterns" element={<PatternsScreen />} />
+        <Route path="/personal" element={<Navigate to="/patterns" replace />} />
+        <Route path="/team" element={<TeamScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
