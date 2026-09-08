@@ -200,6 +200,42 @@ hr.rule {
   border-top-color: var(--rule);
 }
 
+/* The front page: the question on the left, the change waiting on the right */
+
+.front {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+  align-content: center;
+  min-height: calc(100vh - var(--header-height) - 132px);
+}
+
+.front-masthead {
+  position: sticky;
+  top: calc(var(--header-height) + 44px);
+}
+
+.front-corpus {
+  padding-top: 16px;
+  border-top: 1px solid var(--rule-ground);
+}
+
+@media (max-width: 960px) {
+  .front {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .front-masthead {
+    position: static;
+  }
+
+  .front {
+    min-height: 0;
+  }
+}
+
 /* Publication blocks */
 
 .quiet {

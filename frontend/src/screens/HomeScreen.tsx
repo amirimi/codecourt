@@ -68,49 +68,51 @@ export function HomeScreen() {
   if (error || !data) return <Failure error={error ?? new Error('Today’s change is unavailable.')} />
 
   return (
-    <PublicationLayout>
-      <PageLayout.Header>
-        <Stack gap="condensed">
-          <p className="eyebrow">REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.</p>
-          <h1 className="display display-hero">
-            Someone shipped this.
-            <br />
-            Would you have?
-          </h1>
-          <p className="lede">
-            One change, two minutes. You make the call before you know the outcome, then you leave with
-            something to go check in your own code.
-          </p>
-        </Stack>
-      </PageLayout.Header>
-
+    <PublicationLayout width="xlarge">
       <PageLayout.Content>
-        <Stack gap="normal">
-          {data.waiting ? (
-            <Waiting card={data.waiting} remaining={data.remaining_count} />
-          ) : (
-            <div className="quiet">
-              <Stack gap="condensed">
-                <h2 className="display display-medium">You have judged every change in the set.</h2>
-                <p className="note">
-                  Nothing here repeats itself silently. Widen the set from the archive when you want more.
-                </p>
-                <p className="mono">
-                  <InternalLink to={data.archive_url}>open the archive →</InternalLink>
-                </p>
-              </Stack>
-            </div>
-          )}
+        <div className="front">
+          <Stack as="header" className="front-masthead" gap="normal">
+            <Stack gap="condensed">
+              <p className="eyebrow">REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.</p>
+              <h1 className="display display-hero">
+                Someone shipped this.
+                <br />
+                Would you have?
+              </h1>
+            </Stack>
+            <p className="lede">
+              One change, two minutes. You make the call before you know the outcome, then you leave
+              with something to go check in your own code.
+            </p>
+            <p className="note front-corpus">
+              {data.item_count} changes in the corpus, {data.reviewed_count} judged in this browser,{' '}
+              {data.response_count} calls recorded in all.{' '}
+              <InternalLink to={data.archive_url}>Filter the archive</InternalLink> if you want a
+              particular kind of change.
+            </p>
+          </Stack>
 
-          {data.last_carry && <LastCarry carry={data.last_carry} />}
+          <Stack gap="normal">
+            {data.waiting ? (
+              <Waiting card={data.waiting} remaining={data.remaining_count} />
+            ) : (
+              <div className="quiet">
+                <Stack gap="condensed">
+                  <h2 className="display display-medium">You have judged every change in the set.</h2>
+                  <p className="note">
+                    Nothing here repeats itself silently. Widen the set from the archive when you want
+                    more.
+                  </p>
+                  <p className="mono">
+                    <InternalLink to={data.archive_url}>open the archive →</InternalLink>
+                  </p>
+                </Stack>
+              </div>
+            )}
 
-          <p className="note">
-            {data.item_count} changes in the corpus, {data.reviewed_count} judged in this browser,{' '}
-            {data.response_count} calls recorded in all.{' '}
-            <InternalLink to={data.archive_url}>Filter the archive</InternalLink> if you want a
-            particular kind of change.
-          </p>
-        </Stack>
+            {data.last_carry && <LastCarry carry={data.last_carry} />}
+          </Stack>
+        </div>
       </PageLayout.Content>
     </PublicationLayout>
   )

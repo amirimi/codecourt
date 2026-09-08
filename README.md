@@ -59,7 +59,8 @@ The three page shapes are:
 | --- | --- | --- | --- | --- |
 | Case | `full` | repository, title, purpose | the diff at full width | review rail, `position="end"`, sticky |
 | Archive | `xlarge` | masthead | change list | facets, `position="end"` |
-| Home, Reveal, Carry, Patterns, Team, Settings | `medium` | masthead | one column | none |
+| Home | `xlarge` | none | two columns, question beside the change | none |
+| Reveal, Carry, Patterns, Team, Settings | `medium` | masthead | one column | none |
 
 `PageLayout` accepts only `none`, `condensed` and `normal` for its own padding, so publication pages pass `padding="none"` and take their outer spacing from `register-publication`. Padding is never set through a class on a `Stack`, because Primer's own padding rule owns that property. A padded surface is a plain element wrapping a `Stack`.
 
@@ -99,7 +100,9 @@ There are no leaderboards, public ranks, points, XP, streaks, or badges. Every i
 
 ## The home page
 
-`/` holds one change waiting, not a browsable catalogue. A serif question, the change on a white card, and one button into its diff. Below it sits the outcome of the last thing you carried, which is the reason someone comes back. It names the motif and says whether you found one, and it says on the screen that only the outcome was recorded.
+`/` holds one change waiting, not a browsable catalogue. It is a two-column front page. The serif question, the lede, and the corpus line hold the left column and stay put while the right column carries the change on a white card with one button into its diff, and under it the outcome of the last thing you carried. That last card is the reason someone comes back. It names the motif and says whether you found one, and it says on the screen that only the outcome was recorded.
+
+The grid is composed in the viewport rather than pinned to the top, so a page with one change on it reads as a deliberate front page instead of a short column under a lot of empty ground. Below 960px the two columns stack, question first, and the vertical centring is dropped.
 
 The archive stays reachable and filterable from home and from the patterns page. It is no longer the front door, because a content queue does not pull.
 
