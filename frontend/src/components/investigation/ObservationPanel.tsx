@@ -2,9 +2,10 @@ import {forwardRef} from 'react'
 import {Button, Stack} from '@primer/react'
 import {BookmarkIcon} from '@primer/octicons-react'
 import {InternalLink} from '../InternalLink'
-import {canKeep, lowerFirst, observedNothing, provenanceLabel, requestPhrase, statusLabels, versionsSentence} from '../../investigation/describe'
+import {canKeep, lowerFirst, observedNothing, provenanceLabel, statusLabels, versionsSentence} from '../../investigation/describe'
 import {ObservationTable} from './ObservationTable'
-import type {Investigation, InvestigationCase, InvestigationRun, PredictionRecord, VersionObservation} from '../../types'
+import {SourceView} from './SourceView'
+import type {Investigation, InvestigationCase, InvestigationRun, PredictionRecord} from '../../types'
 
 interface Props {
   investigationCase: InvestigationCase
@@ -18,7 +19,7 @@ interface Props {
   onKeep: (seq: number) => void
 }
 
-function Comparison({investigationCase, run}: {investigationCase: InvestigationCase; run: InvestigationRun}) {
+function Result({investigationCase, run}: {investigationCase: InvestigationCase; run: InvestigationRun}) {
   if (run.outcome.status === 'harness_failure') {
     return (
       <div className="failure-box">
@@ -30,44 +31,22 @@ function Comparison({investigationCase, run}: {investigationCase: InvestigationC
   }
   return (
     <ObservationTable
-      versions={run.outcome.versions}
-      snapshotShort={run.snapshot_short}
-      edited={run.edited}
+      rows={run.outcome.table}
+      snapshot={run.snapshot}
+      comparisonShort={investigationCase.comparison_short}
       sentence={`${versionsSentence(run)} The comparison is ${lowerFirst(investigationCase.comparison_label)}`}
     />
   )
 }
 
-function expectationLine(prediction: PredictionRecord | null) {
+function expectationLine(prediction: PredictionRecord | null, run: InvestigationRun) {
   if (prediction === null) return null
+  if (prediction.snapshot !== run.snapshot) {
+    return `Your prediction was made on ${prediction.snapshot}. This run is ${run.snapshot}, so it speaks about different code.`
+  }
   if (prediction.skipped) return 'You skipped the prediction, so there is no earlier expectation to set this against.'
   const confidence = prediction.confidence_label ? ` · ${prediction.confidence_label}` : ''
-  return `You expected, before any evidence: ${prediction.label}${confidence}.`
-}
-
-function VersionTrace({name, version}: {name: string; version: VersionObservation}) {
-  if (version.status !== 'observed') {
-    return (
-      <div>
-        <p className="trace-name">{name}</p>
-        <p className="note">{requestPhrase(version)}</p>
-      </div>
-    )
-  }
-  return (
-    <div>
-      <p className="trace-name">{name}</p>
-      <ol className="trace">
-        {version.trace_before_cleanup.map((entry, index) => (
-          <li key={index}>{entry}</li>
-        ))}
-      </ol>
-      <p className="note">
-        {version.tasks_alive_before_cleanup} {version.tasks_alive_before_cleanup === 1 ? 'task' : 'tasks'} still alive before
-        cleanup · cleanup cancelled {version.cleanup.tasks_cancelled}, {version.cleanup.tasks_still_pending} left pending
-      </p>
-    </div>
-  )
+  return `Set against your prediction on this code: ${prediction.label}${confidence}.`
 }
 
 function Provenance({run}: {run: InvestigationRun}) {
@@ -85,15 +64,25 @@ function Provenance({run}: {run: InvestigationRun}) {
         </dd>
         <dt>Environment</dt>
         <dd>{run.environment_label}</dd>
-        <dt>Snapshot</dt>
-        <dd className="mono">{run.snapshot_short}</dd>
         <dt>Duration</dt>
         <dd>{run.duration_ms} ms</dd>
       </dl>
       {run.outcome.status === 'completed' ? (
         <div className="trace-grid">
-          <VersionTrace name="Proposed" version={run.outcome.versions.proposed} />
-          <VersionTrace name="Comparison" version={run.outcome.versions.comparison} />
+          {(['proposed', 'comparison'] as const).map((name) => {
+            const outcome = run.outcome
+            if (outcome.status !== 'completed') return null
+            return (
+              <div key={name}>
+                <p className="trace-name">{name === 'proposed' ? 'Proposed' : 'Comparison'}</p>
+                <ol className="trace">
+                  {outcome.trace[name].map((entry, index) => (
+                    <li key={index}>{entry}</li>
+                  ))}
+                </ol>
+              </div>
+            )
+          })}
         </div>
       ) : (
         <>
@@ -117,17 +106,22 @@ function KeepFooter({run, keeping, isNext, keepStatus, onKeep}: Pick<Props, 'kee
     )
   }
   if (run.stale_reasons.length > 0) {
-    return <p className="note">Evidence from an earlier snapshot can be read here but not kept. Run the check again to keep it.</p>
+    return <p className="note">Evidence from earlier code can be read here but not kept. Run the check again to keep it.</p>
   }
   if (!canKeep(run)) return <p className="note">A harness failure observed nothing, so there is nothing to keep.</p>
   return (
-    <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap" className={isNext ? 'keep-row is-next' : 'keep-row'}>
-      <Button size="small" variant={isNext ? 'primary' : 'default'} leadingVisual={BookmarkIcon} loading={keeping} onClick={() => onKeep(run.seq)} id="keep-button">
+    <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap" className="keep-row">
+      <Button
+        size="small"
+        variant={isNext ? 'primary' : 'default'}
+        leadingVisual={BookmarkIcon}
+        loading={keeping}
+        onClick={() => onKeep(run.seq)}
+        id="keep-button"
+      >
         Keep this check
       </Button>
-      <span className="note">
-        Saves the claim, code, test, command, environment, observation and its limits, reproducible later.
-      </span>
+      <span className="note">Saves the claim, code, test, command, environment, observation and limits.</span>
       <span className="form-status" role="status">
         {keepStatus}
       </span>
@@ -143,14 +137,19 @@ export const ObservationPanel = forwardRef<HTMLHeadingElement, Props>(function O
         <h2 className="rail-heading" id="observation-heading" ref={headingRef} tabIndex={-1}>
           Observation
         </h2>
-        <p className="note">No check has run yet. Each observation appears here, beside the code it came from.</p>
+        <p className="note">No check has run yet. Each observation appears here, beside the code it ran.</p>
       </section>
     )
   }
   const stale = run.stale_reasons.length > 0
   const {interpretation} = run
+  const expectation = expectationLine(investigation.prediction, run)
   return (
-    <section className={props.isNext && observedNothing(run) ? 'observation is-next' : 'observation'} id="observation" aria-labelledby="observation-heading">
+    <section
+      className={props.isNext && observedNothing(run) ? 'observation is-next' : 'observation'}
+      id="observation"
+      aria-labelledby="observation-heading"
+    >
       <div className="observation-head">
         <h2 className="observation-title" id="observation-heading" ref={headingRef} tabIndex={-1}>
           Run {run.number} · {run.check_label}
@@ -167,28 +166,38 @@ export const ObservationPanel = forwardRef<HTMLHeadingElement, Props>(function O
               aria-pressed={candidate.seq === run.seq}
               onClick={() => onSelectRun(candidate.seq)}
             >
-              {candidate.number} · {candidate.check === 'cancel' ? 'cancel' : 'normal'} · {statusLabels[candidate.interpretation.status].toLowerCase()}
-              {candidate.stale_reasons.length > 0 ? ' · earlier snapshot' : ''}
+              {candidate.number} · {candidate.check_label.toLowerCase()} · {statusLabels[candidate.interpretation.status].toLowerCase()}
+              {candidate.stale_reasons.length > 0 ? ' · earlier code' : ''}
             </button>
           ))}
         </div>
       )}
       {stale && (
         <p className="stale-note" role="note">
-          <b>Earlier snapshot.</b> {run.stale_reasons.join(' ')} This observation describes snapshot {run.snapshot_short}, and
-          the code under review is now {investigation.current.snapshot_short}.
+          <b>Earlier code.</b> {run.stale_reasons.join(' ')} This observation describes {run.snapshot}, and the code
+          under review is now {investigation.current.snapshot_label}.
         </p>
       )}
-      <div className="claim-line">
-        <span className="claim-status">{statusLabels[interpretation.status]}</span>
-        <p>
-          <span className="claim-text">{investigationCase.claim}</span>
-          <span className="claim-reason">{interpretation.reason}</span>
-        </p>
+      <div className="observation-grid">
+        <div className="observation-result">
+          <div className="claim-line">
+            <span className="claim-status">{statusLabels[interpretation.status]}</span>
+            <p>
+              <span className="claim-text">{investigationCase.claim}</span>
+              <span className="claim-reason">{interpretation.reason}</span>
+            </p>
+          </div>
+          <p className="mono scope-line">Scope · {interpretation.scope}</p>
+          <Result investigationCase={investigationCase} run={run} />
+          {expectation && <p className="note">{expectation}</p>}
+        </div>
+        <aside className="ran-code" aria-label="Code this run executed">
+          <p className="mono">
+            Code this ran · {investigationCase.function} · {run.snapshot}
+          </p>
+          <SourceView source={run.executed_source} language="python" label={`Code run ${run.number} executed`} />
+        </aside>
       </div>
-      <p className="mono scope-line">Scope · {interpretation.scope}</p>
-      <Comparison investigationCase={investigationCase} run={run} />
-      {expectationLine(investigation.prediction) && <p className="note">{expectationLine(investigation.prediction)}</p>}
       <Provenance run={run} />
       <KeepFooter run={run} keeping={props.keeping} isNext={props.isNext} keepStatus={props.keepStatus} onKeep={props.onKeep} />
     </section>

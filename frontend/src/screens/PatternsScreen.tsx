@@ -3,7 +3,8 @@ import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
-import type {ConfidenceLevel, MotifRow, PatternsResponse} from '../types'
+import {HistoryTabs} from '../components/HistoryTabs'
+import type {ConfidenceLevel, InvestigationPatterns, MotifRow, PatternsResponse} from '../types'
 
 function motifNote(row: MotifRow) {
   if (!row.enough) return '1 seen · too few to read'
@@ -116,77 +117,134 @@ function Calibration({confidence}: {confidence: PatternsResponse['confidence']})
   )
 }
 
+function InvestigationSection({data}: {data: InvestigationPatterns}) {
+  if (data.investigation_count === 0) {
+    return (
+      <div className="quiet">
+        <Stack gap="condensed">
+          <p className="eyebrow">Investigations · scoped execution evidence</p>
+          <p className="note">
+            No investigation steps yet. <InternalLink to="/investigate">Open an authored case →</InternalLink>
+          </p>
+        </Stack>
+      </div>
+    )
+  }
+  const certain = data.prediction_matched_first_settling_run + data.prediction_differed_from_first_settling_run
+  return (
+    <div className="quiet">
+      <Stack gap="condensed">
+        <p className="eyebrow">Investigations · scoped execution evidence</p>
+        <table className="tbl">
+          <tbody>
+            <tr>
+              <td>Investigations with at least one step</td>
+              <td>{data.investigation_count}</td>
+            </tr>
+            <tr>
+              <td>Predictions recorded before evidence</td>
+              <td>
+                {data.predictions}, of which {data.uncertain} said “can't tell yet”
+              </td>
+            </tr>
+            <tr>
+              <td>Predictions skipped</td>
+              <td>{data.skipped}</td>
+            </tr>
+            <tr>
+              <td>Investigations with a revision after evidence</td>
+              <td>{data.revised}</td>
+            </tr>
+            <tr>
+              <td>Calls made</td>
+              <td>
+                {data.calls}, {data.calls_needing_reaffirmation} now covering earlier code
+              </td>
+            </tr>
+            <tr>
+              <td>Checks kept</td>
+              <td>{data.kept}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="note">
+          {certain === 0
+            ? 'No certain prediction has met a settling run on the same code yet.'
+            : `Of your certain predictions, ${data.prediction_matched_first_settling_run} matched and ${data.prediction_differed_from_first_settling_run} differed from the first settling run on the same code.`}{' '}
+          Each run exercises one path in an authored example. These are counts of what happened, kept apart from practice, and
+          none of them is a measure of your judgment or a problem found in your own code.
+        </p>
+      </Stack>
+    </div>
+  )
+}
+
 export function PatternsScreen() {
   const {data, error, loading} = useApi<PatternsResponse>('/api/patterns')
   if (loading) return <Loading label="Reading this browser’s history" />
   if (error || !data) return <Failure error={error ?? new Error('The patterns view is unavailable.')} />
-
-  if (data.history_count === 0) {
-    return (
-      <PublicationLayout>
-        <PageLayout.Header>
-          <Stack gap="condensed">
-            <p className="eyebrow">Your review patterns</p>
-            <h1 className="display display-hero">A mirror, not a grade.</h1>
-          </Stack>
-        </PageLayout.Header>
-        <PageLayout.Content>
-          <Stack gap="condensed">
-            <h2 className="display display-large">No calls in this browser yet.</h2>
-            <p className="lede">
-              The first observation appears after you make a call. Nothing here is a rank or a target.
-            </p>
-            <p className="mono">
-              <InternalLink to="/">open today’s change →</InternalLink>
-            </p>
-          </Stack>
-        </PageLayout.Content>
-      </PublicationLayout>
-    )
-  }
+  const practiced = data.history_count > 0
 
   return (
     <PublicationLayout>
       <PageLayout.Header>
         <Stack gap="condensed">
-          <p className="eyebrow">Your review patterns</p>
+          <HistoryTabs active="patterns" />
           <h1 className="display display-hero">A mirror, not a grade.</h1>
           <p className="lede">
-            {data.history_count} {data.history_count === 1 ? 'call' : 'calls'}, {data.motifs.length} of{' '}
-            {data.motif_count} motifs encountered on a change that carried a real problem. Nothing here
-            is a rank or a target, and nothing is compared to another person.
+            Practice and investigation are read separately. Practice calls are set against recorded outcomes. Investigation
+            results hold only for the path a check exercised. Nothing here is a rank, a target, or a comparison with anyone.
           </p>
         </Stack>
       </PageLayout.Header>
 
       <PageLayout.Content>
         <Stack gap="normal">
-          <Carried data={data} />
+          <InvestigationSection data={data.investigation} />
 
-          <div className="grid2">
-            <Precision precision={data.precision} />
-            <Calibration confidence={data.confidence} />
-          </div>
-
-          <div className="quiet">
-            <Stack gap="condensed">
-              <p className="eyebrow">Motifs you have met</p>
-              <table className="tbl">
-                <tbody>
-                  {data.motifs.map((row) => (
-                    <tr key={row.motif_key}>
-                      <td>{row.name}</td>
-                      <td>{motifNote(row)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="note">
-                A motif counts as met when you named the concern before the reveal. Four calls is not a
-                pattern; it is four calls.
+          {practiced ? (
+            <>
+              <p className="eyebrow">
+                Practice · {data.history_count} {data.history_count === 1 ? 'call' : 'calls'} on historical changes ·{' '}
+                {data.motifs.length} of {data.motif_count} motifs met on a change that carried a real problem
               </p>
-            </Stack>
-          </div>
+              <Carried data={data} />
+
+              <div className="grid2">
+                <Precision precision={data.precision} />
+                <Calibration confidence={data.confidence} />
+              </div>
+
+              <div className="quiet">
+                <Stack gap="condensed">
+                  <p className="eyebrow">Motifs you have met in practice</p>
+                  <table className="tbl">
+                    <tbody>
+                      {data.motifs.map((row) => (
+                        <tr key={row.motif_key}>
+                          <td>{row.name}</td>
+                          <td>{motifNote(row)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="note">
+                    A motif counts as met when you named the concern before the reveal. Four calls is not a pattern. It is
+                    four calls.
+                  </p>
+                </Stack>
+              </div>
+            </>
+          ) : (
+            <div className="quiet">
+              <Stack gap="condensed">
+                <p className="eyebrow">Practice · recorded outcomes</p>
+                <p className="note">
+                  No practice calls in this browser yet. <InternalLink to="/archive">Open a historical change →</InternalLink>
+                </p>
+              </Stack>
+            </div>
+          )}
         </Stack>
       </PageLayout.Content>
     </PublicationLayout>

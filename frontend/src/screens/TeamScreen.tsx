@@ -34,6 +34,14 @@ export function TeamScreen() {
             {data.since ? ` since ${data.since}` : ''}. No individual is named, ranked, or comparable
             here. Engineers see their own page only.
           </p>
+          <dl className="scope-list">
+            <dt>Who</dt>
+            <dd>{data.scope.population}</dd>
+            <dt>What</dt>
+            <dd>{data.scope.activity}</dd>
+            <dt>Not included</dt>
+            <dd>{data.scope.excluded}</dd>
+          </dl>
         </Stack>
       </PageLayout.Header>
 

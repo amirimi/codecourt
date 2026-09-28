@@ -1,8 +1,8 @@
 import {useState} from 'react'
 import {Button, Stack, TextInput} from '@primer/react'
-import {decisions} from '../ReviewRail'
-import {isCurrent} from '../../investigation/describe'
-import type {Decision, Investigation, InvestigationCase, InvestigationRun} from '../../types'
+import {decisions as choices} from '../ReviewRail'
+import {settledOnCurrent} from '../../investigation/describe'
+import type {Decision, Investigation, InvestigationCase, ReviewCallRecord} from '../../types'
 
 interface Props {
   investigationCase: InvestigationCase
@@ -15,27 +15,88 @@ interface Props {
   onShowView: (view: string) => void
 }
 
-function settledCancellation(runs: InvestigationRun[]) {
-  return (
-    runs
-      .filter((run) => run.check === 'cancel' && isCurrent(run) && run.interpretation.status !== 'unresolved')
-      .at(-1) ?? null
-  )
-}
-
 const relationSentences = {
   differs: 'On this path the observation differs from',
   meets: 'On this path the observation meets',
 }
 
+function runList(numbers: number[]) {
+  if (numbers.length === 1) return `Run ${numbers[0]}`
+  return `Runs ${numbers.slice(0, -1).join(', ')} and ${numbers[numbers.length - 1]}`
+}
+
+function Chooser({busy, note, onNote, onChoose, onCancel}: {
+  busy: boolean
+  note: string
+  onNote: (note: string) => void
+  onChoose: (decision: Decision) => void
+  onCancel?: () => void
+}) {
+  return (
+    <Stack gap="condensed">
+      <TextInput
+        block
+        size="small"
+        maxLength={280}
+        value={note}
+        aria-label="Reason for your call (optional)"
+        placeholder="Reason (optional)"
+        onChange={(event) => onNote(event.target.value)}
+      />
+      <Stack direction="horizontal" gap="condensed" wrap="wrap">
+        {choices.map((choice) => (
+          <Button key={choice.value} size="small" disabled={busy} onClick={() => onChoose(choice.value)}>
+            {choice.label}
+          </Button>
+        ))}
+        {onCancel && (
+          <Button size="small" variant="invisible" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </Stack>
+    </Stack>
+  )
+}
+
+function EarlierCalls({calls}: {calls: ReviewCallRecord[]}) {
+  if (calls.length === 0) return null
+  return (
+    <details className="earlier-calls">
+      <summary>Earlier calls · {calls.length}</summary>
+      <ul>
+        {calls.map((call) => (
+          <li key={call.seq}>
+            <b>{call.label}</b> on {call.snapshot}
+            {call.note ? ` · “${call.note}”` : ''}
+            {call.basis === 'unknown' ? ' · recorded before calls noted what they covered' : ''}
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+function LapsedCall({investigation}: {investigation: Investigation}) {
+  const last = investigation.decisions.at(-1)
+  if (!last) return null
+  return (
+    <p className="note">
+      Your <b>{last.label}</b> call was made on {last.snapshot}. {last.reasons.join(' ')} It stays in history and does not
+      approve {investigation.current.snapshot_label}.
+    </p>
+  )
+}
+
 export function CallPanel({investigationCase, investigation, busy, isNext, status, onDecide, onSelectRun, onShowView}: Props) {
   const [note, setNote] = useState('')
   const [changing, setChanging] = useState(false)
-  const observed = settledCancellation(investigation.runs)
-  const current = investigation.decisions.at(-1) ?? null
-  const earlier = investigation.decisions.slice(0, -1)
+  const settled = settledOnCurrent(investigation.runs)
+  const observed = settled.at(-1) ?? null
+  const {call} = investigation
+  const covering = investigation.decisions.find((decision) => decision.seq === call.call) ?? null
+  const earlier = investigation.decisions.filter((decision) => decision.seq !== call.call)
   const requirement = investigationCase.requirement
-  const choosing = current === null || changing
 
   async function decide(decision: Decision) {
     if (await onDecide(decision, note.trim() || null)) {
@@ -51,7 +112,7 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
           Observed, intended, decided
         </h2>
         <dl className="three-lines">
-          <dt>Observed</dt>
+          <dt>Observed on {investigation.current.snapshot_label}</dt>
           <dd>
             {observed ? (
               <>
@@ -61,7 +122,7 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
                 </button>
               </>
             ) : (
-              'Nothing on this snapshot has cancelled the request yet.'
+              'No run on this code has settled the question yet.'
             )}
           </dd>
           <dt>Intended</dt>
@@ -71,7 +132,7 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
               {requirement.source}
             </button>
             <span className="note block-note">
-              Authored requirement. It applies while the request exclusively owns its worker.
+              Authored requirement, under the assumption stated with the question.
               {observed && observed.interpretation.requirement !== 'no_bearing'
                 ? ` ${relationSentences[observed.interpretation.requirement]} ${requirement.id}.`
                 : ''}
@@ -79,48 +140,56 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
           </dd>
           <dt>Your call</dt>
           <dd>
-            {current && !changing && (
+            {call.status === 'current' && covering && !changing && (
               <Stack gap="none">
                 <span>
-                  <b>{current.label}</b>
-                  {current.note ? ` · “${current.note}”` : ''}
+                  <b>{covering.label}</b> on {covering.snapshot}
+                  {covering.note ? ` · “${covering.note}”` : ''}
                 </span>
-                {earlier.length > 0 && (
-                  <span className="note">Earlier: {earlier.map((decision) => decision.label).join(', then ')}</span>
+                {call.newer_evidence_runs.length > 0 && (
+                  <span className="note">
+                    {runList(call.newer_evidence_runs)} arrived after this call. Change it if that evidence matters.
+                  </span>
                 )}
                 <Button size="small" variant="invisible" alignContent="start" onClick={() => setChanging(true)}>
                   Change your call
                 </Button>
               </Stack>
             )}
-            {choosing && (
-              <Stack gap="condensed">
-                <span className="note">The observation and the requirement inform the call. The call is yours.</span>
-                <TextInput
-                  block
-                  size="small"
-                  maxLength={280}
-                  value={note}
-                  aria-label="Reason for your call (optional)"
-                  placeholder="Reason (optional)"
-                  onChange={(event) => setNote(event.target.value)}
-                />
+            {call.status === 'needs_reaffirmation' && !changing && (
+              <div className="reaffirm-box">
+                <LapsedCall investigation={investigation} />
                 <Stack direction="horizontal" gap="condensed" wrap="wrap">
-                  {decisions.map((choice) => (
-                    <Button key={choice.value} size="small" disabled={busy} onClick={() => void decide(choice.value)}>
-                      {choice.label}
-                    </Button>
-                  ))}
-                  {changing && (
-                    <Button size="small" variant="invisible" onClick={() => setChanging(false)}>
-                      Cancel
-                    </Button>
-                  )}
+                  <Button
+                    size="small"
+                    variant={isNext ? 'primary' : 'default'}
+                    disabled={busy}
+                    id="reaffirm-button"
+                    onClick={() => {
+                      const last = investigation.decisions.at(-1)
+                      if (last) void decide(last.decision)
+                    }}
+                  >
+                    Reaffirm {investigation.decisions.at(-1)?.label}
+                  </Button>
+                  <Button size="small" variant="invisible" onClick={() => setChanging(true)}>
+                    Choose again
+                  </Button>
                 </Stack>
-              </Stack>
+              </div>
+            )}
+            {(call.status === 'none' || changing) && (
+              <Chooser
+                busy={busy}
+                note={note}
+                onNote={setNote}
+                onChoose={(decision) => void decide(decision)}
+                onCancel={changing ? () => setChanging(false) : undefined}
+              />
             )}
           </dd>
         </dl>
+        <EarlierCalls calls={earlier} />
         <p className="form-status" role="status">
           {status}
         </p>

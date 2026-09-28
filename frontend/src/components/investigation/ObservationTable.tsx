@@ -1,20 +1,13 @@
-import {requestPhrase, workerPhrase} from '../../investigation/describe'
-import type {VersionObservation} from '../../types'
+import type {TableRow} from '../../types'
 
 interface Props {
-  versions: {proposed: VersionObservation; comparison: VersionObservation}
-  snapshotShort: string
-  edited: boolean
+  rows: TableRow[]
+  snapshot: string
+  comparisonShort: string
   sentence: string
 }
 
-function workerCell(version: VersionObservation, field: 'worker_at_request_end' | 'worker') {
-  if (version.status !== 'observed') return '—'
-  return workerPhrase(version[field])
-}
-
-export function ObservationTable({versions, snapshotShort, edited, sentence}: Props) {
-  const {proposed, comparison} = versions
+export function ObservationTable({rows, snapshot, comparisonShort, sentence}: Props) {
   return (
     <div className="observation-table-wrap">
       <table className="observation-table">
@@ -25,33 +18,22 @@ export function ObservationTable({versions, snapshotShort, edited, sentence}: Pr
             </th>
             <th scope="col">
               Proposed
-              <span className="mono">
-                snapshot {snapshotShort}
-                {edited ? ' · your edit' : ''}
-              </span>
+              <span className="mono">{snapshot}</span>
             </th>
             <th scope="col">
               Comparison
-              <span className="mono">await task</span>
+              <span className="mono">{comparisonShort}</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <th scope="row">Request</th>
-            <td>{requestPhrase(proposed)}</td>
-            <td>{requestPhrase(comparison)}</td>
-          </tr>
-          <tr>
-            <th scope="row">Worker when the request finished</th>
-            <td>{workerCell(proposed, 'worker_at_request_end')}</td>
-            <td>{workerCell(comparison, 'worker_at_request_end')}</td>
-          </tr>
-          <tr>
-            <th scope="row">Worker at inspection, before cleanup</th>
-            <td>{workerCell(proposed, 'worker')}</td>
-            <td>{workerCell(comparison, 'worker')}</td>
-          </tr>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              <td>{row.proposed}</td>
+              <td>{row.comparison}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
       <p className="note">{sentence}</p>

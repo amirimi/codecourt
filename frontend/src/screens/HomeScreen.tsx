@@ -2,10 +2,11 @@ import {Button, PageLayout, Stack} from '@primer/react'
 import {ArrowRightIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {useApi} from '../api'
+import {InvestigationRow, PracticeResumeRow} from '../components/ActivityRow'
 import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
-import type {CarryRecord, HomeResponse, PendingChangeReference, ReviewCard} from '../types'
+import type {CarryRecord, CaseEntry, HomeResponse} from '../types'
 
 function carrySentence(carry: CarryRecord) {
   if (carry.outcome === 'found') return 'You went looking in your own code and found one.'
@@ -13,83 +14,116 @@ function carrySentence(carry: CarryRecord) {
   return 'You set it aside for later.'
 }
 
+function Continue({data}: {data: HomeResponse}) {
+  if (data.continue.length === 0) return null
+  return (
+    <section className="tool-surface" aria-labelledby="continue-heading">
+      <header className="tool-surface-head">
+        <h2 className="corpus-heading" id="continue-heading">
+          Pick up where you left off
+        </h2>
+      </header>
+      <ul className="activity-list">
+        {data.continue.map((entry) =>
+          entry.kind === 'investigation' ? (
+            <InvestigationRow key={entry.id} summary={entry} action="Resume" />
+          ) : (
+            <PracticeResumeRow key={entry.slug} entry={entry} />
+          ),
+        )}
+      </ul>
+    </section>
+  )
+}
+
+function PracticeEntry({data}: {data: HomeResponse}) {
+  const navigate = useNavigate()
+  const {practice} = data
+  const waiting = practice.waiting
+  return (
+    <div className="quiet entry-card">
+      <Stack gap="condensed">
+        <p className="eyebrow">Practice · historical changes</p>
+        <h2 className="display display-medium">Make a call, then read what actually happened.</h2>
+        <p className="note">
+          Real changes from public repositories, each with a recorded outcome. You decide before the outcome is shown, then
+          take the reviewer's question to your own code.
+        </p>
+        {waiting ? (
+          <div className="entry-next">
+            <p className="mono">
+              next · {waiting.repository} · {waiting.language}
+            </p>
+            <p className="entry-title">{waiting.title}</p>
+            <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
+              <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => navigate(waiting.url)}>
+                Open the change
+              </Button>
+              <InternalLink to={practice.archive_url}>Browse all {practice.item_count}</InternalLink>
+            </Stack>
+          </div>
+        ) : (
+          <p className="note">
+            You have judged every change in the set. <InternalLink to={practice.archive_url}>Open the archive →</InternalLink>
+          </p>
+        )}
+        <p className="mono">
+          {practice.reviewed_count} of {practice.item_count} judged in this browser
+        </p>
+      </Stack>
+    </div>
+  )
+}
+
+function CaseLine({entry}: {entry: CaseEntry}) {
+  const navigate = useNavigate()
+  const target = entry.latest?.url ?? entry.start_url
+  return (
+    <li className="case-line">
+      <div>
+        <p className="entry-title">{entry.title}</p>
+        <p className="note">{entry.latest ? entry.latest.stage_label : entry.question}</p>
+      </div>
+      <Button size="small" trailingVisual={ArrowRightIcon} onClick={() => navigate(target)} aria-label={`${entry.latest ? 'Resume' : 'Start'}: ${entry.title}`}>
+        {entry.latest ? 'Resume' : 'Start'}
+      </Button>
+    </li>
+  )
+}
+
+function InvestigateEntry({data}: {data: HomeResponse}) {
+  return (
+    <div className="quiet entry-card">
+      <Stack gap="condensed">
+        <p className="eyebrow">Investigate · authored pending changes</p>
+        <h2 className="display display-medium">Predict, run a bounded check, keep the evidence.</h2>
+        <p className="note">
+          Pending changes written for LiCode, with no recorded outcome. You run real checks against the code, and the result
+          holds only for the path the check exercises.
+        </p>
+        <ul className="case-lines">
+          {data.investigate.map((entry) => (
+            <CaseLine key={entry.key} entry={entry} />
+          ))}
+        </ul>
+        <p className="mono">
+          {data.kept_count} {data.kept_count === 1 ? 'check' : 'checks'} kept ·{' '}
+          <InternalLink to="/history">your history →</InternalLink>
+        </p>
+      </Stack>
+    </div>
+  )
+}
+
 function LastCarry({carry}: {carry: CarryRecord}) {
   return (
     <div className="quiet">
       <Stack gap="condensed">
-        <p className="eyebrow">You carried this</p>
-        <h2 className="display display-medium">“{carry.motif_name}”</h2>
+        <p className="eyebrow">You carried this from practice</p>
+        <h2 className="display display-small">“{carry.motif_name}”</h2>
         <p className="note">
           {carrySentence(carry)} Only the outcome was recorded, never what you found or where.
         </p>
-        <p className="mono">
-          that is the whole point of this. → <InternalLink to="/patterns">see what else you carry</InternalLink>
-        </p>
-      </Stack>
-    </div>
-  )
-}
-
-function Waiting({card, remaining}: {card: ReviewCard; remaining: number}) {
-  const navigate = useNavigate()
-  return (
-    <div className="quiet">
-      <Stack gap="normal">
-        <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
-          <span className="tag">{card.tier}</span>
-          <span className="mono">
-            {card.repository} · {card.language}
-            {card.version_context ? ` · ${card.version_context}` : ''}
-          </span>
-        </Stack>
-        <Stack gap="condensed">
-          <h2 className="display display-medium">{card.title}</h2>
-          <p className="note measure">{card.purpose}</p>
-        </Stack>
-        <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
-          <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => navigate(card.url)}>
-            Open the change
-          </Button>
-          <span className="mono">no account · one click to a call · outcome revealed after</span>
-        </Stack>
-        {remaining > 1 && (
-          <p className="note">
-            {remaining - 1} more waiting after this one. No queue to clear, no streak to keep.
-          </p>
-        )}
-      </Stack>
-    </div>
-  )
-}
-
-function PendingChange({change}: {change: PendingChangeReference}) {
-  const navigate = useNavigate()
-  return (
-    <div className="quiet">
-      <Stack gap="normal">
-        <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
-          <span className="tag">{change.provenance_label}</span>
-          <span className="mono">a pending change · Python · no outcome yet</span>
-        </Stack>
-        <Stack gap="condensed">
-          <h2 className="display display-medium">{change.title}</h2>
-          <p className="note measure">
-            The change above already happened, so its outcome can be revealed. This one has no outcome. You predict what
-            cancellation does, run a real check against the code, and keep the evidence.
-          </p>
-        </Stack>
-        <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
-          <Button trailingVisual={ArrowRightIcon} onClick={() => navigate(change.url)}>
-            Investigate
-          </Button>
-          {change.kept_count > 0 && (
-            <span className="mono">
-              <InternalLink to="/checks">
-                {change.kept_count} kept {change.kept_count === 1 ? 'check' : 'checks'} →
-              </InternalLink>
-            </span>
-          )}
-        </Stack>
       </Stack>
     </div>
   )
@@ -97,57 +131,30 @@ function PendingChange({change}: {change: PendingChangeReference}) {
 
 export function HomeScreen() {
   const {data, error, loading} = useApi<HomeResponse>('/api/home')
-  if (loading) return <Loading label="Opening today’s change" />
-  if (error || !data) return <Failure error={error ?? new Error('Today’s change is unavailable.')} />
+  if (loading) return <Loading label="Opening your work" />
+  if (error || !data) return <Failure error={error ?? new Error('Home is unavailable.')} />
 
   return (
     <PublicationLayout width="xlarge">
       <PageLayout.Content>
-        <div className="front">
-          <Stack as="header" className="front-masthead" gap="normal">
-            <Stack gap="condensed">
-              <p className="eyebrow">REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.</p>
-              <h1 className="display display-hero">
-                Someone shipped this.
-                <br />
-                Would you have?
-              </h1>
-            </Stack>
+        <Stack gap="spacious">
+          <Stack as="header" gap="condensed" className="home-masthead">
+            <p className="eyebrow">Practise judgment on code you can reason about</p>
+            <h1 className="display display-large">
+              {data.continue.length > 0 ? 'Your work is where you left it.' : 'Two ways to review a change.'}
+            </h1>
             <p className="lede">
-              One change, two minutes. You make the call before you know the outcome, then you leave
-              with something to go check in your own code.
-            </p>
-            <p className="note front-corpus">
-              {data.item_count} changes in the corpus, {data.reviewed_count} judged in this browser,{' '}
-              {data.response_count} calls recorded in all.{' '}
-              <InternalLink to={data.archive_url}>Filter the archive</InternalLink> if you want a
-              particular kind of change.
+              Practice reveals what happened to a real change after your call. Investigate gives you a pending change with no
+              outcome, checks you can run, and evidence you can keep. Take as long as the thinking needs.
             </p>
           </Stack>
-
-          <Stack gap="normal">
-            {data.waiting ? (
-              <Waiting card={data.waiting} remaining={data.remaining_count} />
-            ) : (
-              <div className="quiet">
-                <Stack gap="condensed">
-                  <h2 className="display display-medium">You have judged every change in the set.</h2>
-                  <p className="note">
-                    Nothing here repeats itself silently. Widen the set from the archive when you want
-                    more.
-                  </p>
-                  <p className="mono">
-                    <InternalLink to={data.archive_url}>open the archive →</InternalLink>
-                  </p>
-                </Stack>
-              </div>
-            )}
-
-            <PendingChange change={data.pending_change} />
-
-            {data.last_carry && <LastCarry carry={data.last_carry} />}
-          </Stack>
-        </div>
+          <Continue data={data} />
+          <div className="entry-grid">
+            <PracticeEntry data={data} />
+            <InvestigateEntry data={data} />
+          </div>
+          {data.last_carry && <LastCarry carry={data.last_carry} />}
+        </Stack>
       </PageLayout.Content>
     </PublicationLayout>
   )

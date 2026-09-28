@@ -1,10 +1,10 @@
 import {useState, type FormEvent} from 'react'
 import {Button, Stack, TextInput} from '@primer/react'
 import {ConfidenceScale} from '../ConfidenceScale'
-import type {Expectation, Investigation, InvestigationCase, PredictionRecord, RevisionRecord} from '../../types'
+import type {Investigation, InvestigationCase, PredictionRecord, RevisionRecord} from '../../types'
 
 export interface Expectancy {
-  expectation: Expectation
+  expectation: string
   confidence: number | null
   note: string | null
 }
@@ -19,27 +19,24 @@ interface ComposerProps {
 }
 
 function Composer({investigationCase, purpose, busy, onSubmit, onSkip, onCancel}: ComposerProps) {
-  const [expectation, setExpectation] = useState<Expectation | null>(null)
+  const [expectation, setExpectation] = useState<string | null>(null)
   const [confidence, setConfidence] = useState<number | null>(null)
   const [note, setNote] = useState('')
   const name = `${purpose}-expectation`
+  const chosen = investigationCase.predictions.find((option) => option.key === expectation) ?? null
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (!expectation) return
-    onSubmit({
-      expectation,
-      confidence: expectation === 'unsure' ? null : confidence,
-      note: note.trim() || null,
-    })
+    if (!chosen) return
+    let rated = confidence
+    if (chosen.uncertain) rated = null
+    onSubmit({expectation: chosen.key, confidence: rated, note: note.trim() || null})
   }
 
   return (
     <form className="expectancy-form" onSubmit={submit}>
       <fieldset>
-        <legend className="visually-hidden">
-          {purpose === 'predict' ? 'What will the worker do?' : 'What do you now expect the worker to do?'}
-        </legend>
+        <legend className="visually-hidden">{investigationCase.question}</legend>
         {investigationCase.predictions.map((option) => (
           <label key={option.key} className={expectation === option.key ? 'choice on' : 'choice'}>
             <input
@@ -53,7 +50,7 @@ function Composer({investigationCase, purpose, busy, onSubmit, onSkip, onCancel}
           </label>
         ))}
       </fieldset>
-      {expectation && expectation !== 'unsure' && (
+      {chosen && !chosen.uncertain && (
         <ConfidenceScale
           labels={investigationCase.confidence_labels}
           value={confidence}
@@ -61,7 +58,7 @@ function Composer({investigationCase, purpose, busy, onSubmit, onSkip, onCancel}
           optional
         />
       )}
-      {expectation && (
+      {chosen && (
         <TextInput
           block
           size="small"
@@ -73,7 +70,7 @@ function Composer({investigationCase, purpose, busy, onSubmit, onSkip, onCancel}
         />
       )}
       <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center">
-        <Button type="submit" size="small" variant="primary" disabled={!expectation} loading={busy}>
+        <Button type="submit" size="small" variant="primary" disabled={!chosen} loading={busy}>
           {purpose === 'predict' ? 'Record prediction' : 'Add revision'}
         </Button>
         {onSkip && (
@@ -91,24 +88,29 @@ function Composer({investigationCase, purpose, busy, onSubmit, onSkip, onCancel}
   )
 }
 
+function snapshotNote(record: {snapshot: string; on_current_snapshot: boolean}) {
+  if (record.on_current_snapshot) return `on ${record.snapshot}`
+  return `on ${record.snapshot}, earlier code`
+}
+
 function Recorded({prediction}: {prediction: PredictionRecord}) {
-  if (prediction.skipped) {
-    return (
-      <div className="expectancy expectancy--original">
-        <p className="mono">Before any evidence</p>
-        <p className="expectancy-label">Skipped</p>
-        <p className="note">No expectation is on record, so this investigation says nothing about what you expected.</p>
-      </div>
-    )
-  }
   return (
     <div className="expectancy expectancy--original">
-      <p className="mono">Before any evidence</p>
-      <p className="expectancy-label">{prediction.label}</p>
-      <p className="note">
-        {prediction.confidence_label ?? 'No confidence given'}
-        {prediction.note ? ` · “${prediction.note}”` : ''}
-      </p>
+      <p className="mono">Before any evidence · {snapshotNote(prediction)}</p>
+      {prediction.skipped ? (
+        <>
+          <p className="expectancy-label">Skipped</p>
+          <p className="note">No expectation is on record, so this investigation says nothing about what you expected.</p>
+        </>
+      ) : (
+        <>
+          <p className="expectancy-label">{prediction.label}</p>
+          <p className="note">
+            {prediction.confidence_label ?? 'No confidence given'}
+            {prediction.note ? ` · “${prediction.note}”` : ''}
+          </p>
+        </>
+      )}
     </div>
   )
 }
@@ -117,7 +119,7 @@ function RevisionEntry({revision, index}: {revision: RevisionRecord; index: numb
   return (
     <li className="expectancy expectancy--revision">
       <p className="mono">
-        Revision {index + 1} · after run {revision.after_run}
+        Revision {index + 1} · after run {revision.after_run} · {snapshotNote(revision)}
       </p>
       <p className="expectancy-label">{revision.label}</p>
       <p className="note">
@@ -131,14 +133,15 @@ function RevisionEntry({revision, index}: {revision: RevisionRecord; index: numb
 interface Props {
   investigationCase: InvestigationCase
   investigation: Investigation
-  busy: 'predict' | 'revise' | 'skip' | null
+  busy: 'predict' | 'revise' | null
   isNext: boolean
+  status: string
   onPredict: (value: Expectancy) => void
   onSkip: () => void
   onRevise: (value: Expectancy) => Promise<boolean>
 }
 
-export function PredictionPanel({investigationCase, investigation, busy, isNext, onPredict, onSkip, onRevise}: Props) {
+export function PredictionPanel({investigationCase, investigation, busy, isNext, status, onPredict, onSkip, onRevise}: Props) {
   const [revising, setRevising] = useState(false)
   const {prediction, revisions, runs} = investigation
 
@@ -146,11 +149,11 @@ export function PredictionPanel({investigationCase, investigation, busy, isNext,
     <section className={isNext ? 'railbox is-next' : 'railbox'} id="prediction" tabIndex={-1} aria-labelledby="prediction-heading">
       <Stack gap="condensed">
         <h2 className="rail-heading" id="prediction-heading">
-          {prediction === null ? 'What will the worker do?' : 'Your expectation'}
+          {prediction === null ? 'Your prediction' : 'Your expectation'}
         </h2>
         {prediction === null ? (
           <>
-            <p className="note">Recorded before any check runs, and kept as it was. Later revisions sit beside it.</p>
+            <p className="note">Answer the question above before any check runs. It is kept as it was, and later revisions sit beside it.</p>
             <Composer
               investigationCase={investigationCase}
               purpose="predict"
@@ -184,6 +187,11 @@ export function PredictionPanel({investigationCase, investigation, busy, isNext,
             }}
             onCancel={() => setRevising(false)}
           />
+        )}
+        {status && (
+          <p className="form-status" role="status">
+            {status}
+          </p>
         )}
       </Stack>
     </section>

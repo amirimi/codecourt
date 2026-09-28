@@ -2,11 +2,13 @@ import {useEffect} from 'react'
 import {Navigate, Route, Routes, useLocation} from 'react-router-dom'
 import {Stack} from '@primer/react'
 import {AppHeader} from './components/AppHeader'
+import {WayOut} from './components/AsyncState'
 import {ArchiveScreen} from './screens/ArchiveScreen'
 import {CarryScreen} from './screens/CarryScreen'
 import {CheckScreen} from './screens/CheckScreen'
-import {ChecksScreen} from './screens/ChecksScreen'
+import {HistoryScreen} from './screens/HistoryScreen'
 import {HomeScreen} from './screens/HomeScreen'
+import {InvestigateScreen} from './screens/InvestigateScreen'
 import {InvestigationScreen} from './screens/InvestigationScreen'
 import {ItemScreen} from './screens/ItemScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
@@ -18,7 +20,8 @@ function NotFound() {
   return (
     <Stack as="main" className="async-state register-publication" align="center" gap="condensed">
       <p className="eyebrow">404</p>
-      <h1 className="display display-medium">This page is not in the archive.</h1>
+      <h1 className="display display-medium">Nothing lives at this address.</h1>
+      <WayOut />
     </Stack>
   )
 }
@@ -34,7 +37,7 @@ function RouteEffects() {
       main.focus({preventScroll: true})
       main.removeAttribute('tabindex')
     })
-  }, [location.pathname, location.search])
+  }, [location.pathname])
   return null
 }
 
@@ -50,8 +53,10 @@ export default function App() {
         <Route path="/items/:slug/why" element={<ItemScreen />} />
         <Route path="/items/:slug/reveal" element={<RevealScreen />} />
         <Route path="/items/:slug/carry" element={<CarryScreen />} />
+        <Route path="/investigate" element={<InvestigateScreen />} />
         <Route path="/investigate/:caseKey" element={<InvestigationScreen />} />
-        <Route path="/checks" element={<ChecksScreen />} />
+        <Route path="/history" element={<HistoryScreen />} />
+        <Route path="/checks" element={<Navigate to="/history" replace />} />
         <Route path="/checks/:checkId" element={<CheckScreen />} />
         <Route path="/archive" element={<ArchiveScreen />} />
         <Route path="/patterns" element={<PatternsScreen />} />

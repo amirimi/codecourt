@@ -41,7 +41,6 @@ export function useInvestigation(caseKey: string, investigationId: string | null
     try {
       const response = await requestJson<WorkbenchResponse>(`/api/cases/${data.case.key}/investigations`, {method: 'POST'})
       setFreshRuns(new Set())
-      setData(response)
       return {ok: true, response}
     } catch (caught) {
       if (caught instanceof ApiError) return {ok: false, message: caught.message}

@@ -2,9 +2,8 @@ import type {ReactNode} from 'react'
 import {Button, IconButton, Stack, Text} from '@primer/react'
 import {ArrowRightIcon, LockIcon, XIcon} from '@primer/octicons-react'
 import {KeybindingHint} from '@primer/react/experimental'
-import {ContextCards} from './ContextCards'
 import {MachineFindings} from './MachineFindings'
-import type {CitedLine, ContextCard, ContextCardMeta, Decision, ReviewItem} from '../types'
+import type {CitedLine, Decision, ReviewItem} from '../types'
 
 export const decisions: Array<{value: Decision; label: string; key: string}> = [
   {value: 'merge', label: 'Merge', key: '1'},
@@ -20,14 +19,11 @@ interface Props {
   status: string
   showShortcutHint: boolean
   citedLines: CitedLine[]
-  contextCards: ContextCardMeta[]
-  openedContexts: Record<string, ContextCard | 'loading'>
   openedFindings: Set<string>
   reflection: ReactNode
   onDecide: (decision: Decision) => void
   onOpenFinding: (key: string) => void
   onCitedLinesChange: (lines: CitedLine[]) => void
-  onToggleContext: (key: string) => void
   onReturnToReveal: () => void
 }
 
@@ -46,7 +42,7 @@ function Call({locked, submitting, status, showShortcutHint, onDecide, onReturnT
       <div className="railbox railbox--call">
         <Stack gap="condensed">
           <h2 className="rail-heading">
-            <LockIcon size={12} /> Judgment locked
+            <LockIcon size={12} /> Call locked
           </h2>
           <Text size="small">This call is recorded and cannot be changed.</Text>
           <Button block trailingVisual={ArrowRightIcon} onClick={onReturnToReveal}>
@@ -124,7 +120,7 @@ function Evidence({citedLines, locked, onCitedLinesChange}: Pick<Props, 'citedLi
 }
 
 export function ReviewRail(props: Props) {
-  const {item, elapsed, locked, citedLines, contextCards, openedContexts, openedFindings} = props
+  const {item, elapsed, locked, citedLines, openedFindings} = props
 
   return (
     <Stack gap="normal">
@@ -146,12 +142,6 @@ export function ReviewRail(props: Props) {
 
       <Evidence citedLines={citedLines} locked={locked} onCitedLinesChange={props.onCitedLinesChange} />
 
-      <ContextCards
-        cards={contextCards}
-        opened={openedContexts}
-        locked={locked}
-        onToggle={props.onToggleContext}
-      />
     </Stack>
   )
 }

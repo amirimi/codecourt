@@ -1,5 +1,6 @@
 import {Spinner, Stack} from '@primer/react'
 import {useLocation} from 'react-router-dom'
+import {InternalLink} from './InternalLink'
 import {routeRegisterClass} from '../layout'
 
 export function Loading({label = 'Loading'}: {label?: string}) {
@@ -22,7 +23,17 @@ export function Failure({error}: {error: Error}) {
         <p className="eyebrow">REQUEST FAILED</p>
         <h1 className="display display-medium">That view could not be loaded.</h1>
         <p>{error.message}</p>
+        <WayOut />
       </Stack>
     </main>
+  )
+}
+
+export function WayOut() {
+  return (
+    <p className="way-out">
+      <InternalLink to="/">Home</InternalLink> · <InternalLink to="/archive">Practice</InternalLink> ·{' '}
+      <InternalLink to="/investigate">Investigate</InternalLink> · <InternalLink to="/history">History</InternalLink>
+    </p>
   )
 }

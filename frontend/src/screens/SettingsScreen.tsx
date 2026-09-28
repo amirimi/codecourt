@@ -5,12 +5,9 @@ import {useNavigate} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {ManifestForm} from '../components/ManifestForm'
+import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
-import type {StackState} from '../types'
-
-interface SettingsResponse {
-  stack: StackState
-}
+import type {SettingsResponse} from '../types'
 
 export function SettingsScreen() {
   const navigate = useNavigate()
@@ -31,22 +28,44 @@ export function SettingsScreen() {
 
   if (loading) return <Loading label="Opening settings" />
   if (error || !data) return <Failure error={error ?? new Error('Settings are unavailable.')} />
-  const {stack} = data
+  const {stack, session} = data
 
   return (
     <PublicationLayout>
       <PageLayout.Header>
         <Stack gap="condensed">
           <p className="eyebrow">SETTINGS</p>
-          <h1 className="display display-hero">Your stack.</h1>
+          <h1 className="display display-hero">This browser and your stack.</h1>
           <p className="lede measure">
-            Use a parsed dependency manifest to draw archive runs from projects already present in your build.
+            What LiCode keeps for this browser, what you can take with you, and the manifest that narrows practice runs.
           </p>
         </Stack>
       </PageLayout.Header>
 
       <PageLayout.Content>
         <Stack gap="spacious">
+          <Stack as="section" gap="condensed" aria-labelledby="session-heading">
+            <p className="eyebrow" id="session-heading">THIS BROWSER</p>
+            <h2 className="display display-large">
+              {session.practice_calls} practice {session.practice_calls === 1 ? 'call' : 'calls'} ·{' '}
+              {session.investigations} {session.investigations === 1 ? 'investigation' : 'investigations'} ·{' '}
+              {session.kept_checks} kept {session.kept_checks === 1 ? 'check' : 'checks'}
+            </h2>
+            <ul className="limits">
+              <li>There is no account. An anonymous cookie ties this work to this browser, and clearing it loses access.</li>
+              <li>
+                Each kept check exports as a JSON record and a runnable Python file from its page. There is no bulk export of
+                all activity yet.
+              </li>
+              <li>Unsaved edits stay in this browser's local storage until you save or discard them, and they never run.</li>
+              <li>Practice calls feed the aggregate response counts shown to everyone. Investigations are never shared.</li>
+            </ul>
+            <InternalLink to="/history">Open your history →</InternalLink>
+          </Stack>
+
+          <hr className="rule" />
+
+          <p className="eyebrow">YOUR STACK · PRACTICE ONLY</p>
           {stack.configured ? (
             <Stack as="section" gap="normal">
               <Stack direction="horizontal" justify="space-between" align="start" gap="normal">

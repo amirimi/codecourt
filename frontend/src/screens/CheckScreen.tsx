@@ -1,10 +1,9 @@
 import {useState} from 'react'
 import {Button, PageHeader, PageLayout, Stack} from '@primer/react'
-import {DownloadIcon, SyncIcon} from '@primer/octicons-react'
-import {useParams} from 'react-router-dom'
+import {ArrowLeftIcon, DownloadIcon, SyncIcon} from '@primer/octicons-react'
+import {useNavigate, useParams} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
-import {InternalLink} from '../components/InternalLink'
 import {ObservationTable} from '../components/investigation/ObservationTable'
 import {SourceView} from '../components/investigation/SourceView'
 import {statusLabels} from '../investigation/describe'
@@ -24,6 +23,7 @@ function PredictionSummary({record}: {record: RetainedRecord}) {
       <b>{prediction.label}</b>
       {prediction.confidence_label ? ` · ${prediction.confidence_label}` : ''}
       {prediction.note ? ` · “${prediction.note}”` : ''} · recorded {prediction.recorded}
+      {prediction.snapshot ? ` on snapshot ${prediction.snapshot}` : ''}
     </p>
   )
 }
@@ -52,6 +52,7 @@ function ReproductionLine({reproduction}: {reproduction: Reproduction}) {
 
 export function CheckScreen() {
   const {checkId = ''} = useParams()
+  const navigate = useNavigate()
   const {data, error, loading, setData} = useApi<{check: CheckDetail}>(`/api/checks/${checkId}`)
   const [reproducing, setReproducing] = useState(false)
   const [status, setStatus] = useState('')
@@ -74,7 +75,6 @@ export function CheckScreen() {
   if (error || !data) return <Failure error={error ?? new Error('This check is unavailable.')} />
   const check = data.check
   const {record} = check
-  const versions = record.observation.document.versions
   const stale = check.stale_reasons.length > 0
 
   return (
@@ -84,6 +84,11 @@ export function CheckScreen() {
           <PageHeader.TitleArea variant="large">
             <PageHeader.Title as="h1">{record.claim.question}</PageHeader.Title>
           </PageHeader.TitleArea>
+          <PageHeader.Actions>
+            <Button size="small" leadingVisual={ArrowLeftIcon} onClick={() => navigate(check.investigation_url)}>
+              Back to run {record.observation.run}
+            </Button>
+          </PageHeader.Actions>
           <PageHeader.Description>
             <Stack gap="none">
               <span className="mono">
@@ -118,9 +123,9 @@ export function CheckScreen() {
               {record.environment.python}
             </p>
             <ObservationTable
-              versions={versions}
-              snapshotShort={record.snapshot.identity.slice(0, 7)}
-              edited={record.snapshot.edited}
+              rows={check.table}
+              snapshot={`${record.snapshot.edited ? 'edited' : 'proposed'} ${record.snapshot.identity.slice(0, 7)}`}
+              comparisonShort={check.comparison_short}
               sentence={`The comparison is ${record.comparison.label.charAt(0).toLowerCase()}${record.comparison.label.slice(1)}`}
             />
           </section>
@@ -196,11 +201,7 @@ export function CheckScreen() {
               <p className="note">
                 <b>{record.requirement.id}</b> {record.requirement.text} {record.requirement.basis}
               </p>
-              <p className="note">
-                {record.decision
-                  ? `Your call when this was kept: ${record.decision.label}${record.decision.note ? ` · “${record.decision.note}”` : ''}.`
-                  : 'No call was recorded when this was kept.'}
-              </p>
+              <CallAtKeep check={check} />
             </Stack>
           </div>
 
@@ -232,12 +233,36 @@ export function CheckScreen() {
             </dl>
           </details>
 
-          <p className="mono">
-            <InternalLink to={check.investigation_url}>Open the investigation →</InternalLink>
-          </p>
+
         </Stack>
       </PageLayout.Pane>
     </PageLayout>
+  )
+}
+
+function CallAtKeep({check}: {check: CheckDetail}) {
+  const {record, call_binding: binding} = check
+  const others = record.calls_on_other_code ?? []
+  let sentence = 'No call covered this code when it was kept.'
+  if (record.decision && binding.status === 'covers') {
+    sentence = `Your call on this code when it was kept: ${record.decision.label}${record.decision.note ? ` · “${record.decision.note}”` : ''}.`
+  }
+  if (record.decision && binding.status === 'other_code') {
+    sentence = `This record, kept before calls were bound to code, names ${record.decision.label}. That call was made on ${binding.snapshot}, not on the code kept here, so it is not an approval of it.`
+  }
+  if (record.decision && binding.status === 'unknown') {
+    sentence = `This record, kept before calls were bound to code, names ${record.decision.label}. The log cannot say which code that call covered.`
+  }
+  return (
+    <>
+      <p className="note">{sentence}</p>
+      {others.length > 0 && (
+        <p className="note">
+          Calls on other code, kept as history:{' '}
+          {others.map((other) => `${other.label} on ${other.snapshot}`).join(', ')}.
+        </p>
+      )}
+    </>
   )
 }
 
