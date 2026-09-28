@@ -5,7 +5,7 @@ import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
-import type {CarryRecord, HomeResponse, ReviewCard} from '../types'
+import type {CarryRecord, HomeResponse, PendingChangeReference, ReviewCard} from '../types'
 
 function carrySentence(carry: CarryRecord) {
   if (carry.outcome === 'found') return 'You went looking in your own code and found one.'
@@ -62,55 +62,92 @@ function Waiting({card, remaining}: {card: ReviewCard; remaining: number}) {
   )
 }
 
+function PendingChange({change}: {change: PendingChangeReference}) {
+  const navigate = useNavigate()
+  return (
+    <div className="quiet">
+      <Stack gap="normal">
+        <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
+          <span className="tag">{change.provenance_label}</span>
+          <span className="mono">a pending change · Python · no outcome yet</span>
+        </Stack>
+        <Stack gap="condensed">
+          <h2 className="display display-medium">{change.title}</h2>
+          <p className="note measure">
+            The change above already happened, so its outcome can be revealed. This one has no outcome. You predict what
+            cancellation does, run a real check against the code, and keep the evidence.
+          </p>
+        </Stack>
+        <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
+          <Button trailingVisual={ArrowRightIcon} onClick={() => navigate(change.url)}>
+            Investigate
+          </Button>
+          {change.kept_count > 0 && (
+            <span className="mono">
+              <InternalLink to="/checks">
+                {change.kept_count} kept {change.kept_count === 1 ? 'check' : 'checks'} →
+              </InternalLink>
+            </span>
+          )}
+        </Stack>
+      </Stack>
+    </div>
+  )
+}
+
 export function HomeScreen() {
   const {data, error, loading} = useApi<HomeResponse>('/api/home')
   if (loading) return <Loading label="Opening today’s change" />
   if (error || !data) return <Failure error={error ?? new Error('Today’s change is unavailable.')} />
 
   return (
-    <PublicationLayout>
-      <PageLayout.Header>
-        <Stack gap="condensed">
-          <p className="eyebrow">REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.</p>
-          <h1 className="display display-hero">
-            Someone shipped this.
-            <br />
-            Would you have?
-          </h1>
-          <p className="lede">
-            One change, two minutes. You make the call before you know the outcome, then you leave with
-            something to go check in your own code.
-          </p>
-        </Stack>
-      </PageLayout.Header>
-
+    <PublicationLayout width="xlarge">
       <PageLayout.Content>
-        <Stack gap="normal">
-          {data.waiting ? (
-            <Waiting card={data.waiting} remaining={data.remaining_count} />
-          ) : (
-            <div className="quiet">
-              <Stack gap="condensed">
-                <h2 className="display display-medium">You have judged every change in the set.</h2>
-                <p className="note">
-                  Nothing here repeats itself silently. Widen the set from the archive when you want more.
-                </p>
-                <p className="mono">
-                  <InternalLink to={data.archive_url}>open the archive →</InternalLink>
-                </p>
-              </Stack>
-            </div>
-          )}
+        <div className="front">
+          <Stack as="header" className="front-masthead" gap="normal">
+            <Stack gap="condensed">
+              <p className="eyebrow">REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.</p>
+              <h1 className="display display-hero">
+                Someone shipped this.
+                <br />
+                Would you have?
+              </h1>
+            </Stack>
+            <p className="lede">
+              One change, two minutes. You make the call before you know the outcome, then you leave
+              with something to go check in your own code.
+            </p>
+            <p className="note front-corpus">
+              {data.item_count} changes in the corpus, {data.reviewed_count} judged in this browser,{' '}
+              {data.response_count} calls recorded in all.{' '}
+              <InternalLink to={data.archive_url}>Filter the archive</InternalLink> if you want a
+              particular kind of change.
+            </p>
+          </Stack>
 
-          {data.last_carry && <LastCarry carry={data.last_carry} />}
+          <Stack gap="normal">
+            {data.waiting ? (
+              <Waiting card={data.waiting} remaining={data.remaining_count} />
+            ) : (
+              <div className="quiet">
+                <Stack gap="condensed">
+                  <h2 className="display display-medium">You have judged every change in the set.</h2>
+                  <p className="note">
+                    Nothing here repeats itself silently. Widen the set from the archive when you want
+                    more.
+                  </p>
+                  <p className="mono">
+                    <InternalLink to={data.archive_url}>open the archive →</InternalLink>
+                  </p>
+                </Stack>
+              </div>
+            )}
 
-          <p className="note">
-            {data.item_count} changes in the corpus, {data.reviewed_count} judged in this browser,{' '}
-            {data.response_count} calls recorded in all.{' '}
-            <InternalLink to={data.archive_url}>Filter the archive</InternalLink> if you want a
-            particular kind of change.
-          </p>
-        </Stack>
+            <PendingChange change={data.pending_change} />
+
+            {data.last_carry && <LastCarry carry={data.last_carry} />}
+          </Stack>
+        </div>
       </PageLayout.Content>
     </PublicationLayout>
   )

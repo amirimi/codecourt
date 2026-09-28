@@ -1,7 +1,7 @@
-const toolRoute = /^\/items\/[^/]+(?:\/why)?\/?$/
+const toolRoutes = [/^\/items\/[^/]+(?:\/why)?\/?$/, /^\/investigate\/[^/]+\/?$/, /^\/checks\/[^/]+\/?$/]
 
 export function isToolRoute(pathname: string) {
-  return toolRoute.test(pathname)
+  return toolRoutes.some((route) => route.test(pathname))
 }
 
 export function routeRegisterClass(pathname: string) {

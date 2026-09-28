@@ -1,0 +1,52 @@
+key: inference-request-cancellation
+title: Shield the model worker while a request waits
+repository: example/inference-service
+provenance_label: Authored example
+provenance_note: Written for LiCode to exercise one cancellation path. It is not a reconstructed incident, and nothing here happened in a real service.
+purpose: Keep generation running if the request that started it is cancelled.
+language: Python
+motif_key: cleanup-across-ownership
+reviewed_path: service/inference.py
+function: run_request
+question: When the request is cancelled after its worker starts, is the worker cancelled too?
+claim: Cancelling the request cancels its worker before the request finishes cancelling.
+ownership: The request creates this worker and nothing else holds it. The caller shows where.
+requirement:
+  id: C1
+  text: A cancelled request cancels the work it exclusively owns before it finishes cancelling.
+  source: service/REQUIREMENTS.md
+comparison_label: The version before this change, which awaits the task directly.
+predictions:
+  - key: cancelled
+    label: The worker is cancelled
+  - key: keeps_running
+    label: The worker keeps running
+  - key: unsure
+    label: Can't tell yet
+checks:
+  - key: normal
+    label: Normal completion
+    exercises: Starts the request, releases the worker, and awaits the answer.
+  - key: cancel
+    label: Cancel after the worker starts
+    exercises: Waits for the worker to start, cancels the request, awaits it, then inspects the worker before cleanup.
+views:
+  - key: caller
+    label: Caller
+    path: service/handler.py
+    file: handler.py
+    language: python
+  - key: requirement
+    label: Requirement
+    path: service/REQUIREMENTS.md
+    file: requirement.md
+    language: markdown
+  - key: harness
+    label: Check harness
+    path: checks/probe.py
+    file: probe.py
+    language: python
+limitations:
+  - Observes a local cooperative asyncio worker. Says nothing about whether a remote provider stops inference or billing, or whether a network adapter forwards cancellation.
+  - Exercises one scheduling order, synchronised with events. Other interleavings are untested.
+  - C1 applies under exclusive ownership. A worker shared between callers could correctly survive one caller's cancellation, which C2 covers.

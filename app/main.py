@@ -3,10 +3,10 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.cancellation_case import load_case
 from app.db import (
     BrowserSession,
     Carry,
@@ -22,9 +23,12 @@ from app.db import (
     Judgment,
     SessionLocal,
     create_schema_with_retry,
-    get_db,
 )
 from app.filtering import ReviewScope, facet_groups, matching_items, selected_filters, stack_filter
+from app.identity import HOME_PATH, Database, Identity
+from app.investigation_payloads import pending_change_reference
+from app.investigation_routes import router as investigation_router
+from app.investigation_store import kept_events
 from app.manifest import match_dependencies, parse_manifest
 from app.patches import cited_line_keys, patch_summary
 from app.payloads import (
@@ -52,7 +56,6 @@ from app.stats import (
 BASE_DIR = Path(__file__).parent
 FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 COOKIE_NAME = "licode_session"
-HOME_PATH = "/"
 
 
 @asynccontextmanager
@@ -69,6 +72,7 @@ app.mount(
     StaticFiles(directory=FRONTEND_DIST / "assets", check_dir=False),
     name="frontend-assets",
 )
+app.include_router(investigation_router)
 
 
 def valid_session_id(value: str | None) -> str | None:
@@ -97,33 +101,6 @@ async def anonymous_identity(request: Request, call_next):
             samesite="lax",
         )
     return response
-
-
-def browser_session(request: Request, db: Annotated[Session, Depends(get_db)]) -> str:
-    session_id = request.state.session_id
-    now = datetime.now(timezone.utc)
-    statement = insert(BrowserSession).values(
-        id=session_id,
-        created_at=now,
-        last_seen_at=now,
-        direct_dependencies=[],
-        matched_packages=[],
-        manifest_prompt_dismissed=False,
-        resume_path=HOME_PATH,
-        shortcut_hint_seen=False,
-    )
-    db.execute(
-        statement.on_conflict_do_update(
-            index_elements=[BrowserSession.id],
-            set_={"last_seen_at": now},
-        )
-    )
-    db.commit()
-    return session_id
-
-
-Identity = Annotated[str, Depends(browser_session)]
-Database = Annotated[Session, Depends(get_db)]
 
 
 def find_item(db: Session, slug: str) -> Item:
@@ -217,6 +194,7 @@ def home_payload(db: Database, session_id: Identity):
         "response_count": sum(counts.values()),
         "last_carry": carry_payload(carry),
         "archive_url": "/archive",
+        "pending_change": pending_change_reference(load_case(), len(kept_events(db, session_id))),
     }
 
 
@@ -314,9 +292,14 @@ def carry_screen_payload(request: Request, slug: str, db: Database, session_id: 
         session_id,
         HOME_PATH if carry else scope.url(f"/items/{slug}/carry"),
     )
+    case = load_case()
+    pending_change = None
+    if item.motif_key == case.motif_key:
+        pending_change = pending_change_reference(case, len(kept_events(db, session_id)))
     return {
         "item": {"slug": item.slug, "repository": item.repository, "title": item.title},
         "motif": motif_payload(item.motif),
+        "pending_change": pending_change,
         "carry": carry_payload(carry),
         "outcome_labels": CARRY_OUTCOME_LABELS,
         "next_item": item_reference(next_item),

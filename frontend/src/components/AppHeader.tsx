@@ -6,6 +6,7 @@ import {InternalLink} from './InternalLink'
 
 const destinations = [
   {path: '/', label: 'Today'},
+  {path: '/checks', label: 'Checks'},
   {path: '/patterns', label: 'Patterns'},
   {path: '/team', label: 'Team'},
 ]

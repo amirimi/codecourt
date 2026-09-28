@@ -1,0 +1,251 @@
+import {useState} from 'react'
+import {Button, PageHeader, PageLayout, Stack} from '@primer/react'
+import {DownloadIcon, SyncIcon} from '@primer/octicons-react'
+import {useParams} from 'react-router-dom'
+import {requestJson, useApi} from '../api'
+import {Failure, Loading} from '../components/AsyncState'
+import {InternalLink} from '../components/InternalLink'
+import {ObservationTable} from '../components/investigation/ObservationTable'
+import {SourceView} from '../components/investigation/SourceView'
+import {statusLabels} from '../investigation/describe'
+import type {CheckDetail, Reproduction, RetainedRecord} from '../types'
+
+function when(iso: string) {
+  return new Date(iso).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})
+}
+
+function PredictionSummary({record}: {record: RetainedRecord}) {
+  const prediction = record.prediction
+  if (prediction.skipped) {
+    return <p className="note">Skipped. {prediction.meaning}</p>
+  }
+  return (
+    <p className="note">
+      <b>{prediction.label}</b>
+      {prediction.confidence_label ? ` · ${prediction.confidence_label}` : ''}
+      {prediction.note ? ` · “${prediction.note}”` : ''} · recorded {prediction.recorded}
+    </p>
+  )
+}
+
+function ReproductionLine({reproduction}: {reproduction: Reproduction}) {
+  let outcome = 'The harness failed, so nothing was compared.'
+  if (reproduction.reproduced === true) outcome = 'Reproduced the recorded observation.'
+  if (reproduction.reproduced === false) outcome = 'The fresh observation differs from the record.'
+  return (
+    <li>
+      <p className="note">
+        <b>{when(reproduction.at)}</b> · {outcome}
+        {reproduction.environment_label ? ` · ${reproduction.environment_label}` : ''}
+        {reproduction.detail ? ` · ${reproduction.detail}` : ''}
+      </p>
+      {reproduction.differences.length > 0 && (
+        <ul className="trace">
+          {reproduction.differences.map((difference) => (
+            <li key={difference}>{difference}</li>
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+export function CheckScreen() {
+  const {checkId = ''} = useParams()
+  const {data, error, loading, setData} = useApi<{check: CheckDetail}>(`/api/checks/${checkId}`)
+  const [reproducing, setReproducing] = useState(false)
+  const [status, setStatus] = useState('')
+
+  async function reproduce() {
+    setReproducing(true)
+    setStatus('Running the kept file in a fresh interpreter…')
+    try {
+      const response = await requestJson<{check: CheckDetail}>(`/api/checks/${checkId}/reproduce`, {method: 'POST'})
+      setData(response)
+      setStatus('')
+    } catch (caught) {
+      setStatus(caught instanceof Error ? caught.message : 'The reproduction could not run.')
+    } finally {
+      setReproducing(false)
+    }
+  }
+
+  if (loading && !data) return <Loading label="Opening the kept check" />
+  if (error || !data) return <Failure error={error ?? new Error('This check is unavailable.')} />
+  const check = data.check
+  const {record} = check
+  const versions = record.observation.document.versions
+  const stale = check.stale_reasons.length > 0
+
+  return (
+    <PageLayout containerWidth="xlarge" padding="none" rowGap="normal" columnGap="normal" className="register-tool kept-check">
+      <PageLayout.Header divider="line">
+        <PageHeader>
+          <PageHeader.TitleArea variant="large">
+            <PageHeader.Title as="h1">{record.claim.question}</PageHeader.Title>
+          </PageHeader.TitleArea>
+          <PageHeader.Description>
+            <Stack gap="none">
+              <span className="mono">
+                <span className="tag">Kept check</span> {record.case.provenance} · {record.case.title} · kept{' '}
+                {when(record.kept_at)} from run {record.observation.run}
+              </span>
+              <span className="note">
+                {stale
+                  ? `Earlier evidence. ${check.stale_reasons.join(' ')} It describes snapshot ${record.snapshot.identity.slice(0, 7)} only, and the investigation is now at ${check.current_snapshot_short}.`
+                  : `Current. The code under review, the harness and the interpreter match this record.`}
+              </span>
+            </Stack>
+          </PageHeader.Description>
+        </PageHeader>
+      </PageLayout.Header>
+
+      <PageLayout.Content width="full">
+        <Stack gap="normal">
+          <section className="observation" aria-labelledby="kept-claim">
+            <div className="claim-line">
+              <span className="claim-status">{statusLabels[record.interpretation.status]}</span>
+              <p>
+                <span className="claim-text" id="kept-claim">
+                  {record.claim.text}
+                </span>
+                <span className="claim-reason">{record.interpretation.reason}</span>
+              </p>
+            </div>
+            <p className="mono scope-line">Scope · {record.interpretation.scope}</p>
+            <p className="mono">
+              {record.observation.provenance} · {when(record.observation.executed_at)} · {record.environment.implementation}{' '}
+              {record.environment.python}
+            </p>
+            <ObservationTable
+              versions={versions}
+              snapshotShort={record.snapshot.identity.slice(0, 7)}
+              edited={record.snapshot.edited}
+              sentence={`The comparison is ${record.comparison.label.charAt(0).toLowerCase()}${record.comparison.label.slice(1)}`}
+            />
+          </section>
+
+          <section className="code-pane" aria-label="Code under review at the time">
+            <div className="code-subhead">
+              <p className="mono">
+                {record.snapshot.reviewed_path} · {record.snapshot.function} · snapshot {record.snapshot.identity.slice(0, 7)}
+                {record.snapshot.edited ? ' · edited during review' : ''}
+              </p>
+            </div>
+            <SourceView source={record.snapshot.source} language="python" label="Code under review" />
+          </section>
+
+          <section className="code-pane" aria-label="Regression test">
+            <div className="code-subhead">
+              <p className="mono">
+                {record.test.label} · asserts {record.requirement.id} · harness {record.test.harness_sha256.slice(0, 7)}
+              </p>
+            </div>
+            <SourceView source={record.test.regression_test} language="python" label="Regression test" />
+          </section>
+        </Stack>
+      </PageLayout.Content>
+
+      <PageLayout.Pane position="end" width="large" divider="line" aria-label="Record">
+        <Stack gap="normal">
+          <div className="railbox">
+            <Stack gap="condensed">
+              <h2 className="rail-heading">Reproduce</h2>
+              <pre className="cmd">{record.reproduction.command}</pre>
+              <p className="note">{record.command.note}</p>
+              <Stack direction="horizontal" gap="condensed" wrap="wrap">
+                <Button size="small" leadingVisual={SyncIcon} loading={reproducing} onClick={() => void reproduce()}>
+                  Reproduce now
+                </Button>
+                <Button size="small" leadingVisual={DownloadIcon} as="a" href={check.downloads.script} download={record.reproduction.file}>
+                  Check file
+                </Button>
+                <Button size="small" leadingVisual={DownloadIcon} as="a" href={check.downloads.record} download>
+                  Evidence record
+                </Button>
+              </Stack>
+              <p className="form-status" role="status">
+                {status}
+              </p>
+              {check.reproductions.length > 0 && (
+                <ol className="reproductions">
+                  {check.reproductions.map((reproduction) => (
+                    <ReproductionLine key={reproduction.seq} reproduction={reproduction} />
+                  ))}
+                </ol>
+              )}
+            </Stack>
+          </div>
+
+          <div className="railbox">
+            <Stack gap="condensed">
+              <h2 className="rail-heading">Before the evidence</h2>
+              <PredictionSummary record={record} />
+              {record.revisions.map((revision, index) => (
+                <p className="note" key={revision.at}>
+                  Revision {index + 1} after run {revision.after_run}: <b>{revision.label}</b>
+                  {revision.confidence_label ? ` · ${revision.confidence_label}` : ''}
+                </p>
+              ))}
+            </Stack>
+          </div>
+
+          <div className="railbox">
+            <Stack gap="condensed">
+              <h2 className="rail-heading">Intended and decided</h2>
+              <p className="note">
+                <b>{record.requirement.id}</b> {record.requirement.text} {record.requirement.basis}
+              </p>
+              <p className="note">
+                {record.decision
+                  ? `Your call when this was kept: ${record.decision.label}${record.decision.note ? ` · “${record.decision.note}”` : ''}.`
+                  : 'No call was recorded when this was kept.'}
+              </p>
+            </Stack>
+          </div>
+
+          <div className="railbox">
+            <Stack gap="condensed">
+              <h2 className="rail-heading">What this does not establish</h2>
+              <ul className="limits">
+                {record.limitations.map((limitation) => (
+                  <li key={limitation}>{limitation}</li>
+                ))}
+              </ul>
+            </Stack>
+          </div>
+
+          <details className="provenance-details">
+            <summary>Identities</summary>
+            <dl className="facts">
+              <dt>Snapshot</dt>
+              <dd className="mono">{record.snapshot.identity}</dd>
+              {Object.entries(record.snapshot.files).map(([path, digest]) => (
+                <FactRow key={path} label={path} value={digest} />
+              ))}
+              <dt>Comparison</dt>
+              <dd className="mono">{record.comparison.identity}</dd>
+              <dt>Harness</dt>
+              <dd className="mono">{record.test.harness_sha256}</dd>
+              <dt>Check file</dt>
+              <dd className="mono">{record.reproduction.script_sha256}</dd>
+            </dl>
+          </details>
+
+          <p className="mono">
+            <InternalLink to={check.investigation_url}>Open the investigation →</InternalLink>
+          </p>
+        </Stack>
+      </PageLayout.Pane>
+    </PageLayout>
+  )
+}
+
+function FactRow({label, value}: {label: string; value: string}) {
+  return (
+    <>
+      <dt className="mono">{label}</dt>
+      <dd className="mono">{value}</dd>
+    </>
+  )
+}

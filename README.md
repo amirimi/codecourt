@@ -8,6 +8,8 @@ The test every screen has to pass is whether the person closes the tab more capa
 
 The claim is deliberately narrow. The changes are real, their provenance is inspectable, and the call happens before hindsight. LiCode does not claim to train or improve review skill. Anonymous browser cookies retain a personal history, and PostgreSQL shares aggregate response data across concurrent users.
 
+LiCode has a second path beside the historical one. The historical path rehearses a call against an outcome that already happened. The pending-change path starts from a change with no known outcome. The engineer predicts what it does, runs a real check, and leaves with a reproducible piece of evidence. Home shows both, and the carry screen for the ownership motif links to the pending change. One authored Python cancellation case implements this path today. [Pending-change investigation](#pending-change-investigation) separates what is built from what is only proposed.
+
 ## Object model
 
 A **case** is a real change with a known outcome, one of reverted, hotfixed, CVE-linked, correctly rejected before merge, or merged with no known problem. A **motif** is the reusable reviewer thought that case teaches. A **carry** is the user going to look for that motif in their own repository and saying whether they found one.
@@ -22,7 +24,7 @@ The backend splits by responsibility rather than by layer.
 
 | Module | Holds |
 | --- | --- |
-| `app/main.py` | The FastAPI app, the anonymous-session middleware, and every route |
+| `app/main.py` | The FastAPI app, the anonymous-session middleware, and the historical-practice routes |
 | `app/db.py` | The SQLAlchemy models and the schema alignment run at startup |
 | `app/seed.py` | Fixture loading, validation, and seeding of motifs, items, and the team cohort |
 | `app/review.py` | The shared vocabulary of decisions, confidence levels, and carry outcomes |
@@ -31,6 +33,16 @@ The backend splits by responsibility rather than by layer.
 | `app/filtering.py` | The archive's facet scope |
 | `app/manifest.py` | `go.mod` and `requirements.txt` parsing |
 | `app/patches.py` | Git patch assembly and validation |
+| `app/identity.py` | The anonymous-session dependency every router shares |
+| `app/cancellation_case.py` | The authored cancellation case, its checks, and snapshot identity |
+| `app/probe_runner.py` | Composing a check script and running it in a limited subprocess |
+| `app/source_policy.py` | The allow-list an edit of `run_request` must pass before it is stored or run |
+| `app/evidence.py` | Run identity, claim interpretation, and staleness |
+| `app/investigation.py` | The investigation event log, its replay, and the rules every command must pass |
+| `app/checks.py` | Executing admitted commands, freezing kept records, and reproducing them |
+| `app/investigation_store.py` | Loading and appending investigation events |
+| `app/investigation_payloads.py` | Workbench and kept-check response shapes |
+| `app/investigation_routes.py` | The investigation and kept-check routes |
 
 The API does not send classification, outcome, motif, difficulty, explanation, or provenance with the pre-judgment item payload. Those fields exist only in the locked reveal response. The findings it does send carry a label and a detail and never the marker saying which one names the real outcome. Fixture hunk bodies are wrapped as standard multi-file git patches and validated with `unidiff` before they reach the client.
 
@@ -59,7 +71,8 @@ The three page shapes are:
 | --- | --- | --- | --- | --- |
 | Case | `full` | repository, title, purpose | the diff at full width | review rail, `position="end"`, sticky |
 | Archive | `xlarge` | masthead | change list | facets, `position="end"` |
-| Home, Reveal, Carry, Patterns, Team, Settings | `medium` | masthead | one column | none |
+| Home | `xlarge` | none | two columns, question beside the change | none |
+| Reveal, Carry, Patterns, Team, Settings | `medium` | masthead | one column | none |
 
 `PageLayout` accepts only `none`, `condensed` and `normal` for its own padding, so publication pages pass `padding="none"` and take their outer spacing from `register-publication`. Padding is never set through a class on a `Stack`, because Primer's own padding rule owns that property. A padded surface is a plain element wrapping a `Stack`.
 
@@ -99,7 +112,9 @@ There are no leaderboards, public ranks, points, XP, streaks, or badges. Every i
 
 ## The home page
 
-`/` holds one change waiting, not a browsable catalogue. A serif question, the change on a white card, and one button into its diff. Below it sits the outcome of the last thing you carried, which is the reason someone comes back. It names the motif and says whether you found one, and it says on the screen that only the outcome was recorded.
+`/` holds one change waiting, not a browsable catalogue. It is a two-column front page. The serif question, the lede, and the corpus line hold the left column and stay put while the right column carries the change on a white card with one button into its diff, and under it the outcome of the last thing you carried. That last card is the reason someone comes back. It names the motif and says whether you found one, and it says on the screen that only the outcome was recorded.
+
+The grid is composed in the viewport rather than pinned to the top, so a page with one change on it reads as a deliberate front page instead of a short column under a lot of empty ground. Below 960px the two columns stack, question first, and the vertical centring is dropped.
 
 The archive stays reachable and filterable from home and from the patterns page. It is no longer the front door, because a content queue does not pull.
 
@@ -150,6 +165,73 @@ The two disclosure controls are intentionally separate:
 - Caller, Test, Issue thread, and Change history cards reveal other artifacts. Opening one is recorded with the judgment.
 
 The shared component supports multiple files, standard hunk rows, old and new line-number gutters, citations, syntax highlighting on every line kind, and expansion between hunks. Prose and headings retain a narrower readable measure.
+
+## Pending-change investigation
+
+![The workbench after the cancellation check](docs/assets/investigation/desktop-03-cancel.png)
+
+### The session
+
+The engineer opens `/investigate/inference-request-cancellation`, reads the change and its context, and records a prediction or skips it. They run the normal-completion check, the cancellation check, or both, as often as they like. Each run executes the fixture in a fresh interpreter and appends an observation. They may revise their expectation, edit `run_request` to try a variant, and run again. They record a review call, then keep one run as a check. The kept check reopens at `/checks/<id>`, reproduces on demand, and exports as JSON and as a runnable Python file.
+
+All of this happens on one page in the tool register. The left column holds what is being examined, which is the question, the code, and the evidence. The right column holds the engineer's reasoning, which is the expectation, the call, and the next step. Below 768px the prediction moves up under the question, so the order stays question, prediction, code, evidence, call.
+
+- **Code views.** Change, Caller, Requirement and Check harness stay mounted, so scroll position and an unsaved edit survive switching. `[` and `]` cycle views, and arrow keys move within the tab list.
+- **Prediction.** The engineer chooses one of three outcomes, "The worker is cancelled", "The worker keeps running" or "Can't tell yet", with an optional confidence label and note. It is accepted once, before the first run, and never changes. Running without one offers "Skip and run", which records an explicit skip. A skip is shown as the absence of an expectation. Revisions appear beneath the original, each naming the run it followed.
+- **Evidence.** The two checks sit directly above the observation they produce. Every observation shows the proposed and comparison versions side by side, the claim's status with its scope, and the prediction it can be read against. The command, limits, environment and per-version trace sit behind one disclosure.
+- **Observed, intended, decided.** Three separate lines hold the latest settled observation, requirement C1 with its ownership condition, and the engineer's call. A call can change later. Earlier calls stay listed.
+- **Next step.** One line names the next useful action and moves focus to it. After a run, focus moves to the new observation.
+
+### What the claim can be
+
+A run settles the claim "Cancelling the request cancels its worker before the request finishes cancelling" only when it cancelled the proposed request and observed its worker. The worker's state when the request finished is the deciding field. A cancelled worker supports the claim. A waiting worker, or one whose cancellation is still pending, contradicts it. Every other run leaves the claim unresolved and says why. This covers the normal-completion check, a harness failure, a version that did not finish within its 2 second bound, and a request that raised before it could be cancelled.
+
+The requirement is an authored contract, C1, stored in `service/REQUIREMENTS.md` with the fixture. It was written independently of the code and the check. A difference from C1 is shown as a relation. The call stays with the engineer. C2 records that a shared worker may correctly survive one caller's cancellation.
+
+### Evidence identity and staleness
+
+Every run records the reviewed tree identity, the comparison identity, the harness digest, and the interpreter that reported the observation. The reviewed tree covers `service/inference.py` and `service/handler.py`. A run is current only while all four match the investigation's present values. An edit changes the tree identity, so earlier runs are marked as belonging to an earlier snapshot, and they can be read but not kept. Restoring the proposed source makes them current again. A kept check shows the same comparison against its investigation.
+
+Observations just returned by the runner are labelled "Fresh execution". Anything loaded from the database is labelled "Recorded execution". This increment has no model output. Every observation shown comes from a fresh or recorded run.
+
+### Persistence and export
+
+An investigation is an append-only log in `investigation_events`, one row per prediction, skip, revision, edit, run, call, keep or reproduction. Rows are only ever inserted. Every command passes through `admit` in `app/investigation.py` before anything runs or is stored. Keeping a run freezes a record with these fields: claim, requirement, prediction and revisions, snapshot source and digests, test, command and limits, environment, observation, interpretation, the call at that moment, and limitations. Later events never change it.
+
+The exported `.py` file is the script the runner executed, with the recorded observation added. `python3 licode_check_<id>.py` prints a fresh observation and exits 0 only when it matches the record. `pytest licode_check_<id>.py` runs the C1 regression test, which fails on the proposed code. "Reproduce now" runs the kept file in the runner and records the result as another event.
+
+### Execution limits
+
+Each run is a subprocess of the server's interpreter with `-I`, an empty environment, and a temporary directory. The runner sets 5 CPU seconds, 512 MiB of address space and 64 KiB of file output, and stops the process after 10 seconds of wall clock. Two runs may execute at once. A third waits up to 15 seconds and then receives 503 without recording anything. Runs hold the investigation row lock, so one investigation's events never interleave.
+
+An edit must define exactly `async def run_request(worker, audit)` within 40 lines and 2,000 characters. It may use only names without a leading underscore, single-level attributes from a short list, and no imports, loops or comprehensions. The harness executes it with empty builtins. The allow-list and limits bound one function in one fixture. Running arbitrary code would need OS-level isolation, such as a container per run.
+
+### Built, proposed, and unproven
+
+Built in this increment:
+
+- The workbench, kept-check pages and `/checks` index described above
+- One authored case with real execution, edits, staleness, reproduction and export
+- Links from home and from the carry screen of "Follow cleanup across the ownership boundary"
+
+Proposed and not built:
+
+- A `licode inspect --base main` command that opens a selected diff from a local repository. `CancellationCase.tree` and `snapshot_identity` are where a selected diff would enter.
+- Execution of arbitrary repositories, repository indexing, remote providers, and model suggestions
+- Engineer-written claims and free-form tests
+- Sharing kept checks beyond the browser session that made them
+
+The product hypothesis is that predicting before evidence, choosing a discriminating check, and revising with a stated scope improves independent engineering judgment. That remains unproven. The event log records prediction, evidence, revision and call separately and in order, so a study can measure the hypothesis. That study is the next step.
+
+### Screens
+
+| Stale evidence after an edit | An execution failure |
+| --- | --- |
+| ![Stale evidence](docs/assets/investigation/desktop-07-stale.png) | ![Execution failure](docs/assets/investigation/desktop-08-failure.png) |
+
+| A kept check | Narrow width |
+| --- | --- |
+| ![Kept check](docs/assets/investigation/desktop-06-check-record.png) | ![Narrow](docs/assets/investigation/narrow-02-cancel.png) |
 
 ## Topics and scoped filters
 
@@ -293,7 +375,7 @@ From a clean checkout:
 docker compose up --build
 ```
 
-Open [http://localhost:8000](http://localhost:8000). The checked-in defaults work without an `.env`. `.env.example` lists the local overrides.
+Open [http://localhost:8000](http://localhost:8000). The checked-in defaults work without an `.env`. `.env.example` lists the local overrides. When port 8000 is taken, `APP_PORT=8010 docker compose up --build` serves the app on 8010.
 
 ## Reseed after editing YAML
 
@@ -318,6 +400,6 @@ npm run build
 npm run test:e2e
 ```
 
-Run the browser suite while the Compose stack is available at port 8000, and set `PLAYWRIGHT_BASE_URL` when using another port. It uses installed Chrome when available, or a Playwright-managed Chromium.
+Run the browser suite while the Compose stack is available at port 8000, and set `PLAYWRIGHT_BASE_URL` when using another port. Set `LICODE_SHOTS` to a directory to save the investigation screenshots. It uses installed Chrome when available, or a Playwright-managed Chromium.
 
-The Python suite covers patch parsing, every fixture entry, combined facet behaviour and counts, prompt timing and dismissal, manifest lifecycle, stack-scoped runs, route locking, concurrent aggregates, the carry lifecycle, the reasoning diagnosis, and the reconciliation of every team figure against the seeded rows. The frontend suites cover multi-file, hunk and gutter rendering, word and citation behaviour, exact diff colours, a complete home to case to reveal to carry run across all eight items, blind judgment, carry persistence across a reload, inline manifest results, URL-preserving archive filters, and the two registers holding their own backgrounds without overflowing on mobile.
+The investigation tests cover real probe execution on both versions, harness failures of every kind, the edit allow-list, claim interpretation, staleness, the event rules, kept records, and standalone reproduction of an exported file. They also cover the HTTP journey from prediction to export and the browser journey at desktop and narrow widths, with the keyboard. The Python suite also covers patch parsing, every fixture entry, combined facet behaviour and counts, prompt timing and dismissal, manifest lifecycle, stack-scoped runs, route locking, concurrent aggregates, the carry lifecycle, the reasoning diagnosis, and the reconciliation of every team figure against the seeded rows. The frontend suites cover multi-file, hunk and gutter rendering, word and citation behaviour, exact diff colours, a complete home to case to reveal to carry run across all eight items, blind judgment, carry persistence across a reload, inline manifest results, URL-preserving archive filters, and the two registers holding their own backgrounds without overflowing on mobile.

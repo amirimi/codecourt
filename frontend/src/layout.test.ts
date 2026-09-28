@@ -8,6 +8,12 @@ describe('page shell route registers', () => {
     expect(routeRegisterClass('/items/example-change/why')).toBe('register-tool')
   })
 
+  it('keeps the investigation workbench and a kept check in the tool register', () => {
+    expect(routeRegisterClass('/investigate/inference-request-cancellation')).toBe('register-tool')
+    expect(routeRegisterClass('/checks/3f2a')).toBe('register-tool')
+    expect(routeRegisterClass('/checks')).toBe('register-publication')
+  })
+
   it('speaks in the publication register everywhere the product speaks after a call', () => {
     expect(routeRegisterClass('/')).toBe('register-publication')
     expect(routeRegisterClass('/archive')).toBe('register-publication')
