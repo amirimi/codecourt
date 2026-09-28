@@ -2,22 +2,22 @@ import {useState} from 'react'
 import {Button, Stack} from '@primer/react'
 import {PlayIcon} from '@primer/octicons-react'
 import {isCurrent, statusLabels} from '../../investigation/describe'
-import type {CheckKey, Investigation, InvestigationCase, InvestigationRun} from '../../types'
+import type {Investigation, InvestigationCase, InvestigationRun} from '../../types'
 
 interface Props {
   investigationCase: InvestigationCase
   investigation: Investigation
-  running: CheckKey | null
+  running: string | null
   disabled: boolean
   isNext: boolean
   status: string
-  onRun: (check: CheckKey) => void
-  onSkipAndRun: (check: CheckKey) => void
+  onRun: (check: string) => void
+  onSkipAndRun: (check: string) => void
   onPredictFirst: () => void
   onSelectRun: (seq: number) => void
 }
 
-function latestCurrent(runs: InvestigationRun[], check: CheckKey) {
+function latestCurrent(runs: InvestigationRun[], check: string) {
   return runs.filter((run) => run.check === check && isCurrent(run)).at(-1) ?? null
 }
 
@@ -33,10 +33,10 @@ export function ChecksPanel({
   onPredictFirst,
   onSelectRun,
 }: Props) {
-  const [confirming, setConfirming] = useState<CheckKey | null>(null)
+  const [confirming, setConfirming] = useState<string | null>(null)
   const needsPrediction = investigation.prediction === null
 
-  function run(check: CheckKey) {
+  function run(check: string) {
     if (needsPrediction) {
       setConfirming(check)
       return
@@ -48,7 +48,7 @@ export function ChecksPanel({
     <section className={isNext ? 'checks is-next' : 'checks'} id="checks" tabIndex={-1} aria-labelledby="checks-heading">
       <Stack gap="condensed">
         <h2 className="rail-heading" id="checks-heading">
-          Choose evidence · runs against <span className="lowercase">{investigation.current.snapshot_short}</span> and the
+          Choose evidence · runs <span className="lowercase">{investigation.current.snapshot_label}</span> and the
           comparison
         </h2>
         <ul className="check-list">

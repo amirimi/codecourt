@@ -10,32 +10,40 @@ reviewed_path: service/inference.py
 function: run_request
 question: When the request is cancelled after its worker starts, is the worker cancelled too?
 claim: Cancelling the request cancels its worker before the request finishes cancelling.
-ownership: The request creates this worker and nothing else holds it. The caller shows where.
+assumption: The request creates this worker and nothing else holds it. The caller shows where.
+scope: local asyncio worker owned by one request
 requirement:
   id: C1
   text: A cancelled request cancels the work it exclusively owns before it finishes cancelling.
   source: service/REQUIREMENTS.md
 comparison_label: The version before this change, which awaits the task directly.
+comparison_short: await task
 predictions:
   - key: cancelled
     label: The worker is cancelled
+    expects: supported
   - key: keeps_running
     label: The worker keeps running
+    expects: contradicted
   - key: unsure
     label: Can't tell yet
+    uncertain: true
 checks:
   - key: normal
     label: Normal completion
     exercises: Starts the request, releases the worker, and awaits the answer.
+    settles: false
   - key: cancel
     label: Cancel after the worker starts
     exercises: Waits for the worker to start, cancels the request, awaits it, then inspects the worker before cleanup.
+    settles: true
 views:
   - key: caller
     label: Caller
     path: service/handler.py
     file: handler.py
     language: python
+    in_tree: true
   - key: requirement
     label: Requirement
     path: service/REQUIREMENTS.md

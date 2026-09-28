@@ -1,37 +1,37 @@
 from __future__ import annotations
 
 import sys
-from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import JSONResponse, PlainTextResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.cancellation_case import CASE_KEY, CancellationCase, load_case
+from app.activity import (
+    LoadedInvestigation,
+    case_entries,
+    investigation_summary,
+    load_investigation,
+    practice_entries,
+    practice_in_progress,
+    session_investigations,
+    started_summaries,
+)
+from app.cases import find_case
+from app.cases.model import AuthoredCase
 from app.checks import event_for
 from app.db import Investigation, Motif
-from app.evidence import RunIdentity, current_environment
+from app.evidence import current_environment
 from app.identity import Database, Identity
-from app.investigation import (
-    Command,
-    CommandRejected,
-    InvestigationState,
-    Kept,
-    Reproduce,
-    admit,
-    current_identity,
-    fold,
-)
+from app.investigation import Command, CommandRejected, Kept, Reproduce, admit
 from app.investigation_payloads import case_payload, check_detail, check_summary, investigation_payload
 from app.investigation_store import (
     active_investigation,
     append_event,
-    events_of,
     kept_event,
-    kept_events,
     owned_investigation,
     start_investigation,
 )
@@ -42,34 +42,61 @@ router = APIRouter(prefix="/api")
 RUNNER = ProbeRunner(sys.executable, DEFAULT_LIMITS)
 
 
-def the_case(case_key: str) -> CancellationCase:
-    if case_key != CASE_KEY:
-        raise HTTPException(status_code=404, detail="Case not found")
-    return load_case()
+def the_case(case_key: str) -> AuthoredCase:
+    case = find_case(case_key)
+    if case is None:
+        raise HTTPException(status_code=404, detail="There is no authored case with that name.")
+    return case
 
 
-def loaded(db: Session, investigation: Investigation) -> tuple[InvestigationState, int]:
-    events = events_of(db, investigation)
-    last_seq = 0
-    if events:
-        last_seq = events[-1].seq
-    return fold(events), last_seq
+def motif_names(db: Session) -> dict[str, str]:
+    return {motif.key: motif.name for motif in db.scalars(select(Motif))}
+
+
+def earlier_investigations(db: Session, loaded: LoadedInvestigation) -> list[dict[str, object]]:
+    """Other started investigations of the same case in this session, so starting over never strands them."""
+    others = db.scalars(
+        select(Investigation)
+        .where(
+            Investigation.session_id == loaded.investigation.session_id,
+            Investigation.case_key == loaded.case.key,
+            Investigation.id != loaded.investigation.id,
+        )
+        .order_by(Investigation.created_at.desc())
+    )
+    summaries = [investigation_summary(load_investigation(db, other)) for other in others]
+    return [summary for summary in summaries if summary["stage"] != "not_started"]
 
 
 def workbench(db: Session, investigation: Investigation) -> dict[str, object]:
-    case = the_case(investigation.case_key)
-    state, last_seq = loaded(db, investigation)
-    motif = db.get(Motif, case.motif_key)
-    assert motif is not None, "The cancellation case names a motif the fixture seeds."
+    loaded = load_investigation(db, investigation)
+    names = motif_names(db)
     return {
-        "case": case_payload(case, motif.name),
+        "case": case_payload(loaded.case, names[loaded.case.motif_key]),
         "investigation": investigation_payload(
-            case,
+            loaded.case,
             investigation,
-            state,
-            current_identity(case, state, current_environment()),
-            last_seq,
+            loaded.state,
+            loaded.current,
+            loaded.event_count,
+            earlier_investigations(db, loaded),
         ),
+    }
+
+
+@router.get("/investigate")
+def investigate_index(db: Database, session_id: Identity):
+    return {"cases": case_entries(session_investigations(db, session_id), motif_names(db))}
+
+
+@router.get("/history")
+def history(db: Database, session_id: Identity):
+    investigations = started_summaries(session_investigations(db, session_id))
+    return {
+        "investigations": investigations,
+        "kept_count": sum(len(summary["kept"]) for summary in investigations),
+        "practice": practice_entries(db, session_id),
+        "practice_in_progress": practice_in_progress(db, session_id),
     }
 
 
@@ -93,18 +120,17 @@ def open_investigation(investigation_id: str, db: Database, session_id: Identity
 def apply(db: Session, session_id: str, investigation_id: str, command: Command) -> dict[str, object]:
     """Lock, replay, admit, execute, append. Every command reaches the log through here and nowhere else."""
     investigation = owned_investigation(db, session_id, investigation_id, lock=True)
-    case = the_case(investigation.case_key)
-    state, _ = loaded(db, investigation)
+    loaded = load_investigation(db, investigation)
     environment = current_environment()
     try:
-        admit(case, state, command, environment)
+        admit(loaded.case, loaded.state, command, environment)
     except CommandRejected as rejected:
         db.rollback()
         raise HTTPException(status_code=rejected.status, detail=rejected.message) from rejected
     event_id = str(uuid4())
     at = datetime.now(timezone.utc)
     try:
-        kind, payload = event_for(case, state, command, RUNNER, environment, event_id, at)
+        kind, payload = event_for(loaded.case, loaded.state, command, RUNNER, environment, event_id, at)
     except RunnerBusy as busy:
         db.rollback()
         raise HTTPException(status_code=503, detail=str(busy)) from busy
@@ -124,52 +150,28 @@ def command(
     return {**workbench(db, investigation), "event": event}
 
 
-def kept_with_state(
-    db: Session, session_id: str, check_id: str
-) -> tuple[Investigation, InvestigationState, Kept]:
+def kept_with_state(db: Session, session_id: str, check_id: str) -> tuple[LoadedInvestigation, Kept]:
     investigation, _ = kept_event(db, session_id, check_id)
-    state, _ = loaded(db, investigation)
-    kept = state.kept_check(check_id)
+    loaded = load_investigation(db, investigation)
+    kept = loaded.state.kept_check(check_id)
     assert kept is not None, "A kept event folds into a kept check."
-    return investigation, state, kept
+    return loaded, kept
 
 
-def current_of(investigation: Investigation, state: InvestigationState) -> RunIdentity:
-    return current_identity(the_case(investigation.case_key), state, current_environment())
-
-
-@router.get("/checks")
-def list_checks(db: Database, session_id: Identity):
-    by_investigation: dict[str, list[str]] = defaultdict(list)
-    investigations: dict[str, Investigation] = {}
-    for investigation, event in kept_events(db, session_id):
-        by_investigation[investigation.id].append(event.id)
-        investigations[investigation.id] = investigation
-    summaries = []
-    for investigation_id, check_ids in by_investigation.items():
-        investigation = investigations[investigation_id]
-        state, _ = loaded(db, investigation)
-        current = current_of(investigation, state)
-        for check_id in check_ids:
-            kept = state.kept_check(check_id)
-            assert kept is not None
-            summaries.append(check_summary(kept, current))
-    summaries.sort(key=lambda summary: str(summary["kept_at"]), reverse=True)
-    return {"checks": summaries}
+def detail(loaded: LoadedInvestigation, kept: Kept) -> dict[str, object]:
+    return {"check": check_detail(loaded.case, kept, loaded.investigation, loaded.state, loaded.current)}
 
 
 @router.get("/checks/{check_id}")
 def show_check(check_id: str, db: Database, session_id: Identity):
-    investigation, state, kept = kept_with_state(db, session_id, check_id)
-    return {"check": check_detail(kept, investigation, state, current_of(investigation, state))}
+    return detail(*kept_with_state(db, session_id, check_id))
 
 
 @router.post("/checks/{check_id}/reproduce")
 def reproduce_check(check_id: str, db: Database, session_id: Identity):
-    investigation, _, _ = kept_with_state(db, session_id, check_id)
-    apply(db, session_id, investigation.id, Reproduce(kind="reproduce", check=check_id))
-    investigation, state, kept = kept_with_state(db, session_id, check_id)
-    return {"check": check_detail(kept, investigation, state, current_of(investigation, state))}
+    loaded, _ = kept_with_state(db, session_id, check_id)
+    apply(db, session_id, loaded.investigation.id, Reproduce(kind="reproduce", check=check_id))
+    return detail(*kept_with_state(db, session_id, check_id))
 
 
 def attachment(file_name: str) -> dict[str, str]:
@@ -178,8 +180,8 @@ def attachment(file_name: str) -> dict[str, str]:
 
 @router.get("/checks/{check_id}/record.json")
 def export_record(check_id: str, db: Database, session_id: Identity):
-    investigation, state, kept = kept_with_state(db, session_id, check_id)
-    summary = check_summary(kept, current_of(investigation, state))
+    loaded, kept = kept_with_state(db, session_id, check_id)
+    summary = check_summary(kept, loaded.current)
     exported = {
         **kept.record,
         "status_at_export": {
@@ -192,7 +194,7 @@ def export_record(check_id: str, db: Database, session_id: Identity):
 
 @router.get("/checks/{check_id}/check.py")
 def export_script(check_id: str, db: Database, session_id: Identity):
-    _, _, kept = kept_with_state(db, session_id, check_id)
+    _, kept = kept_with_state(db, session_id, check_id)
     reproduction = kept.record["reproduction"]
     assert isinstance(reproduction, dict)
     return PlainTextResponse(

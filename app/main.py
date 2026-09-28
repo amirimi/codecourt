@@ -7,7 +7,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -15,7 +15,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.cancellation_case import load_case
 from app.db import (
     BrowserSession,
     Carry,
@@ -26,9 +25,15 @@ from app.db import (
 )
 from app.filtering import ReviewScope, facet_groups, matching_items, selected_filters, stack_filter
 from app.identity import HOME_PATH, Database, Identity
-from app.investigation_payloads import pending_change_reference
-from app.investigation_routes import router as investigation_router
-from app.investigation_store import kept_events
+from app.activity import (
+    case_entries,
+    investigation_patterns,
+    practice_in_progress,
+    session_investigations,
+    started_summaries,
+)
+from app.cases import authored_cases
+from app.investigation_routes import motif_names, router as investigation_router
 from app.manifest import match_dependencies, parse_manifest
 from app.patches import cited_line_keys, patch_summary
 from app.payloads import (
@@ -162,6 +167,15 @@ def next_unjudged_item(
     )
 
 
+def related_cases(motif_key: str) -> list[dict[str, str]]:
+    """Authored cases that ask the same reviewer question as a historical motif."""
+    return [
+        {"key": case.key, "title": case.title, "provenance": case.provenance_label, "url": f"/investigate/{case.key}"}
+        for case in authored_cases()
+        if case.motif_key == motif_key
+    ]
+
+
 def item_reference(item: Item | None) -> dict[str, str] | None:
     if item is None:
         return None
@@ -169,10 +183,7 @@ def item_reference(item: Item | None) -> dict[str, str] | None:
 
 
 @app.get("/", include_in_schema=False)
-def index(db: Database, session_id: Identity):
-    browser = db.get(BrowserSession, session_id)
-    if browser.resume_path and browser.resume_path != HOME_PATH:
-        return RedirectResponse(browser.resume_path, status_code=307)
+def index(_: Identity):
     return frontend_document()
 
 
@@ -184,17 +195,29 @@ def home_payload(db: Database, session_id: Identity):
     unjudged = [item for item in items if item.id not in judged]
     featured = next((item for item in unjudged if item.featured), None) or next(iter(unjudged), None)
     carry = latest_carry(db, session_id)
+    loaded = session_investigations(db, session_id)
+    investigations = started_summaries(loaded)
+    unfinished: list[dict[str, object]] = [summary for summary in investigations if summary["unfinished"]]
+    practice = practice_in_progress(db, session_id)
+    if practice is not None:
+        unfinished.append(practice)
+    waiting = None
+    if featured is not None:
+        waiting = review_card_payload(featured, False, counts.get(featured.id, 0))
     return {
-        "waiting": (
-            review_card_payload(featured, False, counts.get(featured.id, 0)) if featured else None
-        ),
-        "remaining_count": len(unjudged),
-        "item_count": len(items),
-        "reviewed_count": len(items) - len(unjudged),
-        "response_count": sum(counts.values()),
+        "continue": unfinished,
+        "practice": {
+            "waiting": waiting,
+            "remaining_count": len(unjudged),
+            "item_count": len(items),
+            "reviewed_count": len(items) - len(unjudged),
+            "response_count": sum(counts.values()),
+            "archive_url": "/archive",
+        },
+        "investigate": case_entries(loaded, motif_names(db)),
+        "kept_count": sum(len(summary["kept"]) for summary in investigations),
+        "investigation_count": len(investigations),
         "last_carry": carry_payload(carry),
-        "archive_url": "/archive",
-        "pending_change": pending_change_reference(load_case(), len(kept_events(db, session_id))),
     }
 
 
@@ -259,8 +282,10 @@ def reveal_screen_payload(request: Request, slug: str, db: Database, session_id:
             "argument_against": item.argument_against,
             "language": item.language,
             "silence": item.silence,
+            "context_cards": [{"key": card["key"], "label": card["label"]} for card in item.context_cards],
             **patch_summary(item.files),
         },
+        "related_cases": related_cases(item.motif_key),
         "judgment": judgment_payload(judgment),
         "diagnosis": diagnosis_payload(item, judgment),
         "motif_history": motif_history(db, session_id, item.motif_key),
@@ -292,14 +317,10 @@ def carry_screen_payload(request: Request, slug: str, db: Database, session_id: 
         session_id,
         HOME_PATH if carry else scope.url(f"/items/{slug}/carry"),
     )
-    case = load_case()
-    pending_change = None
-    if item.motif_key == case.motif_key:
-        pending_change = pending_change_reference(case, len(kept_events(db, session_id)))
     return {
         "item": {"slug": item.slug, "repository": item.repository, "title": item.title},
         "motif": motif_payload(item.motif),
-        "pending_change": pending_change,
+        "related_cases": related_cases(item.motif_key),
         "carry": carry_payload(carry),
         "outcome_labels": CARRY_OUTCOME_LABELS,
         "next_item": item_reference(next_item),
@@ -344,13 +365,23 @@ def archive_screen_payload(request: Request, db: Database, session_id: Identity)
 
 @app.get("/api/patterns")
 def patterns_screen_payload(db: Database, session_id: Identity):
-    return patterns_summary(db, session_id)
+    return {
+        **patterns_summary(db, session_id),
+        "investigation": investigation_patterns(session_investigations(db, session_id)),
+    }
 
 
 @app.get("/api/team")
 def team_screen_payload(db: Database, _: Identity):
     team = load_fixture()["team"]
-    return team_summary(db, team["cohort"], team["name"])
+    return {
+        **team_summary(db, team["cohort"], team["name"]),
+        "scope": {
+            "population": "A seeded cohort of engineers, written by the fixture as real sessions",
+            "activity": "Practice calls on historical changes with recorded outcomes",
+            "excluded": "Investigations, predictions and kept checks, including your own",
+        },
+    }
 
 
 def stack_payload(db: Session, browser: BrowserSession) -> dict[str, object]:
@@ -372,7 +403,15 @@ def stack_payload(db: Session, browser: BrowserSession) -> dict[str, object]:
 @app.get("/api/settings")
 def settings_screen_payload(db: Database, session_id: Identity):
     browser = db.get(BrowserSession, session_id)
-    return {"stack": stack_payload(db, browser)}
+    investigations = started_summaries(session_investigations(db, session_id))
+    return {
+        "stack": stack_payload(db, browser),
+        "session": {
+            "practice_calls": len(judged_item_ids(db, session_id)),
+            "investigations": len(investigations),
+            "kept_checks": sum(len(summary["kept"]) for summary in investigations),
+        },
+    }
 
 
 class CitedLine(BaseModel):

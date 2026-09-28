@@ -7,13 +7,14 @@ interface Props {
   error: string
   saving: boolean
   onChange: (value: string) => void
-  onCancel: () => void
+  onClose: () => void
+  onDiscard: () => void
   onSave: () => void
 }
 
 const INDENT = '    '
 
-export function SourceEditor({value, error, saving, onChange, onCancel, onSave}: Props) {
+export function SourceEditor({value, error, saving, onChange, onClose, onDiscard, onSave}: Props) {
   const area = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export function SourceEditor({value, error, saving, onChange, onCancel, onSave}:
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Escape') {
       event.preventDefault()
-      onCancel()
+      onClose()
       return
     }
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
@@ -46,11 +47,12 @@ export function SourceEditor({value, error, saving, onChange, onCancel, onSave}:
 
   return (
     <div className="source-editor">
+      <p className="draft-label mono">Draft · not saved · not run</p>
       <textarea
         ref={area}
         value={value}
         spellCheck={false}
-        aria-label="Edit run_request"
+        aria-label="Edit the reviewed function"
         aria-describedby="source-editor-help source-editor-error"
         rows={Math.max(9, value.split('\n').length + 1)}
         onChange={(event) => onChange(event.target.value)}
@@ -58,15 +60,18 @@ export function SourceEditor({value, error, saving, onChange, onCancel, onSave}:
       />
       <div className="source-editor-foot">
         <p className="note" id="source-editor-help">
-          Saving makes a new snapshot. Runs on the old one stay, marked as earlier evidence. Only a small subset of Python
-          runs here, inside the check harness.
+          The draft stays in this browser until you save or discard it. Saving makes a new snapshot, and runs on the
+          old one stay as earlier evidence. Only a small subset of Python runs here.
         </p>
         <Stack direction="horizontal" gap="condensed" wrap="wrap">
           <Button size="small" variant="primary" loading={saving} onClick={onSave}>
             Save snapshot <KeybindingHint keys="Mod+Enter" />
           </Button>
-          <Button size="small" variant="invisible" disabled={saving} onClick={onCancel}>
-            Cancel <KeybindingHint keys="Escape" />
+          <Button size="small" variant="invisible" disabled={saving} onClick={onClose}>
+            Close <KeybindingHint keys="Escape" />
+          </Button>
+          <Button size="small" variant="invisible" disabled={saving} onClick={onDiscard}>
+            Discard draft
           </Button>
         </Stack>
       </div>

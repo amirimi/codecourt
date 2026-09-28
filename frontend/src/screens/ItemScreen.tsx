@@ -4,6 +4,7 @@ import {useLocation, useNavigate, useParams} from 'react-router-dom'
 import {ApiError, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {DiffView} from '../components/DiffView'
+import {CHANGE_VIEW, PracticeViews} from '../components/PracticeViews'
 import {ReflectionPanel} from '../components/ReflectionPanel'
 import {ReviewRail, decisions} from '../components/ReviewRail'
 import {ScopeNote} from '../components/ScopeNote'
@@ -32,6 +33,7 @@ export function ItemScreen() {
   const [status, setStatus] = useState('')
   const [reflection, setReflection] = useState<{judgmentId: string; revealUrl: string; label: string} | null>(null)
   const [confidence, setConfidence] = useState<number | null>(null)
+  const [view, setView] = useState(CHANGE_VIEW)
 
   useEffect(() => {
     startedAt.current = performance.now()
@@ -41,6 +43,7 @@ export function ItemScreen() {
     setContexts({})
     setReflection(null)
     setConfidence(null)
+    setView(CHANGE_VIEW)
     const interval = window.setInterval(() => setElapsed(performance.now() - startedAt.current), 1000)
     return () => window.clearInterval(interval)
   }, [slug])
@@ -59,17 +62,10 @@ export function ItemScreen() {
     })
   }
 
-  async function toggleContext(key: string) {
-    if (data?.judgment) return
-    if (contexts[key] && contexts[key] !== 'loading') {
-      setContexts((current) => {
-        const next = {...current}
-        delete next[key]
-        return next
-      })
-      return
-    }
-    setOpenedContexts((current) => new Set(current).add(key))
+  async function openContext(key: string) {
+    setView(key)
+    if (key === CHANGE_VIEW || contexts[key]) return
+    if (!data?.judgment && !reflection) setOpenedContexts((current) => new Set(current).add(key))
     setContexts((current) => ({...current, [key]: 'loading'}))
     try {
       const card = await requestJson<ContextCard>(`/api/items/${slug}/context/${key}`)
@@ -197,17 +193,26 @@ export function ItemScreen() {
       </PageLayout.Header>
 
       <PageLayout.Content width="full">
-        <DiffView
-          patch={item.patch}
-          language={item.language}
-          repository={item.repository}
-          additions={item.additions}
-          deletions={item.deletions}
-          fileCount={item.file_count}
-          citationEnabled
-          locked={Boolean(judgment)}
-          selectedLines={selectedLines}
-          onSelectedLinesChange={setSelectedLines}
+        <PracticeViews
+          item={item}
+          view={view}
+          contexts={contexts}
+          onViewChange={(key) => void openContext(key)}
+          note={judgment || reflection ? 'Context stays readable after your call. Opening it now is not recorded.' : 'Opening context is recorded with your call. It is never penalised.'}
+          diff={
+            <DiffView
+              patch={item.patch}
+              language={item.language}
+              repository={item.repository}
+              additions={item.additions}
+              deletions={item.deletions}
+              fileCount={item.file_count}
+              citationEnabled
+              locked={Boolean(judgment)}
+              selectedLines={selectedLines}
+              onSelectedLinesChange={setSelectedLines}
+            />
+          }
         />
       </PageLayout.Content>
 
@@ -240,13 +245,10 @@ export function ItemScreen() {
             )
           }
           citedLines={selectedLines}
-          contextCards={item.context_cards}
-          openedContexts={contexts}
           openedFindings={openedFindings}
           onDecide={(decision) => void submitDecision(decision)}
           onOpenFinding={toggleFinding}
           onCitedLinesChange={setSelectedLines}
-          onToggleContext={(key) => void toggleContext(key)}
           onReturnToReveal={() => navigate(data.reveal_url)}
         />
       </PageLayout.Pane>

@@ -7,9 +7,11 @@ interface Props {
   children: ReactNode
   className?: string
   muted?: boolean
+  ariaCurrent?: boolean
+  label?: string
 }
 
-export function InternalLink({to, children, className, muted}: Props) {
+export function InternalLink({to, children, className, muted, ariaCurrent = false, label}: Props) {
   const navigate = useNavigate()
 
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
@@ -19,7 +21,14 @@ export function InternalLink({to, children, className, muted}: Props) {
   }
 
   return (
-    <Link className={className} href={to} muted={muted} onClick={onClick}>
+    <Link
+      className={className}
+      href={to}
+      muted={muted}
+      onClick={onClick}
+      aria-current={ariaCurrent ? 'page' : undefined}
+      aria-label={label}
+    >
       {children}
     </Link>
   )

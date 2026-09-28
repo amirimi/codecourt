@@ -54,7 +54,7 @@ export function ReflectionPanel({
   return (
     <div className="railbox railbox--call">
       <Stack as="form" gap="condensed" onSubmit={onSubmit}>
-        <h2 className="rail-heading">Judgment locked</h2>
+        <h2 className="rail-heading">Call locked</h2>
         <Text size="small">
           <strong>{decisionLabel}</strong> · cannot be changed
         </Text>

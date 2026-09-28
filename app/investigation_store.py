@@ -102,12 +102,3 @@ def kept_event(db: Session, session_id: str, check_id: str) -> tuple[Investigati
         raise HTTPException(status_code=404, detail="Kept check not found")
     return row[0], row[1]
 
-
-def kept_events(db: Session, session_id: str) -> list[tuple[Investigation, InvestigationEvent]]:
-    rows = db.execute(
-        select(Investigation, InvestigationEvent)
-        .join(InvestigationEvent, InvestigationEvent.investigation_id == Investigation.id)
-        .where(Investigation.session_id == session_id, InvestigationEvent.kind == "kept")
-        .order_by(InvestigationEvent.created_at.desc())
-    ).all()
-    return [(investigation, event) for investigation, event in rows]

@@ -27,11 +27,11 @@ export function ArchiveScreen() {
     <PublicationLayout width="xlarge">
       <PageLayout.Header>
         <Stack gap="condensed">
-          <p className="eyebrow">The archive</p>
+          <p className="eyebrow">Practice · historical changes</p>
           <h1 className="display display-hero">Real changes, with receipts.</h1>
           <p className="lede">
-            The front door is one change waiting. This is the whole corpus when you want a particular
-            kind of change. Combine facets, then carry that exact selection through a continuous run.
+            Every change here happened in a public repository and has a recorded outcome, revealed after your call.
+            Combine facets, then carry that exact selection through a continuous run.
           </p>
           <p className="stat-strip">
             {data.item_count} changes in this set · {data.response_count} calls recorded ·{' '}

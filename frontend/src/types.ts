@@ -136,6 +136,7 @@ export interface RevealItem {
   argument_for: string | null
   argument_against: string | null
   silence: string
+  context_cards: ContextCardMeta[]
 }
 
 export interface Diagnosis {
@@ -150,7 +151,15 @@ export interface MotifHistory {
   surfaced: number
 }
 
+export interface RelatedCase {
+  key: string
+  title: string
+  provenance: string
+  url: string
+}
+
 export interface RevealResponse {
+  related_cases: RelatedCase[]
   item: RevealItem
   judgment: Judgment
   diagnosis: Diagnosis | null
@@ -179,26 +188,7 @@ export interface CarryResponse {
   next_item: ItemReference | null
   next_url: string
   scope: Scope
-  pending_change: PendingChangeReference | null
-}
-
-export interface PendingChangeReference {
-  title: string
-  provenance_label: string
-  purpose: string
-  url: string
-  kept_count: number
-}
-
-export interface HomeResponse {
-  waiting: ReviewCard | null
-  remaining_count: number
-  item_count: number
-  reviewed_count: number
-  response_count: number
-  last_carry: CarryRecord | null
-  archive_url: string
-  pending_change: PendingChangeReference
+  related_cases: RelatedCase[]
 }
 
 export interface FacetOption {
@@ -269,6 +259,20 @@ export interface PatternsResponse {
     median: number | null
   } | null
   confidence: {levels: ConfidenceLevel[]; call_count: number; enough: boolean}
+  investigation: InvestigationPatterns
+}
+
+export interface InvestigationPatterns {
+  investigation_count: number
+  predictions: number
+  uncertain: number
+  skipped: number
+  revised: number
+  calls: number
+  calls_needing_reaffirmation: number
+  kept: number
+  prediction_matched_first_settling_run: number
+  prediction_differed_from_first_settling_run: number
 }
 
 export interface TeamMotifRow {
@@ -281,6 +285,7 @@ export interface TeamMotifRow {
 }
 
 export interface TeamResponse {
+  scope: {population: string; activity: string; excluded: string}
   name: string
   engineer_count: number
   call_count: number
@@ -314,8 +319,6 @@ export interface ManifestResult {
   run_url: string
 }
 
-export type Expectation = 'cancelled' | 'keeps_running' | 'unsure'
-export type CheckKey = 'normal' | 'cancel'
 export type ClaimStatus = 'supported' | 'contradicted' | 'unresolved'
 export type RequirementRelation = 'meets' | 'differs' | 'no_bearing'
 
@@ -328,9 +331,16 @@ export interface CaseCodeView {
 }
 
 export interface CaseCheck {
-  key: CheckKey
+  key: string
   label: string
   exercises: string
+  settles: boolean
+}
+
+export interface PredictionOption {
+  key: string
+  label: string
+  uncertain: boolean
 }
 
 export interface InvestigationCase {
@@ -345,10 +355,11 @@ export interface InvestigationCase {
   function: string
   question: string
   claim: string
-  ownership: string
+  assumption: string
   requirement: {id: string; text: string; source: string}
   comparison_label: string
-  predictions: Array<{key: Expectation; label: string}>
+  comparison_short: string
+  predictions: PredictionOption[]
   confidence_labels: Record<string, string>
   checks: CaseCheck[]
   views: CaseCodeView[]
@@ -358,26 +369,21 @@ export interface InvestigationCase {
   rehearsal: {motif_name: string; archive_url: string}
 }
 
-export interface ObservedVersion {
-  status: 'observed'
-  request: 'completed' | 'cancelled' | 'raised'
-  value?: string
-  error?: string
-  worker_at_request_end: string
-  worker: string
-  worker_received_cancellation: boolean
-  tasks_alive_before_cleanup: number
-  trace_before_cleanup: string[]
-  cleanup: {tasks_cancelled: number; tasks_still_pending: number}
+export type VersionObservation = {status: 'observed' | 'incomplete' | 'error'} & Record<string, unknown>
+
+export interface TableRow {
+  label: string
+  proposed: string
+  comparison: string
 }
 
-export type VersionObservation =
-  | ObservedVersion
-  | {status: 'incomplete'; reason: string}
-  | {status: 'error'; error: string}
-
 export type RunOutcome =
-  | {status: 'completed'; versions: {proposed: VersionObservation; comparison: VersionObservation}}
+  | {
+      status: 'completed'
+      versions: {proposed: VersionObservation; comparison: VersionObservation}
+      table: TableRow[]
+      trace: {proposed: string[]; comparison: string[]}
+    }
   | {status: 'harness_failure'; kind: string; detail: string; exit_status: number | null; stderr: string}
 
 export interface Interpretation {
@@ -392,12 +398,15 @@ export interface InvestigationRun {
   seq: number
   number: number
   id: string
-  check: CheckKey
+  check: string
   check_label: string
+  settles: boolean
   at: string
   duration_ms: number
   snapshot_short: string
+  snapshot: string
   edited: boolean
+  executed_source: string
   environment_label: string
   stale_reasons: string[]
   command: string
@@ -407,28 +416,31 @@ export interface InvestigationRun {
   kept_as: string | null
 }
 
+interface SnapshotBound {
+  seq: number
+  snapshot: string
+  on_current_snapshot: boolean
+  at: string
+}
+
 export type PredictionRecord =
-  | {skipped: true; seq: number; at: string}
-  | {
+  | (SnapshotBound & {skipped: true})
+  | (SnapshotBound & {
       skipped: false
-      seq: number
-      expectation: Expectation
+      expectation: string
       label: string
       confidence: number | null
       confidence_label: string | null
       note: string | null
-      at: string
-    }
+    })
 
-export interface RevisionRecord {
-  seq: number
+export interface RevisionRecord extends SnapshotBound {
   after_run: number
-  expectation: Expectation
+  expectation: string
   label: string
   confidence: number | null
   confidence_label: string | null
   note: string | null
-  at: string
 }
 
 export interface ReviewCallRecord {
@@ -436,7 +448,18 @@ export interface ReviewCallRecord {
   decision: Decision
   label: string
   note: string | null
+  snapshot: string
+  covers_current: boolean
+  reasons: string[]
+  basis: 'recorded' | 'inferred' | 'unknown'
+  evidence_runs: number[]
   at: string
+}
+
+export interface CallState {
+  status: 'none' | 'current' | 'needs_reaffirmation'
+  call: number | null
+  newer_evidence_runs: number[]
 }
 
 export interface Investigation {
@@ -444,9 +467,11 @@ export interface Investigation {
   case_key: string
   created_at: string
   last_seq: number
+  url: string
   current: {
     snapshot: string
     snapshot_short: string
+    snapshot_label: string
     fixture_short: string
     edited: boolean
     source: string
@@ -455,10 +480,12 @@ export interface Investigation {
   change: {patch: string; file_count: number; additions: number; deletions: number} | null
   prediction: PredictionRecord | null
   revisions: RevisionRecord[]
-  edits: Array<{seq: number; snapshot_short: string; restored: boolean; at: string}>
+  edits: Array<{seq: number; snapshot: string; restored: boolean; at: string}>
   runs: InvestigationRun[]
   decisions: ReviewCallRecord[]
-  kept: Array<{id: string; run: number; at: string}>
+  call: CallState
+  kept: Array<{id: string; run: number; at: string; url: string}>
+  earlier: InvestigationSummary[]
 }
 
 export interface WorkbenchResponse {
@@ -468,16 +495,17 @@ export interface WorkbenchResponse {
 }
 
 export type InvestigationCommand =
-  | {kind: 'predict'; expectation: Expectation; confidence: number | null; note: string | null}
+  | {kind: 'predict'; expectation: string; confidence: number | null; note: string | null}
   | {kind: 'skip_prediction'}
-  | {kind: 'revise'; expectation: Expectation; confidence: number | null; note: string | null}
+  | {kind: 'revise'; expectation: string; confidence: number | null; note: string | null}
   | {kind: 'edit'; source: string}
-  | {kind: 'run'; check: CheckKey}
+  | {kind: 'run'; check: string}
   | {kind: 'decide'; decision: Decision; note: string | null}
   | {kind: 'keep'; run: number}
 
 export interface CheckSummary {
   id: string
+  case_key: string
   title: string
   provenance: string
   check_label: string
@@ -486,6 +514,87 @@ export interface CheckSummary {
   kept_at: string
   stale_reasons: string[]
   url: string
+}
+
+export type InvestigationStage = 'not_started' | 'predicting' | 'choosing_evidence' | 'deciding' | 'keeping' | 'kept'
+
+export interface InvestigationSummary {
+  kind: 'investigation'
+  id: string
+  case_key: string
+  title: string
+  provenance: string
+  outcome_type: string
+  stage: InvestigationStage
+  stage_label: string
+  unfinished: boolean
+  details: string[]
+  url: string
+  started_at: string
+  last_activity: string
+  kept: CheckSummary[]
+}
+
+export interface PracticeInProgress {
+  kind: 'practice'
+  slug: string
+  title: string
+  repository: string
+  provenance: string
+  outcome_type: string
+  stage_label: string
+  url: string
+}
+
+export interface PracticeEntry {
+  kind: 'practice'
+  slug: string
+  title: string
+  repository: string
+  provenance: string
+  outcome_type: string
+  call: string
+  outcome: string
+  carried: string | null
+  url: string
+  at: string
+}
+
+export interface CaseEntry {
+  key: string
+  title: string
+  purpose: string
+  question: string
+  provenance: string
+  repository: string
+  language: string
+  motif_name: string
+  start_url: string
+  latest: InvestigationSummary | null
+  investigation_count: number
+}
+
+export interface HomeResponse {
+  continue: Array<InvestigationSummary | PracticeInProgress>
+  practice: {
+    waiting: ReviewCard | null
+    remaining_count: number
+    item_count: number
+    reviewed_count: number
+    response_count: number
+    archive_url: string
+  }
+  investigate: CaseEntry[]
+  kept_count: number
+  investigation_count: number
+  last_carry: CarryRecord | null
+}
+
+export interface HistoryResponse {
+  investigations: InvestigationSummary[]
+  kept_count: number
+  practice: PracticeEntry[]
+  practice_in_progress: PracticeInProgress | null
 }
 
 export interface Reproduction {
@@ -497,29 +606,38 @@ export interface Reproduction {
   detail: string | null
 }
 
+interface RecordedCall {
+  decision: Decision
+  label: string
+  note: string | null
+  snapshot?: string
+  at: string
+}
+
 export interface RetainedRecord {
   format: string
   id: string
   kept_at: string
   case: {key: string; title: string; repository: string; provenance: string; provenance_note: string}
-  claim: {question: string; text: string; ownership: string; scope: string}
+  claim: {question: string; text: string; assumption?: string; ownership?: string; scope: string}
   requirement: {id: string; text: string; source: string; basis: string}
   prediction:
-    | {skipped: true; meaning: string; at: string}
+    | {skipped: true; meaning: string; snapshot?: string; at: string}
     | {
         skipped?: undefined
         recorded: string
-        expectation: Expectation
+        snapshot?: string
+        expectation: string
         label: string
         confidence: number | null
         confidence_label: string | null
         note: string | null
         at: string
       }
-  revisions: Array<{after_run: number; expectation: Expectation; label: string; confidence_label: string | null; note: string | null; at: string}>
+  revisions: Array<{after_run: number; snapshot?: string; expectation: string; label: string; confidence_label: string | null; note: string | null; at: string}>
   snapshot: {identity: string; reviewed_path: string; function: string; files: Record<string, string>; edited: boolean; source: string}
   comparison: {identity: string; label: string; source: string}
-  test: {check: CheckKey; label: string; exercises: string; harness_sha256: string; regression_test: string}
+  test: {check: string; label: string; exercises: string; harness_sha256: string; regression_test: string}
   command: {argv: string[]; limits: Record<string, number>; note: string}
   environment: {implementation: string; python: string; platform: string}
   observation: {
@@ -529,18 +647,27 @@ export interface RetainedRecord {
     executed_at: string
     duration_ms: number
     exit_status: number
-    document: {check: CheckKey; environment: Record<string, string>; versions: {proposed: VersionObservation; comparison: VersionObservation}}
+    document: {check: string; environment: Record<string, string>; versions: {proposed: VersionObservation; comparison: VersionObservation}}
   }
-  interpretation: Omit<Interpretation, 'scope'> & {scope: string}
-  decision: {decision: Decision; label: string; note: string | null; at: string} | null
+  interpretation: Interpretation
+  decision: RecordedCall | null
+  calls_on_other_code?: Array<{label: string; snapshot: string; reasons: string[]; at: string}>
   limitations: string[]
   reproduction: {file: string; command: string; script: string; script_sha256: string}
 }
 
 export interface CheckDetail extends CheckSummary {
   record: RetainedRecord
+  table: TableRow[]
+  comparison_short: string
+  call_binding: {status: 'none' | 'covers' | 'other_code' | 'unknown'; snapshot: string | null}
   current_snapshot_short: string
   reproductions: Reproduction[]
   investigation_url: string
   downloads: {record: string; script: string}
+}
+
+export interface SettingsResponse {
+  stack: StackState
+  session: {practice_calls: number; investigations: number; kept_checks: number}
 }

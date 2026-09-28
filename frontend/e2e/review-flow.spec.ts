@@ -3,7 +3,7 @@ import {expect, test, type Page} from '@playwright/test'
 async function judgeAndSkip(page: Page) {
   await expect(page.getByRole('heading', {name: 'Your call'})).toBeVisible()
   await page.keyboard.press('1')
-  await expect(page.getByRole('heading', {name: 'Judgment locked'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Call locked'})).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/\/reveal(?:\?|$)/)
   await expect(page.getByText('What actually happened')).toBeVisible()
@@ -18,7 +18,7 @@ async function carryAndAdvance(page: Page) {
 
 test('a session runs home to case to reveal to carry to the next item without a menu', async ({page}) => {
   await page.goto('/')
-  await expect(page.getByText('REAL CHANGES. YOUR CALL BEFORE HINDSIGHT.')).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Two ways to review a change.'})).toBeVisible()
   await page.getByRole('button', {name: 'Open the change'}).click()
 
   for (let index = 0; index < 8; index += 1) {
@@ -91,7 +91,7 @@ test('a carry outcome persists and becomes the reason to come back', async ({pag
   await expect(page.getByRole('button', {name: 'Yes, found something'})).toHaveAttribute('aria-pressed', 'true')
 
   await page.goto('/')
-  await expect(page.getByText('You carried this')).toBeVisible()
+  await expect(page.getByText('You carried this from practice')).toBeVisible()
   await expect(page.getByText('The boundary is wider than the function')).toBeVisible()
   await expect(page.getByText('never what you found or where')).toBeVisible()
 
@@ -133,7 +133,7 @@ test('the archive stays filterable behind the front door', async ({page}) => {
 
 test('the two registers stay distinct and nothing overflows on mobile', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 900})
-  const publicationPaths = ['/', '/archive', '/patterns', '/team', '/settings']
+  const publicationPaths = ['/', '/archive', '/investigate', '/history', '/patterns', '/team', '/settings']
   const backgrounds: string[] = []
 
   for (const path of publicationPaths) {
@@ -153,7 +153,7 @@ test('the two registers stay distinct and nothing overflows on mobile', async ({
   expect(toolBackground).toBe('rgb(255, 255, 255)')
 
   await page.setViewportSize({width: 375, height: 812})
-  for (const path of [...publicationPaths, '/items/grpc-xds-cache-retention']) {
+  for (const path of [...publicationPaths, '/items/grpc-xds-cache-retention', '/investigate/tenant-profile-cache', '/nowhere']) {
     await page.goto(path)
     await expect(page.locator('.chrome')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)

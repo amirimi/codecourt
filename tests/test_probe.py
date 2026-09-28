@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from app.cancellation_case import load_case, sha256_text
+from app.cases import find_case
+from app.cases.model import sha256_text
 from app.probe_runner import (
     DEFAULT_LIMITS,
     CompletedRun,
@@ -16,7 +17,8 @@ from app.probe_runner import (
 )
 
 
-CASE = load_case()
+CASE = find_case("inference-request-cancellation")
+assert CASE is not None
 RUNNER = ProbeRunner(sys.executable, DEFAULT_LIMITS)
 
 TYPO_EDIT = """async def run_request(worker, audit):

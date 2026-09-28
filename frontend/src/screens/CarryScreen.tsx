@@ -4,7 +4,7 @@ import {ArrowRightIcon, CheckIcon, CopyIcon} from '@primer/octicons-react'
 import {useLocation, useNavigate, useParams} from 'react-router-dom'
 import {ApiError, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
-import {InternalLink} from '../components/InternalLink'
+import {RelatedCases} from '../components/RelatedCases'
 import {PublicationLayout} from '../components/PageShell'
 import {ScopeNote} from '../components/ScopeNote'
 import type {CarryOutcome, CarryResponse} from '../types'
@@ -166,18 +166,7 @@ export function CarryScreen() {
             </Stack>
           </div>
 
-          {data.pending_change && (
-            <div className="quiet">
-              <Stack gap="condensed">
-                <p className="eyebrow">The same move on a pending change</p>
-                <p className="note">
-                  {data.pending_change.title}. {data.pending_change.provenance_label}, with no outcome to reveal. Predict,
-                  run a real check, and keep the evidence.{' '}
-                  <InternalLink to={data.pending_change.url}>Investigate →</InternalLink>
-                </p>
-              </Stack>
-            </div>
-          )}
+          <RelatedCases cases={data.related_cases} motif={motif.name} />
 
           <hr className="rule" />
 

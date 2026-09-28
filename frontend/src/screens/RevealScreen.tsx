@@ -6,10 +6,11 @@ import {useLocation, useNavigate, useParams} from 'react-router-dom'
 import {ApiError, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {DiffView} from '../components/DiffView'
+import {CHANGE_VIEW, PracticeViews} from '../components/PracticeViews'
 import {ManifestForm} from '../components/ManifestForm'
 import {PublicationLayout} from '../components/PageShell'
 import {ScopeNote} from '../components/ScopeNote'
-import type {Decision, Diagnosis, MotifHistory, RevealResponse, Stats} from '../types'
+import type {ContextCard, Decision, Diagnosis, MotifHistory, RevealResponse, Stats} from '../types'
 
 const decisionOrder: Decision[] = ['merge', 'request_changes', 'need_context']
 
@@ -98,6 +99,24 @@ export function RevealScreen() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [showManifest, setShowManifest] = useState(true)
   const [showDiff, setShowDiff] = useState(false)
+  const [view, setView] = useState(CHANGE_VIEW)
+  const [contexts, setContexts] = useState<Record<string, ContextCard | 'loading'>>({})
+
+  async function openContext(key: string) {
+    setView(key)
+    if (key === CHANGE_VIEW || contexts[key]) return
+    setContexts((current) => ({...current, [key]: 'loading'}))
+    try {
+      const card = await requestJson<ContextCard>(`/api/items/${slug}/context/${key}`)
+      setContexts((current) => ({...current, [key]: card}))
+    } catch {
+      setContexts((current) => {
+        const next = {...current}
+        delete next[key]
+        return next
+      })
+    }
+  }
 
   useEffect(() => {
     if (data) {
@@ -221,20 +240,29 @@ export function RevealScreen() {
               leadingVisual={showDiff ? ChevronUpIcon : ChevronDownIcon}
               onClick={() => setShowDiff((current) => !current)}
             >
-              {showDiff ? 'Hide the diff' : 'Read the diff again, with hindsight'}
+              {showDiff ? 'Hide the change and context' : 'Read the change and its context again, with hindsight'}
             </Button>
             {showDiff && (
               <div className="tool-band">
-                <DiffView
-                  patch={item.patch}
-                  language={item.language}
-                  repository={item.repository}
-                  additions={item.additions}
-                  deletions={item.deletions}
-                  fileCount={item.file_count}
-                  citationEnabled
-                  locked
-                  selectedLines={judgment.selected_lines}
+                <PracticeViews
+                  item={item}
+                  view={view}
+                  contexts={contexts}
+                  onViewChange={(key) => void openContext(key)}
+                  note="The change and the context you had before the call."
+                  diff={
+                    <DiffView
+                      patch={item.patch}
+                      language={item.language}
+                      repository={item.repository}
+                      additions={item.additions}
+                      deletions={item.deletions}
+                      fileCount={item.file_count}
+                      citationEnabled
+                      locked
+                      selectedLines={judgment.selected_lines}
+                    />
+                  }
                 />
               </div>
             )}

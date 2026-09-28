@@ -14,7 +14,7 @@ export function QuestionCard({investigationCase, onShowView}: Props) {
       <div>
         <p className="question-text">{investigationCase.question}</p>
         <p className="question-meta">
-          <b>Assumes</b> {investigationCase.ownership}{' '}
+          <b>Assumes</b> {investigationCase.assumption}{' '}
           <button type="button" className="link-button" onClick={() => onShowView('caller')}>
             View caller
           </button>

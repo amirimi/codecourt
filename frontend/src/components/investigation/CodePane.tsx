@@ -1,46 +1,34 @@
-import {useRef, type KeyboardEvent} from 'react'
 import {Button} from '@primer/react'
 import {HistoryIcon, PencilIcon} from '@primer/octicons-react'
-import {KeybindingHint} from '@primer/react/experimental'
 import {DiffView} from '../DiffView'
+import {ViewTabs} from '../ViewTabs'
 import {SourceEditor} from './SourceEditor'
 import {SourceView} from './SourceView'
+import type {Draft} from '../../investigation/useDraft'
 import type {Investigation, InvestigationCase} from '../../types'
 
 export const CHANGE_VIEW = 'change'
-
-export function viewKeys(investigationCase: InvestigationCase) {
-  return [CHANGE_VIEW, ...investigationCase.views.map((view) => view.key)]
-}
 
 interface Props {
   investigationCase: InvestigationCase
   investigation: Investigation
   view: string
   onViewChange: (view: string) => void
-  editing: boolean
-  draft: string
+  draft: Draft
   editError: string
   saving: boolean
-  onDraftChange: (draft: string) => void
-  onEditStart: () => void
-  onEditCancel: () => void
   onEditSave: () => void
   onRestore: () => void
 }
 
-function ViewContext({investigationCase, investigation, view, editing, saving, onEditStart, onRestore}: Props) {
-  if (view !== CHANGE_VIEW) {
-    const candidate = investigationCase.views.find((entry) => entry.key === view)
-    return <span className="mono">{candidate?.path}</span>
-  }
+function ChangeContext({investigationCase, investigation, draft, saving, onRestore}: Props) {
   const {current} = investigation
   return (
     <>
       <span className="snapshot-chip" title={`Snapshot ${current.snapshot}`}>
-        {current.edited ? 'your edit' : 'proposed'} · {current.snapshot_short}
+        {current.snapshot_label}
       </span>
-      {!editing && current.edited && (
+      {!draft.editing && current.edited && (
         <Button
           size="small"
           variant="invisible"
@@ -52,8 +40,13 @@ function ViewContext({investigationCase, investigation, view, editing, saving, o
           Restore
         </Button>
       )}
-      {!editing && (
-        <Button size="small" leadingVisual={PencilIcon} aria-label={`Edit ${investigationCase.function}`} onClick={onEditStart}>
+      {!draft.editing && (
+        <Button
+          size="small"
+          leadingVisual={PencilIcon}
+          aria-label={`Edit ${investigationCase.function}`}
+          onClick={() => draft.open(current.source)}
+        >
           Edit
         </Button>
       )}
@@ -61,23 +54,43 @@ function ViewContext({investigationCase, investigation, view, editing, saving, o
   )
 }
 
+function DraftBanner({draft}: {draft: Draft}) {
+  if (draft.editing || !draft.stored) return null
+  const at = new Date(draft.stored.savedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
+  return (
+    <div className="draft-banner" role="status">
+      <p>
+        <b>Unsaved draft from {at}.</b> It is not a snapshot and has not run. The code below is what runs.
+      </p>
+      <Button size="small" onClick={() => draft.resume()}>
+        Continue editing
+      </Button>
+      <Button size="small" variant="invisible" onClick={() => draft.discard()}>
+        Discard draft
+      </Button>
+    </div>
+  )
+}
+
 function ChangePanel(props: Props) {
-  const {investigationCase, investigation, editing} = props
-  if (editing) {
+  const {investigationCase, investigation, draft} = props
+  if (draft.editing) {
     return (
       <SourceEditor
-          value={props.draft}
-          error={props.editError}
-          saving={props.saving}
-          onChange={props.onDraftChange}
-          onCancel={props.onEditCancel}
-          onSave={props.onEditSave}
-        />
+        value={draft.text}
+        error={props.editError}
+        saving={props.saving}
+        onChange={draft.change}
+        onClose={draft.close}
+        onDiscard={draft.discard}
+        onSave={props.onEditSave}
+      />
     )
   }
   const change = investigation.change
   return (
     <>
+      <DraftBanner draft={draft} />
       {change ? (
         <DiffView
           patch={change.patch}
@@ -96,78 +109,25 @@ function ChangePanel(props: Props) {
 
 export function CodePane(props: Props) {
   const {investigationCase, view, onViewChange} = props
-  const keys = viewKeys(investigationCase)
-  const tabs = useRef<Array<HTMLButtonElement | null>>([])
-  const labels: Record<string, string> = {[CHANGE_VIEW]: 'Change'}
-  investigationCase.views.forEach((candidate) => {
-    labels[candidate.key] = candidate.label
-  })
-
-  function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    let next = index
-    if (event.key === 'ArrowRight') next = (index + 1) % keys.length
-    else if (event.key === 'ArrowLeft') next = (index - 1 + keys.length) % keys.length
-    else if (event.key === 'Home') next = 0
-    else if (event.key === 'End') next = keys.length - 1
-    else return
-    event.preventDefault()
-    onViewChange(keys[next])
-    tabs.current[next]?.focus()
-  }
-
+  const context = view === CHANGE_VIEW
+    ? <ChangeContext {...props} />
+    : <span className="mono">{investigationCase.views.find((entry) => entry.key === view)?.path}</span>
   return (
-    <section className="code-pane" aria-label="Code and context">
-      <div className="code-tabs-row">
-        <div className="code-tabs" role="tablist" aria-label="Code views">
-          {keys.map((key, index) => (
-            <button
-              key={key}
-              ref={(element) => {
-                tabs.current[index] = element
-              }}
-              type="button"
-              role="tab"
-              id={`code-tab-${key}`}
-              aria-selected={view === key}
-              aria-controls={`code-panel-${key}`}
-              tabIndex={view === key ? 0 : -1}
-              className={view === key ? 'code-tab on' : 'code-tab'}
-              onClick={() => onViewChange(key)}
-              onKeyDown={(event) => onTabKeyDown(event, index)}
-            >
-              {labels[key]}
-            </button>
-          ))}
-        </div>
-        <div className="code-tabs-context">
-          <span className="code-tabs-hint" title="Switch view with [ and ]">
-            <KeybindingHint keys="[" /> <KeybindingHint keys="]" />
-          </span>
-          <ViewContext {...props} />
-        </div>
-      </div>
-
-      <div
-        role="tabpanel"
-        id={`code-panel-${CHANGE_VIEW}`}
-        aria-labelledby={`code-tab-${CHANGE_VIEW}`}
-        hidden={view !== CHANGE_VIEW}
-        className="code-panel"
-      >
-        <ChangePanel {...props} />
-      </div>
-      {investigationCase.views.map((candidate) => (
-        <div
-          key={candidate.key}
-          role="tabpanel"
-          id={`code-panel-${candidate.key}`}
-          aria-labelledby={`code-tab-${candidate.key}`}
-          hidden={view !== candidate.key}
-          className="code-panel"
-        >
-          <SourceView source={candidate.source} language={candidate.language} label={candidate.path} />
-        </div>
-      ))}
-    </section>
+    <ViewTabs
+      label="Code and context"
+      idPrefix="code"
+      active={view}
+      onChange={onViewChange}
+      shortcuts
+      context={context}
+      tabs={[
+        {key: CHANGE_VIEW, label: 'Change', content: <ChangePanel {...props} />},
+        ...investigationCase.views.map((candidate) => ({
+          key: candidate.key,
+          label: candidate.label,
+          content: <SourceView source={candidate.source} language={candidate.language} label={candidate.path} />,
+        })),
+      ]}
+    />
   )
 }

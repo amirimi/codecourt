@@ -100,9 +100,13 @@ def test_filtered_session_advances_within_scope_and_finishes_at_filtered_archive
         assert cleanup["observations"] == 1
         assert cleanup["surfaced"] == 1
 
-        resumed = client.get("/")
-        assert resumed.url.path == f"/items/{SECOND_ITEM}/carry"
-        assert resumed.url.query.decode() == SCOPE
+        home = client.get("/")
+        assert home.status_code == 200
+        assert home.url.path == "/"
+        unfinished = client.get("/api/home").json()["continue"]
+        practice = next(entry for entry in unfinished if entry["kind"] == "practice")
+        assert practice["url"] == f"/items/{SECOND_ITEM}/carry?{SCOPE}"
+        assert practice["stage_label"] == "Outcome read, carry not answered"
 
         database_url = os.environ["DATABASE_URL"].replace(
             "postgresql+psycopg://", "postgresql://"

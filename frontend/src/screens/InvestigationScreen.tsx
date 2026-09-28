@@ -3,24 +3,26 @@ import {Button, PageHeader, PageLayout, Stack} from '@primer/react'
 import {SyncIcon} from '@primer/octicons-react'
 import {useParams, useSearchParams} from 'react-router-dom'
 import {Failure, Loading} from '../components/AsyncState'
+import {InternalLink} from '../components/InternalLink'
 import {CallPanel} from '../components/investigation/CallPanel'
 import {ChecksPanel} from '../components/investigation/ChecksPanel'
-import {CHANGE_VIEW, CodePane, viewKeys} from '../components/investigation/CodePane'
+import {CHANGE_VIEW, CodePane} from '../components/investigation/CodePane'
 import {KeptPanel} from '../components/investigation/KeptPanel'
 import {ObservationPanel} from '../components/investigation/ObservationPanel'
 import {PredictionPanel, type Expectancy} from '../components/investigation/PredictionPanel'
 import {QuestionCard} from '../components/investigation/QuestionCard'
-import {nextStep, type NextTarget} from '../investigation/nextStep'
+import {SectionSwitcher} from '../components/investigation/SectionSwitcher'
+import {nextStep, type NextStep, type NextTarget} from '../investigation/nextStep'
+import {useDraft} from '../investigation/useDraft'
 import {useInvestigation} from '../investigation/useInvestigation'
 import {useNarrow} from '../investigation/useNarrow'
-import type {CheckKey, Decision, InvestigationCommand} from '../types'
+import type {Decision, InvestigationCommand} from '../types'
 
 const targetIds: Record<NextTarget, string> = {
   prediction: 'prediction',
   checks: 'checks',
   observation: 'observation-heading',
   call: 'call',
-  keep: 'keep-button',
   kept: 'kept',
 }
 
@@ -38,29 +40,51 @@ function focusTarget(id: string) {
   })
 }
 
-function typingInto(target: EventTarget | null) {
+function NextLine({next, busy, onAction}: {next: NextStep; busy: boolean; onAction: () => void}) {
   return (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
+    <div className="next-step" role="status">
+      <span className="rail-heading">Next</span>
+      <p>{next.text}</p>
+      {next.action ? (
+        <Button size="small" variant="primary" disabled={busy} onClick={onAction}>
+          {next.action.label}
+        </Button>
+      ) : (
+        <Button size="small" variant="invisible" onClick={() => focusTarget(targetIds[next.target])}>
+          Show
+        </Button>
+      )}
+    </div>
   )
 }
 
 export function InvestigationScreen() {
   const {caseKey = ''} = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
-  const {data, error, loading, pending, freshRuns, send, startOver} = useInvestigation(
-    caseKey,
-    searchParams.get('investigation'),
-  )
+  const requestedId = searchParams.get('investigation')
+  const requestedRun = Number(searchParams.get('run')) || null
+  const {data, error, loading, pending, freshRuns, send, startOver} = useInvestigation(caseKey, requestedId)
+  const investigationId = data?.investigation.id ?? null
+  const draft = useDraft(investigationId, data?.investigation.current.source ?? null)
   const [view, setView] = useState(CHANGE_VIEW)
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState('')
   const [editError, setEditError] = useState('')
-  const [selectedSeq, setSelectedSeq] = useState<number | null>(null)
   const [statuses, setStatuses] = useState<Record<string, string>>({})
   const observationHeading = useRef<HTMLHeadingElement>(null)
   const narrow = useNarrow()
+
+  useEffect(() => {
+    if (data && requestedId === null) {
+      setSearchParams({investigation: data.investigation.id}, {replace: true})
+    }
+  }, [data, requestedId])
+
+  function selectRun(seq: number | null) {
+    if (!data) return
+    const run = data.investigation.runs.find((candidate) => candidate.seq === seq)
+    const next: Record<string, string> = {investigation: data.investigation.id}
+    if (run) next.run = String(run.number)
+    setSearchParams(next, {replace: true})
+  }
 
   function say(area: string, message: string) {
     setStatuses((current) => ({...current, [area]: message}))
@@ -81,32 +105,32 @@ export function InvestigationScreen() {
     if (await dispatch('prediction', {kind: 'skip_prediction'})) focusTarget('checks')
   }
 
-  async function runCheck(check: CheckKey) {
+  async function runCheck(check: string) {
     say('checks', 'Running in a fresh interpreter…')
     if (await dispatch('checks', {kind: 'run', check})) {
       say('checks', '')
-      setSelectedSeq(null)
+      selectRun(null)
       window.requestAnimationFrame(() => {
         const heading = observationHeading.current
         if (!heading) return
-        heading.closest('section')?.scrollIntoView({block: 'nearest', behavior: scrollBehavior()})
+        heading.closest('section')?.scrollIntoView({block: 'start', behavior: scrollBehavior()})
         heading.focus({preventScroll: true})
       })
     }
   }
 
-  async function skipAndRun(check: CheckKey) {
+  async function skipAndRun(check: string) {
     if (await dispatch('checks', {kind: 'skip_prediction'})) await runCheck(check)
   }
 
   async function saveEdit() {
     setEditError('')
-    const result = await send({kind: 'edit', source: draft})
+    const result = await send({kind: 'edit', source: draft.text})
     if (!result.ok) {
       setEditError(result.message)
       return
     }
-    setEditing(false)
+    draft.saved()
   }
 
   async function restore() {
@@ -114,66 +138,71 @@ export function InvestigationScreen() {
     await dispatch('checks', {kind: 'edit', source: data.case.proposed_source})
   }
 
+  async function decide(decision: Decision, note: string | null) {
+    const ok = await dispatch('call', {kind: 'decide', decision, note})
+    if (ok) focusTarget('call')
+    return ok
+  }
+
   async function reopenFresh() {
     const result = await startOver()
     if (result.ok) {
-      setSelectedSeq(null)
-      setEditing(false)
       setStatuses({})
-      setSearchParams({}, {replace: true})
+      setSearchParams({investigation: result.response.investigation.id})
     }
   }
 
-  useEffect(() => {
-    if (!data) return
-    const keys = viewKeys(data.case)
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey || typingInto(event.target)) return
-      if (event.key !== '[' && event.key !== ']') return
-      event.preventDefault()
-      const step = event.key === ']' ? 1 : -1
-      setView((current) => keys[(keys.indexOf(current) + step + keys.length) % keys.length])
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [data])
-
-  if (loading && !data) return <Loading label="Opening the change" />
+  if (loading && !data) return <Loading label="Opening the investigation" />
   if (error || !data) return <Failure error={error ?? new Error('This investigation is unavailable.')} />
 
   const {case: investigationCase, investigation} = data
   const runs = investigation.runs
-  const selected = runs.find((run) => run.seq === selectedSeq) ?? runs.at(-1) ?? null
-  const next = nextStep(investigation)
+  const selected = runs.find((run) => run.number === requestedRun) ?? runs.at(-1) ?? null
+  const next = nextStep(investigation, investigationCase)
   const pendingKind = pending?.kind ?? null
   const running = pending?.kind === 'run' ? pending.check : null
 
+  function act() {
+    const action = next.action
+    if (!action) return
+    if (action.kind === 'keep') {
+      void dispatch('keep', {kind: 'keep', run: action.run})
+      return
+    }
+    const last = investigation.decisions.at(-1)
+    if (last) void decide(last.decision, null)
+  }
+
   const reasoning = (
     <>
-          <div className="next-step" role="status">
-            <span className="rail-heading">Next</span>
-            <p>
-              {next.text}{' '}
-              <button type="button" className="link-button" onClick={() => focusTarget(targetIds[next.target])}>
-                Go there
-              </button>
-            </p>
-          </div>
-          <PredictionPanel
-            investigationCase={investigationCase}
-            investigation={investigation}
-            busy={pendingKind === 'predict' || pendingKind === 'revise' ? pendingKind : null}
-            isNext={next.target === 'prediction'}
-            onPredict={(value) => void predict(value)}
-            onSkip={() => void skip()}
-            onRevise={(value) => dispatch('prediction', {kind: 'revise', ...value})}
-          />
-          {statuses.prediction && (
-            <p className="form-status" role="status">
-              {statuses.prediction}
-            </p>
-          )}
+      <NextLine next={next} busy={pending !== null} onAction={act} />
+      <PredictionPanel
+        investigationCase={investigationCase}
+        investigation={investigation}
+        busy={pendingKind === 'predict' || pendingKind === 'revise' ? pendingKind : null}
+        isNext={next.target === 'prediction'}
+        status={statuses.prediction ?? ''}
+        onPredict={(value) => void predict(value)}
+        onSkip={() => void skip()}
+        onRevise={(value) => dispatch('prediction', {kind: 'revise', ...value})}
+      />
     </>
+  )
+
+  const call = (
+    <CallPanel
+      investigationCase={investigationCase}
+      investigation={investigation}
+      busy={pendingKind === 'decide'}
+      isNext={next.target === 'call'}
+      status={statuses.call ?? ''}
+      onDecide={decide}
+      onSelectRun={(seq) => {
+        selectRun(seq)
+        focusTarget('observation-heading')
+      }}
+      onShowView={setView}
+    />
   )
 
   return (
@@ -198,9 +227,13 @@ export function InvestigationScreen() {
             <Stack gap="none">
               <span className="mono" title={investigationCase.provenance_note}>
                 <span className="tag">{investigationCase.provenance_label}</span> {investigationCase.repository} · pending
-                change · no known outcome · written for LiCode, not a real incident
+                change · no recorded outcome · written for LiCode, not a real incident
               </span>
-              <span className="note">{investigationCase.purpose}</span>
+              <span className="note">
+                {investigationCase.purpose} Investigation started{' '}
+                {new Date(investigation.created_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})}.{' '}
+                <InternalLink to="/investigate">All investigations</InternalLink>
+              </span>
             </Stack>
           </PageHeader.Description>
         </PageHeader>
@@ -210,27 +243,20 @@ export function InvestigationScreen() {
         <Stack gap="normal">
           <QuestionCard investigationCase={investigationCase} onShowView={setView} />
           {narrow && reasoning}
-          <CodePane
-            investigationCase={investigationCase}
-            investigation={investigation}
-            view={view}
-            onViewChange={setView}
-            editing={editing}
-            draft={draft}
-            editError={editError}
-            saving={pendingKind === 'edit'}
-            onDraftChange={setDraft}
-            onEditStart={() => {
-              setView(CHANGE_VIEW)
-              setDraft(investigation.current.source)
-              setEditError('')
-              setEditing(true)
-            }}
-            onEditCancel={() => setEditing(false)}
-            onEditSave={() => void saveEdit()}
-            onRestore={() => void restore()}
-          />
-          <div className="evidence">
+          <div id="section-code">
+            <CodePane
+              investigationCase={investigationCase}
+              investigation={investigation}
+              view={view}
+              onViewChange={setView}
+              draft={draft}
+              editError={editError}
+              saving={pendingKind === 'edit'}
+              onEditSave={() => void saveEdit()}
+              onRestore={() => void restore()}
+            />
+          </div>
+          <div className="evidence" id="section-evidence">
             <ChecksPanel
               investigationCase={investigationCase}
               investigation={investigation}
@@ -242,7 +268,7 @@ export function InvestigationScreen() {
               onSkipAndRun={(check) => void skipAndRun(check)}
               onPredictFirst={() => focusTarget('prediction')}
               onSelectRun={(seq) => {
-                setSelectedSeq(seq)
+                selectRun(seq)
                 focusTarget('observation-heading')
               }}
             />
@@ -253,43 +279,40 @@ export function InvestigationScreen() {
               run={selected}
               fresh={selected !== null && freshRuns.has(selected.seq)}
               keeping={pendingKind === 'keep'}
-              isNext={next.target === 'keep' || next.target === 'observation'}
+              isNext={next.target === 'observation'}
               keepStatus={statuses.keep ?? ''}
-              onSelectRun={setSelectedSeq}
+              onSelectRun={selectRun}
               onKeep={(seq) => void dispatch('keep', {kind: 'keep', run: seq})}
             />
           </div>
-        </Stack>
-      </PageLayout.Content>
-
-      <PageLayout.Pane
-        position="end"
-        width="large"
-        sticky
-        offsetHeader="var(--header-height)"
-        divider="line"
-        aria-label="Your investigation"
-      >
-        <Stack gap="normal">
-          {!narrow && reasoning}
-          <CallPanel
-            investigationCase={investigationCase}
-            investigation={investigation}
-            busy={pendingKind === 'decide'}
-            isNext={next.target === 'call'}
-            status={statuses.call ?? ''}
-            onDecide={(decision: Decision, note) => dispatch('call', {kind: 'decide', decision, note})}
-            onSelectRun={(seq) => {
-              setSelectedSeq(seq)
-              focusTarget('observation-heading')
-            }}
-            onShowView={setView}
-          />
-          {investigation.kept.length > 0 && (
-            <KeptPanel investigationCase={investigationCase} investigation={investigation} />
+          {narrow && (
+            <div id="section-call">
+              <Stack gap="normal">
+                {call}
+                <KeptPanel investigationCase={investigationCase} investigation={investigation} />
+              </Stack>
+            </div>
           )}
         </Stack>
-      </PageLayout.Pane>
+        {narrow && <SectionSwitcher />}
+      </PageLayout.Content>
+
+      {!narrow && (
+        <PageLayout.Pane
+          position="end"
+          width="large"
+          sticky
+          offsetHeader="var(--header-height)"
+          divider="line"
+          aria-label="Your reasoning"
+        >
+          <Stack gap="normal">
+            {reasoning}
+            {call}
+            <KeptPanel investigationCase={investigationCase} investigation={investigation} />
+          </Stack>
+        </PageLayout.Pane>
+      )}
     </PageLayout>
   )
 }

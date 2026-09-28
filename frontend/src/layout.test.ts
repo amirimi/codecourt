@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {isToolRoute, routeRegisterClass} from './layout'
+import {activeSection, isToolRoute, routeRegisterClass} from './layout'
 
 describe('page shell route registers', () => {
   it('keeps the case page and its inline reflection in the tool register', () => {
@@ -21,5 +21,19 @@ describe('page shell route registers', () => {
     expect(routeRegisterClass('/team')).toBe('register-publication')
     expect(routeRegisterClass('/items/example-change/reveal')).toBe('register-publication')
     expect(routeRegisterClass('/items/example-change/carry')).toBe('register-publication')
+  })
+
+  it('marks one navigation section for every nested route', () => {
+    expect(activeSection('/')).toBe('home')
+    expect(activeSection('/archive')).toBe('practice')
+    expect(activeSection('/items/grpc-xds-cache-retention/reveal')).toBe('practice')
+    expect(activeSection('/investigate')).toBe('investigate')
+    expect(activeSection('/investigate/tenant-profile-cache')).toBe('investigate')
+    expect(activeSection('/history')).toBe('history')
+    expect(activeSection('/patterns')).toBe('history')
+    expect(activeSection('/checks/3f2a')).toBe('history')
+    expect(activeSection('/team')).toBe('team')
+    expect(activeSection('/settings')).toBe('settings')
+    expect(activeSection('/nowhere')).toBeNull()
   })
 })

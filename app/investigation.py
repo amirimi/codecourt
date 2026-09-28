@@ -6,10 +6,10 @@ from typing import Annotated, Literal, assert_never
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.cancellation_case import CancellationCase, CheckKey, Expectation
-from app.evidence import Environment, RunIdentity, RunOutcome, Observed, outcome_from_record, stale_reasons
+from app.cases.model import AuthoredCase
+from app.evidence import Environment, Observed, RunIdentity, RunOutcome, outcome_from_record, stale_reasons
 from app.review import Decision
-from app.source_policy import SourceRejected, validate_run_request
+from app.source_policy import SourceRejected
 
 
 EventKind = Literal["predicted", "prediction_skipped", "revised", "edited", "ran", "decided", "kept", "reproduced"]
@@ -27,7 +27,8 @@ class Event:
 @dataclass(frozen=True)
 class Prediction:
     seq: int
-    expectation: Expectation
+    snapshot: str
+    expectation: str
     confidence: int | None
     note: str | None
     at: datetime
@@ -40,6 +41,7 @@ class Prediction:
 @dataclass(frozen=True)
 class SkippedPrediction:
     seq: int
+    snapshot: str
     at: datetime
 
     @property
@@ -50,8 +52,9 @@ class SkippedPrediction:
 @dataclass(frozen=True)
 class Revision:
     seq: int
+    snapshot: str
     after_run: int
-    expectation: Expectation
+    expectation: str
     confidence: int | None
     note: str | None
     at: datetime
@@ -68,7 +71,7 @@ class Edit:
 class Run:
     id: str
     seq: int
-    check: CheckKey
+    check: str
     identity: RunIdentity
     sources: dict[str, str]
     harness: str
@@ -83,9 +86,20 @@ class Run:
 
 @dataclass(frozen=True)
 class DecisionRecord:
+    """A review call and what it covered.
+
+    `snapshot` is exact for every call, because edits are the only way code changes and every edit is logged.
+    `basis` is the full identity the call covered. Calls recorded before bases were stored get one inferred
+    from a run on the same snapshot before the call, or None when the log cannot say.
+    """
+
     seq: int
     decision: Decision
     note: str | None
+    snapshot: str
+    basis: RunIdentity | None
+    basis_inferred: bool
+    evidence: tuple[int, ...]
     at: datetime
 
 
@@ -108,6 +122,15 @@ class Reproduction:
     at: datetime
 
 
+def call_reasons(decision: DecisionRecord, current: RunIdentity) -> tuple[str, ...]:
+    """Why a call no longer covers the current snapshot, harness and interpreter, if it does not."""
+    if decision.basis is not None:
+        return stale_reasons(decision.basis, current, "call")
+    if decision.snapshot != current.snapshot:
+        return ("The code under review changed after this call.",)
+    return ("This call was recorded before calls noted the harness and interpreter they covered.",)
+
+
 @dataclass(frozen=True)
 class InvestigationState:
     prediction: Prediction | SkippedPrediction | None
@@ -118,13 +141,20 @@ class InvestigationState:
     kept: tuple[Kept, ...]
     reproductions: tuple[Reproduction, ...]
 
-    def current_source(self, case: CancellationCase) -> str:
+    def current_source(self, case: AuthoredCase) -> str:
         if self.edits:
             return self.edits[-1].source
         return case.proposed_source
 
+    def call_covering(self, identity: RunIdentity) -> DecisionRecord | None:
+        """The latest call made on exactly this snapshot, harness and interpreter, so restoring code restores it."""
+        covering = [decision for decision in self.decisions if not call_reasons(decision, identity)]
+        if covering:
+            return covering[-1]
+        return None
+
     @property
-    def current_decision(self) -> DecisionRecord | None:
+    def latest_decision(self) -> DecisionRecord | None:
         if self.decisions:
             return self.decisions[-1]
         return None
@@ -138,6 +168,21 @@ class InvestigationState:
 
     def kept_check(self, check_id: str) -> Kept | None:
         return next((kept for kept in self.kept if kept.id == check_id), None)
+
+    @property
+    def last_activity(self) -> datetime | None:
+        moments = [
+            *(entry.at for entry in self.revisions),
+            *(entry.at for entry in self.edits),
+            *(entry.at for entry in self.runs),
+            *(entry.at for entry in self.decisions),
+            *(entry.at for entry in self.kept),
+        ]
+        if self.prediction is not None:
+            moments.append(self.prediction.at)
+        if moments:
+            return max(moments)
+        return None
 
 
 def text_or_none(value: object) -> str | None:
@@ -158,8 +203,59 @@ def as_dict(value: object) -> dict[str, object]:
     return value
 
 
-def fold(events: list[Event]) -> InvestigationState:
-    """Replay the append-only event log into the investigation it describes."""
+def inferred_basis(snapshot: str, runs: list[Run]) -> RunIdentity | None:
+    """The identity of the latest earlier run on the same snapshot, which is what a legacy call was looking at."""
+    same_snapshot = [run for run in runs if run.identity.snapshot == snapshot]
+    if same_snapshot:
+        return same_snapshot[-1].identity
+    return None
+
+
+def decision_from(event: Event, snapshot: str, runs: list[Run]) -> DecisionRecord:
+    payload = event.payload
+    recorded = payload.get("basis")
+    if isinstance(recorded, dict):
+        basis: RunIdentity | None = RunIdentity.from_record(recorded)
+        basis_inferred = False
+        evidence = tuple(int(seq) for seq in payload["evidence"])
+    else:
+        basis = inferred_basis(snapshot, runs)
+        basis_inferred = True
+        evidence = tuple(run.seq for run in runs if run.identity.snapshot == snapshot)
+    return DecisionRecord(
+        seq=event.seq,
+        decision=payload["decision"],
+        note=text_or_none(payload["note"]),
+        snapshot=snapshot,
+        basis=basis,
+        basis_inferred=basis_inferred,
+        evidence=evidence,
+        at=event.created_at,
+    )
+
+
+def run_from(event: Event) -> Run:
+    payload = event.payload
+    outcome = as_dict(payload["outcome"])
+    return Run(
+        id=event.id,
+        seq=event.seq,
+        check=str(payload["check"]),
+        identity=RunIdentity.from_record(as_dict(payload["identity"])),
+        sources=as_dict(payload["sources"]),
+        harness=str(payload["harness"]),
+        regression_test=str(payload["regression_test"]),
+        command=list(payload["command"]),
+        limits=as_dict(payload["limits"]),
+        duration_ms=int(payload["duration_ms"]),
+        outcome=outcome_from_record(outcome),
+        outcome_record=outcome,
+        at=event.created_at,
+    )
+
+
+def fold(case: AuthoredCase, events: list[Event]) -> InvestigationState:
+    """Replay the append-only event log, noting which snapshot every belief and call was formed on."""
     prediction: Prediction | SkippedPrediction | None = None
     revisions: list[Revision] = []
     edits: list[Edit] = []
@@ -167,6 +263,7 @@ def fold(events: list[Event]) -> InvestigationState:
     decisions: list[DecisionRecord] = []
     kept: list[Kept] = []
     reproductions: list[Reproduction] = []
+    snapshot = case.snapshot_identity(case.proposed_source)
     for event in sorted(events, key=lambda candidate: candidate.seq):
         payload = event.payload
         match event.kind:
@@ -174,20 +271,22 @@ def fold(events: list[Event]) -> InvestigationState:
                 assert prediction is None, "A second prediction reached the event log."
                 prediction = Prediction(
                     seq=event.seq,
-                    expectation=payload["expectation"],
+                    snapshot=snapshot,
+                    expectation=str(payload["expectation"]),
                     confidence=int_or_none(payload["confidence"]),
                     note=text_or_none(payload["note"]),
                     at=event.created_at,
                 )
             case "prediction_skipped":
                 assert prediction is None, "A skip reached the event log after a prediction."
-                prediction = SkippedPrediction(seq=event.seq, at=event.created_at)
+                prediction = SkippedPrediction(seq=event.seq, snapshot=snapshot, at=event.created_at)
             case "revised":
                 revisions.append(
                     Revision(
                         seq=event.seq,
+                        snapshot=snapshot,
                         after_run=int(payload["after_run"]),
-                        expectation=payload["expectation"],
+                        expectation=str(payload["expectation"]),
                         confidence=int_or_none(payload["confidence"]),
                         note=text_or_none(payload["note"]),
                         at=event.created_at,
@@ -195,34 +294,11 @@ def fold(events: list[Event]) -> InvestigationState:
                 )
             case "edited":
                 edits.append(Edit(seq=event.seq, source=str(payload["source"]), at=event.created_at))
+                snapshot = case.snapshot_identity(edits[-1].source)
             case "ran":
-                outcome = as_dict(payload["outcome"])
-                runs.append(
-                    Run(
-                        id=event.id,
-                        seq=event.seq,
-                        check=payload["check"],
-                        identity=RunIdentity.from_record(as_dict(payload["identity"])),
-                        sources=as_dict(payload["sources"]),
-                        harness=str(payload["harness"]),
-                        regression_test=str(payload["regression_test"]),
-                        command=list(payload["command"]),
-                        limits=as_dict(payload["limits"]),
-                        duration_ms=int(payload["duration_ms"]),
-                        outcome=outcome_from_record(outcome),
-                        outcome_record=outcome,
-                        at=event.created_at,
-                    )
-                )
+                runs.append(run_from(event))
             case "decided":
-                decisions.append(
-                    DecisionRecord(
-                        seq=event.seq,
-                        decision=payload["decision"],
-                        note=text_or_none(payload["note"]),
-                        at=event.created_at,
-                    )
-                )
+                decisions.append(decision_from(event, snapshot, runs))
             case "kept":
                 kept.append(
                     Kept(
@@ -261,6 +337,7 @@ def fold(events: list[Event]) -> InvestigationState:
 
 Confidence = Annotated[int, Field(ge=1, le=5)]
 Note = Annotated[str, Field(max_length=280)]
+Key = Annotated[str, Field(min_length=1, max_length=80)]
 
 
 class CommandModel(BaseModel):
@@ -269,7 +346,7 @@ class CommandModel(BaseModel):
 
 class Predict(CommandModel):
     kind: Literal["predict"]
-    expectation: Expectation
+    expectation: Key
     confidence: Confidence | None = None
     note: Note | None = None
 
@@ -280,7 +357,7 @@ class SkipPrediction(CommandModel):
 
 class Revise(CommandModel):
     kind: Literal["revise"]
-    expectation: Expectation
+    expectation: Key
     confidence: Confidence | None = None
     note: Note | None = None
 
@@ -292,7 +369,7 @@ class EditSource(CommandModel):
 
 class RunCheck(CommandModel):
     kind: Literal["run"]
-    check: CheckKey
+    check: Key
 
 
 class Decide(CommandModel):
@@ -311,10 +388,8 @@ class Reproduce(CommandModel):
     check: str
 
 
-Command = Annotated[
-    Predict | SkipPrediction | Revise | EditSource | RunCheck | Decide | Keep | Reproduce,
-    Field(discriminator="kind"),
-]
+CommandType = Predict | SkipPrediction | Revise | EditSource | RunCheck | Decide | Keep | Reproduce
+Command = Annotated[CommandType, Field(discriminator="kind")]
 
 
 class CommandRejected(Exception):
@@ -324,7 +399,7 @@ class CommandRejected(Exception):
         self.status = status
 
 
-def current_identity(case: CancellationCase, state: InvestigationState, environment: Environment) -> RunIdentity:
+def current_identity(case: AuthoredCase, state: InvestigationState, environment: Environment) -> RunIdentity:
     return RunIdentity(
         snapshot=case.snapshot_identity(state.current_source(case)),
         comparison=case.comparison_identity,
@@ -333,30 +408,33 @@ def current_identity(case: CancellationCase, state: InvestigationState, environm
     )
 
 
-def admit(
-    case: CancellationCase,
-    state: InvestigationState,
-    command: Predict | SkipPrediction | Revise | EditSource | RunCheck | Decide | Keep | Reproduce,
-    environment: Environment,
-) -> None:
+def admit_expectation(case: AuthoredCase, expectation: str) -> None:
+    if not case.has_prediction(expectation):
+        raise CommandRejected("That expectation is not one this case offers.", status=422)
+
+
+def admit(case: AuthoredCase, state: InvestigationState, command: CommandType, environment: Environment) -> None:
     """The single place every investigation rule is enforced before anything is executed or recorded."""
     match command:
-        case Predict() | SkipPrediction():
-            if state.prediction is not None:
-                raise CommandRejected("Your prediction is already recorded, and it stays as it was.")
-            if state.runs:
-                raise CommandRejected("A check has already run, so a prediction now would not come before evidence.")
-        case Revise():
+        case Predict(expectation=expectation):
+            admit_prediction(state)
+            admit_expectation(case, expectation)
+        case SkipPrediction():
+            admit_prediction(state)
+        case Revise(expectation=expectation):
             if not state.runs:
                 raise CommandRejected("Revise after a check has run.")
+            admit_expectation(case, expectation)
         case EditSource(source=source):
             try:
-                validate_run_request(source)
+                case.logic.policy.validate(source)
             except SourceRejected as rejected:
                 raise CommandRejected(str(rejected), status=422) from rejected
             if source == state.current_source(case):
                 raise CommandRejected("That source is already the code under review.", status=422)
-        case RunCheck():
+        case RunCheck(check=check):
+            if not case.has_check(check):
+                raise CommandRejected("That check is not one this case offers.", status=422)
             if state.prediction is None:
                 raise CommandRejected("Record a prediction or skip it before running a check.")
         case Decide():
@@ -370,13 +448,20 @@ def admit(
             assert_never(command)
 
 
-def admit_keep(case: CancellationCase, state: InvestigationState, seq: int, environment: Environment) -> None:
+def admit_prediction(state: InvestigationState) -> None:
+    if state.prediction is not None:
+        raise CommandRejected("Your prediction is already recorded, and it stays as it was.")
+    if state.runs:
+        raise CommandRejected("A check has already run, so a prediction now would not come before evidence.")
+
+
+def admit_keep(case: AuthoredCase, state: InvestigationState, seq: int, environment: Environment) -> None:
     run = state.run(seq)
     if run is None:
         raise CommandRejected(f"No run {seq} exists in this investigation.", status=404)
     if not isinstance(run.outcome, Observed):
         raise CommandRejected("That run's harness failed, so it observed nothing to keep. Run the check again.")
-    if stale_reasons(run.identity, current_identity(case, state, environment)):
+    if stale_reasons(run.identity, current_identity(case, state, environment), "run"):
         raise CommandRejected("That run belongs to an earlier snapshot. Run the check again to keep current evidence.")
     if any(kept.run == seq for kept in state.kept):
         raise CommandRejected("That run is already kept.")

@@ -1,20 +1,20 @@
-import {IconButton} from '@primer/react'
 import {GearIcon} from '@primer/octicons-react'
-import {useLocation, useNavigate} from 'react-router-dom'
-import {isToolRoute} from '../layout'
+import {useLocation} from 'react-router-dom'
+import {activeSection, isToolRoute, type Section} from '../layout'
 import {InternalLink} from './InternalLink'
 
-const destinations = [
-  {path: '/', label: 'Today'},
-  {path: '/checks', label: 'Checks'},
-  {path: '/patterns', label: 'Patterns'},
-  {path: '/team', label: 'Team'},
+const destinations: Array<{path: string; label: string; section: Section}> = [
+  {path: '/', label: 'Home', section: 'home'},
+  {path: '/archive', label: 'Practice', section: 'practice'},
+  {path: '/investigate', label: 'Investigate', section: 'investigate'},
+  {path: '/history', label: 'History', section: 'history'},
+  {path: '/team', label: 'Team', section: 'team'},
 ]
 
 export function AppHeader() {
-  const navigate = useNavigate()
   const location = useLocation()
   const tool = isToolRoute(location.pathname)
+  const active = activeSection(location.pathname)
 
   return (
     <header className={`chrome ${tool ? 'chrome--tool' : 'chrome--publication'}`}>
@@ -22,22 +22,24 @@ export function AppHeader() {
         li<span>/</span>code
       </InternalLink>
       <nav className="chrome-nav" aria-label="Primary navigation">
-        {destinations.map(({path, label}) => (
+        {destinations.map(({path, label, section}) => (
           <InternalLink
             key={path}
             to={path}
-            className={location.pathname === path ? 'chrome-nav-link on' : 'chrome-nav-link'}
+            className={active === section ? 'chrome-nav-link on' : 'chrome-nav-link'}
+            ariaCurrent={active === section}
           >
             {label}
           </InternalLink>
         ))}
-        <IconButton
-          size="small"
-          variant="invisible"
-          icon={GearIcon}
-          aria-label="Settings"
-          onClick={() => navigate('/settings')}
-        />
+        <InternalLink
+          to="/settings"
+          className={active === 'settings' ? 'chrome-nav-link chrome-nav-icon on' : 'chrome-nav-link chrome-nav-icon'}
+          ariaCurrent={active === 'settings'}
+          label="Settings"
+        >
+          <GearIcon size={16} />
+        </InternalLink>
       </nav>
     </header>
   )
