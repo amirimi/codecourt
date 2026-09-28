@@ -132,7 +132,7 @@ def test_the_session_runs_from_reveal_through_carry_into_the_next_item():
 
     try:
         home = wait_for_home(client)
-        slug = home["waiting"]["slug"]
+        slug = home["practice"]["waiting"]["slug"]
         seen = []
 
         for _ in range(8):
@@ -148,7 +148,7 @@ def test_the_session_runs_from_reveal_through_carry_into_the_next_item():
 
         assert len(seen) == 8
         assert len(set(seen)) == 8
-        assert client.get("/api/home").json()["waiting"] is None
+        assert client.get("/api/home").json()["practice"]["waiting"] is None
         assert client.get("/api/archive").json()["reviewed_all"] is True
     finally:
         client.close()

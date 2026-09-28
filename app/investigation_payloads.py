@@ -4,17 +4,37 @@ import difflib
 from typing import assert_never
 from urllib.parse import urlencode
 
-from app.cancellation_case import CancellationCase
-from app.checks import confidence_label, scope_sentence, short
+from app.cases.model import AuthoredCase, Observation
+from app.checks import confidence_label, scope_sentence, short, snapshot_label
 from app.db import Investigation
 from app.evidence import Environment, Failed, Observed, RunIdentity, interpret, stale_reasons
-from app.investigation import InvestigationState, Kept, Prediction, Reproduction, Run, SkippedPrediction
+from app.investigation import (
+    DecisionRecord,
+    InvestigationState,
+    Kept,
+    Prediction,
+    Reproduction,
+    Run,
+    SkippedPrediction,
+    call_reasons,
+)
 from app.patches import patch_summary
 from app.probe_runner import SCRIPT_NAME
 from app.review import CONFIDENCE_LABELS, DECISION_LABELS
 
 
-def case_payload(case: CancellationCase, motif_name: str) -> dict[str, object]:
+def workbench_url(case_key: str, investigation_id: str, run_number: int | None) -> str:
+    query = {"investigation": investigation_id}
+    if run_number is not None:
+        query["run"] = str(run_number)
+    return f"/investigate/{case_key}?{urlencode(query)}"
+
+
+def rehearsal_url(motif_name: str) -> str:
+    return f"/archive?{urlencode({'motif': motif_name})}"
+
+
+def case_payload(case: AuthoredCase, motif_name: str) -> dict[str, object]:
     """Everything the workbench shows before evidence exists. No observation or verdict is in here."""
     return {
         "key": case.key,
@@ -28,35 +48,30 @@ def case_payload(case: CancellationCase, motif_name: str) -> dict[str, object]:
         "function": case.function,
         "question": case.question,
         "claim": case.claim,
-        "ownership": case.ownership,
+        "assumption": case.assumption,
         "requirement": case.requirement,
         "comparison_label": case.comparison_label,
-        "predictions": [{"key": key, "label": label} for key, label in case.predictions.items()],
+        "comparison_short": case.comparison_short,
+        "predictions": [
+            {"key": option.key, "label": option.label, "uncertain": option.uncertain} for option in case.predictions
+        ],
         "confidence_labels": CONFIDENCE_LABELS,
         "checks": [
-            {"key": check.key, "label": check.label, "exercises": check.exercises} for check in case.checks
+            {"key": check.key, "label": check.label, "exercises": check.exercises, "settles": check.settles}
+            for check in case.checks
         ],
         "views": [
-            {
-                "key": view.key,
-                "label": view.label,
-                "path": view.path,
-                "language": view.language,
-                "source": view.source,
-            }
+            {"key": view.key, "label": view.label, "path": view.path, "language": view.language, "source": view.source}
             for view in case.views
         ],
         "limitations": list(case.limitations),
         "proposed_source": case.proposed_source,
         "base_source": case.base_source,
-        "rehearsal": {
-            "motif_name": motif_name,
-            "archive_url": f"/archive?{urlencode({'motif': motif_name})}",
-        },
+        "rehearsal": {"motif_name": motif_name, "archive_url": rehearsal_url(motif_name)},
     }
 
 
-def change_patch(case: CancellationCase, source: str) -> dict[str, object] | None:
+def change_patch(case: AuthoredCase, source: str) -> dict[str, object] | None:
     lines = list(
         difflib.unified_diff(
             case.base_source.splitlines(keepends=True),
@@ -69,20 +84,56 @@ def change_patch(case: CancellationCase, source: str) -> dict[str, object] | Non
     return patch_summary([{"path": case.reviewed_path, "diff": "".join(lines[2:])}])
 
 
+def version_rows(case: AuthoredCase, version: Observation) -> list[tuple[str, str]]:
+    match version.get("status"):
+        case "observed":
+            return case.logic.rows(version)
+        case "incomplete":
+            reason = str(version["reason"])
+            return [("Outcome", reason[:1].upper() + reason[1:])]
+        case _:
+            return [("Outcome", f"Could not run: {version.get('error')}")]
+
+
+def observation_table(case: AuthoredCase, versions: dict[str, Observation]) -> list[dict[str, str]]:
+    """Rows the case defines, merged across both versions, with a dash where one version has nothing to say."""
+    proposed = dict(version_rows(case, versions["proposed"]))
+    comparison = dict(version_rows(case, versions["comparison"]))
+    labels = list(dict.fromkeys([*proposed, *comparison]))
+    return [
+        {"label": label, "proposed": proposed.get(label, "—"), "comparison": comparison.get(label, "—")}
+        for label in labels
+    ]
+
+
+def trace_lines(case: AuthoredCase, version: Observation) -> list[str]:
+    if version.get("status") == "observed":
+        return case.logic.trace(version)
+    return []
+
+
 def prediction_payload(
-    case: CancellationCase, prediction: Prediction | SkippedPrediction | None
+    case: AuthoredCase, prediction: Prediction | SkippedPrediction | None, current: RunIdentity
 ) -> dict[str, object] | None:
     match prediction:
         case None:
             return None
-        case SkippedPrediction(seq=seq, at=at):
-            return {"skipped": True, "seq": seq, "at": at.isoformat()}
-        case Prediction(seq=seq, expectation=expectation, confidence=confidence, note=note, at=at):
+        case SkippedPrediction(seq=seq, at=at, snapshot=snapshot):
+            return {
+                "skipped": True,
+                "seq": seq,
+                "snapshot": snapshot_label(case, snapshot),
+                "on_current_snapshot": snapshot == current.snapshot,
+                "at": at.isoformat(),
+            }
+        case Prediction(seq=seq, expectation=expectation, confidence=confidence, note=note, at=at, snapshot=snapshot):
             return {
                 "skipped": False,
                 "seq": seq,
+                "snapshot": snapshot_label(case, snapshot),
+                "on_current_snapshot": snapshot == current.snapshot,
                 "expectation": expectation,
-                "label": case.predictions[expectation],
+                "label": case.prediction(expectation).label,
                 "confidence": confidence,
                 "confidence_label": confidence_label(confidence),
                 "note": note,
@@ -92,10 +143,15 @@ def prediction_payload(
             assert_never(prediction)
 
 
-def outcome_payload(run: Run) -> dict[str, object]:
+def outcome_payload(case: AuthoredCase, run: Run) -> dict[str, object]:
     match run.outcome:
         case Observed(versions=versions):
-            return {"status": "completed", "versions": versions}
+            return {
+                "status": "completed",
+                "versions": versions,
+                "table": observation_table(case, versions),
+                "trace": {name: trace_lines(case, version) for name, version in versions.items()},
+            }
         case Failed(kind=kind, detail=detail, exit_status=exit_status, stderr=stderr):
             return {
                 "status": "harness_failure",
@@ -109,27 +165,72 @@ def outcome_payload(run: Run) -> dict[str, object]:
 
 
 def run_payload(
-    case: CancellationCase, run: Run, number: int, current: RunIdentity, kept: dict[int, str]
+    case: AuthoredCase, run: Run, number: int, current: RunIdentity, kept: dict[int, str]
 ) -> dict[str, object]:
-    reading = interpret(run.check, run.outcome)
+    reading = interpret(case, run.check, run.outcome)
     return {
         "seq": run.seq,
         "number": number,
         "id": run.id,
         "check": run.check,
         "check_label": case.check(run.check).label,
+        "settles": case.check(run.check).settles,
         "at": run.at.isoformat(),
         "duration_ms": run.duration_ms,
         "snapshot_short": short(run.identity.snapshot),
+        "snapshot": snapshot_label(case, run.identity.snapshot),
         "edited": run.sources["proposed"] != case.proposed_source,
+        "executed_source": run.sources["proposed"],
         "environment_label": run.identity.environment.label,
-        "stale_reasons": list(stale_reasons(run.identity, current)),
+        "stale_reasons": list(stale_reasons(run.identity, current, "run")),
         "command": " ".join(run.command),
         "limits": run.limits,
-        "outcome": outcome_payload(run),
+        "outcome": outcome_payload(case, run),
         "interpretation": {**reading.record(), "scope": scope_sentence(case, run)},
         "kept_as": kept.get(run.seq),
     }
+
+
+def decision_payload(
+    case: AuthoredCase, state: InvestigationState, decision: DecisionRecord, current: RunIdentity
+) -> dict[str, object]:
+    reasons = call_reasons(decision, current)
+    return {
+        "seq": decision.seq,
+        "decision": decision.decision,
+        "label": DECISION_LABELS[decision.decision],
+        "note": decision.note,
+        "snapshot": snapshot_label(case, decision.snapshot),
+        "covers_current": not reasons,
+        "reasons": list(reasons),
+        "basis": basis_description(decision),
+        "evidence_runs": [state.run_number(seq) for seq in decision.evidence if state.run(seq) is not None],
+        "at": decision.at.isoformat(),
+    }
+
+
+def basis_description(decision: DecisionRecord) -> str:
+    if not decision.basis_inferred:
+        return "recorded"
+    if decision.basis is None:
+        return "unknown"
+    return "inferred"
+
+
+def call_state(case: AuthoredCase, state: InvestigationState, current: RunIdentity) -> dict[str, object]:
+    """Which call, if any, covers the code under review now, and what evidence arrived after it."""
+    covering = state.call_covering(current)
+    latest = state.latest_decision
+    if covering is not None:
+        newer = [
+            state.run_number(run.seq)
+            for run in state.runs
+            if run.seq > covering.seq and not stale_reasons(run.identity, current, "run")
+        ]
+        return {"status": "current", "call": covering.seq, "newer_evidence_runs": newer}
+    if latest is not None:
+        return {"status": "needs_reaffirmation", "call": latest.seq, "newer_evidence_runs": []}
+    return {"status": "none", "call": None, "newer_evidence_runs": []}
 
 
 def environment_payload(environment: Environment) -> dict[str, str]:
@@ -137,11 +238,12 @@ def environment_payload(environment: Environment) -> dict[str, str]:
 
 
 def investigation_payload(
-    case: CancellationCase,
+    case: AuthoredCase,
     investigation: Investigation,
     state: InvestigationState,
     current: RunIdentity,
     last_seq: int,
+    earlier: list[dict[str, object]],
 ) -> dict[str, object]:
     source = state.current_source(case)
     kept = {entry.run: entry.id for entry in state.kept}
@@ -150,22 +252,26 @@ def investigation_payload(
         "case_key": investigation.case_key,
         "created_at": investigation.created_at.isoformat(),
         "last_seq": last_seq,
+        "url": workbench_url(case.key, investigation.id, None),
         "current": {
             "snapshot": current.snapshot,
             "snapshot_short": short(current.snapshot),
+            "snapshot_label": snapshot_label(case, current.snapshot),
             "fixture_short": short(current.fixture),
             "edited": source != case.proposed_source,
             "source": source,
             "environment": environment_payload(current.environment),
         },
         "change": change_patch(case, source),
-        "prediction": prediction_payload(case, state.prediction),
+        "prediction": prediction_payload(case, state.prediction, current),
         "revisions": [
             {
                 "seq": revision.seq,
                 "after_run": state.run_number(revision.after_run),
+                "snapshot": snapshot_label(case, revision.snapshot),
+                "on_current_snapshot": revision.snapshot == current.snapshot,
                 "expectation": revision.expectation,
-                "label": case.predictions[revision.expectation],
+                "label": case.prediction(revision.expectation).label,
                 "confidence": revision.confidence,
                 "confidence_label": confidence_label(revision.confidence),
                 "note": revision.note,
@@ -176,7 +282,7 @@ def investigation_payload(
         "edits": [
             {
                 "seq": edit.seq,
-                "snapshot_short": short(case.snapshot_identity(edit.source)),
+                "snapshot": snapshot_label(case, case.snapshot_identity(edit.source)),
                 "restored": edit.source == case.proposed_source,
                 "at": edit.at.isoformat(),
             }
@@ -185,19 +291,13 @@ def investigation_payload(
         "runs": [
             run_payload(case, run, number, current, kept) for number, run in enumerate(state.runs, start=1)
         ],
-        "decisions": [
-            {
-                "seq": decision.seq,
-                "decision": decision.decision,
-                "label": DECISION_LABELS[decision.decision],
-                "note": decision.note,
-                "at": decision.at.isoformat(),
-            }
-            for decision in state.decisions
-        ],
+        "decisions": [decision_payload(case, state, decision, current) for decision in state.decisions],
+        "call": call_state(case, state, current),
         "kept": [
-            {"id": entry.id, "run": state.run_number(entry.run), "at": entry.at.isoformat()} for entry in state.kept
+            {"id": entry.id, "run": state.run_number(entry.run), "at": entry.at.isoformat(), "url": check_url(entry.id)}
+            for entry in state.kept
         ],
+        "earlier": earlier,
     }
 
 
@@ -228,13 +328,14 @@ def check_summary(kept: Kept, current: RunIdentity) -> dict[str, object]:
     assert isinstance(interpretation, dict) and isinstance(test, dict) and isinstance(case, dict)
     return {
         "id": kept.id,
+        "case_key": case["key"],
         "title": case["title"],
         "provenance": case["provenance"],
         "check_label": test["label"],
         "status": interpretation["status"],
         "reason": interpretation["reason"],
         "kept_at": kept.at.isoformat(),
-        "stale_reasons": list(stale_reasons(recorded_identity(record), current)),
+        "stale_reasons": list(stale_reasons(recorded_identity(kept.record), current, "check")),
         "url": check_url(kept.id),
     }
 
@@ -258,34 +359,57 @@ def reproduction_view(reproduction: Reproduction) -> dict[str, object]:
     }
 
 
+def call_binding(case: AuthoredCase, state: InvestigationState, kept: Kept) -> dict[str, object]:
+    """Whether the call in a kept record covers the kept code.
+
+    Records kept after calls were bound carry only a covering call, so theirs always covers. Earlier records
+    copied the latest call whatever it covered, so the investigation log is consulted and, when it cannot
+    say, the binding is reported unknown.
+    """
+    record = kept.record
+    decision = record.get("decision")
+    if not isinstance(decision, dict):
+        return {"status": "none", "snapshot": None}
+    if "calls_on_other_code" in record:
+        return {"status": "covers", "snapshot": decision.get("snapshot")}
+    made = next((entry for entry in state.decisions if entry.at.isoformat() == decision.get("at")), None)
+    if made is None:
+        return {"status": "unknown", "snapshot": None}
+    run = state.run(kept.run)
+    assert run is not None, "A kept check names a run in its investigation."
+    if call_reasons(made, run.identity):
+        return {"status": "other_code", "snapshot": snapshot_label(case, made.snapshot)}
+    return {"status": "covers", "snapshot": snapshot_label(case, made.snapshot)}
+
+
 def check_detail(
+    case: AuthoredCase,
     kept: Kept,
     investigation: Investigation,
     state: InvestigationState,
     current: RunIdentity,
 ) -> dict[str, object]:
+    observation = kept.record["observation"]
+    assert isinstance(observation, dict)
+    document = observation["document"]
+    assert isinstance(document, dict)
+    versions = document["versions"]
+    assert isinstance(versions, dict)
     return {
         **check_summary(kept, current),
         "record": kept.record,
+        "table": observation_table(case, versions),
+        "comparison_short": case.comparison_short,
+        "call_binding": call_binding(case, state, kept),
         "current_snapshot_short": short(current.snapshot),
         "reproductions": [
             reproduction_view(reproduction)
             for reproduction in state.reproductions
             if reproduction.check_id == kept.id
         ],
-        "investigation_url": f"/investigate/{investigation.case_key}?investigation={investigation.id}",
+        "investigation_url": workbench_url(case.key, investigation.id, state.run_number(kept.run)),
         "downloads": {
             "record": f"/api/checks/{kept.id}/record.json",
             "script": f"/api/checks/{kept.id}/{SCRIPT_NAME}",
         },
-    }
-
-
-def pending_change_reference(case: CancellationCase, kept_count: int) -> dict[str, object]:
-    return {
-        "title": case.title,
-        "provenance_label": case.provenance_label,
-        "purpose": case.purpose,
-        "url": f"/investigate/{case.key}",
-        "kept_count": kept_count,
     }

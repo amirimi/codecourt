@@ -3,9 +3,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import assert_never
 
-from app.cancellation_case import CancellationCase, CheckKey, sha256_text
-from app.evidence import Environment, RunIdentity, interpret, outcome_record
+from app.cases.model import AuthoredCase, sha256_text
+from app.evidence import Environment, RunIdentity, interpret, outcome_record, stale_reasons
 from app.investigation import (
+    CommandType,
     Decide,
     DecisionRecord,
     EditSource,
@@ -21,6 +22,8 @@ from app.investigation import (
     RunCheck,
     SkippedPrediction,
     SkipPrediction,
+    call_reasons,
+    current_identity,
 )
 from app.probe_runner import SCRIPT_NAME, CompletedRun, HarnessFailure, ProbeRunner, RunResult, compose_script, display_command
 from app.review import CONFIDENCE_LABELS, DECISION_LABELS
@@ -34,6 +37,12 @@ LIMITS_NOTE = "The LiCode runner applies these limits. Running the exported file
 
 def short(identity: str) -> str:
     return identity[:7]
+
+
+def snapshot_label(case: AuthoredCase, identity: str) -> str:
+    if identity == case.snapshot_identity(case.proposed_source):
+        return f"proposed {short(identity)}"
+    return f"edited {short(identity)}"
 
 
 def with_clean_exit(result: RunResult) -> RunResult:
@@ -62,9 +71,9 @@ def executed_environment(result: RunResult, runner_environment: Environment) -> 
 
 
 def execute_check(
-    case: CancellationCase,
+    case: AuthoredCase,
     state: InvestigationState,
-    check: CheckKey,
+    check: str,
     runner: ProbeRunner,
     environment: Environment,
 ) -> dict[str, object]:
@@ -92,27 +101,28 @@ def execute_check(
     }
 
 
-def scope_sentence(case: CancellationCase, run: Run) -> str:
+def scope_sentence(case: AuthoredCase, run: Run) -> str:
     return (
         f"{case.check(run.check).label} · proposed snapshot {short(run.identity.snapshot)} · "
-        f"local asyncio worker owned by one request · {run.identity.environment.label}"
+        f"{case.scope} · {run.identity.environment.label}"
     )
 
 
-def prediction_record(case: CancellationCase, prediction: Prediction | SkippedPrediction | None) -> dict[str, object]:
+def prediction_record(case: AuthoredCase, prediction: Prediction | SkippedPrediction | None) -> dict[str, object]:
     match prediction:
-        case Prediction(expectation=expectation, confidence=confidence, note=note, at=at):
+        case Prediction(expectation=expectation, confidence=confidence, note=note, at=at, snapshot=snapshot):
             return {
                 "recorded": "before any check ran",
+                "snapshot": short(snapshot),
                 "expectation": expectation,
-                "label": case.predictions[expectation],
+                "label": case.prediction(expectation).label,
                 "confidence": confidence,
                 "confidence_label": confidence_label(confidence),
                 "note": note,
                 "at": at.isoformat(),
             }
-        case SkippedPrediction(at=at):
-            return {"skipped": True, "meaning": SKIPPED_MEANING, "at": at.isoformat()}
+        case SkippedPrediction(at=at, snapshot=snapshot):
+            return {"skipped": True, "meaning": SKIPPED_MEANING, "snapshot": short(snapshot), "at": at.isoformat()}
         case None:
             raise AssertionError("A check was kept without a prediction or a skip.")
         case _:
@@ -125,15 +135,30 @@ def confidence_label(confidence: int | None) -> str | None:
     return CONFIDENCE_LABELS[confidence]
 
 
-def decision_record(decision: DecisionRecord | None) -> dict[str, object] | None:
+def decision_record(case: AuthoredCase, decision: DecisionRecord | None) -> dict[str, object] | None:
     if decision is None:
         return None
     return {
         "decision": decision.decision,
         "label": DECISION_LABELS[decision.decision],
         "note": decision.note,
+        "snapshot": snapshot_label(case, decision.snapshot),
         "at": decision.at.isoformat(),
     }
+
+
+def calls_on_other_code(case: AuthoredCase, state: InvestigationState, identity: RunIdentity) -> list[dict[str, object]]:
+    """Calls the engineer made that do not cover the kept run, listed so they are history and never approval."""
+    return [
+        {
+            "label": DECISION_LABELS[decision.decision],
+            "snapshot": snapshot_label(case, decision.snapshot),
+            "reasons": list(call_reasons(decision, identity)),
+            "at": decision.at.isoformat(),
+        }
+        for decision in state.decisions
+        if call_reasons(decision, identity)
+    ]
 
 
 def export_name(check_id: str) -> str:
@@ -141,7 +166,7 @@ def export_name(check_id: str) -> str:
 
 
 def retained_record(
-    case: CancellationCase,
+    case: AuthoredCase,
     state: InvestigationState,
     run: Run,
     check_id: str,
@@ -151,7 +176,7 @@ def retained_record(
     document = run.outcome_record["document"]
     assert isinstance(document, dict)
     check = case.check(run.check)
-    reading = interpret(run.check, run.outcome)
+    reading = interpret(case, run.check, run.outcome)
     export_script = compose_script(run.harness, run.sources, run.check, document, run.regression_test)
     file_name = export_name(check_id)
     return {
@@ -168,7 +193,7 @@ def retained_record(
         "claim": {
             "question": case.question,
             "text": case.claim,
-            "ownership": case.ownership,
+            "assumption": case.assumption,
             "scope": scope_sentence(case, run),
         },
         "requirement": {**case.requirement, "basis": REQUIREMENT_BASIS},
@@ -176,8 +201,9 @@ def retained_record(
         "revisions": [
             {
                 "after_run": state.run_number(revision.after_run),
+                "snapshot": short(revision.snapshot),
                 "expectation": revision.expectation,
-                "label": case.predictions[revision.expectation],
+                "label": case.prediction(revision.expectation).label,
                 "confidence_label": confidence_label(revision.confidence),
                 "note": revision.note,
                 "at": revision.at.isoformat(),
@@ -216,7 +242,8 @@ def retained_record(
             "document": document,
         },
         "interpretation": {**reading.record(), "scope": scope_sentence(case, run)},
-        "decision": decision_record(state.current_decision),
+        "decision": decision_record(case, state.call_covering(run.identity)),
+        "calls_on_other_code": calls_on_other_code(case, state, run.identity),
         "limitations": list(case.limitations),
         "reproduction": {
             "file": file_name,
@@ -260,9 +287,9 @@ def note_text(note: str | None) -> str | None:
 
 
 def event_for(
-    case: CancellationCase,
+    case: AuthoredCase,
     state: InvestigationState,
-    command: Predict | SkipPrediction | Revise | EditSource | RunCheck | Decide | Keep | Reproduce,
+    command: CommandType,
     runner: ProbeRunner,
     environment: Environment,
     event_id: str,
@@ -286,7 +313,13 @@ def event_for(
         case RunCheck(check=check):
             return "ran", execute_check(case, state, check, runner, environment)
         case Decide(decision=decision, note=note):
-            return "decided", {"decision": decision, "note": note_text(note)}
+            identity = current_identity(case, state, environment)
+            return "decided", {
+                "decision": decision,
+                "note": note_text(note),
+                "basis": identity.record(),
+                "evidence": [run.seq for run in state.runs if not stale_reasons(run.identity, identity, "run")],
+            }
         case Keep(run=seq):
             run = state.run(seq)
             assert run is not None, "An admitted keep names a run that exists."
