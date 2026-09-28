@@ -4,7 +4,10 @@ import {Stack} from '@primer/react'
 import {AppHeader} from './components/AppHeader'
 import {ArchiveScreen} from './screens/ArchiveScreen'
 import {CarryScreen} from './screens/CarryScreen'
+import {CheckScreen} from './screens/CheckScreen'
+import {ChecksScreen} from './screens/ChecksScreen'
 import {HomeScreen} from './screens/HomeScreen'
+import {InvestigationScreen} from './screens/InvestigationScreen'
 import {ItemScreen} from './screens/ItemScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
 import {RevealScreen} from './screens/RevealScreen'
@@ -47,6 +50,9 @@ export default function App() {
         <Route path="/items/:slug/why" element={<ItemScreen />} />
         <Route path="/items/:slug/reveal" element={<RevealScreen />} />
         <Route path="/items/:slug/carry" element={<CarryScreen />} />
+        <Route path="/investigate/:caseKey" element={<InvestigationScreen />} />
+        <Route path="/checks" element={<ChecksScreen />} />
+        <Route path="/checks/:checkId" element={<CheckScreen />} />
         <Route path="/archive" element={<ArchiveScreen />} />
         <Route path="/patterns" element={<PatternsScreen />} />
         <Route path="/personal" element={<Navigate to="/patterns" replace />} />

@@ -5,7 +5,7 @@ import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
-import type {CarryRecord, HomeResponse, ReviewCard} from '../types'
+import type {CarryRecord, HomeResponse, PendingChangeReference, ReviewCard} from '../types'
 
 function carrySentence(carry: CarryRecord) {
   if (carry.outcome === 'found') return 'You went looking in your own code and found one.'
@@ -62,6 +62,39 @@ function Waiting({card, remaining}: {card: ReviewCard; remaining: number}) {
   )
 }
 
+function PendingChange({change}: {change: PendingChangeReference}) {
+  const navigate = useNavigate()
+  return (
+    <div className="quiet">
+      <Stack gap="normal">
+        <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
+          <span className="tag">{change.provenance_label}</span>
+          <span className="mono">a pending change · Python · no outcome yet</span>
+        </Stack>
+        <Stack gap="condensed">
+          <h2 className="display display-medium">{change.title}</h2>
+          <p className="note measure">
+            The change above already happened, so its outcome can be revealed. This one has no outcome. You predict what
+            cancellation does, run a real check against the code, and keep the evidence.
+          </p>
+        </Stack>
+        <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
+          <Button trailingVisual={ArrowRightIcon} onClick={() => navigate(change.url)}>
+            Investigate
+          </Button>
+          {change.kept_count > 0 && (
+            <span className="mono">
+              <InternalLink to="/checks">
+                {change.kept_count} kept {change.kept_count === 1 ? 'check' : 'checks'} →
+              </InternalLink>
+            </span>
+          )}
+        </Stack>
+      </Stack>
+    </div>
+  )
+}
+
 export function HomeScreen() {
   const {data, error, loading} = useApi<HomeResponse>('/api/home')
   if (loading) return <Loading label="Opening today’s change" />
@@ -109,6 +142,8 @@ export function HomeScreen() {
                 </Stack>
               </div>
             )}
+
+            <PendingChange change={data.pending_change} />
 
             {data.last_carry && <LastCarry carry={data.last_carry} />}
           </Stack>

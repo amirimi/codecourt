@@ -5,7 +5,7 @@ import githubLight from '@shikijs/themes/github-light'
 import {createHighlighterCore} from 'shiki/core'
 import {createJavaScriptRegexEngine} from 'shiki/engine/javascript'
 
-interface ShikiToken {
+export interface ShikiToken {
   content: string
   color?: string
   fontStyle?: number
@@ -63,4 +63,9 @@ export async function highlightHunks(hunks: HunkData[], languageName: string): P
     language,
     enhancers: [markEdits(hunks)],
   })
+}
+
+export async function highlightSource(code: string, languageName: string): Promise<ShikiToken[][]> {
+  const highlighter = await getHighlighter()
+  return highlighter.codeToTokens(code, {lang: shikiLanguage(languageName), theme: 'github-light'}).tokens
 }
