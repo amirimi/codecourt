@@ -1,0 +1,7 @@
+async def run_request(worker, audit):
+    task = asyncio.create_task(worker.generate())
+    try:
+        return await task
+    except asyncio.CancelledError:
+        audit.append("request cancelled")
+        raise

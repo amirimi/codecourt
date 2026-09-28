@@ -113,6 +113,10 @@ class BrowserSession(Base):
         back_populates="session",
         cascade="all, delete-orphan",
     )
+    investigations: Mapped[list[Investigation]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+    )
 
 
 class Judgment(Base):
@@ -155,6 +159,45 @@ class Carry(Base):
     session: Mapped[BrowserSession] = relationship(back_populates="carries")
     item: Mapped[Item] = relationship(back_populates="carries")
     motif: Mapped[Motif] = relationship(back_populates="carries")
+
+
+class Investigation(Base):
+    __tablename__ = "investigations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    session_id: Mapped[str] = mapped_column(
+        ForeignKey("sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    case_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    session: Mapped[BrowserSession] = relationship(back_populates="investigations")
+    events: Mapped[list[InvestigationEvent]] = relationship(
+        back_populates="investigation",
+        cascade="all, delete-orphan",
+        order_by="InvestigationEvent.seq",
+    )
+
+
+class InvestigationEvent(Base):
+    """One immutable entry in an investigation's log. Rows are inserted and never updated."""
+
+    __tablename__ = "investigation_events"
+    __table_args__ = (UniqueConstraint("investigation_id", "seq", name="one_event_per_position"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    investigation_id: Mapped[str] = mapped_column(
+        ForeignKey("investigations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(24), nullable=False, index=True)
+    payload: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    investigation: Mapped[Investigation] = relationship(back_populates="events")
 
 
 def get_db() -> Generator[Session, None, None]:
