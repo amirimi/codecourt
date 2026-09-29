@@ -468,6 +468,7 @@ export interface Investigation {
   created_at: string
   last_seq: number
   url: string
+  view: {seq: number; identity: {snapshot: string; comparison: string; fixture: string; environment: {implementation: string; python: string; platform: string}}}
   current: {
     snapshot: string
     snapshot_short: string
@@ -656,11 +657,13 @@ export interface RetainedRecord {
   reproduction: {file: string; command: string; script: string; script_sha256: string}
 }
 
+export type CallBindingStatus = 'none' | 'covers' | 'other_code' | 'other_context' | 'same_code_unknown_context' | 'unknown'
+
 export interface CheckDetail extends CheckSummary {
   record: RetainedRecord
   table: TableRow[]
   comparison_short: string
-  call_binding: {status: 'none' | 'covers' | 'other_code' | 'unknown'; snapshot: string | null}
+  call_binding: {status: CallBindingStatus; snapshot: string | null; reasons: string[]}
   current_snapshot_short: string
   reproductions: Reproduction[]
   investigation_url: string
