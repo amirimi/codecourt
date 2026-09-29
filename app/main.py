@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -185,6 +185,13 @@ def item_reference(item: Item | None) -> dict[str, str] | None:
 @app.get("/", include_in_schema=False)
 def index(_: Identity):
     return frontend_document()
+
+
+@app.get("/api/health", include_in_schema=False)
+def health(db: Database) -> dict[str, str]:
+    """Answers once the database does, without recording a browser session for the probe."""
+    db.execute(text("SELECT 1"))
+    return {"status": "ok"}
 
 
 @app.get("/api/home")
