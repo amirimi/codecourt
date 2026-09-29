@@ -1,0 +1,123 @@
+# Authoring practice items
+
+An author adds a motif, then the items that teach it, then one team call row for each new item, and finally reseeds. Everything lives in `app/fixtures/items.yaml` under three top-level keys, `motifs`, `team` and `items`. Adding any of them requires no Python or React change.
+
+## Motifs
+
+A motif carries the carry, so it is authored once and shared by every item that teaches it.
+
+```yaml
+motifs:
+  - key: cleanup-across-ownership
+    name: Follow cleanup across the ownership boundary
+    move: Find the places where one component schedules cleanup for something another component owns. For each one, ask what happens if the owner is replaced between the moment cleanup is scheduled and the moment it runs.
+    move_note: Defer, AfterFunc, finalize and atexit are the words to look for. The bug is the gap between deciding to clean up and cleaning up.
+    command: rg -n -e 'defer .*\.(Close|Release|Delete|Remove)\(' -e 'time\.AfterFunc' -e 'atexit\.register' -e 'weakref\.finalize' -g '!*_test*'
+    hits:
+      - pattern: Cleanup scheduled on one task and run after the owner may have been replaced
+        weight: likely
+      - pattern: A cache entry deleted with no generation or epoch anywhere in the delete path
+        weight: subtle
+```
+
+`weight` is `likely` or `subtle`. The seeder assigns `sort_order` from the position in this list.
+
+## Items
+
+One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`. The example below shows the fields that drive findings and the reveal's diagnosis.
+
+```yaml
+items:
+  - id: 3
+    slug: kubernetes-bounded-event-workers
+    repository: kubernetes/kubernetes
+    classification: defect
+    outcome: It was reverted six days later.
+    motif_key: concurrency-observable-contract
+    findings:
+      - key: bounded-goroutines
+        label: Unbounded goroutines fixed
+        detail: One goroutine per event is replaced by a queue and eight workers.
+        names_outcome: false
+      - key: drop-on-full
+        label: Events are dropped when the queue is full
+        detail: The default branch logs and discards rather than blocking the caller.
+        names_outcome: false
+      - key: worker-count
+        label: Worker count is a package constant
+        detail: recordWorkers is hardcoded at eight with no field on the struct.
+        names_outcome: false
+    silence: Nothing flagged about ordering.
+    diagnosis:
+      finding: null
+      merge:
+        held: Bounding the goroutines was the point of the change, and it does that.
+        missed: What you did not name is that the cache still aggregates in call order while eight workers deliver in any order, so the create and the later series update can reach the sink reversed.
+      request_changes:
+        held: Blocking matches the revert six days later.
+        missed: The record turned on ordering rather than on the drop path or the hardcoded worker count. If you blocked on either of those, you reached the right call from a reason the maintainers did not use.
+      need_context:
+        held: The visible hunk does not show the sink, so asking for it was fair.
+        missed: The ordering hazard is in the hunk itself. The cache decides under a lock, and delivery no longer happens on the same call.
+    files:
+      - path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        diff: |
+          @@ -50,5 +50,6 @@ const (
+               finishTime      = 6 * time.Minute
+               refreshTime     = 30 * time.Minute
+               maxQueuedEvents = 1000
+          +    recordWorkers   = 8
+           )
+```
+
+`names_outcome` marks a finding that names the problem the record later confirmed. It stays on the server, and the team page's "caught by the tool" column counts it. This item sets it nowhere because the tool said nothing about ordering. `silence` records that gap, and it places the item in "missed by both".
+
+`diagnosis.finding` names the finding a reviewer dismissed, or is `null` when the tool was silent. When it is set, the reveal appends one sentence saying which finding raised the problem and whether the reviewer had opened it. Each of the three decisions gets its own `held` and `missed` text.
+
+## Team
+
+Every team figure derives from these rows.
+
+```yaml
+team:
+  cohort: payments-platform
+  name: Payments platform
+  engineer_count: 9
+  calls:
+    - item: kubernetes-bounded-event-workers
+      decisions: [merge, merge, need_context, merge, request_changes, merge, merge, merge, need_context]
+```
+
+Each list has one decision per engineer, and index `n` is always the same engineer. The seeder writes nine deterministic owners tagged with the cohort and one judgment per decision. Those rows also join the corpus-wide response counts, so the reveal's population figures start above the five-response threshold. Seeded rows carry no confidence and a zero duration, and no screen reports team timing.
+
+## Diff bodies
+
+Each `diff` is a standard unified-diff body of hunk headers plus lines prefixed with a space, `+` or `-`. Take the output of `git diff -U12 -- <path>` and remove the `diff --git`, `---` and `+++` headers, because the backend restores them before parsing and delivery. Hunk counts must match the body. Wider source context gives the reviewer useful regions to expand.
+
+## What startup enforces
+
+`app/seed.py` refuses the fixture unless all of these hold:
+
+- Every motif has a unique key, a `command`, and at least one hit with a known `weight`.
+- Every item's `id`, `slug` and `sort_order` are unique across the corpus.
+- `classification` is `defect`, `clean`, `rejected` or `unresolved`, `tier` is `VERBATIM` or `EXCERPTED`, and `difficulty_tier` is 1, 2 or 3.
+- Every item names a motif that exists, uses one or more known topics, and gives its context cards unique keys.
+- Every item carries between one and six findings with unique keys, and a non-empty `silence`.
+- `diagnosis` has a non-empty `held` and `missed` for every decision, and its `finding` is one the item carries.
+- `commit_url` and `outcome_url` use HTTPS.
+- Every item lists at least one changed file, each path once, with a diff the review page can render.
+- The team has more than one engineer, every item has one team call row, and each row has one known decision per engineer.
+- Between 30% and 50% of items are `clean`.
+
+An `unresolved` item also needs `argument_for` and `argument_against`, which the reveal shows. Startup leaves those two fields unchecked.
+
+## Reload after editing
+
+The fixture directory is mounted read-only into the running app container. After saving `app/fixtures/items.yaml`, reload the fixture without rebuilding:
+
+```sh
+docker compose exec app python -m app.reseed
+docker compose exec app python -m app.reseed --discard-activity
+```
+
+The first form refuses while any guest or account has saved activity, because removing an item would remove calls on it. The second also deletes every owner, account and credential, and production refuses it. For a completely fresh PostgreSQL volume, run `docker compose down -v` followed by `docker compose up --build`.

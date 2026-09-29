@@ -1,0 +1,57 @@
+# Deployment
+
+A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, runs both test suites against it under the hardened `compose.yaml`, and streams the image with the two Compose files over SSH to the host named by the `DEPLOY_HOST` secret. There `licode-deploy` loads the release, starts it as Compose project `licode`, and checks `/api/health` before marking it current. The job ends by requesting `https://licode.agentfolio.cloud/api/health` through Cloudflare. Pull requests run the build and tests only.
+
+## Request path
+
+A request reaches the app in four hops. Cloudflare terminates TLS and sends it through the `personal-projects` tunnel to the host's `cloudflared` service. That service forwards it to `127.0.0.1:3001`, where the `gateway` container proxies it to the app. The app joins only internal networks. It can reach Postgres and `gateway` and has no route to the internet.
+
+Sign-in is the one exception. It goes through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com`. Only the sign-in client uses it, through `LICODE_OUTBOUND_PROXY`, so the check runner has no proxy setting and still no direct route out.
+
+Each project on the host publishes one port on 127.0.0.1 and gets one route on the tunnel.
+
+| Loopback port | Project |
+| --- | --- |
+| 3000 | vocately |
+| 3001 | licode |
+
+Cloudflare's single rate limiting rule covers paths containing `/commands` or `/reproduce`, the two routes that start a check. It allows 10 requests per 10 s from one IP. Extending it to `/api/auth/` would bound sign-in attempts the same way.
+
+## Server layout
+
+| Path on the server | Holds |
+| --- | --- |
+| `/opt/licode/.env` | `POSTGRES_PASSWORD`, written once at setup, and the sign-in variables |
+| `/opt/licode/releases/<commit>/` | The Compose files of the three newest releases |
+| `/opt/licode/current` | A link to the live release |
+| `/usr/local/bin/licode-deploy` | The only command the `deploy` key can run |
+
+The source of `licode-deploy` is `deploy/licode-deploy` in this repository. `deploy/compose.production.yaml` adds the gateway, the egress proxy and the internal networks on top of `compose.yaml`.
+
+## Release order
+
+Each deploy starts the database, runs the `migrate` service to upgrade the schema, and only then starts the app, which seeds the corpus. A release without the sign-in variables serves guests only. A release with an incomplete set fails its health check, and the previous release starts again on the already migrated schema. Set the sign-in variables in `/opt/licode/.env` before merging a release that should offer sign-in.
+
+## Google sign-in setup
+
+1. Create an OAuth client of type Web application in Google Cloud.
+2. Add `https://licode.agentfolio.cloud/api/auth/callback` as an authorized redirect URI. Add `http://localhost:8000/api/auth/callback` as well for a development client.
+3. Set the consent screen to request only the `openid`, `email` and `profile` scopes.
+4. Put the client id and secret, `LICODE_PUBLIC_ORIGIN` and a new `LICODE_SESSION_SECRET` in `/opt/licode/.env`. Generate the secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+5. Deploy, then sign in once with a real account to confirm the round trip. The automated suites use the controlled provider and never reach Google.
+
+[Configuration](../CONTRIBUTING.md#configuration) lists every variable and the combinations that stop the app from starting.
+
+## Rollback and manual commands
+
+A release that fails its health check is stopped and the live release starts again. To roll back, re-run an earlier successful workflow run from the Actions tab.
+
+`0002_accounts` only adds tables, a column and rows, so the previous release still runs against it after a rollback. Guests first seen after the upgrade lose their browser link while a rolled-back release is live, because that release issues a new UUID cookie in place of their opaque token. Renaming `sessions` to `owners` is a later contract step, once rolling back past this release is no longer needed.
+
+A manual Compose command on the server must name the project and the env file, because any other project name starts an empty database:
+
+```sh
+cd /opt/licode/current
+RELEASE=$(basename "$(readlink /opt/licode/current)") docker compose -p licode --env-file /opt/licode/.env \
+  -f compose.yaml -f compose.production.yaml logs app
+```

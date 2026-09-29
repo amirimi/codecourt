@@ -1,0 +1,115 @@
+# Contributing to LiCode
+
+Start the stack with `docker compose up --build` as the [README](README.md#quickstart) describes, then run the tests, work on the frontend, edit the practice corpus or change the schema as below. Every push to `main` that passes CI deploys to production, as the [deployment guide](docs/deploy.md) explains.
+
+## Run the tests
+
+The suites need the test overlay, which adds a controlled OpenID provider in place of Google:
+
+```sh
+docker compose -f compose.yaml -f compose.test.yaml up --build --wait
+docker compose -f compose.yaml -f compose.test.yaml exec app python -m pytest -q
+cd frontend
+npm ci
+npm test
+npm run build
+npm run test:e2e
+```
+
+- The Python suite runs inside the app container against its database.
+- `npm run test:e2e` drives the running stack and its overlay with Playwright at `http://127.0.0.1:8000`. Set `PLAYWRIGHT_BASE_URL` to use another port. It launches Chrome from `/usr/bin/google-chrome` or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` when either exists, and otherwise needs `npx playwright install chromium` once.
+- Set `LICODE_SHOTS` to a directory to save the investigation screenshots used in the docs.
+
+CI runs the Python suite and `npm test` on every pull request, and the image build runs `npm run build`. The browser suite runs locally only.
+
+## Sign in locally
+
+The test overlay also lets you sign in without Google. It runs the controlled provider at `http://127.0.0.1:9400` and points the app at it in the test environment, the only one that accepts a provider other than Google. Open the app at `http://127.0.0.1:8000` and avoid `localhost`, because the callback and cookies are bound to the `127.0.0.1` origin.
+
+## Work on the frontend
+
+```sh
+cd frontend
+npm run dev
+```
+
+Vite serves the client with hot reload on port 5173 and proxies `/api` to the stack on port 8000.
+
+## Edit the practice corpus
+
+The practice changes, motifs and team cohort live in `app/fixtures/items.yaml`. The app container mounts that directory read-only, so reload an edit without rebuilding:
+
+```sh
+docker compose exec app python -m app.reseed
+docker compose exec app python -m app.reseed --discard-activity
+```
+
+The first form refuses while any guest or account has saved activity. The second also deletes every owner, account and credential, and production refuses it. For a fresh database volume, run `docker compose down -v` and start again. The [authoring guide](docs/authoring.md) has the fixture format and the rules startup enforces.
+
+## Configuration
+
+The defaults need no `.env` file and serve guests only, because `production` is the default environment and no sign-in variables are set. `.env.example` lists the overrides. Compose health checks use `start_interval`, which needs Docker Engine 25 or newer.
+
+`app/config.py` reads these variables once at start. Secrets belong in the server's `/opt/licode/.env` or a local `.env`, and never in git or the image.
+
+| Variable | Meaning |
+| --- | --- |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | The database name and credentials, each `licode` by default |
+| `APP_PORT` | The host port for the app, 8000 by default |
+| `LICODE_ENVIRONMENT` | `production` (default), `development` or `test` |
+| `LICODE_PUBLIC_ORIGIN` | The exact origin browsers use, such as `https://licode.agentfolio.cloud`. The callback is built from it, and forwarded headers are never trusted. Production requires HTTPS. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google OAuth web client |
+| `LICODE_SESSION_SECRET` | At least 32 random characters. It signs the ten-minute `licode_oauth` cookie that holds Authlib's state, nonce and PKCE verifier. |
+| `LICODE_EDITED_CODE_EXECUTION` | `enabled` (default) or `disabled` |
+| `LICODE_OIDC_METADATA_URL` | Test environment only. Points sign-in at the controlled provider. |
+| `LICODE_OUTBOUND_PROXY` | `http://host:port` of a forward proxy for sign-in only. The production override sets it to the `egress` container. |
+
+With none of the three sign-in variables set, the server serves guests only and `POST /api/auth/login` answers 503. The app and the migrator both refuse to start on a partial sign-in set, an HTTP origin in production, a short secret, or a metadata override outside the test environment. The [deployment guide](docs/deploy.md#google-sign-in-setup) walks through the Google client setup.
+
+## Change the schema
+
+Write a new revision against a migrated database, then review the generated operations and write any data step by hand:
+
+```sh
+docker compose run --rm --no-deps --user "$(id -u)" -v "$PWD/app/migrations:/workspace/app/migrations" \
+  migrate alembic revision --autogenerate -m "describe the change"
+docker compose up --build
+```
+
+The [architecture guide](docs/architecture.md#migrations) explains how the runner treats empty, legacy and drifted databases.
+
+## Project layout
+
+```text
+app/              FastAPI backend, accounts, seeding, statistics and the investigation engine
+app/migrations/   Alembic revisions and the frozen baseline
+app/cases/        Per-case logic for the authored investigations
+app/fixtures/     The practice corpus in items.yaml and the two authored cases
+frontend/src/     React and TypeScript client built on Primer React
+frontend/e2e/     Playwright browser journeys
+tests/            pytest suite
+deploy/           Production Compose override and the server deploy script
+docs/             Guides and screenshots
+```
+
+The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The frontend is React 19 and TypeScript with Primer React, react-diff-view and Shiki, built by Vite on Node 22.
+
+## Guides
+
+| Guide | Covers |
+| --- | --- |
+| [Product guide](docs/product.md) | Every practice screen, from Home through the reveal, carry, patterns, team and archive filters |
+| [Pending-change investigation](docs/investigation.md) | The workbench, bound calls, staleness, execution limits and exported checks |
+| [Design](docs/design.md) | UI principles, the two visual registers, page layouts and the shared diff renderer |
+| [Accounts and ownership](docs/accounts.md) | Guest and account credentials, claiming guest work at sign-in, export and deletion |
+| [Architecture](docs/architecture.md) | Backend modules, migrations, what the API withholds before a call, and what the tests cover |
+| [Authoring practice items](docs/authoring.md) | The `items.yaml` format and the rules startup enforces |
+| [Deployment](docs/deploy.md) | CI/CD, the request path through Cloudflare, the server layout, release order, Google sign-in setup and rollback |
+
+## Planned and not built
+
+- A `licode inspect --base main` command that opens a diff from your own repository
+- Running arbitrary repositories, repository indexing, remote providers and model suggestions
+- Engineer-written claims and free-form tests
+- Sharing kept checks with anyone other than their owner
+- Organisations, invitations, billing, and sign-in providers other than Google
