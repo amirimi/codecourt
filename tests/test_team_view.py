@@ -1,13 +1,13 @@
 import os
 import time
-from uuid import uuid4
 
 import httpx
 import psycopg
 
+from tests.support.browser import guest_client
+
 
 BASE_URL = "http://127.0.0.1:8000"
-COOKIE = "licode_session"
 
 
 def database_url() -> str:
@@ -39,8 +39,7 @@ def cohort_rows() -> list[tuple[str, str, bool]]:
 
 
 def test_every_team_figure_reconciles_with_the_seeded_rows():
-    session_id = str(uuid4())
-    client = httpx.Client(base_url=BASE_URL, cookies={COOKIE: session_id}, timeout=10)
+    client, session_id = guest_client()
 
     try:
         team = wait_for_team(client)
@@ -83,8 +82,7 @@ def test_every_team_figure_reconciles_with_the_seeded_rows():
 
 
 def test_the_team_view_names_nobody():
-    session_id = str(uuid4())
-    client = httpx.Client(base_url=BASE_URL, cookies={COOKIE: session_id}, timeout=10)
+    client, session_id = guest_client()
 
     try:
         payload = wait_for_team(client)

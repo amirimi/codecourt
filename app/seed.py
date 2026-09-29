@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 from unidiff.errors import UnidiffParseError
 
-from app.db import BrowserSession, Item, Judgment, Motif
+from app.db import Item, Judgment, Motif, Owner
 from app.filtering import TOPIC_TAXONOMY
 from app.patches import validate_paths
 from app.payloads import ORDINALS
@@ -171,21 +171,25 @@ def seed_items(db: Session, items: list[dict]) -> None:
         upsert(db, Item, item, [Item.id])
 
 
-def cohort_session_id(cohort: str, index: int) -> str:
+def cohort_owner_id(cohort: str, index: int) -> str:
     return str(uuid5(NAMESPACE_URL, f"licode://cohort/{cohort}/engineer/{index}"))
 
 
 def seed_team(db: Session, team: dict) -> None:
-    """Write the cohort as real sessions and judgments so every team figure is a query."""
+    """Write the cohort as real owners and judgments so every team figure is a query.
+
+    Cohort owners never receive a credential, and authentication refuses any that claims one, so nobody can act
+    as a seeded engineer even though their ids are derivable from this fixture.
+    """
     cohort = team["cohort"]
-    session_ids = [cohort_session_id(cohort, index) for index in range(team["engineer_count"])]
-    for index, session_id in enumerate(session_ids):
+    owner_ids = [cohort_owner_id(cohort, index) for index in range(team["engineer_count"])]
+    for index, owner_id in enumerate(owner_ids):
         created_at = COHORT_EPOCH + timedelta(days=index)
         upsert(
             db,
-            BrowserSession,
+            Owner,
             {
-                "id": session_id,
+                "id": owner_id,
                 "created_at": created_at,
                 "last_seen_at": created_at,
                 "direct_dependencies": [],
@@ -195,20 +199,20 @@ def seed_team(db: Session, team: dict) -> None:
                 "shortcut_hint_seen": True,
                 "cohort": cohort,
             },
-            [BrowserSession.id],
+            [Owner.id],
         )
 
     item_ids = dict(db.execute(select(Item.slug, Item.id)).all())
     for day, call in enumerate(team["calls"]):
         item_id = item_ids[call["item"]]
         for index, decision in enumerate(call["decisions"]):
-            session_id = session_ids[index]
+            owner_id = owner_ids[index]
             upsert(
                 db,
                 Judgment,
                 {
-                    "id": str(uuid5(NAMESPACE_URL, f"licode://cohort/{session_id}/{call['item']}")),
-                    "session_id": session_id,
+                    "id": str(uuid5(NAMESPACE_URL, f"licode://cohort/{owner_id}/{call['item']}")),
+                    "session_id": owner_id,
                     "item_id": item_id,
                     "decision": decision,
                     "reason": None,

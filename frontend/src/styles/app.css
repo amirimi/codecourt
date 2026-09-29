@@ -111,6 +111,38 @@ body [data-component='Button'][data-variant='primary'] {
   font-size: 13px;
 }
 
+.chrome-account-label {
+  display: inline-block;
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.identity-notice {
+  padding: 12px var(--page-gutter) 0;
+}
+
+.danger-zone {
+  max-width: 44rem;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.check-blocked {
+  margin: 0;
+}
+
+.keep-work {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .chrome-nav-link {
   color: var(--muted);
   text-decoration: none;
@@ -1826,6 +1858,14 @@ hr.rule {
 
   .chrome-nav-icon {
     margin-left: auto;
+  }
+
+  .chrome-account {
+    flex-shrink: 0;
+  }
+
+  .chrome-account-label {
+    display: none;
   }
 }
 

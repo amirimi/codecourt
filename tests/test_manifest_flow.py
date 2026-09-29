@@ -1,12 +1,12 @@
 import os
-from uuid import uuid4
 
 import httpx
 import psycopg
 
+from tests.support.browser import guest_client
+
 
 BASE_URL = "http://127.0.0.1:8000"
-COOKIE = "licode_session"
 FIRST_ITEM = "grpc-xds-cache-retention"
 SECOND_ITEM = "django-message-header-parser"
 
@@ -40,8 +40,7 @@ def delete_sessions(*session_ids: str) -> None:
 
 
 def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
-    session_id = str(uuid4())
-    client = httpx.Client(base_url=BASE_URL, cookies={COOKIE: session_id}, timeout=10)
+    client, session_id = guest_client()
 
     try:
         first_item = client.get(f"/api/items/{FIRST_ITEM}").json()
@@ -160,8 +159,7 @@ def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
 
 
 def test_manifest_prompt_can_be_dismissed_for_the_session():
-    session_id = str(uuid4())
-    client = httpx.Client(base_url=BASE_URL, cookies={COOKIE: session_id}, timeout=10)
+    client, session_id = guest_client()
 
     try:
         complete_item(client, FIRST_ITEM)

@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {expect, test, type Page} from '@playwright/test'
+import {hold} from './support'
 
 const CANCELLATION = '/investigate/inference-request-cancellation'
 const TENANT = '/investigate/tenant-profile-cache'
@@ -21,6 +22,34 @@ const DIRECT_AWAIT = `async def run_request(worker, audit):
         audit.append("request cancelled")
         raise
 `
+
+const TENANT_BASE = `def get_profile(cache, store, tenant_id, user_id):
+    return store.load(tenant_id, user_id)
+`
+const TENANT_KEYED = `def get_profile(cache, store, tenant_id, user_id):
+    key = (tenant_id, user_id)
+    if key in cache:
+        return cache[key]
+    profile = store.load(tenant_id, user_id)
+    cache[key] = profile
+    return profile
+`
+const WORKBENCH_LOAD = /\/api\/investigations\/[0-9a-f-]{36}$/
+const AUTHORED = [
+  {name: 'cancellation', path: CANCELLATION, fn: 'run_request', saved: DIRECT_AWAIT},
+  {name: 'tenant cache', path: TENANT, fn: 'get_profile', saved: TENANT_BASE},
+]
+
+function storedDraft(page: Page) {
+  return page.evaluate(() => {
+    const id = new URL(window.location.href).searchParams.get('investigation')
+    const keys = Object.keys(window.localStorage).filter((key) => key.startsWith('licode.draft.') && key.endsWith(`.${id}`))
+    if (keys.length === 0) return null
+    const raw = window.localStorage.getItem(keys[0])
+    if (raw === null) return null
+    return JSON.parse(raw).text
+  })
+}
 
 async function shot(page: Page, name: string, fullPage = false) {
   if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}.png`, fullPage})
@@ -199,8 +228,8 @@ test('an investigation-only user sees accurate Home, History, Patterns and kept 
   await page.getByRole('button', {name: 'Need more context'}).click()
 
   await page.goto('/patterns')
-  await expect(page.getByText('No practice calls in this browser yet.')).toBeVisible()
-  await expect(page.getByText('No calls in this browser yet.')).toHaveCount(0)
+  await expect(page.getByText('No practice calls yet.')).toBeVisible()
+  await expect(page.getByText('No calls yet.')).toHaveCount(0)
   await expect(page.getByRole('row', {name: /Calls made/})).toContainText('1, 0 now covering earlier code')
   await expect(page.getByRole('row', {name: /Predictions skipped/})).toContainText('1')
 
@@ -213,7 +242,7 @@ test('an investigation-only user sees accurate Home, History, Patterns and kept 
   await expect(page).toHaveURL('/history')
   await page.goto('/')
   await expect(page.locator('.activity-row')).toHaveCount(1)
-  await expect(page.getByText('0 of 8 judged in this browser')).toBeVisible()
+  await expect(page.getByText('0 of 8 judged', {exact: true})).toBeVisible()
 })
 
 test('starting over keeps earlier work reachable, and the tenant case speaks only about tenants', async ({page}) => {
@@ -391,4 +420,125 @@ test('a command still in flight when the engineer moves to another investigation
   await page.goto(cancellationUrl)
   await expect(observation(page).getByRole('heading', {name: 'Run 1 · Cancel after the worker starts'})).toBeVisible()
   await expect(observation(page).locator('.provenance-chip')).toContainText('Recorded execution')
+})
+
+for (const authored of AUTHORED) {
+  test(`${authored.name}: typing while a snapshot saves survives the save, reopening and a reload`, async ({page}) => {
+    await open(page, authored.path)
+    const save = await hold(page, '**/commands', 'answer')
+    await page.getByRole('button', {name: `Edit ${authored.fn}`}).click()
+    const editor = page.getByRole('textbox', {name: 'Edit the reviewed function'})
+    await editor.fill(authored.saved)
+    await page.getByRole('button', {name: /Save snapshot/}).click()
+    await save.reached
+    await editor.press('ControlOrMeta+End')
+    await editor.pressSequentially('# still deciding')
+    const typed = `${authored.saved}# still deciding`
+    await expect(editor).toHaveValue(typed)
+
+    await save.deliver()
+    await expect(page.locator('.snapshot-chip')).toContainText('edited')
+    await expect(editor).toHaveValue(typed)
+    expect(await storedDraft(page)).toBe(typed)
+
+    await editor.press('Escape')
+    await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
+    await page.getByRole('button', {name: 'Continue editing'}).click()
+    await expect(editor).toHaveValue(typed)
+    await editor.press('Escape')
+
+    await page.reload()
+    await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
+    await expect(page.locator('.snapshot-chip')).toContainText('edited')
+    await page.getByRole('button', {name: 'Continue editing'}).click()
+    await expect(editor).toHaveValue(typed)
+    const id = new URL(page.url()).searchParams.get('investigation')
+    const current = await (await page.request.get(`/api/investigations/${id}`)).json()
+    expect(current.investigation.current.source).toBe(authored.saved)
+  })
+
+  test(`${authored.name}: a page load answered after a skip never takes the skip off the page`, async ({page}) => {
+    const load = await hold(page, WORKBENCH_LOAD, 'answer')
+    await page.goto(authored.path)
+    await expect(page).toHaveURL(/investigation=[0-9a-f-]{36}/)
+    await expect(page.getByRole('heading', {name: 'Your prediction'})).toBeVisible()
+    await load.reached
+
+    await page.getByRole('button', {name: 'Skip prediction'}).click()
+    await expect(page.locator('#prediction')).toContainText('Skipped')
+    const address = page.url()
+
+    await load.deliver()
+    await expect(page.locator('#prediction')).toContainText('Skipped')
+    await expect(page.getByRole('button', {name: 'Skip prediction'})).toHaveCount(0)
+    await expect(page.locator('.conflict-banner')).toHaveCount(0)
+    await expect(page.locator('#checks').getByRole('button', {name: /^Run /}).first()).toBeEnabled()
+    await expect(page).toHaveURL(address)
+  })
+}
+
+test('a refused save keeps the draft, and a deliberate resubmission saves it and clears it', async ({page, context}) => {
+  await open(page, TENANT)
+  await edit(page, TENANT_BASE)
+  await page.getByRole('button', {name: 'Edit get_profile'}).click()
+  const editor = page.getByRole('textbox', {name: 'Edit the reviewed function'})
+  await editor.fill(TENANT_KEYED)
+
+  await page.route('**/commands', (route) => route.abort(), {times: 1})
+  await page.getByRole('button', {name: /Save snapshot/}).click()
+  await expect(page.locator('.source-editor-error')).toContainText('The request did not reach LiCode.')
+  await expect(editor).toHaveValue(TENANT_KEYED)
+  expect(await storedDraft(page)).toBe(TENANT_KEYED)
+
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await other.getByRole('button', {name: 'Restore proposed'}).click()
+  await expect(other.locator('.snapshot-chip')).toContainText('proposed')
+  await other.close()
+
+  await page.getByRole('button', {name: /Save snapshot/}).click()
+  const banner = page.locator('.conflict-banner')
+  await expect(banner).toContainText('The code under review changed since this page was loaded.')
+  await expect(editor).toHaveValue(TENANT_KEYED)
+  expect(await storedDraft(page)).toBe(TENANT_KEYED)
+  await banner.getByRole('button', {name: 'Show the current state'}).click()
+  await expect(page.locator('.snapshot-chip')).toContainText('proposed')
+  await expect(editor).toHaveValue(TENANT_KEYED)
+
+  await page.getByRole('button', {name: /Save snapshot/}).click()
+  await expect(editor).toHaveCount(0)
+  await expect(page.locator('.snapshot-chip')).toContainText('edited')
+  expect(await storedDraft(page)).toBeNull()
+  await page.reload()
+  await expect(page.getByText(/Unsaved draft from/)).toHaveCount(0)
+})
+
+test('returning to an investigation while its run is pending shows the run once it lands', async ({page}) => {
+  await open(page, TENANT)
+  await page.getByRole('button', {name: 'Skip prediction'}).click()
+  await expect(page.locator('#prediction')).toContainText('Skipped')
+  const first = page.url()
+  await page.getByRole('button', {name: 'Start over'}).click()
+  await expect(page).not.toHaveURL(first)
+  await expect(page.getByRole('heading', {name: 'Your prediction'})).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(first)
+  await expect(page.locator('#prediction')).toContainText('Skipped')
+
+  const run = await hold(page, '**/commands', 'request')
+  await page.getByRole('button', {name: 'Run One tenant asks twice'}).click()
+  await page.goForward()
+  await expect(page).not.toHaveURL(first)
+  await expect(page.getByRole('button', {name: 'Skip prediction'})).toBeVisible()
+
+  const missed = await hold(page, WORKBENCH_LOAD, 'answer')
+  await page.goBack()
+  await expect(page).toHaveURL(first)
+  await missed.reached
+  await run.deliver()
+  await expect(observation(page).getByRole('heading', {name: 'Run 1 · One tenant asks twice'})).toBeVisible()
+
+  await missed.deliver()
+  await expect(observation(page).getByRole('heading', {name: 'Run 1 · One tenant asks twice'})).toBeVisible()
+  await expect(page).toHaveURL(first)
 })

@@ -33,7 +33,7 @@ test('a session runs home to case to reveal to carry to the next item without a 
 
   await expect(page).toHaveURL('/archive')
   await expect(
-    page.getByRole('heading', {name: 'Every item in this set is already in this browser’s history.'}),
+    page.getByRole('heading', {name: 'Every item in this set is already in your history.'}),
   ).toBeVisible()
 })
 

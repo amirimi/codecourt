@@ -4,12 +4,13 @@ import {InvestigationRow, PracticeResumeRow, PracticeRow} from '../components/Ac
 import {Failure, Loading} from '../components/AsyncState'
 import {HistoryTabs} from '../components/HistoryTabs'
 import {InternalLink} from '../components/InternalLink'
+import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
 import {PublicationLayout} from '../components/PageShell'
 import type {HistoryResponse} from '../types'
 
 export function HistoryScreen() {
   const {data, error, loading} = useApi<HistoryResponse>('/api/history')
-  if (loading) return <Loading label="Reading this browser’s history" />
+  if (loading) return <Loading label="Reading your history" />
   if (error || !data) return <Failure error={error ?? new Error('History is unavailable.')} />
   const empty = data.investigations.length === 0 && data.practice.length === 0 && !data.practice_in_progress
 
@@ -18,7 +19,7 @@ export function HistoryScreen() {
       <PageLayout.Header>
         <Stack gap="condensed">
           <HistoryTabs active="activity" />
-          <h1 className="display display-large">Everything this browser has worked on.</h1>
+          <h1 className="display display-large">Everything you have worked on.</h1>
           <p className="lede">
             Investigations and the evidence kept from them, then practice calls and the outcomes they were set against. The
             two stay separate because they establish different things.
@@ -27,6 +28,7 @@ export function HistoryScreen() {
       </PageLayout.Header>
       <PageLayout.Content>
         <Stack gap="normal">
+          <KeepWorkPrompt />
           {empty && (
             <div className="quiet">
               <p className="note">

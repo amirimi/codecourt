@@ -6,6 +6,7 @@ import {InvestigationRow, PracticeResumeRow} from '../components/ActivityRow'
 import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
+import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
 import type {CarryRecord, CaseEntry, HomeResponse} from '../types'
 
 function carrySentence(carry: CarryRecord) {
@@ -68,7 +69,7 @@ function PracticeEntry({data}: {data: HomeResponse}) {
           </p>
         )}
         <p className="mono">
-          {practice.reviewed_count} of {practice.item_count} judged in this browser
+          {practice.reviewed_count} of {practice.item_count} judged
         </p>
       </Stack>
     </div>
@@ -148,6 +149,7 @@ export function HomeScreen() {
               outcome, checks you can run, and evidence you can keep. Take as long as the thinking needs.
             </p>
           </Stack>
+          <KeepWorkPrompt />
           <Continue data={data} />
           <div className="entry-grid">
             <PracticeEntry data={data} />

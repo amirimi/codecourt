@@ -17,7 +17,7 @@ from app.activity import (
     load_investigation,
     practice_entries,
     practice_in_progress,
-    session_investigations,
+    owner_investigations,
     started_summaries,
 )
 from app.cases import find_case
@@ -25,8 +25,9 @@ from app.cases.model import AuthoredCase
 from app.checks import event_for
 from app.db import Investigation, Motif
 from app.evidence import current_environment
-from app.identity import Database, Identity
-from app.investigation import Command, CommandRejected, Kept, Reproduce, admit
+from app.identity import Database, OwnerId
+from app.config import CONFIG
+from app.investigation import Command, CommandRejected, InvestigationState, Kept, Reproduce, RunCheck, admit
 from app.investigation_payloads import case_payload, check_detail, check_summary, investigation_payload
 from app.investigation_store import (
     active_investigation,
@@ -54,11 +55,11 @@ def motif_names(db: Session) -> dict[str, str]:
 
 
 def earlier_investigations(db: Session, loaded: LoadedInvestigation) -> list[dict[str, object]]:
-    """Other started investigations of the same case in this session, so starting over never strands them."""
+    """Other started investigations of the same case for this owner, so starting over never strands them."""
     others = db.scalars(
         select(Investigation)
         .where(
-            Investigation.session_id == loaded.investigation.session_id,
+            Investigation.owner_id == loaded.investigation.owner_id,
             Investigation.case_key == loaded.case.key,
             Investigation.id != loaded.investigation.id,
         )
@@ -85,36 +86,36 @@ def workbench(db: Session, investigation: Investigation) -> dict[str, object]:
 
 
 @router.get("/investigate")
-def investigate_index(db: Database, session_id: Identity):
-    return {"cases": case_entries(session_investigations(db, session_id), motif_names(db))}
+def investigate_index(db: Database, owner_id: OwnerId):
+    return {"cases": case_entries(owner_investigations(db, owner_id), motif_names(db))}
 
 
 @router.get("/history")
-def history(db: Database, session_id: Identity):
-    investigations = started_summaries(session_investigations(db, session_id))
+def history(db: Database, owner_id: OwnerId):
+    investigations = started_summaries(owner_investigations(db, owner_id))
     return {
         "investigations": investigations,
         "kept_count": sum(len(summary["kept"]) for summary in investigations),
-        "practice": practice_entries(db, session_id),
-        "practice_in_progress": practice_in_progress(db, session_id),
+        "practice": practice_entries(db, owner_id),
+        "practice_in_progress": practice_in_progress(db, owner_id),
     }
 
 
 @router.get("/cases/{case_key}/investigation")
-def open_case(case_key: str, db: Database, session_id: Identity):
+def open_case(case_key: str, db: Database, owner_id: OwnerId):
     the_case(case_key)
-    return workbench(db, active_investigation(db, session_id, case_key))
+    return workbench(db, active_investigation(db, owner_id, case_key))
 
 
 @router.post("/cases/{case_key}/investigations")
-def start_over(case_key: str, db: Database, session_id: Identity):
+def start_over(case_key: str, db: Database, owner_id: OwnerId):
     the_case(case_key)
-    return workbench(db, start_investigation(db, session_id, case_key))
+    return workbench(db, start_investigation(db, owner_id, case_key))
 
 
 @router.get("/investigations/{investigation_id}")
-def open_investigation(investigation_id: str, db: Database, session_id: Identity):
-    return workbench(db, owned_investigation(db, session_id, investigation_id, lock=False))
+def open_investigation(investigation_id: str, db: Database, owner_id: OwnerId):
+    return workbench(db, owned_investigation(db, owner_id, investigation_id, lock=False))
 
 
 def rejection(db: Session, rejected: CommandRejected, investigation: Investigation) -> HTTPException:
@@ -132,13 +133,38 @@ def rejection(db: Session, rejected: CommandRejected, investigation: Investigati
     )
 
 
-def apply(db: Session, session_id: str, investigation_id: str, command: Command) -> dict[str, object]:
+EDITED_CODE_OFF = "Running edited code is turned off on this server. The authored snapshots still run."
+
+
+def kept_edited(state: InvestigationState, check_id: str) -> bool:
+    kept = state.kept_check(check_id)
+    if kept is None:
+        return False
+    snapshot = kept.record.get("snapshot")
+    return isinstance(snapshot, dict) and snapshot.get("edited") is True
+
+
+def execution_policy(case: AuthoredCase, state: InvestigationState, command: Command) -> None:
+    """Refuse to execute edited code when the server turns it off. Authentication never isolates execution."""
+    if CONFIG.edited_code_execution:
+        return
+    match command:
+        case RunCheck() if state.current_source(case) != case.proposed_source:
+            raise CommandRejected(EDITED_CODE_OFF, status=403, code="execution_disabled")
+        case Reproduce(check=check_id) if kept_edited(state, check_id):
+            raise CommandRejected(EDITED_CODE_OFF, status=403, code="execution_disabled")
+        case _:
+            return
+
+
+def apply(db: Session, owner_id: str, investigation_id: str, command: Command) -> dict[str, object]:
     """Lock, replay, admit, execute, append. Every command reaches the log through here and nowhere else."""
-    investigation = owned_investigation(db, session_id, investigation_id, lock=True)
+    investigation = owned_investigation(db, owner_id, investigation_id, lock=True)
     loaded = load_investigation(db, investigation)
     environment = current_environment()
     try:
         admit(loaded.case, loaded.state, command, environment)
+        execution_policy(loaded.case, loaded.state, command)
     except CommandRejected as rejected:
         db.rollback()
         raise rejection(db, rejected, investigation) from rejected
@@ -158,15 +184,15 @@ def command(
     investigation_id: str,
     payload: Annotated[Command, Body()],
     db: Database,
-    session_id: Identity,
+    owner_id: OwnerId,
 ):
-    event = apply(db, session_id, investigation_id, payload)
-    investigation = owned_investigation(db, session_id, investigation_id, lock=False)
+    event = apply(db, owner_id, investigation_id, payload)
+    investigation = owned_investigation(db, owner_id, investigation_id, lock=False)
     return {**workbench(db, investigation), "event": event}
 
 
-def kept_with_state(db: Session, session_id: str, check_id: str) -> tuple[LoadedInvestigation, Kept]:
-    investigation, _ = kept_event(db, session_id, check_id)
+def kept_with_state(db: Session, owner_id: str, check_id: str) -> tuple[LoadedInvestigation, Kept]:
+    investigation, _ = kept_event(db, owner_id, check_id)
     loaded = load_investigation(db, investigation)
     kept = loaded.state.kept_check(check_id)
     assert kept is not None, "A kept event folds into a kept check."
@@ -178,15 +204,15 @@ def detail(loaded: LoadedInvestigation, kept: Kept) -> dict[str, object]:
 
 
 @router.get("/checks/{check_id}")
-def show_check(check_id: str, db: Database, session_id: Identity):
-    return detail(*kept_with_state(db, session_id, check_id))
+def show_check(check_id: str, db: Database, owner_id: OwnerId):
+    return detail(*kept_with_state(db, owner_id, check_id))
 
 
 @router.post("/checks/{check_id}/reproduce")
-def reproduce_check(check_id: str, db: Database, session_id: Identity):
-    loaded, _ = kept_with_state(db, session_id, check_id)
-    apply(db, session_id, loaded.investigation.id, Reproduce(kind="reproduce", check=check_id))
-    return detail(*kept_with_state(db, session_id, check_id))
+def reproduce_check(check_id: str, db: Database, owner_id: OwnerId):
+    loaded, _ = kept_with_state(db, owner_id, check_id)
+    apply(db, owner_id, loaded.investigation.id, Reproduce(kind="reproduce", check=check_id))
+    return detail(*kept_with_state(db, owner_id, check_id))
 
 
 def attachment(file_name: str) -> dict[str, str]:
@@ -194,8 +220,8 @@ def attachment(file_name: str) -> dict[str, str]:
 
 
 @router.get("/checks/{check_id}/record.json")
-def export_record(check_id: str, db: Database, session_id: Identity):
-    loaded, kept = kept_with_state(db, session_id, check_id)
+def export_record(check_id: str, db: Database, owner_id: OwnerId):
+    loaded, kept = kept_with_state(db, owner_id, check_id)
     summary = check_summary(kept, loaded.current)
     exported = {
         **kept.record,
@@ -208,8 +234,8 @@ def export_record(check_id: str, db: Database, session_id: Identity):
 
 
 @router.get("/checks/{check_id}/check.py")
-def export_script(check_id: str, db: Database, session_id: Identity):
-    _, kept = kept_with_state(db, session_id, check_id)
+def export_script(check_id: str, db: Database, owner_id: OwnerId):
+    _, kept = kept_with_state(db, owner_id, check_id)
     reproduction = kept.record["reproduction"]
     assert isinstance(reproduction, dict)
     return PlainTextResponse(

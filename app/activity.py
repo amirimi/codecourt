@@ -1,4 +1,4 @@
-"""One reading of everything a browser session has done, across practice and investigation.
+"""One reading of everything an owner has done, across practice and investigation.
 
 Practice judgments, carries, investigations and kept checks stay in their own tables. This module projects
 them into entries that Home, History, Investigate and Patterns share, so each page describes the same work
@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.cases import authored_cases, find_case
 from app.cases.model import AuthoredCase
-from app.db import BrowserSession, Carry, Investigation, Item, Judgment
+from app.db import Carry, Investigation, Item, Judgment, Owner
 from app.evidence import RunIdentity, current_environment, interpret, stale_reasons
 from app.identity import HOME_PATH
 from app.investigation import InvestigationState, Prediction, current_identity, fold
@@ -51,9 +51,9 @@ def load_investigation(db: Session, investigation: Investigation) -> LoadedInves
     )
 
 
-def session_investigations(db: Session, session_id: str) -> list[LoadedInvestigation]:
+def owner_investigations(db: Session, owner_id: str) -> list[LoadedInvestigation]:
     investigations = db.scalars(
-        select(Investigation).where(Investigation.session_id == session_id).order_by(Investigation.created_at)
+        select(Investigation).where(Investigation.owner_id == owner_id).order_by(Investigation.created_at)
     )
     return [load_investigation(db, investigation) for investigation in investigations]
 
@@ -174,9 +174,9 @@ PRACTICE_STAGES = {
 }
 
 
-def practice_in_progress(db: Session, session_id: str) -> dict[str, object] | None:
+def practice_in_progress(db: Session, owner_id: str) -> dict[str, object] | None:
     """The practice item this browser left open, read from the resume path without redirecting anyone to it."""
-    browser = db.get(BrowserSession, session_id)
+    browser = db.get(Owner, owner_id)
     if browser is None or not browser.resume_path or browser.resume_path == HOME_PATH:
         return None
     path = browser.resume_path.split("?")[0].strip("/").split("/")
@@ -200,14 +200,14 @@ def practice_in_progress(db: Session, session_id: str) -> dict[str, object] | No
     }
 
 
-def practice_entries(db: Session, session_id: str) -> list[dict[str, object]]:
+def practice_entries(db: Session, owner_id: str) -> list[dict[str, object]]:
     rows = db.execute(
         select(Judgment, Item)
         .join(Item, Judgment.item_id == Item.id)
-        .where(Judgment.session_id == session_id)
+        .where(Judgment.owner_id == owner_id)
         .order_by(Judgment.created_at.desc())
     ).all()
-    carries = {carry.item_id: carry for carry in db.scalars(select(Carry).where(Carry.session_id == session_id))}
+    carries = {carry.item_id: carry for carry in db.scalars(select(Carry).where(Carry.owner_id == owner_id))}
     entries = []
     for judgment, item in rows:
         carry = carries.get(item.id)

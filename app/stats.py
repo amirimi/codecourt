@@ -6,7 +6,7 @@ from statistics import median
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from app.db import BrowserSession, Carry, Item, Judgment, Motif
+from app.db import Carry, Item, Judgment, Motif, Owner
 from app.review import (
     CARRY_OUTCOME_LABELS,
     CONFIDENCE_LABELS,
@@ -22,8 +22,8 @@ from app.review import (
 PROBLEM_CLASSIFICATIONS = ("defect", "rejected")
 
 
-def judged_item_ids(db: Session, session_id: str) -> set[int]:
-    return set(db.scalars(select(Judgment.item_id).where(Judgment.session_id == session_id)))
+def judged_item_ids(db: Session, owner_id: str) -> set[int]:
+    return set(db.scalars(select(Judgment.item_id).where(Judgment.owner_id == owner_id)))
 
 
 def response_counts(db: Session) -> dict[int, int]:
@@ -56,17 +56,17 @@ def aggregate_for_item(db: Session, item_id: int) -> dict[str, object]:
     }
 
 
-def latest_carry(db: Session, session_id: str) -> Carry | None:
+def latest_carry(db: Session, owner_id: str) -> Carry | None:
     return db.scalar(
         select(Carry)
-        .where(Carry.session_id == session_id)
+        .where(Carry.owner_id == owner_id)
         .order_by(Carry.created_at.desc())
         .limit(1)
     )
 
 
-def carries_by_motif(db: Session, session_id: str) -> dict[str, Carry]:
-    rows = db.scalars(select(Carry).where(Carry.session_id == session_id))
+def carries_by_motif(db: Session, owner_id: str) -> dict[str, Carry]:
+    rows = db.scalars(select(Carry).where(Carry.owner_id == owner_id))
     return {carry.motif_key: carry for carry in rows}
 
 
@@ -74,19 +74,19 @@ def tool_named_outcome(item: Item) -> bool:
     return any(finding["names_outcome"] for finding in item.findings)
 
 
-def session_history(db: Session, session_id: str) -> list[tuple[Judgment, Item]]:
+def session_history(db: Session, owner_id: str) -> list[tuple[Judgment, Item]]:
     return list(
         db.execute(
             select(Judgment, Item)
             .join(Item, Judgment.item_id == Item.id)
-            .where(Judgment.session_id == session_id)
+            .where(Judgment.owner_id == owner_id)
             .order_by(Judgment.created_at)
         )
     )
 
 
 def clean_diff_precision(db: Session, history: list[tuple[Judgment, Item]]) -> dict[str, object] | None:
-    """How often this browser blocks a change that shipped clean, against every other session."""
+    """How often this owner blocks a change that shipped clean, against every other owner."""
     clean = [judgment for judgment, item in history if item.classification == "clean"]
     if not clean:
         return None
@@ -99,7 +99,7 @@ def clean_diff_precision(db: Session, history: list[tuple[Judgment, Item]]) -> d
             select(func.avg(case((Judgment.decision == "request_changes", 1.0), else_=0.0)))
             .join(Item, Judgment.item_id == Item.id)
             .where(Item.classification == "clean")
-            .group_by(Judgment.session_id)
+            .group_by(Judgment.owner_id)
         )
     )
     return {
@@ -163,13 +163,13 @@ def motif_rows(history: list[tuple[Judgment, Item]]) -> list[dict[str, object]]:
     return sorted(rows, key=lambda row: row["name"])
 
 
-def motif_history(db: Session, session_id: str, motif_key: str) -> dict[str, int]:
+def motif_history(db: Session, owner_id: str, motif_key: str) -> dict[str, int]:
     """How often this browser has met one motif, and how often it blocked."""
     rows = list(
         db.execute(
             select(Judgment.decision)
             .join(Item, Judgment.item_id == Item.id)
-            .where(Judgment.session_id == session_id, Item.motif_key == motif_key)
+            .where(Judgment.owner_id == owner_id, Item.motif_key == motif_key)
         ).scalars()
     )
     return {
@@ -178,9 +178,9 @@ def motif_history(db: Session, session_id: str, motif_key: str) -> dict[str, int
     }
 
 
-def patterns_summary(db: Session, session_id: str) -> dict[str, object]:
-    history = session_history(db, session_id)
-    carries = carries_by_motif(db, session_id)
+def patterns_summary(db: Session, owner_id: str) -> dict[str, object]:
+    history = session_history(db, owner_id)
+    carries = carries_by_motif(db, owner_id)
     motifs = list(db.scalars(select(Motif).order_by(Motif.sort_order)))
     met = {item.motif_key for _, item in history}
 
@@ -215,8 +215,8 @@ def cohort_history(db: Session, cohort: str) -> list[tuple[Judgment, Item]]:
         db.execute(
             select(Judgment, Item)
             .join(Item, Judgment.item_id == Item.id)
-            .join(BrowserSession, Judgment.session_id == BrowserSession.id)
-            .where(BrowserSession.cohort == cohort)
+            .join(Owner, Judgment.owner_id == Owner.id)
+            .where(Owner.cohort == cohort)
             .order_by(Judgment.created_at)
         )
     )
@@ -253,7 +253,7 @@ def cohort_motif_rows(history: list[tuple[Judgment, Item]], engineer_count: int)
     rows = []
     for key, calls in by_motif.items():
         missing_engineers = {
-            judgment.session_id for judgment, _ in calls if not surfaced(judgment.decision)
+            judgment.owner_id for judgment, _ in calls if not surfaced(judgment.decision)
         }
         rows.append(
             {
@@ -271,7 +271,7 @@ def cohort_motif_rows(history: list[tuple[Judgment, Item]], engineer_count: int)
 def team_summary(db: Session, cohort: str, name: str) -> dict[str, object]:
     history = cohort_history(db, cohort)
     engineer_count = db.scalar(
-        select(func.count()).select_from(BrowserSession).where(BrowserSession.cohort == cohort)
+        select(func.count()).select_from(Owner).where(Owner.cohort == cohort)
     )
     clean_calls = [
         judgment for judgment, item in history if item.classification == "clean"

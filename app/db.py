@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import os
-import time
 from collections.abc import Generator
 from datetime import datetime
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
@@ -15,18 +14,13 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
-    text,
 )
-from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
+from app.config import CONFIG
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+psycopg://licode:licode@database:5432/licode",
-)
 
-engine = create_engine(DATABASE_URL)
+engine = create_engine(CONFIG.database_url)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
@@ -92,7 +86,31 @@ class Item(Base):
         return self.motif.name
 
 
-class BrowserSession(Base):
+class Account(Base):
+    """A person known by their sign-in provider's issuer and subject. Email and name are profile only."""
+
+    __tablename__ = "accounts"
+    __table_args__ = (UniqueConstraint("issuer", "subject", name="one_account_per_identity"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    issuer: Mapped[str] = mapped_column(Text, nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str | None] = mapped_column(Text)
+    name: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_sign_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    owner: Mapped[Owner | None] = relationship(back_populates="account")
+
+
+class Owner(Base):
+    """Whoever personal records belong to: one guest browser, or one account.
+
+    The table predates accounts and keeps its original name, `sessions`, and the foreign keys that point at it
+    keep theirs, `session_id`, so earlier releases still run against this schema. An owner is never a credential.
+    Requests authenticate with an `AuthSession`, which names the owner it acts for.
+    """
+
     __tablename__ = "sessions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -104,19 +122,48 @@ class BrowserSession(Base):
     resume_path: Mapped[str] = mapped_column(Text, default="/", nullable=False)
     shortcut_hint_seen: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     cohort: Mapped[str | None] = mapped_column(String(60))
+    account_id: Mapped[str | None] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE", name="sessions_account_id_fkey"),
+        unique=True,
+    )
 
+    account: Mapped[Account | None] = relationship(back_populates="owner")
     judgments: Mapped[list[Judgment]] = relationship(
-        back_populates="session",
+        back_populates="owner",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     carries: Mapped[list[Carry]] = relationship(
-        back_populates="session",
+        back_populates="owner",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     investigations: Mapped[list[Investigation]] = relationship(
-        back_populates="session",
+        back_populates="owner",
         cascade="all, delete-orphan",
+        passive_deletes=True,
     )
+
+
+class AuthSession(Base):
+    """One revocable credential. The browser holds a random token and the server keeps only its SHA-256."""
+
+    __tablename__ = "auth_sessions"
+    __table_args__ = (CheckConstraint("kind IN ('guest', 'account')", name="auth_session_kind"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[str] = mapped_column(String(12), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    idle_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    absolute_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Judgment(Base):
@@ -124,7 +171,8 @@ class Judgment(Base):
     __table_args__ = (UniqueConstraint("session_id", "item_id", name="one_judgment_per_session_item"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    session_id: Mapped[str] = mapped_column(
+    owner_id: Mapped[str] = mapped_column(
+        "session_id",
         ForeignKey("sessions.id", ondelete="CASCADE"),
         nullable=False,
     )
@@ -139,7 +187,7 @@ class Judgment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     item: Mapped[Item] = relationship(back_populates="judgments")
-    session: Mapped[BrowserSession] = relationship(back_populates="judgments")
+    owner: Mapped[Owner] = relationship(back_populates="judgments")
 
 
 class Carry(Base):
@@ -147,7 +195,8 @@ class Carry(Base):
     __table_args__ = (UniqueConstraint("session_id", "motif_key", name="one_carry_per_session_motif"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    session_id: Mapped[str] = mapped_column(
+    owner_id: Mapped[str] = mapped_column(
+        "session_id",
         ForeignKey("sessions.id", ondelete="CASCADE"),
         nullable=False,
     )
@@ -156,7 +205,7 @@ class Carry(Base):
     outcome: Mapped[str] = mapped_column(String(24), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    session: Mapped[BrowserSession] = relationship(back_populates="carries")
+    owner: Mapped[Owner] = relationship(back_populates="carries")
     item: Mapped[Item] = relationship(back_populates="carries")
     motif: Mapped[Motif] = relationship(back_populates="carries")
 
@@ -165,7 +214,8 @@ class Investigation(Base):
     __tablename__ = "investigations"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    session_id: Mapped[str] = mapped_column(
+    owner_id: Mapped[str] = mapped_column(
+        "session_id",
         ForeignKey("sessions.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
@@ -173,7 +223,7 @@ class Investigation(Base):
     case_key: Mapped[str] = mapped_column(String(80), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    session: Mapped[BrowserSession] = relationship(back_populates="investigations")
+    owner: Mapped[Owner] = relationship(back_populates="investigations")
     events: Mapped[list[InvestigationEvent]] = relationship(
         back_populates="investigation",
         cascade="all, delete-orphan",
@@ -203,36 +253,3 @@ class InvestigationEvent(Base):
 def get_db() -> Generator[Session, None, None]:
     with SessionLocal() as db:
         yield db
-
-
-LEGACY_COLUMN_ALIGNMENTS = (
-    "ALTER TABLE items DROP COLUMN IF EXISTS motif",
-    "ALTER TABLE items ADD COLUMN IF NOT EXISTS topics JSON NOT NULL DEFAULT '[]'::json",
-    "ALTER TABLE items ADD COLUMN IF NOT EXISTS motif_key VARCHAR(80)",
-    "ALTER TABLE items ADD COLUMN IF NOT EXISTS findings JSON NOT NULL DEFAULT '[]'::json",
-    "ALTER TABLE items ADD COLUMN IF NOT EXISTS silence TEXT NOT NULL DEFAULT ''",
-    "ALTER TABLE items ADD COLUMN IF NOT EXISTS diagnosis JSON NOT NULL DEFAULT '{}'::json",
-    "ALTER TABLE sessions ADD COLUMN IF NOT EXISTS direct_dependencies JSON NOT NULL DEFAULT '[]'::json",
-    "ALTER TABLE sessions ADD COLUMN IF NOT EXISTS manifest_prompt_dismissed BOOLEAN NOT NULL DEFAULT FALSE",
-    "ALTER TABLE sessions ADD COLUMN IF NOT EXISTS cohort VARCHAR(60)",
-    "ALTER TABLE judgments ADD COLUMN IF NOT EXISTS findings_read BOOLEAN NOT NULL DEFAULT FALSE",
-)
-
-
-def align_legacy_columns() -> None:
-    """Bring a database created by an earlier schema up to the current column set."""
-    with engine.begin() as connection:
-        for statement in LEGACY_COLUMN_ALIGNMENTS:
-            connection.execute(text(statement))
-
-
-def create_schema_with_retry(attempts: int = 30) -> None:
-    for attempt in range(attempts):
-        try:
-            Base.metadata.create_all(engine)
-            align_legacy_columns()
-            return
-        except OperationalError:
-            if attempt == attempts - 1:
-                raise
-            time.sleep(1)

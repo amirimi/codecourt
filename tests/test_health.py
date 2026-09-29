@@ -23,8 +23,10 @@ def test_health_reports_ok_once_the_database_answers():
 def test_a_health_probe_records_no_browser_session():
     session_id = str(uuid4())
 
-    httpx.get(f"{BASE_URL}/api/health", cookies={COOKIE: session_id}, timeout=10).raise_for_status()
+    response = httpx.get(f"{BASE_URL}/api/health", cookies={COOKIE: session_id}, timeout=10)
+    response.raise_for_status()
 
+    assert "set-cookie" not in response.headers
     with psycopg.connect(database_url()) as connection:
         recorded = connection.execute("SELECT count(*) FROM sessions WHERE id = %s", (session_id,)).fetchone()
     assert recorded == (0,)

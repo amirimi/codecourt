@@ -1,0 +1,172 @@
+import os
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from uuid import uuid4
+
+import psycopg
+import pytest
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.runtime.migration import MigrationContext
+from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy.orm import Session
+
+from app.db import Base
+from app.identity import Auth, authenticate
+from app.migrate import BaselineMismatch, alembic_config, head_revision, migrate
+from app.migrations import baseline
+
+
+GUEST = "11111111-1111-4111-8111-111111111111"
+COHORT = "22222222-2222-4222-8222-222222222222"
+NOW = datetime(2026, 5, 1, 9, 30, tzinfo=timezone.utc)
+
+
+def database_url() -> str:
+    return os.environ["DATABASE_URL"]
+
+
+@contextmanager
+def scratch_database() -> Iterator[Engine]:
+    name = f"licode_migration_{uuid4().hex[:12]}"
+    admin_url = database_url().replace("postgresql+psycopg://", "postgresql://")
+    with psycopg.connect(admin_url, autocommit=True) as admin:
+        admin.execute(f'CREATE DATABASE "{name}"')
+    base, _, _ = database_url().rpartition("/")
+    engine = create_engine(f"{base}/{name}")
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+        with psycopg.connect(admin_url, autocommit=True) as admin:
+            admin.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
+
+
+def differences(engine: Engine, metadata) -> list:
+    def ours(_object, name, type_, _reflected, _compare_to) -> bool:
+        return not (type_ == "table" and name == "alembic_version")
+
+    with engine.connect() as connection:
+        context = MigrationContext.configure(connection, opts={"compare_type": True, "include_object": ours})
+        return compare_metadata(context, metadata)
+
+
+def populate_release_1b664b7(engine: Engine) -> None:
+    baseline.metadata.create_all(engine)
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO motifs VALUES ('m1', 1, 'Motif', 'move', 'note', 'cmd', '[]')"))
+        connection.execute(
+            text(
+                """
+                INSERT INTO items (id, slug, sort_order, repository, package_names, title, purpose, language, topics,
+                    tier, difficulty_tier, classification, outcome, motif_key, explanation, commit_url,
+                    provenance_label, provenance_placeholder, outcome_url, outcome_link_label, comparison_note,
+                    files, context_cards, findings, silence, diagnosis, featured)
+                VALUES (1, 'item-one', 1, 'repo', '[]', 'Title', 'purpose', 'go', '[]', 'VERBATIM', 1, 'defect',
+                    'outcome', 'm1', 'why', 'https://x.test', 'label', false, 'https://y.test', 'link', 'note',
+                    '[]', '[]', '[]', 'silence', '{}', false)
+                """
+            )
+        )
+        for owner, cohort in ((GUEST, None), (COHORT, "seeded")):
+            connection.execute(
+                text("INSERT INTO sessions VALUES (:id, :at, :at, '[\"grpc\"]', '[]', false, '/items/item-one', false, :cohort)"),
+                {"id": owner, "at": NOW, "cohort": cohort},
+            )
+        connection.execute(
+            text("INSERT INTO judgments VALUES ('j1', :owner, 1, 'merge', 'reason', 4, true, 100, '[]', '[]', :at)"),
+            {"owner": GUEST, "at": NOW},
+        )
+        connection.execute(text("INSERT INTO carries VALUES ('c1', :owner, 1, 'm1', 'found', :at)"), {"owner": GUEST, "at": NOW})
+        connection.execute(
+            text("INSERT INTO investigations VALUES ('i1', :owner, 'tenant-profile-cache', :at)"), {"owner": GUEST, "at": NOW}
+        )
+        connection.execute(
+            text("INSERT INTO investigation_events VALUES ('e1', 'i1', 1, 'prediction_skipped', '{\"kept\": [1]}', :at)"),
+            {"at": NOW},
+        )
+
+
+def rows(engine: Engine) -> dict[str, list[tuple]]:
+    with engine.connect() as connection:
+        return {
+            table: [tuple(row) for row in connection.execute(text(f"SELECT * FROM {table} ORDER BY 1")).all()]
+            for table in ("judgments", "carries", "investigations", "investigation_events")
+        }
+
+
+def test_a_fresh_database_upgrades_to_head_and_matches_the_models():
+    with scratch_database() as engine:
+        assert migrate(engine) == head_revision()
+        assert differences(engine, Base.metadata) == []
+        assert migrate(engine) == head_revision()
+
+
+def test_a_populated_database_from_release_1b664b7_keeps_every_row_and_its_guest_cookies():
+    with scratch_database() as engine:
+        populate_release_1b664b7(engine)
+        before = rows(engine)
+
+        assert migrate(engine) == head_revision()
+
+        assert rows(engine) == before
+        assert differences(engine, Base.metadata) == []
+        with Session(engine) as db:
+            legacy = authenticate(db, GUEST.upper(), datetime.now(timezone.utc))
+            assert isinstance(legacy, Auth)
+            assert legacy.owner_id == GUEST and legacy.kind == "guest"
+            assert authenticate(db, COHORT, datetime.now(timezone.utc)) is None
+            assert authenticate(db, str(uuid4()), datetime.now(timezone.utc)) is None
+
+
+def test_a_database_aligned_by_older_releases_is_repaired_to_the_baseline():
+    with scratch_database() as engine:
+        populate_release_1b664b7(engine)
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE items DROP CONSTRAINT items_motif_key_fkey"))
+            connection.execute(text("ALTER TABLE items ALTER COLUMN motif_key DROP NOT NULL"))
+            connection.execute(text("ALTER TABLE items ALTER COLUMN topics SET DEFAULT '[]'::json"))
+
+        assert migrate(engine) == head_revision()
+
+        items = inspect(engine)
+        assert [key["name"] for key in items.get_foreign_keys("items")] == ["items_motif_key_fkey"]
+        assert next(column for column in items.get_columns("items") if column["name"] == "motif_key")["nullable"] is False
+
+
+def test_a_schema_that_differs_from_the_baseline_is_left_unstamped():
+    with scratch_database() as engine:
+        populate_release_1b664b7(engine)
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE sessions ADD COLUMN unexpected TEXT"))
+
+        with pytest.raises(BaselineMismatch, match="unexpected"):
+            migrate(engine)
+
+        tables = set(inspect(engine).get_table_names())
+        assert "alembic_version" not in tables and "auth_sessions" not in tables
+
+
+def test_two_migrators_at_once_upgrade_the_database_exactly_once():
+    with scratch_database() as engine:
+        populate_release_1b664b7(engine)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            revisions = list(pool.map(lambda _: migrate(engine), range(2)))
+        assert revisions == [head_revision(), head_revision()]
+        with engine.connect() as connection:
+            credentials = connection.execute(text("SELECT count(*) FROM auth_sessions")).scalar_one()
+        assert credentials == 1
+
+
+def test_the_accounts_revision_downgrades_to_the_baseline_and_upgrades_again():
+    with scratch_database() as engine:
+        populate_release_1b664b7(engine)
+        migrate(engine)
+        with engine.connect() as connection:
+            command.downgrade(alembic_config(connection), "0001_baseline")
+            connection.commit()
+        assert differences(engine, baseline.metadata) == []
+        assert migrate(engine) == head_revision()
+        assert differences(engine, Base.metadata) == []

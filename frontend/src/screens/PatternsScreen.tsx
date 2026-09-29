@@ -181,7 +181,7 @@ function InvestigationSection({data}: {data: InvestigationPatterns}) {
 
 export function PatternsScreen() {
   const {data, error, loading} = useApi<PatternsResponse>('/api/patterns')
-  if (loading) return <Loading label="Reading this browser’s history" />
+  if (loading) return <Loading label="Reading your history" />
   if (error || !data) return <Failure error={error ?? new Error('The patterns view is unavailable.')} />
   const practiced = data.history_count > 0
 
@@ -240,7 +240,7 @@ export function PatternsScreen() {
               <Stack gap="condensed">
                 <p className="eyebrow">Practice · recorded outcomes</p>
                 <p className="note">
-                  No practice calls in this browser yet. <InternalLink to="/archive">Open a historical change →</InternalLink>
+                  No practice calls yet. <InternalLink to="/archive">Open a historical change →</InternalLink>
                 </p>
               </Stack>
             </div>
