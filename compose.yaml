@@ -7,17 +7,46 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-licode}
     volumes:
       - licode-data:/var/lib/postgresql/data
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
 
   app:
     build: .
+    image: licode:${RELEASE:-dev}
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-licode}:${POSTGRES_PASSWORD:-licode}@database:5432/${POSTGRES_DB:-licode}
     ports:
       - "${APP_PORT:-8000}:8000"
     volumes:
       - ./app/fixtures:/workspace/app/fixtures:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    cpus: 0.75
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
 
 volumes:
   licode-data:

@@ -1,0 +1,47 @@
+services:
+  database:
+    networks:
+      - backend
+    restart: unless-stopped
+
+  app:
+    build: !reset null
+    pull_policy: never
+    ports: !reset []
+    volumes: !reset []
+    networks:
+      - backend
+      - front
+    restart: unless-stopped
+
+  gateway:
+    image: caddy:2.11.4-alpine@sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b
+    command: ["caddy", "reverse-proxy", "--from", ":8080", "--to", "app:8000"]
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:8080"
+    networks:
+      - front
+      - publish
+    read_only: true
+    tmpfs:
+      - /data
+      - /config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 64m
+    restart: unless-stopped
+
+networks:
+  backend:
+    internal: true
+  front:
+    internal: true
+  publish: {}

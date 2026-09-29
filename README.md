@@ -464,3 +464,33 @@ npm run test:e2e
 Run the browser suite while the Compose stack is available at port 8000, and set `PLAYWRIGHT_BASE_URL` when using another port. Set `LICODE_SHOTS` to a directory to save the investigation screenshots. It uses installed Chrome when available, or a Playwright-managed Chromium.
 
 The investigation tests cover real execution of both cases, harness failures of every kind, each case's edit allow-list, claim interpretation, staleness, call binding and reaffirmation, legacy call inference, the event rules, kept records, and standalone reproduction of exports. The HTTP tests cover the reproduced approval sequence, both cases through shared routes, Home, History, Patterns and Settings for an investigation-only session, Start over, and legacy data. The browser journeys cross pages. They take a new user from practice into a related investigation and back to History, resume unfinished work from Home after reload with a draft, bind and reaffirm a call at 1280x720, cover an investigation-only user, keep earlier work reachable after Start over, export and reproduce, and run with the keyboard and at 375px. The Python suite also covers patch parsing, every fixture entry, combined facet behaviour and counts, prompt timing and dismissal, manifest lifecycle, stack-scoped runs, route locking, concurrent aggregates, the carry lifecycle, the reasoning diagnosis, and the reconciliation of every team figure against the seeded rows. The frontend suites cover multi-file, hunk and gutter rendering, word and citation behaviour, exact diff colours, a complete home to case to reveal to carry run across all eight items, blind judgment, carry persistence across a reload, inline manifest results, URL-preserving archive filters, and the two registers holding their own backgrounds without overflowing on mobile.
+
+## Deploy
+
+A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, runs both test suites against it under the hardened `compose.yaml`, and streams the image with the two Compose files over SSH to 76.13.145.211. There `licode-deploy` loads the release, starts it as Compose project `licode`, and checks `/api/health` before marking it current. The job ends by requesting `https://licode.agentfolio.cloud/api/health` through Cloudflare. Pull requests run the build and tests only.
+
+A request reaches the app in four hops. Cloudflare terminates TLS and sends it through the `personal-projects` tunnel to the host's `cloudflared` service. That service forwards it to `127.0.0.1:3001`, where the `gateway` container proxies it to the app. The app joins only internal networks, so it can reach Postgres and `gateway` and has no route to the internet.
+
+| Path on the server | Holds |
+| --- | --- |
+| `/opt/licode/.env` | `POSTGRES_PASSWORD`, written once at setup |
+| `/opt/licode/releases/<commit>/` | The Compose files of the three newest releases |
+| `/opt/licode/current` | A link to the live release |
+| `/usr/local/bin/licode-deploy` | The only command the `deploy` key can run |
+
+A release that fails its health check is stopped and the live release starts again. To roll back, re-run an earlier successful workflow run from the Actions tab. A manual Compose command on the server must name the project and the env file, because any other project name starts an empty database:
+
+```sh
+cd /opt/licode/current
+RELEASE=$(basename "$(readlink /opt/licode/current)") docker compose -p licode --env-file /opt/licode/.env \
+  -f compose.yaml -f compose.production.yaml logs app
+```
+
+Each project on the host publishes one port on 127.0.0.1 and gets one route on the tunnel.
+
+| Loopback port | Project |
+| --- | --- |
+| 3000 | vocately |
+| 3001 | licode |
+
+Cloudflare's single rate limiting rule covers paths containing `/commands` or `/reproduce`, the two routes that start a check. It allows 10 requests per 10 s from one IP.
