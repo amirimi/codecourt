@@ -39,6 +39,7 @@ function investigation(overrides: Partial<Investigation>): Investigation {
     created_at: '2026-09-28T12:00:00+00:00',
     last_seq: 0,
     url: '/investigate/case?investigation=investigation',
+    view: {seq: 0, identity: {snapshot: 'x', comparison: 'y', fixture: 'f', environment: {implementation: 'CPython', python: '3.12.11', platform: 'linux'}}},
     current: {
       snapshot: 'x',
       snapshot_short: '1a2b3c4',

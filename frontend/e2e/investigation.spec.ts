@@ -319,3 +319,76 @@ test('narrow screens keep one order and switch between code, evidence and call w
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   }
 })
+
+test('a page made stale by another tab cannot approve unseen code, keeps the note, and resubmits deliberately', async ({page, context}) => {
+  await open(page, CANCELLATION)
+  await page.getByRole('button', {name: 'Skip prediction'}).click()
+  await edit(page, DIRECT_AWAIT)
+  await run(page, 'Cancel after the worker starts', 1)
+  await expect(observation(page)).toContainText('Supported')
+
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await other.getByRole('button', {name: 'Restore proposed'}).click()
+  await expect(other.locator('.snapshot-chip')).toContainText('proposed')
+
+  await page.getByRole('textbox', {name: 'Reason for your call (optional)'}).fill('direct await cancels the worker')
+  await page.getByRole('button', {name: 'Merge'}).click()
+  const banner = page.locator('.conflict-banner')
+  await expect(banner).toContainText('This page was out of date, so nothing was recorded.')
+  await expect(banner).toContainText('The code under review changed since this page was loaded.')
+  await expect(page.getByRole('textbox', {name: 'Reason for your call (optional)'})).toHaveValue('direct await cancels the worker')
+  await expect(page.locator('.snapshot-chip')).toContainText('edited')
+  await shot(page, 'journey-08-conflict')
+
+  await banner.getByRole('button', {name: 'Show the current state'}).click()
+  await expect(banner).toHaveCount(0)
+  await expect(page.locator('.snapshot-chip')).toContainText('proposed')
+  await expect(page.getByRole('textbox', {name: 'Reason for your call (optional)'})).toHaveValue('direct await cancels the worker')
+  await expect(page.locator('#call')).toContainText('No run on this code has settled the question yet.')
+
+  await run(page, 'Cancel after the worker starts', 2)
+  await expect(observation(page)).toContainText('Contradicted')
+  await page.getByRole('textbox', {name: 'Reason for your call (optional)'}).fill('the shielded worker keeps running')
+  await page.getByRole('button', {name: 'Request changes'}).click()
+  await expect(page.locator('#call')).toContainText('Request changes on proposed')
+  await other.close()
+})
+
+test('a command still in flight when the engineer moves to another investigation never touches it', async ({page}) => {
+  await open(page, TENANT)
+  await page.getByRole('button', {name: 'Skip prediction'}).click()
+  await run(page, 'One tenant asks twice', 1)
+  const tenantUrl = page.url()
+
+  await open(page, CANCELLATION)
+  await page.getByRole('button', {name: 'Skip prediction'}).click()
+  const cancellationUrl = page.url()
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/commands', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.getByRole('button', {name: 'Run Cancel after the worker starts'}).click()
+
+  await page.getByRole('link', {name: 'All investigations'}).click()
+  await page.getByRole('button', {name: 'Resume'}).nth(1).click()
+  await expect(page).toHaveURL(tenantUrl.replace(/&run=\d+/, ''))
+  await expect(observation(page).getByRole('heading', {name: 'Run 1 · One tenant asks twice'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Run Two tenants, same user id'})).toBeEnabled()
+
+  const finished = page.waitForResponse((response) => response.url().endsWith('/commands'))
+  release()
+  await finished
+  await page.unroute('**/commands')
+  await expect(page).toHaveURL(tenantUrl.replace(/&run=\d+/, ''))
+  await expect(observation(page).getByRole('heading', {name: 'Run 1 · One tenant asks twice'})).toBeVisible()
+  await expect(observation(page).locator('.provenance-chip')).toContainText('Recorded execution')
+
+  await page.goto(cancellationUrl)
+  await expect(observation(page).getByRole('heading', {name: 'Run 1 · Cancel after the worker starts'})).toBeVisible()
+  await expect(observation(page).locator('.provenance-chip')).toContainText('Recorded execution')
+})

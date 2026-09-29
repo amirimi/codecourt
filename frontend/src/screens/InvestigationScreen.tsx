@@ -5,6 +5,7 @@ import {useParams, useSearchParams} from 'react-router-dom'
 import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
 import {CallPanel} from '../components/investigation/CallPanel'
+import {ConflictBanner} from '../components/investigation/ConflictBanner'
 import {ChecksPanel} from '../components/investigation/ChecksPanel'
 import {CHANGE_VIEW, CodePane} from '../components/investigation/CodePane'
 import {KeptPanel} from '../components/investigation/KeptPanel'
@@ -17,6 +18,7 @@ import {useDraft} from '../investigation/useDraft'
 import {useInvestigation} from '../investigation/useInvestigation'
 import {useNarrow} from '../investigation/useNarrow'
 import type {Decision, InvestigationCommand} from '../types'
+import type {CommandResult} from '../investigation/useInvestigation'
 
 const targetIds: Record<NextTarget, string> = {
   prediction: 'prediction',
@@ -63,7 +65,10 @@ export function InvestigationScreen() {
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedId = searchParams.get('investigation')
   const requestedRun = Number(searchParams.get('run')) || null
-  const {data, error, loading, pending, freshRuns, send, startOver} = useInvestigation(caseKey, requestedId)
+  const {data, error, loading, pending, freshRuns, conflict, send, startOver, showCurrent} = useInvestigation(
+    caseKey,
+    requestedId,
+  )
   const investigationId = data?.investigation.id ?? null
   const draft = useDraft(investigationId, data?.investigation.current.source ?? null)
   const [view, setView] = useState(CHANGE_VIEW)
@@ -78,54 +83,68 @@ export function InvestigationScreen() {
     }
   }, [data, requestedId])
 
-  function selectRun(seq: number | null) {
+  useEffect(() => {
+    setStatuses({})
+    setEditError('')
+  }, [requestedId])
+
+  function selectRun(forInvestigation: string, number: number | null) {
+    const next: Record<string, string> = {investigation: forInvestigation}
+    if (number !== null) next.run = String(number)
+    setSearchParams(next, {replace: true})
+  }
+
+  function selectRunSeq(seq: number) {
     if (!data) return
     const run = data.investigation.runs.find((candidate) => candidate.seq === seq)
-    const next: Record<string, string> = {investigation: data.investigation.id}
-    if (run) next.run = String(run.number)
-    setSearchParams(next, {replace: true})
+    selectRun(data.investigation.id, run?.number ?? null)
   }
 
   function say(area: string, message: string) {
     setStatuses((current) => ({...current, [area]: message}))
   }
 
-  async function dispatch(area: string, command: InvestigationCommand) {
+  async function dispatch(area: string, command: InvestigationCommand): Promise<CommandResult> {
     say(area, '')
     const result = await send(command)
-    if (!result.ok) say(area, result.message)
-    return result.ok
+    if (result.applied && !result.ok) say(area, result.message)
+    return result
+  }
+
+  function landed(result: CommandResult) {
+    return result.ok && result.applied
   }
 
   async function predict(value: Expectancy) {
-    if (await dispatch('prediction', {kind: 'predict', ...value})) focusTarget('checks')
+    if (landed(await dispatch('prediction', {kind: 'predict', ...value}))) focusTarget('checks')
   }
 
   async function skip() {
-    if (await dispatch('prediction', {kind: 'skip_prediction'})) focusTarget('checks')
+    if (landed(await dispatch('prediction', {kind: 'skip_prediction'}))) focusTarget('checks')
   }
 
   async function runCheck(check: string) {
     say('checks', 'Running in a fresh interpreter…')
-    if (await dispatch('checks', {kind: 'run', check})) {
-      say('checks', '')
-      selectRun(null)
-      window.requestAnimationFrame(() => {
-        const heading = observationHeading.current
-        if (!heading) return
-        heading.closest('section')?.scrollIntoView({block: 'start', behavior: scrollBehavior()})
-        heading.focus({preventScroll: true})
-      })
-    }
+    const result = await dispatch('checks', {kind: 'run', check})
+    if (!result.ok || !result.applied) return
+    say('checks', '')
+    selectRun(result.response.investigation.id, null)
+    window.requestAnimationFrame(() => {
+      const heading = observationHeading.current
+      if (!heading) return
+      heading.closest('section')?.scrollIntoView({block: 'start', behavior: scrollBehavior()})
+      heading.focus({preventScroll: true})
+    })
   }
 
   async function skipAndRun(check: string) {
-    if (await dispatch('checks', {kind: 'skip_prediction'})) await runCheck(check)
+    if (landed(await dispatch('checks', {kind: 'skip_prediction'}))) await runCheck(check)
   }
 
   async function saveEdit() {
     setEditError('')
     const result = await send({kind: 'edit', source: draft.text})
+    if (!result.applied) return
     if (!result.ok) {
       setEditError(result.message)
       return
@@ -139,14 +158,14 @@ export function InvestigationScreen() {
   }
 
   async function decide(decision: Decision, note: string | null) {
-    const ok = await dispatch('call', {kind: 'decide', decision, note})
-    if (ok) focusTarget('call')
-    return ok
+    const result = await dispatch('call', {kind: 'decide', decision, note})
+    if (landed(result)) focusTarget('call')
+    return landed(result)
   }
 
   async function reopenFresh() {
     const result = await startOver()
-    if (result.ok) {
+    if (result.ok && result.applied) {
       setStatuses({})
       setSearchParams({investigation: result.response.investigation.id})
     }
@@ -184,7 +203,7 @@ export function InvestigationScreen() {
         status={statuses.prediction ?? ''}
         onPredict={(value) => void predict(value)}
         onSkip={() => void skip()}
-        onRevise={(value) => dispatch('prediction', {kind: 'revise', ...value})}
+        onRevise={async (value) => landed(await dispatch('prediction', {kind: 'revise', ...value}))}
       />
     </>
   )
@@ -198,7 +217,7 @@ export function InvestigationScreen() {
       status={statuses.call ?? ''}
       onDecide={decide}
       onSelectRun={(seq) => {
-        selectRun(seq)
+        selectRunSeq(seq)
         focusTarget('observation-heading')
       }}
       onShowView={setView}
@@ -241,6 +260,7 @@ export function InvestigationScreen() {
 
       <PageLayout.Content width="full">
         <Stack gap="normal">
+          {conflict && <ConflictBanner conflict={conflict} onShowCurrent={showCurrent} />}
           <QuestionCard investigationCase={investigationCase} onShowView={setView} />
           {narrow && reasoning}
           <div id="section-code">
@@ -268,7 +288,7 @@ export function InvestigationScreen() {
               onSkipAndRun={(check) => void skipAndRun(check)}
               onPredictFirst={() => focusTarget('prediction')}
               onSelectRun={(seq) => {
-                selectRun(seq)
+                selectRunSeq(seq)
                 focusTarget('observation-heading')
               }}
             />
@@ -277,11 +297,11 @@ export function InvestigationScreen() {
               investigationCase={investigationCase}
               investigation={investigation}
               run={selected}
-              fresh={selected !== null && freshRuns.has(selected.seq)}
+              fresh={selected !== null && freshRuns.has(selected.id)}
               keeping={pendingKind === 'keep'}
               isNext={next.target === 'observation'}
               keepStatus={statuses.keep ?? ''}
-              onSelectRun={selectRun}
+              onSelectRun={selectRunSeq}
               onKeep={(seq) => void dispatch('keep', {kind: 'keep', run: seq})}
             />
           </div>

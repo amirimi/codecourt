@@ -200,7 +200,33 @@ The left column holds what is being examined, which is the question, the code, t
 
 A call is recorded with the snapshot, comparison, harness and interpreter it was made against, and with the runs current at that moment. It counts as the current call only while all four still match. After an edit, a harness change or an interpreter change, the call stays in history and the call panel offers **Reaffirm** or **Choose again**. Nothing treats it as approval of the new code until one of them is used. Restoring the exact source a call was made on makes that call current again, the same rule runs follow. Runs that arrive after a current call on the same code are named, and the call stays current.
 
-A kept record carries only the call that covers the kept run's code, plus every other call listed as history with the code it covered. Calls recorded before this binding existed get their snapshot from the edit log, which is exact, and their harness and interpreter from a run on that snapshot before the call. Where no such run exists, they are labelled unknown and need reaffirming. Kept records frozen before the change are never rewritten. Their page reads the event log and says whether the call they name covered the kept code, covered other code, or cannot be placed.
+A kept record carries only the call that covers the kept run's code, plus every other call listed as history with the code it covered. Calls recorded before this binding existed get their snapshot from the edit log, which is exact, and their harness and interpreter from a run on that snapshot before the call. Where no such run exists, they are labelled unknown and need reaffirming. Kept records frozen before the change are never rewritten. Their page reads the event log and reports one of five findings.
+
+| Finding | Meaning |
+| --- | --- |
+| Covers | Made on this code, with a known and matching harness and interpreter |
+| Other code | Made on a different snapshot |
+| Other context | Made on this code, but the recorded harness, comparison or interpreter differs |
+| Same code, unknown context | Made on this code, and its harness and interpreter were never recorded |
+| Unknown | The call cannot be found in the log |
+
+### A command must match what the engineer saw
+
+Every investigation payload carries a view, which is the last event position plus the snapshot, comparison, harness and interpreter shown. The page sends that view with each command, and `admit` compares it under the investigation lock before anything runs or is recorded.
+
+| Command | Must be unchanged |
+| --- | --- |
+| Predict, skip, revise, call, keep | The identity and the event position, because these record what was seen |
+| Edit, run | The identity, because these act on the code shown |
+| Reproduce | Nothing, because it addresses a frozen record |
+
+A harness or interpreter change fails the comparison even though it appends no event. A mismatch returns 409 with the reasons and the current state. The page then shows a banner naming what changed and keeps the note, choices and draft the engineer entered. It changes the page only when they choose "Show the current state", and it never resends a command for them.
+
+![A page made stale by another tab](docs/assets/investigation/journey-08-conflict.png)
+
+### Responses belong to the page that sent them
+
+The workbench numbers each visit to an investigation, including a return to one seen before. A response applies only to the visit that sent it, while the workbench is still open, and only if it is not older than what is shown. A late response for the investigation now on screen triggers a reload instead. Run selection, address changes, focus, status text and draft cleanup follow the same rule. Aborting a request does not stop the server, so reopening an investigation shows whatever it recorded. A result is labelled fresh only when this visit just executed it, keyed by the run's unique id.
 
 ### The two authored cases
 

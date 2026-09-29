@@ -8,7 +8,8 @@ import pytest
 
 from app.cases import find_case
 from app.cases.model import AuthoredCase
-from app.checks import event_for, reproduction_payload
+from app.checks import event_for, reproduction_payload, retained_record
+from app.investigation_payloads import call_binding
 from app.evidence import current_environment
 from app.investigation import (
     CommandType,
@@ -16,10 +17,14 @@ from app.investigation import (
     EditSource,
     Event,
     Keep,
+    Kept,
     Predict,
     RunCheck,
+    Reproduce,
     SkipPrediction,
+    View,
     admit,
+    current_identity,
     fold,
 )
 from app.probe_runner import DEFAULT_LIMITS, ProbeRunner
@@ -44,7 +49,15 @@ class Log:
     def state(self):
         return fold(self.case, self.events)
 
+    def current_view(self) -> View:
+        state = self.state
+        identity = current_identity(self.case, state, ENVIRONMENT).record()
+        return View.model_validate({"seq": state.last_seq, "identity": identity})
+
     def command(self, command: CommandType) -> Event:
+        """Submit as a client that has just loaded the current state, which is what every test here needs."""
+        if command.view is None and not isinstance(command, Reproduce):
+            command = command.model_copy(update={"view": self.current_view()})
         admit(self.case, self.state, command, ENVIRONMENT)
         seq = len(self.events) + 1
         event_id = f"event-{seq:04d}-0000"
@@ -164,3 +177,68 @@ def test_a_tampered_record_does_not_reproduce_and_says_where():
     reproduction = reproduction_payload(tampered, RUNNER)
     assert reproduction["reproduced"] is False
     assert "versions.proposed.worker: recorded 'cancelled', observed 'still waiting'" in reproduction["differences"]
+
+
+def legacy_record(log: Log, run, decision_seq: int):
+    """A kept record in the shape written before calls were bound: the latest call copied whatever it covered."""
+    state = log.state
+    record = retained_record(log.case, state, run, "legacy-check", START + timedelta(hours=1))
+    call = next(entry for entry in state.decisions if entry.seq == decision_seq)
+    record.pop("calls_on_other_code")
+    record["decision"] = {"decision": call.decision, "label": "Merge", "note": call.note, "at": call.at.isoformat()}
+    return Kept(id="legacy-check", seq=len(log.events) + 1, run=run.seq, record=record, at=START + timedelta(hours=1))
+
+
+def raw(log: Log, kind: str, payload: dict) -> Event:
+    seq = len(log.events) + 1
+    event = Event(id=f"event-{seq:04d}-raw", seq=seq, kind=kind, payload=payload, created_at=START + timedelta(minutes=seq))
+    log.events.append(event)
+    return event
+
+
+@pytest.mark.parametrize("case", [CANCELLATION, TENANT])
+def test_a_legacy_call_before_any_run_on_the_same_code_keeps_the_code_and_says_the_context_is_unknown(case):
+    log = Log(case)
+    log.command(SkipPrediction(kind="skip_prediction"))
+    decided = raw(log, "decided", {"decision": "merge", "note": "made before any run"})
+    run = log.run(case.checks[-1].key)
+    binding = call_binding(case, log.state, legacy_record(log, run, decided.seq))
+    assert binding["status"] == "same_code_unknown_context"
+    assert binding["snapshot"] == f"proposed {run.identity.snapshot[:7]}"
+    assert binding["reasons"] == ["The harness and interpreter this call covered were never recorded."]
+
+
+def test_a_legacy_call_on_different_code_is_other_code():
+    log = Log(CANCELLATION)
+    log.command(SkipPrediction(kind="skip_prediction"))
+    log.command(EditSource(kind="edit", source=CANCELLATION.base_source))
+    decided = raw(log, "decided", {"decision": "merge", "note": "on the direct await"})
+    log.command(EditSource(kind="edit", source=CANCELLATION.proposed_source))
+    run = log.run("cancel")
+    binding = call_binding(CANCELLATION, log.state, legacy_record(log, run, decided.seq))
+    assert binding["status"] == "other_code"
+    assert binding["snapshot"] == f"edited {CANCELLATION.snapshot_identity(CANCELLATION.base_source)[:7]}"
+
+
+@pytest.mark.parametrize("case", [CANCELLATION, TENANT])
+def test_a_legacy_call_after_a_run_on_the_same_code_is_known_to_cover_it(case):
+    log = Log(case)
+    log.command(SkipPrediction(kind="skip_prediction"))
+    run = log.run(case.checks[-1].key)
+    decided = raw(log, "decided", {"decision": "merge", "note": "after the run"})
+    binding = call_binding(case, log.state, legacy_record(log, run, decided.seq))
+    assert binding["status"] == "covers"
+    assert binding["reasons"] == []
+
+
+def test_a_call_whose_recorded_interpreter_differs_is_other_context():
+    log = Log(TENANT)
+    log.command(SkipPrediction(kind="skip_prediction"))
+    run = log.run("two_tenants")
+    basis = {**run.identity.record(), "environment": {"implementation": "CPython", "python": "3.11.9", "platform": "linux"}}
+    decided = raw(log, "decided", {"decision": "merge", "note": None, "basis": basis, "evidence": [run.seq]})
+    binding = call_binding(TENANT, log.state, legacy_record(log, run, decided.seq))
+    assert binding["status"] == "other_context"
+    assert binding["reasons"] == [
+        f"The environment changed. This call used CPython 3.11.9, and the runner now uses {run.identity.environment.label}."
+    ]

@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import httpx
 import psycopg
+import pytest
 
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -41,6 +42,7 @@ def database_url() -> str:
 class Browser:
     def __init__(self) -> None:
         self.session_id = str(uuid4())
+        self.views: dict[str, dict] = {}
         self.client = httpx.Client(base_url=BASE_URL, cookies={COOKIE: self.session_id}, timeout=30)
         deadline = time.monotonic() + 10
         while True:
@@ -55,11 +57,21 @@ class Browser:
     def open(self, case: str = CASE) -> dict:
         response = self.client.get(f"/api/cases/{case}/investigation")
         response.raise_for_status()
-        return response.json()
+        payload = response.json()
+        self.views[payload["investigation"]["id"]] = payload["investigation"]["view"]
+        return payload
 
     def command(self, investigation_id: str, body: dict, expected: int = 200) -> dict:
-        response = self.client.post(f"/api/investigations/{investigation_id}/commands", json=body)
+        """Submit from a page that has seen every earlier response, as one open tab would have."""
+        if investigation_id not in self.views:
+            reopened = self.client.get(f"/api/investigations/{investigation_id}")
+            if reopened.status_code == 200:
+                self.views[investigation_id] = reopened.json()["investigation"]["view"]
+        view = self.views.get(investigation_id)
+        response = self.client.post(f"/api/investigations/{investigation_id}/commands", json={"view": view, **body})
         assert response.status_code == expected, response.text
+        if response.status_code == 200:
+            self.views[investigation_id] = response.json()["investigation"]["view"]
         return response.json()
 
     def close(self) -> None:
@@ -166,12 +178,12 @@ def test_an_execution_failure_and_an_edit_leave_earlier_evidence_stale_until_res
         browser.command(investigation_id, {"kind": "skip_prediction"})
         first = latest_run(browser.command(investigation_id, {"kind": "run", "check": "cancel"}))
 
-        rejected = browser.client.post(
-            f"/api/investigations/{investigation_id}/commands",
-            json={"kind": "edit", "source": "async def run_request(worker, audit):\n    import os\n"},
+        rejected = browser.command(
+            investigation_id,
+            {"kind": "edit", "source": "async def run_request(worker, audit):\n    import os\n"},
+            expected=422,
         )
-        assert rejected.status_code == 422
-        assert rejected.json()["detail"] == "Line 2 uses Import, which this check does not run."
+        assert rejected["detail"] == "Line 2 uses Import, which this check does not run."
 
         payload = browser.command(investigation_id, {"kind": "edit", "source": EDIT_WITH_TYPO})
         assert payload["investigation"]["current"]["edited"] is True
@@ -426,5 +438,78 @@ def test_legacy_calls_and_records_keep_their_meaning():
         detail = browser.client.get(f"/api/checks/{check_id}").json()["check"]
         assert detail["record"]["decision"]["label"] == "Merge"
         assert detail["call_binding"]["status"] == "other_code"
+    finally:
+        browser.close()
+
+
+@pytest.mark.parametrize(
+    ("case_key", "check", "variant"),
+    [(CASE, "cancel", "base_source"), (TENANT, "two_tenants", "base_source")],
+)
+def test_a_stale_tab_cannot_approve_code_it_never_saw(case_key: str, check: str, variant: str):
+    browser = Browser()
+    try:
+        opened = browser.open(case_key)
+        investigation_id = opened["investigation"]["id"]
+        case = opened["case"]
+        browser.command(investigation_id, {"kind": "skip_prediction"})
+        browser.command(investigation_id, {"kind": "edit", "source": case[variant]})
+        tab_a = browser.command(investigation_id, {"kind": "run", "check": check})["investigation"]["view"]
+
+        browser.command(investigation_id, {"kind": "edit", "source": case["proposed_source"]})
+        with psycopg.connect(database_url()) as connection:
+            before = connection.execute(
+                "SELECT count(*) FROM investigation_events WHERE investigation_id = %s", (investigation_id,)
+            ).fetchone()[0]
+        stale = browser.client.post(
+            f"/api/investigations/{investigation_id}/commands",
+            json={"kind": "decide", "decision": "merge", "note": "the version I saw was sound", "view": tab_a},
+        )
+        assert stale.status_code == 409
+        detail = stale.json()["detail"]
+        assert detail["code"] == "stale_view"
+        assert detail["reasons"] == [
+            "The code under review changed since this page was loaded.",
+            "1 newer event was recorded since this page was loaded.",
+        ]
+        assert detail["workbench"]["investigation"]["current"]["snapshot_label"].startswith("proposed ")
+        with psycopg.connect(database_url()) as connection:
+            after = connection.execute(
+                "SELECT count(*) FROM investigation_events WHERE investigation_id = %s", (investigation_id,)
+            ).fetchone()[0]
+        assert after == before
+
+        run = latest_run(browser.command(investigation_id, {"kind": "run", "check": check}))
+        assert run["interpretation"]["status"] == "contradicted"
+        check_id = browser.command(investigation_id, {"kind": "keep", "run": run["seq"]})["event"]["id"]
+        record = browser.client.get(f"/api/checks/{check_id}").json()["check"]["record"]
+        assert record["decision"] is None
+        assert record["calls_on_other_code"] == []
+
+        current = browser.command(investigation_id, {"kind": "decide", "decision": "request_changes"})
+        assert current["investigation"]["call"]["status"] == "current"
+    finally:
+        browser.close()
+
+
+def test_a_stale_run_starts_nothing_and_a_missing_view_is_refused():
+    browser = Browser()
+    try:
+        opened = browser.open(TENANT)
+        investigation_id = opened["investigation"]["id"]
+        held = opened["investigation"]["view"]
+        browser.command(investigation_id, {"kind": "skip_prediction"})
+        browser.command(investigation_id, {"kind": "edit", "source": opened["case"]["base_source"]})
+        stale = browser.client.post(
+            f"/api/investigations/{investigation_id}/commands",
+            json={"kind": "run", "check": "two_tenants", "view": held},
+        )
+        assert stale.status_code == 409
+        assert stale.json()["detail"]["workbench"]["investigation"]["runs"] == []
+        missing = browser.client.post(
+            f"/api/investigations/{investigation_id}/commands", json={"kind": "run", "check": "two_tenants"}
+        )
+        assert missing.status_code == 422
+        assert missing.json()["detail"] == "Send the view this command was made from."
     finally:
         browser.close()

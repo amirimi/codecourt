@@ -18,9 +18,11 @@ from app.investigation import (
     Event,
     Keep,
     Predict,
+    Reproduce,
     Revise,
     RunCheck,
     SkipPrediction,
+    View,
     admit,
     call_reasons,
     current_identity,
@@ -94,6 +96,15 @@ def events(*items: tuple[str, dict]) -> list[Event]:
     ]
 
 
+def view_of(state, environment: Environment = ENVIRONMENT) -> View:
+    current = current_identity(CASE, state, environment)
+    return View.model_validate({"seq": state.last_seq, "identity": current.record()})
+
+
+def fresh(state, command):
+    return command.model_copy(update={"view": view_of(state)})
+
+
 PREDICTED = ("predicted", {"expectation": "unsure", "confidence": None, "note": None})
 
 
@@ -102,35 +113,35 @@ def test_an_empty_investigation_waits_for_a_prediction():
     assert state.prediction is None
     assert state.current_source(CASE) == CASE.proposed_source
     with pytest.raises(CommandRejected, match="Record a prediction or skip it before running a check."):
-        admit(CASE, state, RunCheck(kind="run", check="cancel"), ENVIRONMENT)
+        admit(CASE, state, fresh(state, RunCheck(kind="run", check="cancel")), ENVIRONMENT)
 
 
 def test_an_uncertain_prediction_is_recorded_as_uncertain():
     state = fold(CASE, events(("predicted", {"expectation": "keeps_running", "confidence": 1, "note": "shield?"})))
     assert state.prediction.expectation == "keeps_running"
     assert state.prediction.confidence == 1
-    admit(CASE, state, RunCheck(kind="run", check="normal"), ENVIRONMENT)
+    admit(CASE, state, fresh(state, RunCheck(kind="run", check="normal")), ENVIRONMENT)
 
 
 def test_a_skipped_prediction_is_distinct_from_any_prediction():
     state = fold(CASE, events(("prediction_skipped", {})))
     assert state.prediction.skipped
-    admit(CASE, state, RunCheck(kind="run", check="cancel"), ENVIRONMENT)
+    admit(CASE, state, fresh(state, RunCheck(kind="run", check="cancel")), ENVIRONMENT)
 
 
 def test_the_prediction_cannot_be_recorded_twice():
     state = fold(CASE, events(PREDICTED))
     with pytest.raises(CommandRejected, match="already recorded"):
-        admit(CASE, state, Predict(kind="predict", expectation="cancelled"), ENVIRONMENT)
+        admit(CASE, state, fresh(state, Predict(kind="predict", expectation="cancelled")), ENVIRONMENT)
     with pytest.raises(CommandRejected, match="already recorded"):
-        admit(CASE, state, SkipPrediction(kind="skip_prediction"), ENVIRONMENT)
+        admit(CASE, state, fresh(state, SkipPrediction(kind="skip_prediction")), ENVIRONMENT)
 
 
 def test_revisions_follow_evidence_and_leave_the_prediction_untouched():
     history = [PREDICTED]
     state = fold(CASE, events(*history))
     with pytest.raises(CommandRejected, match="Revise after a check has run."):
-        admit(CASE, state, Revise(kind="revise", expectation="keeps_running"), ENVIRONMENT)
+        admit(CASE, state, fresh(state, Revise(kind="revise", expectation="keeps_running")), ENVIRONMENT)
 
     history.append(("ran", run_payload("cancel", {"proposed": SHIELDED, "comparison": AWAITED})))
     history.append(("revised", {"expectation": "keeps_running", "confidence": 4, "note": None, "after_run": 2}))
@@ -221,9 +232,9 @@ def test_a_changed_environment_or_fixture_makes_a_run_stale():
 def test_an_edit_must_be_admissible_and_different():
     state = fold(CASE, events(PREDICTED))
     with pytest.raises(CommandRejected, match="Line 2 uses Import"):
-        admit(CASE, state, EditSource(kind="edit", source="async def run_request(worker, audit):\n    import os\n"), ENVIRONMENT)
+        admit(CASE, state, fresh(state, EditSource(kind="edit", source="async def run_request(worker, audit):\n    import os\n")), ENVIRONMENT)
     with pytest.raises(CommandRejected, match="already the code under review"):
-        admit(CASE, state, EditSource(kind="edit", source=CASE.proposed_source), ENVIRONMENT)
+        admit(CASE, state, fresh(state, EditSource(kind="edit", source=CASE.proposed_source)), ENVIRONMENT)
 
 
 def test_only_current_completed_runs_can_be_kept_once():
@@ -234,21 +245,21 @@ def test_only_current_completed_runs_can_be_kept_once():
     ]
     state = fold(CASE, events(*history))
     with pytest.raises(CommandRejected, match="observed nothing to keep"):
-        admit(CASE, state, Keep(kind="keep", run=2), ENVIRONMENT)
-    admit(CASE, state, Keep(kind="keep", run=3), ENVIRONMENT)
+        admit(CASE, state, fresh(state, Keep(kind="keep", run=2)), ENVIRONMENT)
+    admit(CASE, state, fresh(state, Keep(kind="keep", run=3)), ENVIRONMENT)
     with pytest.raises(CommandRejected, match="No run 9"):
-        admit(CASE, state, Keep(kind="keep", run=9), ENVIRONMENT)
+        admit(CASE, state, fresh(state, Keep(kind="keep", run=9)), ENVIRONMENT)
 
     history.append(("kept", {"run": 3, "record": {}}))
     state = fold(CASE, events(*history))
     with pytest.raises(CommandRejected, match="already kept"):
-        admit(CASE, state, Keep(kind="keep", run=3), ENVIRONMENT)
+        admit(CASE, state, fresh(state, Keep(kind="keep", run=3)), ENVIRONMENT)
 
     history.append(("edited", {"source": EDITED_SOURCE}))
     history.append(("ran", run_payload("normal", {"proposed": ANSWERED, "comparison": ANSWERED})))
     state = fold(CASE, events(*history))
     with pytest.raises(CommandRejected, match="earlier snapshot"):
-        admit(CASE, state, Keep(kind="keep", run=6), ENVIRONMENT)
+        admit(CASE, state, fresh(state, Keep(kind="keep", run=6)), ENVIRONMENT)
 
 
 def test_decisions_accumulate_and_the_latest_is_current():
@@ -262,7 +273,7 @@ def test_decisions_accumulate_and_the_latest_is_current():
     )
     assert [decision.decision for decision in state.decisions] == ["need_context", "request_changes"]
     assert state.latest_decision.decision == "request_changes"
-    admit(CASE, state, Decide(kind="decide", decision="merge"), ENVIRONMENT)
+    admit(CASE, state, fresh(state, Decide(kind="decide", decision="merge")), ENVIRONMENT)
 
 
 def decided(decision: str, source: str = CASE.proposed_source, environment: Environment = ENVIRONMENT) -> tuple[str, dict]:
@@ -354,6 +365,66 @@ def test_predictions_and_revisions_name_the_snapshot_they_were_made_on():
 def test_commands_name_only_what_the_case_offers():
     state = fold(CASE, events(PREDICTED))
     with pytest.raises(CommandRejected, match="not one this case offers"):
-        admit(CASE, state, RunCheck(kind="run", check="two_tenants"), ENVIRONMENT)
+        admit(CASE, state, fresh(state, RunCheck(kind="run", check="two_tenants")), ENVIRONMENT)
     with pytest.raises(CommandRejected, match="not one this case offers"):
-        admit(CASE, fold(CASE, []), Predict(kind="predict", expectation="leaks"), ENVIRONMENT)
+        admit(CASE, fold(CASE, []), fresh(fold(CASE, []), Predict(kind="predict", expectation="leaks")), ENVIRONMENT)
+
+
+def test_a_call_from_a_view_that_predates_an_edit_is_rejected_and_says_why():
+    history = [
+        PREDICTED,
+        ("edited", {"source": CASE.base_source}),
+        ("ran", run_payload("cancel", {"proposed": AWAITED, "comparison": AWAITED}, CASE.base_source)),
+    ]
+    seen = fold(CASE, events(*history))
+    tab_a = view_of(seen)
+    history.append(("edited", {"source": CASE.proposed_source}))
+    state = fold(CASE, events(*history))
+    stale = Decide(kind="decide", decision="merge", note="direct await cancels the worker", view=tab_a)
+    with pytest.raises(CommandRejected) as rejected:
+        admit(CASE, state, stale, ENVIRONMENT)
+    assert rejected.value.code == "stale_view"
+    assert rejected.value.status == 409
+    assert rejected.value.reasons == (
+        "The code under review changed since this page was loaded.",
+        "1 newer event was recorded since this page was loaded.",
+    )
+    admit(CASE, state, fresh(state, stale), ENVIRONMENT)
+
+
+def test_a_new_run_elsewhere_makes_a_call_or_revision_stale_but_not_an_edit_or_run():
+    history = [PREDICTED, ("ran", run_payload("cancel", {"proposed": SHIELDED, "comparison": AWAITED}))]
+    seen = fold(CASE, events(*history))
+    tab_a = view_of(seen)
+    history.append(("ran", run_payload("normal", {"proposed": ANSWERED, "comparison": ANSWERED})))
+    state = fold(CASE, events(*history))
+    for command in (
+        Decide(kind="decide", decision="merge", view=tab_a),
+        Revise(kind="revise", expectation="keeps_running", view=tab_a),
+        Keep(kind="keep", run=2, view=tab_a),
+    ):
+        with pytest.raises(CommandRejected, match="1 newer event was recorded"):
+            admit(CASE, state, command, ENVIRONMENT)
+    admit(CASE, state, RunCheck(kind="run", check="cancel", view=tab_a), ENVIRONMENT)
+    admit(CASE, state, EditSource(kind="edit", source=EDITED_SOURCE, view=tab_a), ENVIRONMENT)
+
+
+def test_an_interpreter_or_harness_change_without_any_event_makes_a_held_view_stale():
+    state = fold(CASE, events(PREDICTED))
+    held = view_of(state)
+    newer = Environment(implementation="CPython", python="3.13.1", platform="linux")
+    with pytest.raises(CommandRejected) as rejected:
+        admit(CASE, state, RunCheck(kind="run", check="cancel", view=held), newer)
+    assert rejected.value.reasons == ("The runner's interpreter changed since this page was loaded.",)
+    moved = held.model_copy(update={"identity": held.identity.model_copy(update={"fixture": "other"})})
+    with pytest.raises(CommandRejected, match="The check harness changed since this page was loaded."):
+        admit(CASE, state, Decide(kind="decide", decision="merge", view=moved), ENVIRONMENT)
+
+
+def test_state_dependent_commands_must_say_what_they_saw_and_reproduction_need_not():
+    state = fold(CASE, events(PREDICTED))
+    with pytest.raises(CommandRejected, match="Send the view this command was made from.") as rejected:
+        admit(CASE, state, Decide(kind="decide", decision="merge"), ENVIRONMENT)
+    assert rejected.value.status == 422
+    with pytest.raises(CommandRejected, match="not kept"):
+        admit(CASE, state, Reproduce(kind="reproduce", check="missing"), ENVIRONMENT)

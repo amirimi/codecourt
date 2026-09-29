@@ -240,22 +240,31 @@ export function CheckScreen() {
   )
 }
 
-function CallAtKeep({check}: {check: CheckDetail}) {
+function bindingSentence(check: CheckDetail) {
   const {record, call_binding: binding} = check
-  const others = record.calls_on_other_code ?? []
-  let sentence = 'No call covered this code when it was kept.'
-  if (record.decision && binding.status === 'covers') {
-    sentence = `Your call on this code when it was kept: ${record.decision.label}${record.decision.note ? ` · “${record.decision.note}”` : ''}.`
+  const call = record.decision
+  if (!call) return 'No call covered this code when it was kept.'
+  const note = call.note ? ` · “${call.note}”` : ''
+  switch (binding.status) {
+    case 'none':
+    case 'covers':
+      return `Your call on this code when it was kept: ${call.label}${note}.`
+    case 'other_code':
+      return `This record, kept before calls were bound to code, names ${call.label}. That call was made on ${binding.snapshot}, not on the code kept here, so it does not approve it.`
+    case 'other_context':
+      return `This record names ${call.label}, made on this code but under a different run context. ${binding.reasons.join(' ')}`
+    case 'same_code_unknown_context':
+      return `This record, kept before calls were bound to code, names ${call.label}. The log shows it was made on this code, ${binding.snapshot}. ${binding.reasons.join(' ')} So it cannot be read as covering the harness and interpreter this check ran on.`
+    case 'unknown':
+      return `This record, kept before calls were bound to code, names ${call.label}. ${binding.reasons.join(' ')}`
   }
-  if (record.decision && binding.status === 'other_code') {
-    sentence = `This record, kept before calls were bound to code, names ${record.decision.label}. That call was made on ${binding.snapshot}, not on the code kept here, so it is not an approval of it.`
-  }
-  if (record.decision && binding.status === 'unknown') {
-    sentence = `This record, kept before calls were bound to code, names ${record.decision.label}. The log cannot say which code that call covered.`
-  }
+}
+
+function CallAtKeep({check}: {check: CheckDetail}) {
+  const others = check.record.calls_on_other_code ?? []
   return (
     <>
-      <p className="note">{sentence}</p>
+      <p className="note">{bindingSentence(check)}</p>
       {others.length > 0 && (
         <p className="note">
           Calls on other code, kept as history:{' '}
