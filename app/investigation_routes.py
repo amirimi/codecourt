@@ -117,6 +117,21 @@ def open_investigation(investigation_id: str, db: Database, session_id: Identity
     return workbench(db, owned_investigation(db, session_id, investigation_id, lock=False))
 
 
+def rejection(db: Session, rejected: CommandRejected, investigation: Investigation) -> HTTPException:
+    """A refusal. A stale view also carries the current state, so the page can show it without losing input."""
+    if rejected.code != "stale_view":
+        return HTTPException(status_code=rejected.status, detail=rejected.message)
+    return HTTPException(
+        status_code=rejected.status,
+        detail={
+            "message": rejected.message,
+            "code": rejected.code,
+            "reasons": list(rejected.reasons),
+            "workbench": workbench(db, investigation),
+        },
+    )
+
+
 def apply(db: Session, session_id: str, investigation_id: str, command: Command) -> dict[str, object]:
     """Lock, replay, admit, execute, append. Every command reaches the log through here and nowhere else."""
     investigation = owned_investigation(db, session_id, investigation_id, lock=True)
@@ -126,7 +141,7 @@ def apply(db: Session, session_id: str, investigation_id: str, command: Command)
         admit(loaded.case, loaded.state, command, environment)
     except CommandRejected as rejected:
         db.rollback()
-        raise HTTPException(status_code=rejected.status, detail=rejected.message) from rejected
+        raise rejection(db, rejected, investigation) from rejected
     event_id = str(uuid4())
     at = datetime.now(timezone.utc)
     try:

@@ -253,6 +253,7 @@ def investigation_payload(
         "created_at": investigation.created_at.isoformat(),
         "last_seq": last_seq,
         "url": workbench_url(case.key, investigation.id, None),
+        "view": {"seq": state.last_seq, "identity": current.record()},
         "current": {
             "snapshot": current.snapshot,
             "snapshot_short": short(current.snapshot),
@@ -359,27 +360,41 @@ def reproduction_view(reproduction: Reproduction) -> dict[str, object]:
     }
 
 
-def call_binding(case: AuthoredCase, state: InvestigationState, kept: Kept) -> dict[str, object]:
-    """Whether the call in a kept record covers the kept code.
+def binding(status: str, snapshot: str | None, reasons: list[str]) -> dict[str, object]:
+    return {"status": status, "snapshot": snapshot, "reasons": reasons}
 
-    Records kept after calls were bound carry only a covering call, so theirs always covers. Earlier records
-    copied the latest call whatever it covered, so the investigation log is consulted and, when it cannot
-    say, the binding is reported unknown.
+
+def call_binding(case: AuthoredCase, state: InvestigationState, kept: Kept) -> dict[str, object]:
+    """How much the log establishes about whether the call in a kept record covered the kept code.
+
+    Records kept after calls were bound carry only a covering call. Earlier records copied the latest call
+    whatever it covered, so the log is read. The snapshot of any logged call is exact. Its harness and
+    interpreter are known only when recorded or inferable, and an unknown context is said to be unknown.
     """
     record = kept.record
     decision = record.get("decision")
     if not isinstance(decision, dict):
-        return {"status": "none", "snapshot": None}
+        return binding("none", None, [])
     if "calls_on_other_code" in record:
-        return {"status": "covers", "snapshot": decision.get("snapshot")}
+        return binding("covers", str(decision.get("snapshot")), [])
     made = next((entry for entry in state.decisions if entry.at.isoformat() == decision.get("at")), None)
     if made is None:
-        return {"status": "unknown", "snapshot": None}
+        return binding("unknown", None, ["The call named in this record cannot be found in the investigation log."])
     run = state.run(kept.run)
     assert run is not None, "A kept check names a run in its investigation."
-    if call_reasons(made, run.identity):
-        return {"status": "other_code", "snapshot": snapshot_label(case, made.snapshot)}
-    return {"status": "covers", "snapshot": snapshot_label(case, made.snapshot)}
+    snapshot = snapshot_label(case, made.snapshot)
+    if made.snapshot != run.identity.snapshot:
+        return binding("other_code", snapshot, [])
+    if made.basis is None:
+        return binding(
+            "same_code_unknown_context",
+            snapshot,
+            ["The harness and interpreter this call covered were never recorded."],
+        )
+    reasons = list(stale_reasons(made.basis, run.identity, "call"))
+    if reasons:
+        return binding("other_context", snapshot, reasons)
+    return binding("covers", snapshot, [])
 
 
 def check_detail(

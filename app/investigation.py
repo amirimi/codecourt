@@ -140,6 +140,7 @@ class InvestigationState:
     decisions: tuple[DecisionRecord, ...]
     kept: tuple[Kept, ...]
     reproductions: tuple[Reproduction, ...]
+    last_seq: int
 
     def current_source(self, case: AuthoredCase) -> str:
         if self.edits:
@@ -264,7 +265,9 @@ def fold(case: AuthoredCase, events: list[Event]) -> InvestigationState:
     kept: list[Kept] = []
     reproductions: list[Reproduction] = []
     snapshot = case.snapshot_identity(case.proposed_source)
+    last_seq = 0
     for event in sorted(events, key=lambda candidate: candidate.seq):
+        last_seq = event.seq
         payload = event.payload
         match event.kind:
             case "predicted":
@@ -332,6 +335,7 @@ def fold(case: AuthoredCase, events: list[Event]) -> InvestigationState:
         decisions=tuple(decisions),
         kept=tuple(kept),
         reproductions=tuple(reproductions),
+        last_seq=last_seq,
     )
 
 
@@ -340,8 +344,46 @@ Note = Annotated[str, Field(max_length=280)]
 Key = Annotated[str, Field(min_length=1, max_length=80)]
 
 
+class ViewModel(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class EnvironmentView(ViewModel):
+    implementation: Annotated[str, Field(max_length=80)]
+    python: Annotated[str, Field(max_length=40)]
+    platform: Annotated[str, Field(max_length=40)]
+
+
+class IdentityView(ViewModel):
+    snapshot: Annotated[str, Field(max_length=64)]
+    comparison: Annotated[str, Field(max_length=64)]
+    fixture: Annotated[str, Field(max_length=64)]
+    environment: EnvironmentView
+
+
+class View(ViewModel):
+    """What the engineer was looking at when they acted: the last event position and the identity it showed."""
+
+    seq: Annotated[int, Field(ge=0)]
+    identity: IdentityView
+
+    def run_identity(self) -> RunIdentity:
+        return RunIdentity(
+            snapshot=self.identity.snapshot,
+            comparison=self.identity.comparison,
+            fixture=self.identity.fixture,
+            environment=Environment(
+                implementation=self.identity.environment.implementation,
+                python=self.identity.environment.python,
+                platform=self.identity.environment.platform,
+            ),
+        )
+
+
 class CommandModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
+
+    view: View | None = None
 
 
 class Predict(CommandModel):
@@ -393,10 +435,74 @@ Command = Annotated[CommandType, Field(discriminator="kind")]
 
 
 class CommandRejected(Exception):
-    def __init__(self, message: str, status: int = 409) -> None:
-        super().__init__(message)
+    def __init__(
+        self,
+        message: str,
+        status: int = 409,
+        code: str = "rejected",
+        reasons: tuple[str, ...] = (),
+    ) -> None:
+        super().__init__(" ".join((message, *reasons)))
         self.message = message
         self.status = status
+        self.code = code
+        self.reasons = reasons
+
+
+ViewRule = Literal["none", "identity", "identity_and_position"]
+
+
+def view_rule(command: CommandType) -> ViewRule:
+    """How much of the engineer's view a command depends on.
+
+    Beliefs, calls and keeps record what was seen, so the code and every event since must be unchanged. Edits and
+    runs act on the code shown, so only its identity must be unchanged. Reproduction addresses a frozen record.
+    """
+    match command:
+        case Predict() | SkipPrediction() | Revise() | Decide() | Keep():
+            return "identity_and_position"
+        case EditSource() | RunCheck():
+            return "identity"
+        case Reproduce():
+            return "none"
+        case _:
+            assert_never(command)
+
+
+def view_reasons(rule: ViewRule, view: View, state: InvestigationState, current: RunIdentity) -> tuple[str, ...]:
+    """What changed between the view a command was made from and the investigation it arrived at."""
+    seen = view.run_identity()
+    reasons: list[str] = []
+    if seen.snapshot != current.snapshot:
+        reasons.append("The code under review changed since this page was loaded.")
+    if seen.comparison != current.comparison:
+        reasons.append("The comparison version changed since this page was loaded.")
+    if seen.fixture != current.fixture:
+        reasons.append("The check harness changed since this page was loaded.")
+    if seen.environment != current.environment:
+        reasons.append("The runner's interpreter changed since this page was loaded.")
+    newer = state.last_seq - view.seq
+    if rule == "identity_and_position" and newer != 0:
+        if newer == 1:
+            reasons.append("1 newer event was recorded since this page was loaded.")
+        else:
+            reasons.append(f"{newer} newer events were recorded since this page was loaded.")
+    return tuple(reasons)
+
+
+def admit_view(case: AuthoredCase, state: InvestigationState, command: CommandType, environment: Environment) -> None:
+    rule = view_rule(command)
+    if rule == "none":
+        return
+    if command.view is None:
+        raise CommandRejected("Send the view this command was made from.", status=422)
+    reasons = view_reasons(rule, command.view, state, current_identity(case, state, environment))
+    if reasons:
+        raise CommandRejected(
+            "This page was out of date, so nothing was recorded. Review the current state, then submit again.",
+            code="stale_view",
+            reasons=reasons,
+        )
 
 
 def current_identity(case: AuthoredCase, state: InvestigationState, environment: Environment) -> RunIdentity:
@@ -415,6 +521,7 @@ def admit_expectation(case: AuthoredCase, expectation: str) -> None:
 
 def admit(case: AuthoredCase, state: InvestigationState, command: CommandType, environment: Environment) -> None:
     """The single place every investigation rule is enforced before anything is executed or recorded."""
+    admit_view(case, state, command, environment)
     match command:
         case Predict(expectation=expectation):
             admit_prediction(state)
