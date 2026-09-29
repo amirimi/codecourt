@@ -2,17 +2,15 @@ import json
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
-from uuid import uuid4
 
-import httpx
 import psycopg
 import pytest
 
+from tests.support.browser import Browser as SupportBrowser
+
 
 BASE_URL = "http://127.0.0.1:8000"
-COOKIE = "licode_session"
 CASE = "inference-request-cancellation"
 EDIT_WITH_TYPO = """async def run_request(worker, audit):
     task = asyncio.create_task(worker.generate())
@@ -39,45 +37,14 @@ def database_url() -> str:
     return os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://")
 
 
-class Browser:
-    def __init__(self) -> None:
-        self.session_id = str(uuid4())
-        self.views: dict[str, dict] = {}
-        self.client = httpx.Client(base_url=BASE_URL, cookies={COOKIE: self.session_id}, timeout=30)
-        deadline = time.monotonic() + 10
-        while True:
-            try:
-                self.client.get("/api/home").raise_for_status()
-                break
-            except httpx.ConnectError:
-                if time.monotonic() >= deadline:
-                    raise
-                time.sleep(0.1)
+class Browser(SupportBrowser):
+    """One guest tab that deletes everything it saved when the test closes it."""
 
     def open(self, case: str = CASE) -> dict:
-        response = self.client.get(f"/api/cases/{case}/investigation")
-        response.raise_for_status()
-        payload = response.json()
-        self.views[payload["investigation"]["id"]] = payload["investigation"]["view"]
-        return payload
-
-    def command(self, investigation_id: str, body: dict, expected: int = 200) -> dict:
-        """Submit from a page that has seen every earlier response, as one open tab would have."""
-        if investigation_id not in self.views:
-            reopened = self.client.get(f"/api/investigations/{investigation_id}")
-            if reopened.status_code == 200:
-                self.views[investigation_id] = reopened.json()["investigation"]["view"]
-        view = self.views.get(investigation_id)
-        response = self.client.post(f"/api/investigations/{investigation_id}/commands", json={"view": view, **body})
-        assert response.status_code == expected, response.text
-        if response.status_code == 200:
-            self.views[investigation_id] = response.json()["investigation"]["view"]
-        return response.json()
+        return super().open(case)
 
     def close(self) -> None:
-        with psycopg.connect(database_url()) as connection:
-            connection.execute("DELETE FROM sessions WHERE id = %s", (self.session_id,))
-        self.client.close()
+        self.discard()
 
 
 def latest_run(payload: dict) -> dict:
@@ -375,7 +342,7 @@ def test_home_history_and_patterns_describe_an_investigation_only_session():
         history = browser.client.get("/api/history").json()
         assert history["practice"] == []
         assert history["investigations"][0]["outcome_type"] == "Scoped execution evidence"
-        assert browser.client.get("/api/settings").json()["session"] == {
+        assert browser.client.get("/api/settings").json()["activity"] == {
             "practice_calls": 0,
             "investigations": 1,
             "kept_checks": 0,

@@ -1,8 +1,23 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
+import {adoptLegacyDraft, readDraft, writeDraft, type StoredDraft} from './draftStore'
 
-interface StoredDraft {
+interface Editor {
+  ownerRef: string
+  investigationId: string
+  revision: number
   text: string
-  savedAt: string
+}
+
+interface Shown {
+  ownerRef: string | null
+  investigationId: string | null
+}
+
+export interface Submission {
+  ownerRef: string
+  investigationId: string
+  revision: number
+  text: string
 }
 
 export interface Draft {
@@ -14,59 +29,70 @@ export interface Draft {
   change: (text: string) => void
   close: () => void
   discard: () => void
-  saved: () => void
-}
-
-function storageKey(investigationId: string) {
-  return `licode.draft.${investigationId}`
-}
-
-function readStored(investigationId: string): StoredDraft | null {
-  try {
-    const raw = window.localStorage.getItem(storageKey(investigationId))
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as StoredDraft
-    if (typeof parsed.text !== 'string' || typeof parsed.savedAt !== 'string') return null
-    return parsed
-  } catch {
-    return null
-  }
-}
-
-function writeStored(investigationId: string, draft: StoredDraft | null) {
-  try {
-    if (draft) window.localStorage.setItem(storageKey(investigationId), JSON.stringify(draft))
-    else window.localStorage.removeItem(storageKey(investigationId))
-  } catch {
-    return
-  }
+  submission: () => Submission | null
+  saved: (submission: Submission) => void
 }
 
 /**
  * An edit that has not been saved as a snapshot. It survives reloads and leaving the page in this browser,
- * is labelled as unsaved wherever it appears, and never runs until it is saved.
+ * belongs to the owner who wrote it, is labelled as unsaved wherever it appears, and never runs until it is saved.
+ * Every change to the open editor is a new revision. A completed save clears only the draft it submitted, so text
+ * typed while it was pending stays as unsaved work against the new snapshot.
  */
-export function useDraft(investigationId: string | null, currentSource: string | null): Draft {
-  const [editing, setEditing] = useState(false)
-  const [text, setText] = useState('')
+export function useDraft(ownerRef: string | null, investigationId: string | null, currentSource: string | null): Draft {
+  const [editor, setEditorState] = useState<Editor | null>(null)
   const [stored, setStored] = useState<StoredDraft | null>(null)
+  const editorRef = useRef<Editor | null>(null)
+  const shownRef = useRef<Shown>({ownerRef, investigationId})
+  const revisions = useRef(0)
+
+  function setEditor(next: Editor | null) {
+    editorRef.current = next
+    setEditorState(next)
+  }
+
+  function edit(text: string) {
+    if (!ownerRef || !investigationId) return
+    revisions.current += 1
+    setEditor({ownerRef, investigationId, revision: revisions.current, text})
+  }
+
+  function shows(owner: string, id: string) {
+    return shownRef.current.ownerRef === owner && shownRef.current.investigationId === id
+  }
+
+  function record(owner: string, id: string, text: string, baseline: string | null) {
+    let draft: StoredDraft | null = null
+    if (text !== baseline) draft = {text, savedAt: new Date().toISOString()}
+    writeDraft(owner, id, draft)
+    if (shows(owner, id)) setStored(draft)
+  }
+
+  function forget(owner: string, id: string) {
+    writeDraft(owner, id, null)
+    if (shows(owner, id)) setStored(null)
+  }
 
   useEffect(() => {
-    setEditing(false)
-    if (!investigationId) {
+    shownRef.current = {ownerRef, investigationId}
+    setEditor(null)
+    if (!ownerRef || !investigationId) {
       setStored(null)
       return
     }
-    const found = readStored(investigationId)
+    adoptLegacyDraft(ownerRef, investigationId)
+    const found = readDraft(ownerRef, investigationId)
     if (found && found.text === currentSource) {
-      writeStored(investigationId, null)
+      writeDraft(ownerRef, investigationId, null)
       setStored(null)
       return
     }
     setStored(found)
-  }, [investigationId])
+  }, [ownerRef, investigationId])
 
-  const dirty = editing && text !== currentSource
+  let active: Editor | null = null
+  if (editor !== null && editor.ownerRef === ownerRef && editor.investigationId === investigationId) active = editor
+  const dirty = active !== null && active.text !== currentSource
 
   useEffect(() => {
     if (!dirty) return
@@ -77,46 +103,47 @@ export function useDraft(investigationId: string | null, currentSource: string |
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
-  function persist(next: string) {
-    if (!investigationId) return
-    if (next === currentSource) {
-      writeStored(investigationId, null)
-      setStored(null)
-      return
-    }
-    const draft = {text: next, savedAt: new Date().toISOString()}
-    writeStored(investigationId, draft)
-    setStored(draft)
-  }
-
   return {
-    editing,
-    text,
+    editing: active !== null,
+    text: active?.text ?? '',
     stored,
     open(source) {
-      setText(stored?.text ?? source)
-      setEditing(true)
+      edit(stored?.text ?? source)
     },
     resume() {
-      if (stored) setText(stored.text)
-      setEditing(true)
+      if (stored) edit(stored.text)
     },
     change(next) {
-      setText(next)
-      persist(next)
+      if (!ownerRef || !investigationId) return
+      edit(next)
+      record(ownerRef, investigationId, next, currentSource)
     },
     close() {
-      setEditing(false)
+      setEditor(null)
     },
     discard() {
-      if (investigationId) writeStored(investigationId, null)
-      setStored(null)
-      setEditing(false)
+      if (ownerRef && investigationId) forget(ownerRef, investigationId)
+      setEditor(null)
     },
-    saved() {
-      if (investigationId) writeStored(investigationId, null)
-      setStored(null)
-      setEditing(false)
+    submission() {
+      if (active === null) return null
+      return {
+        ownerRef: active.ownerRef,
+        investigationId: active.investigationId,
+        revision: active.revision,
+        text: active.text,
+      }
+    },
+    saved(submission) {
+      const {ownerRef: owner, investigationId: id} = submission
+      if (readDraft(owner, id)?.text === submission.text) forget(owner, id)
+      const now = editorRef.current
+      if (now === null || now.ownerRef !== owner || now.investigationId !== id) return
+      if (now.revision === submission.revision) {
+        setEditor(null)
+        return
+      }
+      record(owner, id, now.text, submission.text)
     },
   }
 }

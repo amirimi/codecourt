@@ -672,5 +672,5 @@ export interface CheckDetail extends CheckSummary {
 
 export interface SettingsResponse {
   stack: StackState
-  session: {practice_calls: number; investigations: number; kept_checks: number}
+  activity: {practice_calls: number; investigations: number; kept_checks: number}
 }

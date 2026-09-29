@@ -2,7 +2,12 @@ fastapi==0.141.1
 uvicorn==0.52.4
 SQLAlchemy==2.0.52
 psycopg[binary]==3.3.5
+alembic==1.20.0
+Authlib==1.8.0
+itsdangerous==2.2.0
 PyYAML==6.0.3
 unidiff==1.0.0
 httpx==0.28.1
+httpx2==2.13.1
 pytest==8.4.2
+python-multipart==0.0.32

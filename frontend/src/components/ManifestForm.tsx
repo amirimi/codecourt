@@ -113,7 +113,7 @@ export function ManifestForm({context, submitLabel, onSaved, onDismissed}: Props
           </Stack>
         </Stack>
       )}
-        <Text size="small" className="body-muted">No account. The manifest itself is not stored.</Text>
+        <Text size="small" className="body-muted">Only dependency names are kept, never the manifest itself.</Text>
         <p className="form-status" role="status">{status}</p>
       </Stack>
     </section>

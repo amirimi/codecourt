@@ -2,6 +2,7 @@ import {GearIcon} from '@primer/octicons-react'
 import {useLocation} from 'react-router-dom'
 import {activeSection, isToolRoute, type Section} from '../layout'
 import {InternalLink} from './InternalLink'
+import {AccountControl} from './account/AccountControl'
 
 const destinations: Array<{path: string; label: string; section: Section}> = [
   {path: '/', label: 'Home', section: 'home'},
@@ -40,6 +41,7 @@ export function AppHeader() {
         >
           <GearIcon size={16} />
         </InternalLink>
+        <AccountControl />
       </nav>
     </header>
   )

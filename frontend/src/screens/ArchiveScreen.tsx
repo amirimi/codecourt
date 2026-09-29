@@ -35,7 +35,7 @@ export function ArchiveScreen() {
           </p>
           <p className="stat-strip">
             {data.item_count} changes in this set · {data.response_count} calls recorded ·{' '}
-            {data.reviewed_count} judged in this browser
+            {data.reviewed_count} judged
           </p>
         </Stack>
       </PageLayout.Header>
@@ -82,7 +82,7 @@ export function ArchiveScreen() {
           )}
           {data.reviewed_all && (
             <Stack gap="condensed">
-              <h2 className="display display-medium">Every item in this set is already in this browser’s history.</h2>
+              <h2 className="display display-medium">Every item in this set is already in your history.</h2>
               <Text className="body-muted">Nothing is reset or silently repeated. Widen the set to continue.</Text>
             </Stack>
           )}

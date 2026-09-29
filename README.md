@@ -6,7 +6,7 @@ A practice session runs case to reveal to carry to the next change. The case pag
 
 The test every screen has to pass is whether the person closes the tab more capable at Monday's work, inside this session. That is why calibration is a footnote rather than a headline, and why the carry screen exists at all. A named motif is the only thing here that transfers to Monday.
 
-The claim is deliberately narrow. The changes are real, their provenance is inspectable, and the call happens before hindsight. LiCode does not claim to train or improve review skill. Anonymous browser cookies retain a personal history, and PostgreSQL shares aggregate response data across concurrent users.
+The claim is deliberately narrow. The changes are real, their provenance is inspectable, and the call happens before hindsight. LiCode does not claim to train or improve review skill. A guest cookie or a Google sign-in retains a personal history, and PostgreSQL shares aggregate response data across concurrent users.
 
 LiCode has two activities. **Practice** rehearses a call against an outcome that already happened. **Investigate** starts from an authored pending change with no recorded outcome. The engineer predicts, runs bounded checks against real code, makes a call bound to the code it covers, and keeps a reproducible check. Home leads with unfinished work of either kind, and History lists both without merging what they establish. Two authored Python cases implement investigation today. [Activities and navigation](#activities-and-navigation) describes the whole site, and [Pending-change investigation](#pending-change-investigation) separates what is built from what is only proposed.
 
@@ -26,9 +26,40 @@ Settings sits behind the gear icon. `/checks` sends a bookmark to History, and a
 
 `app/activity.py` projects practice judgments, carries, investigations and kept checks into one set of entries. Home, History, Investigate and Patterns read it, so every page describes the same work in the same words. It adds no table.
 
-Home never redirects. A practice item left open is still remembered in `sessions.resume_path`, and Home shows it as a resume card instead of sending the browser there. An investigation opened without an id resolves to your latest one for that case and replaces the address with its id, so reloads, bookmarks, back and forward all land on the same investigation and run. Start over creates a new investigation, pushes its address, and lists the earlier one on the workbench, on Investigate and in History.
+Home never redirects. A practice item left open is still remembered in the owner's `resume_path`, and Home shows it as a resume card instead of sending the browser there. An investigation opened without an id resolves to your latest one for that case and replaces the address with its id, so reloads, bookmarks, back and forward all land on the same investigation and run. Start over creates a new investigation, pushes its address, and lists the earlier one on the workbench, on Investigate and in History.
 
 Practice and investigation results stay apart. Patterns reads practice against recorded outcomes and investigation as counts of predictions, skips, revisions, calls and kept checks. It reports whether a certain prediction matched the first settling run on the same code as a count. Neither section produces a score, and an authored case never counts as a problem found in someone's own code. Team covers practice calls from its seeded cohort only.
+
+## Accounts and ownership
+
+A browser first asks `/api/me` who it is and receives a guest credential if it has none. Private routes then resolve the owner from that credential alone. Signing in runs Google's authorization-code flow through Authlib, maps the issuer and subject to an account, and in one transaction attaches or merges the guest, revokes the guest credential and issues a new account credential. Another device that signs in to the same account sees the same owner. Signing out revokes that credential and returns the browser to a guest.
+
+| Table | Holds |
+| --- | --- |
+| `sessions` | One row per owner, a guest browser or an account. It keeps its original name so earlier releases still run. |
+| `accounts` | The internal user id, unique on issuer and subject. Email and name are profile only. |
+| `auth_sessions` | The SHA-256 of each opaque credential, its owner, whether it is a guest or account credential, expiry and revocation |
+
+The `licode_session` cookie is HttpOnly, SameSite=Lax, and Secure when the public origin is HTTPS. Guest credentials slide for 365 days. Account credentials end after 14 idle days or 30 days in total. Every unsafe API request must carry the `X-CSRF-Token` that `/api/me` returns and, when the browser sends an `Origin`, the configured public origin. Every private response names its owner in `X-LiCode-Owner`, a one-way reference, and the page drops any response served for another owner. A sign-out, expiry or account switch in one tab reaches the others through a `BroadcastChannel`, cancels private queries and remounts every screen.
+
+A guest that holds saved work or drafts is asked, at sign-in, whether to keep it. The claim fills the account and never overwrites it.
+
+| Record | When the account already has an owner |
+| --- | --- |
+| Investigations, their events and kept records | Move whole. Events are never rewritten. |
+| Practice calls | Move where the account has no call on that item. An overlapping guest call is dropped and reported, so aggregates never count one person twice. |
+| Carries | Move where the account has no carry for that motif |
+| Manifest | Adopted only if the account has none |
+| Prompt and shortcut flags | Either set means set |
+| Resume path | The guest's, when the account's is still Home |
+
+A first sign-in turns the guest owner itself into the account owner. The account row, its owner and the guest owner are locked in that order, so repeated callbacks and competing tabs attach one guest to at most one account. A claim needs the guest credential that started the sign-in. Declining parks the guest credential in an HttpOnly `licode_guest` cookie scoped to `/api/auth`, and signing out returns to it.
+
+Guest cookies from before accounts keep working. The accounts migration stores SHA-256 of every existing non-cohort owner id as that owner's guest credential, which is exactly the value its browser already holds. An unknown UUID, a seeded cohort id, or the id of a guest already claimed opens nothing.
+
+Settings shows who is signed in, signs out here or on every device, downloads every saved record as JSON, and deletes the owner after the words "delete my activity" are typed. Deleting an account removes the account, its owner, every record and every credential. Its practice calls leave the shared response counts and medians. Kept checks exported earlier stay valid files on the engineer's machine.
+
+Authentication does not isolate execution. Guests and accounts run checks in the same limited subprocess described under Execution limits. `LICODE_EDITED_CODE_EXECUTION=disabled` refuses every run on edited code and every reproduction of a kept record whose code was edited, while the authored snapshots still run.
 
 ## Object model
 
@@ -38,14 +69,16 @@ Cases are the substrate, motifs are the product, and carries are the only measur
 
 ## Architecture
 
-FastAPI exposes JSON endpoints and serves the production Vite bundle. The client is React and TypeScript, with Primer React and Primer primitives for the application UI. One diff component delegates patch rendering to `react-diff-view`, and Shiki applies the `github-light` grammar to Go and Python content. SQLAlchemy and PostgreSQL retain motifs, items, anonymous browser sessions, judgments, carries, and aggregate response data. Docker Compose builds both stages and seeds the hand-authorable YAML corpus at startup.
+FastAPI exposes JSON endpoints and serves the production Vite bundle. The client is React and TypeScript, with Primer React and Primer primitives for the application UI. One diff component delegates patch rendering to `react-diff-view`, and Shiki applies the `github-light` grammar to Go and Python content. TanStack Query holds server state in the browser, keyed by owner. SQLAlchemy and PostgreSQL retain motifs, items, owners, accounts, credentials, judgments, carries, investigations and aggregate response data, and Alembic versions the schema. Docker Compose builds both stages, runs migrations in a one-shot `migrate` service, and the app seeds the hand-authorable YAML corpus at startup.
 
 The backend splits by responsibility rather than by layer.
 
 | Module | Holds |
 | --- | --- |
-| `app/main.py` | The FastAPI app, the anonymous-session middleware, and the historical-practice routes |
-| `app/db.py` | The SQLAlchemy models and the schema alignment run at startup |
+| `app/main.py` | The FastAPI app, the identity and CSRF middleware, and the historical-practice routes |
+| `app/config.py` | The only reader of the environment, with production's fail-closed checks |
+| `app/db.py` | The SQLAlchemy models |
+| `app/migrate.py`, `app/migrations/` | The migration runner, the frozen baseline, and the Alembic revisions |
 | `app/seed.py` | Fixture loading, validation, and seeding of motifs, items, and the team cohort |
 | `app/review.py` | The shared vocabulary of decisions, confidence levels, and carry outcomes |
 | `app/payloads.py` | Response shapes, including the reveal's reasoning diagnosis |
@@ -53,7 +86,9 @@ The backend splits by responsibility rather than by layer.
 | `app/filtering.py` | The archive's facet scope |
 | `app/manifest.py` | `go.mod` and `requirements.txt` parsing |
 | `app/patches.py` | Git patch assembly and validation |
-| `app/identity.py` | The anonymous-session dependency every router shares |
+| `app/identity.py` | Credentials, their expiry and revocation, and the owner dependency every private route uses |
+| `app/auth.py` | `/api/me`, sign-in with the OpenID provider, sign-out, export and deletion |
+| `app/accounts.py` | Accounts, the sign-in transaction, guest claims and merges, export and deletion |
 | `app/cases/` | The authored case model, one logic module per case, and the registry |
 | `app/activity.py` | The activity projection that Home, History, Investigate and Patterns share |
 | `app/probe_runner.py` | Composing a check script and running it in a limited subprocess |
@@ -121,7 +156,7 @@ It is asked after the call is locked, alongside the optional written reason, and
 1. This is a review tool, not a learning product. Where ambiguous, do what GitHub does. Familiarity is the feature.
 2. Code is the content and everything else is chrome. Code gets width, density and full attention. Prose gets a readable measure.
 3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive, patterns and team are destinations. Manifest paste and the "why" box are moments.
-4. Never ask for input before delivering value. Nothing gates the first call, so there is no account, no tour, and no modal.
+4. Never ask for input before delivering value. Nothing gates the first call, so there is no required account, no tour, and no modal. Signing in is offered on Home, History and Settings, never inside a task.
 5. Nothing is named for what it does to the system. Labels name what the user gets.
 6. Reveal, never grade. Agreement and disagreement render identically and only the words differ. No colour coding by outcome, no celebration, no marking wrong, no animation.
 7. Honesty over polish in every empty state. Below five responses the screen says so and shows counts, never a number that was not earned.
@@ -157,7 +192,7 @@ The carry screen follows the reveal and is the most important screen in the prod
 
 Only the outcome is recorded, never what was found or where. The screen says this in place, and the wording is fixed: "Nothing leaves your machine. This is a grep, not an upload."
 
-Carry commands and hit patterns are authored per motif rather than per item, so several items sharing a motif share one carry. A `carries` row is unique on session and motif, and answering again on a second item with the same motif updates that one row. The screen shows the standing answer when there is one.
+Carry commands and hit patterns are authored per motif rather than per item, so several items sharing a motif share one carry. A `carries` row is unique on owner and motif, and answering again on a second item with the same motif updates that one row. The screen shows the standing answer when there is one.
 
 ## Patterns and team
 
@@ -165,7 +200,7 @@ Carry commands and hit patterns are authored per motif rather than per item, so 
 
 `/team` reports where a team's judgment is thin. It splits calls on changes that carried a real problem four ways, by whether the tool named it and whether the human blocked it, and the row that matters is the one missed by both. It also lists the motifs the team does not surface and the team's own clean-diff block rate. No individual is named, ranked, or comparable, and engineers see their own patterns page only. The page states its population, its activity, and what it excludes, which is every investigation, prediction and kept check.
 
-The team figures are not authored numbers. The fixture records one decision per engineer per item under a cohort, the seeder writes those as real sessions and judgments, and every figure on the page is a query over those rows. `tests/test_team_view.py` recomputes each one from the database and fails if the page and the rows disagree.
+The team figures are not authored numbers. The fixture records one decision per engineer per item under a cohort, the seeder writes those as real owners and judgments, and every figure on the page is a query over those rows. Seeded owners never receive a credential, so nobody can act as one. `tests/test_team_view.py` recomputes each one from the database and fails if the page and the rows disagree.
 
 ## One diff renderer
 
@@ -226,7 +261,7 @@ A harness or interpreter change fails the comparison even though it appends no e
 
 ### Responses belong to the page that sent them
 
-The workbench numbers each visit to an investigation, including a return to one seen before. A response applies only to the visit that sent it, while the workbench is still open, and only if it is not older than what is shown. A late response for the investigation now on screen triggers a reload instead. Run selection, address changes, focus, status text and draft cleanup follow the same rule. Aborting a request does not stop the server, so reopening an investigation shows whatever it recorded. A result is labelled fresh only when this visit just executed it, keyed by the run's unique id.
+The workbench numbers each visit to an investigation, including a return to one seen before or a change of owner, and gives every request a ticket in the order it was issued. Loads are TanStack queries keyed by owner, visit and refresh, never refetched in the background, and commands are mutations that never retry. Page loads, command results and "Show the current state" all reach the page through one admission check in `useInvestigation`. A response is shown only while its visit is current and the workbench is open, only if it describes the requested investigation, and only if its event sequence is not lower than the one on screen. A load's error is shown only while no response issued after that load has been admitted, and only the latest load of a visit can settle its data, error or loading state. A command result from an earlier visit never changes the page. If it concerns the investigation requested now, including one still loading, the page reloads it. A command counts as applied while its visit is current, and run selection, address changes, focus and status text run only then. Aborting a request does not stop the server, so reopening an investigation shows whatever it recorded. A result is labelled fresh only when this visit just executed it, keyed by the run's unique id.
 
 ### The two authored cases
 
@@ -249,7 +284,11 @@ Every run records the reviewed tree identity, the comparison identity, the harne
 
 ### Drafts, reload and leaving
 
-An unsaved edit is a draft. It is stored in this browser's local storage for its investigation, labelled "Draft · not saved · not run" in the editor, and shown as an "Unsaved draft" banner above the saved code after a reload or a return. It never runs and never appears in a run's code. Escape closes the editor and keeps the draft. Discard deletes it. Reloading or closing the tab with the editor open and changed triggers the browser's leave warning. Navigating inside the app keeps the draft for the banner.
+An unsaved edit is a draft. It is stored in this browser's local storage for its owner and investigation, labelled "Draft · not saved · not run" in the editor, and shown as an "Unsaved draft" banner above the saved code after a reload or a return. It never runs and never appears in a run's code. Escape closes the editor and keeps the draft. Discard deletes it. Reloading or closing the tab with the editor open and changed triggers the browser's leave warning. Navigating inside the app keeps the draft for the banner.
+
+The editor stays editable while a snapshot saves. Every change is a new revision, and a save remembers the investigation, revision and text it submitted. When the save succeeds with nothing typed since, the editor closes and the draft is removed. Text typed during the save stays open in the editor and stored in this browser as a draft against the new snapshot. A success that arrives after navigating elsewhere removes that investigation's stored draft only if it is exactly the saved text. A failed or refused save leaves the editor and the draft as they were.
+
+Drafts never reach the server and are not in the export. They survive a cancelled or failed sign-in. When a guest's work merges into an existing account, its drafts move with the investigations they belong to. Signing out with drafts asks whether to keep them in this browser for the next sign-in or delete them. A draft written before drafts had owners moves to the first owner that opens its investigation.
 
 ### Persistence and export
 
@@ -276,7 +315,8 @@ Proposed and not built:
 - A `licode inspect --base main` command that opens a selected diff from a local repository. `AuthoredCase.tree` and `snapshot_identity` are where a selected diff would enter.
 - Execution of arbitrary repositories, repository indexing, remote providers, and model suggestions
 - Engineer-written claims and free-form tests
-- Sharing kept checks beyond the browser session that made them, and a bulk export of all activity
+- Sharing kept checks with anyone other than their owner
+- Organisations, invitations, billing, and sign-in providers other than Google
 
 The product hypothesis is that predicting before evidence, choosing a discriminating check, and revising with a stated scope improves independent engineering judgment. That remains unproven. The event log records prediction, evidence, revision and call separately and in order, each bound to its code, so a study can measure the hypothesis.
 
@@ -324,7 +364,7 @@ Every case, judgment, reveal, carry, next-item, and archive link preserves this 
 
 After the second completed item, the reveal offers an optional, dismissible `go.mod` or `requirements.txt` input. Submission returns matched package names and a direct **Start a run from your stack →** action in place. It never interrupts or gates an item judgment.
 
-The raw manifest is not stored. LiCode retains only normalized direct-dependency names and their matching fixture package names with the anonymous browser session. Settings provides the durable place to view that parsed list, replace it, or clear it. Clearing or choosing **Never ask again** keeps the reveal prompt dismissed for that browser session.
+The raw manifest is not stored. LiCode retains only normalized direct-dependency names and their matching fixture package names with their owner. Settings provides the durable place to view that parsed list, replace it, or clear it. Clearing or choosing **Never ask again** keeps the reveal prompt dismissed for that owner.
 
 ## Fixture format
 
@@ -418,7 +458,7 @@ team:
       decisions: [merge, merge, need_context, merge, request_changes, merge, merge, merge, need_context]
 ```
 
-Each list has one decision per engineer, and index `n` is always the same engineer. The seeder writes nine deterministic sessions tagged with the cohort and one judgment per decision. Those rows also join the corpus-wide response counts, so the reveal's population figures start above the five-response threshold. Seeded rows carry no confidence and a zero duration, and nothing on any screen reports team timing.
+Each list has one decision per engineer, and index `n` is always the same engineer. The seeder writes nine deterministic owners tagged with the cohort and one judgment per decision. Those rows also join the corpus-wide response counts, so the reveal's population figures start above the five-response threshold. Seeded rows carry no confidence and a zero duration, and nothing on any screen reports team timing.
 
 ### Diff bodies
 
@@ -436,24 +476,66 @@ From a clean checkout:
 docker compose up --build
 ```
 
-Open [http://localhost:8000](http://localhost:8000). The checked-in defaults work without an `.env`. `.env.example` lists the local overrides. When port 8000 is taken, `APP_PORT=8010 docker compose up --build` serves the app on 8010.
+Open [http://localhost:8000](http://localhost:8000). The checked-in defaults work without an `.env` and serve guests only, because production is the default environment and no sign-in variables are set. `.env.example` lists the overrides. When port 8000 is taken, `APP_PORT=8010 docker compose up --build` serves the app on 8010.
+
+To sign in locally without Google, add the test overlay. It runs a controlled OpenID provider at [http://127.0.0.1:9400](http://127.0.0.1:9400) and points the app at it in the test environment, the only one that accepts a provider other than Google. Open the app at `http://127.0.0.1:8000`, not `localhost`, because the callback and cookies are bound to that origin.
+
+```sh
+docker compose -f compose.yaml -f compose.test.yaml up --build
+```
+
+## Configuration
+
+`app/config.py` reads these once at start. Secrets belong in the server's `/opt/licode/.env` or a local `.env`, never in git or the image.
+
+| Variable | Meaning |
+| --- | --- |
+| `LICODE_ENVIRONMENT` | `production` (default), `development` or `test` |
+| `LICODE_PUBLIC_ORIGIN` | The exact origin browsers use, such as `https://licode.agentfolio.cloud`. The callback is built from it and forwarded headers are never trusted. HTTPS is required in production. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google OAuth web client |
+| `LICODE_SESSION_SECRET` | At least 32 random characters. It signs the ten-minute `licode_oauth` cookie that holds Authlib's state, nonce and PKCE verifier. |
+| `LICODE_EDITED_CODE_EXECUTION` | `enabled` (default) or `disabled` |
+| `LICODE_OIDC_METADATA_URL` | Test environment only. Points sign-in at the controlled provider. |
+| `LICODE_OUTBOUND_PROXY` | `http://host:port` of a forward proxy for sign-in only. The production override sets it to the `egress` container. |
+
+With none of the three sign-in variables, the server serves guests only and `POST /api/auth/login` answers 503. With some but not all, an HTTP origin in production, a short secret, or a metadata override outside the test environment, the app and the migrator refuse to start.
+
+Google setup takes five steps. Create an OAuth client of type Web application in Google Cloud. Add `https://licode.agentfolio.cloud/api/auth/callback` as an authorized redirect URI, plus `http://localhost:8000/api/auth/callback` for a development client if one is wanted. Set the consent screen to request only the `openid`, `email` and `profile` scopes. Put the client id and secret, a new `LICODE_SESSION_SECRET` (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) and `LICODE_PUBLIC_ORIGIN` in `/opt/licode/.env`. Deploy, then sign in once with a real account to confirm the round trip, since the automated suites use the controlled provider.
+
+## Migrations
+
+`python -m app.migrate` brings the database to the schema this release needs and exits. Compose runs it as the `migrate` service, and the app starts only after it succeeds. The app refuses to serve a database at any other revision.
+
+An empty database is created from the baseline and upgraded. A database created by an earlier release, with LiCode's tables but no Alembic version, first receives the column alignments those releases ran at start, is then compared with the frozen baseline in `app/migrations/baseline.py`, and is stamped at `0001_baseline` only if nothing differs. Any difference stops the run with a report and nothing is stamped. A PostgreSQL advisory lock serialises concurrent migrators.
+
+Write a new revision against a migrated database, then review the generated operations and write any data step by hand:
+
+```sh
+docker compose run --rm --no-deps --user "$(id -u)" -v "$PWD/app/migrations:/workspace/app/migrations" \
+  migrate alembic revision --autogenerate -m "describe the change"
+docker compose up --build
+```
+
+`0002_accounts` only adds tables, a column and rows, so the previous release still runs against it if a deploy rolls back. Guests who were first seen after the upgrade lose their browser link while a rolled-back release is live, because it issues a new UUID cookie in place of their opaque token. Renaming `sessions` to `owners` is a later contract step, once rolling back past this release is no longer needed.
 
 ## Reseed after editing YAML
 
-The fixture directory is mounted read-only into the running application container. After saving `app/fixtures/items.yaml`, wipe sessions and judgments and reload the fixture without rebuilding:
+The fixture directory is mounted read-only into the running application container. After saving `app/fixtures/items.yaml`, reload the fixture without rebuilding:
 
 ```sh
 docker compose exec app python -m app.reseed
+docker compose exec app python -m app.reseed --discard-activity
 ```
 
-This is intentionally destructive to local review data. For a completely fresh PostgreSQL volume instead, use `docker compose down -v` followed by `docker compose up --build`.
+The first form refuses while any guest or account has saved activity, because removing an item would remove calls on it. The second also deletes every owner, account and credential, and is refused in production. For a completely fresh PostgreSQL volume instead, use `docker compose down -v` followed by `docker compose up --build`.
 
 ## Verify
 
-With the stack running:
+With the stack and the test overlay running:
 
 ```sh
-docker compose exec app pytest -q
+docker compose -f compose.yaml -f compose.test.yaml up --build --wait
+docker compose -f compose.yaml -f compose.test.yaml exec app pytest -q
 cd frontend
 npm ci
 npm test
@@ -461,19 +543,21 @@ npm run build
 npm run test:e2e
 ```
 
-Run the browser suite while the Compose stack is available at port 8000, and set `PLAYWRIGHT_BASE_URL` when using another port. Set `LICODE_SHOTS` to a directory to save the investigation screenshots. It uses installed Chrome when available, or a Playwright-managed Chromium.
+Run the browser suite while the Compose stack with the test overlay is available at port 8000, and set `PLAYWRIGHT_BASE_URL` when using another port. Set `LICODE_SHOTS` to a directory to save the investigation screenshots. It uses installed Chrome when available, or a Playwright-managed Chromium.
 
-The investigation tests cover real execution of both cases, harness failures of every kind, each case's edit allow-list, claim interpretation, staleness, call binding and reaffirmation, legacy call inference, the event rules, kept records, and standalone reproduction of exports. The HTTP tests cover the reproduced approval sequence, both cases through shared routes, Home, History, Patterns and Settings for an investigation-only session, Start over, and legacy data. The browser journeys cross pages. They take a new user from practice into a related investigation and back to History, resume unfinished work from Home after reload with a draft, bind and reaffirm a call at 1280x720, cover an investigation-only user, keep earlier work reachable after Start over, export and reproduce, and run with the keyboard and at 375px. The Python suite also covers patch parsing, every fixture entry, combined facet behaviour and counts, prompt timing and dismissal, manifest lifecycle, stack-scoped runs, route locking, concurrent aggregates, the carry lifecycle, the reasoning diagnosis, and the reconciliation of every team figure against the seeded rows. The frontend suites cover multi-file, hunk and gutter rendering, word and citation behaviour, exact diff colours, a complete home to case to reveal to carry run across all eight items, blind judgment, carry persistence across a reload, inline manifest results, URL-preserving archive filters, and the two registers holding their own backgrounds without overflowing on mobile.
+The account tests use the controlled provider and cover a guest claim into a new and an existing account, declining and returning to the guest, a second device, sign-out and sign-out everywhere, idle and absolute expiry, cancelled callbacks and ID tokens with the wrong audience, issuer, nonce, signature or expiry, replayed and planted callbacks, competing and repeated claims, legacy and cohort cookies, export and deletion. The ownership tests show that one owner cannot read, change, export or reproduce another's investigations, commands, kept checks, records, scripts and reflections, and sees none of it in Home, History, Patterns, Settings, Investigate, Archive or the export. The migration tests upgrade an empty database, a populated database from the previous release, a drifted one and a mismatched one, run two migrators at once, and downgrade and upgrade again. The account journeys in the browser keep practice, a kept check and a draft through sign-up and resume them on another device, merge a guest and its drafts into an existing account, survive a cancelled sign-in, settle drafts at sign-out, drop every response still on its way when another tab switches account, and sign out everywhere, export and delete.
+
+The investigation tests cover real execution of both cases, harness failures of every kind, each case's edit allow-list, claim interpretation, staleness, call binding and reaffirmation, legacy call inference, the event rules, kept records, and standalone reproduction of exports. The HTTP tests cover the reproduced approval sequence, both cases through shared routes, Home, History, Patterns and Settings for an investigation-only session, Start over, and legacy data. The browser journeys cross pages. They take a new user from practice into a related investigation and back to History, resume unfinished work from Home after reload with a draft, bind and reaffirm a call at 1280x720, cover an investigation-only user, keep earlier work reachable after Start over, export and reproduce, and run with the keyboard and at 375px. Route interception holds responses to prove, in both cases, that typing during a save survives it and that a page load answered late never takes a recorded skip off the page. Two more journeys keep a refused draft for deliberate resubmission and show a run that lands after its investigation is reopened. The Python suite also covers patch parsing, every fixture entry, combined facet behaviour and counts, prompt timing and dismissal, manifest lifecycle, stack-scoped runs, route locking, concurrent aggregates, the carry lifecycle, the reasoning diagnosis, and the reconciliation of every team figure against the seeded rows. The frontend suites cover multi-file, hunk and gutter rendering, word and citation behaviour, exact diff colours, a complete home to case to reveal to carry run across all eight items, blind judgment, carry persistence across a reload, inline manifest results, URL-preserving archive filters, the two registers holding their own backgrounds without overflowing on mobile, and, with controlled response order, response admission across address normalization, navigation and returns, and draft revisions across a pending save.
 
 ## Deploy
 
 A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, runs both test suites against it under the hardened `compose.yaml`, and streams the image with the two Compose files over SSH to 76.13.145.211. There `licode-deploy` loads the release, starts it as Compose project `licode`, and checks `/api/health` before marking it current. The job ends by requesting `https://licode.agentfolio.cloud/api/health` through Cloudflare. Pull requests run the build and tests only.
 
-A request reaches the app in four hops. Cloudflare terminates TLS and sends it through the `personal-projects` tunnel to the host's `cloudflared` service. That service forwards it to `127.0.0.1:3001`, where the `gateway` container proxies it to the app. The app joins only internal networks, so it can reach Postgres and `gateway` and has no route to the internet.
+A request reaches the app in four hops. Cloudflare terminates TLS and sends it through the `personal-projects` tunnel to the host's `cloudflared` service. That service forwards it to `127.0.0.1:3001`, where the `gateway` container proxies it to the app. The app joins only internal networks, so it can reach Postgres and `gateway` and has no route to the internet. Sign-in is the one exception, and it goes through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com`. Only the sign-in client is configured to use it, through `LICODE_OUTBOUND_PROXY`, so the check runner has no proxy setting and still no direct route out.
 
 | Path on the server | Holds |
 | --- | --- |
-| `/opt/licode/.env` | `POSTGRES_PASSWORD`, written once at setup |
+| `/opt/licode/.env` | `POSTGRES_PASSWORD`, written once at setup, and the sign-in variables under Configuration |
 | `/opt/licode/releases/<commit>/` | The Compose files of the three newest releases |
 | `/opt/licode/current` | A link to the live release |
 | `/usr/local/bin/licode-deploy` | The only command the `deploy` key can run |
@@ -493,4 +577,6 @@ Each project on the host publishes one port on 127.0.0.1 and gets one route on t
 | 3000 | vocately |
 | 3001 | licode |
 
-Cloudflare's single rate limiting rule covers paths containing `/commands` or `/reproduce`, the two routes that start a check. It allows 10 requests per 10 s from one IP.
+Cloudflare's single rate limiting rule covers paths containing `/commands` or `/reproduce`, the two routes that start a check. It allows 10 requests per 10 s from one IP. Extending it to `/api/auth/` would bound sign-in attempts the same way.
+
+Each deploy runs in this order. Compose starts the database, the `migrate` service upgrades the schema and exits, and only then does the app start and seed. Set the sign-in variables in `/opt/licode/.env` before merging a release that should offer sign-in. A release without them serves guests only. A release with an incomplete set fails its health check and the previous release starts again on the already migrated schema.

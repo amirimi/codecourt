@@ -4,14 +4,71 @@ services:
       - backend
     restart: unless-stopped
 
+  migrate:
+    networks:
+      - backend
+
   app:
     build: !reset null
     pull_policy: never
     ports: !reset []
     volumes: !reset []
+    environment:
+      LICODE_OUTBOUND_PROXY: http://egress:3128
     networks:
       - backend
       - front
+      - outbound
+    restart: unless-stopped
+
+  # The app has no route to the internet. Sign-in reaches Google through this proxy, which allows only HTTPS
+  # CONNECT to Google's three OAuth hosts. Nothing else in the app is configured to use it.
+  egress:
+    image: ubuntu/squid:6.6-24.04_edge@sha256:8a3baed477e2c282ab8aa5edad442f69873246964f225c5c2ae8364b6610963c
+    entrypoint: ["bash", "-c", 'printf "%s\n" "$$SQUID_CONFIG" > /tmp/licode.conf && exec /usr/sbin/squid -f /tmp/licode.conf -N']
+    user: proxy
+    environment:
+      SQUID_CONFIG: |
+        http_port 3128
+        pid_filename none
+        pinger_enable off
+        cache deny all
+        cache_mem 8 MB
+        coredump_dir /tmp
+        access_log stdio:/dev/stdout
+        cache_log /dev/stderr
+        via off
+        forwarded_for delete
+        shutdown_lifetime 1 seconds
+        acl licode src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+        acl oauth_hosts dstdomain accounts.google.com oauth2.googleapis.com www.googleapis.com
+        acl tls_port port 443
+        acl CONNECT method CONNECT
+        http_access deny !licode
+        http_access deny !CONNECT
+        http_access deny !tls_port
+        http_access allow oauth_hosts
+        http_access deny all
+    networks:
+      - outbound
+      - internet
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3128"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+      start_interval: 1s
     restart: unless-stopped
 
   gateway:
@@ -44,4 +101,7 @@ networks:
     internal: true
   front:
     internal: true
+  outbound:
+    internal: true
+  internet: {}
   publish: {}

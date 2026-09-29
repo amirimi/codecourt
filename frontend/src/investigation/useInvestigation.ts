@@ -1,5 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
-import {ApiError, requestJson, useApi} from '../api'
+import {useMutation, useQuery} from '@tanstack/react-query'
+import {ApiError, IdentityChanged, privateKey, requestJson} from '../api'
+import {useOwner} from '../identity/owner'
 import type {InvestigationCommand, WorkbenchResponse} from '../types'
 
 export type CommandResult =
@@ -12,9 +14,21 @@ export interface Conflict {
   workbench: WorkbenchResponse
 }
 
+interface Target {
+  ownerRef: string | null
+  caseKey: string
+  investigationId: string | null
+}
+
 interface Visit {
   key: string
   number: number
+  target: Target
+}
+
+interface Request {
+  visit: number
+  ticket: number
 }
 
 interface Scoped<T> {
@@ -22,9 +36,41 @@ interface Scoped<T> {
   value: T
 }
 
+interface Admitted {
+  ticket: number
+  ownerRef: string | null
+  response: WorkbenchResponse
+}
+
+interface Loaded {
+  request: Request
+  response: WorkbenchResponse
+}
+
+interface CommandCall {
+  investigationId: string
+  body: InvestigationCommand & {view: WorkbenchResponse['investigation']['view']}
+}
+
+interface HeldConflict {
+  request: Request
+  value: Conflict
+}
+
 export function workbenchUrl(caseKey: string, investigationId: string | null) {
   if (investigationId) return `/api/investigations/${investigationId}`
   return `/api/cases/${caseKey}/investigation`
+}
+
+function describes(target: Target, response: WorkbenchResponse) {
+  if (response.case.key !== target.caseKey) return false
+  return target.investigationId === null || response.investigation.id === target.investigationId
+}
+
+function olderThan(shown: Admitted | null, target: Target, response: WorkbenchResponse) {
+  if (shown === null || shown.ownerRef !== target.ownerRef) return false
+  if (shown.response.investigation.id !== response.investigation.id) return false
+  return shown.response.investigation.last_seq > response.investigation.last_seq
 }
 
 function staleDetail(payload: unknown): Conflict | null {
@@ -40,27 +86,34 @@ function staleDetail(payload: unknown): Conflict | null {
 }
 
 /**
- * One investigation as the page shows it. Every request belongs to the visit that sent it, where a visit starts
- * whenever the requested investigation changes, including a return to one seen before. A response for an
- * earlier visit never changes what is shown. If it concerns the investigation shown now, the page refetches.
+ * One investigation as the page shows it. A visit starts whenever the owner or the requested investigation changes,
+ * including a return to one seen before, and every request, load or command, belongs to the visit that sent it and
+ * takes a ticket in the order it was issued. Loads are TanStack queries keyed by owner, visit and refresh, and
+ * commands are mutations that never retry. Every response still reaches the page through `admit`, which accepts it
+ * only while its visit is current, only if it describes the requested investigation, and only if its event
+ * sequence is not older than what is shown. A load's error is shown only while no response issued after that load
+ * has been admitted. A command result from an earlier visit never changes what is shown. If it concerns the
+ * investigation requested now, the page reloads it.
  */
 export function useInvestigation(caseKey: string, investigationId: string | null) {
-  const key = workbenchUrl(caseKey, investigationId)
-  const visitRef = useRef<Visit>({key, number: 0})
-  if (visitRef.current.key !== key) visitRef.current = {key, number: visitRef.current.number + 1}
+  const ownerRef = useOwner()
+  const url = workbenchUrl(caseKey, investigationId)
+  const key = `${ownerRef}|${url}`
+  const visitRef = useRef<Visit>({key, number: 0, target: {ownerRef, caseKey, investigationId}})
+  if (visitRef.current.key !== key) {
+    visitRef.current = {key, number: visitRef.current.number + 1, target: {ownerRef, caseKey, investigationId}}
+  }
   const visit = visitRef.current.number
+  const target = visitRef.current.target
 
+  const tickets = useRef(0)
+  const admittedRef = useRef<Admitted | null>(null)
+  const lastLoad = useRef<Request | null>(null)
+  const [admitted, setAdmitted] = useState<Admitted | null>(null)
   const [refresh, setRefresh] = useState(0)
-  const {data, error, loading, setData} = useApi<WorkbenchResponse>(key, refresh)
   const [pending, setPending] = useState<Scoped<InvestigationCommand> | null>(null)
   const [fresh, setFresh] = useState<Scoped<Set<string>>>({visit, value: new Set()})
-  const [conflict, setConflict] = useState<Scoped<Conflict> | null>(null)
-
-  const belongs =
-    data !== null && data.case.key === caseKey && (investigationId === null || data.investigation.id === investigationId)
-  const shown = belongs ? data : null
-  const shownRef = useRef<WorkbenchResponse | null>(shown)
-  shownRef.current = shown
+  const [conflict, setConflict] = useState<HeldConflict | null>(null)
 
   const mounted = useRef(false)
   useEffect(() => {
@@ -74,52 +127,102 @@ export function useInvestigation(caseKey: string, investigationId: string | null
     return mounted.current && visitRef.current.number === sentVisit
   }
 
-  function accept(sentVisit: number, response: WorkbenchResponse) {
-    const now = shownRef.current
-    if (!current(sentVisit)) {
-      if (now && now.investigation.id === response.investigation.id) setRefresh((value) => value + 1)
-      return false
-    }
-    if (now && now.investigation.id === response.investigation.id && now.investigation.last_seq > response.investigation.last_seq) {
-      return false
-    }
-    setData(response)
+  function issue(forVisit: number): Request {
+    tickets.current += 1
+    return {visit: forVisit, ticket: tickets.current}
+  }
+
+  function admit(request: Request, response: WorkbenchResponse) {
+    if (!current(request.visit) || !describes(visitRef.current.target, response)) return false
+    const target = visitRef.current.target
+    if (olderThan(admittedRef.current, target, response)) return false
+    admittedRef.current = {ticket: request.ticket, ownerRef: target.ownerRef, response}
+    setAdmitted(admittedRef.current)
     return true
   }
 
-  async function send(command: InvestigationCommand): Promise<CommandResult> {
+  function rediscover(response: WorkbenchResponse) {
+    if (mounted.current && describes(visitRef.current.target, response)) setRefresh((value) => value + 1)
+  }
+
+  const load = useQuery({
+    queryKey: privateKey(ownerRef, 'workbench', url, visit, refresh),
+    queryFn: async ({signal}): Promise<Loaded> => {
+      const request = issue(visit)
+      lastLoad.current = request
+      return {request, response: await requestJson<WorkbenchResponse>(url, {signal})}
+    },
+    enabled: ownerRef !== null,
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+  const loaded = load.data
+
+  useEffect(() => {
+    if (loaded) admit(loaded.request, loaded.response)
+  }, [loaded])
+
+  const command = useMutation({
+    mutationFn: ({investigationId: target, body}: CommandCall) =>
+      requestJson<WorkbenchResponse>(`/api/investigations/${target}/commands`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+  })
+  const restart = useMutation({
+    mutationFn: (targetCase: string) =>
+      requestJson<WorkbenchResponse>(`/api/cases/${targetCase}/investigations`, {method: 'POST'}),
+  })
+
+  let shown: WorkbenchResponse | null = null
+  if (admitted !== null && admitted.ownerRef === ownerRef && describes(target, admitted.response)) {
+    shown = admitted.response
+  }
+  let pendingLoad: Request | null = null
+  if (lastLoad.current !== null && lastLoad.current.visit === visit) pendingLoad = lastLoad.current
+  const superseded = pendingLoad !== null && shown !== null && admitted !== null && admitted.ticket > pendingLoad.ticket
+  let error: Error | null = null
+  if (!superseded) error = load.error
+  const loadPending = load.isFetching && !superseded
+
+  async function send(instruction: InvestigationCommand): Promise<CommandResult> {
     const seen = shown
     if (!seen || (pending && pending.visit === visit)) {
       return {ok: false, applied: true, stale: false, message: 'Another action is still in progress.'}
     }
-    const sentVisit = visit
-    setPending({visit: sentVisit, value: command})
+    const request = issue(visit)
+    setPending({visit: request.visit, value: instruction})
     setConflict(null)
     try {
-      const response = await requestJson<WorkbenchResponse>(`/api/investigations/${seen.investigation.id}/commands`, {
-        method: 'POST',
-        body: JSON.stringify({...command, view: seen.investigation.view}),
+      const response = await command.mutateAsync({
+        investigationId: seen.investigation.id,
+        body: {...instruction, view: seen.investigation.view},
       })
-      const applied = accept(sentVisit, response)
+      if (!current(request.visit)) {
+        rediscover(response)
+        return {ok: true, applied: false, response}
+      }
+      admit(request, response)
       const event = response.event
-      if (applied && event?.kind === 'ran') {
+      if (event?.kind === 'ran') {
         setFresh((previous) => {
-          const ids = new Set(previous.visit === sentVisit ? previous.value : [])
+          const ids = new Set(previous.visit === request.visit ? previous.value : [])
           ids.add(event.id)
-          return {visit: sentVisit, value: ids}
+          return {visit: request.visit, value: ids}
         })
       }
-      return {ok: true, applied, response}
+      return {ok: true, applied: true, response}
     } catch (caught) {
-      const applied = current(sentVisit)
+      const applied = current(request.visit)
+      if (caught instanceof IdentityChanged) return {ok: false, applied: false, stale: false, message: caught.message}
       if (caught instanceof ApiError) {
         const stale = staleDetail(caught.payload)
-        if (stale && applied) setConflict({visit: sentVisit, value: stale})
+        if (stale && applied) setConflict({request, value: stale})
         return {ok: false, applied, stale: stale !== null, message: caught.message}
       }
       return {ok: false, applied, stale: false, message: 'The request did not reach LiCode. Check the connection and try again.'}
     } finally {
-      setPending((previous) => (previous && previous.visit === sentVisit ? null : previous))
+      setPending((previous) => (previous && previous.visit === request.visit ? null : previous))
     }
   }
 
@@ -130,7 +233,7 @@ export function useInvestigation(caseKey: string, investigationId: string | null
     }
     const sentVisit = visit
     try {
-      const response = await requestJson<WorkbenchResponse>(`/api/cases/${seen.case.key}/investigations`, {method: 'POST'})
+      const response = await restart.mutateAsync(seen.case.key)
       return {ok: true, applied: current(sentVisit), response}
     } catch (caught) {
       const message = caught instanceof ApiError ? caught.message : 'The request did not reach LiCode.'
@@ -139,18 +242,18 @@ export function useInvestigation(caseKey: string, investigationId: string | null
   }
 
   function showCurrent() {
-    if (!conflict || conflict.visit !== visit) return
-    setData(conflict.value.workbench)
+    if (!conflict || conflict.request.visit !== visit) return
+    admit(conflict.request, conflict.value.workbench)
     setConflict(null)
   }
 
   return {
     data: shown,
     error,
-    loading: loading || (shown === null && error === null),
+    loading: loadPending || (shown === null && error === null),
     pending: pending && pending.visit === visit ? pending.value : null,
     freshRuns: fresh.visit === visit ? fresh.value : new Set<string>(),
-    conflict: conflict && conflict.visit === visit ? conflict.value : null,
+    conflict: conflict && conflict.request.visit === visit ? conflict.value : null,
     send,
     startOver,
     showCurrent,

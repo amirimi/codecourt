@@ -2,6 +2,7 @@ import {useEffect} from 'react'
 import {Navigate, Route, Routes, useLocation} from 'react-router-dom'
 import {Stack} from '@primer/react'
 import {AppHeader} from './components/AppHeader'
+import {IdentityNotice} from './components/account/IdentityNotice'
 import {WayOut} from './components/AsyncState'
 import {ArchiveScreen} from './screens/ArchiveScreen'
 import {CarryScreen} from './screens/CarryScreen'
@@ -46,6 +47,7 @@ export default function App() {
     <>
       <RouteEffects />
       <AppHeader />
+      <IdentityNotice />
       <Routes>
         <Route path="/" element={<HomeScreen />} />
         <Route path="/weekly" element={<Navigate to="/" replace />} />
