@@ -1,35 +1,49 @@
 from __future__ import annotations
 
+import hmac
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from starlette.middleware.sessions import SessionMiddleware
 
+from app.auth import router as auth_router
+from app.config import CONFIG
 from app.db import (
-    BrowserSession,
     Carry,
     Item,
     Judgment,
+    Owner,
     SessionLocal,
-    create_schema_with_retry,
+    engine,
 )
 from app.filtering import ReviewScope, facet_groups, matching_items, selected_filters, stack_filter
-from app.identity import HOME_PATH, Database, Identity
+from app.identity import (
+    AUTH_COOKIE_PATH,
+    HOME_PATH,
+    SESSION_COOKIE,
+    Auth,
+    Database,
+    OwnerId,
+    begin_request,
+    csrf_token,
+)
+from app.migrate import require_current
 from app.activity import (
     case_entries,
     investigation_patterns,
     practice_in_progress,
-    session_investigations,
+    owner_investigations,
     started_summaries,
 )
 from app.cases import authored_cases
@@ -60,12 +74,14 @@ from app.stats import (
 
 BASE_DIR = Path(__file__).parent
 FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
-COOKIE_NAME = "licode_session"
+UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+OAUTH_COOKIE = "licode_oauth"
+OAUTH_TRANSACTION_SECONDS = 600
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    create_schema_with_retry()
+    require_current(engine)
     with SessionLocal() as db:
         seed_fixture(db)
     yield
@@ -77,35 +93,77 @@ app.mount(
     StaticFiles(directory=FRONTEND_DIST / "assets", check_dir=False),
     name="frontend-assets",
 )
+app.include_router(auth_router)
 app.include_router(investigation_router)
 
 
-def valid_session_id(value: str | None) -> str | None:
-    if not value:
+def forbidden(message: str) -> JSONResponse:
+    return JSONResponse({"detail": {"code": "forbidden", "message": message}}, status_code=403)
+
+
+def cross_site_refusal(request: Request) -> JSONResponse | None:
+    """An unsafe API request must come from a LiCode page: the right origin and this credential's CSRF token."""
+    if request.method not in UNSAFE_METHODS or not request.url.path.startswith("/api/"):
         return None
-    try:
-        return str(UUID(value))
-    except ValueError:
-        return None
+    origin = request.headers.get("origin")
+    if origin is not None and CONFIG.public_origin is not None and origin != CONFIG.public_origin:
+        return forbidden("This request came from another site, so nothing was changed.")
+    token = request.cookies.get(SESSION_COOKIE)
+    supplied = request.headers.get("x-csrf-token")
+    if not token or not supplied or not hmac.compare_digest(supplied, csrf_token(token)):
+        return forbidden("This page is out of date with your session. Reload it and try again.")
+    return None
 
 
-@app.middleware("http")
-async def anonymous_identity(request: Request, call_next):
-    if request.url.path.startswith("/assets/"):
-        return await call_next(request)
-
-    supplied = valid_session_id(request.cookies.get(COOKIE_NAME))
-    request.state.session_id = supplied or str(uuid4())
-    response = await call_next(request)
-    if supplied is None:
+def finish(request: Request, response: Response) -> Response:
+    for write in request.state.cookie_writes:
+        if write.value is None:
+            response.delete_cookie(
+                write.name,
+                path=write.path,
+                secure=CONFIG.secure_cookies,
+                httponly=True,
+                samesite="lax",
+            )
+            continue
         response.set_cookie(
-            COOKIE_NAME,
-            request.state.session_id,
-            max_age=60 * 60 * 24 * 365,
+            write.name,
+            write.value,
+            max_age=write.max_age,
+            path=write.path,
+            secure=CONFIG.secure_cookies,
             httponly=True,
             samesite="lax",
         )
+    auth = request.state.auth
+    if isinstance(auth, Auth):
+        response.headers["X-LiCode-Owner"] = auth.owner_ref
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.middleware("http")
+async def identity(request: Request, call_next):
+    if request.url.path.startswith("/assets/"):
+        return await call_next(request)
+    begin_request(request)
+    refusal = cross_site_refusal(request)
+    if refusal is not None:
+        return refusal
+    return finish(request, await call_next(request))
+
+
+if CONFIG.sign_in is not None:
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=CONFIG.sign_in.session_secret,
+        session_cookie=OAUTH_COOKIE,
+        max_age=OAUTH_TRANSACTION_SECONDS,
+        path=AUTH_COOKIE_PATH,
+        same_site="lax",
+        https_only=CONFIG.secure_cookies,
+    )
 
 
 def find_item(db: Session, slug: str) -> Item:
@@ -115,17 +173,23 @@ def find_item(db: Session, slug: str) -> Item:
     return item
 
 
-def find_judgment(db: Session, session_id: str, item_id: int) -> Judgment | None:
+def find_judgment(db: Session, owner_id: str, item_id: int) -> Judgment | None:
     return db.scalar(
         select(Judgment).where(
-            Judgment.session_id == session_id,
+            Judgment.owner_id == owner_id,
             Judgment.item_id == item_id,
         )
     )
 
 
-def require_judgment(db: Session, session_id: str, item: Item, item_url: str, action: str) -> Judgment:
-    judgment = find_judgment(db, session_id, item.id)
+def the_owner(db: Session, owner_id: str) -> Owner:
+    owner = db.get(Owner, owner_id)
+    assert owner is not None, "An authenticated credential names an existing owner."
+    return owner
+
+
+def require_judgment(db: Session, owner_id: str, item: Item, item_url: str, action: str) -> Judgment:
+    judgment = find_judgment(db, owner_id, item.id)
     if judgment is None:
         raise HTTPException(
             status_code=409,
@@ -134,19 +198,16 @@ def require_judgment(db: Session, session_id: str, item: Item, item_url: str, ac
     return judgment
 
 
-def remember_resume(db: Session, session_id: str, path: str) -> None:
-    browser = db.get(BrowserSession, session_id)
-    if browser is None:
-        raise RuntimeError("Anonymous browser session was not initialized.")
-    browser.resume_path = path
+def remember_resume(db: Session, owner_id: str, path: str) -> None:
+    the_owner(db, owner_id).resume_path = path
     db.commit()
 
 
-def items_and_scope(db: Session, request: Request) -> tuple[list[Item], ReviewScope, list[Item]]:
+def items_and_scope(db: Session, request: Request, owner_id: str) -> tuple[list[Item], ReviewScope, list[Item]]:
     items = list(db.scalars(select(Item).order_by(Item.sort_order)))
-    browser = db.get(BrowserSession, request.state.session_id)
-    stack_available = bool(browser and browser.direct_dependencies)
-    stack_packages = browser.matched_packages if browser else []
+    owner = the_owner(db, owner_id)
+    stack_available = bool(owner.direct_dependencies)
+    stack_packages = owner.matched_packages
     scope = ReviewScope.from_query(request.query_params).normalized(
         items,
         stack_available=stack_available,
@@ -156,11 +217,11 @@ def items_and_scope(db: Session, request: Request) -> tuple[list[Item], ReviewSc
 
 def next_unjudged_item(
     db: Session,
-    session_id: str,
+    owner_id: str,
     current: Item,
     candidates: list[Item],
 ) -> Item | None:
-    judged = judged_item_ids(db, session_id)
+    judged = judged_item_ids(db, owner_id)
     remaining = [item for item in candidates if item.id not in judged]
     return next((item for item in remaining if item.sort_order > current.sort_order), None) or (
         remaining[0] if remaining else None
@@ -183,7 +244,7 @@ def item_reference(item: Item | None) -> dict[str, str] | None:
 
 
 @app.get("/", include_in_schema=False)
-def index(_: Identity):
+def index():
     return frontend_document()
 
 
@@ -195,17 +256,17 @@ def health(db: Database) -> dict[str, str]:
 
 
 @app.get("/api/home")
-def home_payload(db: Database, session_id: Identity):
+def home_payload(db: Database, owner_id: OwnerId):
     items = list(db.scalars(select(Item).order_by(Item.sort_order)))
-    judged = judged_item_ids(db, session_id)
+    judged = judged_item_ids(db, owner_id)
     counts = response_counts(db)
     unjudged = [item for item in items if item.id not in judged]
     featured = next((item for item in unjudged if item.featured), None) or next(iter(unjudged), None)
-    carry = latest_carry(db, session_id)
-    loaded = session_investigations(db, session_id)
+    carry = latest_carry(db, owner_id)
+    loaded = owner_investigations(db, owner_id)
     investigations = started_summaries(loaded)
     unfinished: list[dict[str, object]] = [summary for summary in investigations if summary["unfinished"]]
-    practice = practice_in_progress(db, session_id)
+    practice = practice_in_progress(db, owner_id)
     if practice is not None:
         unfinished.append(practice)
     waiting = None
@@ -229,11 +290,11 @@ def home_payload(db: Database, session_id: Identity):
 
 
 @app.get("/api/items/{slug}")
-def item_screen_payload(request: Request, slug: str, db: Database, session_id: Identity):
+def item_screen_payload(request: Request, slug: str, db: Database, owner_id: OwnerId):
     item = find_item(db, slug)
-    _, scope, scoped_items = items_and_scope(db, request)
-    judgment = find_judgment(db, session_id, item.id)
-    browser = db.get(BrowserSession, session_id)
+    _, scope, scoped_items = items_and_scope(db, request, owner_id)
+    judgment = find_judgment(db, owner_id, item.id)
+    browser = the_owner(db, owner_id)
     show_shortcut_hint = not browser.shortcut_hint_seen and judgment is None
     if show_shortcut_hint:
         browser.shortcut_hint_seen = True
@@ -250,20 +311,20 @@ def item_screen_payload(request: Request, slug: str, db: Database, session_id: I
 
 
 @app.get("/api/items/{slug}/reveal")
-def reveal_screen_payload(request: Request, slug: str, db: Database, session_id: Identity):
+def reveal_screen_payload(request: Request, slug: str, db: Database, owner_id: OwnerId):
     item = find_item(db, slug)
-    _, scope, scoped_items = items_and_scope(db, request)
+    _, scope, scoped_items = items_and_scope(db, request, owner_id)
     judgment = require_judgment(
         db,
-        session_id,
+        owner_id,
         item,
         scope.url(f"/items/{slug}"),
         "Make a judgment before viewing the outcome.",
     )
-    remember_resume(db, session_id, scope.url(f"/items/{slug}/reveal"))
-    browser = db.get(BrowserSession, session_id)
+    remember_resume(db, owner_id, scope.url(f"/items/{slug}/reveal"))
+    browser = the_owner(db, owner_id)
     completed_items = db.scalar(
-        select(func.count()).select_from(Judgment).where(Judgment.session_id == session_id)
+        select(func.count()).select_from(Judgment).where(Judgment.owner_id == owner_id)
     )
     show_manifest_prompt = (
         completed_items >= 2
@@ -295,7 +356,7 @@ def reveal_screen_payload(request: Request, slug: str, db: Database, session_id:
         "related_cases": related_cases(item.motif_key),
         "judgment": judgment_payload(judgment),
         "diagnosis": diagnosis_payload(item, judgment),
-        "motif_history": motif_history(db, session_id, item.motif_key),
+        "motif_history": motif_history(db, owner_id, item.motif_key),
         "stats": aggregate_for_item(db, item.id),
         "carry_url": scope.url(f"/items/{slug}/carry"),
         "show_manifest_prompt": show_manifest_prompt,
@@ -305,23 +366,23 @@ def reveal_screen_payload(request: Request, slug: str, db: Database, session_id:
 
 
 @app.get("/api/items/{slug}/carry")
-def carry_screen_payload(request: Request, slug: str, db: Database, session_id: Identity):
+def carry_screen_payload(request: Request, slug: str, db: Database, owner_id: OwnerId):
     item = find_item(db, slug)
-    _, scope, scoped_items = items_and_scope(db, request)
+    _, scope, scoped_items = items_and_scope(db, request, owner_id)
     require_judgment(
         db,
-        session_id,
+        owner_id,
         item,
         scope.url(f"/items/{slug}"),
         "Make a judgment before carrying the motif.",
     )
-    next_item = next_unjudged_item(db, session_id, item, scoped_items)
+    next_item = next_unjudged_item(db, owner_id, item, scoped_items)
     carry = db.scalar(
-        select(Carry).where(Carry.session_id == session_id, Carry.motif_key == item.motif_key)
+        select(Carry).where(Carry.owner_id == owner_id, Carry.motif_key == item.motif_key)
     )
     remember_resume(
         db,
-        session_id,
+        owner_id,
         HOME_PATH if carry else scope.url(f"/items/{slug}/carry"),
     )
     return {
@@ -339,10 +400,10 @@ def carry_screen_payload(request: Request, slug: str, db: Database, session_id: 
 
 
 @app.get("/api/archive")
-def archive_screen_payload(request: Request, db: Database, session_id: Identity):
-    all_items, scope, items = items_and_scope(db, request)
-    browser = db.get(BrowserSession, session_id)
-    judged = judged_item_ids(db, session_id)
+def archive_screen_payload(request: Request, db: Database, owner_id: OwnerId):
+    all_items, scope, items = items_and_scope(db, request, owner_id)
+    browser = the_owner(db, owner_id)
+    judged = judged_item_ids(db, owner_id)
     counts = response_counts(db)
     start_item = next((item for item in items if item.id not in judged), None)
     return {
@@ -371,15 +432,15 @@ def archive_screen_payload(request: Request, db: Database, session_id: Identity)
 
 
 @app.get("/api/patterns")
-def patterns_screen_payload(db: Database, session_id: Identity):
+def patterns_screen_payload(db: Database, owner_id: OwnerId):
     return {
-        **patterns_summary(db, session_id),
-        "investigation": investigation_patterns(session_investigations(db, session_id)),
+        **patterns_summary(db, owner_id),
+        "investigation": investigation_patterns(owner_investigations(db, owner_id)),
     }
 
 
 @app.get("/api/team")
-def team_screen_payload(db: Database, _: Identity):
+def team_screen_payload(db: Database):
     team = load_fixture()["team"]
     return {
         **team_summary(db, team["cohort"], team["name"]),
@@ -391,7 +452,7 @@ def team_screen_payload(db: Database, _: Identity):
     }
 
 
-def stack_payload(db: Session, browser: BrowserSession) -> dict[str, object]:
+def stack_payload(db: Session, browser: Owner) -> dict[str, object]:
     item_count = sum(
         bool(set(item.package_names).intersection(browser.matched_packages))
         for item in db.scalars(select(Item).order_by(Item.sort_order))
@@ -408,13 +469,13 @@ def stack_payload(db: Session, browser: BrowserSession) -> dict[str, object]:
 
 
 @app.get("/api/settings")
-def settings_screen_payload(db: Database, session_id: Identity):
-    browser = db.get(BrowserSession, session_id)
-    investigations = started_summaries(session_investigations(db, session_id))
+def settings_screen_payload(db: Database, owner_id: OwnerId):
+    browser = the_owner(db, owner_id)
+    investigations = started_summaries(owner_investigations(db, owner_id))
     return {
         "stack": stack_payload(db, browser),
-        "session": {
-            "practice_calls": len(judged_item_ids(db, session_id)),
+        "activity": {
+            "practice_calls": len(judged_item_ids(db, owner_id)),
             "investigations": len(investigations),
             "kept_checks": sum(len(summary["kept"]) for summary in investigations),
         },
@@ -449,7 +510,7 @@ class ManifestPayload(BaseModel):
 
 
 @app.get("/api/items/{slug}/context/{context_key}")
-def item_context(slug: str, context_key: str, db: Database, _: Identity):
+def item_context(slug: str, context_key: str, db: Database):
     item = find_item(db, slug)
     card = next((card for card in item.context_cards if card["key"] == context_key), None)
     if card is None:
@@ -474,13 +535,13 @@ def create_judgment(
     slug: str,
     payload: JudgmentPayload,
     db: Database,
-    session_id: Identity,
+    owner_id: OwnerId,
 ):
     item = find_item(db, slug)
-    _, scope, _ = items_and_scope(db, request)
+    _, scope, _ = items_and_scope(db, request, owner_id)
     reveal_url = scope.url(f"/items/{slug}/reveal")
     why_url = scope.url(f"/items/{slug}/why")
-    existing = find_judgment(db, session_id, item.id)
+    existing = find_judgment(db, owner_id, item.id)
     if existing is not None:
         return JSONResponse(
             {"detail": "Judgment is already locked", "reveal_url": reveal_url},
@@ -494,7 +555,7 @@ def create_judgment(
 
     judgment = Judgment(
         id=str(uuid4()),
-        session_id=session_id,
+        owner_id=owner_id,
         item_id=item.id,
         decision=payload.decision,
         findings_read=payload.findings_read,
@@ -512,7 +573,7 @@ def create_judgment(
             {"detail": "Judgment is already locked", "reveal_url": reveal_url},
             status_code=409,
         )
-    remember_resume(db, session_id, why_url)
+    remember_resume(db, owner_id, why_url)
     return {"judgment_id": judgment.id, "next_url": why_url, "reveal_url": reveal_url}
 
 
@@ -522,20 +583,20 @@ def save_reflection(
     judgment_id: str,
     payload: ReflectionPayload,
     db: Database,
-    session_id: Identity,
+    owner_id: OwnerId,
 ):
-    _, scope, _ = items_and_scope(db, request)
+    _, scope, _ = items_and_scope(db, request, owner_id)
     judgment = db.scalar(
         select(Judgment).where(
             Judgment.id == judgment_id,
-            Judgment.session_id == session_id,
+            Judgment.owner_id == owner_id,
         )
     )
     if judgment is None:
         raise HTTPException(status_code=404, detail="Judgment not found")
     judgment.reason = payload.reason.strip() if payload.reason and payload.reason.strip() else None
     judgment.confidence = payload.confidence
-    browser = db.get(BrowserSession, session_id)
+    browser = the_owner(db, owner_id)
     reveal_url = scope.url(f"/items/{judgment.item.slug}/reveal")
     browser.resume_path = reveal_url
     db.commit()
@@ -548,13 +609,13 @@ def record_carry(
     slug: str,
     payload: CarryPayload,
     db: Database,
-    session_id: Identity,
+    owner_id: OwnerId,
 ):
     item = find_item(db, slug)
-    _, scope, scoped_items = items_and_scope(db, request)
+    _, scope, scoped_items = items_and_scope(db, request, owner_id)
     require_judgment(
         db,
-        session_id,
+        owner_id,
         item,
         scope.url(f"/items/{slug}"),
         "Make a judgment before carrying the motif.",
@@ -562,7 +623,7 @@ def record_carry(
     now = datetime.now(timezone.utc)
     statement = insert(Carry).values(
         id=str(uuid4()),
-        session_id=session_id,
+        owner_id=owner_id,
         item_id=item.id,
         motif_key=item.motif_key,
         outcome=payload.outcome,
@@ -570,14 +631,14 @@ def record_carry(
     )
     db.execute(
         statement.on_conflict_do_update(
-            index_elements=[Carry.session_id, Carry.motif_key],
+            index_elements=[Carry.owner_id, Carry.motif_key],
             set_={"outcome": payload.outcome, "item_id": item.id, "created_at": now},
         )
     )
     db.commit()
-    next_item = next_unjudged_item(db, session_id, item, scoped_items)
+    next_item = next_unjudged_item(db, owner_id, item, scoped_items)
     next_url = scope.url(f"/items/{next_item.slug}") if next_item else scope.url("/archive")
-    remember_resume(db, session_id, HOME_PATH)
+    remember_resume(db, owner_id, HOME_PATH)
     return {
         "outcome": payload.outcome,
         "outcome_label": CARRY_OUTCOME_LABELS[payload.outcome],
@@ -586,13 +647,13 @@ def record_carry(
 
 
 @app.get("/api/items/{slug}/stats")
-def item_stats(slug: str, db: Database, _: Identity):
+def item_stats(slug: str, db: Database):
     item = find_item(db, slug)
     return {"item": item.slug, **aggregate_for_item(db, item.id)}
 
 
 @app.post("/api/manifest")
-def save_manifest(payload: ManifestPayload, db: Database, session_id: Identity):
+def save_manifest(payload: ManifestPayload, db: Database, owner_id: OwnerId):
     dependencies = parse_manifest(payload.manifest)
     if not dependencies:
         raise HTTPException(
@@ -602,7 +663,7 @@ def save_manifest(payload: ManifestPayload, db: Database, session_id: Identity):
 
     items = list(db.scalars(select(Item).order_by(Item.sort_order)))
     matched_packages, matching = match_dependencies(items, dependencies)
-    browser = db.get(BrowserSession, session_id)
+    browser = the_owner(db, owner_id)
     browser.direct_dependencies = dependencies
     browser.matched_packages = matched_packages
     browser.manifest_prompt_dismissed = True
@@ -617,16 +678,16 @@ def save_manifest(payload: ManifestPayload, db: Database, session_id: Identity):
 
 
 @app.post("/api/manifest/dismiss")
-def dismiss_manifest_prompt(db: Database, session_id: Identity):
-    browser = db.get(BrowserSession, session_id)
+def dismiss_manifest_prompt(db: Database, owner_id: OwnerId):
+    browser = the_owner(db, owner_id)
     browser.manifest_prompt_dismissed = True
     db.commit()
     return {"dismissed": True}
 
 
 @app.delete("/api/manifest")
-def clear_manifest(db: Database, session_id: Identity):
-    browser = db.get(BrowserSession, session_id)
+def clear_manifest(db: Database, owner_id: OwnerId):
+    browser = the_owner(db, owner_id)
     browser.direct_dependencies = []
     browser.matched_packages = []
     browser.manifest_prompt_dismissed = True
@@ -645,7 +706,7 @@ def frontend_document() -> FileResponse:
 
 
 @app.get("/{path:path}", include_in_schema=False)
-def frontend(path: str, _: Identity):
+def frontend(path: str):
     if path.startswith("api/"):
         raise HTTPException(status_code=404, detail="Not found")
 

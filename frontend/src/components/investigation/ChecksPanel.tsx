@@ -9,6 +9,7 @@ interface Props {
   investigation: Investigation
   running: string | null
   disabled: boolean
+  blocked: string | null
   isNext: boolean
   status: string
   onRun: (check: string) => void
@@ -26,6 +27,7 @@ export function ChecksPanel({
   investigation,
   running,
   disabled,
+  blocked,
   isNext,
   status,
   onRun,
@@ -51,6 +53,7 @@ export function ChecksPanel({
           Choose evidence · runs <span className="lowercase">{investigation.current.snapshot_label}</span> and the
           comparison
         </h2>
+        {blocked && <p className="note check-blocked">{blocked}</p>}
         <ul className="check-list">
           {investigationCase.checks.map((check) => {
             const last = latestCurrent(investigation.runs, check.key)
@@ -73,7 +76,7 @@ export function ChecksPanel({
                   size="small"
                   leadingVisual={PlayIcon}
                   loading={running === check.key}
-                  disabled={disabled && running !== check.key}
+                  disabled={blocked !== null || (disabled && running !== check.key)}
                   aria-label={`Run ${check.label}`}
                   onClick={() => run(check.key)}
                 >

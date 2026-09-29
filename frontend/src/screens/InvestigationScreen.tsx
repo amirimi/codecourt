@@ -15,6 +15,7 @@ import {QuestionCard} from '../components/investigation/QuestionCard'
 import {SectionSwitcher} from '../components/investigation/SectionSwitcher'
 import {nextStep, type NextStep, type NextTarget} from '../investigation/nextStep'
 import {useDraft} from '../investigation/useDraft'
+import {useIdentity} from '../identity/IdentityProvider'
 import {useInvestigation} from '../investigation/useInvestigation'
 import {useNarrow} from '../investigation/useNarrow'
 import type {Decision, InvestigationCommand} from '../types'
@@ -69,8 +70,9 @@ export function InvestigationScreen() {
     caseKey,
     requestedId,
   )
+  const {me} = useIdentity()
   const investigationId = data?.investigation.id ?? null
-  const draft = useDraft(investigationId, data?.investigation.current.source ?? null)
+  const draft = useDraft(me.owner.ref, investigationId, data?.investigation.current.source ?? null)
   const [view, setView] = useState(CHANGE_VIEW)
   const [editError, setEditError] = useState('')
   const [statuses, setStatuses] = useState<Record<string, string>>({})
@@ -142,14 +144,16 @@ export function InvestigationScreen() {
   }
 
   async function saveEdit() {
+    const submission = draft.submission()
+    if (!submission) return
     setEditError('')
-    const result = await send({kind: 'edit', source: draft.text})
-    if (!result.applied) return
-    if (!result.ok) {
-      setEditError(result.message)
+    const result = await send({kind: 'edit', source: submission.text})
+    if (result.ok) {
+      draft.saved(submission)
+      if (result.applied) setEditError('')
       return
     }
-    draft.saved()
+    if (result.applied) setEditError(result.message)
   }
 
   async function restore() {
@@ -180,6 +184,10 @@ export function InvestigationScreen() {
   const next = nextStep(investigation, investigationCase)
   const pendingKind = pending?.kind ?? null
   const running = pending?.kind === 'run' ? pending.check : null
+  let blocked: string | null = null
+  if (!me.edited_code_execution && investigation.current.edited) {
+    blocked = 'Running edited code is turned off on this server. Restore the proposed code to run checks.'
+  }
 
   function act() {
     const action = next.action
@@ -282,6 +290,7 @@ export function InvestigationScreen() {
               investigation={investigation}
               running={running}
               disabled={pending !== null}
+              blocked={blocked}
               isNext={next.target === 'checks'}
               status={statuses.checks ?? ''}
               onRun={(check) => void runCheck(check)}

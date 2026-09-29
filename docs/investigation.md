@@ -46,7 +46,11 @@ A harness or interpreter change fails the comparison even though it appends no e
 
 ## Responses belong to the page that sent them
 
-The workbench numbers each visit to an investigation, including a return to one seen before. A response applies only to the visit that sent it, only while the workbench is still open, and only if it is at least as new as what is shown. A late response for the investigation now on screen triggers a reload instead. Run selection, address changes, focus, status text and draft cleanup follow the same rule.
+The workbench numbers each visit to an investigation, including a return to one seen before or a change of owner. It also gives every request a ticket in the order it was issued. Loads are TanStack queries keyed by owner, visit and refresh, and they never refetch in the background. Commands are mutations that never retry.
+
+Page loads, command results and "Show the current state" all reach the page through one admission check in `useInvestigation`. A response is shown only while its visit is current and the workbench is open. It must also describe the requested investigation, and its event sequence must be at least the one on screen. A load's error is shown only while no later-issued response has been admitted, and only the latest load of a visit can settle its data, error or loading state.
+
+A command result from an earlier visit leaves the page alone. If it concerns the investigation requested now, including one still loading, the page reloads it. A command counts as applied while its visit is current, and run selection, address changes, focus and status text run only then.
 
 Aborting a request leaves the server running it, so reopening an investigation shows whatever it recorded. A result is labelled fresh only when this visit just executed it, keyed by the run's unique id.
 
@@ -71,9 +75,13 @@ Every run records the reviewed tree identity, the comparison identity, the harne
 
 ## Drafts, reload and leaving
 
-An unsaved edit is a draft. It is stored in this browser's local storage for its investigation, labelled "Draft · not saved · not run" in the editor, and shown as an "Unsaved draft" banner above the saved code after a reload or a return. A draft never runs and never appears in a run's code.
+An unsaved edit is a draft. It is stored in this browser's local storage for its owner and investigation, labelled "Draft · not saved · not run" in the editor, and shown as an "Unsaved draft" banner above the saved code after a reload or a return. A draft never runs and never appears in a run's code.
 
 Escape closes the editor and keeps the draft. Discard deletes it. Reloading or closing the tab with the editor open and changed triggers the browser's leave warning. Navigating inside the app keeps the draft for the banner.
+
+The editor stays editable while a snapshot saves. Every change is a new revision, and a save remembers the investigation, revision and text it submitted. When the save succeeds with nothing typed since, the editor closes and the draft is removed. Text typed during the save stays open in the editor and stored in this browser as a draft against the new snapshot. A success that arrives after navigating elsewhere removes that investigation's stored draft only if it is exactly the saved text. A failed or refused save leaves the editor and the draft as they were.
+
+Drafts stay in the browser and are absent from the export. They survive a cancelled or failed sign-in. When a guest's work merges into an existing account, its drafts move with the investigations they belong to. Signing out with drafts asks whether to keep them in this browser for the next sign-in or delete them. A draft written before drafts had owners moves to the first owner that opens its investigation.
 
 ## Persistence and export
 

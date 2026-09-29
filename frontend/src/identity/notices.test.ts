@@ -1,0 +1,40 @@
+import {describe, expect, it} from 'vitest'
+import {describeHoldings, describeWork, noticeForOutcome} from './notices'
+
+describe('sign-in outcomes are told plainly', () => {
+  it('names only the kinds of work that exist', () => {
+    expect(describeWork({practice_calls: 2, investigations: 0, kept_checks: 1})).toBe('2 practice calls and 1 kept check')
+    expect(describeWork({practice_calls: 0, investigations: 1, kept_checks: 0})).toBe('1 investigation')
+  })
+
+  it('counts drafts kept only in this browser alongside saved work', () => {
+    expect(describeHoldings({practice_calls: 1, investigations: 1, kept_checks: 0}, 2)).toBe(
+      '1 practice call, 1 investigation and 2 unsaved drafts',
+    )
+    expect(describeHoldings({practice_calls: 0, investigations: 0, kept_checks: 0}, 1)).toBe('1 unsaved draft')
+    expect(describeHoldings(null, 0)).toBe('')
+  })
+
+  it('says what moved and what overlapped after a merge', () => {
+    const notice = noticeForOutcome({
+      status: 'signed_in',
+      email: 'alice@example.test',
+      claim: {
+        mode: 'merged',
+        moved: {practice_calls: 1, investigations: 1, kept_checks: 0},
+        dropped_practice_calls: 1,
+        dropped_carries: 0,
+        guest_owner_ref: 'guest',
+      },
+    })
+    expect(notice?.title).toBe('Signed in as alice@example.test.')
+    expect(notice?.description).toContain('1 practice call and 1 investigation')
+    expect(notice?.description).toContain("your account's versions were kept")
+  })
+
+  it('reassures that a cancelled or failed sign-in changed nothing', () => {
+    expect(noticeForOutcome({status: 'cancelled'})?.description).toContain('Nothing changed')
+    expect(noticeForOutcome({status: 'failed'})?.variant).toBe('critical')
+    expect(noticeForOutcome({status: 'none'})).toBeNull()
+  })
+})

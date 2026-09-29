@@ -7,7 +7,7 @@ Each screen picks one of two visual registers with a single class, composes its 
 1. This is a review tool. Where a choice is ambiguous, do what GitHub does, because familiarity is the feature.
 2. Code is the content and everything else is chrome. Code gets width, density and full attention. Prose gets a readable measure.
 3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive, patterns and team are destinations. Manifest paste and the "why" box are moments.
-4. Deliver value before asking for input. Nothing gates the first call, so there is no account, no tour and no modal.
+4. Deliver value before asking for input. Nothing gates the first call, so there is no required account, no tour and no modal. Home, History and Settings offer sign-in, and no task ever asks for it.
 5. Labels name what the user gets, never what the action does to the system.
 6. Reveal, never grade. Agreement and disagreement render identically and only the words differ. Outcomes get no colour coding, celebration, marking or animation.
 7. Honesty beats polish in every empty state. Below five responses the screen says so and shows counts, never a number that was not earned.

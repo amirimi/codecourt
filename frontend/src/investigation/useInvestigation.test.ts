@@ -1,11 +1,17 @@
+import {createElement, type ReactNode} from 'react'
+import {QueryClientProvider} from '@tanstack/react-query'
 import {act, renderHook} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
+import {adoptSession} from '../api'
+import {OwnerContext} from '../identity/owner'
+import {createQueryClient} from '../queryClient'
 import {useInvestigation} from './useInvestigation'
 
 interface Call {
   url: string
+  headers: Headers
   body: unknown
-  settle: (status: number, body: unknown) => Promise<void>
+  settle: (status: number, body: unknown, owner?: string) => Promise<void>
 }
 
 function controlledNetwork() {
@@ -14,9 +20,12 @@ function controlledNetwork() {
     new Promise<Response>((resolve) => {
       calls.push({
         url,
+        headers: new Headers(init?.headers),
         body: init?.body ? JSON.parse(String(init.body)) : null,
-        settle: async (status, body) => {
-          await act(async () => resolve(new Response(JSON.stringify(body), {status})))
+        settle: async (status, body, owner) => {
+          const headers = new Headers()
+          if (owner) headers.set('X-LiCode-Owner', owner)
+          await act(async () => resolve(new Response(JSON.stringify(body), {status, headers})))
         },
       })
     }),
@@ -42,8 +51,24 @@ function ran(id: string, runId: string, seq: number) {
   return {...workbench(id, [{id: runId, seq}], seq), event: {id: runId, seq, kind: 'ran'}}
 }
 
-function mount(initial: string) {
-  return renderHook(({id}: {id: string}) => useInvestigation('case', id), {initialProps: {id: initial}})
+function skipped(id: string, runs: Array<{id: string; seq: number}>, seq: number) {
+  return {...workbench(id, runs, seq), event: {id: `skip-${seq}`, seq, kind: 'skipped_prediction'}}
+}
+
+interface Shown {
+  owner: string
+}
+
+function mount(initial: string | null, shown: Shown = {owner: 'owner-a'}) {
+  const client = createQueryClient()
+  function wrapper({children}: {children: ReactNode}) {
+    return createElement(
+      QueryClientProvider,
+      {client},
+      createElement(OwnerContext.Provider, {value: shown.owner}, children),
+    )
+  }
+  return renderHook(({id}: {id: string | null}) => useInvestigation('case', id), {initialProps: {id: initial}, wrapper})
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -53,7 +78,7 @@ describe('responses belong to the view that sent them', () => {
     const network = controlledNetwork()
     const {result} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A', [], 3))
-    act(() => {
+    await act(async () => {
       void result.current.send({kind: 'decide', decision: 'merge', note: null})
     })
     const sent = network.next('/api/investigations/A/commands')
@@ -65,7 +90,7 @@ describe('responses belong to the view that sent them', () => {
     const {result, rerender} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
     let outcome: unknown
-    act(() => {
+    await act(async () => {
       void result.current.send({kind: 'run', check: 'check'}).then((value) => {
         outcome = value
       })
@@ -86,7 +111,7 @@ describe('responses belong to the view that sent them', () => {
     const {result, rerender} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
     let outcome: unknown
-    act(() => {
+    await act(async () => {
       void result.current.send({kind: 'edit', source: 'x'}).then((value) => {
         outcome = value
       })
@@ -104,7 +129,7 @@ describe('responses belong to the view that sent them', () => {
     const network = controlledNetwork()
     const {result, rerender} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
-    act(() => {
+    await act(async () => {
       void result.current.send({kind: 'run', check: 'check'})
     })
     const late = network.next('/api/investigations/A/commands')
@@ -124,7 +149,7 @@ describe('responses belong to the view that sent them', () => {
     const network = controlledNetwork()
     const {result, rerender} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
-    act(() => {
+    await act(async () => {
       void result.current.send({kind: 'run', check: 'check'})
     })
     await network.next('/api/investigations/A/commands').settle(200, ran('A', 'a-run', 2))
@@ -140,7 +165,7 @@ describe('responses belong to the view that sent them', () => {
     const {result} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
     let outcome: unknown
-    act(() => {
+    await act(async () => {
       void result.current.send({kind: 'decide', decision: 'merge', note: 'mine'}).then((value) => {
         outcome = value
       })
@@ -168,7 +193,7 @@ describe('responses belong to the view that sent them', () => {
     const {result, unmount} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
     let outcome: unknown
-    act(() => {
+    await act(async () => {
       void result.current.send({kind: 'run', check: 'check'}).then((value) => {
         outcome = value
       })
@@ -177,5 +202,179 @@ describe('responses belong to the view that sent them', () => {
     unmount()
     await late.settle(200, ran('A', 'a-run', 1))
     expect(outcome).toMatchObject({ok: true, applied: false})
+  })
+})
+
+describe('a load never replaces newer state or reports for another investigation', () => {
+  it('keeps a command that landed while the load started by address normalization was held', async () => {
+    const network = controlledNetwork()
+    const {result, rerender} = mount(null)
+    await network.next('/api/cases/case/investigation').settle(200, workbench('A', [], 0))
+    rerender({id: 'A'})
+    const held = network.next('/api/investigations/A')
+    let outcome: unknown
+    await act(async () => {
+      void result.current.send({kind: 'skip_prediction'}).then((value) => {
+        outcome = value
+      })
+    })
+    await network.next('/api/investigations/A/commands').settle(200, skipped('A', [], 1))
+    expect(outcome).toMatchObject({ok: true, applied: true})
+    await held.settle(200, workbench('A', [], 0))
+    expect(result.current.data?.investigation.last_seq).toBe(1)
+    expect(result.current.loading).toBe(false)
+    expect(result.current.error).toBeNull()
+  })
+
+  it('still shows a held load that carries newer events than the command it follows', async () => {
+    const network = controlledNetwork()
+    const {result, rerender} = mount(null)
+    await network.next('/api/cases/case/investigation').settle(200, workbench('A', [], 0))
+    rerender({id: 'A'})
+    const held = network.next('/api/investigations/A')
+    await act(async () => {
+      void result.current.send({kind: 'skip_prediction'})
+    })
+    await network.next('/api/investigations/A/commands').settle(200, skipped('A', [], 1))
+    await held.settle(200, workbench('A', [{id: 'other-tab', seq: 2}], 2))
+    expect(result.current.data?.investigation.last_seq).toBe(2)
+  })
+
+  it('does not replace a command result with the error of a load issued before it', async () => {
+    const network = controlledNetwork()
+    const {result, rerender} = mount(null)
+    await network.next('/api/cases/case/investigation').settle(200, workbench('A', [], 0))
+    rerender({id: 'A'})
+    const held = network.next('/api/investigations/A')
+    await act(async () => {
+      void result.current.send({kind: 'skip_prediction'})
+    })
+    await network.next('/api/investigations/A/commands').settle(200, skipped('A', [], 1))
+    await held.settle(500, {detail: 'The investigation could not be read.'})
+    expect(result.current.error).toBeNull()
+    expect(result.current.loading).toBe(false)
+    expect(result.current.data?.investigation.last_seq).toBe(1)
+  })
+
+  it('keeps B on screen when the load for A that was left behind completes afterwards', async () => {
+    const network = controlledNetwork()
+    const {result, rerender} = mount('A')
+    const left = network.next('/api/investigations/A')
+    rerender({id: 'B'})
+    await network.next('/api/investigations/B').settle(200, workbench('B'))
+    await left.settle(200, workbench('A'))
+    expect(result.current.data?.investigation.id).toBe('B')
+    expect(result.current.loading).toBe(false)
+  })
+
+  it('never shows the error or completion of a load for A while B is loading', async () => {
+    const network = controlledNetwork()
+    const {result, rerender} = mount('A')
+    const left = network.next('/api/investigations/A')
+    rerender({id: 'B'})
+    const loading = network.next('/api/investigations/B')
+    await left.settle(500, {detail: 'A is unavailable.'})
+    expect(result.current.error).toBeNull()
+    expect(result.current.loading).toBe(true)
+    expect(result.current.data).toBeNull()
+    await loading.settle(200, workbench('B'))
+    expect(result.current.data?.investigation.id).toBe('B')
+    expect(result.current.error).toBeNull()
+  })
+
+  it('reloads A when its old command lands while A is loading again, and ignores the load that missed it', async () => {
+    const network = controlledNetwork()
+    const {result, rerender} = mount('A')
+    await network.next('/api/investigations/A').settle(200, workbench('A'))
+    await act(async () => {
+      void result.current.send({kind: 'run', check: 'check'})
+    })
+    const late = network.next('/api/investigations/A/commands')
+    rerender({id: 'B'})
+    await network.next('/api/investigations/B').settle(200, workbench('B'))
+    rerender({id: 'A'})
+    const missed = network.next('/api/investigations/A')
+    await late.settle(200, ran('A', 'a-run', 1))
+    const reload = network.next('/api/investigations/A')
+    await reload.settle(200, workbench('A', [{id: 'a-run', seq: 1}]))
+    await missed.settle(200, workbench('A'))
+    expect(result.current.data?.investigation.runs).toEqual([{id: 'a-run', seq: 1}])
+    expect(result.current.freshRuns.size).toBe(0)
+  })
+
+  it('keeps a command made while the reload for an old result was pending', async () => {
+    const network = controlledNetwork()
+    const {result, rerender} = mount('A')
+    await network.next('/api/investigations/A').settle(200, workbench('A'))
+    await act(async () => {
+      void result.current.send({kind: 'run', check: 'check'})
+    })
+    const late = network.next('/api/investigations/A/commands')
+    rerender({id: 'B'})
+    await network.next('/api/investigations/B').settle(200, workbench('B'))
+    rerender({id: 'A'})
+    await network.next('/api/investigations/A').settle(200, workbench('A'))
+    await late.settle(200, ran('A', 'a-run', 1))
+    const reload = network.next('/api/investigations/A')
+    await act(async () => {
+      void result.current.send({kind: 'skip_prediction'})
+    })
+    await network.next('/api/investigations/A/commands').settle(200, skipped('A', [{id: 'a-run', seq: 1}], 2))
+    await reload.settle(200, workbench('A', [{id: 'a-run', seq: 1}], 1))
+    expect(result.current.data?.investigation.last_seq).toBe(2)
+    expect(result.current.loading).toBe(false)
+  })
+})
+
+describe('an owner change ends every visit of the previous owner', () => {
+  it('drops a late command result and a late load from the previous owner', async () => {
+    const network = controlledNetwork()
+    const shown = {owner: 'owner-a'}
+    adoptSession('owner-a', 'csrf-a')
+    const {result, rerender} = mount('A', shown)
+    await network.next('/api/investigations/A').settle(200, workbench('A'), 'owner-a')
+    let outcome: unknown
+    await act(async () => {
+      void result.current.send({kind: 'edit', source: 'x'}).then((value) => {
+        outcome = value
+      })
+    })
+    const late = network.next('/api/investigations/A/commands')
+
+    shown.owner = 'owner-b'
+    adoptSession('owner-b', 'csrf-b')
+    rerender({id: 'A'})
+    expect(result.current.data).toBeNull()
+    expect(result.current.pending).toBeNull()
+    const reload = network.next('/api/investigations/A')
+
+    await late.settle(200, {...workbench('A', [], 1), event: {id: 'e', seq: 1, kind: 'edited'}}, 'owner-a')
+    expect(outcome).toMatchObject({ok: false, applied: false})
+    expect(result.current.data).toBeNull()
+    await reload.settle(404, {detail: 'Investigation not found'}, 'owner-b')
+    expect(result.current.data).toBeNull()
+    expect(result.current.error?.message).toBe('Investigation not found')
+  })
+
+  it('refuses a response served for another owner than the one on screen', async () => {
+    const network = controlledNetwork()
+    adoptSession('owner-a', 'csrf-a')
+    const {result} = mount('A')
+    await network.next('/api/investigations/A').settle(200, workbench('A'), 'owner-b')
+    expect(result.current.data).toBeNull()
+    expect(result.current.error?.name).toBe('IdentityChanged')
+  })
+
+  it('sends the CSRF token of the session on screen with commands and never with reads', async () => {
+    const network = controlledNetwork()
+    adoptSession('owner-a', 'csrf-a')
+    const {result} = mount('A')
+    const read = network.next('/api/investigations/A')
+    expect(read.headers.get('X-CSRF-Token')).toBeNull()
+    await read.settle(200, workbench('A'), 'owner-a')
+    await act(async () => {
+      void result.current.send({kind: 'skip_prediction'})
+    })
+    expect(network.next('/api/investigations/A/commands').headers.get('X-CSRF-Token')).toBe('csrf-a')
   })
 })

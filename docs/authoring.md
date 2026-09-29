@@ -88,7 +88,7 @@ team:
       decisions: [merge, merge, need_context, merge, request_changes, merge, merge, merge, need_context]
 ```
 
-Each list has one decision per engineer, and index `n` is always the same engineer. The seeder writes nine deterministic sessions tagged with the cohort and one judgment per decision. Those rows also join the corpus-wide response counts, so the reveal's population figures start above the five-response threshold. Seeded rows carry no confidence and a zero duration, and no screen reports team timing.
+Each list has one decision per engineer, and index `n` is always the same engineer. The seeder writes nine deterministic owners tagged with the cohort and one judgment per decision. Those rows also join the corpus-wide response counts, so the reveal's population figures start above the five-response threshold. Seeded rows carry no confidence and a zero duration, and no screen reports team timing.
 
 ## Diff bodies
 
@@ -113,10 +113,11 @@ An `unresolved` item also needs `argument_for` and `argument_against`, which the
 
 ## Reload after editing
 
-The fixture directory is mounted read-only into the running app container. After saving `app/fixtures/items.yaml`, wipe local review data and reload the fixture without rebuilding:
+The fixture directory is mounted read-only into the running app container. After saving `app/fixtures/items.yaml`, reload the fixture without rebuilding:
 
 ```sh
 docker compose exec app python -m app.reseed
+docker compose exec app python -m app.reseed --discard-activity
 ```
 
-Reseeding deletes every local session, judgment, carry and investigation. For a completely fresh PostgreSQL volume, run `docker compose down -v` followed by `docker compose up --build`.
+The first form refuses while any guest or account has saved activity, because removing an item would remove calls on it. The second also deletes every owner, account and credential, and production refuses it. For a completely fresh PostgreSQL volume, run `docker compose down -v` followed by `docker compose up --build`.

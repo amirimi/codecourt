@@ -26,7 +26,7 @@ Settings sits behind the gear icon. `/checks` sends a bookmark to History, `/wee
 
 `app/activity.py` projects practice judgments, carries, investigations and kept checks into one set of entries. Home, History, Investigate and Patterns all read it, so every page describes the same work in the same words. The projection adds no table.
 
-Home never redirects. A practice item left open is still remembered in `sessions.resume_path`, and Home shows it as a resume card. An investigation opened without an id resolves to your latest one for that case and replaces the address with its id. Reloads, bookmarks, back and forward then all land on the same investigation and run. Start over creates a new investigation, pushes its address, and lists the earlier one on the workbench, on Investigate and in History.
+Home never redirects. A practice item left open is still remembered in the owner's `resume_path`, and Home shows it as a resume card. An investigation opened without an id resolves to your latest one for that case and replaces the address with its id. Reloads, bookmarks, back and forward then all land on the same investigation and run. Start over creates a new investigation, pushes its address, and lists the earlier one on the workbench, on Investigate and in History.
 
 Practice and investigation results stay apart. Patterns reads practice against recorded outcomes and reads investigation as counts of predictions, skips, revisions, calls and kept checks. It counts how often a certain prediction matched the first settling run on the same code. Neither section produces a score, and an authored case never counts as a problem found in someone's own code. Team covers practice calls from its seeded cohort only.
 
@@ -78,7 +78,7 @@ The carry screen follows the reveal and is the most important screen in the prod
 
 LiCode records only the outcome. What was found and where stays with the user, and the screen says so in fixed wording: "Nothing leaves your machine. This is a grep, not an upload."
 
-Carry commands and hit patterns are authored per motif, so several items sharing a motif share one carry. A `carries` row is unique on session and motif. Answering again on a second item with the same motif updates that row, and the screen shows the standing answer when there is one.
+Carry commands and hit patterns are authored per motif, so several items sharing a motif share one carry. A `carries` row is unique on owner and motif. Answering again on a second item with the same motif updates that row, and the screen shows the standing answer when there is one.
 
 ## Patterns and team
 
@@ -86,7 +86,7 @@ Carry commands and hit patterns are authored per motif, so several items sharing
 
 `/team` reports where a team's judgment is thin. It splits calls on changes that carried a real problem four ways, by whether the tool named it and whether the human blocked it. The row that matters is the one missed by both. The page also lists the motifs the team does not surface and the team's own clean-diff block rate. It names, ranks and compares no individual, and engineers see only their own patterns page. The page states its population, its activity, and what it excludes, which is every investigation, prediction and kept check.
 
-Every team figure is a query over real rows. The fixture records one decision per engineer per item under a cohort, and the seeder writes those as sessions and judgments. `tests/test_team_view.py` recomputes each figure from the database and fails if the page and the rows disagree.
+Every team figure is a query over real rows. The fixture records one decision per engineer per item under a cohort, and the seeder writes those as owners and judgments. Seeded owners never receive a credential, so nobody can act as one. `tests/test_team_view.py` recomputes each figure from the database and fails if the page and the rows disagree.
 
 ## Archive filters
 
@@ -116,4 +116,4 @@ Every case, judgment, reveal, carry, next-item and archive link preserves this q
 
 After the second completed item, the reveal offers an optional, dismissible `go.mod` or `requirements.txt` input. Submission returns the matched package names and a **Start a run from your stack →** action in place. It never interrupts or gates a judgment.
 
-LiCode discards the raw manifest. It keeps only normalized direct-dependency names and their matching fixture package names with the anonymous browser session. Settings shows that parsed list and can replace or clear it. Clearing it or choosing **Never ask again** keeps the reveal prompt dismissed for that browser session.
+LiCode discards the raw manifest. It keeps only normalized direct-dependency names and their matching fixture package names with their owner. Settings shows that parsed list and can replace or clear it. Clearing it or choosing **Never ask again** keeps the reveal prompt dismissed for that owner.

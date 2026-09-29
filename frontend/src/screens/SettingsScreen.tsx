@@ -1,13 +1,106 @@
 import {useState} from 'react'
-import {Button, Label, PageLayout, Stack, Text} from '@primer/react'
-import {PlayIcon, TrashIcon} from '@primer/octicons-react'
+import {Button, FormControl, Label, PageLayout, Stack, Text, TextInput} from '@primer/react'
+import {DownloadIcon, PlayIcon, TrashIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
+import {SignInDialog} from '../components/account/SignInDialog'
+import {SignOutDialog} from '../components/account/SignOutDialog'
 import {Failure, Loading} from '../components/AsyncState'
 import {ManifestForm} from '../components/ManifestForm'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
+import {useIdentity} from '../identity/IdentityProvider'
 import type {SettingsResponse} from '../types'
+
+const DELETE_CONFIRMATION = 'delete my activity'
+
+function Identity() {
+  const {me} = useIdentity()
+  const [signingIn, setSigningIn] = useState(false)
+  const [signingOut, setSigningOut] = useState<'here' | 'everywhere' | null>(null)
+  if (me.account === null) {
+    return (
+      <Stack as="section" gap="condensed" aria-labelledby="identity-heading">
+        <p className="eyebrow" id="identity-heading">IDENTITY</p>
+        <h2 className="display display-large">A guest in this browser.</h2>
+        <ul className="limits">
+          <li>A cookie ties your work to this browser. Clearing it, or using another browser, starts a new guest.</li>
+          <li>Signing in with Google keeps your work in an account you can open on any device.</li>
+        </ul>
+        {me.sign_in_available ? (
+          <Stack direction="horizontal" gap="condensed">
+            <Button variant="primary" onClick={() => setSigningIn(true)}>Sign in with Google</Button>
+          </Stack>
+        ) : (
+          <Text className="body-muted">Sign-in is not available on this server, so work stays with this browser.</Text>
+        )}
+        {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
+      </Stack>
+    )
+  }
+  return (
+    <Stack as="section" gap="condensed" aria-labelledby="identity-heading">
+      <p className="eyebrow" id="identity-heading">IDENTITY</p>
+      <h2 className="display display-large">Signed in as {me.account.email ?? me.account.name}.</h2>
+      <ul className="limits">
+        <li>Your work belongs to your Google account and appears in every browser where you sign in.</li>
+        <li>LiCode keeps your name and email from Google, and nothing else from it.</li>
+      </ul>
+      <Stack direction="horizontal" gap="condensed" wrap="wrap">
+        <Button onClick={() => setSigningOut('here')}>Sign out</Button>
+        <Button variant="invisible" onClick={() => setSigningOut('everywhere')}>Sign out on every device</Button>
+      </Stack>
+      {signingOut && <SignOutDialog everywhere={signingOut === 'everywhere'} onClose={() => setSigningOut(null)} />}
+    </Stack>
+  )
+}
+
+function Deletion() {
+  const {me, deleteActivity} = useIdentity()
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [status, setStatus] = useState('')
+  let label = 'Delete my activity'
+  let consequence = 'This deletes every practice call, carry, investigation and kept check saved for this browser.'
+  if (me.account !== null) {
+    label = 'Delete my account and activity'
+    consequence = 'This deletes your account and everything saved in it, and signs out every device.'
+  }
+
+  async function confirm() {
+    setStatus('Deleting…')
+    try {
+      await deleteActivity(typed)
+    } catch (caught) {
+      setStatus(caught instanceof Error ? caught.message : 'Nothing was deleted.')
+    }
+  }
+
+  if (!open) {
+    return (
+      <Stack direction="horizontal" gap="condensed">
+        <Button variant="danger" leadingVisual={TrashIcon} onClick={() => setOpen(true)}>{label}</Button>
+      </Stack>
+    )
+  }
+  return (
+    <Stack gap="condensed" className="danger-zone" role="group" aria-label={label}>
+      <Text>
+        {consequence} Your practice calls leave the response counts others see. Unsaved drafts in this browser are deleted
+        too. This cannot be undone.
+      </Text>
+      <FormControl>
+        <FormControl.Label>Type “{DELETE_CONFIRMATION}” to confirm</FormControl.Label>
+        <TextInput value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" />
+      </FormControl>
+      <Stack direction="horizontal" gap="condensed" wrap="wrap">
+        <Button variant="danger" disabled={typed !== DELETE_CONFIRMATION} onClick={() => void confirm()}>{label}</Button>
+        <Button variant="invisible" onClick={() => setOpen(false)}>Cancel</Button>
+      </Stack>
+      <p className="form-status" role="status">{status}</p>
+    </Stack>
+  )
+}
 
 export function SettingsScreen() {
   const navigate = useNavigate()
@@ -28,39 +121,47 @@ export function SettingsScreen() {
 
   if (loading) return <Loading label="Opening settings" />
   if (error || !data) return <Failure error={error ?? new Error('Settings are unavailable.')} />
-  const {stack, session} = data
+  const {stack, activity} = data
 
   return (
     <PublicationLayout>
       <PageLayout.Header>
         <Stack gap="condensed">
           <p className="eyebrow">SETTINGS</p>
-          <h1 className="display display-hero">This browser and your stack.</h1>
+          <h1 className="display display-hero">Your account, your data and your stack.</h1>
           <p className="lede measure">
-            What LiCode keeps for this browser, what you can take with you, and the manifest that narrows practice runs.
+            Who LiCode knows you as, what it keeps for you, how to take it with you or delete it, and the manifest that
+            narrows practice runs.
           </p>
         </Stack>
       </PageLayout.Header>
 
       <PageLayout.Content>
         <Stack gap="spacious">
-          <Stack as="section" gap="condensed" aria-labelledby="session-heading">
-            <p className="eyebrow" id="session-heading">THIS BROWSER</p>
+          <Identity />
+
+          <hr className="rule" />
+
+          <Stack as="section" gap="condensed" aria-labelledby="data-heading">
+            <p className="eyebrow" id="data-heading">YOUR DATA</p>
             <h2 className="display display-large">
-              {session.practice_calls} practice {session.practice_calls === 1 ? 'call' : 'calls'} ·{' '}
-              {session.investigations} {session.investigations === 1 ? 'investigation' : 'investigations'} ·{' '}
-              {session.kept_checks} kept {session.kept_checks === 1 ? 'check' : 'checks'}
+              {activity.practice_calls} practice {activity.practice_calls === 1 ? 'call' : 'calls'} ·{' '}
+              {activity.investigations} {activity.investigations === 1 ? 'investigation' : 'investigations'} ·{' '}
+              {activity.kept_checks} kept {activity.kept_checks === 1 ? 'check' : 'checks'}
             </h2>
             <ul className="limits">
-              <li>There is no account. An anonymous cookie ties this work to this browser, and clearing it loses access.</li>
               <li>
-                Each kept check exports as a JSON record and a runnable Python file from its page. There is no bulk export of
-                all activity yet.
+                The export holds every practice call and reason, carry, your stack, and each investigation with its full
+                event log and kept records.
               </li>
-              <li>Unsaved edits stay in this browser's local storage until you save or discard them, and they never run.</li>
+              <li>Unsaved edits stay in this browser's local storage until you save or discard them. They are not exported and never run.</li>
               <li>Practice calls feed the aggregate response counts shown to everyone. Investigations are never shared.</li>
             </ul>
-            <InternalLink to="/history">Open your history →</InternalLink>
+            <Stack direction="horizontal" gap="condensed" wrap="wrap">
+              <Button as="a" href="/api/account/export" download leadingVisual={DownloadIcon}>Download my activity</Button>
+              <InternalLink to="/history">Open your history →</InternalLink>
+            </Stack>
+            <Deletion />
           </Stack>
 
           <hr className="rule" />
@@ -96,7 +197,7 @@ export function SettingsScreen() {
             </Stack>
           ) : (
             <Stack gap="condensed">
-              <h2 className="display display-large">No manifest for this browser.</h2>
+              <h2 className="display display-large">No manifest saved.</h2>
               <Text className="body-muted">Add one below to make Your stack available in the archive.</Text>
             </Stack>
           )}
@@ -109,7 +210,7 @@ export function SettingsScreen() {
               <h2 className="display display-medium">
                 {stack.configured ? 'Paste a new file to replace this stack.' : 'Paste the dependencies already in your build.'}
               </h2>
-              <Text className="body-muted">Only normalized dependency names stay with this anonymous browser session.</Text>
+              <Text className="body-muted">Only normalized dependency names are kept, never the manifest itself.</Text>
             </Stack>
             <ManifestForm
               context="settings"

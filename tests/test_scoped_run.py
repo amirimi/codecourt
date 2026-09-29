@@ -1,14 +1,14 @@
 import os
 import time
 from urllib.parse import urlencode
-from uuid import uuid4
 
 import httpx
 import psycopg
 
+from tests.support.browser import guest_client
+
 
 BASE_URL = "http://127.0.0.1:8000"
-COOKIE = "licode_session"
 SCOPE = urlencode((("topic", "resource lifecycle"), ("language", "Go")))
 FIRST_ITEM = "grpc-xds-cache-retention"
 SECOND_ITEM = "grpc-close-outside-pool-lock"
@@ -56,13 +56,8 @@ def skip_reflection(client: httpx.Client, judgment_id: str) -> dict:
 
 
 def test_filtered_session_advances_within_scope_and_finishes_at_filtered_archive():
-    session_id = str(uuid4())
-    client = httpx.Client(
-        base_url=BASE_URL,
-        cookies={COOKIE: session_id},
-        follow_redirects=True,
-        timeout=10,
-    )
+    client, session_id = guest_client()
+    client.follow_redirects = True
 
     try:
         archive = wait_for_archive(client)

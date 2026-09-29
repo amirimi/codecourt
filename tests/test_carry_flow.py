@@ -1,13 +1,13 @@
 import os
 import time
-from uuid import uuid4
 
 import httpx
 import psycopg
 
+from tests.support.browser import guest_client
+
 
 BASE_URL = "http://127.0.0.1:8000"
-COOKIE = "licode_session"
 FIRST_ITEM = "grpc-xds-cache-retention"
 SHARED_MOTIF_ITEM = "grpc-close-outside-pool-lock"
 MOTIF_KEY = "cleanup-across-ownership"
@@ -15,10 +15,6 @@ MOTIF_KEY = "cleanup-across-ownership"
 
 def database_url() -> str:
     return os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://")
-
-
-def client_for(session_id: str) -> httpx.Client:
-    return httpx.Client(base_url=BASE_URL, cookies={COOKIE: session_id}, timeout=10)
 
 
 def wait_for_home(client: httpx.Client) -> dict:
@@ -55,8 +51,7 @@ def delete_sessions(*session_ids: str) -> None:
 
 
 def test_carry_needs_a_call_first_and_records_only_the_outcome():
-    session_id = str(uuid4())
-    client = client_for(session_id)
+    client, session_id = guest_client()
 
     try:
         wait_for_home(client)
@@ -92,8 +87,7 @@ def test_carry_needs_a_call_first_and_records_only_the_outcome():
 
 
 def test_one_carry_per_motif_survives_a_second_item_that_shares_it():
-    session_id = str(uuid4())
-    client = client_for(session_id)
+    client, session_id = guest_client()
 
     try:
         wait_for_home(client)
@@ -127,8 +121,7 @@ def test_one_carry_per_motif_survives_a_second_item_that_shares_it():
 
 
 def test_the_session_runs_from_reveal_through_carry_into_the_next_item():
-    session_id = str(uuid4())
-    client = client_for(session_id)
+    client, session_id = guest_client()
 
     try:
         home = wait_for_home(client)
@@ -156,8 +149,7 @@ def test_the_session_runs_from_reveal_through_carry_into_the_next_item():
 
 
 def test_a_written_reason_produces_a_reasoning_diagnosis():
-    session_id = str(uuid4())
-    client = client_for(session_id)
+    client, session_id = guest_client()
 
     try:
         wait_for_home(client)
@@ -180,8 +172,7 @@ def test_a_written_reason_produces_a_reasoning_diagnosis():
 
 
 def test_a_skipped_reason_leaves_no_diagnosis():
-    session_id = str(uuid4())
-    client = client_for(session_id)
+    client, session_id = guest_client()
 
     try:
         wait_for_home(client)

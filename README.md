@@ -10,7 +10,7 @@ Read a change, decide whether you would merge it, then see whether it was revert
 
 ## Demo
 
-Open [licode.agentfolio.cloud](https://licode.agentfolio.cloud) and choose Practice or Investigate from Home. You can start without signing up, and an anonymous cookie keeps your history in that browser.
+Open [licode.agentfolio.cloud](https://licode.agentfolio.cloud) and choose Practice or Investigate from Home. You can start as a guest without signing up, and signing in with Google keeps your work across devices.
 
 ![LiCode Home for a first-time visitor, with one entry into Practice and one into Investigate](docs/assets/investigation/journey-01-home-new.png)
 
@@ -24,7 +24,7 @@ cd licode-prototype
 docker compose up --build
 ```
 
-Open <http://localhost:8000> once both containers report healthy. The first start seeds the practice changes into PostgreSQL. If port 8000 is taken, start with `APP_PORT=8010 docker compose up --build` and open port 8010 instead.
+Open <http://localhost:8000> once both containers report healthy. The first start migrates the schema and seeds the practice changes into PostgreSQL. A local copy serves guests only until you set the sign-in variables in [CONTRIBUTING.md](CONTRIBUTING.md#configuration). If port 8000 is taken, start with `APP_PORT=8010 docker compose up --build` and open port 8010 instead.
 
 ## What you can do
 
@@ -50,5 +50,5 @@ The [product guide](docs/product.md) walks every practice screen, and the [inves
 
 - **Status:** LiCode is a working prototype. Every push to `main` that passes its tests deploys to the live site.
 - **Cases:** Investigate has two authored Python cases today. One asks whether cancelling a request also cancels a worker started under `asyncio.shield`. The other asks whether a cache keyed by user id can hand one tenant's profile to another.
-- **Your data:** LiCode has no accounts. If you paste a `go.mod` or `requirements.txt` to match cases to your stack, it discards the file and keeps the direct dependency names, which Settings can clear.
+- **Your data:** A guest cookie or a Google sign-in keeps your history, and signing in offers to move your guest work into the account. Settings downloads every saved record as JSON and deletes your activity. If you paste a `go.mod` or `requirements.txt` to match cases to your stack, LiCode discards the file and keeps the direct dependency names, which Settings can clear.
 - **Contributing:** Tests, the frontend dev server, the fixture corpus and deployment live in [CONTRIBUTING.md](CONTRIBUTING.md).

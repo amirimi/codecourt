@@ -11,10 +11,10 @@ from app.db import Investigation, InvestigationEvent
 from app.investigation import Event, EventKind
 
 
-def start_investigation(db: Session, session_id: str, case_key: str) -> Investigation:
+def start_investigation(db: Session, owner_id: str, case_key: str) -> Investigation:
     investigation = Investigation(
         id=str(uuid4()),
-        session_id=session_id,
+        owner_id=owner_id,
         case_key=case_key,
         created_at=datetime.now(timezone.utc),
     )
@@ -23,25 +23,25 @@ def start_investigation(db: Session, session_id: str, case_key: str) -> Investig
     return investigation
 
 
-def active_investigation(db: Session, session_id: str, case_key: str) -> Investigation:
-    """The session's latest investigation of this case, started on first open even when opened twice at once."""
-    db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"{session_id}:{case_key}"))))
+def active_investigation(db: Session, owner_id: str, case_key: str) -> Investigation:
+    """The owner's latest investigation of this case, started on first open even when opened twice at once."""
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"{owner_id}:{case_key}"))))
     latest = db.scalar(
         select(Investigation)
-        .where(Investigation.session_id == session_id, Investigation.case_key == case_key)
+        .where(Investigation.owner_id == owner_id, Investigation.case_key == case_key)
         .order_by(Investigation.created_at.desc())
         .limit(1)
     )
     if latest is None:
-        return start_investigation(db, session_id, case_key)
+        return start_investigation(db, owner_id, case_key)
     db.commit()
     return latest
 
 
-def owned_investigation(db: Session, session_id: str, investigation_id: str, lock: bool) -> Investigation:
+def owned_investigation(db: Session, owner_id: str, investigation_id: str, lock: bool) -> Investigation:
     statement = select(Investigation).where(
         Investigation.id == investigation_id,
-        Investigation.session_id == session_id,
+        Investigation.owner_id == owner_id,
     )
     if lock:
         statement = statement.with_for_update()
@@ -88,12 +88,12 @@ def append_event(
     return Event(id=row.id, seq=row.seq, kind=kind, payload=payload, created_at=created_at)
 
 
-def kept_event(db: Session, session_id: str, check_id: str) -> tuple[Investigation, InvestigationEvent]:
+def kept_event(db: Session, owner_id: str, check_id: str) -> tuple[Investigation, InvestigationEvent]:
     row = db.execute(
         select(Investigation, InvestigationEvent)
         .join(InvestigationEvent, InvestigationEvent.investigation_id == Investigation.id)
         .where(
-            Investigation.session_id == session_id,
+            Investigation.owner_id == owner_id,
             InvestigationEvent.id == check_id,
             InvestigationEvent.kind == "kept",
         )
