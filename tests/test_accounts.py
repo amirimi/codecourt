@@ -41,7 +41,7 @@ def browser(opened: list[Browser], cookie: str | None = None) -> Browser:
 def kept_check(tab: Browser) -> tuple[str, str]:
     investigation_id = tab.open(TENANT)["investigation"]["id"]
     tab.command(investigation_id, {"kind": "skip_prediction"})
-    run = tab.command(investigation_id, {"kind": "run", "check": "two_tenants"})["investigation"]["runs"][-1]
+    run = tab.run(investigation_id, "two_tenants")["investigation"]["runs"][-1]
     kept = tab.command(investigation_id, {"kind": "keep", "run": run["seq"]})
     return investigation_id, kept["event"]["id"]
 

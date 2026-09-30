@@ -15,6 +15,7 @@ import {ItemScreen} from './screens/ItemScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
 import {RevealScreen} from './screens/RevealScreen'
 import {SettingsScreen} from './screens/SettingsScreen'
+import {RuntimeLayout} from './runtime/RuntimeProvider'
 
 function NotFound() {
   return (
@@ -54,11 +55,13 @@ export default function App() {
         <Route path="/items/:slug/why" element={<ItemScreen />} />
         <Route path="/items/:slug/reveal" element={<RevealScreen />} />
         <Route path="/items/:slug/carry" element={<CarryScreen />} />
-        <Route path="/investigate" element={<InvestigateScreen />} />
-        <Route path="/investigate/:caseKey" element={<InvestigationScreen />} />
+        <Route element={<RuntimeLayout />}>
+          <Route path="/investigate" element={<InvestigateScreen />} />
+          <Route path="/investigate/:caseKey" element={<InvestigationScreen />} />
+          <Route path="/checks/:checkId" element={<CheckScreen />} />
+        </Route>
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/checks" element={<Navigate to="/history" replace />} />
-        <Route path="/checks/:checkId" element={<CheckScreen />} />
         <Route path="/archive" element={<ArchiveScreen />} />
         <Route path="/patterns" element={<PatternsScreen />} />
         <Route path="/personal" element={<Navigate to="/patterns" replace />} />

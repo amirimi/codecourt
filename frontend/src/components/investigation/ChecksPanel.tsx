@@ -1,18 +1,22 @@
 import {useState} from 'react'
 import {Button, Stack} from '@primer/react'
-import {PlayIcon} from '@primer/octicons-react'
+import {PlayIcon, StopIcon} from '@primer/octicons-react'
 import {isCurrent, statusLabels} from '../../investigation/describe'
+import type {RuntimeState} from '../../runtime/controller'
 import type {Investigation, InvestigationCase, InvestigationRun} from '../../types'
+import {RuntimeStatus, runtimeReady} from './RuntimeStatus'
 
 interface Props {
   investigationCase: InvestigationCase
   investigation: Investigation
   running: string | null
   disabled: boolean
-  blocked: string | null
+  runtime: RuntimeState
   isNext: boolean
   status: string
   onRun: (check: string) => void
+  onStop: () => void
+  onRetry: () => void
   onSkipAndRun: (check: string) => void
   onPredictFirst: () => void
   onSelectRun: (seq: number) => void
@@ -27,16 +31,19 @@ export function ChecksPanel({
   investigation,
   running,
   disabled,
-  blocked,
+  runtime,
   isNext,
   status,
   onRun,
+  onStop,
+  onRetry,
   onSkipAndRun,
   onPredictFirst,
   onSelectRun,
 }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null)
   const needsPrediction = investigation.prediction === null
+  const ready = runtimeReady(runtime)
 
   function run(check: string) {
     if (needsPrediction) {
@@ -51,9 +58,9 @@ export function ChecksPanel({
       <Stack gap="condensed">
         <h2 className="rail-heading" id="checks-heading">
           Choose evidence · runs <span className="lowercase">{investigation.current.snapshot_label}</span> and the
-          comparison
+          comparison in your browser
         </h2>
-        {blocked && <p className="note check-blocked">{blocked}</p>}
+        <RuntimeStatus state={runtime} onRetry={onRetry} />
         <ul className="check-list">
           {investigationCase.checks.map((check) => {
             const last = latestCurrent(investigation.runs, check.key)
@@ -72,16 +79,21 @@ export function ChecksPanel({
                     )}
                   </p>
                 </div>
-                <Button
-                  size="small"
-                  leadingVisual={PlayIcon}
-                  loading={running === check.key}
-                  disabled={blocked !== null || (disabled && running !== check.key)}
-                  aria-label={`Run ${check.label}`}
-                  onClick={() => run(check.key)}
-                >
-                  Run
-                </Button>
+                {running === check.key ? (
+                  <Button size="small" variant="danger" leadingVisual={StopIcon} aria-label={`Stop ${check.label}`} onClick={onStop}>
+                    Stop
+                  </Button>
+                ) : (
+                  <Button
+                    size="small"
+                    leadingVisual={PlayIcon}
+                    disabled={!ready || disabled}
+                    aria-label={`Run ${check.label}`}
+                    onClick={() => run(check.key)}
+                  >
+                    Run
+                  </Button>
+                )}
               </li>
             )
           })}

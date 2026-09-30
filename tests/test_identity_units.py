@@ -1,19 +1,13 @@
-import dataclasses
 import hashlib
-from datetime import datetime, timezone
 
 import pytest
 
-from app import investigation_routes
 from app.auth import client_options, safe_return_path
-from app.cases import find_case
 from app.config import GOOGLE_METADATA_URL, ConfigurationError, load_config
 from app.identity import csrf_token, owner_reference, token_hash
-from app.investigation import CommandRejected, Edit, Kept, Reproduce, RunCheck, fold
 
 
 SECRET = "s" * 40
-MOMENT = datetime(2026, 9, 29, tzinfo=timezone.utc)
 SIGN_IN = {
     "GOOGLE_CLIENT_ID": "client",
     "GOOGLE_CLIENT_SECRET": "secret",
@@ -26,7 +20,11 @@ def test_production_is_the_default_and_serves_guests_only_without_sign_in_variab
     config = load_config({})
     assert config.environment == "production"
     assert config.sign_in is None
-    assert config.edited_code_execution is True
+
+
+def test_a_server_still_configured_with_the_removed_execution_switch_starts():
+    config = load_config({"LICODE_EDITED_CODE_EXECUTION": "disabled"})
+    assert config.environment == "production"
 
 
 def test_production_sign_in_uses_google_and_the_exact_public_callback():
@@ -53,7 +51,6 @@ def test_a_partly_configured_sign_in_refuses_to_start(missing):
         ({"LICODE_SESSION_SECRET": "short"}, "at least"),
         ({"LICODE_OIDC_METADATA_URL": "http://provider.test/.well-known/openid-configuration"}, "only in the test"),
         ({"LICODE_ENVIRONMENT": "staging"}, "LICODE_ENVIRONMENT"),
-        ({"LICODE_EDITED_CODE_EXECUTION": "off"}, "enabled or disabled"),
     ],
 )
 def test_production_fails_closed_on_invalid_settings(changes, message):
@@ -120,38 +117,3 @@ def test_the_browser_never_sees_an_owner_id_or_a_credential():
     assert csrf_token("token") != csrf_token("other") and "token" not in csrf_token("token")
 
 
-def kept_record(edited: bool) -> Kept:
-    return Kept(id=f"kept-{edited}", seq=3, run=2, record={"snapshot": {"edited": edited}}, at=MOMENT)
-
-
-def edited_state(case_key: str):
-    case = find_case(case_key)
-    assert case is not None
-    return case, fold(case, [])
-
-
-def test_the_execution_switch_refuses_edited_code_and_only_edited_code(monkeypatch):
-    case, state = edited_state("tenant-profile-cache")
-    disabled = dataclasses.replace(investigation_routes.CONFIG, edited_code_execution=False)
-    monkeypatch.setattr(investigation_routes, "CONFIG", disabled)
-    investigation_routes.execution_policy(case, state, RunCheck(kind="run", check="two_tenants"))
-    edited = dataclasses.replace(state, edits=(Edit(seq=1, source="def get_profile(): pass", at=MOMENT),))
-    with pytest.raises(CommandRejected) as refused:
-        investigation_routes.execution_policy(case, edited, RunCheck(kind="run", check="two_tenants"))
-    assert refused.value.status == 403
-    assert refused.value.code == "execution_disabled"
-
-
-def test_the_execution_switch_refuses_reproducing_a_kept_edited_record(monkeypatch):
-    case, state = edited_state("tenant-profile-cache")
-    disabled = dataclasses.replace(investigation_routes.CONFIG, edited_code_execution=False)
-    monkeypatch.setattr(investigation_routes, "CONFIG", disabled)
-    kept = kept_record(edited=True)
-    with pytest.raises(CommandRejected):
-        investigation_routes.execution_policy(
-            case, dataclasses.replace(state, kept=(kept,)), Reproduce(kind="reproduce", check=kept.id)
-        )
-    authored = kept_record(edited=False)
-    investigation_routes.execution_policy(
-        case, dataclasses.replace(state, kept=(authored,)), Reproduce(kind="reproduce", check=authored.id)
-    )

@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 import pytest
 
 from app.cases import find_case
+from app.cases.model import sha256_text
 from app.evidence import (
-    Environment,
     Failed,
     Observed,
     RunIdentity,
@@ -26,14 +26,18 @@ from app.investigation import (
     admit,
     call_reasons,
     current_identity,
+    current_script,
     fold,
 )
+from app.execution import BROWSER_LIMITS, Execution, ServerExecution
+from app.runtime import NATIVE_RUNTIME, Environment, pinned_environment, pinned_runtime
 
 
 CASE = find_case("inference-request-cancellation")
 assert CASE is not None
 AT = datetime(2026, 9, 28, 12, 0, tzinfo=timezone.utc)
-ENVIRONMENT = Environment(implementation="CPython", python="3.12.11", platform="linux")
+ENVIRONMENT = pinned_environment()
+LEGACY_ENVIRONMENT = Environment(implementation="CPython", python="3.12.11", platform="linux", runtime=NATIVE_RUNTIME)
 
 SHIELDED = {
     "status": "observed",
@@ -75,15 +79,19 @@ def run_payload(check: str, versions: dict | None, source: str = CASE.proposed_s
     if versions is None:
         outcome = {"status": "harness_failure", "kind": "timeout", "detail": "stopped", "exit_status": None, "stderr": ""}
     else:
-        outcome = {"status": "completed", "document": {"check": check, "environment": ENVIRONMENT.record(), "versions": versions}}
+        outcome = {"status": "completed", "document": {"check": check, "environment": ENVIRONMENT.reported(), "versions": versions}}
     return {
         "check": check,
         "identity": run_identity.record(),
         "sources": {"proposed": source, "comparison": CASE.base_source},
         "harness": CASE.harness_source,
         "regression_test": CASE.regression_test(check),
-        "command": ["python3", "-I", "check.py"],
-        "limits": {},
+        "execution": {
+            "where": "browser",
+            "runtime": pinned_runtime().record(),
+            "script_sha256": "0" * 64,
+            "limits": BROWSER_LIMITS,
+        },
         "duration_ms": 120,
         "outcome": outcome,
     }
@@ -101,6 +109,19 @@ def view_of(state, environment: Environment = ENVIRONMENT) -> View:
     return View.model_validate({"seq": state.last_seq, "identity": current.record()})
 
 
+def running(state, check: str, view: View | None = None) -> RunCheck:
+    """A run command carrying a browser report for exactly the script the server composes now."""
+    execution = Execution.model_validate(
+        {
+            "script_sha256": sha256_text(current_script(CASE, state, check)),
+            "runtime": pinned_runtime().record(),
+            "duration_ms": 10,
+            "result": {"kind": "timed_out"},
+        }
+    )
+    return RunCheck(kind="run", check=check, execution=execution, view=view)
+
+
 def fresh(state, command):
     return command.model_copy(update={"view": view_of(state)})
 
@@ -113,20 +134,20 @@ def test_an_empty_investigation_waits_for_a_prediction():
     assert state.prediction is None
     assert state.current_source(CASE) == CASE.proposed_source
     with pytest.raises(CommandRejected, match="Record a prediction or skip it before running a check."):
-        admit(CASE, state, fresh(state, RunCheck(kind="run", check="cancel")), ENVIRONMENT)
+        admit(CASE, state, fresh(state, running(state, "cancel")), ENVIRONMENT)
 
 
 def test_an_uncertain_prediction_is_recorded_as_uncertain():
     state = fold(CASE, events(("predicted", {"expectation": "keeps_running", "confidence": 1, "note": "shield?"})))
     assert state.prediction.expectation == "keeps_running"
     assert state.prediction.confidence == 1
-    admit(CASE, state, fresh(state, RunCheck(kind="run", check="normal")), ENVIRONMENT)
+    admit(CASE, state, fresh(state, running(state, "normal")), ENVIRONMENT)
 
 
 def test_a_skipped_prediction_is_distinct_from_any_prediction():
     state = fold(CASE, events(("prediction_skipped", {})))
     assert state.prediction.skipped
-    admit(CASE, state, fresh(state, RunCheck(kind="run", check="cancel")), ENVIRONMENT)
+    admit(CASE, state, fresh(state, running(state, "cancel")), ENVIRONMENT)
 
 
 def test_the_prediction_cannot_be_recorded_twice():
@@ -221,9 +242,10 @@ def test_an_edit_makes_earlier_runs_stale_and_restoring_makes_them_current():
 def test_a_changed_environment_or_fixture_makes_a_run_stale():
     state = fold(CASE, events(PREDICTED, ("ran", run_payload("cancel", {"proposed": SHIELDED, "comparison": AWAITED}))))
     run_identity = state.runs[0].identity
-    newer = Environment(implementation="CPython", python="3.13.1", platform="linux")
+    newer = Environment(implementation="CPython", python="3.14.9", platform="emscripten", runtime="Pyodide 315.0.0")
     assert stale_reasons(run_identity, current_identity(CASE, state, newer), "run") == (
-        "The environment changed. This run used CPython 3.12.11, and the runner now uses CPython 3.13.1.",
+        "The runtime changed. This run used Pyodide 314.0.7 (CPython 3.14.2) in your browser, "
+        "and checks now run in Pyodide 315.0.0 (CPython 3.14.9) in your browser.",
     )
     moved = RunIdentity(run_identity.snapshot, run_identity.comparison, "other", run_identity.environment)
     assert stale_reasons(run_identity, moved, "run") == ("The check harness changed after this run.",)
@@ -316,9 +338,63 @@ def test_restoring_the_reviewed_source_restores_the_call_made_on_it():
 
 def test_a_changed_interpreter_asks_for_the_call_again():
     state = fold(CASE, events(PREDICTED, decided("merge")))
-    newer = Environment(implementation="CPython", python="3.13.1", platform="linux")
+    newer = Environment(implementation="CPython", python="3.14.9", platform="emscripten", runtime="Pyodide 315.0.0")
     assert state.call_covering(current_identity(CASE, state, ENVIRONMENT)).decision == "merge"
     assert state.call_covering(current_identity(CASE, state, newer)) is None
+
+
+def legacy_run_payload(check: str, versions: dict) -> dict:
+    """A run the server executed itself, in the shape written before checks moved to the browser."""
+    return {
+        "check": check,
+        "identity": identity(environment=LEGACY_ENVIRONMENT).record() | {"environment": LEGACY_ENVIRONMENT.reported()},
+        "sources": {"proposed": CASE.proposed_source, "comparison": CASE.base_source},
+        "harness": CASE.harness_source,
+        "regression_test": CASE.regression_test(check),
+        "command": ["python3", "-I", "check.py"],
+        "limits": {"wall_clock_seconds": 10.0, "cpu_seconds": 5, "memory_bytes": 536870912, "output_bytes": 65536},
+        "duration_ms": 120,
+        "outcome": {
+            "status": "completed",
+            "document": {"check": check, "environment": LEGACY_ENVIRONMENT.reported(), "versions": versions},
+        },
+    }
+
+
+def test_a_run_the_server_executed_folds_as_native_server_evidence_from_another_runtime():
+    state = fold(CASE, events(PREDICTED, ("ran", legacy_run_payload("cancel", {"proposed": SHIELDED, "comparison": AWAITED}))))
+    run = state.runs[0]
+    assert run.identity.environment == LEGACY_ENVIRONMENT
+    assert run.executed == ServerExecution(
+        command=("python3", "-I", "check.py"),
+        limits={"wall_clock_seconds": 10.0, "cpu_seconds": 5, "memory_bytes": 536870912, "output_bytes": 65536},
+    )
+    assert stale_reasons(run.identity, current_identity(CASE, state, ENVIRONMENT), "run") == (
+        "The runtime changed. This run used CPython 3.12.11 on the LiCode server, "
+        "and checks now run in Pyodide 314.0.7 (CPython 3.14.2) in your browser.",
+    )
+    with pytest.raises(CommandRejected, match="belongs to an earlier snapshot"):
+        admit(CASE, state, fresh(state, Keep(kind="keep", run=run.seq)), ENVIRONMENT)
+
+
+def test_a_call_made_against_the_server_runtime_needs_reaffirming_in_the_browser_runtime():
+    state = fold(CASE, events(PREDICTED, decided("merge", environment=LEGACY_ENVIRONMENT)))
+    call = state.latest_decision
+    assert state.call_covering(current_identity(CASE, state, ENVIRONMENT)) is None
+    assert call_reasons(call, current_identity(CASE, state, ENVIRONMENT)) == (
+        "The runtime changed. This call used CPython 3.12.11 on the LiCode server, "
+        "and checks now run in Pyodide 314.0.7 (CPython 3.14.2) in your browser.",
+    )
+
+
+def test_a_page_loaded_before_the_browser_runtime_sees_one_stale_view():
+    state = fold(CASE, events(PREDICTED))
+    legacy_view = view_of(state).model_dump()
+    legacy_view["identity"]["environment"] = LEGACY_ENVIRONMENT.reported()
+    with pytest.raises(CommandRejected) as rejected:
+        admit(CASE, state, Revise(kind="revise", expectation="unsure", view=View.model_validate(legacy_view)), ENVIRONMENT)
+    assert rejected.value.code == "stale_view"
+    assert rejected.value.reasons == ("The Python runtime changed since this page was loaded.",)
 
 
 def test_a_legacy_call_takes_its_basis_from_a_run_on_the_same_snapshot():
@@ -365,7 +441,7 @@ def test_predictions_and_revisions_name_the_snapshot_they_were_made_on():
 def test_commands_name_only_what_the_case_offers():
     state = fold(CASE, events(PREDICTED))
     with pytest.raises(CommandRejected, match="not one this case offers"):
-        admit(CASE, state, fresh(state, RunCheck(kind="run", check="two_tenants")), ENVIRONMENT)
+        admit(CASE, state, fresh(state, running(state, "two_tenants")), ENVIRONMENT)
     with pytest.raises(CommandRejected, match="not one this case offers"):
         admit(CASE, fold(CASE, []), fresh(fold(CASE, []), Predict(kind="predict", expectation="leaks")), ENVIRONMENT)
 
@@ -405,17 +481,17 @@ def test_a_new_run_elsewhere_makes_a_call_or_revision_stale_but_not_an_edit_or_r
     ):
         with pytest.raises(CommandRejected, match="1 newer event was recorded"):
             admit(CASE, state, command, ENVIRONMENT)
-    admit(CASE, state, RunCheck(kind="run", check="cancel", view=tab_a), ENVIRONMENT)
+    admit(CASE, state, running(state, "cancel", tab_a), ENVIRONMENT)
     admit(CASE, state, EditSource(kind="edit", source=EDITED_SOURCE, view=tab_a), ENVIRONMENT)
 
 
 def test_an_interpreter_or_harness_change_without_any_event_makes_a_held_view_stale():
     state = fold(CASE, events(PREDICTED))
     held = view_of(state)
-    newer = Environment(implementation="CPython", python="3.13.1", platform="linux")
+    newer = Environment(implementation="CPython", python="3.14.9", platform="emscripten", runtime="Pyodide 315.0.0")
     with pytest.raises(CommandRejected) as rejected:
-        admit(CASE, state, RunCheck(kind="run", check="cancel", view=held), newer)
-    assert rejected.value.reasons == ("The runner's interpreter changed since this page was loaded.",)
+        admit(CASE, state, running(state, "cancel", held), newer)
+    assert rejected.value.reasons == ("The Python runtime changed since this page was loaded.",)
     moved = held.model_copy(update={"identity": held.identity.model_copy(update={"fixture": "other"})})
     with pytest.raises(CommandRejected, match="The check harness changed since this page was loaded."):
         admit(CASE, state, Decide(kind="decide", decision="merge", view=moved), ENVIRONMENT)
@@ -427,4 +503,4 @@ def test_state_dependent_commands_must_say_what_they_saw_and_reproduction_need_n
         admit(CASE, state, Decide(kind="decide", decision="merge"), ENVIRONMENT)
     assert rejected.value.status == 422
     with pytest.raises(CommandRejected, match="not kept"):
-        admit(CASE, state, Reproduce(kind="reproduce", check="missing"), ENVIRONMENT)
+        admit(CASE, state, Reproduce(kind="reproduce", check="missing", execution=running(state, "cancel").execution), ENVIRONMENT)

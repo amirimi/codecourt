@@ -158,7 +158,7 @@ function InvestigationSection({data}: {data: InvestigationPatterns}) {
             <tr>
               <td>Calls made</td>
               <td>
-                {data.calls}, {data.calls_needing_reaffirmation} now covering earlier code
+                {data.calls}, {data.calls_needing_reaffirmation} needing reaffirmation on the current code and runtime
               </td>
             </tr>
             <tr>
@@ -171,8 +171,9 @@ function InvestigationSection({data}: {data: InvestigationPatterns}) {
           {certain === 0
             ? 'No certain prediction has met a settling run on the same code yet.'
             : `Of your certain predictions, ${data.prediction_matched_first_settling_run} matched and ${data.prediction_differed_from_first_settling_run} differed from the first settling run on the same code.`}{' '}
-          Each run exercises one path in an authored example. These are counts of what happened, kept apart from practice, and
-          none of them is a measure of your judgment or a problem found in your own code.
+          Each run exercises one path in an authored example. Earlier runs were observed on the LiCode server and newer runs
+          in your browser. Both count here. These are counts of what happened, kept apart from practice, and none of them is a
+          measure of your judgment or a problem found in your own code.
         </p>
       </Stack>
     </div>

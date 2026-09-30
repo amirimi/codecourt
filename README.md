@@ -31,7 +31,7 @@ Open <http://localhost:8000> once both containers report healthy. The first star
 - **Make the call:** Read a historical change as GitHub shows it, with the caller, tests, issue thread and history one tab away. Press 1, 2 or 3 for Merge, Request changes or Need more context, then add a reason and a confidence if you want.
 - **See the record:** Your call and the real outcome appear side by side at the same weight. A written reason is read back against the record, showing where it held and where it missed.
 - **Carry the habit home:** Each change teaches one reviewer habit, called a motif. The carry screen turns it into an `rg` search for your own repository and records only whether you found something.
-- **Investigate a pending change:** Predict what it does, run checks against its real code in a fresh resource-limited Python process, and edit the reviewed function to test a variant. Your call binds to the exact code you saw, so an edit asks you to reaffirm it.
+- **Investigate a pending change:** Predict what it does, run checks against its real code in a fresh Python interpreter sandboxed in your browser, and edit the reviewed function to test a variant. Your call binds to the exact code you saw, so an edit asks you to reaffirm it.
 - **Keep a check:** A kept check reopens at its own address and exports as JSON or as a Python file that reproduces the observation.
 - **Read your patterns:** History lists everything you did, and Patterns reads your practice calls against the record. Team comparisons are releasing soon.
 
@@ -50,5 +50,6 @@ The [product guide](docs/product.md) walks every practice screen, and the [inves
 
 - **Status:** LiCode is a working prototype. Every push to `main` that passes its tests deploys to the live site.
 - **Cases:** Investigate has two authored Python cases today. One asks whether cancelling a request also cancels a worker started under `asyncio.shield`. The other asks whether a cache keyed by user id can hand one tenant's profile to another.
+- **Checks run in your browser:** Pyodide runs CPython 3.14 in a sandboxed Web Worker that cannot reach LiCode's cookies, storage or API, and the server executes nothing. It needs a browser with JavaScript Promise Integration, such as Chrome or Edge 137, Firefox 153 or Safari 27. LiCode records what your browser reports and labels it that way.
 - **Your data:** A guest cookie or a Google sign-in keeps your history, and signing in offers to move your guest work into the account. Settings downloads every saved record as JSON and deletes your activity. If you paste a `go.mod` or `requirements.txt` to match cases to your stack, LiCode discards the file and keeps the direct dependency names, which Settings can clear.
 - **Contributing:** Tests, the frontend dev server, the fixture corpus and deployment live in [CONTRIBUTING.md](CONTRIBUTING.md).

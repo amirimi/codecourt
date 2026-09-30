@@ -7,11 +7,12 @@ from pathlib import Path
 import pytest
 
 from app.cases import find_case
-from app.cases.model import AuthoredCase
+from app.cases.model import AuthoredCase, sha256_text
 from app.checks import event_for, reproduction_payload, retained_record
+from app.execution import BROWSER_LIMITS, BrowserExecution, Execution
 from app.investigation_payloads import call_binding
-from app.evidence import current_environment
 from app.investigation import (
+    CommandRejected,
     CommandType,
     Decide,
     EditSource,
@@ -25,16 +26,17 @@ from app.investigation import (
     View,
     admit,
     current_identity,
+    current_script,
     fold,
 )
-from app.probe_runner import DEFAULT_LIMITS, ProbeRunner
+from app.runtime import pinned_environment, pinned_runtime
+from tests.support import native
 
 
 CANCELLATION = find_case("inference-request-cancellation")
 TENANT = find_case("tenant-profile-cache")
 assert CANCELLATION is not None and TENANT is not None
-RUNNER = ProbeRunner(sys.executable, DEFAULT_LIMITS)
-ENVIRONMENT = current_environment()
+ENVIRONMENT = pinned_environment()
 START = datetime(2026, 9, 28, 12, 0, tzinfo=timezone.utc)
 
 
@@ -62,14 +64,21 @@ class Log:
         seq = len(self.events) + 1
         event_id = f"event-{seq:04d}-0000"
         at = START + timedelta(minutes=seq)
-        kind, payload = event_for(self.case, self.state, command, RUNNER, ENVIRONMENT, event_id, at)
+        kind, payload = event_for(self.case, self.state, command, ENVIRONMENT, event_id, at)
         event = Event(id=event_id, seq=seq, kind=kind, payload=payload, created_at=at)
         self.events.append(event)
         return event
 
     def run(self, check: str):
-        self.command(RunCheck(kind="run", check=check))
+        script = current_script(self.case, self.state, check)
+        self.command(RunCheck(kind="run", check=check, execution=Execution.model_validate(native.execution(script))))
         return self.state.runs[-1]
+
+    def reproduce(self, kept, script: str | None = None):
+        """Run the kept file natively as the browser would, then submit what it printed."""
+        executed = native.execution(script or kept.record["reproduction"]["script"])
+        executed["script_sha256"] = kept.record["reproduction"]["script_sha256"]
+        return self.command(Reproduce(kind="reproduce", check=kept.id, execution=Execution.model_validate(executed)))
 
     def keep(self, run):
         event = self.command(Keep(kind="keep", run=run.seq))
@@ -83,7 +92,11 @@ def test_a_run_records_what_it_executed_against_and_where():
     assert run.identity.snapshot == CANCELLATION.snapshot_identity(CANCELLATION.proposed_source)
     assert run.identity.fixture == CANCELLATION.fixture_identity
     assert run.identity.environment == ENVIRONMENT
-    assert run.command == ["python3", "-I", "check.py"]
+    assert run.executed == BrowserExecution(
+        runtime=pinned_runtime(),
+        script_sha256=sha256_text(current_script(CANCELLATION, log.state, "cancel")),
+        limits=BROWSER_LIMITS,
+    )
     assert run.outcome.versions["proposed"]["worker_at_request_end"] == "still waiting"
 
 
@@ -139,7 +152,11 @@ def test_a_kept_record_carries_claim_code_test_command_observation_interpretatio
     assert record["prediction"]["confidence_label"] == "Leaning"
     assert record["prediction"]["snapshot"] == cancel.identity.snapshot[:7]
     assert record["test"]["check"] == "cancel"
-    assert record["observation"]["provenance"] == "recorded execution"
+    assert record["observation"]["provenance"] == "reported by your browser"
+    assert record["execution"]["label"] == "Pyodide 314.0.7 (CPython 3.14.2)"
+    assert record["execution"]["limits"] == BROWSER_LIMITS
+    assert record["execution"]["note"] == "Your browser enforced these limits. Running the exported file directly does not."
+    assert record["environment"]["runtime"] == "Pyodide 314.0.7"
     assert record["interpretation"]["status"] == "contradicted"
     assert record["decision"]["label"] == "Request changes"
     assert record["calls_on_other_code"] == []
@@ -159,7 +176,8 @@ def test_a_kept_check_reproduces_in_the_runner_and_standalone(tmp_path: Path, ca
     log = Log(case)
     log.command(SkipPrediction(kind="skip_prediction"))
     kept = log.keep(log.run(check))
-    assert reproduction_payload(kept, RUNNER)["reproduced"] is True
+    log.reproduce(kept)
+    assert log.state.reproductions[-1].reproduced is True
 
     path = tmp_path / kept.record["reproduction"]["file"]
     path.write_text(kept.record["reproduction"]["script"])
@@ -174,9 +192,40 @@ def test_a_tampered_record_does_not_reproduce_and_says_where():
     kept = log.keep(log.run("cancel"))
     script = kept.record["reproduction"]["script"].replace("'still waiting'", "'cancelled'", 2)
     tampered = type(kept)(kept.id, kept.seq, kept.run, {**kept.record, "reproduction": {**kept.record["reproduction"], "script": script}}, kept.at)
-    reproduction = reproduction_payload(tampered, RUNNER)
+    reproduction = reproduction_payload(tampered, Execution.model_validate(native.execution(script)))
     assert reproduction["reproduced"] is False
     assert "versions.proposed.worker: recorded 'cancelled', observed 'still waiting'" in reproduction["differences"]
+
+
+def test_a_reproduction_must_run_the_kept_file_and_agree_with_its_own_exit_status():
+    log = Log(CANCELLATION)
+    log.command(SkipPrediction(kind="skip_prediction"))
+    kept = log.keep(log.run("cancel"))
+    other = kept.record["reproduction"]["script"] + "\n"
+    executed = Execution.model_validate(native.execution(other))
+    with pytest.raises(CommandRejected) as refused:
+        admit(CANCELLATION, log.state, Reproduce(kind="reproduce", check=kept.id, execution=executed), ENVIRONMENT)
+    assert refused.value.code == "script_mismatch"
+
+    honest = native.execution(kept.record["reproduction"]["script"])
+    document = json.loads(honest["result"]["stdout"])
+    document["versions"]["proposed"]["worker"] = "cancelled"
+    lying = Execution.model_validate({**honest, "result": {**honest["result"], "stdout": json.dumps(document)}})
+    with pytest.raises(CommandRejected) as refused:
+        admit(CANCELLATION, log.state, Reproduce(kind="reproduce", check=kept.id, execution=lying), ENVIRONMENT)
+    assert refused.value.code == "malformed_observation"
+    assert refused.value.status == 422
+
+
+def test_a_reproduction_records_where_it_ran():
+    log = Log(TENANT)
+    log.command(SkipPrediction(kind="skip_prediction"))
+    kept = log.keep(log.run("two_tenants"))
+    log.reproduce(kept)
+    reproduction = log.state.reproductions[-1]
+    assert reproduction.executed == BrowserExecution(
+        runtime=pinned_runtime(), script_sha256=kept.record["reproduction"]["script_sha256"], limits=BROWSER_LIMITS
+    )
 
 
 def legacy_record(log: Log, run, decision_seq: int):
@@ -240,5 +289,6 @@ def test_a_call_whose_recorded_interpreter_differs_is_other_context():
     binding = call_binding(TENANT, log.state, legacy_record(log, run, decided.seq))
     assert binding["status"] == "other_context"
     assert binding["reasons"] == [
-        f"The environment changed. This call used CPython 3.11.9, and the runner now uses {run.identity.environment.label}."
+        "The runtime changed. This call used CPython 3.11.9 on the LiCode server, "
+        "and checks now run in Pyodide 314.0.7 (CPython 3.14.2) in your browser."
     ]

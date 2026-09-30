@@ -2,7 +2,13 @@ import {useEffect, useRef, useState} from 'react'
 import {useMutation, useQuery} from '@tanstack/react-query'
 import {ApiError, IdentityChanged, privateKey, requestJson} from '../api'
 import {useOwner} from '../identity/owner'
-import type {InvestigationCommand, WorkbenchResponse} from '../types'
+import type {RunLimits, RunOutcome} from '../runtime/controller'
+import type {InvestigationCommand, PendingAction, RunPreparation, WorkbenchResponse} from '../types'
+
+export type Execute = (script: string, limits: RunLimits, signal: AbortSignal) => Promise<RunOutcome>
+
+const LEFT_BEHIND = 'This run belonged to a page you left, so nothing was recorded.'
+const STOPPED = 'Stopped. Nothing was recorded.'
 
 export type CommandResult =
   | {ok: true; applied: boolean; response: WorkbenchResponse}
@@ -49,7 +55,12 @@ interface Loaded {
 
 interface CommandCall {
   investigationId: string
-  body: InvestigationCommand & {view: WorkbenchResponse['investigation']['view']}
+  body: object
+}
+
+interface InFlight {
+  visit: number
+  abort: AbortController
 }
 
 interface HeldConflict {
@@ -111,7 +122,8 @@ export function useInvestigation(caseKey: string, investigationId: string | null
   const lastLoad = useRef<Request | null>(null)
   const [admitted, setAdmitted] = useState<Admitted | null>(null)
   const [refresh, setRefresh] = useState(0)
-  const [pending, setPending] = useState<Scoped<InvestigationCommand> | null>(null)
+  const [pending, setPending] = useState<Scoped<PendingAction> | null>(null)
+  const inFlight = useRef<InFlight | null>(null)
   const [fresh, setFresh] = useState<Scoped<Set<string>>>({visit, value: new Set()})
   const [conflict, setConflict] = useState<HeldConflict | null>(null)
 
@@ -126,6 +138,13 @@ export function useInvestigation(caseKey: string, investigationId: string | null
   function current(sentVisit: number) {
     return mounted.current && visitRef.current.number === sentVisit
   }
+
+  useEffect(
+    () => () => {
+      inFlight.current?.abort.abort()
+    },
+    [visit],
+  )
 
   function issue(forVisit: number): Request {
     tickets.current += 1
@@ -185,18 +204,23 @@ export function useInvestigation(caseKey: string, investigationId: string | null
   if (!superseded) error = load.error
   const loadPending = load.isFetching && !superseded
 
-  async function send(instruction: InvestigationCommand): Promise<CommandResult> {
-    const seen = shown
-    if (!seen || (pending && pending.visit === visit)) {
-      return {ok: false, applied: true, stale: false, message: 'Another action is still in progress.'}
+  function refused(request: Request, caught: unknown): CommandResult {
+    const applied = current(request.visit)
+    if (caught instanceof IdentityChanged) return {ok: false, applied: false, stale: false, message: caught.message}
+    if (caught instanceof ApiError) {
+      const stale = staleDetail(caught.payload)
+      if (stale && applied) setConflict({request, value: stale})
+      return {ok: false, applied, stale: stale !== null, message: caught.message}
     }
-    const request = issue(visit)
-    setPending({visit: request.visit, value: instruction})
-    setConflict(null)
+    if (caught instanceof Error && !(caught instanceof TypeError)) return {ok: false, applied, stale: false, message: caught.message}
+    return {ok: false, applied, stale: false, message: 'The request did not reach LiCode. Check the connection and try again.'}
+  }
+
+  async function submit(request: Request, seen: WorkbenchResponse, body: object): Promise<CommandResult> {
     try {
       const response = await command.mutateAsync({
         investigationId: seen.investigation.id,
-        body: {...instruction, view: seen.investigation.view},
+        body: {...body, view: seen.investigation.view},
       })
       if (!current(request.visit)) {
         rediscover(response)
@@ -213,17 +237,65 @@ export function useInvestigation(caseKey: string, investigationId: string | null
       }
       return {ok: true, applied: true, response}
     } catch (caught) {
-      const applied = current(request.visit)
-      if (caught instanceof IdentityChanged) return {ok: false, applied: false, stale: false, message: caught.message}
-      if (caught instanceof ApiError) {
-        const stale = staleDetail(caught.payload)
-        if (stale && applied) setConflict({request, value: stale})
-        return {ok: false, applied, stale: stale !== null, message: caught.message}
-      }
-      return {ok: false, applied, stale: false, message: 'The request did not reach LiCode. Check the connection and try again.'}
-    } finally {
-      setPending((previous) => (previous && previous.visit === request.visit ? null : previous))
+      return refused(request, caught)
     }
+  }
+
+  function begin(action: PendingAction): {seen: WorkbenchResponse; request: Request} | null {
+    const seen = shown
+    if (!seen || (pending && pending.visit === visit)) return null
+    const request = issue(visit)
+    setPending({visit: request.visit, value: action})
+    setConflict(null)
+    return {seen, request}
+  }
+
+  function end(request: Request) {
+    setPending((previous) => (previous && previous.visit === request.visit ? null : previous))
+  }
+
+  async function send(instruction: InvestigationCommand): Promise<CommandResult> {
+    const started = begin(instruction)
+    if (started === null) return {ok: false, applied: true, stale: false, message: 'Another action is still in progress.'}
+    try {
+      return await submit(started.request, started.seen, instruction)
+    } finally {
+      end(started.request)
+    }
+  }
+
+  /**
+   * Prepare a run from the view on screen, execute the returned script in the browser, then record what it
+   * reported. The whole run is one pending action of this visit. Leaving the visit, including an owner change,
+   * stops the execution and nothing is recorded.
+   */
+  async function runCheck(check: string, execute: Execute): Promise<CommandResult> {
+    const started = begin({kind: 'run', check})
+    if (started === null) return {ok: false, applied: true, stale: false, message: 'Another action is still in progress.'}
+    const {seen, request} = started
+    const abort = new AbortController()
+    inFlight.current = {visit: request.visit, abort}
+    try {
+      const prepared = await requestJson<RunPreparation>(`/api/investigations/${seen.investigation.id}/runs/prepare`, {
+        method: 'POST',
+        body: JSON.stringify({check, view: seen.investigation.view}),
+      })
+      if (!current(request.visit)) return {ok: false, applied: false, stale: false, message: LEFT_BEHIND}
+      const outcome = await execute(prepared.script, prepared.limits, abort.signal)
+      if (!current(request.visit)) return {ok: false, applied: false, stale: false, message: LEFT_BEHIND}
+      if (outcome.status === 'stopped') return {ok: false, applied: true, stale: false, message: STOPPED}
+      const execution = {script_sha256: prepared.script_sha256, ...outcome.report}
+      return await submit(request, seen, {kind: 'run', check, execution})
+    } catch (caught) {
+      return refused(request, caught)
+    } finally {
+      if (inFlight.current?.abort === abort) inFlight.current = null
+      end(request)
+    }
+  }
+
+  function stopRun() {
+    inFlight.current?.abort.abort()
   }
 
   async function startOver(): Promise<CommandResult> {
@@ -255,6 +327,8 @@ export function useInvestigation(caseKey: string, investigationId: string | null
     freshRuns: fresh.visit === visit ? fresh.value : new Set<string>(),
     conflict: conflict && conflict.request.visit === visit ? conflict.value : null,
     send,
+    runCheck,
+    stopRun,
     startOver,
     showCurrent,
   }

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import ast
+from typing import Literal
 
-from app.cases.model import CaseLogic, Observation, Reading
+from app.cases.model import CaseLogic, Observation, Reading, VersionModel, version_schema
 from app.source_policy import SourcePolicy
 
 
@@ -14,6 +15,25 @@ POLICY = SourcePolicy(
     attributes=frozenset({"get", "load"}),
     keywords=frozenset(),
 )
+
+
+class Answered(VersionModel):
+    asked_by: str
+    user: int
+    profile_tenant: str
+
+
+class Refused(VersionModel):
+    asked_by: str
+    user: int
+    raised: str
+
+
+class ObservedLookups(VersionModel):
+    status: Literal["observed"]
+    responses: list[Answered | Refused]
+    store_loads: list[str]
+    cache_keys: list[str]
 
 
 def responses(version: Observation) -> list[dict[str, object]]:
@@ -97,4 +117,5 @@ LOGIC = CaseLogic(
     rows=rows,
     trace=trace,
     regression_test=regression_test,
+    versions=version_schema(ObservedLookups),
 )

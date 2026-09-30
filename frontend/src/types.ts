@@ -1,3 +1,6 @@
+import type {RunLimits} from './runtime/controller'
+import type {RuntimeRecord} from './runtime/protocol'
+
 export type Decision = 'merge' | 'request_changes' | 'need_context'
 export type CarryOutcome = 'found' | 'looked_nothing' | 'not_now'
 export type Side = 'old' | 'new'
@@ -368,6 +371,15 @@ export interface Interpretation {
   scope: string
 }
 
+/** Where a run executed, what bounded it, and how far LiCode can vouch for it, worded by the server. */
+export interface ExecutionView {
+  where: 'browser' | 'server'
+  label: string
+  limits: string[]
+  command: string | null
+  note: string | null
+}
+
 export interface InvestigationRun {
   seq: number
   number: number
@@ -381,10 +393,8 @@ export interface InvestigationRun {
   snapshot: string
   edited: boolean
   executed_source: string
-  environment_label: string
+  execution: ExecutionView
   stale_reasons: string[]
-  command: string
-  limits: Record<string, number>
   outcome: RunOutcome
   interpretation: Interpretation
   kept_as: string | null
@@ -474,9 +484,18 @@ export type InvestigationCommand =
   | {kind: 'skip_prediction'}
   | {kind: 'revise'; expectation: string; confidence: number | null; note: string | null}
   | {kind: 'edit'; source: string}
-  | {kind: 'run'; check: string}
   | {kind: 'decide'; decision: Decision; note: string | null}
   | {kind: 'keep'; run: number}
+
+export type PendingAction = InvestigationCommand | {kind: 'run'; check: string}
+
+export interface RunPreparation {
+  check: string
+  script: string
+  script_sha256: string
+  runtime: RuntimeRecord
+  limits: RunLimits
+}
 
 export interface CheckSummary {
   id: string
@@ -597,7 +616,7 @@ export interface Reproduction {
   at: string
   reproduced: boolean | null
   differences: string[]
-  environment_label: string | null
+  place: string
   detail: string | null
 }
 
@@ -633,8 +652,9 @@ export interface RetainedRecord {
   snapshot: {identity: string; reviewed_path: string; function: string; files: Record<string, string>; edited: boolean; source: string}
   comparison: {identity: string; label: string; source: string}
   test: {check: string; label: string; exercises: string; harness_sha256: string; regression_test: string}
-  command: {argv: string[]; limits: Record<string, number>; note: string}
-  environment: {implementation: string; python: string; platform: string}
+  command?: {argv: string[]; limits: Record<string, number>; note: string}
+  execution?: {where: 'browser'; runtime: RuntimeRecord; label: string; script_sha256: string; limits: RunLimits; note: string}
+  environment: {implementation: string; python: string; platform: string; runtime?: string}
   observation: {
     provenance: string
     run: number
@@ -655,6 +675,8 @@ export type CallBindingStatus = 'none' | 'covers' | 'other_code' | 'other_contex
 
 export interface CheckDetail extends CheckSummary {
   record: RetainedRecord
+  execution: ExecutionView
+  limits: RunLimits
   table: TableRow[]
   comparison_short: string
   call_binding: {status: CallBindingStatus; snapshot: string | null; reasons: string[]}

@@ -18,6 +18,7 @@ import {useDraft} from '../investigation/useDraft'
 import {useIdentity} from '../identity/IdentityProvider'
 import {useInvestigation} from '../investigation/useInvestigation'
 import {useNarrow} from '../investigation/useNarrow'
+import {useRuntime} from '../runtime/RuntimeProvider'
 import type {Decision, InvestigationCommand} from '../types'
 import type {CommandResult} from '../investigation/useInvestigation'
 
@@ -66,10 +67,9 @@ export function InvestigationScreen() {
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedId = searchParams.get('investigation')
   const requestedRun = Number(searchParams.get('run')) || null
-  const {data, error, loading, pending, freshRuns, conflict, send, startOver, showCurrent} = useInvestigation(
-    caseKey,
-    requestedId,
-  )
+  const {data, error, loading, pending, freshRuns, conflict, send, runCheck: runInBrowser, stopRun, startOver, showCurrent} =
+    useInvestigation(caseKey, requestedId)
+  const runtime = useRuntime()
   const {me} = useIdentity()
   const investigationId = data?.investigation.id ?? null
   const draft = useDraft(me.owner.ref, investigationId, data?.investigation.current.source ?? null)
@@ -126,9 +126,13 @@ export function InvestigationScreen() {
   }
 
   async function runCheck(check: string) {
-    say('checks', 'Running in a fresh interpreter…')
-    const result = await dispatch('checks', {kind: 'run', check})
-    if (!result.ok || !result.applied) return
+    say('checks', 'Running in your browser…')
+    const result = await runInBrowser(check, runtime.run)
+    if (!result.applied) return
+    if (!result.ok) {
+      say('checks', result.message)
+      return
+    }
     say('checks', '')
     selectRun(result.response.investigation.id, null)
     window.requestAnimationFrame(() => {
@@ -184,10 +188,6 @@ export function InvestigationScreen() {
   const next = nextStep(investigation, investigationCase)
   const pendingKind = pending?.kind ?? null
   const running = pending?.kind === 'run' ? pending.check : null
-  let blocked: string | null = null
-  if (!me.edited_code_execution && investigation.current.edited) {
-    blocked = 'Running edited code is turned off on this server. Restore the proposed code to run checks.'
-  }
 
   function act() {
     const action = next.action
@@ -290,10 +290,12 @@ export function InvestigationScreen() {
               investigation={investigation}
               running={running}
               disabled={pending !== null}
-              blocked={blocked}
+              runtime={runtime.state}
               isNext={next.target === 'checks'}
               status={statuses.checks ?? ''}
               onRun={(check) => void runCheck(check)}
+              onStop={stopRun}
+              onRetry={runtime.retry}
               onSkipAndRun={(check) => void skipAndRun(check)}
               onPredictFirst={() => focusTarget('prediction')}
               onSelectRun={(seq) => {

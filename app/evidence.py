@@ -1,38 +1,11 @@
 from __future__ import annotations
 
-import platform
-import sys
 from dataclasses import dataclass
 from typing import assert_never
 
 from app.cases.model import AuthoredCase, ClaimStatus, RequirementRelation
-from app.probe_runner import CompletedRun, FailureKind, HarnessFailure, RunResult
-
-
-@dataclass(frozen=True)
-class Environment:
-    implementation: str
-    python: str
-    platform: str
-
-    @property
-    def label(self) -> str:
-        return f"{self.implementation} {self.python}"
-
-    def record(self) -> dict[str, str]:
-        return {"implementation": self.implementation, "python": self.python, "platform": self.platform}
-
-    @classmethod
-    def from_record(cls, record: dict[str, str]) -> Environment:
-        return cls(implementation=record["implementation"], python=record["python"], platform=record["platform"])
-
-
-def current_environment() -> Environment:
-    return Environment(
-        implementation=platform.python_implementation(),
-        python=platform.python_version(),
-        platform=sys.platform,
-    )
+from app.execution import FailureKind
+from app.runtime import Environment
 
 
 @dataclass(frozen=True)
@@ -78,22 +51,6 @@ class Failed:
 
 
 RunOutcome = Observed | Failed
-
-
-def outcome_record(result: RunResult) -> dict[str, object]:
-    match result:
-        case CompletedRun(document=document):
-            return {"status": "completed", "document": document}
-        case HarnessFailure(kind=kind, detail=detail, exit_status=exit_status, stderr=stderr):
-            return {
-                "status": "harness_failure",
-                "kind": kind,
-                "detail": detail,
-                "exit_status": exit_status,
-                "stderr": stderr,
-            }
-        case _:
-            assert_never(result)
 
 
 def outcome_from_record(record: dict[str, object]) -> RunOutcome:
@@ -172,8 +129,10 @@ def stale_reasons(identity: RunIdentity, current: RunIdentity, subject: str) -> 
     if identity.fixture != current.fixture:
         reasons.append(f"The check harness changed after this {subject}.")
     if identity.environment != current.environment:
+        earlier = identity.environment
+        now = current.environment
         reasons.append(
-            "The environment changed. "
-            f"This {subject} used {identity.environment.label}, and the runner now uses {current.environment.label}."
+            f"The runtime changed. This {subject} used {earlier.label} {earlier.place}, "
+            f"and checks now run in {now.label} {now.place}."
         )
     return tuple(reasons)

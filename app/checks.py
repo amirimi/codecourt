@@ -4,7 +4,20 @@ from datetime import datetime
 from typing import assert_never
 
 from app.cases.model import AuthoredCase, sha256_text
-from app.evidence import Environment, RunIdentity, interpret, outcome_record, stale_reasons
+from app.check_script import compose_script
+from app.evidence import RunIdentity, interpret, stale_reasons
+from app.execution import (
+    BrowserExecution,
+    Completed,
+    Execution,
+    Failure,
+    ServerExecution,
+    browser_execution,
+    executed_record,
+    outcome_record,
+    reported,
+    with_clean_exit,
+)
 from app.investigation import (
     CommandType,
     Decide,
@@ -24,15 +37,17 @@ from app.investigation import (
     SkipPrediction,
     call_reasons,
     current_identity,
+    current_script,
 )
-from app.probe_runner import SCRIPT_NAME, CompletedRun, HarnessFailure, ProbeRunner, RunResult, compose_script, display_command
 from app.review import CONFIDENCE_LABELS, DECISION_LABELS
+from app.runtime import Environment
 
 
 RECORD_FORMAT = "licode.retained-check/1"
 SKIPPED_MEANING = "No prediction was recorded, so this record says nothing about prior expectation or confidence."
 REQUIREMENT_BASIS = "Authored with this example. Neither the code under review nor the check was used to derive it."
-LIMITS_NOTE = "The LiCode runner applies these limits. Running the exported file directly does not."
+BROWSER_LIMITS_NOTE = "Your browser enforced these limits. Running the exported file directly does not."
+BROWSER_PROVENANCE = "reported by your browser"
 
 
 def short(identity: str) -> str:
@@ -45,59 +60,31 @@ def snapshot_label(case: AuthoredCase, identity: str) -> str:
     return f"edited {short(identity)}"
 
 
-def with_clean_exit(result: RunResult) -> RunResult:
-    """A check run must exit 0. Only a reproduction uses exit status 1 to report a changed observation."""
-    match result:
-        case CompletedRun(exit_status=0) | HarnessFailure():
-            return result
-        case CompletedRun(exit_status=status, duration_ms=duration_ms, stderr=stderr):
-            return HarnessFailure(
-                kind="exit_status",
-                detail=f"The check printed an observation but exited with status {status}.",
-                exit_status=status,
-                duration_ms=duration_ms,
-                stderr=stderr,
-            )
-        case _:
-            assert_never(result)
-
-
-def executed_environment(result: RunResult, runner_environment: Environment) -> Environment:
-    match result:
-        case CompletedRun(document={"environment": dict() as reported}):
-            return Environment.from_record(reported)
-        case _:
-            return runner_environment
-
-
-def execute_check(
+def recorded_run(
     case: AuthoredCase,
     state: InvestigationState,
     check: str,
-    runner: ProbeRunner,
+    execution: Execution,
     environment: Environment,
 ) -> dict[str, object]:
-    """Run one check against the current snapshot and return the event payload that records it."""
+    """The event payload for one admitted browser run of a check on the saved snapshot."""
     sources = {"proposed": state.current_source(case), "comparison": case.base_source}
-    regression_test = case.regression_test(check)
-    script = compose_script(case.harness_source, sources, check, None, regression_test)
-    result = with_clean_exit(runner.run(script))
     identity = RunIdentity(
         snapshot=case.snapshot_identity(sources["proposed"]),
         comparison=case.comparison_identity,
         fixture=case.fixture_identity,
-        environment=executed_environment(result, environment),
+        environment=environment,
     )
+    assert execution.script_sha256 == sha256_text(current_script(case, state, check)), "Admission checked the digest."
     return {
         "check": check,
         "identity": identity.record(),
         "sources": sources,
         "harness": case.harness_source,
-        "regression_test": regression_test,
-        "command": display_command(SCRIPT_NAME),
-        "limits": runner.limits_record(),
-        "duration_ms": result.duration_ms,
-        "outcome": outcome_record(result),
+        "regression_test": case.regression_test(check),
+        "execution": executed_record(browser_execution(execution)),
+        "duration_ms": execution.duration_ms,
+        "outcome": outcome_record(with_clean_exit(reported(execution.result))),
     }
 
 
@@ -159,6 +146,16 @@ def calls_on_other_code(case: AuthoredCase, state: InvestigationState, identity:
         for decision in state.decisions
         if call_reasons(decision, identity)
     ]
+
+
+def browser_run(run: Run) -> BrowserExecution:
+    match run.executed:
+        case BrowserExecution():
+            return run.executed
+        case ServerExecution():
+            raise AssertionError("Only a current run can be kept, and current runs execute in the browser.")
+        case _:
+            assert_never(run.executed)
 
 
 def export_name(check_id: str) -> str:
@@ -230,10 +227,10 @@ def retained_record(
             "harness_sha256": run.identity.fixture,
             "regression_test": run.regression_test,
         },
-        "command": {"argv": run.command, "limits": run.limits, "note": LIMITS_NOTE},
+        "execution": {**executed_record(browser_run(run)), "label": run.identity.environment.label, "note": BROWSER_LIMITS_NOTE},
         "environment": run.identity.environment.record(),
         "observation": {
-            "provenance": "recorded execution",
+            "provenance": BROWSER_PROVENANCE,
             "run": state.run_number(run.seq),
             "run_id": run.id,
             "executed_at": run.at.isoformat(),
@@ -254,29 +251,28 @@ def retained_record(
     }
 
 
-def reproduction_payload(kept: Kept, runner: ProbeRunner) -> dict[str, object]:
-    """Run the kept file exactly as exported and record whether it printed the recorded observation."""
-    reproduction = kept.record["reproduction"]
-    assert isinstance(reproduction, dict)
-    result = runner.run(str(reproduction["script"]))
-    match result:
-        case CompletedRun(exit_status=0):
+def reproduction_payload(kept: Kept, execution: Execution) -> dict[str, object]:
+    """Whether the kept file, run as exported in the browser, printed the recorded observation."""
+    outcome = reported(execution.result)
+    match outcome:
+        case Completed(exit_status=0):
             reproduced: bool | None = True
             differences: list[str] = []
-        case CompletedRun(exit_status=1, stderr=stderr):
+        case Completed(exit_status=1, stderr=stderr):
             reproduced = False
             differences = [line.strip() for line in stderr.splitlines() if line.startswith("  ")]
-        case CompletedRun() | HarnessFailure():
+        case Completed() | Failure():
             reproduced = None
             differences = []
         case _:
-            assert_never(result)
+            assert_never(outcome)
     return {
         "check": kept.id,
-        "outcome": outcome_record(result),
+        "outcome": outcome_record(outcome),
         "reproduced": reproduced,
         "differences": differences,
-        "duration_ms": result.duration_ms,
+        "duration_ms": execution.duration_ms,
+        "execution": executed_record(browser_execution(execution)),
     }
 
 
@@ -290,12 +286,11 @@ def event_for(
     case: AuthoredCase,
     state: InvestigationState,
     command: CommandType,
-    runner: ProbeRunner,
     environment: Environment,
     event_id: str,
     at: datetime,
 ) -> tuple[EventKind, dict[str, object]]:
-    """Carry out an admitted command, running the harness when it asks for evidence, and describe the event."""
+    """Describe the event an admitted command appends. Runs and reproductions arrive already executed."""
     match command:
         case Predict(expectation=expectation, confidence=confidence, note=note):
             return "predicted", {"expectation": expectation, "confidence": confidence, "note": note_text(note)}
@@ -310,8 +305,8 @@ def event_for(
             }
         case EditSource(source=source):
             return "edited", {"source": source}
-        case RunCheck(check=check):
-            return "ran", execute_check(case, state, check, runner, environment)
+        case RunCheck(check=check, execution=execution):
+            return "ran", recorded_run(case, state, check, execution, environment)
         case Decide(decision=decision, note=note):
             identity = current_identity(case, state, environment)
             return "decided", {
@@ -324,9 +319,9 @@ def event_for(
             run = state.run(seq)
             assert run is not None, "An admitted keep names a run that exists."
             return "kept", {"run": seq, "record": retained_record(case, state, run, event_id, at)}
-        case Reproduce(check=check_id):
+        case Reproduce(check=check_id, execution=execution):
             kept = state.kept_check(check_id)
             assert kept is not None, "An admitted reproduction names a kept check."
-            return "reproduced", reproduction_payload(kept, runner)
+            return "reproduced", reproduction_payload(kept, execution)
         case _:
             assert_never(command)

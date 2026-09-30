@@ -7,19 +7,12 @@ import pytest
 
 from app.cases import find_case
 from app.cases.model import sha256_text
-from app.probe_runner import (
-    DEFAULT_LIMITS,
-    CompletedRun,
-    HarnessFailure,
-    ProbeRunner,
-    RunnerLimits,
-    compose_script,
-)
+from app.check_script import compose_script
+from tests.support import native
 
 
 CASE = find_case("inference-request-cancellation")
 assert CASE is not None
-RUNNER = ProbeRunner(sys.executable, DEFAULT_LIMITS)
 
 TYPO_EDIT = """async def run_request(worker, audit):
     task = asyncio.create_task(worker.generate())
@@ -60,15 +53,16 @@ SWALLOWING_EDIT = """async def run_request(worker, audit):
 """
 
 
-def run(check: str, proposed: str = CASE.proposed_source, runner: ProbeRunner = RUNNER):
+def run(check: str, proposed: str = CASE.proposed_source) -> dict:
+    """The harness's printed observation, from native CPython."""
     sources = {"proposed": proposed, "comparison": CASE.base_source}
-    return runner.run(compose_script(CASE.harness_source, sources, check, None, CASE.regression_test(check)))
+    result = native.execute(compose_script(CASE.harness_source, sources, check, None, CASE.regression_test(check)))
+    assert result["kind"] == "exited" and result["exit_status"] == 0, result
+    return json.loads(result["stdout"])
 
 
 def completed(check: str, proposed: str = CASE.proposed_source) -> dict:
-    result = run(check, proposed)
-    assert isinstance(result, CompletedRun), result
-    return result.document["versions"]
+    return run(check, proposed)["versions"]
 
 
 def test_sources_are_the_ones_the_design_brief_recorded():
@@ -114,9 +108,7 @@ def test_repeated_runs_observe_the_same_thing():
 
 
 def test_the_run_reports_the_interpreter_that_executed_it():
-    result = run("normal")
-    assert isinstance(result, CompletedRun)
-    assert result.document["environment"]["python"] == ".".join(map(str, sys.version_info[:3]))
+    assert run("normal")["environment"]["python"] == ".".join(map(str, sys.version_info[:3]))
 
 
 def test_cancelling_without_awaiting_leaves_cancellation_pending_when_the_request_ends():
@@ -147,37 +139,6 @@ def test_a_version_that_never_finishes_is_incomplete_within_its_bound():
     assert proposed == {"status": "incomplete", "reason": "did not finish within 2.0 s"}
 
 
-def test_exceeding_the_wall_clock_bound_is_a_harness_failure():
-    limits = RunnerLimits(
-        wall_clock_seconds=1.0,
-        cpu_seconds=DEFAULT_LIMITS.cpu_seconds,
-        memory_bytes=DEFAULT_LIMITS.memory_bytes,
-        output_bytes=DEFAULT_LIMITS.output_bytes,
-    )
-    result = run("cancel", SWALLOWING_EDIT, ProbeRunner(sys.executable, limits))
-    assert isinstance(result, HarnessFailure)
-    assert result.kind == "timeout"
-
-
-def test_a_missing_interpreter_is_a_harness_failure():
-    result = run("normal", runner=ProbeRunner("/nonexistent/python3", DEFAULT_LIMITS))
-    assert isinstance(result, HarnessFailure)
-    assert result.kind == "interpreter_missing"
-
-
-def test_output_that_is_not_an_observation_is_a_harness_failure():
-    result = run("normal", runner=ProbeRunner("/bin/echo", DEFAULT_LIMITS))
-    assert isinstance(result, HarnessFailure)
-    assert result.kind == "invalid_output"
-
-
-def test_a_non_zero_exit_is_a_harness_failure():
-    result = run("normal", runner=ProbeRunner("/bin/false", DEFAULT_LIMITS))
-    assert isinstance(result, HarnessFailure)
-    assert result.kind == "exit_status"
-    assert result.exit_status == 1
-
-
 def exported(tmp_path: Path, recorded: dict) -> Path:
     sources = {"proposed": CASE.proposed_source, "comparison": CASE.base_source}
     path = tmp_path / "licode_check.py"
@@ -186,19 +147,16 @@ def exported(tmp_path: Path, recorded: dict) -> Path:
 
 
 def test_an_exported_check_reproduces_its_recorded_observation_standalone(tmp_path: Path):
-    result = run("cancel")
-    assert isinstance(result, CompletedRun)
-    path = exported(tmp_path, result.document)
+    document = run("cancel")
+    path = exported(tmp_path, document)
     process = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, timeout=30)
     assert process.returncode == 0, process.stderr
-    assert json.loads(process.stdout)["versions"] == result.document["versions"]
+    assert json.loads(process.stdout)["versions"] == document["versions"]
     assert "Reproduced the recorded observation." in process.stderr
 
 
 def test_an_exported_check_reports_an_observation_that_no_longer_matches(tmp_path: Path):
-    result = run("cancel")
-    assert isinstance(result, CompletedRun)
-    tampered = json.loads(json.dumps(result.document))
+    tampered = run("cancel")
     tampered["versions"]["proposed"]["worker"] = "cancelled"
     path = exported(tmp_path, tampered)
     process = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, timeout=30)

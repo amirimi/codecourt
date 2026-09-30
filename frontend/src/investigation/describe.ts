@@ -33,9 +33,9 @@ export function settledOnCurrent(runs: InvestigationRun[]) {
 
 export function provenanceLabel(run: InvestigationRun, fresh: boolean) {
   const seconds = (run.duration_ms / 1000).toFixed(2)
-  if (fresh) return `Fresh execution · ${seconds} s`
+  if (fresh) return `${run.execution.label} · fresh · ${seconds} s`
   const at = new Date(run.at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
-  return `Recorded execution · ${at}`
+  return `${run.execution.label} · recorded ${at}`
 }
 
 export function lowerFirst(text: string) {

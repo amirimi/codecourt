@@ -5,7 +5,9 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {adoptSession} from '../api'
 import {OwnerContext} from '../identity/owner'
 import {createQueryClient} from '../queryClient'
-import {useInvestigation} from './useInvestigation'
+import {useInvestigation, type Execute} from './useInvestigation'
+import type {RunOutcome} from '../runtime/controller'
+import {RUNTIME} from '../runtime/protocol'
 
 interface Call {
   url: string
@@ -55,6 +57,34 @@ function skipped(id: string, runs: Array<{id: string; seq: number}>, seq: number
   return {...workbench(id, runs, seq), event: {id: `skip-${seq}`, seq, kind: 'skipped_prediction'}}
 }
 
+const PREPARED = {
+  check: 'check',
+  script: 'print(1)',
+  script_sha256: 'a'.repeat(64),
+  runtime: RUNTIME,
+  limits: {wall_clock_seconds: 10, output_bytes: 65_536},
+}
+const REPORT = {runtime: RUNTIME, duration_ms: 38, result: {kind: 'exited', exit_status: 0, stdout: '{}', stderr: ''}} as const
+
+function fakeRuntime() {
+  const calls: Array<{script: string; limits: unknown; signal: AbortSignal}> = []
+  let settle: ((outcome: RunOutcome) => void) | null = null
+  const execute: Execute = (script, limits, signal) => {
+    calls.push({script, limits, signal})
+    return new Promise((resolve) => {
+      settle = resolve
+      signal.addEventListener('abort', () => resolve({status: 'stopped'}))
+    })
+  }
+  return {
+    calls,
+    execute,
+    async finish(outcome: RunOutcome = {status: 'finished', report: REPORT}) {
+      await act(async () => settle?.(outcome))
+    },
+  }
+}
+
 interface Shown {
   owner: string
 }
@@ -91,7 +121,7 @@ describe('responses belong to the view that sent them', () => {
     await network.next('/api/investigations/A').settle(200, workbench('A'))
     let outcome: unknown
     await act(async () => {
-      void result.current.send({kind: 'run', check: 'check'}).then((value) => {
+      void result.current.send({kind: 'edit', source: 'x'}).then((value) => {
         outcome = value
       })
     })
@@ -130,7 +160,7 @@ describe('responses belong to the view that sent them', () => {
     const {result, rerender} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
     await act(async () => {
-      void result.current.send({kind: 'run', check: 'check'})
+      void result.current.send({kind: 'edit', source: 'x'})
     })
     const late = network.next('/api/investigations/A/commands')
     rerender({id: 'B'})
@@ -149,9 +179,12 @@ describe('responses belong to the view that sent them', () => {
     const network = controlledNetwork()
     const {result, rerender} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
+    const browser = fakeRuntime()
     await act(async () => {
-      void result.current.send({kind: 'run', check: 'check'})
+      void result.current.runCheck('check', browser.execute)
     })
+    await network.next('/api/investigations/A/runs/prepare').settle(200, PREPARED)
+    await browser.finish()
     await network.next('/api/investigations/A/commands').settle(200, ran('A', 'a-run', 2))
     expect(result.current.freshRuns.has('a-run')).toBe(true)
     rerender({id: 'B'})
@@ -194,7 +227,7 @@ describe('responses belong to the view that sent them', () => {
     await network.next('/api/investigations/A').settle(200, workbench('A'))
     let outcome: unknown
     await act(async () => {
-      void result.current.send({kind: 'run', check: 'check'}).then((value) => {
+      void result.current.send({kind: 'edit', source: 'x'}).then((value) => {
         outcome = value
       })
     })
@@ -202,6 +235,100 @@ describe('responses belong to the view that sent them', () => {
     unmount()
     await late.settle(200, ran('A', 'a-run', 1))
     expect(outcome).toMatchObject({ok: true, applied: false})
+  })
+})
+
+describe('a run in the browser', () => {
+  it('prepares from the view shown, runs the returned script, and records it as one pending action', async () => {
+    const network = controlledNetwork()
+    const {result} = mount('A')
+    await network.next('/api/investigations/A').settle(200, workbench('A', [], 3))
+    const browser = fakeRuntime()
+    let outcome: unknown
+    await act(async () => {
+      void result.current.runCheck('check', browser.execute).then((value) => {
+        outcome = value
+      })
+    })
+    const prepare = network.next('/api/investigations/A/runs/prepare')
+    expect(prepare.body).toEqual({check: 'check', view: {seq: 3, identity: {snapshot: 'snapshot-A'}}})
+    expect(result.current.pending).toEqual({kind: 'run', check: 'check'})
+    await prepare.settle(200, PREPARED)
+    expect(browser.calls[0]).toMatchObject({script: 'print(1)', limits: {wall_clock_seconds: 10, output_bytes: 65_536}})
+    const busy = await result.current.send({kind: 'skip_prediction'})
+    expect(busy).toMatchObject({ok: false, message: 'Another action is still in progress.'})
+    await browser.finish()
+    const record = network.next('/api/investigations/A/commands')
+    expect(record.body).toEqual({
+      kind: 'run',
+      check: 'check',
+      execution: {script_sha256: 'a'.repeat(64), ...REPORT},
+      view: {seq: 3, identity: {snapshot: 'snapshot-A'}},
+    })
+    await record.settle(200, ran('A', 'a-run', 4))
+    expect(outcome).toMatchObject({ok: true, applied: true})
+    expect(result.current.pending).toBeNull()
+  })
+
+  it('refuses a stale view before anything runs and holds the conflict', async () => {
+    const network = controlledNetwork()
+    const {result} = mount('A')
+    await network.next('/api/investigations/A').settle(200, workbench('A'))
+    const browser = fakeRuntime()
+    let outcome: unknown
+    await act(async () => {
+      void result.current.runCheck('check', browser.execute).then((value) => {
+        outcome = value
+      })
+    })
+    await network.next('/api/investigations/A/runs/prepare').settle(409, {
+      detail: {message: 'out of date', code: 'stale_view', reasons: ['The code under review changed.'], workbench: workbench('A', [], 2)},
+    })
+    expect(browser.calls).toEqual([])
+    expect(outcome).toMatchObject({ok: false, applied: true, stale: true})
+    expect(result.current.conflict?.reasons).toEqual(['The code under review changed.'])
+  })
+
+  it('records nothing when the engineer stops the run', async () => {
+    const network = controlledNetwork()
+    const {result} = mount('A')
+    await network.next('/api/investigations/A').settle(200, workbench('A'))
+    const browser = fakeRuntime()
+    let outcome: unknown
+    await act(async () => {
+      void result.current.runCheck('check', browser.execute).then((value) => {
+        outcome = value
+      })
+    })
+    await network.next('/api/investigations/A/runs/prepare').settle(200, PREPARED)
+    await act(async () => result.current.stopRun())
+    expect(browser.calls[0].signal.aborted).toBe(true)
+    expect(outcome).toMatchObject({ok: false, applied: true, message: 'Stopped. Nothing was recorded.'})
+    expect(network.calls).toEqual([])
+    expect(result.current.pending).toBeNull()
+  })
+
+  it('stops a run in flight when the owner changes and never records it for either owner', async () => {
+    const network = controlledNetwork()
+    const shown = {owner: 'owner-a'}
+    adoptSession('owner-a', 'csrf-a')
+    const {result, rerender} = mount('A', shown)
+    await network.next('/api/investigations/A').settle(200, workbench('A'), 'owner-a')
+    const browser = fakeRuntime()
+    let outcome: unknown
+    await act(async () => {
+      void result.current.runCheck('check', browser.execute).then((value) => {
+        outcome = value
+      })
+    })
+    await network.next('/api/investigations/A/runs/prepare').settle(200, PREPARED, 'owner-a')
+    shown.owner = 'owner-b'
+    adoptSession('owner-b', 'csrf-b')
+    await act(async () => rerender({id: 'A'}))
+    expect(browser.calls[0].signal.aborted).toBe(true)
+    await browser.finish()
+    expect(outcome).toMatchObject({ok: false, applied: false})
+    expect(network.calls.map((call) => call.url)).toEqual(['/api/investigations/A'])
   })
 })
 
@@ -287,7 +414,7 @@ describe('a load never replaces newer state or reports for another investigation
     const {result, rerender} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
     await act(async () => {
-      void result.current.send({kind: 'run', check: 'check'})
+      void result.current.send({kind: 'edit', source: 'x'})
     })
     const late = network.next('/api/investigations/A/commands')
     rerender({id: 'B'})
@@ -307,7 +434,7 @@ describe('a load never replaces newer state or reports for another investigation
     const {result, rerender} = mount('A')
     await network.next('/api/investigations/A').settle(200, workbench('A'))
     await act(async () => {
-      void result.current.send({kind: 'run', check: 'check'})
+      void result.current.send({kind: 'edit', source: 'x'})
     })
     const late = network.next('/api/investigations/A/commands')
     rerender({id: 'B'})

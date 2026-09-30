@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import ast
+from typing import Annotated, Literal
 
-from app.cases.model import CaseLogic, Observation, Reading
+from pydantic import Field, NonNegativeInt
+
+from app.cases.model import CaseLogic, Observation, Reading, VersionModel, version_schema
 from app.source_policy import SourcePolicy
 
 
@@ -32,6 +35,41 @@ POLICY = SourcePolicy(
     ),
     keywords=frozenset({"return_exceptions", "timeout"}),
 )
+
+WorkerState = Literal["not started", "cancelled", "failed", "completed", "cancellation pending", "still waiting"]
+TraceEntry = str | int | float | bool | None
+
+
+class Cleanup(VersionModel):
+    tasks_cancelled: NonNegativeInt
+    tasks_still_pending: NonNegativeInt
+
+
+class ObservedRequest(VersionModel):
+    status: Literal["observed"]
+    worker_at_request_end: WorkerState
+    worker: WorkerState
+    worker_received_cancellation: bool
+    tasks_alive_before_cleanup: NonNegativeInt
+    trace_before_cleanup: list[TraceEntry]
+    cleanup: Cleanup
+
+
+class CancelledRequest(ObservedRequest):
+    request: Literal["cancelled"]
+
+
+class RaisedRequest(ObservedRequest):
+    request: Literal["raised"]
+    error: str
+
+
+class CompletedRequest(ObservedRequest):
+    request: Literal["completed"]
+    value: str
+
+
+ObservedVersion = Annotated[CancelledRequest | RaisedRequest | CompletedRequest, Field(discriminator="request")]
 
 WORKER_PHRASES = {
     "still waiting": "Still waiting",
@@ -118,4 +156,5 @@ LOGIC = CaseLogic(
     rows=rows,
     trace=trace,
     regression_test=regression_test,
+    versions=version_schema(ObservedVersion),
 )

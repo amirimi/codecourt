@@ -7,6 +7,7 @@ from pathlib import Path
 import psycopg
 import pytest
 
+from tests.support import native
 from tests.support.browser import Browser as SupportBrowser
 
 
@@ -71,20 +72,20 @@ def test_an_uncertain_prediction_then_both_checks_then_a_revision_and_a_kept_che
     browser = Browser()
     try:
         investigation_id = browser.open()["investigation"]["id"]
-        browser.command(investigation_id, {"kind": "run", "check": "cancel"}, expected=409)
+        browser.run(investigation_id, "cancel", expected=409)
 
         payload = browser.command(investigation_id, {"kind": "predict", "expectation": "unsure", "confidence": 1})
         prediction = payload["investigation"]["prediction"]
         assert prediction["label"] == "Can't tell yet"
         assert prediction["confidence_label"] == "Guessing"
 
-        normal = latest_run(browser.command(investigation_id, {"kind": "run", "check": "normal"}))
+        normal = latest_run(browser.run(investigation_id, "normal"))
         assert normal["outcome"]["versions"]["proposed"]["value"] == "answer"
         assert normal["outcome"]["versions"]["comparison"]["value"] == "answer"
         assert normal["interpretation"]["status"] == "unresolved"
         assert normal["interpretation"]["versions_differ"] is False
 
-        payload = browser.command(investigation_id, {"kind": "run", "check": "cancel"})
+        payload = browser.run(investigation_id, "cancel")
         cancel = latest_run(payload)
         assert [run["check"] for run in payload["investigation"]["runs"]] == ["normal", "cancel"]
         assert cancel["outcome"]["versions"]["proposed"]["worker_at_request_end"] == "still waiting"
@@ -129,7 +130,7 @@ def test_a_skipped_prediction_is_explicit_and_final():
             "at": payload["investigation"]["prediction"]["at"],
         }
         browser.command(investigation_id, {"kind": "predict", "expectation": "cancelled"}, expected=409)
-        assert latest_run(browser.command(investigation_id, {"kind": "run", "check": "cancel"}))["interpretation"][
+        assert latest_run(browser.run(investigation_id, "cancel"))["interpretation"][
             "status"
         ] == "contradicted"
     finally:
@@ -143,7 +144,7 @@ def test_an_execution_failure_and_an_edit_leave_earlier_evidence_stale_until_res
         investigation_id = opened["investigation"]["id"]
         proposed = opened["case"]["proposed_source"]
         browser.command(investigation_id, {"kind": "skip_prediction"})
-        first = latest_run(browser.command(investigation_id, {"kind": "run", "check": "cancel"}))
+        first = latest_run(browser.run(investigation_id, "cancel"))
 
         rejected = browser.command(
             investigation_id,
@@ -156,14 +157,14 @@ def test_an_execution_failure_and_an_edit_leave_earlier_evidence_stale_until_res
         assert payload["investigation"]["current"]["edited"] is True
         assert payload["investigation"]["runs"][0]["stale_reasons"] == ["The code under review changed after this run."]
 
-        failed = latest_run(browser.command(investigation_id, {"kind": "run", "check": "cancel"}))
+        failed = latest_run(browser.run(investigation_id, "cancel"))
         assert failed["outcome"]["versions"]["proposed"]["request"] == "raised"
         assert failed["interpretation"]["status"] == "unresolved"
         assert "NameError" in failed["interpretation"]["reason"]
         browser.command(investigation_id, {"kind": "keep", "run": first["seq"]}, expected=409)
 
         browser.command(investigation_id, {"kind": "edit", "source": EDIT_THAT_AWAITS})
-        fixed = latest_run(browser.command(investigation_id, {"kind": "run", "check": "cancel"}))
+        fixed = latest_run(browser.run(investigation_id, "cancel"))
         assert fixed["interpretation"]["status"] == "supported"
         assert fixed["edited"] is True
 
@@ -179,17 +180,17 @@ def test_a_kept_check_reopens_exports_and_reproduces(tmp_path: Path):
     try:
         investigation_id = browser.open()["investigation"]["id"]
         browser.command(investigation_id, {"kind": "predict", "expectation": "keeps_running", "confidence": 2})
-        run = latest_run(browser.command(investigation_id, {"kind": "run", "check": "cancel"}))
+        run = latest_run(browser.run(investigation_id, "cancel"))
         check_id = browser.command(investigation_id, {"kind": "keep", "run": run["seq"]})["event"]["id"]
 
         detail = browser.client.get(f"/api/checks/{check_id}").json()["check"]
         record = detail["record"]
         assert record["prediction"]["label"] == "The worker keeps running"
-        assert record["observation"]["provenance"] == "recorded execution"
+        assert record["observation"]["provenance"] == "reported by your browser"
         assert record["interpretation"]["status"] == "contradicted"
         assert detail["investigation_url"] == f"/investigate/{CASE}?investigation={investigation_id}&run=1"
 
-        reproduced = browser.client.post(f"/api/checks/{check_id}/reproduce").json()["check"]
+        reproduced = browser.reproduce(check_id)["check"]
         assert reproduced["reproductions"][-1]["reproduced"] is True
 
         exported = browser.client.get(detail["downloads"]["record"])
@@ -208,7 +209,7 @@ def test_a_kept_check_reopens_exports_and_reproduces(tmp_path: Path):
         stale = browser.client.get(f"/api/checks/{check_id}").json()["check"]
         assert stale["stale_reasons"] == ["The code under review changed after this check."]
         assert stale["record"] == record
-        assert browser.client.post(f"/api/checks/{check_id}/reproduce").json()["check"]["reproductions"][-1][
+        assert browser.reproduce(check_id)["check"]["reproductions"][-1][
             "reproduced"
         ] is True
     finally:
@@ -252,7 +253,7 @@ def test_the_reviewed_approval_sequence_cannot_carry_merge_onto_the_shielded_sna
         case = opened["case"]
         browser.command(investigation_id, {"kind": "predict", "expectation": "cancelled"})
         browser.command(investigation_id, {"kind": "edit", "source": case["base_source"]})
-        assert latest_run(browser.command(investigation_id, {"kind": "run", "check": "cancel"}))["interpretation"]["status"] == "supported"
+        assert latest_run(browser.run(investigation_id, "cancel"))["interpretation"]["status"] == "supported"
         payload = browser.command(investigation_id, {"kind": "decide", "decision": "merge", "note": "direct await cancels the worker"})
         assert payload["investigation"]["call"]["status"] == "current"
 
@@ -264,7 +265,7 @@ def test_the_reviewed_approval_sequence_cannot_carry_merge_onto_the_shielded_sna
         assert merge["reasons"] == ["The code under review changed after this call."]
         assert merge["snapshot"].startswith("edited ")
 
-        shielded = latest_run(browser.command(investigation_id, {"kind": "run", "check": "cancel"}))
+        shielded = latest_run(browser.run(investigation_id, "cancel"))
         assert shielded["interpretation"]["status"] == "contradicted"
         check_id = browser.command(investigation_id, {"kind": "keep", "run": shielded["seq"]})["event"]["id"]
         detail = browser.client.get(f"/api/checks/{check_id}").json()["check"]
@@ -292,15 +293,15 @@ def test_the_tenant_case_runs_through_the_same_routes_in_its_own_words():
             assert word not in text.lower()
         investigation_id = opened["investigation"]["id"]
         assert opened["case"]["predictions"][-1] == {"key": "unsure", "label": "Can't tell yet", "uncertain": True}
-        browser.command(investigation_id, {"kind": "run", "check": "cancel"}, expected=422)
+        browser.run(investigation_id, "cancel", expected=422)
         browser.command(investigation_id, {"kind": "predict", "expectation": "isolated", "confidence": 3})
 
-        repeat = latest_run(browser.command(investigation_id, {"kind": "run", "check": "repeat"}))
+        repeat = latest_run(browser.run(investigation_id, "repeat"))
         assert repeat["interpretation"]["status"] == "unresolved"
         assert repeat["interpretation"]["versions_differ"] is False
         assert {"label": "Store reads", "proposed": "1", "comparison": "2"} in repeat["outcome"]["table"]
 
-        split = latest_run(browser.command(investigation_id, {"kind": "run", "check": "two_tenants"}))
+        split = latest_run(browser.run(investigation_id, "two_tenants"))
         assert split["interpretation"]["status"] == "contradicted"
         assert {"label": "globex asks for user 7", "proposed": "Got acme's profile", "comparison": "Got globex's profile"} in split["outcome"]["table"]
         assert "in-process cache shared by two tenants" in split["interpretation"]["scope"]
@@ -327,7 +328,7 @@ def test_home_history_and_patterns_describe_an_investigation_only_session():
         investigation_id = browser.open()["investigation"]["id"]
         assert browser.client.get("/api/history").json()["investigations"] == []
         browser.command(investigation_id, {"kind": "predict", "expectation": "unsure"})
-        browser.command(investigation_id, {"kind": "run", "check": "cancel"})
+        browser.run(investigation_id, "cancel")
         browser.command(investigation_id, {"kind": "decide", "decision": "request_changes"})
 
         home = browser.client.get("/api/home").json()
@@ -374,10 +375,10 @@ def test_legacy_calls_and_records_keep_their_meaning():
         case = opened["case"]
         browser.command(investigation_id, {"kind": "skip_prediction"})
         browser.command(investigation_id, {"kind": "edit", "source": case["base_source"]})
-        browser.command(investigation_id, {"kind": "run", "check": "cancel"})
+        browser.run(investigation_id, "cancel")
         browser.command(investigation_id, {"kind": "decide", "decision": "merge", "note": "legacy"})
         browser.command(investigation_id, {"kind": "edit", "source": case["proposed_source"]})
-        shielded = latest_run(browser.command(investigation_id, {"kind": "run", "check": "cancel"}))
+        shielded = latest_run(browser.run(investigation_id, "cancel"))
         check_id = browser.command(investigation_id, {"kind": "keep", "run": shielded["seq"]})["event"]["id"]
 
         with psycopg.connect(database_url()) as connection:
@@ -421,7 +422,7 @@ def test_a_stale_tab_cannot_approve_code_it_never_saw(case_key: str, check: str,
         case = opened["case"]
         browser.command(investigation_id, {"kind": "skip_prediction"})
         browser.command(investigation_id, {"kind": "edit", "source": case[variant]})
-        tab_a = browser.command(investigation_id, {"kind": "run", "check": check})["investigation"]["view"]
+        tab_a = browser.run(investigation_id, check)["investigation"]["view"]
 
         browser.command(investigation_id, {"kind": "edit", "source": case["proposed_source"]})
         with psycopg.connect(database_url()) as connection:
@@ -446,7 +447,7 @@ def test_a_stale_tab_cannot_approve_code_it_never_saw(case_key: str, check: str,
             ).fetchone()[0]
         assert after == before
 
-        run = latest_run(browser.command(investigation_id, {"kind": "run", "check": check}))
+        run = latest_run(browser.run(investigation_id, check))
         assert run["interpretation"]["status"] == "contradicted"
         check_id = browser.command(investigation_id, {"kind": "keep", "run": run["seq"]})["event"]["id"]
         record = browser.client.get(f"/api/checks/{check_id}").json()["check"]["record"]
@@ -459,7 +460,7 @@ def test_a_stale_tab_cannot_approve_code_it_never_saw(case_key: str, check: str,
         browser.close()
 
 
-def test_a_stale_run_starts_nothing_and_a_missing_view_is_refused():
+def test_a_stale_run_is_refused_before_it_executes_and_again_when_it_is_recorded():
     browser = Browser()
     try:
         opened = browser.open(TENANT)
@@ -467,16 +468,57 @@ def test_a_stale_run_starts_nothing_and_a_missing_view_is_refused():
         held = opened["investigation"]["view"]
         browser.command(investigation_id, {"kind": "skip_prediction"})
         browser.command(investigation_id, {"kind": "edit", "source": opened["case"]["base_source"]})
-        stale = browser.client.post(
-            f"/api/investigations/{investigation_id}/commands",
-            json={"kind": "run", "check": "two_tenants", "view": held},
-        )
+        prepare = f"/api/investigations/{investigation_id}/runs/prepare"
+        stale = browser.client.post(prepare, json={"check": "two_tenants", "view": held})
         assert stale.status_code == 409
+        assert stale.json()["detail"]["code"] == "stale_view"
         assert stale.json()["detail"]["workbench"]["investigation"]["runs"] == []
-        missing = browser.client.post(
-            f"/api/investigations/{investigation_id}/commands", json={"kind": "run", "check": "two_tenants"}
+
+        seen = browser.view_of(investigation_id)
+        prepared = browser.client.post(prepare, json={"check": "two_tenants", "view": seen}).json()
+        assert prepared["runtime"]["version"] == "314.0.7"
+        assert prepared["limits"] == {"wall_clock_seconds": 10, "output_bytes": 65536}
+        execution = native.execution(prepared["script"])
+        browser.command(investigation_id, {"kind": "edit", "source": opened["case"]["proposed_source"]})
+        commands = f"/api/investigations/{investigation_id}/commands"
+        late = browser.client.post(commands, json={"kind": "run", "check": "two_tenants", "execution": execution, "view": seen})
+        assert late.status_code == 409
+        assert late.json()["detail"]["code"] == "stale_view"
+
+        other_code = browser.client.post(
+            commands,
+            json={"kind": "run", "check": "two_tenants", "execution": execution, "view": browser.view_of(investigation_id)},
         )
+        assert other_code.status_code == 409
+        assert other_code.json()["detail"] == (
+            "Your browser ran a script other than the one LiCode composed for this code, so nothing was recorded."
+        )
+        missing = browser.client.post(commands, json={"kind": "run", "check": "two_tenants", "execution": execution})
         assert missing.status_code == 422
         assert missing.json()["detail"] == "Send the view this command was made from."
+        assert browser.client.get(f"/api/investigations/{investigation_id}").json()["investigation"]["runs"] == []
+    finally:
+        browser.close()
+
+
+def test_a_run_reports_where_it_was_observed_and_what_bounded_it():
+    browser = Browser()
+    try:
+        investigation_id = browser.open(TENANT)["investigation"]["id"]
+        browser.command(investigation_id, {"kind": "skip_prediction"})
+        run = latest_run(browser.run(investigation_id, "two_tenants"))
+        assert run["execution"] == {
+            "where": "browser",
+            "label": "Observed in your browser · Pyodide 314.0.7 (CPython 3.14.2)",
+            "limits": ["10 s wall clock", "64 KiB of stdout and 64 KiB of stderr"],
+            "command": None,
+            "note": "LiCode checked the script digest, runtime and observation shape. It cannot prove your browser ran the script.",
+        }
+        check_id = browser.command(investigation_id, {"kind": "keep", "run": run["seq"]})["event"]["id"]
+        detail = browser.reproduce(check_id)["check"]
+        assert detail["execution"]["label"] == run["execution"]["label"]
+        assert detail["record"]["observation"]["provenance"] == "reported by your browser"
+        assert detail["reproductions"][-1]["place"] == "in your browser · Pyodide 314.0.7 (CPython 3.14.2)"
+        assert detail["reproductions"][-1]["reproduced"] is True
     finally:
         browser.close()
