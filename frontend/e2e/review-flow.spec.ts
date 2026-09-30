@@ -18,7 +18,7 @@ async function carryAndAdvance(page: Page) {
 
 test('a session runs home to case to reveal to carry to the next item without a menu', async ({page}) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', {name: 'Two ways to review a change.'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Make the call before you know how it ended.'})).toBeVisible()
   await page.getByRole('button', {name: 'Open the change'}).click()
 
   for (let index = 0; index < 8; index += 1) {
@@ -112,12 +112,18 @@ test('a clean disagreement is revealed without grading', async ({page}) => {
   await expect(page.getByText('Don\'t take the reveal on trust.')).toBeVisible()
 })
 
-test('the team view reports coverage and names nobody', async ({page}) => {
+test('Team is announced as releasing soon, from the header and from its old address', async ({page}) => {
+  await page.goto('/history')
+  await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('button', {name: 'Team'}).click()
+  const toast = page.getByRole('status').filter({hasText: 'Team comparisons are releasing soon.'})
+  await expect(toast).toBeVisible()
+  await expect(page).toHaveURL('/history')
+  await toast.getByRole('button', {name: 'Dismiss'}).click()
+  await expect(toast).toHaveCount(0)
+
   await page.goto('/team')
-  await expect(page.getByRole('heading', {name: "Where this team's judgment is thin."})).toBeVisible()
-  await expect(page.getByText('No individual is named, ranked, or comparable here.')).toBeVisible()
-  await expect(page.getByText('Missed by both')).toBeVisible()
-  await expect(page.getByText('Motifs this team does not surface')).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('status').filter({hasText: 'Team comparisons are releasing soon.'})).toBeVisible()
 })
 
 test('the archive stays filterable behind the front door', async ({page}) => {
@@ -133,7 +139,7 @@ test('the archive stays filterable behind the front door', async ({page}) => {
 
 test('the two registers stay distinct and nothing overflows on mobile', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 900})
-  const publicationPaths = ['/', '/archive', '/investigate', '/history', '/patterns', '/team', '/settings']
+  const publicationPaths = ['/', '/archive', '/investigate', '/history', '/patterns', '/settings']
   const backgrounds: string[] = []
 
   for (const path of publicationPaths) {

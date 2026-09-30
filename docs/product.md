@@ -1,6 +1,6 @@
 # Product guide
 
-An engineer arrives at Home and resumes unfinished work or starts an activity. In Practice they open a change, make a call on the case page, read the record on the reveal, and take the motif into their own repository on the carry screen. History, Patterns and Team then read that work back. The second activity, Investigate, has its own [guide](investigation.md).
+An engineer arrives at Home and resumes unfinished work or starts an activity. In Practice they open a change, make a call on the case page, read the record on the reveal, and take the motif into their own repository on the carry screen. History and Patterns then read that work back. The second activity, Investigate, has its own [guide](investigation.md).
 
 ## Terms
 
@@ -16,11 +16,11 @@ The header names five places, and each nested route marks exactly one of them.
 
 | Section | Routes | What it holds |
 | --- | --- | --- |
-| Home | `/` | Unfinished work first, with its real state and a resume link, then one entry into each activity and the last carry |
+| Home | `/` | For a first visit, what LiCode is and the opening of the next real change. Once there is saved work, unfinished work first with a resume link, then one entry into each activity and the last carry |
 | Practice | `/archive`, `/items/:slug`, `/items/:slug/why`, `/items/:slug/reveal`, `/items/:slug/carry` | Historical changes with recorded outcomes |
 | Investigate | `/investigate`, `/investigate/:case?investigation=<id>&run=<n>` | Authored cases, each with your latest investigation, and the workbench |
 | History | `/history`, `/patterns`, `/checks/:id` | Activity from both paths, reflection, and kept checks |
-| Team | `/team` | A seeded cohort's practice calls, with its scope stated on the page |
+| Team | none yet | The header's Team button, and the old `/team` address, say that team comparisons are releasing soon |
 
 Settings sits behind the gear icon. `/checks` sends a bookmark to History, `/weekly` to Home and `/personal` to Patterns. Any unknown address shows a 404 page with links back into the app.
 
@@ -28,13 +28,15 @@ Settings sits behind the gear icon. `/checks` sends a bookmark to History, `/wee
 
 Home never redirects. A practice item left open is still remembered in the owner's `resume_path`, and Home shows it as a resume card. An investigation opened without an id resolves to your latest one for that case and replaces the address with its id. Reloads, bookmarks, back and forward then all land on the same investigation and run. Start over creates a new investigation, pushes its address, and lists the earlier one on the workbench, on Investigate and in History.
 
-Practice and investigation results stay apart. Patterns reads practice against recorded outcomes and reads investigation as counts of predictions, skips, revisions, calls and kept checks. It counts how often a certain prediction matched the first settling run on the same code. Neither section produces a score, and an authored case never counts as a problem found in someone's own code. Team covers practice calls from its seeded cohort only.
+Practice and investigation results stay apart. Patterns reads practice against recorded outcomes and reads investigation as counts of predictions, skips, revisions, calls and kept checks. It counts how often a certain prediction matched the first settling run on the same code. Neither section produces a score, and an authored case never counts as a problem found in someone's own code.
 
 ## Home
 
-Home leads with unfinished work when there is any. Each row names the activity, its provenance and outcome type, its stage, and a resume link to the exact investigation or practice step. Below it, one card enters Practice with the next historical change, and one enters Investigate with each authored case and your state in it. The last carry follows.
+Home answers what LiCode is before it asks for anything. A visitor with no saved work sees the audience, the proposition "Make the call before you know how it ended.", one sentence on how a round runs, and a "Review a real change" button. Beside them sits the opening of the next real change, its first twelve diff lines in a white tool band, with its repository and path and a line saying its outcome stays hidden until the call. Below come the four things one round gives you, then the two entries. A line computed from the fixture names the repositories and how many changes shipped clean, and a guest reads that work stays in this browser until they sign in.
 
-The practice card promises a call before the recorded outcome. The investigate card promises bounded checks whose results hold only for the path they exercise. Neither promises a duration.
+Opening an item is not work yet. Once an owner has a practice call or a recorded investigation step, Home leads with a compact masthead and unfinished work instead. Each row names the activity, its provenance and outcome type, its stage, and a resume link to the exact investigation or practice step. Below it, one card enters Practice with the next historical change, and one enters Investigate with each authored case and your state in it. The last carry follows.
+
+The practice card promises a call before the recorded outcome. The investigate card promises bounded checks whose results hold only for the path they exercise. Neither promises a duration, and nothing Home displays reveals an unjudged change's outcome, classification or motif.
 
 ## The case page
 
@@ -80,13 +82,11 @@ LiCode records only the outcome. What was found and where stays with the user, a
 
 Carry commands and hit patterns are authored per motif, so several items sharing a motif share one carry. A `carries` row is unique on owner and motif. Answering again on a second item with the same motif updates that row, and the screen shows the standing answer when there is one.
 
-## Patterns and team
+## Patterns
 
 `/patterns` sits under History. Its investigation section comes first and reports counts only. Its practice section leads with what you carried and what it found, because that is the only number here that means anything off-site. Clean-diff precision follows, then confidence against the record as a footnote, then the motifs you have met and missed. Every figure is gated. Below five observations a figure shows counts and says the sample is too small, and a motif seen once reads "1 seen · too few to read".
 
-`/team` reports where a team's judgment is thin. It splits calls on changes that carried a real problem four ways, by whether the tool named it and whether the human blocked it. The row that matters is the one missed by both. The page also lists the motifs the team does not surface and the team's own clean-diff block rate. It names, ranks and compares no individual, and engineers see only their own patterns page. The page states its population, its activity, and what it excludes, which is every investigation, prediction and kept check.
-
-Every team figure is a query over real rows. The fixture records one decision per engineer per item under a cohort, and the seeder writes those as owners and judgments. Seeded owners never receive a credential, so nobody can act as one. `tests/test_team_view.py` recomputes each figure from the database and fails if the page and the rows disagree.
+Team comparisons are not released. The header keeps a Team button that says so, and `/team` redirects Home with the same notice. The seeded cohort stays, because its calls start every item's response counts above the five-response threshold. Seeded owners never receive a credential, so nobody can act as one.
 
 ## Archive filters
 

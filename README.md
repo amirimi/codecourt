@@ -12,7 +12,7 @@ Read a change, decide whether you would merge it, then see whether it was revert
 
 Open [licode.agentfolio.cloud](https://licode.agentfolio.cloud) and choose Practice or Investigate from Home. You can start as a guest without signing up, and signing in with Google keeps your work across devices.
 
-![LiCode Home for a first-time visitor, with one entry into Practice and one into Investigate](docs/assets/investigation/journey-01-home-new.png)
+![LiCode Home for a first-time visitor, with the proposition, the opening lines of a real change, and a way into each activity](docs/assets/investigation/journey-01-home-new.png)
 
 ## Quickstart
 
@@ -33,7 +33,7 @@ Open <http://localhost:8000> once both containers report healthy. The first star
 - **Carry the habit home:** Each change teaches one reviewer habit, called a motif. The carry screen turns it into an `rg` search for your own repository and records only whether you found something.
 - **Investigate a pending change:** Predict what it does, run checks against its real code in a fresh resource-limited Python process, and edit the reviewed function to test a variant. Your call binds to the exact code you saw, so an edit asks you to reaffirm it.
 - **Keep a check:** A kept check reopens at its own address and exports as JSON or as a Python file that reproduces the observation.
-- **Read your patterns:** History lists everything you did. Patterns reads your practice calls against the record, and Team shows where a seeded cohort of nine engineers misses problems.
+- **Read your patterns:** History lists everything you did, and Patterns reads your practice calls against the record. Team comparisons are releasing soon.
 
 The [product guide](docs/product.md) walks every practice screen, and the [investigation guide](docs/investigation.md) covers the workbench.
 

@@ -110,7 +110,7 @@ def test_another_owner_cannot_change_the_first_owners_preferences(owners):
 
 
 def test_shared_views_carry_counts_but_no_private_notes_code_or_investigations(owners):
-    for path in (f"/api/items/{ITEM}/stats", "/api/team", f"/api/items/{ITEM}/context/caller"):
+    for path in (f"/api/items/{ITEM}/stats", f"/api/items/{ITEM}/context/caller"):
         response = httpx.get(f"{BASE_URL}{path}", timeout=10)
         assert response.status_code in (200, 404)
         for secret in secrets_of(owners):

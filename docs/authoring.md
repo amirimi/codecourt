@@ -70,13 +70,13 @@ items:
            )
 ```
 
-`names_outcome` marks a finding that names the problem the record later confirmed. It stays on the server, and the team page's "caught by the tool" column counts it. This item sets it nowhere because the tool said nothing about ordering. `silence` records that gap, and it places the item in "missed by both".
+`names_outcome` marks a finding that names the problem the record later confirmed. It stays on the server. This item sets it nowhere because the tool said nothing about ordering, and `silence` records that gap.
 
 `diagnosis.finding` names the finding a reviewer dismissed, or is `null` when the tool was silent. When it is set, the reveal appends one sentence saying which finding raised the problem and whether the reviewer had opened it. Each of the three decisions gets its own `held` and `missed` text.
 
 ## Team
 
-Every team figure derives from these rows.
+The seeder writes these rows as real practice calls, which start every item's response counts.
 
 ```yaml
 team:

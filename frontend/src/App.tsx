@@ -1,7 +1,7 @@
 import {useEffect} from 'react'
 import {Navigate, Route, Routes, useLocation} from 'react-router-dom'
 import {Stack} from '@primer/react'
-import {AppHeader} from './components/AppHeader'
+import {AppHeader, TEAM_SOON_STATE} from './components/AppHeader'
 import {IdentityNotice} from './components/account/IdentityNotice'
 import {WayOut} from './components/AsyncState'
 import {ArchiveScreen} from './screens/ArchiveScreen'
@@ -15,7 +15,6 @@ import {ItemScreen} from './screens/ItemScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
 import {RevealScreen} from './screens/RevealScreen'
 import {SettingsScreen} from './screens/SettingsScreen'
-import {TeamScreen} from './screens/TeamScreen'
 
 function NotFound() {
   return (
@@ -63,7 +62,7 @@ export default function App() {
         <Route path="/archive" element={<ArchiveScreen />} />
         <Route path="/patterns" element={<PatternsScreen />} />
         <Route path="/personal" element={<Navigate to="/patterns" replace />} />
-        <Route path="/team" element={<TeamScreen />} />
+        <Route path="/team" element={<Navigate to="/" replace state={TEAM_SOON_STATE} />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

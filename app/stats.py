@@ -6,7 +6,7 @@ from statistics import median
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from app.db import Carry, Item, Judgment, Motif, Owner
+from app.db import Carry, Item, Judgment, Motif
 from app.review import (
     CARRY_OUTCOME_LABELS,
     CONFIDENCE_LABELS,
@@ -207,91 +207,4 @@ def patterns_summary(db: Session, owner_id: str) -> dict[str, object]:
         "motifs": motif_rows(history),
         "precision": clean_diff_precision(db, history),
         "confidence": confidence_calibration(history),
-    }
-
-
-def cohort_history(db: Session, cohort: str) -> list[tuple[Judgment, Item]]:
-    return list(
-        db.execute(
-            select(Judgment, Item)
-            .join(Item, Judgment.item_id == Item.id)
-            .join(Owner, Judgment.owner_id == Owner.id)
-            .where(Owner.cohort == cohort)
-            .order_by(Judgment.created_at)
-        )
-    )
-
-
-def coverage_counts(history: list[tuple[Judgment, Item]]) -> dict[str, int]:
-    """Where a real problem was caught, split by whether the tool or the human named it."""
-    counts = {"both": 0, "tool_only": 0, "humans_only": 0, "neither": 0}
-    problem_calls = 0
-    for judgment, item in history:
-        if item.classification not in PROBLEM_CLASSIFICATIONS:
-            continue
-        problem_calls += 1
-        by_tool = tool_named_outcome(item)
-        by_human = surfaced(judgment.decision)
-        if by_tool and by_human:
-            counts["both"] += 1
-        elif by_tool:
-            counts["tool_only"] += 1
-        elif by_human:
-            counts["humans_only"] += 1
-        else:
-            counts["neither"] += 1
-    return {**counts, "problem_calls": problem_calls}
-
-
-def cohort_motif_rows(history: list[tuple[Judgment, Item]], engineer_count: int) -> list[dict[str, object]]:
-    by_motif: dict[str, list[tuple[Judgment, Item]]] = defaultdict(list)
-    for judgment, item in history:
-        if item.classification not in PROBLEM_CLASSIFICATIONS:
-            continue
-        by_motif[item.motif_key].append((judgment, item))
-
-    rows = []
-    for key, calls in by_motif.items():
-        missing_engineers = {
-            judgment.owner_id for judgment, _ in calls if not surfaced(judgment.decision)
-        }
-        rows.append(
-            {
-                "motif_key": key,
-                "name": calls[0][1].motif.name,
-                "surfaced": sum(surfaced(judgment.decision) for judgment, _ in calls),
-                "observations": len(calls),
-                "engineers_missing": len(missing_engineers),
-                "engineer_count": engineer_count,
-            }
-        )
-    return sorted(rows, key=lambda row: row["surfaced"] / row["observations"])
-
-
-def team_summary(db: Session, cohort: str, name: str) -> dict[str, object]:
-    history = cohort_history(db, cohort)
-    engineer_count = db.scalar(
-        select(func.count()).select_from(Owner).where(Owner.cohort == cohort)
-    )
-    clean_calls = [
-        judgment for judgment, item in history if item.classification == "clean"
-    ]
-    blocked = sum(surfaced(judgment.decision) for judgment in clean_calls)
-    since = history[0][0].created_at if history else None
-    return {
-        "name": name,
-        "engineer_count": engineer_count,
-        "call_count": len(history),
-        "since": since.strftime("%B %Y") if since else None,
-        "coverage": coverage_counts(history),
-        "motifs": cohort_motif_rows(history, engineer_count),
-        "clean_precision": {
-            "blocked": blocked,
-            "clean_calls": len(clean_calls),
-            "rate": (
-                round(100 * blocked / len(clean_calls))
-                if len(clean_calls) >= MINIMUM_RESPONSES_FOR_PERCENTAGES
-                else None
-            ),
-        },
     }
