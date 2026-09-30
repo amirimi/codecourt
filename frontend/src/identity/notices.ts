@@ -1,3 +1,4 @@
+import {listed} from '../text'
 import type {Claim, Notice, SignInOutcome, Work} from './types'
 
 function count(value: number, one: string, many: string) {
@@ -11,12 +12,6 @@ function workParts(work: Work) {
   if (work.investigations > 0) parts.push(count(work.investigations, 'investigation', 'investigations'))
   if (work.kept_checks > 0) parts.push(count(work.kept_checks, 'kept check', 'kept checks'))
   return parts
-}
-
-function listed(parts: string[]) {
-  if (parts.length === 0) return ''
-  if (parts.length === 1) return parts[0]
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
 export function describeWork(work: Work) {

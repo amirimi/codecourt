@@ -1,21 +1,38 @@
+import {useCallback, useEffect, useState} from 'react'
 import {GearIcon} from '@primer/octicons-react'
-import {useLocation} from 'react-router-dom'
+import {useLocation, useNavigate} from 'react-router-dom'
 import {activeSection, isToolRoute, type Section} from '../layout'
 import {InternalLink} from './InternalLink'
+import {SoonToast} from './SoonToast'
 import {AccountControl} from './account/AccountControl'
+
+const TEAM_SOON = 'Team comparisons are releasing soon.'
+export const TEAM_SOON_STATE = {soon: 'team'}
+
+function routedFromTeam(state: unknown) {
+  return typeof state === 'object' && state !== null && 'soon' in state && state.soon === 'team'
+}
 
 const destinations: Array<{path: string; label: string; section: Section}> = [
   {path: '/', label: 'Home', section: 'home'},
   {path: '/archive', label: 'Practice', section: 'practice'},
   {path: '/investigate', label: 'Investigate', section: 'investigate'},
   {path: '/history', label: 'History', section: 'history'},
-  {path: '/team', label: 'Team', section: 'team'},
 ]
 
 export function AppHeader() {
   const location = useLocation()
+  const navigate = useNavigate()
   const tool = isToolRoute(location.pathname)
   const active = activeSection(location.pathname)
+  const [teamSoon, setTeamSoon] = useState(false)
+  const hideTeamSoon = useCallback(() => setTeamSoon(false), [])
+
+  useEffect(() => {
+    if (!routedFromTeam(location.state)) return
+    setTeamSoon(true)
+    navigate({pathname: location.pathname, search: location.search}, {replace: true, state: null})
+  }, [location.state])
 
   return (
     <header className={`chrome ${tool ? 'chrome--tool' : 'chrome--publication'}`}>
@@ -33,6 +50,9 @@ export function AppHeader() {
             {label}
           </InternalLink>
         ))}
+        <button type="button" className="chrome-nav-link chrome-nav-button" onClick={() => setTeamSoon(true)}>
+          Team
+        </button>
         <InternalLink
           to="/settings"
           className={active === 'settings' ? 'chrome-nav-link chrome-nav-icon on' : 'chrome-nav-link chrome-nav-icon'}
@@ -43,6 +63,7 @@ export function AppHeader() {
         </InternalLink>
         <AccountControl />
       </nav>
+      {teamSoon && <SoonToast message={TEAM_SOON} onDismiss={hideTeamSoon} />}
     </header>
   )
 }

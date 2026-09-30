@@ -4,10 +4,138 @@ import {useNavigate} from 'react-router-dom'
 import {useApi} from '../api'
 import {InvestigationRow, PracticeResumeRow} from '../components/ActivityRow'
 import {Failure, Loading} from '../components/AsyncState'
+import {DiffView} from '../components/DiffView'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
 import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
-import type {CarryRecord, CaseEntry, HomeResponse} from '../types'
+import {useIdentity} from '../identity/IdentityProvider'
+import {listed} from '../text'
+import type {CarryRecord, CaseEntry, CorpusFacts, HomeResponse, Specimen} from '../types'
+
+const AUDIENCE = 'For engineers who approve code, including code an AI wrote'
+const PROPOSITION = 'Make the call before you know how it ended.'
+
+const OUTPUTS = [
+  {
+    title: 'Your call against the record',
+    body: 'Merge, Request changes or Need more context, set beside what the repository actually did, at equal weight and with no score.',
+  },
+  {
+    title: 'Your reasoning, read back',
+    body: 'Write why before the reveal, then see which part of it the recorded outcome supported and what it missed.',
+  },
+  {
+    title: 'A question for your own code',
+    body: 'Each change carries a review motif, restated as a search you can run on your own repository.',
+  },
+  {
+    title: 'Evidence you can keep',
+    body: 'In Investigate you predict, run a bounded check in a real interpreter, and keep a record that reproduces on your machine.',
+  },
+]
+
+function shortName(repository: string) {
+  return repository.split('/').at(-1) ?? repository
+}
+
+function corpusSentence(corpus: CorpusFacts) {
+  const sources = listed(corpus.repositories.map(shortName))
+  return `${corpus.item_count} real changes from ${sources}. ${corpus.clean_count} of ${corpus.item_count} shipped clean.`
+}
+
+function SpecimenFigure({specimen}: {specimen: Specimen}) {
+  return (
+    <figure className="home-specimen" aria-labelledby="specimen-title">
+      <figcaption>
+        <p className="mono">
+          next change · {specimen.repository} · {specimen.path}
+        </p>
+        <p className="entry-title" id="specimen-title">
+          {specimen.title}
+        </p>
+      </figcaption>
+      <div className="tool-band">
+        <DiffView
+          patch={specimen.patch}
+          language={specimen.language}
+          repository={specimen.repository}
+          additions={specimen.additions}
+          deletions={specimen.deletions}
+          fileCount={1}
+          compact
+        />
+      </div>
+      <p className="note">
+        The first {specimen.shown_lines} lines of the change. Its outcome is recorded and stays hidden until you make your
+        call.
+      </p>
+    </figure>
+  )
+}
+
+function Introduction({data}: {data: HomeResponse}) {
+  const navigate = useNavigate()
+  const {me} = useIdentity()
+  const waiting = data.practice.waiting
+  return (
+    <section className="home-intro" aria-labelledby="home-title">
+      <Stack as="header" gap="normal" className="home-masthead">
+        <p className="eyebrow">{AUDIENCE}</p>
+        <h1 className="display display-hero" id="home-title">
+          {PROPOSITION}
+        </h1>
+        <p className="lede">
+          Every change here is real, public and has a recorded outcome. You read the diff and its context, lock Merge,
+          Request changes or Need more context, and only then see what the repository did and where your reasoning held.
+        </p>
+        <Stack direction="horizontal" gap="normal" align="center" wrap="wrap">
+          {waiting && (
+            <Button variant="primary" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(waiting.url)}>
+              Review a real change
+            </Button>
+          )}
+          <InternalLink to="/investigate">Investigate a pending change →</InternalLink>
+        </Stack>
+        <p className="mono home-facts">{corpusSentence(data.corpus)}</p>
+        {me.account === null && me.sign_in_available && (
+          <p className="note">Your work stays in this browser. Sign in with Google to keep it on every device.</p>
+        )}
+      </Stack>
+      {data.specimen && <SpecimenFigure specimen={data.specimen} />}
+    </section>
+  )
+}
+
+function Outputs() {
+  return (
+    <section className="home-outputs" aria-labelledby="outputs-heading">
+      <h2 className="eyebrow" id="outputs-heading">
+        What one round gives you
+      </h2>
+      <ul className="output-grid">
+        {OUTPUTS.map((output) => (
+          <li key={output.title}>
+            <h3 className="display display-small">{output.title}</h3>
+            <p className="note">{output.body}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Returning() {
+  return (
+    <Stack as="header" gap="condensed" className="home-masthead">
+      <p className="eyebrow">{AUDIENCE}</p>
+      <h1 className="display display-large">Your work is where you left it.</h1>
+      <p className="lede">
+        {PROPOSITION} Practice sets your call beside a real change's recorded outcome. Investigate keeps the evidence from
+        checks you run.
+      </p>
+    </Stack>
+  )
+}
 
 function carrySentence(carry: CarryRecord) {
   if (carry.outcome === 'found') return 'You went looking in your own code and found one.'
@@ -134,21 +262,14 @@ export function HomeScreen() {
   const {data, error, loading} = useApi<HomeResponse>('/api/home')
   if (loading) return <Loading label="Opening your work" />
   if (error || !data) return <Failure error={error ?? new Error('Home is unavailable.')} />
+  const newcomer = data.practice.reviewed_count === 0 && data.investigation_count === 0
 
   return (
     <PublicationLayout width="xlarge">
       <PageLayout.Content>
         <Stack gap="spacious">
-          <Stack as="header" gap="condensed" className="home-masthead">
-            <p className="eyebrow">Practise judgment on code you can reason about</p>
-            <h1 className="display display-large">
-              {data.continue.length > 0 ? 'Your work is where you left it.' : 'Two ways to review a change.'}
-            </h1>
-            <p className="lede">
-              Practice reveals what happened to a real change after your call. Investigate gives you a pending change with no
-              outcome, checks you can run, and evidence you can keep. Take as long as the thinking needs.
-            </p>
-          </Stack>
+          {newcomer ? <Introduction data={data} /> : <Returning />}
+          {newcomer && <Outputs />}
           <KeepWorkPrompt />
           <Continue data={data} />
           <div className="entry-grid">

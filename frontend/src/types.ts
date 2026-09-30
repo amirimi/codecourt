@@ -275,32 +275,6 @@ export interface InvestigationPatterns {
   prediction_differed_from_first_settling_run: number
 }
 
-export interface TeamMotifRow {
-  motif_key: string
-  name: string
-  surfaced: number
-  observations: number
-  engineers_missing: number
-  engineer_count: number
-}
-
-export interface TeamResponse {
-  scope: {population: string; activity: string; excluded: string}
-  name: string
-  engineer_count: number
-  call_count: number
-  since: string | null
-  coverage: {
-    both: number
-    tool_only: number
-    humans_only: number
-    neither: number
-    problem_calls: number
-  }
-  motifs: TeamMotifRow[]
-  clean_precision: {blocked: number; clean_calls: number; rate: number | null}
-}
-
 export interface StackState {
   configured: boolean
   dependencies: string[]
@@ -575,7 +549,27 @@ export interface CaseEntry {
   investigation_count: number
 }
 
+export interface CorpusFacts {
+  item_count: number
+  repositories: string[]
+  clean_count: number
+}
+
+export interface Specimen {
+  slug: string
+  repository: string
+  title: string
+  language: string
+  path: string
+  patch: string
+  shown_lines: number
+  additions: number
+  deletions: number
+}
+
 export interface HomeResponse {
+  corpus: CorpusFacts
+  specimen: Specimen | null
   continue: Array<InvestigationSummary | PracticeInProgress>
   practice: {
     waiting: ReviewCard | null

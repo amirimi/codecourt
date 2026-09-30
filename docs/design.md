@@ -6,7 +6,7 @@ Each screen picks one of two visual registers with a single class, composes its 
 
 1. This is a review tool. Where a choice is ambiguous, do what GitHub does, because familiarity is the feature.
 2. Code is the content and everything else is chrome. Code gets width, density and full attention. Prose gets a readable measure.
-3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive, patterns and team are destinations. Manifest paste and the "why" box are moments.
+3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and patterns are destinations. Manifest paste and the "why" box are moments.
 4. Deliver value before asking for input. Nothing gates the first call, so there is no required account, no tour and no modal. Home, History and Settings offer sign-in, and no task ever asks for it.
 5. Labels name what the user gets, never what the action does to the system.
 6. Reveal, never grade. Agreement and disagreement render identically and only the words differ. Outcomes get no colour coding, celebration, marking or animation.
@@ -19,7 +19,7 @@ LiCode has no leaderboards, public ranks, points, XP, streaks or badges. Every i
 One class on the `PageLayout` root decides which register a screen is in, and nothing else in a screen makes that choice.
 
 - **Tool** (`register-tool`) is white surfaces, GitHub density, unadapted GitHub diff colours, and sans throughout. The case page and anything showing code sit here. Section labels are 11px monospace uppercase in the muted foreground, the way a GitHub sidebar labels Reviewers and Assignees.
-- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space on the `#eaeef2` canvas. Home, reveal, carry, patterns, team, archive and settings sit here.
+- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space on the `#eaeef2` canvas. Home, reveal, carry, patterns, archive and settings sit here.
 
 The transition is the judgment. The user works in a familiar review tool, locks a decision, and receives the record in a publication voice.
 
@@ -38,7 +38,7 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 | Case | `full` | repository, title, purpose | the diff at full width | review rail, `position="end"`, sticky |
 | Archive | `xlarge` | masthead | change list | facets, `position="end"` |
 | Home | `xlarge` | none | two columns, question beside the change | none |
-| Reveal, Carry, Patterns, Team, Settings | `medium` | masthead | one column | none |
+| Reveal, Carry, Patterns, Settings | `medium` | masthead | one column | none |
 
 `PageLayout` accepts only `none`, `condensed` and `normal` for its own padding. Publication pages therefore pass `padding="none"` and take their outer spacing from `register-publication`. Primer's own padding rule owns padding on a `Stack`, so a class on a `Stack` never sets it. A padded surface is a plain element wrapping a `Stack`.
 

@@ -98,7 +98,7 @@ The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The fro
 
 | Guide | Covers |
 | --- | --- |
-| [Product guide](docs/product.md) | Every practice screen, from Home through the reveal, carry, patterns, team and archive filters |
+| [Product guide](docs/product.md) | Every practice screen, from Home through the reveal, carry, patterns and archive filters |
 | [Pending-change investigation](docs/investigation.md) | The workbench, bound calls, staleness, execution limits and exported checks |
 | [Design](docs/design.md) | UI principles, the two visual registers, page layouts and the shared diff renderer |
 | [Accounts and ownership](docs/accounts.md) | Guest and account credentials, claiming guest work at sign-in, export and deletion |

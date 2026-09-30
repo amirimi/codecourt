@@ -81,7 +81,7 @@ async function edit(page: Page, source: string) {
 
 test('a new user practises, follows the motif into a related investigation, keeps evidence, and finds both again', async ({page}) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', {name: 'Two ways to review a change.'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Make the call before you know how it ended.'})).toBeVisible()
   await expect(page.getByText('Pick up where you left off')).toHaveCount(0)
   await shot(page, 'journey-01-home-new', true)
 

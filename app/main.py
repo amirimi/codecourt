@@ -49,7 +49,7 @@ from app.activity import (
 from app.cases import authored_cases
 from app.investigation_routes import motif_names, router as investigation_router
 from app.manifest import match_dependencies, parse_manifest
-from app.patches import cited_line_keys, patch_summary
+from app.patches import cited_line_keys, excerpt, patch_summary
 from app.payloads import (
     carry_payload,
     diagnosis_payload,
@@ -60,7 +60,7 @@ from app.payloads import (
     scope_payload,
 )
 from app.review import CARRY_OUTCOME_LABELS, CONFIDENCE_LABELS
-from app.seed import load_fixture, seed_fixture
+from app.seed import seed_fixture
 from app.stats import (
     aggregate_for_item,
     judged_item_ids,
@@ -68,7 +68,6 @@ from app.stats import (
     motif_history,
     patterns_summary,
     response_counts,
-    team_summary,
 )
 
 
@@ -237,6 +236,26 @@ def related_cases(motif_key: str) -> list[dict[str, str]]:
     ]
 
 
+def corpus_payload(items: list[Item]) -> dict[str, object]:
+    """What Home says about the practice set as a whole. Counts across items only, never one item's outcome."""
+    return {
+        "item_count": len(items),
+        "repositories": list(dict.fromkeys(item.repository for item in items)),
+        "clean_count": sum(item.classification == "clean" for item in items),
+    }
+
+
+def specimen_payload(item: Item) -> dict[str, object]:
+    """The opening of the next change, exactly as its case page shows it before a call."""
+    return {
+        "slug": item.slug,
+        "repository": item.repository,
+        "title": item.title,
+        "language": item.language,
+        **excerpt(item.files),
+    }
+
+
 def item_reference(item: Item | None) -> dict[str, str] | None:
     if item is None:
         return None
@@ -270,9 +289,13 @@ def home_payload(db: Database, owner_id: OwnerId):
     if practice is not None:
         unfinished.append(practice)
     waiting = None
+    specimen = None
     if featured is not None:
         waiting = review_card_payload(featured, False, counts.get(featured.id, 0))
+        specimen = specimen_payload(featured)
     return {
+        "corpus": corpus_payload(items),
+        "specimen": specimen,
         "continue": unfinished,
         "practice": {
             "waiting": waiting,
@@ -436,19 +459,6 @@ def patterns_screen_payload(db: Database, owner_id: OwnerId):
     return {
         **patterns_summary(db, owner_id),
         "investigation": investigation_patterns(owner_investigations(db, owner_id)),
-    }
-
-
-@app.get("/api/team")
-def team_screen_payload(db: Database):
-    team = load_fixture()["team"]
-    return {
-        **team_summary(db, team["cohort"], team["name"]),
-        "scope": {
-            "population": "A seeded cohort of engineers, written by the fixture as real sessions",
-            "activity": "Practice calls on historical changes with recorded outcomes",
-            "excluded": "Investigations, predictions and kept checks, including your own",
-        },
     }
 
 
