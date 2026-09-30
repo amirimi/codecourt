@@ -52,7 +52,9 @@ function storedDraft(page: Page) {
 }
 
 async function shot(page: Page, name: string, fullPage = false) {
-  if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}.png`, fullPage})
+  if (!SHOTS) return
+  if ((await page.locator('#checks').count()) > 0) await expect(page.locator('#checks .runtime-status')).toHaveCount(0)
+  await page.screenshot({path: `${SHOTS}/${name}.png`, fullPage})
 }
 
 async function open(page: Page, path: string) {
