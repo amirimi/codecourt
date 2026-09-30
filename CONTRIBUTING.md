@@ -19,6 +19,7 @@ npm run test:e2e
 - The Python suite runs inside the app container against its database.
 - `npm run test:e2e` drives the running stack and its overlay with Playwright at `http://127.0.0.1:8000`. Set `PLAYWRIGHT_BASE_URL` to use another port. It launches Chrome from `/usr/bin/google-chrome` or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` when either exists, and otherwise needs `npx playwright install chromium` once.
 - Set `LICODE_SHOTS` to a directory to save the investigation screenshots used in the docs.
+- `python -m tests.fidelity` rewrites `frontend/e2e/fidelity.json` from native CPython. Run it after changing a harness or an edit it lists, then run the fidelity journey, which records every entry through the product in Pyodide.
 
 CI runs the Python suite and `npm test` on every pull request, and the image build runs `npm run build`. The browser suite runs locally only.
 
@@ -33,7 +34,7 @@ cd frontend
 npm run dev
 ```
 
-Vite serves the client with hot reload on port 5173 and proxies `/api` to the stack on port 8000.
+Vite serves the client with hot reload on port 5173 and proxies `/api` and `/runtime` to the stack on port 8000. The stack serves the runner frame and the Pyodide files from its own build, so checks run against the frontend code the image was built from until you rebuild it.
 
 ## Edit the practice corpus
 
@@ -60,7 +61,6 @@ The defaults need no `.env` file and serve guests only, because `production` is 
 | `LICODE_PUBLIC_ORIGIN` | The exact origin browsers use, such as `https://licode.agentfolio.cloud`. The callback is built from it, and forwarded headers are never trusted. Production requires HTTPS. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google OAuth web client |
 | `LICODE_SESSION_SECRET` | At least 32 random characters. It signs the ten-minute `licode_oauth` cookie that holds Authlib's state, nonce and PKCE verifier. |
-| `LICODE_EDITED_CODE_EXECUTION` | `enabled` (default) or `disabled` |
 | `LICODE_OIDC_METADATA_URL` | Test environment only. Points sign-in at the controlled provider. |
 | `LICODE_OUTBOUND_PROXY` | `http://host:port` of a forward proxy for sign-in only. The production override sets it to the `egress` container. |
 

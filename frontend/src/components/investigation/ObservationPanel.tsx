@@ -50,23 +50,25 @@ function expectationLine(prediction: PredictionRecord | null, run: Investigation
 }
 
 function Provenance({run}: {run: InvestigationRun}) {
-  const limits = run.limits
+  const {execution} = run
   return (
     <details className="provenance-details">
       <summary>Provenance and trace</summary>
       <dl className="facts">
-        <dt>Command</dt>
-        <dd className="mono">{run.command}</dd>
+        <dt>Observed</dt>
+        <dd>{execution.label}</dd>
+        {execution.command && (
+          <>
+            <dt>Command</dt>
+            <dd className="mono">{execution.command}</dd>
+          </>
+        )}
         <dt>Limits</dt>
-        <dd>
-          {limits.wall_clock_seconds} s wall clock, {limits.cpu_seconds} s CPU,{' '}
-          {Math.round((limits.memory_bytes ?? 0) / 1024 / 1024)} MiB memory
-        </dd>
-        <dt>Environment</dt>
-        <dd>{run.environment_label}</dd>
+        <dd>{execution.limits.join(', ')}</dd>
         <dt>Duration</dt>
         <dd>{run.duration_ms} ms</dd>
       </dl>
+      {execution.note && <p className="note">{execution.note}</p>}
       {run.outcome.status === 'completed' ? (
         <div className="trace-grid">
           {(['proposed', 'comparison'] as const).map((name) => {
@@ -106,7 +108,7 @@ function KeepFooter({run, keeping, isNext, keepStatus, onKeep}: Pick<Props, 'kee
     )
   }
   if (run.stale_reasons.length > 0) {
-    return <p className="note">Evidence from earlier code can be read here but not kept. Run the check again to keep it.</p>
+    return <p className="note">Earlier evidence can be read here but not kept. Run the check again to keep it.</p>
   }
   if (!canKeep(run)) return <p className="note">A harness failure observed nothing, so there is nothing to keep.</p>
   return (
@@ -121,7 +123,7 @@ function KeepFooter({run, keeping, isNext, keepStatus, onKeep}: Pick<Props, 'kee
       >
         Keep this check
       </Button>
-      <span className="note">Saves the claim, code, test, command, environment, observation and limits.</span>
+      <span className="note">Saves the claim, code, test, runtime, observation and limits.</span>
       <span className="form-status" role="status">
         {keepStatus}
       </span>
@@ -167,15 +169,16 @@ export const ObservationPanel = forwardRef<HTMLHeadingElement, Props>(function O
               onClick={() => onSelectRun(candidate.seq)}
             >
               {candidate.number} · {candidate.check_label.toLowerCase()} · {statusLabels[candidate.interpretation.status].toLowerCase()}
-              {candidate.stale_reasons.length > 0 ? ' · earlier code' : ''}
+              {candidate.stale_reasons.length > 0 ? ' · earlier evidence' : ''}
             </button>
           ))}
         </div>
       )}
       {stale && (
         <p className="stale-note" role="note">
-          <b>Earlier code.</b> {run.stale_reasons.join(' ')} This observation describes {run.snapshot}, and the code
-          under review is now {investigation.current.snapshot_label}.
+          <b>Earlier evidence.</b> {run.stale_reasons.join(' ')}
+          {run.snapshot !== investigation.current.snapshot_label &&
+            ` This observation describes ${run.snapshot}, and the code under review is now ${investigation.current.snapshot_label}.`}
         </p>
       )}
       <div className="observation-grid">

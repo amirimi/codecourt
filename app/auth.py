@@ -148,7 +148,6 @@ def me_payload(db: Session, auth: Auth, notice: str | None) -> dict[str, object]
         "csrf_token": auth.csrf_token,
         "sign_in_available": CLIENT is not None,
         "guest_work": work_payload(db, auth),
-        "edited_code_execution": CONFIG.edited_code_execution,
         "notice": notice,
     }
 

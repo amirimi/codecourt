@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import sys
 from datetime import datetime, timezone
 from typing import Annotated
 from uuid import uuid4
@@ -21,13 +20,21 @@ from app.activity import (
     started_summaries,
 )
 from app.cases import find_case
-from app.cases.model import AuthoredCase
+from app.cases.model import AuthoredCase, sha256_text
 from app.checks import event_for
 from app.db import Investigation, Motif
-from app.evidence import current_environment
+from app.execution import BROWSER_LIMITS, Execution
 from app.identity import Database, OwnerId
-from app.config import CONFIG
-from app.investigation import Command, CommandRejected, InvestigationState, Kept, Reproduce, RunCheck, admit
+from app.investigation import (
+    Command,
+    CommandRejected,
+    Kept,
+    Preparation,
+    Reproduce,
+    admit,
+    admit_preparation,
+    current_script,
+)
 from app.investigation_payloads import case_payload, check_detail, check_summary, investigation_payload
 from app.investigation_store import (
     active_investigation,
@@ -36,11 +43,10 @@ from app.investigation_store import (
     owned_investigation,
     start_investigation,
 )
-from app.probe_runner import DEFAULT_LIMITS, ProbeRunner, RunnerBusy
+from app.runtime import pinned_environment, pinned_runtime
 
 
 router = APIRouter(prefix="/api")
-RUNNER = ProbeRunner(sys.executable, DEFAULT_LIMITS)
 
 
 def the_case(case_key: str) -> AuthoredCase:
@@ -133,50 +139,45 @@ def rejection(db: Session, rejected: CommandRejected, investigation: Investigati
     )
 
 
-EDITED_CODE_OFF = "Running edited code is turned off on this server. The authored snapshots still run."
-
-
-def kept_edited(state: InvestigationState, check_id: str) -> bool:
-    kept = state.kept_check(check_id)
-    if kept is None:
-        return False
-    snapshot = kept.record.get("snapshot")
-    return isinstance(snapshot, dict) and snapshot.get("edited") is True
-
-
-def execution_policy(case: AuthoredCase, state: InvestigationState, command: Command) -> None:
-    """Refuse to execute edited code when the server turns it off. Authentication never isolates execution."""
-    if CONFIG.edited_code_execution:
-        return
-    match command:
-        case RunCheck() if state.current_source(case) != case.proposed_source:
-            raise CommandRejected(EDITED_CODE_OFF, status=403, code="execution_disabled")
-        case Reproduce(check=check_id) if kept_edited(state, check_id):
-            raise CommandRejected(EDITED_CODE_OFF, status=403, code="execution_disabled")
-        case _:
-            return
-
-
 def apply(db: Session, owner_id: str, investigation_id: str, command: Command) -> dict[str, object]:
-    """Lock, replay, admit, execute, append. Every command reaches the log through here and nowhere else."""
+    """Lock, replay, admit, append. Every command reaches the log through here and nowhere else."""
     investigation = owned_investigation(db, owner_id, investigation_id, lock=True)
     loaded = load_investigation(db, investigation)
-    environment = current_environment()
+    environment = pinned_environment()
     try:
         admit(loaded.case, loaded.state, command, environment)
-        execution_policy(loaded.case, loaded.state, command)
     except CommandRejected as rejected:
         db.rollback()
         raise rejection(db, rejected, investigation) from rejected
     event_id = str(uuid4())
     at = datetime.now(timezone.utc)
-    try:
-        kind, payload = event_for(loaded.case, loaded.state, command, RUNNER, environment, event_id, at)
-    except RunnerBusy as busy:
-        db.rollback()
-        raise HTTPException(status_code=503, detail=str(busy)) from busy
+    kind, payload = event_for(loaded.case, loaded.state, command, environment, event_id, at)
     event = append_event(db, investigation, kind, payload, event_id, at)
     return {"id": event.id, "seq": event.seq, "kind": event.kind}
+
+
+@router.post("/investigations/{investigation_id}/runs/prepare")
+def prepare_run(
+    investigation_id: str,
+    preparation: Annotated[Preparation, Body()],
+    db: Database,
+    owner_id: OwnerId,
+):
+    """The script a run of this check executes in the browser. A stale view is refused before anything runs."""
+    investigation = owned_investigation(db, owner_id, investigation_id, lock=False)
+    loaded = load_investigation(db, investigation)
+    try:
+        admit_preparation(loaded.case, loaded.state, preparation, pinned_environment())
+    except CommandRejected as rejected:
+        raise rejection(db, rejected, investigation) from rejected
+    script = current_script(loaded.case, loaded.state, preparation.check)
+    return {
+        "check": preparation.check,
+        "script": script,
+        "script_sha256": sha256_text(script),
+        "runtime": pinned_runtime().record(),
+        "limits": BROWSER_LIMITS,
+    }
 
 
 @router.post("/investigations/{investigation_id}/commands")
@@ -209,9 +210,10 @@ def show_check(check_id: str, db: Database, owner_id: OwnerId):
 
 
 @router.post("/checks/{check_id}/reproduce")
-def reproduce_check(check_id: str, db: Database, owner_id: OwnerId):
+def reproduce_check(check_id: str, execution: Annotated[Execution, Body(embed=True)], db: Database, owner_id: OwnerId):
+    """Record what the browser observed running the kept file, as exported."""
     loaded, _ = kept_with_state(db, owner_id, check_id)
-    apply(db, owner_id, loaded.investigation.id, Reproduce(kind="reproduce", check=check_id))
+    apply(db, owner_id, loaded.investigation.id, Reproduce(kind="reproduce", check=check_id, execution=execution))
     return detail(*kept_with_state(db, owner_id, check_id))
 
 

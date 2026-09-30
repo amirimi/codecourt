@@ -5,9 +5,10 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal, Union
 
 import yaml
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from app.source_policy import SourcePolicy
 
@@ -25,6 +26,27 @@ def tree_identity(files: dict[str, str]) -> str:
     """One identity for a reviewed tree, derived from every file's path and content."""
     manifest = {path: sha256_text(content) for path, content in sorted(files.items())}
     return sha256_text(json.dumps(manifest, sort_keys=True))
+
+
+class VersionModel(BaseModel):
+    """One version's observation exactly as a harness prints it, with no coercion and no extra fields."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+
+class IncompleteVersion(VersionModel):
+    status: Literal["incomplete"]
+    reason: str
+
+
+class ErroredVersion(VersionModel):
+    status: Literal["error"]
+    error: str
+
+
+def version_schema(observed: object) -> TypeAdapter[object]:
+    """Every shape one version may take: observed as the case defines it, cut off by its bound, or unable to run."""
+    return TypeAdapter(Annotated[Union[observed, IncompleteVersion, ErroredVersion], Field(discriminator="status")])
 
 
 @dataclass(frozen=True)
@@ -46,6 +68,7 @@ class CaseLogic:
     rows: Callable[[Observation], list[tuple[str, str]]]
     trace: Callable[[Observation], list[str]]
     regression_test: Callable[[str, dict[str, str]], str]
+    versions: TypeAdapter[object]
 
 
 @dataclass(frozen=True)

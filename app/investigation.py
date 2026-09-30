@@ -6,9 +6,20 @@ from typing import Annotated, Literal, assert_never
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.cases.model import AuthoredCase
-from app.evidence import Environment, Observed, RunIdentity, RunOutcome, outcome_from_record, stale_reasons
+from app.cases.model import AuthoredCase, sha256_text
+from app.check_script import compose_script
+from app.evidence import Observed, RunIdentity, RunOutcome, outcome_from_record, stale_reasons
+from app.execution import (
+    Completed,
+    Executed,
+    Execution,
+    ExecutionRejected,
+    admit_execution,
+    executed_from,
+    reproduction_executed,
+)
 from app.review import Decision
+from app.runtime import NATIVE_RUNTIME, Environment
 from app.source_policy import SourceRejected
 
 
@@ -76,8 +87,7 @@ class Run:
     sources: dict[str, str]
     harness: str
     regression_test: str
-    command: list[str]
-    limits: dict[str, object]
+    executed: Executed
     duration_ms: int
     outcome: RunOutcome
     outcome_record: dict[str, object]
@@ -119,6 +129,7 @@ class Reproduction:
     outcome_record: dict[str, object]
     reproduced: bool | None
     differences: tuple[str, ...]
+    executed: Executed
     at: datetime
 
 
@@ -246,8 +257,7 @@ def run_from(event: Event) -> Run:
         sources=as_dict(payload["sources"]),
         harness=str(payload["harness"]),
         regression_test=str(payload["regression_test"]),
-        command=list(payload["command"]),
-        limits=as_dict(payload["limits"]),
+        executed=executed_from(payload),
         duration_ms=int(payload["duration_ms"]),
         outcome=outcome_from_record(outcome),
         outcome_record=outcome,
@@ -322,6 +332,7 @@ def fold(case: AuthoredCase, events: list[Event]) -> InvestigationState:
                         outcome_record=as_dict(payload["outcome"]),
                         reproduced=reproduced,
                         differences=tuple(payload["differences"]),
+                        executed=reproduction_executed(payload),
                         at=event.created_at,
                     )
                 )
@@ -349,9 +360,12 @@ class ViewModel(BaseModel):
 
 
 class EnvironmentView(ViewModel):
+    """The interpreter a page showed. Pages loaded before browser execution name no runtime, which was native."""
+
     implementation: Annotated[str, Field(max_length=80)]
     python: Annotated[str, Field(max_length=40)]
     platform: Annotated[str, Field(max_length=40)]
+    runtime: Annotated[str, Field(max_length=80)] = NATIVE_RUNTIME
 
 
 class IdentityView(ViewModel):
@@ -376,6 +390,7 @@ class View(ViewModel):
                 implementation=self.identity.environment.implementation,
                 python=self.identity.environment.python,
                 platform=self.identity.environment.platform,
+                runtime=self.identity.environment.runtime,
             ),
         )
 
@@ -412,6 +427,7 @@ class EditSource(CommandModel):
 class RunCheck(CommandModel):
     kind: Literal["run"]
     check: Key
+    execution: Execution
 
 
 class Decide(CommandModel):
@@ -428,6 +444,14 @@ class Keep(CommandModel):
 class Reproduce(CommandModel):
     kind: Literal["reproduce"]
     check: str
+    execution: Execution
+
+
+class Preparation(ViewModel):
+    """A request for the script a run of this check would execute, made from the view the page shows."""
+
+    check: Key
+    view: View
 
 
 CommandType = Predict | SkipPrediction | Revise | EditSource | RunCheck | Decide | Keep | Reproduce
@@ -480,7 +504,7 @@ def view_reasons(rule: ViewRule, view: View, state: InvestigationState, current:
     if seen.fixture != current.fixture:
         reasons.append("The check harness changed since this page was loaded.")
     if seen.environment != current.environment:
-        reasons.append("The runner's interpreter changed since this page was loaded.")
+        reasons.append("The Python runtime changed since this page was loaded.")
     newer = state.last_seq - view.seq
     if rule == "identity_and_position" and newer != 0:
         if newer == 1:
@@ -490,19 +514,29 @@ def view_reasons(rule: ViewRule, view: View, state: InvestigationState, current:
     return tuple(reasons)
 
 
-def admit_view(case: AuthoredCase, state: InvestigationState, command: CommandType, environment: Environment) -> None:
-    rule = view_rule(command)
-    if rule == "none":
-        return
-    if command.view is None:
-        raise CommandRejected("Send the view this command was made from.", status=422)
-    reasons = view_reasons(rule, command.view, state, current_identity(case, state, environment))
+def refuse_stale(rule: ViewRule, view: View, case: AuthoredCase, state: InvestigationState, environment: Environment) -> None:
+    reasons = view_reasons(rule, view, state, current_identity(case, state, environment))
     if reasons:
         raise CommandRejected(
             "This page was out of date, so nothing was recorded. Review the current state, then submit again.",
             code="stale_view",
             reasons=reasons,
         )
+
+
+def admit_view(case: AuthoredCase, state: InvestigationState, command: CommandType, environment: Environment) -> None:
+    rule = view_rule(command)
+    if rule == "none":
+        return
+    if command.view is None:
+        raise CommandRejected("Send the view this command was made from.", status=422)
+    refuse_stale(rule, command.view, case, state, environment)
+
+
+def current_script(case: AuthoredCase, state: InvestigationState, check: str) -> str:
+    """The script a run of this check executes on the saved snapshot. Drafts never reach it."""
+    sources = {"proposed": state.current_source(case), "comparison": case.base_source}
+    return compose_script(case.harness_source, sources, check, None, case.regression_test(check))
 
 
 def current_identity(case: AuthoredCase, state: InvestigationState, environment: Environment) -> RunIdentity:
@@ -539,20 +573,63 @@ def admit(case: AuthoredCase, state: InvestigationState, command: CommandType, e
                 raise CommandRejected(str(rejected), status=422) from rejected
             if source == state.current_source(case):
                 raise CommandRejected("That source is already the code under review.", status=422)
-        case RunCheck(check=check):
-            if not case.has_check(check):
-                raise CommandRejected("That check is not one this case offers.", status=422)
-            if state.prediction is None:
-                raise CommandRejected("Record a prediction or skip it before running a check.")
+        case RunCheck(check=check, execution=execution):
+            admit_check(case, state, check)
+            admit_report(case, check, execution, sha256_text(current_script(case, state, check)), environment)
         case Decide():
             return
         case Keep(run=seq):
             admit_keep(case, state, seq, environment)
-        case Reproduce(check=check_id):
-            if state.kept_check(check_id) is None:
+        case Reproduce(check=check_id, execution=execution):
+            kept = state.kept_check(check_id)
+            if kept is None:
                 raise CommandRejected("That check is not kept in this investigation.", status=404)
+            admit_reproduction(case, kept, execution, environment)
         case _:
             assert_never(command)
+
+
+def admit_preparation(
+    case: AuthoredCase, state: InvestigationState, preparation: Preparation, environment: Environment
+) -> None:
+    """The rules a run must meet, checked before the page executes anything."""
+    refuse_stale("identity", preparation.view, case, state, environment)
+    admit_check(case, state, preparation.check)
+
+
+def admit_check(case: AuthoredCase, state: InvestigationState, check: str) -> None:
+    if not case.has_check(check):
+        raise CommandRejected("That check is not one this case offers.", status=422)
+    if state.prediction is None:
+        raise CommandRejected("Record a prediction or skip it before running a check.")
+
+
+def admit_report(
+    case: AuthoredCase, check: str, execution: Execution, expected_sha256: str, environment: Environment
+) -> Completed | None:
+    try:
+        outcome = admit_execution(case, check, execution, expected_sha256, environment)
+    except ExecutionRejected as rejected:
+        raise CommandRejected(rejected.message, status=rejected.status, code=rejected.code) from rejected
+    if isinstance(outcome, Completed):
+        return outcome
+    return None
+
+
+def admit_reproduction(case: AuthoredCase, kept: Kept, execution: Execution, environment: Environment) -> None:
+    """A reproduction ran the kept file, and its exit status agrees with its own observation."""
+    reproduction = as_dict(kept.record["reproduction"])
+    test = as_dict(kept.record["test"])
+    completed = admit_report(case, str(test["check"]), execution, str(reproduction["script_sha256"]), environment)
+    if completed is None or completed.exit_status not in (0, 1):
+        return
+    recorded = as_dict(as_dict(kept.record["observation"])["document"])["versions"]
+    if (completed.exit_status == 0) != (completed.document["versions"] == recorded):
+        raise CommandRejected(
+            "The reproduction's exit status contradicts its own observation, so nothing was recorded.",
+            status=422,
+            code="malformed_observation",
+        )
 
 
 def admit_prediction(state: InvestigationState) -> None:

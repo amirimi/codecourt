@@ -6,7 +6,7 @@ A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, r
 
 A request reaches the app in four hops. Cloudflare terminates TLS and sends it through the `personal-projects` tunnel to the host's `cloudflared` service. That service forwards it to `127.0.0.1:3001`, where the `gateway` container proxies it to the app. The app joins only internal networks. It can reach Postgres and `gateway` and has no route to the internet.
 
-Sign-in is the one exception. It goes through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com`. Only the sign-in client uses it, through `LICODE_OUTBOUND_PROXY`, so the check runner has no proxy setting and still no direct route out.
+Sign-in is the one exception. It goes through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com`. Only the sign-in client uses it, through `LICODE_OUTBOUND_PROXY`. Checks run in the engineer's browser, so the app executes nothing and makes no other outbound request.
 
 Each project on the host publishes one port on 127.0.0.1 and gets one route on the tunnel.
 
@@ -15,7 +15,7 @@ Each project on the host publishes one port on 127.0.0.1 and gets one route on t
 | 3000 | vocately |
 | 3001 | licode |
 
-Cloudflare's single rate limiting rule covers paths containing `/commands` or `/reproduce`, the two routes that start a check. It allows 10 requests per 10 s from one IP. Extending it to `/api/auth/` would bound sign-in attempts the same way.
+Cloudflare's single rate limiting rule covers paths containing `/commands` or `/reproduce`, the two routes that record runs and every other investigation event. It allows 10 requests per 10 s from one IP. Checks execute in the browser, so the rule bounds writes, and a run needs one `/commands` request after its script is prepared. Extending it to `/api/auth/` would bound sign-in attempts the same way.
 
 ## Server layout
 
@@ -31,6 +31,8 @@ The source of `licode-deploy` is `deploy/licode-deploy` in this repository. `dep
 ## Release order
 
 Each deploy starts the database, runs the `migrate` service to upgrade the schema, and only then starts the app, which seeds the corpus. A release without the sign-in variables serves guests only. A release with an incomplete set fails its health check, and the previous release starts again on the already migrated schema. Set the sign-in variables in `/opt/licode/.env` before merging a release that should offer sign-in.
+
+The release that moves checks into the browser changes every page's view identity, so pages open during its deploy show one stale-view conflict. After that deploy, a request for `/runtime/pyodide/314.0.7/pyodide.asm.wasm` with `Accept-Encoding: gzip` should answer with `Content-Encoding: gzip` and `Cache-Control: public, max-age=31536000, immutable`. If Cloudflare strips either header, cold visits download 13.5 MB instead of 6.4 MB, or revisits download the runtime again.
 
 ## Google sign-in setup
 

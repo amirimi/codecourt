@@ -6,13 +6,13 @@ The engineer opens an authored case, predicts or skips, runs checks as often as 
 
 ## The workbench
 
-The engineer opens a case from Investigate or Home, reads the change and its context, and records a prediction or skips it. Each run executes the case's harness in a fresh interpreter and appends an observation. The engineer may revise their expectation, edit the reviewed function to try a variant, and run again before making a call.
+The engineer opens a case from Investigate or Home, reads the change and its context, and records a prediction or skips it. Each run executes the case's harness in a fresh Python interpreter in the engineer's browser and appends an observation. The engineer may revise their expectation, edit the reviewed function to try a variant, and run again before making a call.
 
 The left column holds what is being examined, which is the question, the code, the checks and the observation. The right column holds the engineer's reasoning, which is a next-step line, the expectation, the call, and earlier or kept work. Below 768px the prediction moves up under the question, and a sticky bar jumps between Code, Evidence and Call without unmounting anything.
 
 - **Code views.** Change and each case view stay mounted. `[` and `]` cycle views, and arrow keys move within the tab list.
 - **Prediction.** The engineer picks one of the case's answers, one of which is always "Can't tell yet", with an optional confidence label and note. It is accepted once, before the first run, and names the snapshot it was made on. Running without one offers "Skip and run", which records an explicit skip. Revisions appear beneath the original, each naming the run it followed and its snapshot. An observation of different code names that difference and leaves the prediction uncompared.
-- **Evidence.** The checks sit directly above the observation they produce. Each observation shows the case's rows for both versions, the claim's status with its scope, and the code that run executed beside the result, so the relevant code stays in view at 720px. The command, limits, environment and per-version trace sit behind one disclosure.
+- **Evidence.** The checks sit directly above the observation they produce. Each observation shows the case's rows for both versions, the claim's status with its scope, and the code that run executed beside the result, so the relevant code stays in view at 720px. Where the run was observed, its limits and the per-version trace sit behind one disclosure.
 - **Observed, intended, decided.** Three separate lines hold the latest settling observation on the current code, the case's requirement, and the engineer's call.
 - **Next step.** One line names the next useful action. When that action is a single step, such as keeping a run or reaffirming a call, the line carries the button for it.
 
@@ -40,7 +40,7 @@ Every investigation payload carries a view, which is the last event position plu
 | Edit, run | The identity, because these act on the code shown |
 | Reproduce | Nothing, because it addresses a frozen record |
 
-A harness or interpreter change fails the comparison even though it appends no event. A mismatch returns 409 with the reasons and the current state. The page then shows a banner naming what changed and keeps the note, choices and draft the engineer entered. The page changes only when the engineer chooses "Show the current state", and it never resends a command for them.
+A harness or runtime change fails the comparison even though it appends no event. A run is compared twice, when the page asks for its script and again when it records the result, so a stale page runs nothing. A mismatch returns 409 with the reasons and the current state. The page then shows a banner naming what changed and keeps the note, choices and draft the engineer entered. The page changes only when the engineer chooses "Show the current state", and it never resends a command for them.
 
 ![A page made stale by another tab](assets/investigation/journey-08-conflict.png)
 
@@ -52,7 +52,7 @@ Page loads, command results and "Show the current state" all reach the page thro
 
 A command result from an earlier visit leaves the page alone. If it concerns the investigation requested now, including one still loading, the page reloads it. A command counts as applied while its visit is current, and run selection, address changes, focus and status text run only then.
 
-Aborting a request leaves the server running it, so reopening an investigation shows whatever it recorded. A result is labelled fresh only when this visit just executed it, keyed by the run's unique id.
+A run belongs to the visit that started it. Leaving the investigation or changing owner while its script executes stops the run, and nothing is recorded. Once the page has sent the result, aborting that request leaves the server recording it, so reopening the investigation shows the run. A result is labelled fresh only when this visit just executed it, keyed by the run's unique id.
 
 ## The two authored cases
 
@@ -71,7 +71,9 @@ A run settles the claim only when the case's settling check observed the propose
 
 ## Evidence identity and staleness
 
-Every run records the reviewed tree identity, the comparison identity, the harness digest, and the interpreter that reported the observation. The reviewed tree is the reviewed file plus the case's caller. A run is current only while all four match. Runs on earlier code stay readable, are marked, and cannot be kept. Observations just returned by the runner are labelled "Fresh execution", and anything loaded from the database is labelled "Recorded execution". No model output appears anywhere in an investigation.
+Every run records the reviewed tree identity, the comparison identity, the harness digest, and the interpreter and runtime that reported the observation. The reviewed tree is the reviewed file plus the case's caller. A run is current only while all four match. Earlier evidence stays readable, is marked, and cannot be kept. Every run is labelled with where it was observed, such as "Observed in your browser · Pyodide 314.0.7 (CPython 3.14.2)". A run this visit just recorded adds "fresh" and its duration, and a run loaded from the database adds "recorded" and its time. No model output appears anywhere in an investigation.
+
+Runs, kept records and calls from before browser execution read "Observed on the LiCode server" with the CPython version that ran them. They count as evidence from another runtime, because the fidelity suite covers 36 scripts and owners' logs hold saved edits it never ran. They read as earlier evidence and cannot be kept, and calls made against them ask for Reaffirm or Choose again. History says such a call "was made in another runtime".
 
 ## Drafts, reload and leaving
 
@@ -87,17 +89,37 @@ Drafts stay in the browser and are absent from the export. They survive a cancel
 
 An investigation is an append-only log in `investigation_events`, one row per prediction, skip, revision, edit, run, call, keep or reproduction. Every command passes through `admit` in `app/investigation.py` before anything runs or is stored.
 
-Keeping a run freezes the claim, requirement, prediction and revisions, snapshot source and digests, test, command and limits, environment, observation, interpretation, the covering call and other calls, and limitations.
+Keeping a run freezes the claim, requirement, prediction and revisions, snapshot source and digests, test, the runtime and its limits, environment, observation, interpretation, the covering call and other calls, and limitations.
 
-The exported `.py` file is the script the runner executed, with the recorded observation added. `python3 licode_check_<id>.py` prints a fresh observation and exits 0 only when it matches the record. `pytest licode_check_<id>.py` runs the case's regression test, which fails on each proposed change as authored.
+The exported `.py` file is the script the browser executed, with the recorded observation added. `python3 licode_check_<id>.py` prints a fresh observation and exits 0 only when it matches the record. `pytest licode_check_<id>.py` runs the case's regression test, which fails on each proposed change as authored.
 
-## Execution limits
+## Browser execution
 
-Each run is a subprocess of the server's interpreter with `-I`, an empty environment and a temporary directory. The runner sets 5 CPU seconds, 512 MiB of address space and 64 KiB of file output, and stops the process after 10 seconds of wall clock. Runs hold the investigation row lock, so one investigation's events never interleave.
+An Investigate page downloads the pinned runtime from LiCode's origin, checks each file's SHA-256 against `frontend/runtime/pyodide.json`, and hands the bytes to a sandboxed frame. The frame prepares a Worker with a fresh interpreter. A run asks the server for the script composed from the saved snapshot, executes it in that Worker, and submits what it printed through `apply`. The frame then replaces the Worker, and the next interpreter starts while the engineer reads the result.
 
-Two runs may execute at once. A third waits up to 15 seconds and then receives 503 without recording anything.
+**Runtime.** Pyodide 314.0.7 runs CPython 3.14.2 compiled to WebAssembly, with the core runtime only. The build copies its five files from the npm package, refuses any whose digest differs from the manifest, and writes gzip copies. The server serves them under `/runtime/pyodide/314.0.7/` with a one-year immutable cache, so a revisit downloads nothing. A cold visit downloads 6.4 MB compressed. Loading starts after an Investigate page renders, and Home and practice never load it. Run stays disabled while the checks panel shows "Preparing Python…" with the bytes received, then the file check, then the interpreter start. A fresh interpreter takes about 1.25 s to start, and a check then runs in about 40 ms.
 
-An edit must define exactly the case's function within 40 lines and 2,000 characters, using only the node types and attributes its policy lists. Imports, loops and comprehensions are rejected. The harness executes the edit with empty builtins. The allow-list and limits bound one function in one fixture. Running arbitrary code would need OS-level isolation, such as a container per run.
+**Browsers.** `asyncio.run` needs JavaScript Promise Integration, which Chrome and Edge 137, Firefox 153 and Safari 27 ship. Other browsers are told that checks cannot run there, and kept records stay readable and downloadable.
+
+**Asyncio as CPython runs it.** Pyodide replaces `asyncio.run` with a version that reuses one event loop and never cancels the tasks a call leaves behind. With it, an edit that refuses cancellation twice finished in 2 s in the browser where native CPython hit the 10 s timeout. The Worker restores CPython's `asyncio.runners.run` on a fresh WebLoop, so each version of a check gets its own loop and its leftovers are cancelled at exit. `frontend/e2e/fidelity.json` holds 36 native observations from the authored snapshots, the test edits and edits that stress asyncio, and `python -m tests.fidelity` regenerates it. Pytest keeps it current, and the fidelity journey requires the product to record each one exactly in Pyodide. Run both before changing the Pyodide version.
+
+**Isolation.** The frame is `<iframe sandbox="allow-scripts">`, and its response repeats `sandbox allow-scripts` in its Content-Security-Policy, so it has an opaque origin even when opened directly. It cannot read LiCode's cookies, CSRF token, local storage or identity BroadcastChannel. Its policy allows only its own inline script by hash, blob Workers and WebAssembly, with `connect-src blob:`. The Worker therefore reaches no network at all, including LiCode's API, the runtime path and other hosts. Module Workers do not start in an opaque frame, so the Worker is a classic one. An opaque frame also gets a throwaway HTTP cache, which is why the page fetches the runtime and transfers the bytes. The page and the frame exchange typed messages over one MessagePort, and each side refuses any message outside the protocol or its size limits.
+
+**Recording.** The server composes the script, so the browser runs exactly what the server would have run. A submission names the script's SHA-256, the runtime, the duration and the raw result. The server refuses another script or another runtime with 409, and an observation outside the case's schema with 422, before anything is recorded. It then reads the result with the rules the server runner used. An observation with exit 0 completes the run. A non-zero exit, a missing observation, a timeout or a crashed runtime is a harness failure.
+
+| Limit | In the browser |
+| --- | --- |
+| Wall clock | 10 s from the start of the script, then the Worker is terminated and the run records a timeout |
+| Output | 64 KiB of stdout and 64 KiB of stderr |
+| CPU time | Bounded only by the wall clock |
+| Memory | Bounded by the browser's WebAssembly heap. A Worker that runs out is recorded as a crashed runtime |
+| Concurrency | One run per page. Stop ends it and records nothing |
+
+The page keeps a 15 s backstop. When the frame never answers, the run records a crashed runtime and the page replaces the whole frame.
+
+**What LiCode can vouch for.** The server checks the script digest, the runtime and the observation's shape, but it cannot prove the browser ran the script. Every browser run is labelled "Observed in your browser", and the kept record says the observation was reported by the browser. A fabricated observation can mislead only its owner, because History, Patterns and every summary read only the owner's own investigations, and no shared aggregate reads them.
+
+An edit must define exactly the case's function within 40 lines and 2,000 characters, using only the node types and attributes its policy lists. The server validates every saved edit. Imports, loops and comprehensions are rejected. The harness executes the edit with empty builtins. The allow-list bounds one function in one fixture, and the sandbox keeps whatever an edit does inside the engineer's own browser.
 
 ## Screens
 

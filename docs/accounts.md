@@ -39,4 +39,4 @@ Settings shows who is signed in and signs out here or on every device. It downlo
 
 ## Execution
 
-Guests and accounts run checks in the same limited subprocess that [Execution limits](investigation.md#execution-limits) describes. `LICODE_EDITED_CODE_EXECUTION=disabled` refuses every run on edited code and every reproduction of a kept record whose code was edited. The authored snapshots still run.
+Guests and accounts run checks in their own browser, in the sandbox that [Browser execution](investigation.md#browser-execution) describes. The server executes nothing, so no setting turns running edited code on or off. The server still validates every saved edit against the case's source policy, and an owner's edits run only in that owner's browser.

@@ -4,6 +4,7 @@ import httpx
 import psycopg
 import pytest
 
+from app.runtime import pinned_runtime
 from tests.support.browser import BASE_URL, Browser, database_url
 
 
@@ -30,7 +31,7 @@ def owners():
     alice.post("/api/manifest", json={"manifest": MANIFEST}).raise_for_status()
     investigation_id = alice.open(TENANT)["investigation"]["id"]
     alice.command(investigation_id, {"kind": "predict", "expectation": "leaks", "confidence": 4, "note": REASON})
-    run = alice.command(investigation_id, {"kind": "run", "check": "two_tenants"})["investigation"]["runs"][-1]
+    run = alice.run(investigation_id, "two_tenants")["investigation"]["runs"][-1]
     check_id = alice.command(investigation_id, {"kind": "keep", "run": run["seq"]})["event"]["id"]
     yield {
         "alice": alice,
@@ -45,6 +46,14 @@ def owners():
     forget_people()
 
 
+EXECUTION = {
+    "script_sha256": "0" * 64,
+    "runtime": pinned_runtime().record(),
+    "duration_ms": 1,
+    "result": {"kind": "timed_out"},
+}
+
+
 def secrets_of(owners: dict) -> tuple[str, ...]:
     return (owners["judgment"], owners["investigation"], owners["check"], REASON)
 
@@ -54,6 +63,7 @@ def secrets_of(owners: dict) -> tuple[str, ...]:
     [
         ("GET", "/api/investigations/{investigation}"),
         ("POST", "/api/investigations/{investigation}/commands"),
+        ("POST", "/api/investigations/{investigation}/runs/prepare"),
         ("GET", "/api/checks/{check}"),
         ("POST", "/api/checks/{check}/reproduce"),
         ("GET", "/api/checks/{check}/record.json"),
@@ -66,6 +76,10 @@ def test_another_owner_cannot_reach_a_record_by_its_id(owners, method, path):
     body = {"kind": "skip_prediction", "view": owners["view"]}
     if "reflection" in path:
         body = {"reason": "overwritten by bob", "confidence": 1}
+    if "prepare" in path:
+        body = {"check": "two_tenants", "view": owners["view"]}
+    if "reproduce" in path:
+        body = {"execution": EXECUTION}
 
     response = owners["bob"].client.request(method, url, json=body if method == "POST" else None)
 

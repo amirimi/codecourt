@@ -46,7 +46,6 @@ class Config:
     database_url: str
     public_origin: str | None
     sign_in: SignIn | None
-    edited_code_execution: bool
 
     @property
     def secure_cookies(self) -> bool:
@@ -84,16 +83,6 @@ def parse_proxy(value: str | None) -> str | None:
     if parts.path not in ("", "/") or parts.query or parts.fragment or parts.username or parts.password:
         raise ConfigurationError("LICODE_OUTBOUND_PROXY must be http://host:port, with no path or credentials.")
     return f"http://{parts.netloc}"
-
-
-def parse_execution(value: str | None) -> bool:
-    match value or "enabled":
-        case "enabled":
-            return True
-        case "disabled":
-            return False
-        case _:
-            raise ConfigurationError("LICODE_EDITED_CODE_EXECUTION must be enabled or disabled.")
 
 
 def metadata_url(environment: Environment, override: str | None) -> str:
@@ -138,7 +127,6 @@ def load_config(environ: Mapping[str, str]) -> Config:
         database_url=environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL,
         public_origin=origin,
         sign_in=parse_sign_in(environ, environment, origin),
-        edited_code_execution=parse_execution(environ.get("LICODE_EDITED_CODE_EXECUTION")),
     )
 
 

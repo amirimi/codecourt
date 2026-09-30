@@ -30,7 +30,7 @@ const OUTPUTS = [
   },
   {
     title: 'Evidence you can keep',
-    body: 'In Investigate you predict, run a bounded check in a real interpreter, and keep a record that reproduces on your machine.',
+    body: 'In Investigate you predict, run a bounded check in a real Python interpreter in your browser, and keep a record that reproduces on your machine.',
   },
 ]
 

@@ -230,7 +230,7 @@ test('an investigation-only user sees accurate Home, History, Patterns and kept 
   await page.goto('/patterns')
   await expect(page.getByText('No practice calls yet.')).toBeVisible()
   await expect(page.getByText('No calls yet.')).toHaveCount(0)
-  await expect(page.getByRole('row', {name: /Calls made/})).toContainText('1, 0 now covering earlier code')
+  await expect(page.getByRole('row', {name: /Calls made/})).toContainText('1, 0 needing reaffirmation on the current code and runtime')
   await expect(page.getByRole('row', {name: /Predictions skipped/})).toContainText('1')
 
   await page.goto('/history')
@@ -321,6 +321,7 @@ test('the workbench works from the keyboard', async ({page}) => {
   await page.getByRole('button', {name: 'Record prediction'}).focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#checks')).toBeFocused()
+  await expect(page.getByRole('button', {name: 'Run Cancel after the worker starts'})).toBeEnabled()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', {name: 'Run Cancel after the worker starts'})).toBeFocused()
@@ -393,15 +394,9 @@ test('a command still in flight when the engineer moves to another investigation
   await open(page, CANCELLATION)
   await page.getByRole('button', {name: 'Skip prediction'}).click()
   const cancellationUrl = page.url()
-  let release = () => {}
-  const held = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route('**/commands', async (route) => {
-    await held
-    await route.continue()
-  })
+  const recording = await hold(page, '**/commands', 'request')
   await page.getByRole('button', {name: 'Run Cancel after the worker starts'}).click()
+  await recording.reached
 
   await page.getByRole('link', {name: 'All investigations'}).click()
   await page.getByRole('button', {name: 'Resume'}).nth(1).click()
@@ -409,17 +404,14 @@ test('a command still in flight when the engineer moves to another investigation
   await expect(observation(page).getByRole('heading', {name: 'Run 1 · One tenant asks twice'})).toBeVisible()
   await expect(page.getByRole('button', {name: 'Run Two tenants, same user id'})).toBeEnabled()
 
-  const finished = page.waitForResponse((response) => response.url().endsWith('/commands'))
-  release()
-  await finished
-  await page.unroute('**/commands')
+  await recording.deliver()
   await expect(page).toHaveURL(tenantUrl.replace(/&run=\d+/, ''))
   await expect(observation(page).getByRole('heading', {name: 'Run 1 · One tenant asks twice'})).toBeVisible()
-  await expect(observation(page).locator('.provenance-chip')).toContainText('Recorded execution')
+  await expect(observation(page).locator('.provenance-chip')).toContainText('Observed in your browser · Pyodide 314.0.7 (CPython 3.14.2) · recorded')
 
   await page.goto(cancellationUrl)
   await expect(observation(page).getByRole('heading', {name: 'Run 1 · Cancel after the worker starts'})).toBeVisible()
-  await expect(observation(page).locator('.provenance-chip')).toContainText('Recorded execution')
+  await expect(observation(page).locator('.provenance-chip')).toContainText('recorded')
 })
 
 for (const authored of AUTHORED) {
@@ -527,6 +519,7 @@ test('returning to an investigation while its run is pending shows the run once 
 
   const run = await hold(page, '**/commands', 'request')
   await page.getByRole('button', {name: 'Run One tenant asks twice'}).click()
+  await run.reached
   await page.goForward()
   await expect(page).not.toHaveURL(first)
   await expect(page.getByRole('button', {name: 'Skip prediction'})).toBeVisible()

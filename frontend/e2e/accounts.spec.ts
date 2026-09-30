@@ -215,6 +215,51 @@ test('an account switch in another tab drops every response still on its way for
   await expect(switcher.getByText(/Unsaved draft from/)).toBeVisible()
 })
 
+test('a run still executing when the account changes in another tab is stopped and recorded for nobody', async ({context}) => {
+  const alice = person('alice')
+  const bob = person('bob')
+  const refusesTwice = JSON.parse(readFileSync(new URL('./fidelity.json', import.meta.url), 'utf8')).find(
+    (entry: {variant: string}) => entry.variant === 'refuses cancellation twice',
+  ).source
+  const workbench = await context.newPage()
+  const posted: string[] = []
+  workbench.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/commands')) posted.push(request.postData() ?? '')
+  })
+  await workbench.goto('/')
+  await signIn(workbench, alice, 'plain')
+  await workbench.goto(CANCELLATION)
+  await workbench.getByRole('button', {name: 'Skip prediction'}).click()
+  await expect(workbench.locator('#prediction')).toContainText('Skipped')
+  await workbench.getByRole('button', {name: 'Edit run_request'}).click()
+  await workbench.getByRole('textbox', {name: 'Edit the reviewed function'}).fill(refusesTwice)
+  await workbench.getByRole('button', {name: /Save snapshot/}).click()
+  await expect(workbench.getByRole('textbox', {name: 'Edit the reviewed function'})).toHaveCount(0)
+  const alicesInvestigation = workbench.url()
+  await workbench.getByRole('button', {name: 'Run Cancel after the worker starts'}).click()
+  await expect(workbench.getByRole('button', {name: 'Stop Cancel after the worker starts'})).toBeVisible()
+
+  const switcher = await context.newPage()
+  await switcher.goto('/')
+  await signOut(switcher, alice)
+  await switcher.getByRole('dialog').getByRole('button', {name: 'Sign out'}).click()
+  await expect(switcher.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
+  await signIn(switcher, bob, 'plain')
+
+  await expect(workbench.getByRole('button', {name: `Account: ${bob}@example.test`})).toBeVisible()
+  await expect(workbench.getByRole('button', {name: 'Stop Cancel after the worker starts'})).toHaveCount(0)
+  await workbench.waitForTimeout(11_000)
+  expect(posted.filter((body) => body.includes('"kind":"run"'))).toEqual([])
+  await expect(workbench).toHaveURL(alicesInvestigation)
+  await expect(observation(workbench)).toHaveCount(0)
+
+  await signOut(switcher, bob)
+  await switcher.getByRole('dialog').getByRole('button', {name: 'Sign out'}).click()
+  await signIn(switcher, alice, 'plain')
+  await switcher.goto(alicesInvestigation)
+  await expect(observation(switcher)).toContainText('No check has run yet.')
+})
+
 test('signing out everywhere ends other devices, and the owner can export and then delete everything', async ({browser}) => {
   const dana = person('dana')
   const one = await browser.newContext()

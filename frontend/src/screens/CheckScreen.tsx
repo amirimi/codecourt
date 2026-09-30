@@ -2,11 +2,13 @@ import {useState} from 'react'
 import {Button, PageHeader, PageLayout, Stack} from '@primer/react'
 import {ArrowLeftIcon, DownloadIcon, SyncIcon} from '@primer/octicons-react'
 import {useNavigate, useParams} from 'react-router-dom'
-import {requestJson, useApi} from '../api'
+import {currentOwner, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
+import {RuntimeStatus, runtimeReady} from '../components/investigation/RuntimeStatus'
 import {ObservationTable} from '../components/investigation/ObservationTable'
 import {SourceView} from '../components/investigation/SourceView'
 import {statusLabels} from '../investigation/describe'
+import {useRuntime} from '../runtime/RuntimeProvider'
 import type {CheckDetail, Reproduction, RetainedRecord} from '../types'
 
 function when(iso: string) {
@@ -35,8 +37,7 @@ function ReproductionLine({reproduction}: {reproduction: Reproduction}) {
   return (
     <li>
       <p className="note">
-        <b>{when(reproduction.at)}</b> · {outcome}
-        {reproduction.environment_label ? ` · ${reproduction.environment_label}` : ''}
+        <b>{when(reproduction.at)}</b> · {outcome} · {reproduction.place}
         {reproduction.detail ? ` · ${reproduction.detail}` : ''}
       </p>
       {reproduction.differences.length > 0 && (
@@ -54,14 +55,29 @@ export function CheckScreen() {
   const {checkId = ''} = useParams()
   const navigate = useNavigate()
   const {data, error, loading, setData} = useApi<{check: CheckDetail}>(`/api/checks/${checkId}`)
+  const runtime = useRuntime()
   const [reproducing, setReproducing] = useState(false)
   const [status, setStatus] = useState('')
 
-  async function reproduce() {
+  async function reproduce(check: CheckDetail) {
+    const owner = currentOwner()
     setReproducing(true)
-    setStatus('Running the kept file in a fresh interpreter…')
+    setStatus('Running the kept file in your browser…')
     try {
-      const response = await requestJson<{check: CheckDetail}>(`/api/checks/${checkId}/reproduce`, {method: 'POST'})
+      const outcome = await runtime.run(check.record.reproduction.script, check.limits)
+      if (currentOwner() !== owner) {
+        setStatus('')
+        return
+      }
+      if (outcome.status === 'stopped') {
+        setStatus('Stopped. Nothing was recorded.')
+        return
+      }
+      const execution = {script_sha256: check.record.reproduction.script_sha256, ...outcome.report}
+      const response = await requestJson<{check: CheckDetail}>(`/api/checks/${checkId}/reproduce`, {
+        method: 'POST',
+        body: JSON.stringify({execution}),
+      })
       setData(response)
       setStatus('')
     } catch (caught) {
@@ -98,7 +114,7 @@ export function CheckScreen() {
               <span className="note">
                 {stale
                   ? `Earlier evidence. ${check.stale_reasons.join(' ')} It describes snapshot ${record.snapshot.identity.slice(0, 7)} only, and the investigation is now at ${check.current_snapshot_short}.`
-                  : `Current. The code under review, the harness and the interpreter match this record.`}
+                  : `Current. The code under review, the harness and the runtime match this record.`}
               </span>
             </Stack>
           </PageHeader.Description>
@@ -119,9 +135,9 @@ export function CheckScreen() {
             </div>
             <p className="mono scope-line">Scope · {record.interpretation.scope}</p>
             <p className="mono">
-              {record.observation.provenance} · {when(record.observation.executed_at)} · {record.environment.implementation}{' '}
-              {record.environment.python}
+              {check.execution.label} · {when(record.observation.executed_at)}
             </p>
+            {check.execution.note && <p className="note">{check.execution.note}</p>}
             <ObservationTable
               rows={check.table}
               snapshot={`${record.snapshot.edited ? 'edited' : 'proposed'} ${record.snapshot.identity.slice(0, 7)}`}
@@ -157,9 +173,19 @@ export function CheckScreen() {
             <Stack gap="condensed">
               <h2 className="rail-heading">Reproduce</h2>
               <pre className="cmd">{record.reproduction.command}</pre>
-              <p className="note">{record.command.note}</p>
+              <p className="note">
+                {enforcer(check)} enforced {check.execution.limits.join(', ')} on the recorded run. Running the exported
+                file directly does not.
+              </p>
+              <RuntimeStatus state={runtime.state} onRetry={runtime.retry} />
               <Stack direction="horizontal" gap="condensed" wrap="wrap">
-                <Button size="small" leadingVisual={SyncIcon} loading={reproducing} onClick={() => void reproduce()}>
+                <Button
+                  size="small"
+                  leadingVisual={SyncIcon}
+                  loading={reproducing}
+                  disabled={!reproducing && !runtimeReady(runtime.state)}
+                  onClick={() => void reproduce(check)}
+                >
                   Reproduce now
                 </Button>
                 <Button size="small" leadingVisual={DownloadIcon} as="a" href={check.downloads.script} download={record.reproduction.file}>
@@ -230,6 +256,8 @@ export function CheckScreen() {
               <dd className="mono">{record.test.harness_sha256}</dd>
               <dt>Check file</dt>
               <dd className="mono">{record.reproduction.script_sha256}</dd>
+              <dt>Observed</dt>
+              <dd>{check.execution.label}</dd>
             </dl>
           </details>
 
@@ -238,6 +266,11 @@ export function CheckScreen() {
       </PageLayout.Pane>
     </PageLayout>
   )
+}
+
+function enforcer(check: CheckDetail) {
+  if (check.execution.where === 'browser') return 'Your browser'
+  return 'The LiCode server'
 }
 
 function bindingSentence(check: CheckDetail) {
@@ -254,7 +287,7 @@ function bindingSentence(check: CheckDetail) {
     case 'other_context':
       return `This record names ${call.label}, made on this code but under a different run context. ${binding.reasons.join(' ')}`
     case 'same_code_unknown_context':
-      return `This record, kept before calls were bound to code, names ${call.label}. The log shows it was made on this code, ${binding.snapshot}. ${binding.reasons.join(' ')} So it cannot be read as covering the harness and interpreter this check ran on.`
+      return `This record, kept before calls were bound to code, names ${call.label}. The log shows it was made on this code, ${binding.snapshot}. ${binding.reasons.join(' ')} So it cannot be read as covering the harness and runtime this check ran on.`
     case 'unknown':
       return `This record, kept before calls were bound to code, names ${call.label}. ${binding.reasons.join(' ')}`
   }

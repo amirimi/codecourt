@@ -60,8 +60,8 @@ export function InvestigateScreen() {
           <h1 className="display display-large">Pending changes with no recorded outcome.</h1>
           <p className="lede">
             Each case is an authored example, written for LiCode and not taken from a real incident. You answer one question
-            about the change, run bounded checks against real code in a fresh interpreter, make a call, and keep a check that
-            reproduces. A result holds for the path its check exercises and nothing wider.
+            about the change, run bounded checks against real code in a fresh Python interpreter in your browser, make a
+            call, and keep a check that reproduces. A result holds for the path its check exercises and nothing wider.
           </p>
         </Stack>
       </PageLayout.Header>

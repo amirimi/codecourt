@@ -16,12 +16,13 @@ from sqlalchemy.orm import Session
 from app.cases import authored_cases, find_case
 from app.cases.model import AuthoredCase
 from app.db import Carry, Investigation, Item, Judgment, Owner
-from app.evidence import RunIdentity, current_environment, interpret, stale_reasons
+from app.evidence import RunIdentity, interpret, stale_reasons
 from app.identity import HOME_PATH
 from app.investigation import InvestigationState, Prediction, current_identity, fold
 from app.investigation_payloads import check_summary, workbench_url
 from app.investigation_store import events_of
 from app.review import CARRY_OUTCOME_LABELS, DECISION_LABELS
+from app.runtime import pinned_environment
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,7 @@ def load_investigation(db: Session, investigation: Investigation) -> LoadedInves
         case=case,
         investigation=investigation,
         state=state,
-        current=current_identity(case, state, current_environment()),
+        current=current_identity(case, state, pinned_environment()),
         event_count=len(events),
     )
 
@@ -63,9 +64,16 @@ def call_phrase(loaded: LoadedInvestigation) -> str | None:
     if covering is not None:
         return f"Your call: {DECISION_LABELS[covering.decision]}"
     latest = loaded.state.latest_decision
-    if latest is not None:
-        return f"Your {DECISION_LABELS[latest.decision]} call covers earlier code and needs reaffirming"
-    return None
+    if latest is None:
+        return None
+    label = DECISION_LABELS[latest.decision]
+    if latest.snapshot != loaded.current.snapshot:
+        return f"Your {label} call covers earlier code and needs reaffirming"
+    if latest.basis is None:
+        return f"Your {label} call never recorded the harness and runtime it covered and needs reaffirming"
+    if latest.basis.environment != loaded.current.environment:
+        return f"Your {label} call was made in another runtime and needs reaffirming"
+    return f"Your {label} call was made against another harness or comparison and needs reaffirming"
 
 
 def latest_settled(loaded: LoadedInvestigation) -> str | None:

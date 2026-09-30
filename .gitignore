@@ -71,3 +71,6 @@ CLAUDE.md
 frontend/.vite/
 playwright-report/
 test-results/
+.agents/
+.claude/
+skills-lock.jso

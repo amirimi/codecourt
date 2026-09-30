@@ -12,7 +12,6 @@ export interface Me {
   csrf_token: string
   sign_in_available: boolean
   guest_work: Work | null
-  edited_code_execution: boolean
   notice: 'session_ended' | null
 }
 

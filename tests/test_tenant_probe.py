@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -5,13 +6,13 @@ from pathlib import Path
 import pytest
 
 from app.cases import find_case
+from app.check_script import compose_script
 from app.evidence import Observed, interpret
-from app.probe_runner import DEFAULT_LIMITS, CompletedRun, ProbeRunner, compose_script
+from tests.support import native
 
 
 CASE = find_case("tenant-profile-cache")
 assert CASE is not None
-RUNNER = ProbeRunner(sys.executable, DEFAULT_LIMITS)
 
 TENANT_KEYED = """def get_profile(cache, store, tenant_id, user_id):
     key = (tenant_id, user_id)
@@ -29,9 +30,9 @@ RAISES = """def get_profile(cache, store, tenant_id, user_id):
 
 def versions(check: str, proposed: str = CASE.proposed_source) -> dict:
     sources = {"proposed": proposed, "comparison": CASE.base_source}
-    result = RUNNER.run(compose_script(CASE.harness_source, sources, check, None, CASE.regression_test(check)))
-    assert isinstance(result, CompletedRun), result
-    return result.document["versions"]
+    result = native.execute(compose_script(CASE.harness_source, sources, check, None, CASE.regression_test(check)))
+    assert result["kind"] == "exited" and result["exit_status"] == 0, result
+    return json.loads(result["stdout"])["versions"]
 
 
 def test_one_tenant_asking_twice_cannot_separate_the_versions():

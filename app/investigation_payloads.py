@@ -7,7 +7,9 @@ from urllib.parse import urlencode
 from app.cases.model import AuthoredCase, Observation
 from app.checks import confidence_label, scope_sentence, short, snapshot_label
 from app.db import Investigation
-from app.evidence import Environment, Failed, Observed, RunIdentity, interpret, stale_reasons
+from app.check_script import SCRIPT_NAME
+from app.evidence import Failed, Observed, RunIdentity, interpret, stale_reasons
+from app.execution import BROWSER_LIMITS, BrowserExecution, Executed, ServerExecution
 from app.investigation import (
     DecisionRecord,
     InvestigationState,
@@ -19,8 +21,13 @@ from app.investigation import (
     call_reasons,
 )
 from app.patches import patch_summary
-from app.probe_runner import SCRIPT_NAME
 from app.review import CONFIDENCE_LABELS, DECISION_LABELS
+from app.runtime import Environment, Runtime
+
+
+BROWSER_NOTE = "LiCode checked the script digest, runtime and observation shape. It cannot prove your browser ran the script."
+KIB = 1024
+MIB = 1024 * 1024
 
 
 def workbench_url(case_key: str, investigation_id: str, run_number: int | None) -> str:
@@ -164,6 +171,73 @@ def outcome_payload(case: AuthoredCase, run: Run) -> dict[str, object]:
             assert_never(run.outcome)
 
 
+def observed_label(executed: Executed, environment: Environment) -> str:
+    match executed:
+        case BrowserExecution(runtime=runtime):
+            return f"Observed in your browser · {runtime.label}"
+        case ServerExecution():
+            return f"Observed on the LiCode server · {environment.label}"
+        case _:
+            assert_never(executed)
+
+
+def number(value: object) -> float:
+    assert isinstance(value, int | float), "Recorded limits are numbers."
+    return value
+
+
+def limit_lines(executed: Executed) -> list[str]:
+    match executed:
+        case BrowserExecution(limits=limits):
+            output = round(number(limits["output_bytes"]) / KIB)
+            return [
+                f"{number(limits['wall_clock_seconds']):g} s wall clock",
+                f"{output} KiB of stdout and {output} KiB of stderr",
+            ]
+        case ServerExecution(limits=limits):
+            return [
+                f"{number(limits['wall_clock_seconds']):g} s wall clock",
+                f"{number(limits['cpu_seconds']):g} s CPU",
+                f"{round(number(limits['memory_bytes']) / MIB)} MiB memory",
+                f"{round(number(limits['output_bytes']) / KIB)} KiB output",
+            ]
+        case _:
+            assert_never(executed)
+
+
+def execution_view(executed: Executed, environment: Environment) -> dict[str, object]:
+    """Where a run executed, what bounded it, and how far LiCode can vouch for it, in the words every page uses."""
+    match executed:
+        case BrowserExecution():
+            where = "browser"
+            command = None
+            note: str | None = BROWSER_NOTE
+        case ServerExecution(command=argv):
+            where = "server"
+            command = " ".join(argv)
+            note = None
+        case _:
+            assert_never(executed)
+    return {
+        "where": where,
+        "label": observed_label(executed, environment),
+        "limits": limit_lines(executed),
+        "command": command,
+        "note": note,
+    }
+
+
+def recorded_executed(record: dict[str, object]) -> Executed:
+    """Where a kept run executed. Records kept before browser execution carry the server's command instead."""
+    match record:
+        case {"execution": {"where": "browser", "runtime": dict() as runtime, "script_sha256": str() as digest, "limits": dict() as limits}}:
+            return BrowserExecution(runtime=Runtime.from_record(runtime), script_sha256=digest, limits=limits)
+        case {"command": {"argv": list() as argv, "limits": dict() as limits}}:
+            return ServerExecution(command=tuple(str(part) for part in argv), limits=limits)
+        case _:
+            raise AssertionError("A kept record names where its run executed.")
+
+
 def run_payload(
     case: AuthoredCase, run: Run, number: int, current: RunIdentity, kept: dict[int, str]
 ) -> dict[str, object]:
@@ -181,10 +255,8 @@ def run_payload(
         "snapshot": snapshot_label(case, run.identity.snapshot),
         "edited": run.sources["proposed"] != case.proposed_source,
         "executed_source": run.sources["proposed"],
-        "environment_label": run.identity.environment.label,
+        "execution": execution_view(run.executed, run.identity.environment),
         "stale_reasons": list(stale_reasons(run.identity, current, "run")),
-        "command": " ".join(run.command),
-        "limits": run.limits,
         "outcome": outcome_payload(case, run),
         "interpretation": {**reading.record(), "scope": scope_sentence(case, run)},
         "kept_as": kept.get(run.seq),
@@ -341,13 +413,23 @@ def check_summary(kept: Kept, current: RunIdentity) -> dict[str, object]:
     }
 
 
+def reproduction_place(reproduction: Reproduction) -> str:
+    match reproduction.executed:
+        case BrowserExecution(runtime=runtime):
+            return f"in your browser · {runtime.label}"
+        case ServerExecution():
+            match reproduction.outcome_record:
+                case {"status": "completed", "document": {"environment": dict() as environment}}:
+                    return f"on the LiCode server · {Environment.from_record(environment).label}"
+                case _:
+                    return "on the LiCode server"
+        case _:
+            assert_never(reproduction.executed)
+
+
 def reproduction_view(reproduction: Reproduction) -> dict[str, object]:
-    outcome = reproduction.outcome_record
     detail = None
-    environment_label = None
-    match outcome:
-        case {"status": "completed", "document": {"environment": dict() as environment}}:
-            environment_label = Environment.from_record(environment).label
+    match reproduction.outcome_record:
         case {"status": "harness_failure", "detail": str() as failure}:
             detail = failure
     return {
@@ -355,7 +437,7 @@ def reproduction_view(reproduction: Reproduction) -> dict[str, object]:
         "at": reproduction.at.isoformat(),
         "reproduced": reproduction.reproduced,
         "differences": list(reproduction.differences),
-        "environment_label": environment_label,
+        "place": reproduction_place(reproduction),
         "detail": detail,
     }
 
@@ -410,9 +492,13 @@ def check_detail(
     assert isinstance(document, dict)
     versions = document["versions"]
     assert isinstance(versions, dict)
+    environment = kept.record["environment"]
+    assert isinstance(environment, dict)
     return {
         **check_summary(kept, current),
         "record": kept.record,
+        "execution": execution_view(recorded_executed(kept.record), Environment.from_record(environment)),
+        "limits": BROWSER_LIMITS,
         "table": observation_table(case, versions),
         "comparison_short": case.comparison_short,
         "call_binding": call_binding(case, state, kept),

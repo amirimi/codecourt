@@ -164,8 +164,12 @@ body [data-component='Button'][data-variant='primary'] {
   border-radius: 6px;
 }
 
-.check-blocked {
+.runtime-status p {
   margin: 0;
+}
+
+.runtime-frame {
+  display: none;
 }
 
 .keep-work {

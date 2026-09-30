@@ -48,6 +48,7 @@ from app.activity import (
 )
 from app.cases import authored_cases
 from app.investigation_routes import motif_names, router as investigation_router
+from app.runtime_routes import router as runtime_router
 from app.manifest import match_dependencies, parse_manifest
 from app.patches import cited_line_keys, excerpt, patch_summary
 from app.payloads import (
@@ -94,6 +95,7 @@ app.mount(
 )
 app.include_router(auth_router)
 app.include_router(investigation_router)
+app.include_router(runtime_router)
 
 
 def forbidden(message: str) -> JSONResponse:
@@ -144,7 +146,7 @@ def finish(request: Request, response: Response) -> Response:
 
 @app.middleware("http")
 async def identity(request: Request, call_next):
-    if request.url.path.startswith("/assets/"):
+    if request.url.path.startswith(("/assets/", "/runtime/")):
         return await call_next(request)
     begin_request(request)
     refusal = cross_site_refusal(request)
@@ -717,7 +719,7 @@ def frontend_document() -> FileResponse:
 
 @app.get("/{path:path}", include_in_schema=False)
 def frontend(path: str):
-    if path.startswith("api/"):
+    if path.startswith(("api/", "runtime/")):
         raise HTTPException(status_code=404, detail="Not found")
 
     requested = (FRONTEND_DIST / path).resolve()

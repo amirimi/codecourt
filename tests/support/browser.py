@@ -15,6 +15,8 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import psycopg
 
+from tests.support import native
+
 
 BASE_URL = os.environ.get("LICODE_TEST_BASE_URL", "http://127.0.0.1:8000")
 PROVIDER_PUBLIC_BASE = os.environ.get("OIDC_PUBLIC_BASE", "http://127.0.0.1:9400")
@@ -83,17 +85,39 @@ class Browser:
         self.views[payload["investigation"]["id"]] = payload["investigation"]["view"]
         return payload
 
-    def command(self, investigation_id: str, body: dict, expected: int = 200) -> dict:
-        """Submit from a page that has seen every earlier response, as one open tab would have."""
+    def view_of(self, investigation_id: str) -> dict | None:
         if investigation_id not in self.views:
             reopened = self.client.get(f"/api/investigations/{investigation_id}")
             if reopened.status_code == 200:
                 self.views[investigation_id] = reopened.json()["investigation"]["view"]
-        view = self.views.get(investigation_id)
+        return self.views.get(investigation_id)
+
+    def command(self, investigation_id: str, body: dict, expected: int = 200) -> dict:
+        """Submit from a page that has seen every earlier response, as one open tab would have."""
+        view = self.view_of(investigation_id)
         response = self.client.post(f"/api/investigations/{investigation_id}/commands", json={"view": view, **body})
         assert response.status_code == expected, response.text
         if response.status_code == 200:
             self.views[investigation_id] = response.json()["investigation"]["view"]
+        return response.json()
+
+    def run(self, investigation_id: str, check: str, expected: int = 200) -> dict:
+        """Prepare a run as the page does, execute the script natively in place of the browser, and record it."""
+        prepared = self.client.post(
+            f"/api/investigations/{investigation_id}/runs/prepare",
+            json={"check": check, "view": self.view_of(investigation_id)},
+        )
+        if prepared.status_code != 200:
+            assert prepared.status_code == expected, prepared.text
+            return prepared.json()
+        execution = native.execution(prepared.json()["script"])
+        return self.command(investigation_id, {"kind": "run", "check": check, "execution": execution}, expected)
+
+    def reproduce(self, check_id: str, expected: int = 200) -> dict:
+        """Run a kept file natively in place of the browser and record whether it reproduced."""
+        script = self.client.get(f"/api/checks/{check_id}").json()["check"]["record"]["reproduction"]["script"]
+        response = self.client.post(f"/api/checks/{check_id}/reproduce", json={"execution": native.execution(script)})
+        assert response.status_code == expected, response.text
         return response.json()
 
     def judge(self, slug: str, decision: str = "merge", reason: str | None = None) -> str:
