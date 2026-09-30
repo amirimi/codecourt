@@ -73,4 +73,4 @@ playwright-report/
 test-results/
 .agents/
 .claude/
-skills-lock.jso
+skills-lock.json
