@@ -1,5 +1,5 @@
 import {useEffect} from 'react'
-import {Navigate, Route, Routes, useLocation} from 'react-router-dom'
+import {Navigate, Route, Routes, useLocation, useParams} from 'react-router-dom'
 import {Stack} from '@primer/react'
 import {AppHeader, TEAM_SOON_STATE} from './components/AppHeader'
 import {IdentityNotice} from './components/account/IdentityNotice'
@@ -13,7 +13,6 @@ import {InvestigateScreen} from './screens/InvestigateScreen'
 import {InvestigationScreen} from './screens/InvestigationScreen'
 import {ItemScreen} from './screens/ItemScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
-import {RevealScreen} from './screens/RevealScreen'
 import {SettingsScreen} from './screens/SettingsScreen'
 import {RuntimeLayout} from './runtime/RuntimeProvider'
 
@@ -25,6 +24,12 @@ function NotFound() {
       <WayOut />
     </Stack>
   )
+}
+
+function ToItem() {
+  const {slug = ''} = useParams()
+  const location = useLocation()
+  return <Navigate to={`/items/${slug}${location.search}`} replace />
 }
 
 function RouteEffects() {
@@ -52,8 +57,7 @@ export default function App() {
         <Route path="/" element={<HomeScreen />} />
         <Route path="/weekly" element={<Navigate to="/" replace />} />
         <Route path="/items/:slug" element={<ItemScreen />} />
-        <Route path="/items/:slug/why" element={<ItemScreen />} />
-        <Route path="/items/:slug/reveal" element={<RevealScreen />} />
+        <Route path="/items/:slug/reveal" element={<ToItem />} />
         <Route path="/items/:slug/carry" element={<CarryScreen />} />
         <Route element={<RuntimeLayout />}>
           <Route path="/investigate" element={<InvestigateScreen />} />
