@@ -127,5 +127,6 @@ export function useApi<T>(url: string, refreshKey = 0) {
     error: query.error,
     loading: query.isPending,
     setData: (next: T) => client.setQueryData(queryKey, next),
+    refresh: () => client.invalidateQueries({queryKey}),
   }
 }

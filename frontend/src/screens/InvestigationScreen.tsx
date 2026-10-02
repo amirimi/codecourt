@@ -13,6 +13,7 @@ import {ObservationPanel} from '../components/investigation/ObservationPanel'
 import {PredictionPanel, type Expectancy} from '../components/investigation/PredictionPanel'
 import {QuestionCard} from '../components/investigation/QuestionCard'
 import {SectionSwitcher} from '../components/investigation/SectionSwitcher'
+import {jumpTo, revealElement} from '../jump'
 import {nextStep, type NextStep, type NextTarget} from '../investigation/nextStep'
 import {useDraft} from '../investigation/useDraft'
 import {useIdentity} from '../identity/IdentityProvider'
@@ -35,13 +36,8 @@ function scrollBehavior(): ScrollBehavior {
   return 'smooth'
 }
 
-function focusTarget(id: string) {
-  window.requestAnimationFrame(() => {
-    const element = document.getElementById(id)
-    if (!element) return
-    element.scrollIntoView({block: 'nearest', behavior: scrollBehavior()})
-    element.focus({preventScroll: true})
-  })
+function showView(selectView: (view: string) => void, view: string) {
+  jumpTo(selectView, view, `code-panel-${view}`)
 }
 
 function NextLine({next, busy, onAction}: {next: NextStep; busy: boolean; onAction: () => void}) {
@@ -54,7 +50,7 @@ function NextLine({next, busy, onAction}: {next: NextStep; busy: boolean; onActi
           {next.action.label}
         </Button>
       ) : (
-        <Button size="small" variant="invisible" onClick={() => focusTarget(targetIds[next.target])}>
+        <Button size="small" variant="invisible" onClick={() => revealElement(targetIds[next.target])}>
           Show
         </Button>
       )}
@@ -118,11 +114,11 @@ export function InvestigationScreen() {
   }
 
   async function predict(value: Expectancy) {
-    if (landed(await dispatch('prediction', {kind: 'predict', ...value}))) focusTarget('checks')
+    if (landed(await dispatch('prediction', {kind: 'predict', ...value}))) revealElement('checks')
   }
 
   async function skip() {
-    if (landed(await dispatch('prediction', {kind: 'skip_prediction'}))) focusTarget('checks')
+    if (landed(await dispatch('prediction', {kind: 'skip_prediction'}))) revealElement('checks')
   }
 
   async function runCheck(check: string) {
@@ -167,7 +163,7 @@ export function InvestigationScreen() {
 
   async function decide(decision: Decision, note: string | null) {
     const result = await dispatch('call', {kind: 'decide', decision, note})
-    if (landed(result)) focusTarget('call')
+    if (landed(result)) revealElement('call')
     return landed(result)
   }
 
@@ -230,9 +226,9 @@ export function InvestigationScreen() {
       onDecide={decide}
       onSelectRun={(seq) => {
         selectRunSeq(seq)
-        focusTarget('observation-heading')
+        revealElement('observation-heading')
       }}
-      onShowView={setView}
+      onShowView={(next) => showView(setView, next)}
     />
   )
 
@@ -278,7 +274,7 @@ export function InvestigationScreen() {
       <PageLayout.Content width="full">
         <Stack gap="normal">
           {conflict && <ConflictBanner conflict={conflict} onShowCurrent={showCurrent} />}
-          <QuestionCard investigationCase={investigationCase} onShowView={setView} />
+          <QuestionCard investigationCase={investigationCase} onShowView={(next) => showView(setView, next)} />
           {narrow && reasoning}
           <div id="section-code">
             <CodePane
@@ -306,10 +302,10 @@ export function InvestigationScreen() {
               onStop={stopRun}
               onRetry={runtime.retry}
               onSkipAndRun={(check) => void skipAndRun(check)}
-              onPredictFirst={() => focusTarget('prediction')}
+              onPredictFirst={() => revealElement('prediction')}
               onSelectRun={(seq) => {
                 selectRunSeq(seq)
-                focusTarget('observation-heading')
+                revealElement('observation-heading')
               }}
             />
             <ObservationPanel
