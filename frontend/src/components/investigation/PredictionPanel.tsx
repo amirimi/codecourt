@@ -93,25 +93,28 @@ function snapshotNote(record: {snapshot: string; on_current_snapshot: boolean}) 
   return `on ${record.snapshot}, earlier code`
 }
 
+function recordedSummary(prediction: PredictionRecord) {
+  if (prediction.skipped) return 'Skipped'
+  if (prediction.confidence_label) return `${prediction.label} · ${prediction.confidence_label}`
+  return prediction.label
+}
+
 function Recorded({prediction}: {prediction: PredictionRecord}) {
   return (
-    <div className="expectancy expectancy--original">
+    <details className="expectancy expectancy--original details-disclosure">
+      <summary>
+        <span className="expectancy-label">{recordedSummary(prediction)}</span>
+      </summary>
       <p className="mono">Before any evidence · {snapshotNote(prediction)}</p>
       {prediction.skipped ? (
-        <>
-          <p className="expectancy-label">Skipped</p>
-          <p className="note">No expectation is on record, so this investigation says nothing about what you expected.</p>
-        </>
+        <p className="note">No expectation is on record, so this investigation says nothing about what you expected.</p>
       ) : (
-        <>
-          <p className="expectancy-label">{prediction.label}</p>
-          <p className="note">
-            {prediction.confidence_label ?? 'No confidence given'}
-            {prediction.note ? ` · “${prediction.note}”` : ''}
-          </p>
-        </>
+        <p className="note">
+          {prediction.confidence_label ?? 'No confidence given'}
+          {prediction.note ? ` · “${prediction.note}”` : ''}
+        </p>
       )}
-    </div>
+    </details>
   )
 }
 
@@ -153,7 +156,7 @@ export function PredictionPanel({investigationCase, investigation, busy, isNext,
         </h2>
         {prediction === null ? (
           <>
-            <p className="note">Answer the question above before any check runs. It is kept as it was, and later revisions sit beside it.</p>
+            <p className="note">Answer before any check runs. Later revisions sit beside it.</p>
             <Composer
               investigationCase={investigationCase}
               purpose="predict"
@@ -163,14 +166,26 @@ export function PredictionPanel({investigationCase, investigation, busy, isNext,
             />
           </>
         ) : (
-          <Recorded prediction={prediction} />
+          <>
+            <Recorded prediction={prediction} />
+            {!prediction.on_current_snapshot && (
+              <p className="stale-note" role="note">
+                Made on {prediction.snapshot}, earlier code than you are reviewing now.
+              </p>
+            )}
+          </>
         )}
         {revisions.length > 0 && (
-          <ol className="revision-list">
-            {revisions.map((revision, index) => (
-              <RevisionEntry key={revision.seq} revision={revision} index={index} />
-            ))}
-          </ol>
+          <details className="details-disclosure">
+            <summary>
+              Revisions · {revisions.length} · latest {revisions[revisions.length - 1].label}
+            </summary>
+            <ol className="revision-list">
+              {revisions.map((revision, index) => (
+                <RevisionEntry key={revision.seq} revision={revision} index={index} />
+              ))}
+            </ol>
+          </details>
         )}
         {prediction !== null && runs.length > 0 && !revising && (
           <Button size="small" variant="invisible" alignContent="start" onClick={() => setRevising(true)}>

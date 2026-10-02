@@ -16,22 +16,10 @@ const AUDIENCE = 'For engineers who approve code, including code an AI wrote'
 const PROPOSITION = 'Make the call before you know how it ended.'
 
 const OUTPUTS = [
-  {
-    title: 'Your call against the record',
-    body: 'Merge, Request changes or Need more context, set beside what the repository actually did, at equal weight and with no score.',
-  },
-  {
-    title: 'Your reasoning, read back',
-    body: 'Write why before the reveal, then see which part of it the recorded outcome supported and what it missed.',
-  },
-  {
-    title: 'A question for your own code',
-    body: 'Each change carries a review motif, restated as a search you can run on your own repository.',
-  },
-  {
-    title: 'Evidence you can keep',
-    body: 'In Investigate you predict, run a bounded check in a real Python interpreter in your browser, and keep a record that reproduces on your machine.',
-  },
+  {title: 'Your call against the record', body: 'Your answer sits beside what the repository actually did, with no score.'},
+  {title: 'Your reasoning, read back', body: 'The outcome shows where your reason held and what it missed.'},
+  {title: 'A question for your own code', body: 'Each change ends with a search you can run on your own repository.'},
+  {title: 'Evidence you can keep', body: 'Investigate runs bounded checks in your browser and keeps what they showed.'},
 ]
 
 function shortName(repository: string) {
@@ -65,10 +53,7 @@ function SpecimenFigure({specimen}: {specimen: Specimen}) {
           compact
         />
       </div>
-      <p className="note">
-        The first {specimen.shown_lines} lines of the change. Its outcome is recorded and stays hidden until you make your
-        call.
-      </p>
+      <p className="note">The first {specimen.shown_lines} lines. The outcome stays hidden until you submit.</p>
     </figure>
   )
 }
@@ -84,10 +69,7 @@ function Introduction({data}: {data: HomeResponse}) {
         <h1 className="display display-hero" id="home-title">
           {PROPOSITION}
         </h1>
-        <p className="lede">
-          Every change here is real, public and has a recorded outcome. You read the diff and its context, lock Merge,
-          Request changes or Need more context, and only then see what the repository did and where your reasoning held.
-        </p>
+        <p className="lede">Read a real change, submit your answer, then see what the repository did.</p>
         <Stack direction="horizontal" gap="normal" align="center" wrap="wrap">
           {waiting && (
             <Button variant="primary" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(waiting.url)}>
@@ -98,7 +80,7 @@ function Introduction({data}: {data: HomeResponse}) {
         </Stack>
         <p className="mono home-facts">{corpusSentence(data.corpus)}</p>
         {me.account === null && me.sign_in_available && (
-          <p className="note">Your work stays in this browser. Sign in with Google to keep it on every device.</p>
+          <p className="note">Sign in with Google to submit answers and keep them on every device.</p>
         )}
       </Stack>
       {data.specimen && <SpecimenFigure specimen={data.specimen} />}
@@ -129,10 +111,7 @@ function Returning() {
     <Stack as="header" gap="condensed" className="home-masthead">
       <p className="eyebrow">{AUDIENCE}</p>
       <h1 className="display display-large">Your work is where you left it.</h1>
-      <p className="lede">
-        {PROPOSITION} Practice sets your call beside a real change's recorded outcome. Investigate keeps the evidence from
-        checks you run.
-      </p>
+      <p className="lede">{PROPOSITION}</p>
     </Stack>
   )
 }
@@ -174,10 +153,6 @@ function PracticeEntry({data}: {data: HomeResponse}) {
       <Stack gap="condensed">
         <p className="eyebrow">Practice · historical changes</p>
         <h2 className="display display-medium">Make a call, then read what actually happened.</h2>
-        <p className="note">
-          Real changes from public repositories, each with a recorded outcome. You decide before the outcome is shown, then
-          take the reviewer's question to your own code.
-        </p>
         {waiting ? (
           <div className="entry-next">
             <p className="mono">
@@ -226,10 +201,7 @@ function InvestigateEntry({data}: {data: HomeResponse}) {
       <Stack gap="condensed">
         <p className="eyebrow">Investigate · authored pending changes</p>
         <h2 className="display display-medium">Predict, run a bounded check, keep the evidence.</h2>
-        <p className="note">
-          Pending changes written for LiCode, with no recorded outcome. You run real checks against the code, and the result
-          holds only for the path the check exercises.
-        </p>
+        <p className="note">Pending changes written for LiCode. A check speaks only for the path it runs.</p>
         <ul className="case-lines">
           {data.investigate.map((entry) => (
             <CaseLine key={entry.key} entry={entry} />
