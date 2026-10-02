@@ -62,3 +62,19 @@ def event_count(investigation_id: str) -> int:
         return connection.execute(
             "SELECT count(*) FROM investigation_events WHERE investigation_id = %s", (investigation_id,)
         ).fetchone()[0]
+
+
+def add_judgment(owner_id: str, slug: str, decision: str = "merge", reason: str | None = None) -> str:
+    """A judgment a guest made before judgments needed an account, which a claim at sign-in still moves."""
+    judgment_id = str(uuid4())
+    confidence = None
+    if reason is not None:
+        confidence = 3
+    with psycopg.connect(database_url()) as connection:
+        connection.execute(
+            "INSERT INTO judgments (id, session_id, item_id, decision, reason, confidence, findings_read, "
+            "time_to_judgment_ms, opened_contexts, selected_lines, created_at) "
+            "SELECT %s, %s, id, %s, %s, %s, false, 12000, '[]', '[]', now() FROM items WHERE slug = %s",
+            (judgment_id, owner_id, decision, reason, confidence, slug),
+        )
+    return judgment_id

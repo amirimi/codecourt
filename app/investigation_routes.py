@@ -25,10 +25,11 @@ from app.cases.model import AuthoredCase, sha256_text
 from app.checks import event_for
 from app.db import Investigation, Motif
 from app.execution import BROWSER_LIMITS, Execution
-from app.identity import Database, OwnerId
+from app.identity import CurrentAuth, Database, OwnerId, require_account
 from app.investigation import (
     Command,
     CommandRejected,
+    Decide,
     Kept,
     Preparation,
     Reproduce,
@@ -202,8 +203,12 @@ def command(
     investigation_id: str,
     payload: Annotated[Command, Body()],
     db: Database,
-    owner_id: OwnerId,
+    auth: CurrentAuth,
 ):
+    """Record one step. A call is a judgment, so it needs an account, and every other step stays open to guests."""
+    owner_id = auth.owner_id
+    if isinstance(payload, Decide):
+        require_account(auth)
     event = apply(db, owner_id, investigation_id, payload)
     investigation = owned_investigation(db, owner_id, investigation_id, lock=False)
     return {**workbench(db, investigation), "event": event}

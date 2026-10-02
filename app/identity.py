@@ -272,10 +272,29 @@ def current_auth(request: Request, db: Annotated[Session, Depends(get_db)]) -> A
     return result
 
 
+def sign_in_required() -> HTTPException:
+    return HTTPException(
+        status_code=401,
+        detail={"code": "sign_in_required", "message": "Sign in to submit your answer."},
+    )
+
+
+def require_account(auth: Auth) -> Auth:
+    """Judgments belong to accounts. A guest may read and prepare, and is asked to sign in to submit."""
+    if auth.kind != "account":
+        raise sign_in_required()
+    return auth
+
+
+def current_account(auth: Annotated[Auth, Depends(current_auth)]) -> Auth:
+    return require_account(auth)
+
+
 def current_owner(auth: Annotated[Auth, Depends(current_auth)]) -> str:
     return auth.owner_id
 
 
 CurrentAuth = Annotated[Auth, Depends(current_auth)]
 OwnerId = Annotated[str, Depends(current_owner)]
+AccountAuth = Annotated[Auth, Depends(current_account)]
 Database = Annotated[Session, Depends(get_db)]

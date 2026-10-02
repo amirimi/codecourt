@@ -9,6 +9,7 @@ and issues an account credential. The page then reads `GET /api/auth/outcome` on
 
 from __future__ import annotations
 
+import secrets
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -22,7 +23,16 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app.accounts import Claim, ProviderIdentity, SignedIn, delete_activity, export_activity, sign_in, work_of
+from app.accounts import (
+    Claim,
+    ProviderIdentity,
+    SignedIn,
+    SignInMethod,
+    delete_activity,
+    export_activity,
+    sign_in,
+    work_of,
+)
 from app.config import CONFIG, GOOGLE_METADATA_URL, SignIn
 from app.db import Account, SessionLocal
 from app.identity import (
@@ -46,6 +56,7 @@ from app.identity import (
 router = APIRouter(prefix="/api")
 PENDING_KEY = "licode_pending"
 OUTCOME_KEY = "licode_outcome"
+ONE_TAP_NONCE_KEY = "licode_one_tap_nonce"
 PROVIDER_NAME = "provider"
 GOOGLE_LEGACY_ISSUER = "accounts.google.com"
 DELETE_CONFIRMATION = "delete my activity"
@@ -58,6 +69,12 @@ class LoginPayload(BaseModel):
 
     return_to: str = Field(default=HOME_PATH, max_length=2000)
     keep_guest_work: bool
+
+
+class OneTapPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    credential: str = Field(min_length=1, max_length=8192)
 
 
 class DeletePayload(BaseModel):
@@ -142,11 +159,15 @@ def me_payload(db: Session, auth: Auth, notice: str | None) -> dict[str, object]
         row = db.get(Account, auth.account_id)
         assert row is not None, "An account credential names an existing account."
         account = {"email": row.email, "name": row.name}
+    one_tap_client_id = None
+    if CONFIG.sign_in is not None and auth.kind == "guest":
+        one_tap_client_id = CONFIG.sign_in.client_id
     return {
         "owner": {"ref": auth.owner_ref, "kind": auth.kind},
         "account": account,
         "csrf_token": auth.csrf_token,
         "sign_in_available": CLIENT is not None,
+        "one_tap_client_id": one_tap_client_id,
         "guest_work": work_payload(db, auth),
         "notice": notice,
     }
@@ -219,7 +240,7 @@ def claim_payload(claim: Claim) -> dict[str, object]:
 
 
 def finish_sign_in(
-    token: str | None, guest_credential: str, keep: bool, identity: ProviderIdentity
+    token: str | None, guest_credential: str, keep: bool, identity: ProviderIdentity, method: SignInMethod
 ) -> tuple[SignedIn, Auth | None]:
     """Resolve the guest that started this sign-in, then run the sign-in transaction. Runs in a worker thread."""
     with SessionLocal() as db:
@@ -229,7 +250,7 @@ def finish_sign_in(
             found = authenticate(db, token, now)
             if isinstance(found, Auth) and found.kind == "guest" and found.credential_id == guest_credential:
                 guest = found
-        return sign_in(db, identity, guest, keep, now), guest
+        return sign_in(db, identity, guest, keep, method, now), guest
 
 
 def ended(request: Request, status: Outcome, return_to: str) -> RedirectResponse:
@@ -272,15 +293,71 @@ async def callback(request: Request) -> RedirectResponse:
         str(pending["guest_credential"]),
         bool(pending["keep"]),
         identity,
+        "redirect",
     )
     request.session.clear()
     request.session[OUTCOME_KEY] = {"status": "signed_in", "email": signed_in.email, "claim": claim_payload(signed_in.claim)}
     adopt(request, signed_in.auth)
+    keep_guest_cookie(request, guest, signed_in)
+    return RedirectResponse(with_marker(return_to), status_code=303)
+
+
+def keep_guest_cookie(request: Request, guest: Auth | None, signed_in: SignedIn) -> None:
+    """Park a guest whose work stayed behind, so signing out returns to it. Otherwise forget any parked guest."""
     if guest is not None and signed_in.claim.mode in ("declined", "over_limit"):
         park_guest(request, guest)
     else:
         forget_parked_guest(request)
-    return RedirectResponse(with_marker(return_to), status_code=303)
+
+
+@router.get("/auth/one-tap")
+def one_tap_nonce(request: Request, auth: CurrentAuth) -> dict[str, str]:
+    """A single-use nonce the page passes to Google, so only a credential issued for this browser now signs in."""
+    configured()
+    if auth.kind != "guest":
+        raise HTTPException(status_code=409, detail="This browser is already signed in.")
+    nonce = secrets.token_urlsafe(24)
+    request.session[ONE_TAP_NONCE_KEY] = nonce
+    return {"nonce": nonce}
+
+
+@router.post("/auth/one-tap")
+async def one_tap(request: Request, payload: OneTapPayload, auth: CurrentAuth) -> dict[str, object]:
+    """Sign a guest in from Google's One Tap credential without leaving the page, keeping the guest's work."""
+    client, sign_in_config = configured()
+    if auth.kind != "guest":
+        raise HTTPException(status_code=409, detail="This browser is already signed in.")
+    nonce = request.session.pop(ONE_TAP_NONCE_KEY, None)
+    refused = HTTPException(status_code=401, detail="Google's credential could not be verified. Try the sign-in button.")
+    if not isinstance(nonce, str):
+        raise refused
+    try:
+        metadata = await client.load_server_metadata()
+        issuer = str(metadata["issuer"])
+        claims = await client.parse_id_token(
+            {"id_token": payload.credential},
+            nonce,
+            claims_options={
+                "iss": {"essential": True, "values": accepted_issuers(issuer, sign_in_config.metadata_url)},
+                "aud": {"essential": True, "value": sign_in_config.client_id},
+            },
+        )
+        identity = ProviderIdentity(
+            issuer=issuer,
+            subject=str(claims["sub"]),
+            email=claims.get("email"),
+            name=claims.get("name"),
+        )
+    except CALLBACK_FAILURES as failure:
+        raise refused from failure
+    signed_in, guest = await run_in_threadpool(
+        finish_sign_in, request.cookies.get(SESSION_COOKIE), auth.credential_id, True, identity, "one_tap"
+    )
+    adopt(request, signed_in.auth)
+    keep_guest_cookie(request, guest, signed_in)
+    with SessionLocal() as db:
+        me = me_payload(db, signed_in.auth, None)
+    return {"me": me, "claim": claim_payload(signed_in.claim)}
 
 
 @router.get("/auth/outcome")

@@ -30,6 +30,7 @@ from app.db import (
 from app.filtering import ReviewScope, facet_groups, matching_items, selected_filters, stack_filter
 from app.identity import (
     AUTH_COOKIE_PATH,
+    AccountAuth,
     HOME_PATH,
     SESSION_COOKIE,
     Auth,
@@ -48,6 +49,7 @@ from app.activity import (
 )
 from app.cases import authored_cases
 from app.investigation_routes import motif_names, router as investigation_router
+from app.interaction_routes import router as interaction_router
 from app.runtime_routes import router as runtime_router
 from app.manifest import match_dependencies, parse_manifest
 from app.patches import cited_line_keys, excerpt, patch_summary
@@ -96,6 +98,7 @@ app.mount(
 app.include_router(auth_router)
 app.include_router(investigation_router)
 app.include_router(runtime_router)
+app.include_router(interaction_router)
 
 
 def forbidden(message: str) -> JSONResponse:
@@ -323,13 +326,13 @@ def item_screen_payload(request: Request, slug: str, db: Database, owner_id: Own
     show_shortcut_hint = not browser.shortcut_hint_seen and judgment is None
     if show_shortcut_hint:
         browser.shortcut_hint_seen = True
-    browser.resume_path = scope.url(f"/items/{slug}/reveal" if judgment else f"/items/{slug}")
+    browser.resume_path = scope.url(f"/items/{slug}")
     db.commit()
     return {
         "item": review_item_payload(item),
         "judgment": judgment_payload(judgment) if judgment else None,
         "show_shortcut_hint": show_shortcut_hint,
-        "reveal_url": scope.url(f"/items/{slug}/reveal"),
+        "outcome_url": f"/api/items/{slug}/reveal",
         "confidence_labels": CONFIDENCE_LABELS,
         "scope": scope_payload(scope, scoped_items),
     }
@@ -346,7 +349,8 @@ def reveal_screen_payload(request: Request, slug: str, db: Database, owner_id: O
         scope.url(f"/items/{slug}"),
         "Make a judgment before viewing the outcome.",
     )
-    remember_resume(db, owner_id, scope.url(f"/items/{slug}/reveal"))
+    remember_resume(db, owner_id, scope.url(f"/items/{slug}"))
+    next_item = next_unjudged_item(db, owner_id, item, scoped_items)
     browser = the_owner(db, owner_id)
     completed_items = db.scalar(
         select(func.count()).select_from(Judgment).where(Judgment.owner_id == owner_id)
@@ -384,6 +388,8 @@ def reveal_screen_payload(request: Request, slug: str, db: Database, owner_id: O
         "motif_history": motif_history(db, owner_id, item.motif_key),
         "stats": aggregate_for_item(db, item.id),
         "carry_url": scope.url(f"/items/{slug}/carry"),
+        "next_item": item_reference(next_item),
+        "next_url": scope.url(f"/items/{next_item.slug}") if next_item else scope.url("/archive"),
         "show_manifest_prompt": show_manifest_prompt,
         "completed_items": completed_items,
         "scope": scope_payload(scope, scoped_items),
@@ -502,15 +508,12 @@ class CitedLine(BaseModel):
 
 class JudgmentPayload(BaseModel):
     decision: Literal["merge", "request_changes", "need_context"]
+    reason: str | None = Field(default=None, max_length=600)
+    confidence: int | None = Field(default=None, ge=1, le=5)
     time_to_judgment_ms: int = Field(ge=0, le=3_600_000)
     findings_read: bool = False
     opened_contexts: list[str] = Field(default_factory=list, max_length=6)
     selected_lines: list[CitedLine] = Field(default_factory=list, max_length=40)
-
-
-class ReflectionPayload(BaseModel):
-    reason: str | None = Field(default=None, max_length=600)
-    confidence: int | None = Field(default=None, ge=1, le=5)
 
 
 class CarryPayload(BaseModel):
@@ -547,29 +550,32 @@ def create_judgment(
     slug: str,
     payload: JudgmentPayload,
     db: Database,
-    owner_id: OwnerId,
+    auth: AccountAuth,
 ):
+    """Record the prepared answer, reason and confidence together. Only an account can submit."""
+    owner_id = auth.owner_id
     item = find_item(db, slug)
     _, scope, _ = items_and_scope(db, request, owner_id)
-    reveal_url = scope.url(f"/items/{slug}/reveal")
-    why_url = scope.url(f"/items/{slug}/why")
+    item_url = scope.url(f"/items/{slug}")
     existing = find_judgment(db, owner_id, item.id)
     if existing is not None:
-        return JSONResponse(
-            {"detail": "Judgment is already locked", "reveal_url": reveal_url},
-            status_code=409,
-        )
+        return JSONResponse({"detail": "Judgment is already locked", "item_url": item_url}, status_code=409)
 
     allowed_contexts = {card["key"] for card in item.context_cards}
     opened_contexts = list(dict.fromkeys(payload.opened_contexts))
     if not set(opened_contexts) <= allowed_contexts:
         raise HTTPException(status_code=422, detail="Unknown context card")
 
+    reason = None
+    if payload.reason and payload.reason.strip():
+        reason = payload.reason.strip()
     judgment = Judgment(
         id=str(uuid4()),
         owner_id=owner_id,
         item_id=item.id,
         decision=payload.decision,
+        reason=reason,
+        confidence=payload.confidence,
         findings_read=payload.findings_read,
         time_to_judgment_ms=payload.time_to_judgment_ms,
         opened_contexts=opened_contexts,
@@ -581,38 +587,9 @@ def create_judgment(
         db.commit()
     except IntegrityError:
         db.rollback()
-        return JSONResponse(
-            {"detail": "Judgment is already locked", "reveal_url": reveal_url},
-            status_code=409,
-        )
-    remember_resume(db, owner_id, why_url)
-    return {"judgment_id": judgment.id, "next_url": why_url, "reveal_url": reveal_url}
-
-
-@app.post("/api/judgments/{judgment_id}/reflection")
-def save_reflection(
-    request: Request,
-    judgment_id: str,
-    payload: ReflectionPayload,
-    db: Database,
-    owner_id: OwnerId,
-):
-    _, scope, _ = items_and_scope(db, request, owner_id)
-    judgment = db.scalar(
-        select(Judgment).where(
-            Judgment.id == judgment_id,
-            Judgment.owner_id == owner_id,
-        )
-    )
-    if judgment is None:
-        raise HTTPException(status_code=404, detail="Judgment not found")
-    judgment.reason = payload.reason.strip() if payload.reason and payload.reason.strip() else None
-    judgment.confidence = payload.confidence
-    browser = the_owner(db, owner_id)
-    reveal_url = scope.url(f"/items/{judgment.item.slug}/reveal")
-    browser.resume_path = reveal_url
-    db.commit()
-    return {"reveal_url": reveal_url}
+        return JSONResponse({"detail": "Judgment is already locked", "item_url": item_url}, status_code=409)
+    remember_resume(db, owner_id, item_url)
+    return {"judgment_id": judgment.id, "outcome_url": f"/api/items/{slug}/reveal"}
 
 
 @app.post("/api/items/{slug}/carry")

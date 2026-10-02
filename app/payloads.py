@@ -65,7 +65,7 @@ def review_card_payload(item: Item, reviewed: bool, response_count: int) -> dict
         "deletions": summary["deletions"],
         "response_count": response_count,
         "reviewed": reviewed,
-        "url": f"/items/{item.slug}/reveal" if reviewed else f"/items/{item.slug}",
+        "url": f"/items/{item.slug}",
     }
 
 

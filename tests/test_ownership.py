@@ -68,14 +68,11 @@ def secrets_of(owners: dict) -> tuple[str, ...]:
         ("POST", "/api/checks/{check}/reproduce"),
         ("GET", "/api/checks/{check}/record.json"),
         ("GET", "/api/checks/{check}/check.py"),
-        ("POST", "/api/judgments/{judgment}/reflection"),
     ],
 )
 def test_another_owner_cannot_reach_a_record_by_its_id(owners, method, path):
     url = path.format(**owners)
     body = {"kind": "skip_prediction", "view": owners["view"]}
-    if "reflection" in path:
-        body = {"reason": "overwritten by bob", "confidence": 1}
     if "prepare" in path:
         body = {"check": "two_tenants", "view": owners["view"]}
     if "reproduce" in path:

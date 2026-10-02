@@ -233,7 +233,7 @@ def practice_entries(db: Session, owner_id: str) -> list[dict[str, object]]:
                 "call": DECISION_LABELS[judgment.decision],
                 "outcome": item.outcome,
                 "carried": carried,
-                "url": f"/items/{item.slug}/reveal",
+                "url": f"/items/{item.slug}",
                 "at": judgment.created_at.isoformat(),
             }
         )

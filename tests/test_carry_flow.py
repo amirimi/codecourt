@@ -4,7 +4,7 @@ import time
 import httpx
 import psycopg
 
-from tests.support.browser import guest_client
+from tests.support.browser import account_client, delete_owners
 
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -30,11 +30,15 @@ def wait_for_home(client: httpx.Client) -> dict:
             time.sleep(0.1)
 
 
-def judge(client: httpx.Client, slug: str, decision: str = "merge") -> str:
+def judge(
+    client: httpx.Client, slug: str, decision: str = "merge", reason: str | None = None, confidence: int | None = None
+) -> str:
     response = client.post(
         f"/api/items/{slug}/judgments",
         json={
             "decision": decision,
+            "reason": reason,
+            "confidence": confidence,
             "time_to_judgment_ms": 1_000,
             "findings_read": True,
             "opened_contexts": [],
@@ -46,12 +50,11 @@ def judge(client: httpx.Client, slug: str, decision: str = "merge") -> str:
 
 
 def delete_sessions(*session_ids: str) -> None:
-    with psycopg.connect(database_url()) as connection:
-        connection.execute("DELETE FROM sessions WHERE id = ANY(%s)", (list(session_ids),))
+    delete_owners(*session_ids)
 
 
 def test_carry_needs_a_call_first_and_records_only_the_outcome():
-    client, session_id = guest_client()
+    client, session_id = account_client()
 
     try:
         wait_for_home(client)
@@ -87,7 +90,7 @@ def test_carry_needs_a_call_first_and_records_only_the_outcome():
 
 
 def test_one_carry_per_motif_survives_a_second_item_that_shares_it():
-    client, session_id = guest_client()
+    client, session_id = account_client()
 
     try:
         wait_for_home(client)
@@ -121,7 +124,7 @@ def test_one_carry_per_motif_survives_a_second_item_that_shares_it():
 
 
 def test_the_session_runs_from_reveal_through_carry_into_the_next_item():
-    client, session_id = guest_client()
+    client, session_id = account_client()
 
     try:
         home = wait_for_home(client)
@@ -149,15 +152,11 @@ def test_the_session_runs_from_reveal_through_carry_into_the_next_item():
 
 
 def test_a_written_reason_produces_a_reasoning_diagnosis():
-    client, session_id = guest_client()
+    client, session_id = account_client()
 
     try:
         wait_for_home(client)
-        judgment_id = judge(client, FIRST_ITEM, "merge")
-        client.post(
-            f"/api/judgments/{judgment_id}/reflection",
-            json={"reason": "The resubscribe branch closes the race.", "confidence": 4},
-        ).raise_for_status()
+        judge(client, FIRST_ITEM, "merge", reason="The resubscribe branch closes the race.", confidence=4)
 
         reveal = client.get(f"/api/items/{FIRST_ITEM}/reveal").json()
         diagnosis = reveal["diagnosis"]
@@ -171,16 +170,12 @@ def test_a_written_reason_produces_a_reasoning_diagnosis():
         delete_sessions(session_id)
 
 
-def test_a_skipped_reason_leaves_no_diagnosis():
-    client, session_id = guest_client()
+def test_a_reason_left_blank_leaves_no_diagnosis():
+    client, session_id = account_client()
 
     try:
         wait_for_home(client)
-        judgment_id = judge(client, FIRST_ITEM)
-        client.post(
-            f"/api/judgments/{judgment_id}/reflection",
-            json={"reason": None, "confidence": None},
-        ).raise_for_status()
+        judge(client, FIRST_ITEM)
         assert client.get(f"/api/items/{FIRST_ITEM}/reveal").json()["diagnosis"] is None
     finally:
         client.close()

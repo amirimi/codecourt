@@ -11,11 +11,13 @@ import hashlib
 import os
 import time
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 import httpx
 import psycopg
 
 from tests.support import native
+from tests.support.oidc_provider import PEOPLE
 
 
 BASE_URL = os.environ.get("LICODE_TEST_BASE_URL", "http://127.0.0.1:8000")
@@ -120,17 +122,25 @@ class Browser:
         assert response.status_code == expected, response.text
         return response.json()
 
-    def judge(self, slug: str, decision: str = "merge", reason: str | None = None) -> str:
+    def judge(self, slug: str, decision: str = "merge", reason: str | None = None, expected: int = 200) -> str:
+        """Submit a prepared answer in one request, as the page does. Only a signed-in browser can."""
+        confidence = None
+        if reason is not None:
+            confidence = 3
         response = self.client.post(
             f"/api/items/{slug}/judgments",
-            json={"decision": decision, "time_to_judgment_ms": 12_000, "opened_contexts": []},
+            json={
+                "decision": decision,
+                "reason": reason,
+                "confidence": confidence,
+                "time_to_judgment_ms": 12_000,
+                "opened_contexts": [],
+            },
         )
-        assert response.status_code == 200, response.text
-        judgment_id = response.json()["judgment_id"]
-        if reason is not None:
-            reflected = self.client.post(f"/api/judgments/{judgment_id}/reflection", json={"reason": reason, "confidence": 3})
-            assert reflected.status_code == 200, reflected.text
-        return judgment_id
+        assert response.status_code == expected, response.text
+        if expected != 200:
+            return ""
+        return response.json()["judgment_id"]
 
     def get(self, url: str, **kwargs) -> httpx.Response:
         return self.client.get(url, **kwargs)
@@ -149,10 +159,13 @@ class Browser:
         page = httpx.get(internal, timeout=10)
         assert page.status_code == 200, page.text
         query = {key: values[0] for key, values in parse_qs(urlsplit(authorize_url).query).items()}
+        choice = {"person": person}
+        if person not in PEOPLE and person != "cancel":
+            choice = {"person": "custom", "subject": person}
         decided = httpx.post(
             f"{PROVIDER_INTERNAL_BASE}/authorize/decide",
             data={
-                "person": person,
+                **choice,
                 "state": query["state"],
                 "nonce": query.get("nonce", ""),
                 "code_challenge": query["code_challenge"],
@@ -216,6 +229,17 @@ def guest_client() -> tuple[httpx.Client, str]:
     return browser.client, browser.owner_id
 
 
+def account_client() -> tuple[httpx.Client, str]:
+    """A browser signed in to a new account, as every judgment now needs: its client and its owner id."""
+    browser = Browser()
+    browser.sign_in(f"tester-{uuid4().hex[:12]}", keep=False)
+    return browser.client, browser.owner_id
+
+
 def delete_owners(*owner_ids: str) -> None:
+    """Delete these owners, and the accounts any of them belong to."""
     with psycopg.connect(database_url()) as connection:
+        connection.execute(
+            "DELETE FROM accounts WHERE id IN (SELECT account_id FROM sessions WHERE id = ANY(%s))", (list(owner_ids),)
+        )
         connection.execute("DELETE FROM sessions WHERE id = ANY(%s)", (list(owner_ids),))

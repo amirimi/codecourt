@@ -9,7 +9,7 @@ import pytest
 
 from app.capacity import MAX_EVENTS_PER_OWNER
 from tests.support.browser import BASE_URL, Browser, database_url, token_hash
-from tests.support.storage import add_investigations
+from tests.support.storage import add_investigations, add_judgment
 
 
 FIRST_ITEM = "grpc-xds-cache-retention"
@@ -77,7 +77,7 @@ def responses(slug: str) -> int:
 
 def test_a_guest_keeps_calls_investigations_and_kept_checks_when_signing_up(no_accounts):
     guest = browser(no_accounts)
-    guest.judge(FIRST_ITEM, "request_changes", reason="the watch outlives its owner")
+    add_judgment(guest.owner_id, FIRST_ITEM, "request_changes", reason="the watch outlives its owner")
     investigation_id, check_id = kept_check(guest)
     guest_token, guest_owner = guest.token, guest.owner_id
     calls, record = judgment_rows(guest_owner), stored(investigation_id)
@@ -106,8 +106,8 @@ def test_signing_into_an_existing_account_fills_only_what_it_lacks(no_accounts):
     assert device.post(f"/api/items/{FIRST_ITEM}/carry", json={"outcome": "found"}).status_code == 200
 
     guest = browser(no_accounts)
-    guest.judge(FIRST_ITEM, "request_changes")
-    guest.judge(SECOND_ITEM, "need_context")
+    add_judgment(guest.owner_id, FIRST_ITEM, "request_changes")
+    add_judgment(guest.owner_id, SECOND_ITEM, "need_context")
     assert guest.post(f"/api/items/{FIRST_ITEM}/carry", json={"outcome": "looked_nothing"}).status_code == 200
     assert guest.post("/api/manifest", json={"manifest": MANIFEST}).status_code == 200
     investigation_id, _ = kept_check(guest)
@@ -152,7 +152,7 @@ def test_guest_work_that_would_pass_the_owner_cap_stays_with_the_guest(no_accoun
 
 def test_declining_leaves_the_guest_work_in_this_browser_for_after_sign_out(no_accounts):
     guest = browser(no_accounts)
-    guest.judge(FIRST_ITEM)
+    add_judgment(guest.owner_id, FIRST_ITEM)
     guest_ref = guest.me["owner"]["ref"]
 
     outcome = guest.sign_in("bob", keep=False)
@@ -178,7 +178,7 @@ def test_a_second_device_resumes_the_same_work(no_accounts):
     for page in ("/api/home", "/api/history", "/api/patterns", "/api/settings", "/api/investigate"):
         assert phone.get(page).json() == laptop.get(page).json(), page
     resume = [entry for entry in phone.get("/api/home").json()["continue"] if entry.get("kind") == "practice"]
-    assert resume and resume[0]["url"].startswith(f"/items/{FIRST_ITEM}/reveal")
+    assert resume and resume[0]["url"].startswith(f"/items/{FIRST_ITEM}")
 
 
 def test_signing_out_revokes_the_credential_it_used(no_accounts):
@@ -226,7 +226,7 @@ def test_an_expired_credential_is_refused_and_reported(no_accounts, column):
 @pytest.mark.parametrize("person", ["cancel", "wrong-audience", "wrong-issuer", "expired", "bad-signature", "wrong-nonce"])
 def test_cancelled_and_invalid_sign_ins_leave_the_guest_and_its_work(no_accounts, person):
     guest = browser(no_accounts)
-    guest.judge(FIRST_ITEM)
+    add_judgment(guest.owner_id, FIRST_ITEM)
     before = guest.me["owner"]
 
     outcome = guest.sign_in(person, keep=True)
@@ -261,7 +261,7 @@ def test_a_replayed_or_foreign_callback_signs_nobody_in(no_accounts):
 
 def test_competing_claims_attach_one_guest_to_exactly_one_account(no_accounts):
     guest = browser(no_accounts)
-    judgment_id = guest.judge(FIRST_ITEM)
+    judgment_id = add_judgment(guest.owner_id, FIRST_ITEM)
     first, second = browser(no_accounts, guest.token), browser(no_accounts, guest.token)
     to_alice = first.choose(first.start_sign_in(keep=True), "alice")
     to_bob = second.choose(second.start_sign_in(keep=True), "bob")
@@ -281,7 +281,7 @@ def test_competing_claims_attach_one_guest_to_exactly_one_account(no_accounts):
 
 def test_repeated_claims_into_one_account_attach_once(no_accounts):
     guest = browser(no_accounts)
-    guest.judge(FIRST_ITEM)
+    add_judgment(guest.owner_id, FIRST_ITEM)
     first, second = browser(no_accounts, guest.token), browser(no_accounts, guest.token)
     urls = [tab.choose(tab.start_sign_in(keep=True), "alice") for tab in (first, second)]
 
@@ -321,7 +321,7 @@ def test_an_old_uuid_cookie_opens_its_guest_until_that_guest_is_claimed(no_accou
             (legacy, legacy),
         )
     old = browser(no_accounts, legacy)
-    old.judge(FIRST_ITEM)
+    add_judgment(old.owner_id, FIRST_ITEM)
     assert old.me["guest_work"] == {"practice_calls": 0, "investigations": 0, "kept_checks": 0}
     assert old.identify()["guest_work"]["practice_calls"] == 1
 
@@ -378,7 +378,7 @@ def test_deleting_removes_only_the_owner_and_ends_every_session(no_accounts):
 
 def test_a_guest_can_delete_its_activity(no_accounts):
     guest = browser(no_accounts)
-    guest.judge(FIRST_ITEM)
+    add_judgment(guest.owner_id, FIRST_ITEM)
     owner = guest.owner_id
 
     guest.adopt(guest.post("/api/account/delete", json={"confirm": "delete my activity"}).json())

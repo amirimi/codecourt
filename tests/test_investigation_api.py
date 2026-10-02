@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from uuid import uuid4
 
 import psycopg
 import pytest
@@ -70,6 +71,7 @@ def test_the_opening_payload_carries_no_observation_or_verdict():
 
 def test_an_uncertain_prediction_then_both_checks_then_a_revision_and_a_kept_check():
     browser = Browser()
+    browser.sign_in(f"caller-{uuid4().hex[:12]}", keep=False)
     try:
         investigation_id = browser.open()["investigation"]["id"]
         browser.run(investigation_id, "cancel", expected=409)
@@ -247,6 +249,7 @@ TENANT = "tenant-profile-cache"
 
 def test_the_reviewed_approval_sequence_cannot_carry_merge_onto_the_shielded_snapshot():
     browser = Browser()
+    browser.sign_in(f"caller-{uuid4().hex[:12]}", keep=False)
     try:
         opened = browser.open()
         investigation_id = opened["investigation"]["id"]
@@ -319,6 +322,7 @@ def test_the_tenant_case_runs_through_the_same_routes_in_its_own_words():
 
 def test_home_history_and_patterns_describe_an_investigation_only_session():
     browser = Browser()
+    browser.sign_in(f"caller-{uuid4().hex[:12]}", keep=False)
     try:
         empty = browser.client.get("/api/home").json()
         assert empty["continue"] == []
@@ -369,6 +373,7 @@ def test_starting_over_lists_the_earlier_investigation_on_the_new_one():
 
 def test_legacy_calls_and_records_keep_their_meaning():
     browser = Browser()
+    browser.sign_in(f"caller-{uuid4().hex[:12]}", keep=False)
     try:
         opened = browser.open()
         investigation_id = opened["investigation"]["id"]
@@ -416,6 +421,7 @@ def test_legacy_calls_and_records_keep_their_meaning():
 )
 def test_a_stale_tab_cannot_approve_code_it_never_saw(case_key: str, check: str, variant: str):
     browser = Browser()
+    browser.sign_in(f"caller-{uuid4().hex[:12]}", keep=False)
     try:
         opened = browser.open(case_key)
         investigation_id = opened["investigation"]["id"]

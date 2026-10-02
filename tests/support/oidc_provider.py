@@ -73,6 +73,7 @@ class Grant:
 
 
 GRANTS: dict[str, Grant] = {}
+OPEN_TO_PAGES = {"Access-Control-Allow-Origin": "*"}
 
 
 def metadata(_: Request) -> JSONResponse:
@@ -220,8 +221,27 @@ async def token(request: Request) -> JSONResponse:
     )
 
 
+async def one_tap(request: Request) -> JSONResponse:
+    """The credential Google's One Tap hands the page, minted for a test person and the page's nonce."""
+    body = await request.json()
+    subject = str(body.get("subject", ""))
+    person = PEOPLE.get(str(body.get("person", "")))
+    if person is None and CUSTOM_SUBJECT.match(subject):
+        person = Person("custom", subject, f"{subject}@example.test", subject.replace("-", " ").title())
+    if person is None:
+        return JSONResponse({"error": "unknown person"}, status_code=400, headers=OPEN_TO_PAGES)
+    grant = Grant(person=person, nonce=str(body.get("nonce", "")), challenge="", redirect_uri="", expires=time.time())
+    return JSONResponse({"credential": id_token(grant)}, headers=OPEN_TO_PAGES)
+
+
+def one_tap_preflight(_: Request) -> JSONResponse:
+    return JSONResponse({}, headers={**OPEN_TO_PAGES, "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "content-type"})
+
+
 app = Starlette(
     routes=[
+        Route("/one-tap", one_tap, methods=["POST"]),
+        Route("/one-tap", one_tap_preflight, methods=["OPTIONS"]),
         Route("/.well-known/openid-configuration", metadata),
         Route("/jwks", jwks),
         Route("/authorize", authorize),
