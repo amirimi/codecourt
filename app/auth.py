@@ -276,7 +276,7 @@ async def callback(request: Request) -> RedirectResponse:
     request.session.clear()
     request.session[OUTCOME_KEY] = {"status": "signed_in", "email": signed_in.email, "claim": claim_payload(signed_in.claim)}
     adopt(request, signed_in.auth)
-    if guest is not None and signed_in.claim.mode == "declined":
+    if guest is not None and signed_in.claim.mode in ("declined", "over_limit"):
         park_guest(request, guest)
     else:
         forget_parked_guest(request)

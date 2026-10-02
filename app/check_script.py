@@ -40,10 +40,14 @@ def literal(value: object) -> str:
 
 
 def observation_document(stdout: str) -> dict[str, object] | None:
-    """The observation a check script printed, when stdout holds one JSON object with a `versions` object."""
+    """The observation a check script printed, when stdout holds one JSON object with a `versions` object.
+
+    Python 3.12 raises RecursionError for deeply nested JSON where later versions raise a decode error, and either
+    way stdout holds no observation.
+    """
     try:
         document = json.loads(stdout)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         return None
     if isinstance(document, dict) and isinstance(document.get("versions"), dict):
         return document

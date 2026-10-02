@@ -1,13 +1,14 @@
 import base64
 import hashlib
 import json
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
 from app.cases import find_case
 from app.cases.model import sha256_text
-from app.check_script import compose_script
+from app.check_script import compose_script, observation_document
 from app.execution import (
     BROWSER_LIMITS,
     Completed,
@@ -104,16 +105,30 @@ def test_a_check_run_must_exit_cleanly_to_count_as_completed():
     assert outcome == Failure("exit_status", "The check printed an observation but exited with status 2.", 2, "late")
 
 
+def test_the_browser_limits_are_the_shared_limits_file():
+    shared = json.loads((Path(__file__).parent.parent / "frontend" / "runtime" / "limits.json").read_text())
+    assert shared == {"wall_clock_seconds": 10, "output_bytes": 16_384}
+    assert BROWSER_LIMITS == shared
+
+
 def test_output_beyond_the_cap_is_refused_before_anything_reads_it():
     with pytest.raises(ValidationError):
-        submission("x", exited("a" * 65_537))
+        submission("x", exited("a" * 16_385))
     with pytest.raises(ValidationError):
-        submission("x", {"kind": "exited", "exit_status": 0, "stdout": "", "stderr": "b" * 65_537})
+        submission("x", {"kind": "exited", "exit_status": 0, "stdout": "", "stderr": "b" * 16_385})
     with pytest.raises(ValidationError):
         submission("x", {"kind": "crashed", "detail": "c" * 1_025})
     with pytest.raises(ValidationError):
         submission("x", {"kind": "exited", "exit_status": 0, "stdout": "", "stderr": "", "extra": 1})
-    assert BROWSER_LIMITS == {"wall_clock_seconds": 10, "output_bytes": 65_536}
+    submission("x", exited("a" * 16_384))
+
+
+def test_deeply_nested_stdout_is_output_without_an_observation():
+    nested = "[" * 16_000
+    assert observation_document(nested) is None
+    script = script_for(CANCELLATION, "cancel")
+    outcome = admit_execution(CANCELLATION, "cancel", submission(script, exited(nested)), sha256_text(script), ENVIRONMENT)
+    assert outcome == Failure("invalid_output", "The check exited without printing an observation.", 0, "")
 
 
 def test_a_script_other_than_the_one_composed_is_refused():

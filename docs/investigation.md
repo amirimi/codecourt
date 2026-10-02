@@ -110,7 +110,7 @@ An Investigate page downloads the pinned runtime from LiCode's origin, checks ea
 | Limit | In the browser |
 | --- | --- |
 | Wall clock | 10 s from the start of the script, then the Worker is terminated and the run records a timeout |
-| Output | 64 KiB of stdout and 64 KiB of stderr |
+| Output | 16 KiB of stdout and 16 KiB of stderr. Real observations are about 1 KB |
 | CPU time | Bounded only by the wall clock |
 | Memory | Bounded by the browser's WebAssembly heap. A Worker that runs out is recorded as a crashed runtime |
 | Concurrency | One run per page. Stop ends it and records nothing |
@@ -120,6 +120,18 @@ The page keeps a 15 s backstop. When the frame never answers, the run records a 
 **What LiCode can vouch for.** The server checks the script digest, the runtime and the observation's shape, but it cannot prove the browser ran the script. Every browser run is labelled "Observed in your browser", and the kept record says the observation was reported by the browser. A fabricated observation can mislead only its owner, because History, Patterns and every summary read only the owner's own investigations, and no shared aggregate reads them.
 
 An edit must define exactly the case's function within 40 lines and 2,000 characters, using only the node types and attributes its policy lists. The server validates every saved edit. Imports, loops and comprehensions are rejected. The harness executes the edit with empty builtins. The allow-list bounds one function in one fixture, and the sandbox keeps whatever an edit does inside the engineer's own browser.
+
+## Storage caps
+
+Every investigation page replays its whole event log, and Home, History, Investigate, Patterns and Settings replay every investigation the owner has. `app/capacity.py` bounds that work. Real use stays far below each cap.
+
+| Cap | Value | Typical use |
+| --- | --- | --- |
+| Recorded steps in one investigation | 250 | 10 to 40 |
+| Recorded steps across one person's investigations | 750 | Under 100 |
+| Investigations per person | 30 | 2 to 6 |
+
+A command or a run preparation that would pass a cap is refused with 409 `limit_reached` before anything is recorded or executed, and Start over at 30 investigations is refused the same way. Caps refuse new writes only, so stored work stays readable. With the 16 KiB output cap, the largest page load replays about 18 MB of stored events.
 
 ## Screens
 

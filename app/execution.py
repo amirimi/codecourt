@@ -9,7 +9,9 @@ that the browser really ran the script, and every label says the observation was
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated, Literal, assert_never
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -19,10 +21,11 @@ from app.check_script import SCRIPT_NAME, observation_document
 from app.runtime import Environment, Runtime, browser_environment
 
 
-WALL_CLOCK_SECONDS = 10
-OUTPUT_BYTES = 65_536
+LIMITS_PATH = Path(__file__).parent.parent / "frontend" / "runtime" / "limits.json"
+BROWSER_LIMITS: dict[str, object] = json.loads(LIMITS_PATH.read_text())
+WALL_CLOCK_SECONDS = int(BROWSER_LIMITS["wall_clock_seconds"])
+OUTPUT_BYTES = int(BROWSER_LIMITS["output_bytes"])
 DETAIL_CHARACTERS = 1_024
-BROWSER_LIMITS: dict[str, object] = {"wall_clock_seconds": WALL_CLOCK_SECONDS, "output_bytes": OUTPUT_BYTES}
 LEGACY_COMMAND = ("python3", "-I", SCRIPT_NAME)
 LEGACY_LIMITS: dict[str, object] = {
     "wall_clock_seconds": 10.0,

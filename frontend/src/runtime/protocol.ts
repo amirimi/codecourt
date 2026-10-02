@@ -1,3 +1,4 @@
+import limits from '../../runtime/limits.json'
 import manifest from '../../runtime/pyodide.json'
 
 /**
@@ -12,7 +13,7 @@ export type RuntimeFiles = Record<RuntimeFileName, ArrayBuffer>
 
 export const MAX_SCRIPT_CHARACTERS = 256 * 1024
 export const MAX_DETAIL_CHARACTERS = 1024
-export const MAX_OUTPUT_CHARACTERS = 65_536
+export const MAX_OUTPUT_CHARACTERS = limits.output_bytes
 export const MAX_WALL_CLOCK_MS = 60_000
 
 export interface RuntimeRecord {

@@ -7,7 +7,9 @@ import httpx
 import psycopg
 import pytest
 
+from app.capacity import MAX_EVENTS_PER_OWNER
 from tests.support.browser import BASE_URL, Browser, database_url, token_hash
+from tests.support.storage import add_investigations
 
 
 FIRST_ITEM = "grpc-xds-cache-retention"
@@ -127,6 +129,25 @@ def test_signing_into_an_existing_account_fills_only_what_it_lacks(no_accounts):
     assert device.get(f"/api/investigations/{investigation_id}").status_code == 200
     assert responses(FIRST_ITEM) == first_before - 1
     assert responses(SECOND_ITEM) == second_before
+
+
+def test_guest_work_that_would_pass_the_owner_cap_stays_with_the_guest(no_accounts):
+    device = browser(no_accounts)
+    device.sign_in("alice", keep=False)
+    add_investigations(device.owner_id, 3, events_each=MAX_EVENTS_PER_OWNER // 3)
+
+    guest = browser(no_accounts)
+    investigation_id, _ = kept_check(guest)
+    guest_ref = guest.me["owner"]["ref"]
+
+    outcome = guest.sign_in("alice", keep=True)
+
+    assert outcome["claim"]["mode"] == "over_limit"
+    assert guest.me["owner"]["ref"] == device.identify()["owner"]["ref"]
+    assert guest.get(f"/api/investigations/{investigation_id}").status_code == 404
+    signed_out = guest.sign_out()
+    assert signed_out["owner"] == {"ref": guest_ref, "kind": "guest"}
+    assert guest.get(f"/api/investigations/{investigation_id}").status_code == 200
 
 
 def test_declining_leaves_the_guest_work_in_this_browser_for_after_sign_out(no_accounts):

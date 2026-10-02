@@ -16,8 +16,8 @@ npm run build
 npm run test:e2e
 ```
 
-- The Python suite runs inside the app container against its database.
-- `npm run test:e2e` drives the running stack and its overlay with Playwright at `http://127.0.0.1:8000`. Set `PLAYWRIGHT_BASE_URL` to use another port. It launches Chrome from `/usr/bin/google-chrome` or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` when either exists, and otherwise needs `npx playwright install chromium` once.
+- The Python suite runs inside the app container against its database. It calls the app directly at `127.0.0.1:8000` inside the container, and `tests/test_gateway.py` calls Caddy at `http://gateway:8080`, which `LICODE_TEST_GATEWAY_URL` overrides.
+- `npm run test:e2e` drives the running stack and its overlay with Playwright at `http://127.0.0.1:8000`, through the Caddy gateway. Set `PLAYWRIGHT_BASE_URL` to use another port. It launches Chrome from `/usr/bin/google-chrome` or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` when either exists, and otherwise needs `npx playwright install chromium` once.
 - Set `LICODE_SHOTS` to a directory to save the investigation screenshots used in the docs.
 - `python -m tests.fidelity` rewrites `frontend/e2e/fidelity.json` from native CPython. Run it after changing a harness or an edit it lists, then run the fidelity journey, which records every entry through the product in Pyodide.
 
@@ -56,7 +56,7 @@ The defaults need no `.env` file and serve guests only, because `production` is 
 | Variable | Meaning |
 | --- | --- |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | The database name and credentials, each `licode` by default |
-| `APP_PORT` | The host port for the app, 8000 by default |
+| `APP_PORT` | The loopback port the gateway publishes for a plain `docker compose up`, 8000 by default |
 | `LICODE_ENVIRONMENT` | `production` (default), `development` or `test` |
 | `LICODE_PUBLIC_ORIGIN` | The exact origin browsers use, such as `https://licode.agentfolio.cloud`. The callback is built from it, and forwarded headers are never trusted. Production requires HTTPS. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google OAuth web client |

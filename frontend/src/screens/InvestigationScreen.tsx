@@ -173,7 +173,11 @@ export function InvestigationScreen() {
 
   async function reopenFresh() {
     const result = await startOver()
-    if (result.ok && result.applied) {
+    if (!result.ok) {
+      if (result.applied) say('header', result.message)
+      return
+    }
+    if (result.applied) {
       setStatuses({})
       setSearchParams({investigation: result.response.investigation.id})
     }
@@ -261,6 +265,11 @@ export function InvestigationScreen() {
                 {new Date(investigation.created_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})}.{' '}
                 <InternalLink to="/investigate">All investigations</InternalLink>
               </span>
+              {statuses.header && (
+                <span className="note" role="status">
+                  {statuses.header}
+                </span>
+              )}
             </Stack>
           </PageHeader.Description>
         </PageHeader>

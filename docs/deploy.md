@@ -6,6 +6,8 @@ A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, r
 
 A request reaches the app in four hops. Cloudflare terminates TLS and sends it through the `personal-projects` tunnel to the host's `cloudflared` service. That service forwards it to `127.0.0.1:3001`, where the `gateway` container proxies it to the app. The app joins only internal networks. It can reach Postgres and `gateway` and has no route to the internet.
 
+The gateway is Caddy, defined once in `compose.yaml` with its Caddyfile inline, so development, CI and production run the same configuration. It refuses a request body over 256 KB with 413 before the app parses it, so a large body cannot stall other users. It adds `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` to every response outside `/runtime/`, where the runner frame sends its own policy. Each environment's Compose file publishes the gateway on loopback: `compose.override.yaml` on port 8000 for a plain `docker compose up`, the test overlay on 8000, and production on 3001.
+
 Sign-in is the one exception. It goes through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com`. Only the sign-in client uses it, through `LICODE_OUTBOUND_PROXY`. Checks run in the engineer's browser, so the app executes nothing and makes no other outbound request.
 
 Each project on the host publishes one port on 127.0.0.1 and gets one route on the tunnel.
@@ -26,7 +28,7 @@ Cloudflare's single rate limiting rule covers paths containing `/commands` or `/
 | `/opt/licode/current` | A link to the live release |
 | `/usr/local/bin/licode-deploy` | The only command the `deploy` key can run |
 
-The source of `licode-deploy` is `deploy/licode-deploy` in this repository. `deploy/compose.production.yaml` adds the gateway, the egress proxy and the internal networks on top of `compose.yaml`.
+The source of `licode-deploy` is `deploy/licode-deploy` in this repository. `deploy/compose.production.yaml` publishes the gateway on `127.0.0.1:3001` and adds the egress proxy and the internal networks on top of `compose.yaml`.
 
 ## Release order
 

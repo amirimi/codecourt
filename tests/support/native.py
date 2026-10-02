@@ -17,11 +17,8 @@ from pathlib import Path
 
 from app.cases.model import sha256_text
 from app.check_script import SCRIPT_NAME
+from app.execution import OUTPUT_BYTES, WALL_CLOCK_SECONDS
 from app.runtime import pinned_runtime
-
-
-WALL_CLOCK_SECONDS = 10.0
-OUTPUT_BYTES = 65_536
 
 
 def execute(script: str) -> dict[str, object]:

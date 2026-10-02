@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {RuntimeController, type ControllerDeps, type FrameConnection, type RuntimeState} from './controller'
 import {RUNTIME, RUNTIME_FILES, RUNTIME_MANIFEST, type RuntimeFileName, type ToFrame} from './protocol'
 
-const LIMITS = {wall_clock_seconds: 10, output_bytes: 65_536}
+const LIMITS = {wall_clock_seconds: 10, output_bytes: 16_384}
 const TOTAL = RUNTIME_FILES.reduce((sum, name) => sum + RUNTIME_MANIFEST[name].bytes, 0)
 
 class FakeConnection implements FrameConnection {
@@ -170,7 +170,7 @@ describe('running a script', () => {
     const outcome = controller.run('print(1)', LIMITS)
     expect(controller.getState()).toEqual({stage: 'running'})
     const sent = connections[0].last()
-    expect(sent).toMatchObject({type: 'run', script: 'print(1)', wall_clock_ms: 10_000, output_bytes: 65_536})
+    expect(sent).toMatchObject({type: 'run', script: 'print(1)', wall_clock_ms: 10_000, output_bytes: 16_384})
     const result = {kind: 'exited', exit_status: 0, stdout: '{}', stderr: ''}
     connections[0].deliver({type: 'result', run_id: 'aaaaaaaa-0000-4000-8000-000000000000', duration_ms: 1, result})
     connections[0].deliver({type: 'result', run_id: runId(connections[0]), duration_ms: 38, result})

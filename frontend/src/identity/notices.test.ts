@@ -32,6 +32,17 @@ describe('sign-in outcomes are told plainly', () => {
     expect(notice?.description).toContain("your account's versions were kept")
   })
 
+  it('says guest work that would pass the account limit stayed in this browser', () => {
+    const notice = noticeForOutcome({
+      status: 'signed_in',
+      email: 'alice@example.test',
+      claim: {mode: 'over_limit', moved: null, dropped_practice_calls: 0, dropped_carries: 0, guest_owner_ref: null},
+    })
+    expect(notice?.description).toBe(
+      'Your account holds close to the most work LiCode keeps per person, so the work in this browser was not added. It stays here as a guest and comes back when you sign out.',
+    )
+  })
+
   it('reassures that a cancelled or failed sign-in changed nothing', () => {
     expect(noticeForOutcome({status: 'cancelled'})?.description).toContain('Nothing changed')
     expect(noticeForOutcome({status: 'failed'})?.variant).toBe('critical')
