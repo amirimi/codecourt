@@ -46,6 +46,8 @@ function claimDescription(claim: Claim) {
       return 'The work in this browser was already in your account.'
     case 'claimed_elsewhere':
       return 'The work in this browser had already been added to another account, so it was not added again.'
+    case 'over_limit':
+      return 'Your account holds close to the most work LiCode keeps per person, so the work in this browser was not added. It stays here as a guest and comes back when you sign out.'
     case 'none':
       return 'Your saved work is available on any device where you sign in.'
   }

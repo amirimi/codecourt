@@ -62,7 +62,7 @@ const PREPARED = {
   script: 'print(1)',
   script_sha256: 'a'.repeat(64),
   runtime: RUNTIME,
-  limits: {wall_clock_seconds: 10, output_bytes: 65_536},
+  limits: {wall_clock_seconds: 10, output_bytes: 16_384},
 }
 const REPORT = {runtime: RUNTIME, duration_ms: 38, result: {kind: 'exited', exit_status: 0, stdout: '{}', stderr: ''}} as const
 
@@ -254,7 +254,7 @@ describe('a run in the browser', () => {
     expect(prepare.body).toEqual({check: 'check', view: {seq: 3, identity: {snapshot: 'snapshot-A'}}})
     expect(result.current.pending).toEqual({kind: 'run', check: 'check'})
     await prepare.settle(200, PREPARED)
-    expect(browser.calls[0]).toMatchObject({script: 'print(1)', limits: {wall_clock_seconds: 10, output_bytes: 65_536}})
+    expect(browser.calls[0]).toMatchObject({script: 'print(1)', limits: {wall_clock_seconds: 10, output_bytes: 16_384}})
     const busy = await result.current.send({kind: 'skip_prediction'})
     expect(busy).toMatchObject({ok: false, message: 'Another action is still in progress.'})
     await browser.finish()

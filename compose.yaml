@@ -52,8 +52,6 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       LICODE_SESSION_SECRET: ${LICODE_SESSION_SECRET:-}
-    ports:
-      - "${APP_PORT:-8000}:8000"
     volumes:
       - ./app/fixtures:/workspace/app/fixtures:ro
     read_only: true
@@ -72,6 +70,54 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+      start_interval: 1s
+
+  # Every request reaches the app through Caddy, which refuses bodies over 256 KB before the app parses them and
+  # stops other sites from framing LiCode's pages. The runner frame under /runtime/ sends its own policy. The
+  # Caddyfile travels in this file, because a release bundle carries only the Compose files. Each environment's
+  # file publishes the gateway on a loopback port.
+  gateway:
+    image: caddy:2.11.4-alpine@sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b
+    entrypoint: ["sh", "-c", 'printf "%s\n" "$$CADDYFILE" > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile']
+    environment:
+      CADDYFILE: |
+        {
+        	admin off
+        	auto_https off
+        }
+        :8080 {
+        	request_body {
+        		max_size 256KB
+        	}
+        	@app not path /runtime/*
+        	header @app {
+        		Content-Security-Policy "frame-ancestors 'none'"
+        		X-Frame-Options "DENY"
+        	}
+        	reverse_proxy app:8000
+        }
+    depends_on:
+      app:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /data
+      - /config
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
       start_interval: 1s
 
 volumes:

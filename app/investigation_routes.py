@@ -19,6 +19,7 @@ from app.activity import (
     owner_investigations,
     started_summaries,
 )
+from app.capacity import CapacityReached, refuse_event, refuse_investigation, usage_of
 from app.cases import find_case
 from app.cases.model import AuthoredCase, sha256_text
 from app.checks import event_for
@@ -116,6 +117,10 @@ def open_case(case_key: str, db: Database, owner_id: OwnerId):
 @router.post("/cases/{case_key}/investigations")
 def start_over(case_key: str, db: Database, owner_id: OwnerId):
     the_case(case_key)
+    try:
+        refuse_investigation(usage_of(db, owner_id))
+    except CapacityReached as reached:
+        raise HTTPException(status_code=409, detail={"code": "limit_reached", "message": reached.message}) from reached
     return workbench(db, start_investigation(db, owner_id, case_key))
 
 
@@ -126,8 +131,10 @@ def open_investigation(investigation_id: str, db: Database, owner_id: OwnerId):
 
 def rejection(db: Session, rejected: CommandRejected, investigation: Investigation) -> HTTPException:
     """A refusal. A stale view also carries the current state, so the page can show it without losing input."""
-    if rejected.code != "stale_view":
+    if rejected.code == "rejected":
         return HTTPException(status_code=rejected.status, detail=rejected.message)
+    if rejected.code != "stale_view":
+        return HTTPException(status_code=rejected.status, detail={"message": rejected.message, "code": rejected.code})
     return HTTPException(
         status_code=rejected.status,
         detail={
@@ -139,6 +146,14 @@ def rejection(db: Session, rejected: CommandRejected, investigation: Investigati
     )
 
 
+def refuse_growth(db: Session, owner_id: str, loaded: LoadedInvestigation) -> None:
+    """Refuse a write that would take the investigation or its owner past a cap. Nothing is recorded."""
+    try:
+        refuse_event(loaded.event_count, usage_of(db, owner_id))
+    except CapacityReached as reached:
+        raise CommandRejected(reached.message, status=409, code="limit_reached") from reached
+
+
 def apply(db: Session, owner_id: str, investigation_id: str, command: Command) -> dict[str, object]:
     """Lock, replay, admit, append. Every command reaches the log through here and nowhere else."""
     investigation = owned_investigation(db, owner_id, investigation_id, lock=True)
@@ -146,6 +161,7 @@ def apply(db: Session, owner_id: str, investigation_id: str, command: Command) -
     environment = pinned_environment()
     try:
         admit(loaded.case, loaded.state, command, environment)
+        refuse_growth(db, owner_id, loaded)
     except CommandRejected as rejected:
         db.rollback()
         raise rejection(db, rejected, investigation) from rejected
@@ -168,6 +184,7 @@ def prepare_run(
     loaded = load_investigation(db, investigation)
     try:
         admit_preparation(loaded.case, loaded.state, preparation, pinned_environment())
+        refuse_growth(db, owner_id, loaded)
     except CommandRejected as rejected:
         raise rejection(db, rejected, investigation) from rejected
     script = current_script(loaded.case, loaded.state, preparation.check)

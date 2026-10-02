@@ -47,3 +47,7 @@ services:
       LICODE_OIDC_METADATA_URL: http://oidc:9400/.well-known/openid-configuration
       OIDC_PUBLIC_BASE: http://127.0.0.1:9400
       OIDC_INTERNAL_BASE: http://oidc:9400
+
+  gateway:
+    ports:
+      - "127.0.0.1:8000:8080"

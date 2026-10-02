@@ -83,7 +83,7 @@ function ready() {
 }
 
 function run(script = 'print(1)') {
-  port.deliver({type: 'run', run_id: RUN_ID, script, wall_clock_ms: 10_000, output_bytes: 65_536})
+  port.deliver({type: 'run', run_id: RUN_ID, script, wall_clock_ms: 10_000, output_bytes: 16_384})
 }
 
 beforeEach(() => {
@@ -120,7 +120,7 @@ describe('running one script', () => {
   it('returns what the Worker reported, then replaces the Worker with a fresh interpreter', () => {
     ready()
     run()
-    expect(workers[0].received.at(-1)).toEqual({type: 'run', script: 'print(1)', output_bytes: 65_536})
+    expect(workers[0].received.at(-1)).toEqual({type: 'run', script: 'print(1)', output_bytes: 16_384})
     advance(40)
     workers[0].post({type: 'exited', exit_status: 0, stdout: '{}', stderr: ''})
     expect(port.sent.at(-2)).toEqual({
@@ -162,7 +162,7 @@ describe('running one script', () => {
     workers[0].post({type: 'exited', exit_status: 0, stdout: '{}', stderr: '', forged: true})
     expect(port.sent.at(-2)).toMatchObject({type: 'result', result: {kind: 'crashed', detail: 'The runner sent a malformed message.'}})
     workers[1].post({type: 'loaded'})
-    port.deliver({type: 'run', run_id: 'aaaaaaaa-0000-4000-8000-000000000000', script: '', wall_clock_ms: 10_000, output_bytes: 65_536})
+    port.deliver({type: 'run', run_id: 'aaaaaaaa-0000-4000-8000-000000000000', script: '', wall_clock_ms: 10_000, output_bytes: 16_384})
     workers[1].onerror?.({message: 'out of memory'})
     expect(port.sent.at(-2)).toMatchObject({type: 'result', result: {kind: 'crashed', detail: 'out of memory'}})
   })

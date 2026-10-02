@@ -94,7 +94,7 @@ test('the runner is a sandboxed frame with no network, and every run is labelled
   await expect(observation(page).getByRole('heading', {name: 'Run 1 · Two tenants, same user id'})).toBeVisible()
   await expect(observation(page).locator('.provenance-chip')).toContainText(`${BROWSER_LABEL} · fresh`)
   await observation(page).getByText('Provenance and trace').click()
-  await expect(observation(page)).toContainText('10 s wall clock, 64 KiB of stdout and 64 KiB of stderr')
+  await expect(observation(page)).toContainText('10 s wall clock, 16 KiB of stdout and 16 KiB of stderr')
   await expect(observation(page)).toContainText('It cannot prove your browser ran the script.')
   expect(frameRequests.filter((url) => !url.startsWith('blob:') && !url.endsWith('/runtime/frame.html'))).toEqual([])
 })

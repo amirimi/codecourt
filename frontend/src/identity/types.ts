@@ -15,7 +15,7 @@ export interface Me {
   notice: 'session_ended' | null
 }
 
-export type ClaimMode = 'none' | 'declined' | 'attached' | 'merged' | 'already_claimed' | 'claimed_elsewhere'
+export type ClaimMode = 'none' | 'declined' | 'attached' | 'merged' | 'already_claimed' | 'claimed_elsewhere' | 'over_limit'
 
 export interface Claim {
   mode: ClaimMode

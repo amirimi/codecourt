@@ -477,7 +477,7 @@ def test_a_stale_run_is_refused_before_it_executes_and_again_when_it_is_recorded
         seen = browser.view_of(investigation_id)
         prepared = browser.client.post(prepare, json={"check": "two_tenants", "view": seen}).json()
         assert prepared["runtime"]["version"] == "314.0.7"
-        assert prepared["limits"] == {"wall_clock_seconds": 10, "output_bytes": 65536}
+        assert prepared["limits"] == {"wall_clock_seconds": 10, "output_bytes": 16384}
         execution = native.execution(prepared["script"])
         browser.command(investigation_id, {"kind": "edit", "source": opened["case"]["proposed_source"]})
         commands = f"/api/investigations/{investigation_id}/commands"
@@ -490,9 +490,10 @@ def test_a_stale_run_is_refused_before_it_executes_and_again_when_it_is_recorded
             json={"kind": "run", "check": "two_tenants", "execution": execution, "view": browser.view_of(investigation_id)},
         )
         assert other_code.status_code == 409
-        assert other_code.json()["detail"] == (
-            "Your browser ran a script other than the one LiCode composed for this code, so nothing was recorded."
-        )
+        assert other_code.json()["detail"] == {
+            "code": "script_mismatch",
+            "message": "Your browser ran a script other than the one LiCode composed for this code, so nothing was recorded.",
+        }
         missing = browser.client.post(commands, json={"kind": "run", "check": "two_tenants", "execution": execution})
         assert missing.status_code == 422
         assert missing.json()["detail"] == "Send the view this command was made from."
@@ -510,7 +511,7 @@ def test_a_run_reports_where_it_was_observed_and_what_bounded_it():
         assert run["execution"] == {
             "where": "browser",
             "label": "Observed in your browser · Pyodide 314.0.7 (CPython 3.14.2)",
-            "limits": ["10 s wall clock", "64 KiB of stdout and 64 KiB of stderr"],
+            "limits": ["10 s wall clock", "16 KiB of stdout and 16 KiB of stderr"],
             "command": None,
             "note": "LiCode checked the script digest, runtime and observation shape. It cannot prove your browser ran the script.",
         }
@@ -520,5 +521,23 @@ def test_a_run_reports_where_it_was_observed_and_what_bounded_it():
         assert detail["record"]["observation"]["provenance"] == "reported by your browser"
         assert detail["reproductions"][-1]["place"] == "in your browser · Pyodide 314.0.7 (CPython 3.14.2)"
         assert detail["reproductions"][-1]["reproduced"] is True
+    finally:
+        browser.close()
+
+
+def test_a_run_whose_stdout_nests_too_deeply_is_recorded_as_output_without_an_observation():
+    browser = Browser()
+    try:
+        investigation_id = browser.open(TENANT)["investigation"]["id"]
+        browser.command(investigation_id, {"kind": "skip_prediction"})
+        prepared = browser.client.post(
+            f"/api/investigations/{investigation_id}/runs/prepare",
+            json={"check": "two_tenants", "view": browser.view_of(investigation_id)},
+        ).json()
+        execution = native.execution(prepared["script"])
+        execution["result"] = {"kind": "exited", "exit_status": 0, "stdout": "[" * 16_000, "stderr": ""}
+        run = latest_run(browser.command(investigation_id, {"kind": "run", "check": "two_tenants", "execution": execution}))
+        assert run["outcome"]["status"] == "harness_failure"
+        assert run["outcome"]["kind"] == "invalid_output"
     finally:
         browser.close()

@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest'
+import limits from '../../runtime/limits.json'
 import {
   MAX_OUTPUT_CHARACTERS,
   MAX_SCRIPT_CHARACTERS,
@@ -17,6 +18,13 @@ const RUN_ID = '0f8fad5b-d9cb-469f-a165-70867728950e'
 function runtimeFiles() {
   return Object.fromEntries(RUNTIME_FILES.map((name) => [name, new ArrayBuffer(RUNTIME_MANIFEST[name].bytes)]))
 }
+
+describe('the shared browser limits', () => {
+  it('bound every message by the limits file the server reads too', () => {
+    expect(MAX_OUTPUT_CHARACTERS).toBe(limits.output_bytes)
+    expect(MAX_OUTPUT_CHARACTERS).toBe(16_384)
+  })
+})
 
 describe('the runtime identity', () => {
   it('is the pinned Pyodide release from the manifest', () => {
@@ -56,7 +64,7 @@ describe('frame to parent', () => {
 describe('parent to frame', () => {
   it('accepts the pinned files, a bounded run and a stop', () => {
     expect(parseToFrame({type: 'runtime', files: runtimeFiles()})).not.toBeNull()
-    const run = {type: 'run', run_id: RUN_ID, script: 'print(1)', wall_clock_ms: 10_000, output_bytes: 65_536}
+    const run = {type: 'run', run_id: RUN_ID, script: 'print(1)', wall_clock_ms: 10_000, output_bytes: 16_384}
     expect(parseToFrame(run)).toEqual(run)
     expect(parseToFrame({type: 'stop', run_id: RUN_ID})).toEqual({type: 'stop', run_id: RUN_ID})
   })
@@ -67,10 +75,10 @@ describe('parent to frame', () => {
       {type: 'runtime', files: missing},
       {type: 'runtime', files: {...runtimeFiles(), 'pyodide.js': new ArrayBuffer(3)}},
       {type: 'runtime', files: {...runtimeFiles(), 'extra.js': new ArrayBuffer(3)}},
-      {type: 'run', run_id: RUN_ID, script: 'x'.repeat(MAX_SCRIPT_CHARACTERS + 1), wall_clock_ms: 10_000, output_bytes: 65_536},
-      {type: 'run', run_id: RUN_ID, script: '', wall_clock_ms: 0, output_bytes: 65_536},
-      {type: 'run', run_id: RUN_ID, script: '', wall_clock_ms: 600_000, output_bytes: 65_536},
-      {type: 'run', run_id: RUN_ID, script: '', wall_clock_ms: 10_000, output_bytes: 65_537},
+      {type: 'run', run_id: RUN_ID, script: 'x'.repeat(MAX_SCRIPT_CHARACTERS + 1), wall_clock_ms: 10_000, output_bytes: 16_384},
+      {type: 'run', run_id: RUN_ID, script: '', wall_clock_ms: 0, output_bytes: 16_384},
+      {type: 'run', run_id: RUN_ID, script: '', wall_clock_ms: 600_000, output_bytes: 16_384},
+      {type: 'run', run_id: RUN_ID, script: '', wall_clock_ms: 10_000, output_bytes: 16_385},
       {type: 'stop', run_id: RUN_ID, now: true},
     ]
     for (const message of refused) expect(parseToFrame(message)).toBeNull()

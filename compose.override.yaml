@@ -1,0 +1,6 @@
+# Loaded automatically by a plain `docker compose up` on a development machine. The test overlay and production
+# publish the gateway in their own files instead, because Compose merges ports across files.
+services:
+  gateway:
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8080"

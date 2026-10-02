@@ -18,11 +18,12 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.capacity import fits_together, usage_of
 from app.db import Account, Carry, Investigation, InvestigationEvent, Item, Judgment, Owner
 from app.identity import HOME_PATH, Auth, issue, new_owner, owner_reference, revoke_owner
 
 
-ClaimMode = Literal["none", "declined", "attached", "merged", "already_claimed", "claimed_elsewhere"]
+ClaimMode = Literal["none", "declined", "attached", "merged", "already_claimed", "claimed_elsewhere", "over_limit"]
 
 
 @dataclass(frozen=True)
@@ -161,6 +162,8 @@ def claim_guest(
         source.account_id = account.id
         revoke_owner(db, source.id, "guest", now)
         return source, Claim(mode="attached", moved=work, guest_owner_ref=owner_reference(source.id))
+    if not fits_together(usage_of(db, source.id), usage_of(db, owner.id)):
+        return owner, Claim(mode="over_limit")
     return owner, merge_into(db, source, owner)
 
 
