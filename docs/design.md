@@ -19,7 +19,7 @@ LiCode has no leaderboards, public ranks, points, XP, streaks or badges. Every i
 One class on the `PageLayout` root decides which register a screen is in, and nothing else in a screen makes that choice.
 
 - **Tool** (`register-tool`) is white surfaces, GitHub density, unadapted GitHub diff colours, and sans throughout. The case page and anything showing code sit here. Section labels are 11px monospace uppercase in the muted foreground, the way a GitHub sidebar labels Reviewers and Assignees.
-- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space on the `#eaeef2` canvas. Home, reveal, carry, patterns, archive and settings sit here.
+- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space on the `#eaeef2` canvas. Home, carry, patterns, archive and settings sit here. The case page, with its outcome in the rail, stays in the tool register.
 
 The transition is the judgment. The user works in a familiar review tool, locks a decision, and receives the record in a publication voice.
 
@@ -38,7 +38,7 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 | Case | `full` | repository, title, purpose | the diff at full width | review rail, `position="end"`, sticky |
 | Archive | `xlarge` | masthead | change list | facets, `position="end"` |
 | Home | `xlarge` | none | two columns, question beside the change | none |
-| Reveal, Carry, Patterns, Settings | `medium` | masthead | one column | none |
+| Carry, Patterns, Settings | `medium` | masthead | one column | none |
 
 `PageLayout` accepts only `none`, `condensed` and `normal` for its own padding. Publication pages therefore pass `padding="none"` and take their outer spacing from `register-publication`. Primer's own padding rule owns padding on a `Stack`, so a class on a `Stack` never sets it. A padded surface is a plain element wrapping a `Stack`.
 
@@ -65,4 +65,4 @@ Code is always on pure white. The unadapted GitHub values are:
 Two disclosure controls reveal different things:
 
 - An arrow or unchanged-line count between hunks reveals more lines from that same file.
-- The Caller, Test, Issue thread and Change history tabs reveal other artifacts. Opening one before the call is recorded with the judgment.
+- The Caller, Test, Issue thread and Change history tabs reveal other artifacts. Opening one before submitting is recorded with the judgment.

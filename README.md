@@ -10,7 +10,7 @@ Read a change, decide whether you would merge it, then see whether it was revert
 
 ## Demo
 
-Open [licode.agentfolio.cloud](https://licode.agentfolio.cloud) and choose Practice or Investigate from Home. You can start as a guest without signing up, and signing in with Google keeps your work across devices.
+Open [licode.agentfolio.cloud](https://licode.agentfolio.cloud) and choose Practice or Investigate from Home. You can read cases and prepare answers as a guest. Submitting an answer needs a Google sign-in, which also keeps your work across devices.
 
 ![LiCode Home for a first-time visitor, with the proposition, the opening lines of a real change, and a way into each activity](docs/assets/investigation/journey-01-home-new.png)
 
@@ -42,7 +42,7 @@ The [product guide](docs/product.md) walks every practice screen, and the [inves
 ## What LiCode claims
 
 - **Real changes:** The eight practice changes are commits from grpc-go, Django, Kubernetes, requests and client_golang, and each links to its commit and its outcome.
-- **Blind calls:** The API withholds the outcome, classification, motif and provenance until you lock your call.
+- **Blind calls:** The API withholds the outcome, classification, motif and provenance until you submit your answer.
 - **Counts over scores:** Agreement and disagreement with the record look identical on screen. Patterns holds every measure LiCode keeps about you. It reports counts and adds a rate only after five observations.
 - **Unproven effect:** Neither activity has been shown to improve judgment yet. Investigations record prediction, evidence, revision and call separately and in order, so a study can measure the effect.
 

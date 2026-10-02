@@ -1,31 +1,26 @@
-import {expect, test, type Page} from '@playwright/test'
-
-async function judgeAndSkip(page: Page) {
-  await expect(page.getByRole('heading', {name: 'Your call'})).toBeVisible()
-  await page.keyboard.press('1')
-  await expect(page.getByRole('heading', {name: 'Call locked'})).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page).toHaveURL(/\/reveal(?:\?|$)/)
-  await expect(page.getByText('What actually happened')).toBeVisible()
-}
+import {type Page} from '@playwright/test'
+import {answer, asReviewer, expect, test} from './support'
 
 async function carryAndAdvance(page: Page) {
-  await page.getByRole('button', {name: 'Take this to your own code'}).click()
+  await page.getByRole('button', {name: 'Try this in your own code'}).click()
   await expect(page).toHaveURL(/\/carry(?:\?|$)/)
   await expect(page.getByText('Nothing leaves your machine. This is a grep, not an upload.')).toBeVisible()
   await page.getByRole('button', {name: 'Not now'}).click()
 }
 
-test('a session runs home to case to reveal to carry to the next item without a menu', async ({page}) => {
-  await page.goto('/')
-  await expect(page.getByRole('heading', {name: 'Make the call before you know how it ended.'})).toBeVisible()
+test('a session runs from case to outcome to the next change, through the carry or straight on', async ({page}) => {
+  await asReviewer(page)
   await page.getByRole('button', {name: 'Open the change'}).click()
 
   for (let index = 0; index < 8; index += 1) {
-    await expect(page).toHaveURL(/\/items\//)
-    await judgeAndSkip(page)
+    await expect(page).toHaveURL(/\/items\/[^/]+$/)
+    await answer(page)
     if (index === 1) {
       await expect(page.getByRole('heading', {name: 'Review changes closer to home.'})).toBeVisible()
+    }
+    if (index % 2 === 0) {
+      await page.getByRole('button', {name: 'Next change'}).click()
+      continue
     }
     await carryAndAdvance(page)
     await page.getByRole('button', {name: index === 7 ? 'Widen the set' : 'Next change'}).click()
@@ -37,50 +32,105 @@ test('a session runs home to case to reveal to carry to the next item without a 
   ).toBeVisible()
 })
 
-test('the motif and the outcome stay hidden until the call is committed', async ({page}) => {
+test('number keys only choose, and the outcome stays hidden until the answer is submitted', async ({page}) => {
+  await asReviewer(page)
+  const opened = page.waitForRequest(
+    (request) => request.url().endsWith('/api/interactions') && (request.postData() ?? '').includes('case_opened'),
+  )
   await page.goto('/items/grpc-xds-cache-retention')
-  await expect(page.getByRole('heading', {name: 'Your call'})).toBeVisible()
-  await expect(page.getByText('What actually happened')).toHaveCount(0)
-  await expect(page.getByText('Review motif')).toHaveCount(0)
+  await opened
+  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
   await expect(page.getByText('Follow cleanup across the ownership boundary')).toHaveCount(0)
-
   await expect(page.getByRole('heading', {name: 'Reviewer findings · 3'})).toBeVisible()
-  await expect(page.getByText('Nothing flagged about a channel being closed')).toBeVisible()
+
+  const submissions: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/judgments')) submissions.push(request.url())
+  })
+  await page.keyboard.press('2')
+  await expect(page.getByRole('button', {name: /^Request changes/})).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('3')
+  await expect(page.getByRole('button', {name: /^Need more context/})).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', {name: /^Request changes/})).toHaveAttribute('aria-pressed', 'false')
+  expect(submissions).toEqual([])
+  await expect(page.getByRole('heading', {name: 'What happened'})).toHaveCount(0)
 
   const citation = page.getByRole('button', {name: /Cite line .* new side/}).first()
   await citation.click()
   await expect(citation).toHaveAttribute('aria-pressed', 'true')
-  await judgeAndSkip(page)
+  await page.getByRole('textbox', {name: 'Reason · optional'}).fill('The watch outlives its owner.')
+  await page.getByRole('textbox', {name: 'Reason · optional'}).press('ControlOrMeta+Enter')
 
-  await expect(page.getByText('Review motif')).toBeVisible()
-  await page.goto('/items/grpc-xds-cache-retention')
+  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
+  expect(submissions).toHaveLength(1)
+  await expect(page).toHaveURL(/\/items\/grpc-xds-cache-retention$/)
+  await expect(page.getByText('Follow cleanup across the ownership boundary')).toBeVisible()
+  await expect(page.getByText('“The watch outlives its owner.”')).toBeVisible()
+
+  await page.reload()
   await expect(page.getByText('1 line cited with your judgment.')).toBeVisible()
   await expect(page.locator('.line-number-static.is-cited')).not.toHaveCount(0)
+  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
 })
 
-test('a written reason comes back as a reasoning diagnosis', async ({page}) => {
+test('a cited line in the rail returns to that line in the change and flashes it', async ({page}) => {
+  await asReviewer(page)
+  await page.goto('/items/grpc-xds-cache-retention')
+  const citation = page.getByRole('button', {name: /Cite line .* new side/}).last()
+  const label = (await citation.getAttribute('aria-label')) ?? ''
+  const [, line, path] = /Cite line (\d+) on the new side of (.+)$/.exec(label) ?? []
+  await citation.click()
+  await page.getByRole('tab', {name: 'Caller'}).click()
+  await expect(page.getByRole('tab', {name: 'Caller'})).toHaveAttribute('aria-selected', 'true')
+
+  await page.getByRole('button', {name: `Show ${path}:${line} in the change`}).click()
+  await expect(page.getByRole('tab', {name: 'Change', exact: true})).toHaveAttribute('aria-selected', 'true')
+  const target = page.getByRole('button', {name: `Cite line ${line} on the new side of ${path}`})
+  await expect(target).toBeInViewport()
+  await expect(target).toBeFocused()
+  await expect(page.locator('tr.is-flashing')).toHaveCount(1)
+  await expect(page.locator('tr.is-flashing')).toHaveCount(0, {timeout: 3_000})
+})
+
+test('a reason and confidence are submitted together, and the open tab stays open after submission', async ({page}) => {
+  await asReviewer(page)
   await page.goto('/items/kubernetes-bounded-event-workers')
   await page.getByRole('button', {name: 'Unbounded goroutines fixed'}).click()
   await expect(page.getByText('One goroutine per event is replaced by a queue and eight workers.')).toBeVisible()
+  const context = page.getByRole('tab').nth(1)
+  await context.click()
+  await expect(context).toHaveAttribute('aria-selected', 'true')
 
   await page.getByRole('button', {name: /^Merge/}).click()
   await page
-    .getByRole('textbox', {name: 'What drove your call?'})
+    .getByRole('textbox', {name: 'Reason · optional'})
     .fill('Bounding the goroutines removes the leak without changing what the sink sees.')
   await page.getByRole('button', {name: 'Certain'}).click()
-  await page.getByRole('button', {name: 'See the outcome'}).click()
+  await page.getByRole('button', {name: /^Submit answer/}).click()
 
-  await expect(page).toHaveURL(/\/reveal$/)
-  await expect(page.getByText('What you wrote before the reveal')).toBeVisible()
-  await expect(page.getByText('Where that held, and where it did not')).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
+  await expect(page).toHaveURL(/\/items\/kubernetes-bounded-event-workers$/)
+  await expect(context).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByText('Merge · Certain')).toBeVisible()
   await expect(page.getByText('Bounding the goroutines was the point of the change')).toBeVisible()
-  await expect(page.getByText('You rated yourself certain.')).toBeVisible()
+})
+
+test('below 768px the outcome follows the submitted answer', async ({page}) => {
+  await asReviewer(page)
+  await page.setViewportSize({width: 375, height: 812})
+  await page.goto('/items/requests-root-uri-auth')
+  await answer(page)
+  const submitted = await page.locator('.railbox--call').boundingBox()
+  const outcome = await page.locator('.outcome-panel').boundingBox()
+  expect(submitted && outcome && submitted.y < outcome.y).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
 
 test('a carry outcome persists and becomes the reason to come back', async ({page}) => {
+  await asReviewer(page)
   await page.goto('/items/requests-root-uri-auth')
-  await judgeAndSkip(page)
-  await page.getByRole('button', {name: 'Take this to your own code'}).click()
+  await answer(page)
+  await page.getByRole('button', {name: 'Try this in your own code'}).click()
 
   await expect(page.getByRole('heading', {name: /You have this pattern too/})).toBeVisible()
   await expect(page.locator('.cmd')).toBeVisible()
@@ -101,15 +151,24 @@ test('a carry outcome persists and becomes the reason to come back', async ({pag
   await expect(page.getByText('yes, found something')).toBeVisible()
 })
 
-test('a clean disagreement is revealed without grading', async ({page}) => {
+test('a clean disagreement is shown without grading', async ({page}) => {
+  await asReviewer(page)
   await page.goto('/items/grpc-close-outside-pool-lock')
-  await page.getByRole('button', {name: /Request changes/}).click()
-  await page.getByRole('button', {name: /Skip both/}).click()
-  await page.waitForURL(/\/reveal/)
+  await answer(page, '2')
 
   await expect(page.getByText(/This merged and caused no known problems\./)).toBeVisible()
-  await expect(page.locator('.collision')).not.toHaveClass(/success|danger|correct|wrong/)
-  await expect(page.getByText('Don\'t take the reveal on trust.')).toBeVisible()
+  await expect(page.locator('.outcome-panel')).not.toHaveClass(/success|danger|correct|wrong/)
+  await page.getByText('More about this change').click()
+  await expect(page.getByText(/The room · \d+ calls/)).toBeVisible()
+})
+
+test('an old outcome address opens the case with its outcome', async ({page}) => {
+  await asReviewer(page)
+  await page.goto('/items/requests-root-uri-auth')
+  await answer(page)
+  await page.goto('/items/requests-root-uri-auth/reveal')
+  await expect(page).toHaveURL(/\/items\/requests-root-uri-auth$/)
+  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
 })
 
 test('Team is announced as releasing soon, from the header and from its old address', async ({page}) => {

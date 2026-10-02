@@ -1,6 +1,6 @@
 # Product guide
 
-An engineer arrives at Home and resumes unfinished work or starts an activity. In Practice they open a change, make a call on the case page, read the record on the reveal, and take the motif into their own repository on the carry screen. History and Patterns then read that work back. The second activity, Investigate, has its own [guide](investigation.md).
+An engineer arrives at Home and resumes unfinished work or starts an activity. In Practice they open a change, prepare an answer, sign in if they have not, submit it, and read the record in the case page's rail beside the code. They then open the next change or take the motif into their own repository on the carry screen. History and Patterns then read that work back. The second activity, Investigate, has its own [guide](investigation.md).
 
 ## Terms
 
@@ -17,9 +17,9 @@ The header names five places, and each nested route marks exactly one of them.
 | Section | Routes | What it holds |
 | --- | --- | --- |
 | Home | `/` | For a first visit, what LiCode is and the opening of the next real change. Once there is saved work, unfinished work first with a resume link, then one entry into each activity and the last carry |
-| Practice | `/archive`, `/items/:slug`, `/items/:slug/why`, `/items/:slug/reveal`, `/items/:slug/carry` | Historical changes with recorded outcomes |
+| Practice | `/archive`, `/items/:slug`, `/items/:slug/carry` | Historical changes with recorded outcomes. `/items/:slug/reveal` from older links opens the case page |
 | Investigate | `/investigate`, `/investigate/:case?investigation=<id>&run=<n>` | Authored cases, each with your latest investigation, and the workbench |
-| History | `/history`, `/patterns`, `/checks/:id` | Activity from both paths, reflection, and kept checks |
+| History | `/history`, `/patterns`, `/checks/:id` | Activity from both paths, patterns, and kept checks |
 | Team | none yet | The header's Team button, and the old `/team` address, say that team comparisons are releasing soon |
 
 Settings sits behind the gear icon. `/checks` sends a bookmark to History, `/weekly` to Home and `/personal` to Patterns. Any unknown address shows a 404 page with links back into the app.
@@ -32,7 +32,7 @@ Practice and investigation results stay apart. Patterns reads practice against r
 
 ## Home
 
-Home answers what LiCode is before it asks for anything. A visitor with no saved work sees the audience, the proposition "Make the call before you know how it ended.", one sentence on how a round runs, and a "Review a real change" button. Beside them sits the opening of the next real change, its first twelve diff lines in a white tool band, with its repository and path and a line saying its outcome stays hidden until the call. Below come the four things one round gives you, then the two entries. A line computed from the fixture names the repositories and how many changes shipped clean, and a guest reads that work stays in this browser until they sign in.
+Home answers what LiCode is before it asks for anything. A visitor with no saved work sees the audience, the proposition "Make the call before you know how it ended.", one sentence on how a round runs, and a "Review a real change" button. Beside them sits the opening of the next real change, its first twelve diff lines in a white tool band. Below come the four things one round gives you, each in one sentence, then the two entries. A line computed from the fixture names the repositories and how many changes shipped clean. A guest reads that signing in with Google submits answers and keeps them on every device.
 
 Opening an item is not work yet. Once an owner has a practice call or a recorded investigation step, Home leads with a compact masthead and unfinished work instead. Each row names the activity, its provenance and outcome type, its stage, and a resume link to the exact investigation or practice step. Below it, one card enters Practice with the next historical change, and one enters Investigate with each authored case and your state in it. The last carry follows.
 
@@ -46,32 +46,30 @@ The rail holds, in order:
 
 1. The source tier and the elapsed timer.
 2. **Reviewer findings**, a small set of authored machine findings plus one explicit silence line naming something the tool did not flag.
-3. **Your call**, three equally weighted buttons answering to keys 1, 2 and 3.
-4. Cited lines, once there are any.
+3. **Your answer**, three equally weighted choices on keys 1, 2 and 3, an optional reason, an optional confidence, and Submit.
+4. Cited lines, once there are any. Each one is a button that returns to that line in the Change tab and flashes it for 1.5 seconds.
 
-Each finding shows its label always and its detail on click. The judgment records whether the reviewer opened any of them as `findings_read`, and the reveal uses it to say whether a dismissed finding was read or never opened. Opening a finding or a context tab before the call is recorded and never penalised. After the call, context stays readable and opening it is no longer recorded. The reveal's hindsight disclosure opens the same tabs.
+Each finding shows its label always and its detail on click. The judgment records whether the reviewer opened any of them as `findings_read`, and the outcome uses it to say whether a dismissed finding was read or never opened. Opening a finding or a context tab before submitting is recorded and never penalised. After submitting, context stays readable and opening it is no longer recorded.
 
-## Making the call
+## Preparing and submitting
 
-The judgment controls are available on arrival. Opening a finding, opening a context tab and citing diff lines are all optional, and all three are stored with the locked judgment.
+A reviewer chooses an answer, optionally writes a reason of up to 600 characters and picks a confidence, then submits all three in one request. Keys 1, 2 and 3 only choose. Submit, or Ctrl or Cmd with Enter, records the judgment. Opening a finding, opening a context tab and citing diff lines are optional, and all three are stored with the judgment. The judgment cannot change once submitted, and it stays the record of what the reviewer thought before seeing the outcome.
 
-Locking a call keeps the diff on screen. The rail's call panel becomes the reason and confidence controls, and **See the outcome**, **Skip both** or Escape reaches the reveal in one action.
+Submitting needs a Google account. A guest sees **Sign in to submit**. The page saves the prepared answer, cited lines, opened tabs and elapsed time in this browser under the case, then signs in through One Tap or the sign-in dialog. Back on the case, the prepared answer is restored for the reviewer to submit, and `time_to_judgment_ms` continues from where it stopped.
 
-Confidence has five levels, stored as 1 through 5 and labelled Guessing, Leaning, Fairly sure, Confident and Certain. Keys 1 through 5 set it. LiCode shows no percentages anywhere, because that granularity is not worth a tap and invites a precision the sample cannot support. Confidence and the written reason are both optional, and neither blocks the reveal.
+Confidence has five levels, stored as 1 through 5 and labelled Guessing, Leaning, Fairly sure, Confident and Certain. LiCode shows no percentages anywhere, because that granularity is not worth a tap and invites a precision the sample cannot support.
 
-## The reveal
+## The outcome
 
-The reveal puts the collision first at equal weight. "You said: Merge." and "It was reverted six days later." are set in the same serif at the same size. Nothing about the two lines says which one you should feel bad about.
+After submission the case page keeps the diff, the open tab, the cited lines and the scroll position. The rail widens to about 32rem and shows, in order, the submitted answer, what happened, why, the source links, and two actions. Below 768px the rail follows the code and the outcome follows the submitted answer. Nothing animates and nothing opens over the page.
 
-When the reviewer wrote a reason, the reveal then reads it back and diagnoses it. The section quotes what you wrote, then says where that reasoning held and where it did not. It names the finding you dismissed when the item authored one. The fixture authors this text per item and per decision.
+"What happened" is set at the same weight as the submitted answer, and nothing about the two says which one you should feel bad about. When the reviewer wrote a reason, "Why" reads back where that reasoning held and where it did not. It names the finding you dismissed when the item authored one. The fixture authors this text per item and per decision.
 
-Population percentages appear only at five responses. Smaller samples show counts and a low-sample message. The diff stays reachable behind one disclosure inside a white tool band.
-
-A scoped run advances directly to the next unjudged item matching its URL filters. When the set is exhausted, the carry screen says so and offers to widen it. Keys 1, 2 and 3 lock the decision, Escape skips the optional reflection, and Enter moves forward.
+**Next change** opens the next unjudged item in the reviewer's set, keeping the archive filters, or the archive once the set is exhausted. **Try this in your own code** opens the carry screen, which keeps its own next link. The room's statistics, the motif history and an unresolved case's arguments sit under "More about this change". Population percentages appear only at five responses, and smaller samples show counts and a low-sample message.
 
 ## The carry
 
-The carry screen follows the reveal and is the most important screen in the product. It restates the motif as a search of the user's own repository:
+The carry screen opens from the outcome and is the most important screen in the product. It restates the motif as a search of the user's own repository:
 
 - **The move**, the reviewer thought in one or two sentences plus the words to look for.
 - **Somewhere to start**, a ripgrep command with a copy button.
@@ -104,16 +102,16 @@ The starting topic taxonomy is:
 
 The archive combines `topic`, `motif`, `language`, `project` and `tier` query parameters. Once a dependency manifest has been parsed, `stack=1` adds the **Your stack** facet to the same combination. Repeating one parameter is OR, and different facets combine with AND. Facet counts respect every active facet except their own.
 
-Difficulty may not appear before judgment, so the archive's `tier` is source fidelity, either `VERBATIM` or `EXCERPTED`. The numeric difficulty tier appears only on the reveal.
+Difficulty may not appear before judgment, so the archive's `tier` is source fidelity, either `VERBATIM` or `EXCERPTED`. The numeric difficulty tier appears only in the outcome.
 
 ```text
 /archive?topic=concurrency&topic=security&language=Go&tier=EXCERPTED
 ```
 
-Every case, judgment, reveal, carry, next-item and archive link preserves this query string.
+Every case, judgment, outcome, carry, next-item and archive link preserves this query string.
 
 ## Your stack
 
-After the second completed item, the reveal offers an optional, dismissible `go.mod` or `requirements.txt` input. Submission returns the matched package names and a **Start a run from your stack →** action in place. It never interrupts or gates a judgment.
+After the second completed item, the outcome offers an optional, dismissible `go.mod` or `requirements.txt` input. Submission returns the matched package names and a **Start a run from your stack →** action in place. It never interrupts or gates a judgment.
 
-LiCode discards the raw manifest. It keeps only normalized direct-dependency names and their matching fixture package names with their owner. Settings shows that parsed list and can replace or clear it. Clearing it or choosing **Never ask again** keeps the reveal prompt dismissed for that owner.
+LiCode discards the raw manifest. It keeps only normalized direct-dependency names and their matching fixture package names with their owner. Settings shows that parsed list and can replace or clear it. Clearing it or choosing **Never ask again** keeps the prompt dismissed for that owner.

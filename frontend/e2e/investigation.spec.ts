@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
-import {expect, test, type Page} from '@playwright/test'
-import {hold} from './support'
+import {type Page} from '@playwright/test'
+import {asReviewer, expect, hold, test} from './support'
 
 const CANCELLATION = '/investigate/inference-request-cancellation'
 const TENANT = '/investigate/tenant-profile-cache'
@@ -72,6 +72,12 @@ async function run(page: Page, label: string, number: number) {
   await expect(observation(page).getByRole('heading', {name: `Run ${number} · ${label}`})).toBeVisible()
 }
 
+async function call(page: Page, label: string) {
+  const panel = page.locator('#call')
+  await panel.getByRole('button', {name: label, exact: true}).click()
+  await panel.getByRole('button', {name: 'Submit call'}).click()
+}
+
 async function edit(page: Page, source: string) {
   await page.getByRole('button', {name: /^Edit /}).click()
   const editor = page.getByRole('textbox', {name: 'Edit the reviewed function'})
@@ -82,6 +88,7 @@ async function edit(page: Page, source: string) {
 }
 
 test('a new user practises, follows the motif into a related investigation, keeps evidence, and finds both again', async ({page}) => {
+  await asReviewer(page)
   await page.goto('/')
   await expect(page.getByRole('heading', {name: 'Make the call before you know how it ended.'})).toBeVisible()
   await expect(page.getByText('Pick up where you left off')).toHaveCount(0)
@@ -93,15 +100,12 @@ test('a new user practises, follows the motif into a related investigation, keep
   await page.keyboard.press('[')
   await expect(page.getByRole('tab', {name: 'Change', exact: true})).toHaveAttribute('aria-selected', 'true')
   await page.keyboard.press('2')
-  await expect(page.getByRole('heading', {name: 'Call locked'})).toBeVisible()
+  await page.getByRole('button', {name: /^Submit answer/}).click()
+  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
   await page.getByRole('tab', {name: 'Test'}).click()
-  await expect(page.getByText('Context stays readable after your call. Opening it now is not recorded.')).toBeVisible()
+  await expect(page.getByText('Context stays readable after your answer. Opening it now is not recorded.')).toBeVisible()
   await expect(page.getByRole('tabpanel', {name: 'Test'})).not.toHaveText('Loading…')
-  await page.keyboard.press('Escape')
-  await expect(page).toHaveURL(/\/reveal$/)
-  await page.getByRole('button', {name: /Read the change and its context again/}).click()
-  await expect(page.getByRole('tab', {name: 'Caller'})).toBeVisible()
-  await page.getByRole('button', {name: 'Take this to your own code'}).click()
+  await page.getByRole('button', {name: 'Try this in your own code'}).click()
   await expect(page.getByText('The same question on a pending change')).toBeVisible()
   await shot(page, 'journey-02-carry-related', true)
   await page.getByRole('button', {name: 'Not now'}).click()
@@ -113,7 +117,7 @@ test('a new user practises, follows the motif into a related investigation, keep
   await page.getByRole('button', {name: 'Leaning'}).click()
   await page.getByRole('button', {name: 'Record prediction'}).click()
   await run(page, 'Cancel after the worker starts', 1)
-  await page.getByRole('button', {name: 'Request changes'}).click()
+  await call(page, 'Request changes')
   await expect(page.locator('#call')).toContainText('Request changes on proposed')
   await expect(page.locator('.next-step')).toContainText('Keep the check')
   await page.locator('.next-step').getByRole('button', {name: 'Keep run 1'}).click()
@@ -183,6 +187,7 @@ test('unfinished work is resumed from Home in the state it was left, including a
 })
 
 test('an approval of one snapshot is not carried to the next and must be reaffirmed', async ({page}) => {
+  await asReviewer(page)
   await page.setViewportSize({width: 1280, height: 720})
   await open(page, CANCELLATION)
   await page.getByLabel('The worker is cancelled').check()
@@ -194,7 +199,7 @@ test('an approval of one snapshot is not carried to the next and must be reaffir
   await expect(observation(page).locator('.ran-code')).toBeInViewport()
   await expect(observation(page).locator('.claim-reason')).toBeInViewport()
   await page.getByRole('textbox', {name: 'Reason for your call (optional)'}).fill('direct await cancels the worker')
-  await page.getByRole('button', {name: 'Merge'}).click()
+  await call(page, 'Merge')
   await expect(page.locator('#call')).toContainText('Merge on edited')
 
   await page.getByRole('button', {name: 'Restore proposed'}).click()
@@ -223,11 +228,12 @@ test('an approval of one snapshot is not carried to the next and must be reaffir
 })
 
 test('an investigation-only user sees accurate Home, History, Patterns and kept checks', async ({page}) => {
+  await asReviewer(page)
   await open(page, CANCELLATION)
   await page.getByRole('button', {name: 'Skip prediction'}).click()
   await run(page, 'Normal completion', 1)
   await expect(observation(page)).toContainText('This check never cancels the request, so it cannot settle the question.')
-  await page.getByRole('button', {name: 'Need more context'}).click()
+  await call(page, 'Need more context')
 
   await page.goto('/patterns')
   await expect(page.getByText('No practice calls yet.')).toBeVisible()
@@ -353,6 +359,7 @@ test('narrow screens keep one order and switch between code, evidence and call w
 })
 
 test('a page made stale by another tab cannot approve unseen code, keeps the note, and resubmits deliberately', async ({page, context}) => {
+  await asReviewer(page)
   await open(page, CANCELLATION)
   await page.getByRole('button', {name: 'Skip prediction'}).click()
   await edit(page, DIRECT_AWAIT)
@@ -365,7 +372,7 @@ test('a page made stale by another tab cannot approve unseen code, keeps the not
   await expect(other.locator('.snapshot-chip')).toContainText('proposed')
 
   await page.getByRole('textbox', {name: 'Reason for your call (optional)'}).fill('direct await cancels the worker')
-  await page.getByRole('button', {name: 'Merge'}).click()
+  await call(page, 'Merge')
   const banner = page.locator('.conflict-banner')
   await expect(banner).toContainText('This page was out of date, so nothing was recorded.')
   await expect(banner).toContainText('The code under review changed since this page was loaded.')
@@ -382,7 +389,7 @@ test('a page made stale by another tab cannot approve unseen code, keeps the not
   await run(page, 'Cancel after the worker starts', 2)
   await expect(observation(page)).toContainText('Contradicted')
   await page.getByRole('textbox', {name: 'Reason for your call (optional)'}).fill('the shielded worker keeps running')
-  await page.getByRole('button', {name: 'Request changes'}).click()
+  await call(page, 'Request changes')
   await expect(page.locator('#call')).toContainText('Request changes on proposed')
   await other.close()
 })

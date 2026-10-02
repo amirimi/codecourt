@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
-import {expect, test, type Page} from '@playwright/test'
-import {hold} from './support'
+import {type Page} from '@playwright/test'
+import {answer, chooseInDialog, expect, freshContext, hold, offerOneTap, person, signIn, test, throughProvider} from './support'
 
 const CANCELLATION = '/investigate/inference-request-cancellation'
 const TENANT = '/investigate/tenant-profile-cache'
@@ -14,12 +14,6 @@ const DRAFT = `async def run_request(worker, audit):
         raise
 `
 
-type Choice = 'keep' | 'leave' | 'plain'
-
-function person(prefix: string) {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-}
-
 function observation(page: Page) {
   return page.locator('#observation')
 }
@@ -30,11 +24,7 @@ function notice(page: Page) {
 
 async function practise(page: Page) {
   await page.goto(`/items/${PRACTICE_ITEM}`)
-  await expect(page.getByRole('heading', {name: 'Your call'})).toBeVisible()
-  await page.keyboard.press('1')
-  await expect(page.getByRole('heading', {name: 'Call locked'})).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page).toHaveURL(/\/reveal/)
+  await answer(page)
 }
 
 async function keepTenantCheck(page: Page) {
@@ -61,26 +51,6 @@ async function leaveDraft(page: Page) {
   return page.url()
 }
 
-async function throughProvider(page: Page, subject: string) {
-  await expect(page).toHaveURL(/127\.0\.0\.1:9400\/authorize/)
-  await page.getByRole('textbox', {name: 'Test person'}).fill(subject)
-  await page.getByRole('button', {name: 'Continue as this person'}).click()
-}
-
-async function chooseInDialog(page: Page, choice: Choice) {
-  const dialog = page.getByRole('dialog')
-  if (choice === 'keep') await dialog.getByRole('button', {name: 'Sign in and keep it'}).click()
-  if (choice === 'leave') await dialog.getByRole('button', {name: 'Sign in without it'}).click()
-  if (choice === 'plain') await dialog.getByRole('button', {name: 'Continue with Google'}).click()
-}
-
-async function signIn(page: Page, subject: string, choice: Choice) {
-  await page.getByRole('button', {name: 'Sign in', exact: true}).click()
-  await chooseInDialog(page, choice)
-  await throughProvider(page, subject)
-  await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
-}
-
 async function signOut(page: Page, subject: string) {
   await page.getByRole('button', {name: `Account: ${subject}@example.test`}).click()
   await page.getByRole('menuitem', {name: 'Sign out'}).click()
@@ -90,25 +60,34 @@ function storedDrafts(page: Page) {
   return page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('licode.draft.')))
 }
 
-test('a guest keeps practice, a kept check and a draft when signing up, then resumes on another device', async ({page, browser}) => {
+test('a guest signs in to submit, keeps the prepared answer, a kept check and a draft, then resumes on another device', async ({page, browser}) => {
   const alice = person('alice')
-  await practise(page)
   const tenant = await keepTenantCheck(page)
   const cancellation = await leaveDraft(page)
 
-  await page.goto('/')
-  await expect(page.locator('.keep-work')).toContainText('1 practice call, 1 investigation, 1 kept check and 1 unsaved draft')
-  await page.locator('.keep-work').getByRole('button', {name: 'Keep my work'}).click()
+  await page.goto(`/items/${PRACTICE_ITEM}`)
+  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await page.keyboard.press('2')
+  await page.getByRole('textbox', {name: 'Reason · optional'}).fill('the watch outlives its owner')
+  await page.getByRole('button', {name: 'Leaning'}).click()
+  await page.getByRole('button', {name: /^Sign in to submit/}).click()
+  await expect(page.getByRole('dialog')).toContainText('1 investigation, 1 kept check and 1 unsaved draft')
   await chooseInDialog(page, 'keep')
   await throughProvider(page, alice)
 
+  await expect(page).toHaveURL(new RegExp(`/items/${PRACTICE_ITEM}$`))
   await expect(notice(page)).toContainText(`Signed in as ${alice}@example.test.`)
-  await expect(notice(page)).toContainText('1 practice call, 1 investigation and 1 kept check')
-  await expect(page.locator('.keep-work')).toHaveCount(0)
+  await expect(notice(page)).toContainText('1 investigation and 1 kept check')
+  await expect(page.getByRole('button', {name: /^Request changes/})).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('textbox', {name: 'Reason · optional'})).toHaveValue('the watch outlives its owner')
+  await expect(page.getByRole('button', {name: 'Leaning'})).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', {name: /^Submit answer/}).click()
+  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
+  await expect(page.getByText('“the watch outlives its owner”')).toBeVisible()
   await page.goto(cancellation)
   await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
 
-  const elsewhere = await browser.newContext()
+  const elsewhere = await freshContext(browser)
   const phone = await elsewhere.newPage()
   await phone.goto('/')
   await signIn(phone, alice, 'plain')
@@ -117,28 +96,79 @@ test('a guest keeps practice, a kept check and a draft when signing up, then res
   await phone.goto('/history')
   await expect(phone.getByText(/Kept · Two tenants, same user id/)).toBeVisible()
   await expect(phone.getByRole('heading', {name: 'Practice · 1 call'})).toBeVisible()
-  await phone.goto(`/items/${PRACTICE_ITEM}/reveal`)
-  await expect(phone.getByText('What actually happened')).toBeVisible()
+  await phone.goto(`/items/${PRACTICE_ITEM}`)
+  await expect(phone.getByRole('heading', {name: 'What happened'})).toBeVisible()
   await phone.goto(cancellation)
   await expect(phone.getByRole('heading', {name: 'Your prediction'})).toBeVisible()
   await expect(phone.getByText(/Unsaved draft from/)).toHaveCount(0)
   await elsewhere.close()
 })
 
-test('signing into an existing account merges the guest and its drafts follow the merged work', async ({page, browser}) => {
+test('a guest cannot submit an investigation call, and the prepared call survives signing in', async ({page}) => {
+  const erin = person('erin')
+  await page.goto(TENANT)
+  await page.getByRole('button', {name: 'Skip prediction'}).click()
+  await page.getByRole('button', {name: 'Run Two tenants, same user id'}).click()
+  await expect(observation(page).getByRole('heading', {name: 'Run 1 · Two tenants, same user id'})).toBeVisible()
+  const call = page.locator('#call')
+  await call.getByRole('button', {name: 'Request changes', exact: true}).click()
+  await call.getByRole('textbox', {name: 'Reason for your call (optional)'}).fill('profiles leak across tenants')
+  await call.getByRole('button', {name: 'Sign in to submit'}).click()
+  await chooseInDialog(page, 'keep')
+  await throughProvider(page, erin)
+
+  await expect(page.getByRole('button', {name: `Account: ${erin}@example.test`})).toBeVisible()
+  await expect(call.getByRole('button', {name: 'Request changes', exact: true})).toHaveAttribute('aria-pressed', 'true')
+  await expect(call.getByRole('textbox', {name: 'Reason for your call (optional)'})).toHaveValue('profiles leak across tenants')
+  await call.getByRole('button', {name: 'Submit call'}).click()
+  await expect(call).toContainText('Request changes on proposed')
+})
+
+test('One Tap signs a guest in on the page, keeping the case and the prepared answer', async ({page}) => {
+  const frank = person('frank')
+  await offerOneTap(page, frank)
+  await page.goto(`/items/${PRACTICE_ITEM}`)
+  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await page.keyboard.press('3')
+  await page.getByRole('textbox', {name: 'Reason · optional'}).fill('I would want the caller first')
+  const prompt = page.getByRole('dialog', {name: 'Google One Tap'})
+  await prompt.getByRole('button', {name: `Continue as ${frank}`}).click()
+
+  await expect(page.getByRole('button', {name: `Account: ${frank}@example.test`})).toBeVisible()
+  await expect(notice(page)).toContainText(`Signed in as ${frank}@example.test.`)
+  await expect(page).toHaveURL(new RegExp(`/items/${PRACTICE_ITEM}$`))
+  await expect(page.getByRole('button', {name: /^Need more context/})).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('textbox', {name: 'Reason · optional'})).toHaveValue('I would want the caller first')
+  await page.getByRole('button', {name: /^Submit answer/}).click()
+  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
+})
+
+test('a dismissed One Tap does not return in the same session, and the sign-in button stays', async ({page}) => {
+  await offerOneTap(page, person('grace'))
+  await page.goto('/')
+  const prompt = page.getByRole('dialog', {name: 'Google One Tap'})
+  await prompt.getByRole('button', {name: 'Dismiss One Tap'}).click()
+  await expect(prompt).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
+  await page.goto(`/items/${PRACTICE_ITEM}`)
+  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await expect(prompt).toHaveCount(0)
+})
+
+test('signing into an existing account brings the guest drafts along with its work', async ({page, browser}) => {
   const bob = person('bob')
-  const first = await browser.newContext()
+  const first = await freshContext(browser)
   const laptop = await first.newPage()
   await laptop.goto('/')
   await signIn(laptop, bob, 'plain')
   await practise(laptop)
   await first.close()
 
-  await practise(page)
   const cancellation = await leaveDraft(page)
   await signIn(page, bob, 'keep')
 
-  await expect(notice(page)).toContainText('overlapped work already in your account')
+  await expect(notice(page)).toContainText(`Signed in as ${bob}@example.test.`)
   await page.goto(cancellation)
   await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
   await page.getByRole('button', {name: 'Continue editing'}).click()
@@ -262,8 +292,8 @@ test('a run still executing when the account changes in another tab is stopped a
 
 test('signing out everywhere ends other devices, and the owner can export and then delete everything', async ({browser}) => {
   const dana = person('dana')
-  const one = await browser.newContext()
-  const two = await browser.newContext()
+  const one = await freshContext(browser)
+  const two = await freshContext(browser)
   const first = await one.newPage()
   const second = await two.newPage()
   for (const page of [first, second]) {

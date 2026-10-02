@@ -1,4 +1,105 @@
-import type {APIResponse, Page, Request, Route} from '@playwright/test'
+import {expect, test as base, type APIResponse, type Browser, type BrowserContext, type Page, type Request, type Route} from '@playwright/test'
+
+export {expect}
+
+const GSI_SCRIPT = 'https://accounts.google.com/gsi/client'
+const PROVIDER = 'http://127.0.0.1:9400'
+const INERT_GSI = 'window.google = {accounts: {id: {initialize() {}, prompt() {}}}}'
+
+/** Google's script never loads in a journey. Every context gets a stand-in that prompts nothing. */
+async function withoutGoogle(context: BrowserContext) {
+  await context.route(GSI_SCRIPT, (route) => route.fulfill({contentType: 'text/javascript', body: INERT_GSI}))
+  return context
+}
+
+export const test = base.extend({
+  context: async ({context}, use) => {
+    await use(await withoutGoogle(context))
+  },
+})
+
+export async function freshContext(browser: Browser) {
+  return withoutGoogle(await browser.newContext())
+}
+
+/**
+ * A stand-in for Google's One Tap prompt that asks the controlled provider for a credential bound to the nonce the
+ * page passed in, exactly as Google would, and offers to continue or dismiss.
+ */
+export async function offerOneTap(page: Page, subject: string) {
+  const script = `
+    window.google = {accounts: {id: {
+      initialize(options) { window.__oneTap = options },
+      prompt(listener) {
+        const options = window.__oneTap
+        const box = document.createElement('div')
+        box.setAttribute('role', 'dialog')
+        box.setAttribute('aria-label', 'Google One Tap')
+        const go = document.createElement('button')
+        go.textContent = 'Continue as ${subject}'
+        go.onclick = async () => {
+          box.remove()
+          const response = await fetch('${PROVIDER}/one-tap', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({subject: '${subject}', nonce: options.nonce}),
+          })
+          options.callback({credential: (await response.json()).credential})
+        }
+        const close = document.createElement('button')
+        close.textContent = 'Dismiss One Tap'
+        close.onclick = () => {
+          box.remove()
+          listener && listener({getMomentType: () => 'dismissed', getDismissedReason: () => 'cancel_called'})
+        }
+        box.append(go, close)
+        document.body.append(box)
+      },
+    }}}`
+  await page.route(GSI_SCRIPT, (route) => route.fulfill({contentType: 'text/javascript', body: script}))
+}
+
+export type Choice = 'keep' | 'leave' | 'plain'
+
+export function person(prefix: string) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+}
+
+export async function throughProvider(page: Page, subject: string) {
+  await expect(page).toHaveURL(/127\.0\.0\.1:9400\/authorize/)
+  await page.getByRole('textbox', {name: 'Test person'}).fill(subject)
+  await page.getByRole('button', {name: 'Continue as this person'}).click()
+}
+
+export async function chooseInDialog(page: Page, choice: Choice) {
+  const dialog = page.getByRole('dialog')
+  if (choice === 'keep') await dialog.getByRole('button', {name: 'Sign in and keep it'}).click()
+  if (choice === 'leave') await dialog.getByRole('button', {name: 'Sign in without it'}).click()
+  if (choice === 'plain') await dialog.getByRole('button', {name: 'Continue with Google'}).click()
+}
+
+export async function signIn(page: Page, subject: string, choice: Choice) {
+  await page.getByRole('button', {name: 'Sign in', exact: true}).click()
+  await chooseInDialog(page, choice)
+  await throughProvider(page, subject)
+  await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
+}
+
+/** A fresh account in this browser, for journeys that submit answers. */
+export async function asReviewer(page: Page) {
+  await page.goto('/')
+  const subject = person('reviewer')
+  await signIn(page, subject, 'plain')
+  return subject
+}
+
+/** Choose an answer with its number key, submit it, and wait for the outcome beside the code. */
+export async function answer(page: Page, key = '1') {
+  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await page.keyboard.press(key)
+  await page.getByRole('button', {name: /^Submit answer/}).click()
+  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
+}
 
 type HoldPoint = 'request' | 'answer'
 
