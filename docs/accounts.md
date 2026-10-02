@@ -2,6 +2,8 @@
 
 A browser first asks `/api/me` who it is and receives a guest credential if it has none. Private routes then resolve the owner from that credential alone. Signing in runs Google's authorization-code flow through Authlib and maps the issuer and subject to an account. In one transaction it attaches or merges the guest, revokes the guest credential and issues a new account credential. Another device that signs in to the same account sees the same owner. Signing out revokes that credential and returns the browser to a guest.
 
+Guests can read every case, prepare answers and work through investigations. Submitting a practice judgment or an investigation call needs an account credential, and a guest receives 401 with code `sign_in_required` while nothing is stored. Predictions, runs, edits and kept checks stay open to guests.
+
 ## Tables
 
 | Table | Holds |
@@ -9,12 +11,21 @@ A browser first asks `/api/me` who it is and receives a guest credential if it h
 | `sessions` | One row per owner, a guest browser or an account. It keeps its original name so earlier releases still run. |
 | `accounts` | The internal user id, unique on issuer and subject. Email and name are profile only. |
 | `auth_sessions` | The SHA-256 of each opaque credential, its owner, whether it is a guest or account credential, expiry and revocation |
+| `interaction_records` | Steps an owner took, for finding where people stop. See [Interaction records](#interaction-records). |
 
 ## Credentials
 
 The `licode_session` cookie is HttpOnly and SameSite=Lax, and it is Secure when the public origin is HTTPS. Guest credentials slide for 365 days. Account credentials end after 14 idle days or 30 days in total.
 
 Every unsafe API request must carry the `X-CSRF-Token` that `/api/me` returns. When the browser sends an `Origin`, it must match the configured public origin. Every private response names its owner in `X-LiCode-Owner`, a one-way reference, and the page drops any response served for another owner. A sign-out, expiry or account switch in one tab reaches the others through a `BroadcastChannel`, cancels private queries and remounts every screen.
+
+## Google One Tap
+
+A guest page loads Google Identity Services when sign-in is configured, using the client id `/api/me` reports as `one_tap_client_id`. The page asks `GET /api/auth/one-tap` for a single-use nonce, which the server keeps in the `licode_oauth` session cookie, and passes it to Google. The prompt is offered at most once per browser session, and a dismissal ends it for that session. Google's own FedCM cooling-off period may suppress it longer.
+
+When the person accepts, the page posts the credential to `POST /api/auth/one-tap` with its CSRF header. The server pops the nonce and verifies the ID token's signature, issuer, audience, expiry and nonce with Authlib against the provider's published keys. It then runs the same sign-in transaction as the redirect flow and keeps the guest's work. The page replaces its identity without navigating, so the open case and any prepared answer stay on screen. The **Sign in** button stays available everywhere.
+
+Google shows the prompt only on origins listed under the OAuth client's Authorized JavaScript origins.
 
 ## Claiming guest work
 
@@ -32,6 +43,36 @@ A guest that holds saved work or drafts is asked at sign-in whether to keep it. 
 A first sign-in turns the guest owner itself into the account owner. The account row, its owner and the guest owner are locked in that order, so repeated callbacks and competing tabs attach one guest to at most one account. A claim needs the guest credential that started the sign-in. Declining parks the guest credential in an HttpOnly `licode_guest` cookie scoped to `/api/auth`, and signing out returns to it. A claim into an existing account is refused when the combined work would pass the per-person caps that [Storage caps](investigation.md#storage-caps) lists. The guest is then parked the same way, with its work intact, and the sign-in notice says why.
 
 Guest cookies from before accounts keep working. The accounts migration stores the SHA-256 of every existing non-cohort owner id as that owner's guest credential, which is exactly the value its browser already holds. An unknown UUID, a seeded cohort id, or the id of a guest already claimed opens nothing.
+
+## Interaction records
+
+Each row holds a time, an owner, a kind, an optional subject that is an item slug or a case key, and a JSON detail of at most eight short values. Rows hold no IP address and no user agent.
+
+| Kind | Written by |
+| --- | --- |
+| `visit`, once per browser session | The page |
+| `case_opened`, `context_opened`, `outcome_viewed`, `next_case`, `carry_opened` | The page, with the item slug |
+| `sign_in_prompted`, `one_tap_shown`, `one_tap_dismissed` | The page |
+| `sign_in_completed`, with the method and the claim mode | The server, inside the sign-in transaction |
+
+The page posts its steps to `POST /api/interactions`, which accepts only the page's kinds. Judgments and investigation events are already stored, so they are never copied here. Each owner keeps at most 2,000 records and recording stops silently beyond that. A guest claim moves the guest's records to the account. Export includes them, and deleting an owner deletes them.
+
+This query reads the practice funnel by day:
+
+```sql
+SELECT date_trunc('day', created_at) AS day,
+       count(DISTINCT session_id) FILTER (WHERE kind = 'visit') AS visitors,
+       count(DISTINCT session_id) FILTER (WHERE kind = 'case_opened') AS opened_a_case,
+       count(DISTINCT session_id) FILTER (WHERE kind = 'sign_in_prompted') AS asked_to_sign_in,
+       count(DISTINCT session_id) FILTER (WHERE kind = 'sign_in_completed') AS signed_in,
+       count(DISTINCT session_id) FILTER (WHERE kind = 'outcome_viewed') AS read_an_outcome,
+       count(DISTINCT session_id) FILTER (WHERE kind = 'next_case') AS continued
+FROM interaction_records
+GROUP BY 1
+ORDER BY 1;
+```
+
+Submissions per day come from `judgments.created_at`, and investigation progress comes from `investigation_events`.
 
 ## Export and deletion
 

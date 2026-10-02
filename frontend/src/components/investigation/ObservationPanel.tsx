@@ -53,7 +53,7 @@ function Provenance({run}: {run: InvestigationRun}) {
   const {execution} = run
   return (
     <details className="provenance-details">
-      <summary>Provenance and trace</summary>
+      <summary>Details</summary>
       <dl className="facts">
         <dt>Observed</dt>
         <dd>{execution.label}</dd>
@@ -139,7 +139,7 @@ export const ObservationPanel = forwardRef<HTMLHeadingElement, Props>(function O
         <h2 className="rail-heading" id="observation-heading" ref={headingRef} tabIndex={-1}>
           Observation
         </h2>
-        <p className="note">No check has run yet. Each observation appears here, beside the code it ran.</p>
+        <p className="note">No check has run yet.</p>
       </section>
     )
   }

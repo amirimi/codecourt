@@ -1,4 +1,5 @@
-import {expect, test, type Page} from '@playwright/test'
+import {type Page} from '@playwright/test'
+import {answer, asReviewer, expect, test} from './support'
 
 const HEADLINE = 'Make the call before you know how it ended.'
 
@@ -35,19 +36,20 @@ test('a first visit states what LiCode is, shows a real change and one way in, a
   await expect(page).toHaveURL(/\/items\/grpc-xds-cache-retention$/)
 })
 
-test('opening an item is not work yet, and one call turns Home toward unfinished work', async ({page}) => {
+test('opening an item is not work yet, and one submitted answer turns Home toward unfinished work', async ({page}) => {
+  await asReviewer(page)
   await page.goto('/items/grpc-xds-cache-retention')
-  await expect(page.getByRole('heading', {name: 'Your call'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await page.keyboard.press('1')
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1, name: HEADLINE})).toBeVisible()
 
   await page.goto('/items/grpc-xds-cache-retention')
-  await expect(page.getByRole('heading', {name: 'Your call'})).toBeVisible()
-  await page.keyboard.press('1')
-  await expect(page.getByRole('heading', {name: 'Call locked'})).toBeVisible()
+  await answer(page)
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1, name: 'Your work is where you left it.'})).toBeVisible()
   await expect(page.getByText('Pick up where you left off')).toBeVisible()
+  await expect(page.getByText('Answer submitted, next step open')).toBeVisible()
   await expect(specimen(page)).toHaveCount(0)
   await expect(page.getByRole('heading', {name: 'What one round gives you'})).toHaveCount(0)
 })

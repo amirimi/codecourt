@@ -1,9 +1,10 @@
 import type {ReactNode} from 'react'
-import {Button, IconButton, Stack, Text} from '@primer/react'
-import {ArrowRightIcon, LockIcon, XIcon} from '@primer/octicons-react'
+import {Button, FormControl, IconButton, Stack, Text, Textarea} from '@primer/react'
+import {XIcon} from '@primer/octicons-react'
 import {KeybindingHint} from '@primer/react/experimental'
+import {ConfidenceScale} from './ConfidenceScale'
 import {MachineFindings} from './MachineFindings'
-import type {CitedLine, Decision, ReviewItem} from '../types'
+import type {CitedLine, Decision, Judgment, ReviewItem} from '../types'
 
 export const decisions: Array<{value: Decision; label: string; key: string}> = [
   {value: 'merge', label: 'Merge', key: '1'},
@@ -11,81 +12,144 @@ export const decisions: Array<{value: Decision; label: string; key: string}> = [
   {value: 'need_context', label: 'Need more context', key: '3'},
 ]
 
+export const REASON_LIMIT = 600
+
+export interface Answer {
+  decision: Decision | null
+  reason: string
+  confidence: number | null
+}
+
 interface Props {
   item: ReviewItem
   elapsed: string
-  locked: boolean
+  judgment: Judgment | null
+  answer: Answer
+  confidenceLabels: Record<string, string>
+  guest: boolean
   submitting: boolean
   status: string
   showShortcutHint: boolean
   citedLines: CitedLine[]
   openedFindings: Set<string>
-  reflection: ReactNode
-  onDecide: (decision: Decision) => void
+  outcome: ReactNode
+  onAnswerChange: (answer: Answer) => void
+  onSubmit: () => void
   onOpenFinding: (key: string) => void
   onCitedLinesChange: (lines: CitedLine[]) => void
-  onReturnToReveal: () => void
+  onShowLine: (line: CitedLine) => void
 }
-
-type CallProps = Pick<
-  Props,
-  'locked' | 'submitting' | 'status' | 'showShortcutHint' | 'onDecide' | 'onReturnToReveal'
->
 
 function citationLabel(line: CitedLine) {
   return `${line.path}:${line.line}`
 }
 
-function Call({locked, submitting, status, showShortcutHint, onDecide, onReturnToReveal}: CallProps) {
-  if (locked) {
-    return (
-      <div className="railbox railbox--call">
-        <Stack gap="condensed">
-          <h2 className="rail-heading">
-            <LockIcon size={12} /> Call locked
-          </h2>
-          <Text size="small">This call is recorded and cannot be changed.</Text>
-          <Button block trailingVisual={ArrowRightIcon} onClick={onReturnToReveal}>
-            Return to the reveal
-          </Button>
-        </Stack>
-      </div>
-    )
-  }
+function submitLabel(guest: boolean) {
+  if (guest) return 'Sign in to submit'
+  return 'Submit answer'
+}
 
+function Prepare({answer, confidenceLabels, guest, submitting, status, showShortcutHint, onAnswerChange, onSubmit}: Pick<
+  Props,
+  'answer' | 'confidenceLabels' | 'guest' | 'submitting' | 'status' | 'showShortcutHint' | 'onAnswerChange' | 'onSubmit'
+>) {
   return (
     <div className="railbox railbox--call">
-      <Stack gap="condensed">
-        <h2 className="rail-heading">Your call</h2>
+      <Stack
+        as="form"
+        gap="normal"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSubmit()
+        }}
+      >
         <Stack gap="condensed">
-          {decisions.map((choice) => (
-            <Button
-              key={choice.value}
-              className="split-button"
-              block
-              alignContent="start"
-              trailingVisual={<KeybindingHint keys={choice.key} />}
-              disabled={submitting}
-              onClick={() => onDecide(choice.value)}
-            >
-              {choice.label}
-            </Button>
-          ))}
+          <h2 className="rail-heading" id="answer-heading">
+            Your answer
+          </h2>
+          <div role="group" aria-labelledby="answer-heading" className="answer-choices">
+            {decisions.map((choice) => (
+              <Button
+                key={choice.value}
+                type="button"
+                className="split-button"
+                block
+                alignContent="start"
+                aria-pressed={answer.decision === choice.value}
+                variant={answer.decision === choice.value ? 'primary' : 'default'}
+                trailingVisual={<KeybindingHint keys={choice.key} />}
+                disabled={submitting}
+                onClick={() => onAnswerChange({...answer, decision: choice.value})}
+              >
+                {choice.label}
+              </Button>
+            ))}
+          </div>
         </Stack>
-        {showShortcutHint && (
-          <Text size="small" className="rail-muted">
-            Keys 1, 2 and 3 make the call
-          </Text>
-        )}
-        <p className="form-status" role="status">
-          {status}
-        </p>
+        <FormControl>
+          <FormControl.Label>Reason · optional</FormControl.Label>
+          <Textarea
+            block
+            rows={3}
+            maxLength={REASON_LIMIT}
+            resize="vertical"
+            value={answer.reason}
+            placeholder="What made you pause, or proceed?"
+            onChange={(event) => onAnswerChange({...answer, reason: event.target.value})}
+          />
+        </FormControl>
+        <ConfidenceScale
+          optional
+          labels={confidenceLabels}
+          value={answer.confidence}
+          onChange={(level) => onAnswerChange({...answer, confidence: level})}
+        />
+        <Stack gap="condensed">
+          <Button
+            type="submit"
+            variant="primary"
+            block
+            loading={submitting}
+            disabled={answer.decision === null}
+            trailingVisual={<KeybindingHint keys="Mod+Enter" />}
+          >
+            {submitLabel(guest)}
+          </Button>
+          {showShortcutHint && (
+            <Text size="small" className="rail-muted">
+              Keys 1, 2 and 3 choose an answer. Nothing is recorded until you submit.
+            </Text>
+          )}
+          <p className="form-status" role="status">
+            {status}
+          </p>
+        </Stack>
       </Stack>
     </div>
   )
 }
 
-function Evidence({citedLines, locked, onCitedLinesChange}: Pick<Props, 'citedLines' | 'locked' | 'onCitedLinesChange'>) {
+function Submitted({judgment}: {judgment: Judgment}) {
+  return (
+    <div className="railbox railbox--call">
+      <Stack gap="condensed">
+        <h2 className="rail-heading">Your answer</h2>
+        <Text>
+          <strong>{judgment.decision_label}</strong>
+          {judgment.confidence_label ? ` · ${judgment.confidence_label}` : ''}
+        </Text>
+        {judgment.reason && <Text className="body-muted">“{judgment.reason}”</Text>}
+      </Stack>
+    </div>
+  )
+}
+
+function Evidence({citedLines, locked, onCitedLinesChange, onShowLine}: {
+  citedLines: CitedLine[]
+  locked: boolean
+  onCitedLinesChange: (lines: CitedLine[]) => void
+  onShowLine: (line: CitedLine) => void
+}) {
   if (citedLines.length === 0) return null
   return (
     <div className="railbox">
@@ -101,7 +165,14 @@ function Evidence({citedLines, locked, onCitedLinesChange}: Pick<Props, 'citedLi
               justify="space-between"
               gap="condensed"
             >
-              <span>{citationLabel(line)}</span>
+              <button
+                type="button"
+                className="link-button citation-link"
+                aria-label={`Show ${citationLabel(line)} in the change`}
+                onClick={() => onShowLine(line)}
+              >
+                {citationLabel(line)}
+              </button>
               {!locked && (
                 <IconButton
                   size="small"
@@ -120,7 +191,29 @@ function Evidence({citedLines, locked, onCitedLinesChange}: Pick<Props, 'citedLi
 }
 
 export function ReviewRail(props: Props) {
-  const {item, elapsed, locked, citedLines, openedFindings} = props
+  const {item, elapsed, judgment, citedLines, openedFindings} = props
+  const evidence = (
+    <Evidence
+      citedLines={citedLines}
+      locked={judgment !== null}
+      onCitedLinesChange={props.onCitedLinesChange}
+      onShowLine={props.onShowLine}
+    />
+  )
+  const findings = (
+    <MachineFindings findings={item.findings} silence={item.silence} opened={openedFindings} onOpen={props.onOpenFinding} />
+  )
+
+  if (judgment) {
+    return (
+      <Stack gap="normal">
+        <Submitted judgment={judgment} />
+        {props.outcome}
+        {evidence}
+        {findings}
+      </Stack>
+    )
+  }
 
   return (
     <Stack gap="normal">
@@ -130,18 +223,9 @@ export function ReviewRail(props: Props) {
           {elapsed}
         </span>
       </Stack>
-
-      <MachineFindings
-        findings={item.findings}
-        silence={item.silence}
-        opened={openedFindings}
-        onOpen={props.onOpenFinding}
-      />
-
-      {props.reflection ?? <Call {...props} />}
-
-      <Evidence citedLines={citedLines} locked={locked} onCitedLinesChange={props.onCitedLinesChange} />
-
+      {findings}
+      <Prepare {...props} />
+      {evidence}
     </Stack>
   )
 }

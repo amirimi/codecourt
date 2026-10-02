@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 import httpx
 import psycopg
 
-from tests.support.browser import guest_client
+from tests.support.browser import account_client, delete_owners
 
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -46,17 +46,8 @@ def submit_judgment(
     return response.json()
 
 
-def skip_reflection(client: httpx.Client, judgment_id: str) -> dict:
-    response = client.post(
-        f"/api/judgments/{judgment_id}/reflection?{SCOPE}",
-        json={"reason": None, "confidence": None},
-    )
-    response.raise_for_status()
-    return response.json()
-
-
 def test_filtered_session_advances_within_scope_and_finishes_at_filtered_archive():
-    client, session_id = guest_client()
+    client, session_id = account_client()
     client.follow_redirects = True
 
     try:
@@ -69,20 +60,18 @@ def test_filtered_session_advances_within_scope_and_finishes_at_filtered_archive
         ]
 
         first = submit_judgment(client, FIRST_ITEM, "request_changes", ["caller"])
-        assert first["next_url"] == f"/items/{FIRST_ITEM}/why?{SCOPE}"
-        first_reveal_url = skip_reflection(client, first["judgment_id"])["reveal_url"]
-        assert first_reveal_url == f"/items/{FIRST_ITEM}/reveal?{SCOPE}"
+        assert first["outcome_url"] == f"/api/items/{FIRST_ITEM}/reveal"
 
         first_reveal = client.get(f"/api/items/{FIRST_ITEM}/reveal?{SCOPE}").json()
         assert first_reveal["carry_url"] == f"/items/{FIRST_ITEM}/carry?{SCOPE}"
+        assert first_reveal["next_url"] == f"/items/{SECOND_ITEM}?{SCOPE}"
 
         first_carry = client.get(f"/api/items/{FIRST_ITEM}/carry?{SCOPE}").json()
         assert first_carry["next_url"] == f"/items/{SECOND_ITEM}?{SCOPE}"
         assert first_carry["next_item"]["slug"] == SECOND_ITEM
 
-        second = submit_judgment(client, SECOND_ITEM, "merge")
-        second_reveal_url = skip_reflection(client, second["judgment_id"])["reveal_url"]
-        assert second_reveal_url == f"/items/{SECOND_ITEM}/reveal?{SCOPE}"
+        submit_judgment(client, SECOND_ITEM, "merge")
+        assert client.get(f"/api/items/{SECOND_ITEM}/reveal?{SCOPE}").json()["next_url"] == f"/archive?{SCOPE}"
         second_carry = client.get(f"/api/items/{SECOND_ITEM}/carry?{SCOPE}").json()
         assert second_carry["next_url"] == f"/archive?{SCOPE}"
         assert second_carry["next_item"] is None
@@ -115,8 +104,4 @@ def test_filtered_session_advances_within_scope_and_finishes_at_filtered_archive
         assert opened == ["caller"]
     finally:
         client.close()
-        database_url = os.environ["DATABASE_URL"].replace(
-            "postgresql+psycopg://", "postgresql://"
-        )
-        with psycopg.connect(database_url) as connection:
-            connection.execute("DELETE FROM sessions WHERE id = %s", (session_id,))
+        delete_owners(session_id)

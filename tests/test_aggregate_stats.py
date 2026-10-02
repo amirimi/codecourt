@@ -1,11 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
-import os
 import time
 
 import httpx
-import psycopg
 
-from tests.support.browser import guest_client
+from tests.support.browser import account_client, delete_owners
 
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -26,8 +24,8 @@ def wait_for_stats(client: httpx.Client) -> dict:
 
 
 def test_concurrent_judgments_are_visible_in_both_aggregate_views():
-    observer, observer_id = guest_client()
-    voters = [guest_client() for _ in range(5)]
+    observer, observer_id = account_client()
+    voters = [account_client() for _ in range(5)]
     decisions = ["merge", "merge", "request_changes", "need_context", "need_context"]
     created_owners = [observer_id, *(owner for _, owner in voters)]
 
@@ -74,6 +72,4 @@ def test_concurrent_judgments_are_visible_in_both_aggregate_views():
             for decision, count in expected_counts.items()
         }
     finally:
-        database_url = os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://")
-        with psycopg.connect(database_url) as connection:
-            connection.execute("DELETE FROM sessions WHERE id = ANY(%s)", (created_owners,))
+        delete_owners(*created_owners)

@@ -24,6 +24,7 @@ import {
   FileDiffIcon,
   RowsIcon,
 } from '@primer/octicons-react'
+import {lineAnchor} from '../jump'
 import type {CitedLine, Side} from '../types'
 import {highlightHunks} from './diffHighlight'
 
@@ -238,11 +239,17 @@ function FileDiff({
     const number = lineNumber(change, side)
     if (number === null) return null
     const pressed = selected.has(citationKey(path, side, number))
+    const anchor = lineAnchor(path, side, number)
     if (!citationEnabled || locked) {
-      return <span className={pressed ? 'line-number-static is-cited' : 'line-number-static'}>{number}</span>
+      return (
+        <span id={anchor} className={pressed ? 'line-number-static is-cited' : 'line-number-static'}>
+          {number}
+        </span>
+      )
     }
     return (
       <button
+        id={anchor}
         type="button"
         className="line-number-button"
         aria-label={`Cite line ${number} on the ${side} side of ${path}`}

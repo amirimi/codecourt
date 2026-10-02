@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import psycopg
 import pytest
 
@@ -51,6 +53,7 @@ def refused(response) -> str:
 
 def test_an_investigation_at_its_cap_refuses_commands_and_runs_and_records_nothing():
     browser = Browser()
+    browser.sign_in(f"capped-{uuid4().hex[:12]}", keep=False)
     try:
         investigation_id = browser.open(CASE)["investigation"]["id"]
         browser.command(investigation_id, {"kind": "skip_prediction"})
@@ -73,6 +76,7 @@ def test_an_investigation_at_its_cap_refuses_commands_and_runs_and_records_nothi
 
 def test_an_owner_at_the_event_cap_records_nothing_in_any_investigation():
     browser = Browser()
+    browser.sign_in(f"capped-{uuid4().hex[:12]}", keep=False)
     try:
         investigation_id = browser.open(CASE)["investigation"]["id"]
         browser.command(investigation_id, {"kind": "skip_prediction"})

@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs'
-import {expect, test, type Page, type Request} from '@playwright/test'
+import {type Page, type Request} from '@playwright/test'
+import {expect, test} from './support'
 
 const CANCELLATION = '/investigate/inference-request-cancellation'
 const TENANT = '/investigate/tenant-profile-cache'
@@ -57,7 +58,7 @@ test('Home and practice load no runtime, and Investigate starts loading it after
   await page.goto('/')
   await expect(page.getByRole('heading', {name: 'Make the call before you know how it ended.'})).toBeVisible()
   await page.goto('/items/grpc-xds-cache-retention')
-  await expect(page.getByRole('heading', {name: 'Your call'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
   await page.waitForLoadState('networkidle')
   expect(requests).toEqual([])
 
@@ -93,7 +94,7 @@ test('the runner is a sandboxed frame with no network, and every run is labelled
   await page.getByRole('button', {name: 'Run Two tenants, same user id'}).click()
   await expect(observation(page).getByRole('heading', {name: 'Run 1 · Two tenants, same user id'})).toBeVisible()
   await expect(observation(page).locator('.provenance-chip')).toContainText(`${BROWSER_LABEL} · fresh`)
-  await observation(page).getByText('Provenance and trace').click()
+  await observation(page).getByText('Details', {exact: true}).click()
   await expect(observation(page)).toContainText('10 s wall clock, 16 KiB of stdout and 16 KiB of stderr')
   await expect(observation(page)).toContainText('It cannot prove your browser ran the script.')
   expect(frameRequests.filter((url) => !url.startsWith('blob:') && !url.endsWith('/runtime/frame.html'))).toEqual([])

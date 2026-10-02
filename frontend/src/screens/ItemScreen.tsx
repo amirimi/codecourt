@@ -1,57 +1,108 @@
 import {useEffect, useRef, useState} from 'react'
 import {PageHeader, PageLayout, Stack} from '@primer/react'
-import {useLocation, useNavigate, useParams} from 'react-router-dom'
+import {useLocation, useParams} from 'react-router-dom'
 import {ApiError, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {DiffView} from '../components/DiffView'
+import {OutcomePanel} from '../components/OutcomePanel'
 import {CHANGE_VIEW, PracticeViews} from '../components/PracticeViews'
-import {ReflectionPanel} from '../components/ReflectionPanel'
-import {ReviewRail, decisions} from '../components/ReviewRail'
+import {ReviewRail, decisions, type Answer} from '../components/ReviewRail'
 import {ScopeNote} from '../components/ScopeNote'
-import type {CitedLine, ContextCard, Decision, ItemResponse} from '../types'
+import {SignInDialog} from '../components/account/SignInDialog'
+import {useIdentity} from '../identity/IdentityProvider'
+import {recordStep} from '../interactions'
+import {useNarrow} from '../investigation/useNarrow'
+import {jumpTo, lineAnchor} from '../jump'
+import {clearPrepared, loadPrepared, savePrepared} from '../practice/preparedAnswer'
+import type {CitedLine, ContextCard, ItemResponse} from '../types'
 
-const CONFIDENCE_LEVELS = 5
+const EMPTY_ANSWER: Answer = {decision: null, reason: '', confidence: null}
+const OUTCOME_PANE = {min: '320px', default: '512px', max: '640px'} as const
 
 function formatElapsed(milliseconds: number) {
   const seconds = Math.floor(milliseconds / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+function typingInto(target: EventTarget | null) {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
+  )
+}
+
+function contextNote(judged: boolean) {
+  if (judged) return 'Context stays readable after your answer. Opening it now is not recorded.'
+  return 'Opening context is recorded with your answer. It is never penalised.'
+}
+
 export function ItemScreen() {
   const {slug = ''} = useParams()
   const location = useLocation()
-  const navigate = useNavigate()
-  const requestUrl = `/api/items/${slug}${location.search}`
-  const {data, error, loading} = useApi<ItemResponse>(requestUrl)
+  const {me} = useIdentity()
+  const guest = me.owner.kind === 'guest'
+  const narrow = useNarrow()
+  const {data, error, loading, refresh} = useApi<ItemResponse>(`/api/items/${slug}${location.search}`)
   const startedAt = useRef(performance.now())
+  const restoredFor = useRef<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
+  const [answer, setAnswer] = useState<Answer>(EMPTY_ANSWER)
   const [selectedLines, setSelectedLines] = useState<CitedLine[]>([])
-  const [openedContexts, setOpenedContexts] = useState<Set<string>>(new Set())
+  const [openedContexts, setOpenedContexts] = useState<string[]>([])
   const [openedFindings, setOpenedFindings] = useState<Set<string>>(new Set())
   const [contexts, setContexts] = useState<Record<string, ContextCard | 'loading'>>({})
   const [submitting, setSubmitting] = useState(false)
+  const [signingIn, setSigningIn] = useState(false)
   const [status, setStatus] = useState('')
-  const [reflection, setReflection] = useState<{judgmentId: string; revealUrl: string; label: string} | null>(null)
-  const [confidence, setConfidence] = useState<number | null>(null)
   const [view, setView] = useState(CHANGE_VIEW)
+  const judgment = data?.judgment ?? null
 
   useEffect(() => {
     startedAt.current = performance.now()
+    restoredFor.current = null
     setElapsed(0)
-    setOpenedContexts(new Set())
+    setAnswer(EMPTY_ANSWER)
+    setSelectedLines([])
+    setOpenedContexts([])
     setOpenedFindings(new Set())
     setContexts({})
-    setReflection(null)
-    setConfidence(null)
+    setStatus('')
     setView(CHANGE_VIEW)
     const interval = window.setInterval(() => setElapsed(performance.now() - startedAt.current), 1000)
     return () => window.clearInterval(interval)
   }, [slug])
 
   useEffect(() => {
-    if (data?.judgment) setSelectedLines(data.judgment.selected_lines)
-    else setSelectedLines([])
-  }, [data])
+    if (!data || restoredFor.current === slug) return
+    restoredFor.current = slug
+    recordStep('case_opened', slug)
+    if (data.judgment) {
+      clearPrepared(slug)
+      return
+    }
+    const prepared = loadPrepared(slug)
+    if (!prepared) return
+    startedAt.current = performance.now() - prepared.elapsedMs
+    setElapsed(prepared.elapsedMs)
+    setAnswer({decision: prepared.decision, reason: prepared.reason, confidence: prepared.confidence})
+    setSelectedLines(prepared.selectedLines)
+    setOpenedContexts(prepared.openedContexts)
+  }, [data, slug])
+
+  function prepare() {
+    savePrepared(slug, {
+      ...answer,
+      selectedLines,
+      openedContexts,
+      elapsedMs: Math.round(performance.now() - startedAt.current),
+    })
+  }
+
+  useEffect(() => {
+    if (!data || judgment || restoredFor.current !== slug) return
+    prepare()
+  }, [answer, selectedLines, openedContexts])
 
   function toggleFinding(key: string) {
     setOpenedFindings((current) => {
@@ -65,7 +116,8 @@ export function ItemScreen() {
   async function openContext(key: string) {
     setView(key)
     if (key === CHANGE_VIEW || contexts[key]) return
-    if (!data?.judgment && !reflection) setOpenedContexts((current) => new Set(current).add(key))
+    if (!judgment) setOpenedContexts((current) => (current.includes(key) ? current : [...current, key]))
+    recordStep('context_opened', slug, {context: key})
     setContexts((current) => ({...current, [key]: 'loading'}))
     try {
       const card = await requestJson<ContextCard>(`/api/items/${slug}/context/${key}`)
@@ -80,83 +132,63 @@ export function ItemScreen() {
     }
   }
 
-  async function submitDecision(decision: Decision) {
-    if (!data || data.judgment || submitting) return
-    setSubmitting(true)
-    setStatus('Saving your locked judgment…')
-    try {
-      const response = await requestJson<{judgment_id: string; reveal_url: string}>(
-        `/api/items/${slug}/judgments${location.search}`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            decision,
-            time_to_judgment_ms: Math.round(performance.now() - startedAt.current),
-            findings_read: openedFindings.size > 0,
-            opened_contexts: [...openedContexts],
-            selected_lines: selectedLines,
-          }),
-        },
-      )
-      setSubmitting(false)
-      setStatus('')
-      setReflection({
-        judgmentId: response.judgment_id,
-        revealUrl: response.reveal_url,
-        label: decisions.find((choice) => choice.value === decision)!.label,
-      })
-    } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 409) {
-        const payload = caught.payload as {reveal_url?: string}
-        if (payload.reveal_url) {
-          navigate(payload.reveal_url)
-          return
-        }
-      }
-      setSubmitting(false)
-      setStatus(caught instanceof Error ? caught.message : 'The judgment could not be saved.')
-    }
+  function showLine(line: CitedLine) {
+    jumpTo(setView, CHANGE_VIEW, lineAnchor(line.path, line.side, line.line), true)
   }
 
-  async function skipReflection() {
-    if (!reflection) return
+  async function submit() {
+    if (!data || judgment || submitting || answer.decision === null) return
+    if (guest) {
+      prepare()
+      recordStep('sign_in_prompted', slug)
+      setSigningIn(true)
+      return
+    }
+    setSubmitting(true)
+    setStatus('Submitting your answer…')
+    const reason = answer.reason.trim()
     try {
-      const response = await requestJson<{reveal_url: string}>(
-        `/api/judgments/${reflection.judgmentId}/reflection${location.search}`,
-        {method: 'POST', body: JSON.stringify({reason: null, confidence: null})},
-      )
-      navigate(response.reveal_url)
-    } catch {
-      navigate(reflection.revealUrl)
+      await requestJson<{judgment_id: string; outcome_url: string}>(`/api/items/${slug}/judgments${location.search}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          decision: answer.decision,
+          reason: reason || null,
+          confidence: answer.confidence,
+          time_to_judgment_ms: Math.round(performance.now() - startedAt.current),
+          findings_read: openedFindings.size > 0,
+          opened_contexts: openedContexts,
+          selected_lines: selectedLines,
+        }),
+      })
+      clearPrepared(slug)
+      setStatus('')
+      await refresh()
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 409) {
+        clearPrepared(slug)
+        setStatus('')
+        await refresh()
+      } else {
+        setStatus(caught instanceof Error ? caught.message : 'Your answer could not be submitted.')
+      }
+    } finally {
+      setSubmitting(false)
     }
   }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
-      const typing =
-        event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement ||
-        event.target instanceof HTMLSelectElement
-      if (reflection) {
-        if (event.key === 'Escape') {
-          event.preventDefault()
-          void skipReflection()
-          return
-        }
-        if (typing) return
-        const level = Number(event.key)
-        if (level >= 1 && level <= CONFIDENCE_LEVELS) {
-          event.preventDefault()
-          setConfidence(level)
-        }
+      if (judgment) return
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault()
+        void submit()
         return
       }
-      if (typing) return
+      if (event.altKey || event.ctrlKey || event.metaKey || typingInto(event.target)) return
       const choice = decisions[Number(event.key) - 1]
       if (!choice) return
       event.preventDefault()
-      void submitDecision(choice.value)
+      setAnswer((current) => ({...current, decision: choice.value}))
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -164,7 +196,11 @@ export function ItemScreen() {
 
   if (loading) return <Loading label="Loading the review" />
   if (error || !data) return <Failure error={error ?? new Error('This review is unavailable.')} />
-  const {item, judgment} = data
+  const {item} = data
+  let paneWidth: 'large' | typeof OUTCOME_PANE = 'large'
+  if (judgment && !narrow) paneWidth = OUTCOME_PANE
+  let citedLines = selectedLines
+  if (judgment) citedLines = judgment.selected_lines
 
   return (
     <PageLayout
@@ -198,7 +234,7 @@ export function ItemScreen() {
           view={view}
           contexts={contexts}
           onViewChange={(key) => void openContext(key)}
-          note={judgment || reflection ? 'Context stays readable after your call. Opening it now is not recorded.' : 'Opening context is recorded with your call. It is never penalised.'}
+          note={contextNote(Boolean(judgment))}
           diff={
             <DiffView
               patch={item.patch}
@@ -209,7 +245,7 @@ export function ItemScreen() {
               fileCount={item.file_count}
               citationEnabled
               locked={Boolean(judgment)}
-              selectedLines={selectedLines}
+              selectedLines={citedLines}
               onSelectedLinesChange={setSelectedLines}
             />
           }
@@ -218,7 +254,7 @@ export function ItemScreen() {
 
       <PageLayout.Pane
         position="end"
-        width="large"
+        width={paneWidth}
         sticky
         offsetHeader="var(--header-height)"
         divider="line"
@@ -227,31 +263,24 @@ export function ItemScreen() {
         <ReviewRail
           item={item}
           elapsed={formatElapsed(elapsed)}
-          locked={Boolean(judgment)}
+          judgment={judgment}
+          answer={answer}
+          confidenceLabels={data.confidence_labels}
+          guest={guest}
           submitting={submitting}
           status={status}
           showShortcutHint={data.show_shortcut_hint}
-          reflection={
-            reflection && (
-              <ReflectionPanel
-                judgmentId={reflection.judgmentId}
-                decisionLabel={reflection.label}
-                search={location.search}
-                confidenceLabels={data.confidence_labels}
-                confidence={confidence}
-                onConfidenceChange={setConfidence}
-                onSaved={(revealUrl) => navigate(revealUrl)}
-              />
-            )
-          }
-          citedLines={selectedLines}
+          citedLines={citedLines}
           openedFindings={openedFindings}
-          onDecide={(decision) => void submitDecision(decision)}
+          outcome={judgment && <OutcomePanel slug={slug} search={location.search} />}
+          onAnswerChange={setAnswer}
+          onSubmit={() => void submit()}
           onOpenFinding={toggleFinding}
           onCitedLinesChange={setSelectedLines}
-          onReturnToReveal={() => navigate(data.reveal_url)}
+          onShowLine={showLine}
         />
       </PageLayout.Pane>
+      {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
     </PageLayout>
   )
 }

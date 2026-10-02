@@ -2015,3 +2015,57 @@ hr.rule {
 .conflict-title:focus {
   outline: none;
 }
+
+/* Prepared answer and outcome beside the code */
+
+.answer-choices {
+  display: grid;
+  gap: 8px;
+}
+
+.citation-link {
+  overflow: hidden;
+  font-family: var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outcome-panel .outcome {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.more-details > summary,
+.details-disclosure > summary {
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.more-details[open] > summary,
+.details-disclosure[open] > summary {
+  margin-bottom: 10px;
+}
+
+.is-flashing,
+.is-flashing td {
+  animation: line-flash 1.5s ease-out;
+}
+
+@keyframes line-flash {
+  from {
+    background-color: var(--flash, #fff1b8);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-flashing,
+  .is-flashing td {
+    animation: none;
+    outline: 2px solid var(--flash, #e0b400);
+  }
+}

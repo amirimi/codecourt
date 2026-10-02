@@ -1,7 +1,8 @@
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
+import {useQueryClient} from '@tanstack/react-query'
 import {Dialog, Text} from '@primer/react'
 import {describeHoldings} from '../../identity/notices'
-import {useIdentity} from '../../identity/IdentityProvider'
+import {ME_KEY, useIdentity} from '../../identity/IdentityProvider'
 import {ownerDrafts} from '../../investigation/draftStore'
 
 interface Props {
@@ -11,9 +12,14 @@ interface Props {
 /** Sign in with Google. A guest with saved work chooses whether that work joins the account. */
 export function SignInDialog({onClose}: Props) {
   const {me, signIn} = useIdentity()
+  const client = useQueryClient()
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const holdings = describeHoldings(me.guest_work, ownerDrafts(me.owner.ref).length)
+
+  useEffect(() => {
+    void client.invalidateQueries({queryKey: ME_KEY})
+  }, [client])
 
   async function go(keep: boolean) {
     setBusy(true)

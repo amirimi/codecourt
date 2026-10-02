@@ -24,7 +24,7 @@ motifs:
 
 ## Items
 
-One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`. The example below shows the fields that drive findings and the reveal's diagnosis.
+One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`. The example below shows the fields that drive findings and the outcome's diagnosis.
 
 ```yaml
 items:
@@ -72,7 +72,7 @@ items:
 
 `names_outcome` marks a finding that names the problem the record later confirmed. It stays on the server. This item sets it nowhere because the tool said nothing about ordering, and `silence` records that gap.
 
-`diagnosis.finding` names the finding a reviewer dismissed, or is `null` when the tool was silent. When it is set, the reveal appends one sentence saying which finding raised the problem and whether the reviewer had opened it. Each of the three decisions gets its own `held` and `missed` text.
+`diagnosis.finding` names the finding a reviewer dismissed, or is `null` when the tool was silent. When it is set, the outcome appends one sentence saying which finding raised the problem and whether the reviewer had opened it. Each of the three decisions gets its own `held` and `missed` text.
 
 ## Team
 
@@ -88,7 +88,7 @@ team:
       decisions: [merge, merge, need_context, merge, request_changes, merge, merge, merge, need_context]
 ```
 
-Each list has one decision per engineer, and index `n` is always the same engineer. The seeder writes nine deterministic owners tagged with the cohort and one judgment per decision. Those rows also join the corpus-wide response counts, so the reveal's population figures start above the five-response threshold. Seeded rows carry no confidence and a zero duration, and no screen reports team timing.
+Each list has one decision per engineer, and index `n` is always the same engineer. The seeder writes nine deterministic owners tagged with the cohort and one judgment per decision. Those rows also join the corpus-wide response counts, so the outcome's population figures start above the five-response threshold. Seeded rows carry no confidence and a zero duration, and no screen reports team timing.
 
 ## Diff bodies
 
@@ -109,7 +109,7 @@ Each `diff` is a standard unified-diff body of hunk headers plus lines prefixed 
 - The team has more than one engineer, every item has one team call row, and each row has one known decision per engineer.
 - Between 30% and 50% of items are `clean`.
 
-An `unresolved` item also needs `argument_for` and `argument_against`, which the reveal shows. Startup leaves those two fields unchecked.
+An `unresolved` item also needs `argument_for` and `argument_against`, which the outcome shows. Startup leaves those two fields unchecked.
 
 ## Reload after editing
 

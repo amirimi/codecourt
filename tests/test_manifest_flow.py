@@ -3,7 +3,7 @@ import os
 import httpx
 import psycopg
 
-from tests.support.browser import guest_client
+from tests.support.browser import account_client, delete_owners
 
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -26,21 +26,15 @@ def complete_item(client: httpx.Client, slug: str) -> str:
         },
     )
     judgment.raise_for_status()
-    reflection = client.post(
-        f"/api/judgments/{judgment.json()['judgment_id']}/reflection",
-        json={"reason": None, "confidence": None},
-    )
-    reflection.raise_for_status()
-    return reflection.json()["reveal_url"]
+    return f"/items/{slug}"
 
 
 def delete_sessions(*session_ids: str) -> None:
-    with psycopg.connect(database_url()) as connection:
-        connection.execute("DELETE FROM sessions WHERE id = ANY(%s)", (list(session_ids),))
+    delete_owners(*session_ids)
 
 
 def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
-    client, session_id = guest_client()
+    client, session_id = account_client()
 
     try:
         first_item = client.get(f"/api/items/{FIRST_ITEM}").json()
@@ -104,16 +98,12 @@ def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
             },
         )
         scoped.raise_for_status()
-        assert scoped.json()["next_url"] == "/items/requests-root-uri-auth/why?stack=1"
-        scoped_reflection = client.post(
-            f"/api/judgments/{scoped.json()['judgment_id']}/reflection?stack=1",
-            json={"reason": None, "confidence": None},
-        )
-        scoped_reflection.raise_for_status()
+        assert scoped.json()["outcome_url"] == "/api/items/requests-root-uri-auth/reveal"
         scoped_reveal = client.get(
             "/api/items/requests-root-uri-auth/reveal?stack=1"
         ).json()
         assert scoped_reveal["carry_url"] == "/items/requests-root-uri-auth/carry?stack=1"
+        assert scoped_reveal["next_url"] == "/items/requests-chunked-response-thread?stack=1"
         scoped_carry = client.get("/api/items/requests-root-uri-auth/carry?stack=1").json()
         assert scoped_carry["next_url"] == "/items/requests-chunked-response-thread?stack=1"
 
@@ -159,7 +149,7 @@ def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
 
 
 def test_manifest_prompt_can_be_dismissed_for_the_session():
-    client, session_id = guest_client()
+    client, session_id = account_client()
 
     try:
         complete_item(client, FIRST_ITEM)

@@ -19,10 +19,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.capacity import fits_together, usage_of
-from app.db import Account, Carry, Investigation, InvestigationEvent, Item, Judgment, Owner
+from app.db import Account, Carry, InteractionRecord, Investigation, InvestigationEvent, Item, Judgment, Owner
 from app.identity import HOME_PATH, Auth, issue, new_owner, owner_reference, revoke_owner
+from app.interactions import record
 
 
+SignInMethod = Literal["redirect", "one_tap"]
 ClaimMode = Literal["none", "declined", "attached", "merged", "already_claimed", "claimed_elsewhere", "over_limit"]
 
 
@@ -107,6 +109,7 @@ def merge_into(db: Session, source: Owner, target: Owner) -> Claim:
     """Fill the target with the source's work where the target has none, then delete the source."""
     moved = work_of(db, source.id)
     db.execute(update(Investigation).where(Investigation.owner_id == source.id).values(owner_id=target.id))
+    db.execute(update(InteractionRecord).where(InteractionRecord.owner_id == source.id).values(owner_id=target.id))
     judged = select(Judgment.item_id).where(Judgment.owner_id == target.id)
     db.execute(
         update(Judgment)
@@ -167,7 +170,9 @@ def claim_guest(
     return owner, merge_into(db, source, owner)
 
 
-def sign_in(db: Session, identity: ProviderIdentity, guest: Auth | None, keep: bool, now: datetime) -> SignedIn:
+def sign_in(
+    db: Session, identity: ProviderIdentity, guest: Auth | None, keep: bool, method: SignInMethod, now: datetime
+) -> SignedIn:
     account = lock_account(db, identity, now)
     owner = db.scalar(select(Owner).where(Owner.account_id == account.id).with_for_update())
     claim = Claim(mode="none")
@@ -180,6 +185,7 @@ def sign_in(db: Session, identity: ProviderIdentity, guest: Auth | None, keep: b
         db.add(owner)
         db.flush()
     auth = issue(db, owner.id, account.id, now)
+    record(db, owner.id, "sign_in_completed", None, {"method": method, "claim": claim.mode}, now)
     db.commit()
     return SignedIn(auth=auth, claim=claim, email=account.email)
 
@@ -275,5 +281,13 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
         "practice": practice,
         "carries": carries,
         "investigations": investigations,
+        "interactions": [
+            {"kind": entry.kind, "subject": entry.subject, "detail": entry.detail, "created_at": iso(entry.created_at)}
+            for entry in db.scalars(
+                select(InteractionRecord)
+                .where(InteractionRecord.owner_id == owner.id)
+                .order_by(InteractionRecord.created_at, InteractionRecord.id)
+            )
+        ],
         "not_included": "Unsaved drafts stay in the browser that wrote them and are never sent to the server.",
     }

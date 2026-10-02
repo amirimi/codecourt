@@ -143,6 +143,11 @@ class Owner(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    interactions: Mapped[list[InteractionRecord]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
 
 class AuthSession(Base):
@@ -253,3 +258,23 @@ class InvestigationEvent(Base):
 def get_db() -> Generator[Session, None, None]:
     with SessionLocal() as db:
         yield db
+
+
+class InteractionRecord(Base):
+    """One step a person took through LiCode, kept for discovery. No address, agent or free text is stored."""
+
+    __tablename__ = "interaction_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(
+        "session_id",
+        ForeignKey("sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    subject: Mapped[str | None] = mapped_column(String(120))
+    detail: Mapped[dict[str, object]] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+
+    owner: Mapped[Owner] = relationship(back_populates="interactions")

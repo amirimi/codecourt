@@ -1,4 +1,4 @@
-const toolRoutes = [/^\/items\/[^/]+(?:\/why)?\/?$/, /^\/investigate\/[^/]+\/?$/, /^\/checks\/[^/]+\/?$/]
+const toolRoutes = [/^\/items\/[^/]+\/?$/, /^\/investigate\/[^/]+\/?$/, /^\/checks\/[^/]+\/?$/]
 
 export type Section = 'home' | 'practice' | 'investigate' | 'history' | 'settings'
 

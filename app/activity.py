@@ -176,8 +176,7 @@ def prediction_phrase(state: InvestigationState) -> str | None:
 
 PRACTICE_STAGES = {
     "carry": "Outcome read, carry not answered",
-    "reveal": "Call made, outcome not yet read",
-    "why": "Call made, outcome not yet read",
+    "judged": "Answer submitted, next step open",
     "case": "Opened, no call yet",
 }
 
@@ -193,9 +192,14 @@ def practice_in_progress(db: Session, owner_id: str) -> dict[str, object] | None
     item = db.scalar(select(Item).where(Item.slug == path[1]))
     if item is None:
         return None
+    url = browser.resume_path
     step = "case"
-    if len(path) > 2:
-        step = path[2]
+    if len(path) > 2 and path[2] == "carry":
+        step = "carry"
+    elif len(path) > 2:
+        url = url.replace(f"/items/{item.slug}/{path[2]}", f"/items/{item.slug}", 1)
+    if step == "case" and judged(db, owner_id, item):
+        step = "judged"
     return {
         "kind": "practice",
         "slug": item.slug,
@@ -203,9 +207,13 @@ def practice_in_progress(db: Session, owner_id: str) -> dict[str, object] | None
         "repository": item.repository,
         "provenance": f"Historical change · {item.repository}",
         "outcome_type": "Recorded outcome",
-        "stage_label": PRACTICE_STAGES.get(step, PRACTICE_STAGES["case"]),
-        "url": browser.resume_path,
+        "stage_label": PRACTICE_STAGES[step],
+        "url": url,
     }
+
+
+def judged(db: Session, owner_id: str, item: Item) -> bool:
+    return db.scalar(select(Judgment.id).where(Judgment.owner_id == owner_id, Judgment.item_id == item.id)) is not None
 
 
 def practice_entries(db: Session, owner_id: str) -> list[dict[str, object]]:
@@ -233,7 +241,7 @@ def practice_entries(db: Session, owner_id: str) -> list[dict[str, object]]:
                 "call": DECISION_LABELS[judgment.decision],
                 "outcome": item.outcome,
                 "carried": carried,
-                "url": f"/items/{item.slug}/reveal",
+                "url": f"/items/{item.slug}",
                 "at": judgment.created_at.isoformat(),
             }
         )

@@ -112,7 +112,7 @@ export interface ItemResponse {
   item: ReviewItem
   judgment: Judgment | null
   show_shortcut_hint: boolean
-  reveal_url: string
+  outcome_url: string
   confidence_labels: Record<string, string>
   scope: Scope
 }
@@ -169,6 +169,8 @@ export interface RevealResponse {
   motif_history: MotifHistory
   stats: Stats
   carry_url: string
+  next_item: ItemReference | null
+  next_url: string
   show_manifest_prompt: boolean
   completed_items: number
   scope: Scope

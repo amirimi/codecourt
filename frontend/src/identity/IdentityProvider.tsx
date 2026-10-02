@@ -3,8 +3,10 @@ import {useMutation, useQuery, useQueryClient, type Query, type QueryClient} fro
 import {useLocation, useNavigate} from 'react-router-dom'
 import {adoptSession, onDrift, requestIdentity} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
+import {recordVisit} from '../interactions'
 import {forgetOwnerDrafts, moveOwnerDrafts} from '../investigation/draftStore'
 import {IDENTITY_CHANGED, SESSION_ENDED, noticeForOutcome} from './notices'
+import {OneTap, type OneTapResult} from './OneTap'
 import {OwnerContext} from './owner'
 import type {Me, Notice, SignInOutcome} from './types'
 
@@ -94,6 +96,10 @@ export function IdentityProvider({children}: {children: ReactNode}) {
   }, [current])
 
   useEffect(() => {
+    if (ownerRef !== null && !settling) recordVisit()
+  }, [ownerRef, settling])
+
+  useEffect(() => {
     const refresh = () => void client.invalidateQueries({queryKey: ME_KEY})
     const stop = onDrift((drift) => {
       if (drift === 'owner_changed') setNotice(IDENTITY_CHANGED)
@@ -144,6 +150,12 @@ export function IdentityProvider({children}: {children: ReactNode}) {
     announce()
   }
 
+  function signedInWithOneTap({me: next, claim}: OneTapResult) {
+    if (claim.mode === 'merged' && claim.guest_owner_ref) moveOwnerDrafts(claim.guest_owner_ref, next.owner.ref)
+    setNotice(noticeForOutcome({status: 'signed_in', email: next.account?.email ?? null, claim}))
+    settle(next)
+  }
+
   async function leaveWith(path: string, drafts: DraftChoice) {
     if (drafts === 'delete') forgetOwnerDrafts(shown.owner.ref)
     settle(await leave.mutateAsync(path))
@@ -170,6 +182,7 @@ export function IdentityProvider({children}: {children: ReactNode}) {
   return (
     <IdentityContext.Provider value={identity}>
       <OwnerContext.Provider value={shown.owner.ref}>
+        <OneTap me={shown} onSignedIn={signedInWithOneTap} />
         <Fragment key={shown.owner.ref}>{children}</Fragment>
       </OwnerContext.Provider>
     </IdentityContext.Provider>
