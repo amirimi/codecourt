@@ -1,7 +1,11 @@
 import {useState} from 'react'
 import {Button, Stack, TextInput} from '@primer/react'
 import {decisions as choices} from '../ReviewRail'
+import {SignInDialog} from '../account/SignInDialog'
+import {useIdentity} from '../../identity/IdentityProvider'
+import {recordStep} from '../../interactions'
 import {settledOnCurrent} from '../../investigation/describe'
+import {clearPreparedCall, loadPreparedCall, savePreparedCall, type PreparedCall} from '../../practice/preparedAnswer'
 import type {Decision, Investigation, InvestigationCase, ReviewCallRecord} from '../../types'
 
 interface Props {
@@ -25,32 +29,58 @@ function runList(numbers: number[]) {
   return `Runs ${numbers.slice(0, -1).join(', ')} and ${numbers[numbers.length - 1]}`
 }
 
-function Chooser({busy, note, onNote, onChoose, onCancel}: {
+function submitLabel(guest: boolean) {
+  if (guest) return 'Sign in to submit'
+  return 'Submit call'
+}
+
+function Chooser({busy, guest, prepared, onPrepared, onSubmit, onCancel}: {
   busy: boolean
-  note: string
-  onNote: (note: string) => void
-  onChoose: (decision: Decision) => void
+  guest: boolean
+  prepared: PreparedCall
+  onPrepared: (prepared: PreparedCall) => void
+  onSubmit: () => void
   onCancel?: () => void
 }) {
   return (
-    <Stack gap="condensed">
+    <Stack
+      as="form"
+      gap="condensed"
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSubmit()
+      }}
+    >
+      <Stack direction="horizontal" gap="condensed" wrap="wrap" role="group" aria-label="Your call">
+        {choices.map((choice) => (
+          <Button
+            key={choice.value}
+            type="button"
+            size="small"
+            aria-pressed={prepared.decision === choice.value}
+            variant={prepared.decision === choice.value ? 'primary' : 'default'}
+            disabled={busy}
+            onClick={() => onPrepared({...prepared, decision: choice.value})}
+          >
+            {choice.label}
+          </Button>
+        ))}
+      </Stack>
       <TextInput
         block
         size="small"
         maxLength={280}
-        value={note}
+        value={prepared.note}
         aria-label="Reason for your call (optional)"
         placeholder="Reason (optional)"
-        onChange={(event) => onNote(event.target.value)}
+        onChange={(event) => onPrepared({...prepared, note: event.target.value})}
       />
       <Stack direction="horizontal" gap="condensed" wrap="wrap">
-        {choices.map((choice) => (
-          <Button key={choice.value} size="small" disabled={busy} onClick={() => onChoose(choice.value)}>
-            {choice.label}
-          </Button>
-        ))}
+        <Button type="submit" size="small" variant="primary" loading={busy} disabled={prepared.decision === null}>
+          {submitLabel(guest)}
+        </Button>
         {onCancel && (
-          <Button size="small" variant="invisible" onClick={onCancel}>
+          <Button type="button" size="small" variant="invisible" onClick={onCancel}>
             Cancel
           </Button>
         )}
@@ -88,9 +118,14 @@ function LapsedCall({investigation}: {investigation: Investigation}) {
   )
 }
 
+const NO_CALL: PreparedCall = {decision: null, note: ''}
+
 export function CallPanel({investigationCase, investigation, busy, isNext, status, onDecide, onSelectRun, onShowView}: Props) {
-  const [note, setNote] = useState('')
-  const [changing, setChanging] = useState(false)
+  const {me} = useIdentity()
+  const guest = me.owner.kind === 'guest'
+  const [prepared, setPrepared] = useState<PreparedCall>(() => loadPreparedCall(investigation.id) ?? NO_CALL)
+  const [changing, setChanging] = useState(() => loadPreparedCall(investigation.id) !== null)
+  const [signingIn, setSigningIn] = useState(false)
   const settled = settledOnCurrent(investigation.runs)
   const observed = settled.at(-1) ?? null
   const {call} = investigation
@@ -98,11 +133,28 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
   const earlier = investigation.decisions.filter((decision) => decision.seq !== call.call)
   const requirement = investigationCase.requirement
 
-  async function decide(decision: Decision) {
+  function prepare(next: PreparedCall) {
+    setPrepared(next)
+    savePreparedCall(investigation.id, next)
+  }
+
+  async function decide(decision: Decision, note: string) {
     if (await onDecide(decision, note.trim() || null)) {
-      setNote('')
+      clearPreparedCall(investigation.id)
+      setPrepared(NO_CALL)
       setChanging(false)
     }
+  }
+
+  function submit() {
+    if (prepared.decision === null) return
+    if (guest) {
+      savePreparedCall(investigation.id, prepared)
+      recordStep('sign_in_prompted', investigationCase.key)
+      setSigningIn(true)
+      return
+    }
+    void decide(prepared.decision, prepared.note)
   }
 
   return (
@@ -167,7 +219,7 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
                     id="reaffirm-button"
                     onClick={() => {
                       const last = investigation.decisions.at(-1)
-                      if (last) void decide(last.decision)
+                      if (last) void decide(last.decision, '')
                     }}
                   >
                     Reaffirm {investigation.decisions.at(-1)?.label}
@@ -181,10 +233,11 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
             {(call.status === 'none' || changing) && (
               <Chooser
                 busy={busy}
-                note={note}
-                onNote={setNote}
-                onChoose={(decision) => void decide(decision)}
-                onCancel={changing ? () => setChanging(false) : undefined}
+                guest={guest}
+                prepared={prepared}
+                onPrepared={prepare}
+                onSubmit={submit}
+                onCancel={changing && call.status !== 'none' ? () => setChanging(false) : undefined}
               />
             )}
           </dd>
@@ -194,6 +247,7 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
           {status}
         </p>
       </Stack>
+      {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
     </section>
   )
 }
