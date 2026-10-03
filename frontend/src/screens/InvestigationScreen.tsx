@@ -14,7 +14,7 @@ import {PredictionPanel, type Expectancy} from '../components/investigation/Pred
 import {QuestionCard} from '../components/investigation/QuestionCard'
 import {ReviewWorkspace} from '../components/ReviewWorkspace'
 import {SectionSwitcher} from '../components/investigation/SectionSwitcher'
-import {jumpTo, revealElement} from '../jump'
+import {holdFocus, jumpTo, revealElement} from '../jump'
 import {nextStep, type NextStep, type NextTarget} from '../investigation/nextStep'
 import {useDraft} from '../investigation/useDraft'
 import {useIdentity} from '../identity/IdentityProvider'
@@ -117,14 +117,17 @@ export function InvestigationScreen() {
   }
 
   async function predict(value: Expectancy) {
-    if (landed(await dispatch('prediction', {kind: 'predict', ...value}))) revealElement('checks')
+    const focus = holdFocus()
+    if (landed(await dispatch('prediction', {kind: 'predict', ...value}))) focus.reveal('checks')
   }
 
   async function skip() {
-    if (landed(await dispatch('prediction', {kind: 'skip_prediction'}))) revealElement('checks')
+    const focus = holdFocus()
+    if (landed(await dispatch('prediction', {kind: 'skip_prediction'}))) focus.reveal('checks')
   }
 
   async function runCheck(check: string) {
+    const focus = holdFocus()
     say('checks', 'Running in your browser…')
     const result = await runInBrowser(check, runtime.run)
     if (!result.applied) return
@@ -136,7 +139,7 @@ export function InvestigationScreen() {
     selectRun(result.response.investigation.id, null)
     window.requestAnimationFrame(() => {
       const heading = observationHeading.current
-      if (!heading) return
+      if (!heading || focus.movedOn()) return
       heading.closest('section')?.scrollIntoView({block: 'start', behavior: scrollBehavior()})
       heading.focus({preventScroll: true})
     })
@@ -165,8 +168,9 @@ export function InvestigationScreen() {
   }
 
   async function decide(decision: Decision, note: string | null) {
+    const focus = holdFocus()
     const result = await dispatch('call', {kind: 'decide', decision, note})
-    if (landed(result)) revealElement('call')
+    if (landed(result)) focus.reveal('call')
     return landed(result)
   }
 
