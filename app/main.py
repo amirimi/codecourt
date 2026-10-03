@@ -55,6 +55,7 @@ from app.manifest import match_dependencies, parse_manifest
 from app.patches import cited_line_keys, excerpt, patch_summary
 from app.payloads import (
     carry_payload,
+    case_introduction,
     diagnosis_payload,
     judgment_payload,
     motif_payload,
@@ -241,22 +242,11 @@ def related_cases(motif_key: str) -> list[dict[str, str]]:
     ]
 
 
-def corpus_payload(items: list[Item]) -> dict[str, object]:
-    """What Home says about the practice set as a whole. Counts across items only, never one item's outcome."""
-    return {
-        "item_count": len(items),
-        "repositories": list(dict.fromkeys(item.repository for item in items)),
-        "clean_count": sum(item.classification == "clean" for item in items),
-    }
-
-
 def specimen_payload(item: Item) -> dict[str, object]:
-    """The opening of the next change, exactly as its case page shows it before a call."""
+    """The opening of the featured change, exactly as its case page shows it before a call."""
     return {
         "slug": item.slug,
-        "repository": item.repository,
-        "title": item.title,
-        "language": item.language,
+        "introduction": case_introduction(item),
         **excerpt(item.files),
     }
 
@@ -285,7 +275,7 @@ def home_payload(db: Database, owner_id: OwnerId):
     judged = judged_item_ids(db, owner_id)
     counts = response_counts(db)
     unjudged = [item for item in items if item.id not in judged]
-    featured = next((item for item in unjudged if item.featured), None) or next(iter(unjudged), None)
+    waiting_item = next((item for item in unjudged if item.featured), None) or next(iter(unjudged), None)
     carry = latest_carry(db, owner_id)
     loaded = owner_investigations(db, owner_id)
     investigations = started_summaries(loaded)
@@ -295,11 +285,10 @@ def home_payload(db: Database, owner_id: OwnerId):
         unfinished.append(practice)
     waiting = None
     specimen = None
-    if featured is not None:
-        waiting = review_card_payload(featured, False, counts.get(featured.id, 0))
-        specimen = specimen_payload(featured)
+    if waiting_item is not None:
+        waiting = review_card_payload(waiting_item, False)
+        specimen = specimen_payload(waiting_item)
     return {
-        "corpus": corpus_payload(items),
         "specimen": specimen,
         "continue": unfinished,
         "practice": {
@@ -440,7 +429,7 @@ def archive_screen_payload(request: Request, db: Database, owner_id: OwnerId):
     return {
         "items": [
             {
-                **review_card_payload(item, item.id in judged, counts.get(item.id, 0)),
+                **review_card_payload(item, item.id in judged),
                 "motif": item.motif.name,
                 "url": scope.url(f"/items/{item.slug}"),
             }

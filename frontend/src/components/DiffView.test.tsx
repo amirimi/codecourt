@@ -40,6 +40,8 @@ index 0000000..1111111 100644
 +const limit = 20
 `
 
+const UNIFIED = {layout: 'unified' as const, splitAvailable: true, choose: () => undefined}
+
 describe('DiffView', () => {
   it('uses the library parser for multiple files, hunks, both gutters, and changed rows', () => {
     render(
@@ -50,6 +52,7 @@ describe('DiffView', () => {
         additions={2}
         deletions={2}
         fileCount={2}
+        diffLayout={UNIFIED}
       />,
     )
 
@@ -71,6 +74,7 @@ describe('DiffView', () => {
         additions={2}
         deletions={2}
         fileCount={2}
+        diffLayout={UNIFIED}
         citationEnabled
         selectedLines={[]}
         onSelectedLinesChange={onChange}

@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react'
-import {Button, PageHeader, PageLayout, Stack} from '@primer/react'
+import {Button, PageHeader, Stack} from '@primer/react'
 import {SyncIcon} from '@primer/octicons-react'
 import {useParams, useSearchParams} from 'react-router-dom'
 import {Failure, Loading} from '../components/AsyncState'
@@ -12,13 +12,15 @@ import {KeptPanel} from '../components/investigation/KeptPanel'
 import {ObservationPanel} from '../components/investigation/ObservationPanel'
 import {PredictionPanel, type Expectancy} from '../components/investigation/PredictionPanel'
 import {QuestionCard} from '../components/investigation/QuestionCard'
+import {ReviewWorkspace} from '../components/ReviewWorkspace'
 import {SectionSwitcher} from '../components/investigation/SectionSwitcher'
 import {jumpTo, revealElement} from '../jump'
 import {nextStep, type NextStep, type NextTarget} from '../investigation/nextStep'
 import {useDraft} from '../investigation/useDraft'
 import {useIdentity} from '../identity/IdentityProvider'
 import {useInvestigation} from '../investigation/useInvestigation'
-import {useNarrow} from '../investigation/useNarrow'
+import {useDiffLayout} from '../diffLayout'
+import {useNarrow} from '../useNarrow'
 import {useRuntime} from '../runtime/RuntimeProvider'
 import type {Decision, InvestigationCommand} from '../types'
 import type {CommandResult} from '../investigation/useInvestigation'
@@ -74,6 +76,7 @@ export function InvestigationScreen() {
   const [statuses, setStatuses] = useState<Record<string, string>>({})
   const observationHeading = useRef<HTMLHeadingElement>(null)
   const narrow = useNarrow()
+  const diffLayout = useDiffLayout()
 
   useEffect(() => {
     if (data && requestedId === null) {
@@ -233,14 +236,11 @@ export function InvestigationScreen() {
   )
 
   return (
-    <PageLayout
-      containerWidth="full"
-      padding="none"
-      rowGap="normal"
-      columnGap="normal"
-      className="register-tool pane-sticky workbench"
-    >
-      <PageLayout.Header divider="line">
+    <ReviewWorkspace
+      layout={diffLayout.layout}
+      className="workbench"
+      railLabel="Your reasoning"
+      header={
         <PageHeader>
           <PageHeader.TitleArea variant="large">
             <PageHeader.Title as="h1">{investigationCase.title}</PageHeader.Title>
@@ -269,86 +269,80 @@ export function InvestigationScreen() {
             </Stack>
           </PageHeader.Description>
         </PageHeader>
-      </PageLayout.Header>
-
-      <PageLayout.Content width="full">
-        <Stack gap="normal">
-          {conflict && <ConflictBanner conflict={conflict} onShowCurrent={showCurrent} />}
-          <QuestionCard investigationCase={investigationCase} onShowView={(next) => showView(setView, next)} />
-          {narrow && reasoning}
-          <div id="section-code">
-            <CodePane
-              investigationCase={investigationCase}
-              investigation={investigation}
-              view={view}
-              onViewChange={setView}
-              draft={draft}
-              editError={editError}
-              saving={pendingKind === 'edit'}
-              onEditSave={() => void saveEdit()}
-              onRestore={() => void restore()}
-            />
-          </div>
-          <div className="evidence" id="section-evidence">
-            <ChecksPanel
-              investigationCase={investigationCase}
-              investigation={investigation}
-              running={running}
-              disabled={pending !== null}
-              runtime={runtime.state}
-              isNext={next.target === 'checks'}
-              status={statuses.checks ?? ''}
-              onRun={(check) => void runCheck(check)}
-              onStop={stopRun}
-              onRetry={runtime.retry}
-              onSkipAndRun={(check) => void skipAndRun(check)}
-              onPredictFirst={() => revealElement('prediction')}
-              onSelectRun={(seq) => {
-                selectRunSeq(seq)
-                revealElement('observation-heading')
-              }}
-            />
-            <ObservationPanel
-              ref={observationHeading}
-              investigationCase={investigationCase}
-              investigation={investigation}
-              run={selected}
-              fresh={selected !== null && freshRuns.has(selected.id)}
-              keeping={pendingKind === 'keep'}
-              isNext={next.target === 'observation'}
-              keepStatus={statuses.keep ?? ''}
-              onSelectRun={selectRunSeq}
-              onKeep={(seq) => void dispatch('keep', {kind: 'keep', run: seq})}
-            />
-          </div>
-          {narrow && (
-            <div id="section-call">
-              <Stack gap="normal">
-                {call}
-                <KeptPanel investigationCase={investigationCase} investigation={investigation} />
-              </Stack>
+      }
+      code={
+        <>
+          <Stack gap="normal">
+            {conflict && <ConflictBanner conflict={conflict} onShowCurrent={showCurrent} />}
+            <QuestionCard investigationCase={investigationCase} onShowView={(next) => showView(setView, next)} />
+            {narrow && reasoning}
+            <div id="section-code">
+              <CodePane
+                investigationCase={investigationCase}
+                investigation={investigation}
+                view={view}
+                onViewChange={setView}
+                draft={draft}
+                editError={editError}
+                saving={pendingKind === 'edit'}
+                onEditSave={() => void saveEdit()}
+                onRestore={() => void restore()}
+                diffLayout={diffLayout}
+              />
             </div>
-          )}
-        </Stack>
-        {narrow && <SectionSwitcher />}
-      </PageLayout.Content>
-
-      {!narrow && (
-        <PageLayout.Pane
-          position="end"
-          width="large"
-          sticky
-          offsetHeader="var(--header-height)"
-          divider="line"
-          aria-label="Your reasoning"
-        >
+            <div className="evidence" id="section-evidence">
+              <ChecksPanel
+                investigationCase={investigationCase}
+                investigation={investigation}
+                running={running}
+                disabled={pending !== null}
+                runtime={runtime.state}
+                isNext={next.target === 'checks'}
+                status={statuses.checks ?? ''}
+                onRun={(check) => void runCheck(check)}
+                onStop={stopRun}
+                onRetry={runtime.retry}
+                onSkipAndRun={(check) => void skipAndRun(check)}
+                onPredictFirst={() => revealElement('prediction')}
+                onSelectRun={(seq) => {
+                  selectRunSeq(seq)
+                  revealElement('observation-heading')
+                }}
+              />
+              <ObservationPanel
+                ref={observationHeading}
+                investigationCase={investigationCase}
+                investigation={investigation}
+                run={selected}
+                fresh={selected !== null && freshRuns.has(selected.id)}
+                keeping={pendingKind === 'keep'}
+                isNext={next.target === 'observation'}
+                keepStatus={statuses.keep ?? ''}
+                onSelectRun={selectRunSeq}
+                onKeep={(seq) => void dispatch('keep', {kind: 'keep', run: seq})}
+              />
+            </div>
+            {narrow && (
+              <div id="section-call">
+                <Stack gap="normal">
+                  {call}
+                  <KeptPanel investigationCase={investigationCase} investigation={investigation} />
+                </Stack>
+              </div>
+            )}
+          </Stack>
+          {narrow && <SectionSwitcher />}
+        </>
+      }
+      rail={
+        !narrow && (
           <Stack gap="normal">
             {reasoning}
             {call}
             <KeptPanel investigationCase={investigationCase} investigation={investigation} />
           </Stack>
-        </PageLayout.Pane>
-      )}
-    </PageLayout>
+        )
+      }
+    />
   )
 }

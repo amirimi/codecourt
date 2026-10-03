@@ -25,31 +25,12 @@ import {
   RowsIcon,
 } from '@primer/octicons-react'
 import {lineAnchor} from '../jump'
+import type {DiffLayout, DiffLayoutChoice} from '../diffLayout'
 import type {CitedLine, Side} from '../types'
 import {highlightHunks} from './diffHighlight'
 
 const CONTEXT_RADIUS = 3
 const EXPAND_STEP = 10
-const VIEW_TYPE_KEY = 'licode.diff-view-type'
-
-type ViewType = 'unified' | 'split'
-
-function storedViewType(): ViewType {
-  try {
-    return window.localStorage.getItem(VIEW_TYPE_KEY) === 'split' ? 'split' : 'unified'
-  } catch {
-    return 'unified'
-  }
-}
-
-function rememberViewType(value: ViewType) {
-  try {
-    window.localStorage.setItem(VIEW_TYPE_KEY, value)
-  } catch {
-    // A browser that refuses storage still switches views for this visit.
-  }
-}
-
 interface Props {
   patch: string
   language: string
@@ -61,7 +42,7 @@ interface Props {
   locked?: boolean
   selectedLines?: CitedLine[]
   onSelectedLinesChange?: (lines: CitedLine[]) => void
-  compact?: boolean
+  diffLayout: DiffLayoutChoice
 }
 
 function pathOf(file: FileData) {
@@ -192,7 +173,6 @@ function FileDiff({
   locked,
   selected,
   toggleCitation,
-  compact,
   viewType,
 }: {
   file: FileData
@@ -201,8 +181,7 @@ function FileDiff({
   locked: boolean
   selected: Set<string>
   toggleCitation: (line: CitedLine) => void
-  compact: boolean
-  viewType: ViewType
+  viewType: DiffLayout
 }) {
   const path = pathOf(file)
   const [tokens, setTokens] = useState<HunkTokens | null>(null)
@@ -282,11 +261,7 @@ function FileDiff({
           renderGutter={renderGutter}
           selectedChanges={selectedChanges}
         >
-          {(hunks) =>
-            compact
-              ? hunks.slice(0, 1).map((hunk, index) => <CollapsedHunk key={hunk.content} hunk={hunk} hunkIndex={index} />)
-              : hunks.map((hunk, index) => <CollapsedHunk key={hunk.content} hunk={hunk} hunkIndex={index} />)
-          }
+          {(hunks) => hunks.map((hunk, index) => <CollapsedHunk key={hunk.content} hunk={hunk} hunkIndex={index} />)}
         </Diff>
       </div>
     </article>
@@ -304,15 +279,11 @@ export function DiffView({
   locked = false,
   selectedLines = [],
   onSelectedLinesChange,
-  compact = false,
+  diffLayout,
 }: Props) {
-  const [viewType, setViewType] = useState<ViewType>(storedViewType)
+  const viewType = diffLayout.layout
   const files = useMemo(() => parseDiff(patch, {nearbySequences: 'zip'}), [patch])
 
-  function changeViewType(next: ViewType) {
-    setViewType(next)
-    rememberViewType(next)
-  }
   const selected = useMemo(
     () => new Set(selectedLines.map((line) => citationKey(line.path, line.side, line.line))),
     [selectedLines],
@@ -328,7 +299,7 @@ export function DiffView({
 
   return (
     <section
-      className={`diff-view ${compact ? 'diff-view--compact' : ''}`}
+      className="diff-view"
       data-view-type={viewType}
       aria-label={`Proposed change to ${repository}`}
     >
@@ -352,19 +323,19 @@ export function DiffView({
         )}
         {!citationEnabled && <Label variant="secondary">{language}</Label>}
         </div>
-        {!compact && (
+        {diffLayout.splitAvailable && (
           <SegmentedControl aria-label="Diff layout" size="small">
             <SegmentedControl.Button
               selected={viewType === 'unified'}
               leadingIcon={RowsIcon}
-              onClick={() => changeViewType('unified')}
+              onClick={() => diffLayout.choose('unified')}
             >
               Unified
             </SegmentedControl.Button>
             <SegmentedControl.Button
               selected={viewType === 'split'}
               leadingIcon={ColumnsIcon}
-              onClick={() => changeViewType('split')}
+              onClick={() => diffLayout.choose('split')}
             >
               Split
             </SegmentedControl.Button>
@@ -380,7 +351,6 @@ export function DiffView({
           locked={locked}
           selected={selected}
           toggleCitation={toggleCitation}
-          compact={compact}
           viewType={viewType}
         />
       ))}

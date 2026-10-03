@@ -22,9 +22,24 @@ motifs:
 
 `weight` is `likely` or `subtle`. The seeder assigns `sort_order` from the position in this list.
 
+## The featured change and introductions
+
+Exactly one item sets `featured: true`. Home opens with the first lines of its code while the visitor has not judged it. Choose it for how approachable it is. Never choose it by outcome. Seeding refuses a fixture with no featured item or with more than one.
+
+An item's optional `introduction` is how Home, the archive and the review page present it. It has four fields.
+
+| Field | Content | Limit |
+| --- | --- | --- |
+| `question` | The decision the reader makes, as a question | 120 |
+| `situation` | One or two neutral sentences, ending with what the reader decides | 400 |
+| `area` | A short subject, such as `HTTP redirects` | 40 |
+| `background` | What a reader should already know | 160 |
+
+None of them may mention the outcome or the intended finding. An item without an introduction is shown with its title, purpose and first topic, and no background. The language, file count and changed lines always come from the item itself.
+
 ## Items
 
-One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`. The example below shows the fields that drive findings and the outcome's diagnosis.
+One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`, and optionally an `introduction`. The example below shows the fields that drive findings and the outcome's diagnosis.
 
 ```yaml
 items:

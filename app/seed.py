@@ -19,6 +19,7 @@ from app.review import DECISIONS
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "items.yaml"
 CLASSIFICATIONS = {"defect", "clean", "rejected", "unresolved"}
+INTRODUCTION_LIMITS = {"question": 120, "situation": 400, "area": 40, "background": 160}
 HIT_WEIGHTS = {"likely", "subtle"}
 COHORT_EPOCH = datetime(2026, 2, 2, 9, 0, tzinfo=timezone.utc)
 
@@ -59,6 +60,9 @@ def validate_items(items: list[dict], motif_keys: set[str]) -> None:
         if len(values) != len(set(values)):
             raise RuntimeError(f"Fixture values for {key} must be unique.")
 
+    if sum(bool(item["featured"]) for item in items) != 1:
+        raise RuntimeError("Exactly one item must be featured as the case Home opens with.")
+
     clean_share = sum(item["classification"] == "clean" for item in items) / len(items)
     if not 0.3 <= clean_share <= 0.5:
         raise RuntimeError("Roughly 40% of fixture items must be clean counterparts.")
@@ -83,11 +87,22 @@ def validate_items(items: list[dict], motif_keys: set[str]) -> None:
             raise RuntimeError(f"Invalid difficulty tier on {item['slug']}.")
         if item["classification"] not in CLASSIFICATIONS:
             raise RuntimeError(f"Invalid classification on {item['slug']}.")
+        if "introduction" in item:
+            validate_introduction(item["slug"], item["introduction"])
         if item.get("provenance_placeholder"):
             raise RuntimeError(f"{item['slug']} must use working provenance, not a placeholder.")
         for link in ("commit_url", "outcome_url"):
             if not item[link].startswith("https://"):
                 raise RuntimeError(f"{item['slug']} has an invalid {link}.")
+
+
+def validate_introduction(slug: str, introduction: dict) -> None:
+    if set(introduction) != set(INTRODUCTION_LIMITS):
+        raise RuntimeError(f"{slug} needs exactly {sorted(INTRODUCTION_LIMITS)} in its introduction.")
+    for field, limit in INTRODUCTION_LIMITS.items():
+        value = introduction[field]
+        if not isinstance(value, str) or not value.strip() or len(value) > limit:
+            raise RuntimeError(f"{slug} needs an introduction {field} of 1 to {limit} characters.")
 
 
 def validate_findings(item: dict) -> None:
@@ -168,7 +183,7 @@ def seed_motifs(db: Session, motifs: list[dict]) -> None:
 
 def seed_items(db: Session, items: list[dict]) -> None:
     for item in items:
-        upsert(db, Item, item, [Item.id])
+        upsert(db, Item, {**item, "introduction": item.get("introduction")}, [Item.id])
 
 
 def cohort_owner_id(cohort: str, index: int) -> str:

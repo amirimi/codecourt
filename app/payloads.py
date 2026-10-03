@@ -31,6 +31,39 @@ def finding_payload(finding: dict[str, object]) -> dict[str, object]:
     }
 
 
+def case_introduction(item: Item) -> dict[str, object]:
+    """How every listing and the review page introduce a case, with nothing about its outcome.
+
+    Written copy leads where the fixture has it. Otherwise the title, purpose and first topic stand in, and
+    the background is left out rather than guessed.
+    """
+    summary = patch_summary(item.files)
+    question = None
+    heading = item.title
+    situation = item.purpose
+    area = item.topics[0]
+    background = None
+    if item.introduction is not None:
+        question = item.introduction["question"]
+        heading = question
+        situation = item.introduction["situation"]
+        area = item.introduction["area"]
+        background = item.introduction["background"]
+    return {
+        "question": question,
+        "heading": heading,
+        "situation": situation,
+        "area": area,
+        "background": background,
+        "language": item.language,
+        "file_count": summary["file_count"],
+        "changed_lines": int(summary["additions"]) + int(summary["deletions"]),
+        "project": item.repository,
+        "version_context": item.version_context,
+        "original_title": item.title,
+    }
+
+
 def review_item_payload(item: Item) -> dict[str, object]:
     return {
         "slug": item.slug,
@@ -42,6 +75,7 @@ def review_item_payload(item: Item) -> dict[str, object]:
         "tier": item.tier,
         "findings": [finding_payload(finding) for finding in item.findings],
         "silence": item.silence,
+        "introduction": case_introduction(item),
         "context_cards": [
             {"key": card["key"], "label": card["label"]} for card in item.context_cards
         ],
@@ -49,21 +83,10 @@ def review_item_payload(item: Item) -> dict[str, object]:
     }
 
 
-def review_card_payload(item: Item, reviewed: bool, response_count: int) -> dict[str, object]:
-    summary = patch_summary(item.files)
+def review_card_payload(item: Item, reviewed: bool) -> dict[str, object]:
     return {
         "slug": item.slug,
-        "repository": item.repository,
-        "version_context": item.version_context,
-        "title": item.title,
-        "purpose": item.purpose,
-        "language": item.language,
-        "topics": item.topics,
-        "tier": item.tier,
-        "file_count": summary["file_count"],
-        "additions": summary["additions"],
-        "deletions": summary["deletions"],
-        "response_count": response_count,
+        "introduction": case_introduction(item),
         "reviewed": reviewed,
         "url": f"/items/{item.slug}",
     }

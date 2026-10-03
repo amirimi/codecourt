@@ -1,23 +1,24 @@
 import {useEffect, useRef, useState} from 'react'
-import {PageHeader, PageLayout, Stack} from '@primer/react'
+import {Stack} from '@primer/react'
 import {useLocation, useParams} from 'react-router-dom'
 import {ApiError, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
+import {CaseIntro} from '../components/CaseIntro'
 import {DiffView} from '../components/DiffView'
 import {OutcomePanel} from '../components/OutcomePanel'
 import {CHANGE_VIEW, PracticeViews} from '../components/PracticeViews'
 import {ReviewRail, decisions, type Answer} from '../components/ReviewRail'
+import {ReviewWorkspace, type RailWidth} from '../components/ReviewWorkspace'
 import {ScopeNote} from '../components/ScopeNote'
 import {SignInDialog} from '../components/account/SignInDialog'
 import {useIdentity} from '../identity/IdentityProvider'
 import {recordStep} from '../interactions'
-import {useNarrow} from '../investigation/useNarrow'
+import {useDiffLayout} from '../diffLayout'
 import {jumpTo, lineAnchor} from '../jump'
 import {clearPrepared, loadPrepared, savePrepared} from '../practice/preparedAnswer'
 import type {CitedLine, ContextCard, ItemResponse} from '../types'
 
 const EMPTY_ANSWER: Answer = {decision: null, reason: '', confidence: null}
-const OUTCOME_PANE = {min: '320px', default: '512px', max: '640px'} as const
 
 function formatElapsed(milliseconds: number) {
   const seconds = Math.floor(milliseconds / 1000)
@@ -42,7 +43,7 @@ export function ItemScreen() {
   const location = useLocation()
   const {me} = useIdentity()
   const guest = me.owner.kind === 'guest'
-  const narrow = useNarrow()
+  const diffLayout = useDiffLayout()
   const {data, error, loading, refresh} = useApi<ItemResponse>(`/api/items/${slug}${location.search}`)
   const startedAt = useRef(performance.now())
   const restoredFor = useRef<string | null>(null)
@@ -197,38 +198,23 @@ export function ItemScreen() {
   if (loading) return <Loading label="Loading the review" />
   if (error || !data) return <Failure error={error ?? new Error('This review is unavailable.')} />
   const {item} = data
-  let paneWidth: 'large' | typeof OUTCOME_PANE = 'large'
-  if (judgment && !narrow) paneWidth = OUTCOME_PANE
+  let railWidth: RailWidth = 'reading'
+  if (judgment) railWidth = 'outcome'
   let citedLines = selectedLines
   if (judgment) citedLines = judgment.selected_lines
 
   return (
-    <PageLayout
-      containerWidth="full"
-      padding="none"
-      rowGap="normal"
-      columnGap="normal"
-      className="register-tool pane-sticky"
-    >
-      <PageLayout.Header divider="line">
-        <PageHeader>
-          <PageHeader.TitleArea variant="large">
-            <PageHeader.Title as="h1">{item.title}</PageHeader.Title>
-          </PageHeader.TitleArea>
-          <PageHeader.Description>
-            <Stack gap="none">
-              <span className="mono">
-                {item.repository} / proposed change
-                {item.version_context ? ` · ${item.version_context}` : ''}
-              </span>
-              <span className="note measure">{item.purpose}</span>
-              <ScopeNote scope={data.scope} />
-            </Stack>
-          </PageHeader.Description>
-        </PageHeader>
-      </PageLayout.Header>
-
-      <PageLayout.Content width="full">
+    <ReviewWorkspace
+      layout={diffLayout.layout}
+      railWidth={railWidth}
+      railLabel="Review this change"
+      header={
+        <Stack gap="condensed">
+          <CaseIntro introduction={item.introduction} level="h1" />
+          <ScopeNote scope={data.scope} />
+        </Stack>
+      }
+      code={
         <PracticeViews
           item={item}
           view={view}
@@ -247,40 +233,35 @@ export function ItemScreen() {
               locked={Boolean(judgment)}
               selectedLines={citedLines}
               onSelectedLinesChange={setSelectedLines}
+              diffLayout={diffLayout}
             />
           }
         />
-      </PageLayout.Content>
-
-      <PageLayout.Pane
-        position="end"
-        width={paneWidth}
-        sticky
-        offsetHeader="var(--header-height)"
-        divider="line"
-        aria-label="Review this change"
-      >
-        <ReviewRail
-          item={item}
-          elapsed={formatElapsed(elapsed)}
-          judgment={judgment}
-          answer={answer}
-          confidenceLabels={data.confidence_labels}
-          guest={guest}
-          submitting={submitting}
-          status={status}
-          showShortcutHint={data.show_shortcut_hint}
-          citedLines={citedLines}
-          openedFindings={openedFindings}
-          outcome={judgment && <OutcomePanel slug={slug} search={location.search} />}
-          onAnswerChange={setAnswer}
-          onSubmit={() => void submit()}
-          onOpenFinding={toggleFinding}
-          onCitedLinesChange={setSelectedLines}
-          onShowLine={showLine}
-        />
-      </PageLayout.Pane>
-      {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
-    </PageLayout>
+      }
+      rail={
+        <>
+          <ReviewRail
+            item={item}
+            elapsed={formatElapsed(elapsed)}
+            judgment={judgment}
+            answer={answer}
+            confidenceLabels={data.confidence_labels}
+            guest={guest}
+            submitting={submitting}
+            status={status}
+            showShortcutHint={data.show_shortcut_hint}
+            citedLines={citedLines}
+            openedFindings={openedFindings}
+            outcome={judgment && <OutcomePanel slug={slug} search={location.search} />}
+            onAnswerChange={setAnswer}
+            onSubmit={() => void submit()}
+            onOpenFinding={toggleFinding}
+            onCitedLinesChange={setSelectedLines}
+            onShowLine={showLine}
+          />
+          {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
+        </>
+      }
+    />
   )
 }

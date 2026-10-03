@@ -50,6 +50,7 @@ export interface ReviewItem {
   tier: 'VERBATIM' | 'EXCERPTED'
   findings: Finding[]
   silence: string
+  introduction: CaseIntroduction
   context_cards: ContextCardMeta[]
   patch: string
   file_count: number
@@ -85,19 +86,23 @@ export interface Stats {
   labels: Record<Decision, string>
 }
 
+export interface CaseIntroduction {
+  question: string | null
+  heading: string
+  situation: string
+  area: string
+  background: string | null
+  language: string
+  file_count: number
+  changed_lines: number
+  project: string
+  version_context: string | null
+  original_title: string
+}
+
 export interface ReviewCard {
   slug: string
-  repository: string
-  version_context: string | null
-  title: string
-  purpose: string
-  language: string
-  topics: string[]
-  tier: string
-  file_count: number
-  additions: number
-  deletions: number
-  response_count: number
+  introduction: CaseIntroduction
   reviewed: boolean
   url: string
 }
@@ -570,17 +575,9 @@ export interface CaseEntry {
   investigation_count: number
 }
 
-export interface CorpusFacts {
-  item_count: number
-  repositories: string[]
-  clean_count: number
-}
-
 export interface Specimen {
   slug: string
-  repository: string
-  title: string
-  language: string
+  introduction: CaseIntroduction
   path: string
   patch: string
   shown_lines: number
@@ -589,7 +586,6 @@ export interface Specimen {
 }
 
 export interface HomeResponse {
-  corpus: CorpusFacts
   specimen: Specimen | null
   continue: Array<InvestigationSummary | PracticeInProgress>
   practice: {

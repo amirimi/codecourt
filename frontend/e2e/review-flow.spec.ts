@@ -10,7 +10,7 @@ async function carryAndAdvance(page: Page) {
 
 test('a session runs from case to outcome to the next change, through the carry or straight on', async ({page}) => {
   await asReviewer(page)
-  await page.getByRole('button', {name: 'Open the change'}).click()
+  await page.getByRole('button', {name: 'Review this change'}).click()
 
   for (let index = 0; index < 8; index += 1) {
     await expect(page).toHaveURL(/\/items\/[^/]+$/)

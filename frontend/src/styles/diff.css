@@ -122,11 +122,11 @@
 }
 
 .diff-view .diff-gutter-col {
-  width: 52px;
+  width: 44px;
 }
 
 .diff-view .diff-gutter {
-  min-width: 52px;
+  min-width: 44px;
   height: 20px;
   padding: 0;
   color: #656d76;
@@ -138,7 +138,7 @@
   width: 100%;
   height: 20px;
   display: block;
-  padding: 0 9px;
+  padding: 0 7px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -232,10 +232,6 @@
   line-height: 28px;
 }
 
-.licode-hunk-header .diff-decoration-gutter {
-  min-width: 104px;
-}
-
 .licode-hunk-header .diff-decoration-content {
   padding: 0 12px;
   white-space: pre;
@@ -248,7 +244,6 @@
 }
 
 .licode-context-expander .diff-decoration-gutter {
-  min-width: 104px;
   text-align: center;
 }
 
@@ -260,18 +255,36 @@
   display: inline-flex;
 }
 
-/* Split view — GitHub's side-by-side layout */
+/*
+ * Split view, as GitHub lays it out. The table fills its column with two equal halves, and a long line wraps
+ * inside its half with a hanging indent, so both sides stay in view. Unified view keeps one line per row and
+ * scrolls inside the code area instead.
+ */
+
+.diff-view .diff-split {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
 
 .diff-view .diff-split td.diff-gutter + td.diff-code {
   border-right: 1px solid var(--borderColor-default, #d1d9e0);
 }
 
-.diff-view .diff-split .diff-code {
-  padding-right: 24px;
+.diff-view .diff-split .diff-line {
+  height: auto;
+}
+
+.diff-view .diff-split .diff-gutter {
+  vertical-align: top;
 }
 
 .diff-view .diff-split .diff-code {
-  width: 50%;
+  height: auto;
+  padding: 0 16px 0 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-indent: -20px;
 }
 
 .diff-view .diff-split .diff-code-omit,
@@ -288,14 +301,6 @@
   display: none;
 }
 
-.diff-view--compact .diff-file-header {
-  position: static;
-}
-
-.diff-view--compact .diff-scroll {
-  max-height: 390px;
-}
-
 @media (max-width: 620px) {
   .diff-toolbar {
     align-items: flex-start;
@@ -304,12 +309,7 @@
 
   .diff-view .diff-gutter,
   .diff-view .diff-gutter-col {
-    min-width: 42px;
-    width: 42px;
-  }
-
-  .licode-hunk-header .diff-decoration-gutter,
-  .licode-context-expander .diff-decoration-gutter {
-    min-width: 84px;
+    min-width: 40px;
+    width: 40px;
   }
 }

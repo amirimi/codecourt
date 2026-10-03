@@ -11,29 +11,32 @@ async function noSideScroll(page: Page, width: number) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 }
 
-test('a first visit states what LiCode is, shows a real change and one way in, all in the first screen', async ({page}) => {
+test('a first visit states what LiCode is, shows a real change with its question, and one way in, all in the first screen', async ({page}) => {
   await page.setViewportSize({width: 1280, height: 720})
   await page.goto('/')
-  const headline = page.getByRole('heading', {level: 1, name: HEADLINE})
-  await expect(headline).toBeInViewport()
+  await expect(page.getByRole('heading', {level: 1, name: HEADLINE})).toBeInViewport()
   await expect(page.getByText('For engineers who approve code, including code an AI wrote')).toBeInViewport()
-  await expect(page.getByRole('button', {name: 'Review a real change'})).toBeInViewport()
-  await expect(specimen(page)).toBeInViewport()
-  await expect(specimen(page)).toContainText(/next change · grpc\/grpc-go · /)
-  await expect(specimen(page).locator('.diff-view')).toBeVisible()
-  await expect(page.getByText(/^8 real changes from grpc-go, .* and client_golang\. 3 of 8 shipped clean\.$/)).toBeVisible()
-  await expect(page.getByRole('heading', {level: 2, name: 'What one round gives you'})).toBeVisible()
-  await expect(page.getByRole('heading', {level: 3})).toHaveText([
-    'Your call against the record',
-    'Your reasoning, read back',
-    'A question for your own code',
-    'Evidence you can keep',
-  ])
+  const figure = specimen(page)
+  await expect(figure).toBeInViewport()
+  await expect(figure.getByRole('heading', {level: 2, name: 'When should authentication survive a redirect?'})).toBeVisible()
+  await expect(figure).toContainText('psf/requests · Python · 25 changed lines')
+  await expect(figure.locator('.diff-view')).toBeVisible()
+  await expect(figure.getByRole('button', {name: 'Split'})).toHaveCount(0)
+  await expect(page.getByRole('button', {name: 'Review this change'})).toBeInViewport()
+  await expect(page.locator('main [data-component="Button"][data-variant="primary"]')).toHaveCount(1)
+  await expect(page.getByRole('link', {name: 'Browse all 8'}).first()).toBeVisible()
+  await expect(page.getByRole('link', {name: 'Run checks instead'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'What one round gives you'})).toHaveCount(0)
+  await expect(page.getByRole('button', {name: 'Go'})).toHaveCount(0)
   const text = (await page.locator('main').innerText()).toLowerCase()
-  for (const word of ['reverted', 'follow cleanup across the ownership boundary']) expect(text).not.toContain(word)
+  for (const word of ['reverted', 'the boundary is wider than the function', 'difficulty', 'minutes']) {
+    expect(text).not.toContain(word)
+  }
 
-  await page.getByRole('button', {name: 'Review a real change'}).click()
-  await expect(page).toHaveURL(/\/items\/grpc-xds-cache-retention$/)
+  await page.getByRole('button', {name: 'Review this change'}).click()
+  await expect(page).toHaveURL(/\/items\/requests-root-uri-auth$/)
+  await expect(page.getByRole('heading', {level: 1, name: 'When should authentication survive a redirect?'})).toBeVisible()
+  await expect(page.getByText('Original title: Strip Authorization whenever the root URI changes')).toBeVisible()
 })
 
 test('opening an item is not work yet, and one submitted answer turns Home toward unfinished work', async ({page}) => {
@@ -59,9 +62,9 @@ test('at 375px the proposition and the way in come first and nothing scrolls sid
   await page.goto('/')
   const headline = page.getByRole('heading', {level: 1, name: HEADLINE})
   await expect(headline).toBeInViewport()
-  await expect(page.getByRole('button', {name: 'Review a real change'})).toBeInViewport()
   const headlineBox = await headline.boundingBox()
-  const specimenBox = await specimen(page).boundingBox()
-  expect(headlineBox && specimenBox && headlineBox.y < specimenBox.y).toBe(true)
+  await expect(page.getByRole('button', {name: 'Review this change'})).toBeInViewport()
+  const figureBox = await specimen(page).boundingBox()
+  expect(headlineBox && figureBox && headlineBox.y < figureBox.y).toBe(true)
   await noSideScroll(page, 375)
 })

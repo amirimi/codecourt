@@ -102,7 +102,7 @@ items:
   outcome_url: https://github.com/grpc/grpc-go/commit/b0bc6dc1ce38bd93dc19552b07dc97d1f59dbd5f
   outcome_link_label: Verify the revert
   comparison_note: Revert a change that introduces a race with xDS resource processing, leading to RPC failures.
-  featured: true
+  featured: false
   findings:
   - key: rewatch-resubscribe
     label: Re-watch resubscribes on the active channel
@@ -213,6 +213,11 @@ items:
   version_context: Django main, March 2025
   title: Replace copied header parsing with email.message.Message
   purpose: Use Python’s standard-library parser for more robust Content-Type parameters and enforce a maximum header length.
+  introduction:
+    question: Should Django parse header parameters with the standard library?
+    situation: Django parses Content-Type style headers with a loop it inherited from the removed cgi module. The change replaces that loop with Python's email parser and adds a length limit. Decide whether you would merge it.
+    area: HTTP headers
+    background: Python and the parameters in a Content-Type header.
   language: Python
   topics:
   - performance
@@ -484,6 +489,11 @@ items:
   version_context: Requests 2.20.0
   title: Strip Authorization whenever the root URI changes
   purpose: Prevent credentials crossing an HTTPS-to-HTTP redirect on the same hostname while preserving common HTTP-to-HTTPS upgrades.
+  introduction:
+    question: When should authentication survive a redirect?
+    situation: A request carrying an Authorization header is redirected to another URL. Review the proposed rules for when the header is kept, and decide whether you would approve them.
+    area: HTTP redirects
+    background: Python and basic HTTP authentication.
   language: Python
   topics:
   - security
@@ -500,7 +510,7 @@ items:
   outcome_url: https://github.com/psf/requests/blob/main/src/requests/sessions.py
   outcome_link_label: See the behavior in current Requests
   comparison_note: Strip Authorization header whenever root URL changes; keep the standard-port HTTP-to-HTTPS compatibility exception.
-  featured: false
+  featured: true
   findings:
   - key: scheme-port
     label: The trust decision now includes scheme and port
@@ -714,6 +724,11 @@ items:
   version_context: client_golang v1.17.0
   title: Return a fresh label map for unpartitioned HTTP metrics
   purpose: Remove a data race when request-context labels are added to metrics that omit the standard code and method labels.
+  introduction:
+    question: Is a fresh label map per request the right fix?
+    situation: Instrumented HTTP handlers share one empty label map when metrics omit the code and method labels, and context labels are written into the map later. The change returns a new map instead. Decide whether you would approve it.
+    area: HTTP metrics
+    background: Go maps and concurrent HTTP handlers.
   language: Go
   topics:
   - concurrency
