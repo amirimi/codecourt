@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
@@ -44,6 +45,12 @@ class Motif(Base):
 
 
 class Item(Base):
+    """A historical change with its recorded outcome.
+
+    `featured` is no longer read. Start-here picks replaced it, and the column stays with a false default so the
+    previous release still runs after a rollback, until a later contract migration drops it.
+    """
+
     __tablename__ = "items"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -75,7 +82,10 @@ class Item(Base):
     diagnosis: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
     argument_for: Mapped[str | None] = mapped_column(Text)
     argument_against: Mapped[str | None] = mapped_column(Text)
-    featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    introduction: Mapped[dict[str, str] | None] = mapped_column(JSON)
+    start_here_rank: Mapped[int | None] = mapped_column(Integer)
+    start_here_reason: Mapped[str | None] = mapped_column(Text)
 
     motif: Mapped[Motif] = relationship(back_populates="items")
     judgments: Mapped[list[Judgment]] = relationship(back_populates="item")
