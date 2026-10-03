@@ -2201,3 +2201,23 @@ hr.rule {
     overflow: visible;
   }
 }
+
+.source-links {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.source-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.source-links svg {
+  flex: none;
+}
