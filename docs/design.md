@@ -37,7 +37,7 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 | --- | --- | --- | --- | --- |
 | Case, Investigation | `ReviewWorkspace` | the case introduction | code at its layout's width | review rail, sticky beside the code |
 | Archive | `xlarge` | masthead | change list | facets, `position="end"` |
-| Home | `xlarge` | none | two columns, the proposition beside the featured change's code | none |
+| Home | `xlarge` | none | two columns, the proposition beside the featured change's code, with the entries below on the same column lines | none |
 
 `ReviewWorkspace` sizes its two columns from the diff layout.
 
@@ -56,7 +56,7 @@ Below 768px only unified is offered.
 
 Every page that displays a change imports the same React `DiffView`. It passes a standard patch to `react-diff-view` for files, hunks, lines, gutters and word-level edit spans. Shiki supplies tokens through the library's token API, applying the `github-light` grammar to Go and Python. The repository has no local row renderer and no vendored highlighter. The wrapper adds file summaries, evidence-line controls, sticky headers, and Primer expand-context controls, and it keeps changed lines permanently visible.
 
-The toolbar carries a Unified and Split control, the same choice GitHub offers on a Files changed tab. Split renders both sides of every hunk with their own gutters and a rule between the panes. The choice is remembered per browser by `useDiffLayout`, which the workspace also reads. Diff code is 12px/20px monospace and keeps tabs at four spaces. Unified never wraps and scrolls horizontally. Split fills its column with two equal halves and wraps a long line inside its half with a hanging indent, as GitHub does, so both sides stay in view.
+The toolbar carries a Unified and Split control, the same choice GitHub offers on a Files changed tab. Split renders both sides of every hunk with their own gutters and a rule between the panes. The choice is remembered per browser by `useDiffLayout`, which the workspace also reads. Diff code is 12px/20px monospace and keeps tabs at four spaces. Unified never wraps and scrolls horizontally. Split fills its column with two equal halves and wraps a long line inside its half with a hanging indent, as GitHub does, so both sides stay in view. Home's opening code takes the width its longest line needs. From 768px up, a line the row cannot fit wraps the same way, so the opening never scrolls sideways. A phone scrolls it inside the code area.
 
 Code is always on pure white. The unadapted GitHub values are:
 

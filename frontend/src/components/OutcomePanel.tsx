@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react'
 import {Button, Link, Stack} from '@primer/react'
-import {ArrowRightIcon, MarkGithubIcon, SyncIcon} from '@primer/octicons-react'
+import {ArrowRightIcon, LinkExternalIcon, MarkGithubIcon, SyncIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
 import {recordStep} from '../interactions'
@@ -109,24 +109,30 @@ export function OutcomePanel({slug, search}: {slug: string; search: string}) {
         </Stack>
 
         <Stack gap="condensed">
-          <h3 className="rail-heading">Why · {item.motif.name}</h3>
-          <p className="note">{item.explanation}</p>
+          <h3 className="outcome-why">Why · {item.motif.name}</h3>
+          <p className="outcome-explanation">{item.explanation}</p>
           {data.diagnosis && (
-            <p className="note">
+            <p className="outcome-explanation">
               {data.diagnosis.held} {data.diagnosis.missed}
               {data.diagnosis.finding_note ? ` ${data.diagnosis.finding_note}` : ''}
             </p>
           )}
         </Stack>
 
-        <Stack gap="none">
-          <Link href={item.commit_url} target="_blank" rel="noreferrer">
-            <MarkGithubIcon size={12} /> {item.provenance_label} ↗
-          </Link>
-          <Link href={item.outcome_url} target="_blank" rel="noreferrer">
-            <MarkGithubIcon size={12} /> {item.outcome_link_label} ↗
-          </Link>
-        </Stack>
+        <ul className="source-links" aria-label="Sources">
+          {[
+            {href: item.commit_url, label: item.provenance_label},
+            {href: item.outcome_url, label: item.outcome_link_label},
+          ].map((source) => (
+            <li key={source.href}>
+              <Link href={source.href} target="_blank" rel="noreferrer">
+                <MarkGithubIcon size={14} aria-hidden />
+                <span>{source.label}</span>
+                <LinkExternalIcon size={12} aria-label="opens in a new tab" />
+              </Link>
+            </li>
+          ))}
+        </ul>
 
         <Stack direction="horizontal" gap="condensed" wrap="wrap">
           <Button

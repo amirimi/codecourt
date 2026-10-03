@@ -13,9 +13,34 @@ function reducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
+function movedOn(origin: Element | null) {
+  const current = document.activeElement
+  return current !== null && current !== origin && current !== document.body
+}
+
+/**
+ * Remember where focus is when an action starts. When the action lands, its jump runs only if the person has not
+ * moved on to something else while it was in flight, such as opening the editor during a run.
+ */
+export function holdFocus() {
+  const origin = document.activeElement
+  return {
+    movedOn: () => movedOn(origin),
+    reveal: (id: string) => {
+      if (!movedOn(origin)) revealElement(id)
+    },
+  }
+}
+
+/**
+ * Scroll to and focus a target once the view has rendered. If the person moves focus to something else in the
+ * meantime, such as the editor, the jump is dropped. Focus that a re-render dropped to the page does not count.
+ */
 export function revealElement(id: string, flash = false) {
+  const focusedWhenAsked = document.activeElement
   window.requestAnimationFrame(() =>
     window.requestAnimationFrame(() => {
+      if (movedOn(focusedWhenAsked)) return
       const element = document.getElementById(id)
       if (!element) return
       let block: ScrollLogicalPosition = 'nearest'

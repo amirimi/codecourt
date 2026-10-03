@@ -120,7 +120,7 @@ test('below 768px the outcome follows the submitted answer', async ({page}) => {
   await page.setViewportSize({width: 375, height: 812})
   await page.goto('/items/requests-root-uri-auth')
   await answer(page)
-  const submitted = await page.locator('.railbox--call').boundingBox()
+  const submitted = await page.locator('.submitted-answer').boundingBox()
   const outcome = await page.locator('.outcome-panel').boundingBox()
   expect(submitted && outcome && submitted.y < outcome.y).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)

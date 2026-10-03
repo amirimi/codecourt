@@ -362,6 +362,7 @@ test('a page made stale by another tab cannot approve unseen code, keeps the not
   await asReviewer(page)
   await open(page, CANCELLATION)
   await page.getByRole('button', {name: 'Skip prediction'}).click()
+  await expect(page.locator('#prediction')).toContainText('Skipped')
   await edit(page, DIRECT_AWAIT)
   await run(page, 'Cancel after the worker starts', 1)
   await expect(observation(page)).toContainText('Supported')

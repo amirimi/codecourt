@@ -131,15 +131,15 @@ function Prepare({answer, confidenceLabels, guest, submitting, status, showShort
 
 function Submitted({judgment}: {judgment: Judgment}) {
   return (
-    <div className="railbox railbox--call">
-      <Stack gap="condensed">
-        <h2 className="rail-heading">Your answer</h2>
-        <Text>
-          <strong>{judgment.decision_label}</strong>
-          {judgment.confidence_label ? ` · ${judgment.confidence_label}` : ''}
-        </Text>
-        {judgment.reason && <Text className="body-muted">“{judgment.reason}”</Text>}
-      </Stack>
+    <div className="submitted-answer">
+      <p className="submitted-answer-line">
+        <span className="rail-heading" role="heading" aria-level={2}>
+          Your answer
+        </span>{' '}
+        <strong>{judgment.decision_label}</strong>
+        {judgment.confidence_label ? ` · ${judgment.confidence_label}` : ''}
+      </p>
+      {judgment.reason && <p className="submitted-answer-reason">“{judgment.reason}”</p>}
     </div>
   )
 }
