@@ -22,9 +22,31 @@ motifs:
 
 `weight` is `likely` or `subtle`. The seeder assigns `sort_order` from the position in this list.
 
+## Start here and introductions
+
+Home recommends one first case per language from the `start_here` list. Each entry names a language, an item in that language, and a one-sentence reason to try it. The first entry is the default for a visitor who has not chosen. Seeding refuses an unknown item, a language that does not match the item, a language listed twice, or an empty reason. Choose cases for how approachable they are. Never choose them by outcome, and never write a reason that hints at one.
+
+```yaml
+start_here:
+- language: Python
+  item: requests-root-uri-auth
+  reason: One function and its call site, about a rule you have probably relied on. You can judge it without knowing Requests.
+```
+
+An item's optional `introduction` is how Home, the archive and the review page present it. It has four fields.
+
+| Field | Content | Limit |
+| --- | --- | --- |
+| `question` | The decision the reader makes, as a question | 120 |
+| `situation` | One or two neutral sentences, ending with what the reader decides | 400 |
+| `area` | A short subject, such as `HTTP redirects` | 40 |
+| `background` | What a reader should already know | 160 |
+
+None of them may mention the outcome or the intended finding. An item without an introduction is shown with its title, purpose and first topic, and no background. The language, file count and changed lines always come from the item itself.
+
 ## Items
 
-One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`. The example below shows the fields that drive findings and the outcome's diagnosis.
+One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `context_cards` and `files`, and optionally an `introduction`. The example below shows the fields that drive findings and the outcome's diagnosis.
 
 ```yaml
 items:

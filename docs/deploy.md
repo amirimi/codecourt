@@ -50,7 +50,7 @@ The release that moves checks into the browser changes every page's view identit
 
 A release that fails its health check is stopped and the live release starts again. To roll back, re-run an earlier successful workflow run from the Actions tab.
 
-`0003_interaction_records` only adds a table. `0002_accounts` only adds tables, a column and rows, so the previous release still runs against either after a rollback. Guests first seen after the upgrade lose their browser link while a rolled-back release is live, because that release issues a new UUID cookie in place of their opaque token. Renaming `sessions` to `owners` is a later contract step, once rolling back past this release is no longer needed.
+`0004_case_introductions` adds three columns and gives `items.featured` a false default, which the current release no longer reads. `0003_interaction_records` only adds a table. `0002_accounts` only adds tables, a column and rows, so the previous release still runs against either after a rollback. Guests first seen after the upgrade lose their browser link while a rolled-back release is live, because that release issues a new UUID cookie in place of their opaque token. Renaming `sessions` to `owners` is a later contract step, once rolling back past this release is no longer needed.
 
 A manual Compose command on the server must name the project and the env file, because any other project name starts an empty database:
 

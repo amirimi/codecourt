@@ -32,15 +32,28 @@ Practice and investigation results stay apart. Patterns reads practice against r
 
 ## Home
 
-Home answers what LiCode is before it asks for anything. A visitor with no saved work sees the audience, the proposition "Make the call before you know how it ended.", one sentence on how a round runs, and a "Review a real change" button. Beside them sits the opening of the next real change, its first twelve diff lines in a white tool band. Below come the four things one round gives you, each in one sentence, then the two entries. A line computed from the fixture names the repositories and how many changes shipped clean. A guest reads that signing in with Google submits answers and keeps them on every device.
+Home answers what LiCode is before it asks for anything. A visitor with no saved work sees the audience, the proposition "Make the call before you know how it ended." and one sentence on how a round runs. Beside them sits **Start here**, one recommended case in Python by default, with a switch to Go that this browser remembers. The card names the language, states the decision and a neutral situation, gives the facts line and the useful background, says why the case is a good start, and carries the page's only primary action, **Review this change**. Links under it open the full list and Investigate. Below come the four things one round gives you, each in one sentence, then the two entries. The practice entry links to the full list without repeating the start case. A line computed from the fixture names the repositories and how many changes shipped clean. A guest reads that signing in with Google submits answers and keeps them on every device.
 
-Opening an item is not work yet. Once an owner has a practice call or a recorded investigation step, Home leads with a compact masthead and unfinished work instead. Each row names the activity, its provenance and outcome type, its stage, and a resume link to the exact investigation or practice step. Below it, one card enters Practice with the next historical change, and one enters Investigate with each authored case and your state in it. The last carry follows.
+Opening an item is not work yet. Once an owner has a practice call or a recorded investigation step, Home leads with a compact masthead and unfinished work instead. Each row names the activity, its provenance and outcome type, its stage, and a resume link to the exact investigation or practice step. Below it, one card enters Practice with the next historical change, introduced as every listing introduces it, and one enters Investigate with each authored case and your state in it. The last carry follows.
 
-The practice card promises a call before the recorded outcome. The investigate card promises bounded checks whose results hold only for the path they exercise. Neither promises a duration, and nothing Home displays reveals an unjudged change's outcome, classification or motif.
+The practice card promises a call before the recorded outcome. The investigate card promises bounded checks whose results hold only for the path they exercise. Neither promises a duration, and nothing Home displays reveals an unjudged change's outcome, classification or motif. Start here makes no difficulty, time or personal-match claim.
+
+## How a case is introduced
+
+Home, the archive and the review page introduce a case with one shared component, `CaseIntro`. It shows, in order:
+
+1. The project and version, such as "psf/requests · Requests 2.20.0".
+2. The decision, as a question, or the original title when no copy is written.
+3. A neutral situation, or the purpose.
+4. The facts line, with language, area, files and changed lines, such as "Python · HTTP redirects · One file · 25 changed lines".
+5. The useful background, when it is written.
+6. The original title, when a question replaced it.
+
+[Authoring](authoring.md#start-here-and-introductions) describes the fields. The archive rows carry nothing else, so the source tier and response counts appear only as a filter and in the outcome.
 
 ## The case page
 
-The case page is a main column and a persistent right rail. The main column holds the change and its context as tabs, in the same structure the investigation workbench uses. Change shows the diff, and Caller, Test, Issue thread and Change history show the authored context. `[` and `]` cycle the tabs, and every tab stays mounted.
+The case page opens with the same introduction the listing showed, then a code column and a persistent right rail sized by `ReviewWorkspace`, as [Design](design.md#layout) describes. The main column holds the change and its context as tabs, in the same structure the investigation workbench uses. Change shows the diff, and Caller, Test, Issue thread and Change history show the authored context. `[` and `]` cycle the tabs, and every tab stays mounted.
 
 The rail holds, in order:
 
