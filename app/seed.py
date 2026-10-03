@@ -32,7 +32,6 @@ def load_fixture() -> dict:
 
     validate_motifs(motifs)
     validate_items(items, {motif["key"] for motif in motifs})
-    validate_start_here(fixture["start_here"], items)
     validate_team(team, {item["slug"] for item in items})
     return fixture
 
@@ -60,6 +59,9 @@ def validate_items(items: list[dict], motif_keys: set[str]) -> None:
         values = [item[key] for item in items]
         if len(values) != len(set(values)):
             raise RuntimeError(f"Fixture values for {key} must be unique.")
+
+    if sum(bool(item["featured"]) for item in items) != 1:
+        raise RuntimeError("Exactly one item must be featured as the case Home opens with.")
 
     clean_share = sum(item["classification"] == "clean" for item in items) / len(items)
     if not 0.3 <= clean_share <= 0.5:
@@ -101,26 +103,6 @@ def validate_introduction(slug: str, introduction: dict) -> None:
         value = introduction[field]
         if not isinstance(value, str) or not value.strip() or len(value) > limit:
             raise RuntimeError(f"{slug} needs an introduction {field} of 1 to {limit} characters.")
-
-
-def validate_start_here(picks: list[dict], items: list[dict]) -> None:
-    """One recommended first case per language, each an existing case written in that language."""
-    if not picks:
-        raise RuntimeError("The fixture must recommend at least one case to start with.")
-    languages = {item["slug"]: item["language"] for item in items}
-    seen: set[str] = set()
-    for pick in picks:
-        slug = pick["item"]
-        language = pick["language"]
-        if slug not in languages:
-            raise RuntimeError(f"The {language} start case names an unknown case, {slug}.")
-        if languages[slug] != language:
-            raise RuntimeError(f"The {language} start case {slug} is written in {languages[slug]}.")
-        if language in seen:
-            raise RuntimeError(f"{language} is recommended more than once.")
-        if not pick["reason"].strip():
-            raise RuntimeError(f"The {language} start case needs a reason to try it.")
-        seen.add(language)
 
 
 def validate_findings(item: dict) -> None:
@@ -199,17 +181,9 @@ def seed_motifs(db: Session, motifs: list[dict]) -> None:
         upsert(db, Motif, {**motif, "sort_order": sort_order}, [Motif.key])
 
 
-def seed_items(db: Session, items: list[dict], picks: list[dict]) -> None:
-    ranks = {pick["item"]: (rank, pick["reason"]) for rank, pick in enumerate(picks, start=1)}
+def seed_items(db: Session, items: list[dict]) -> None:
     for item in items:
-        rank, reason = ranks.get(item["slug"], (None, None))
-        values = {
-            **item,
-            "introduction": item.get("introduction"),
-            "start_here_rank": rank,
-            "start_here_reason": reason,
-        }
-        upsert(db, Item, values, [Item.id])
+        upsert(db, Item, {**item, "introduction": item.get("introduction")}, [Item.id])
 
 
 def cohort_owner_id(cohort: str, index: int) -> str:
@@ -271,7 +245,7 @@ def seed_team(db: Session, team: dict) -> None:
 def seed_fixture(db: Session) -> None:
     fixture = load_fixture()
     seed_motifs(db, fixture["motifs"])
-    seed_items(db, fixture["items"], fixture["start_here"])
+    seed_items(db, fixture["items"])
     db.flush()
     seed_team(db, fixture["team"])
     db.commit()

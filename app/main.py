@@ -52,9 +52,10 @@ from app.investigation_routes import motif_names, router as investigation_router
 from app.interaction_routes import router as interaction_router
 from app.runtime_routes import router as runtime_router
 from app.manifest import match_dependencies, parse_manifest
-from app.patches import cited_line_keys, patch_summary
+from app.patches import cited_line_keys, excerpt, patch_summary
 from app.payloads import (
     carry_payload,
+    case_introduction,
     diagnosis_payload,
     judgment_payload,
     motif_payload,
@@ -241,27 +242,13 @@ def related_cases(motif_key: str) -> list[dict[str, str]]:
     ]
 
 
-def corpus_payload(items: list[Item]) -> dict[str, object]:
-    """What Home says about the practice set as a whole. Counts across items only, never one item's outcome."""
+def specimen_payload(item: Item) -> dict[str, object]:
+    """The opening of the featured change, exactly as its case page shows it before a call."""
     return {
-        "item_count": len(items),
-        "repositories": list(dict.fromkeys(item.repository for item in items)),
-        "clean_count": sum(item.classification == "clean" for item in items),
+        "slug": item.slug,
+        "introduction": case_introduction(item),
+        **excerpt(item.files),
     }
-
-
-def start_here_payload(items: list[Item]) -> list[dict[str, object]]:
-    """The recommended first case for each language, in the fixture's order, so the first is the default."""
-    picks = sorted((item for item in items if item.start_here_rank is not None), key=start_rank)
-    return [
-        {"language": item.language, "reason": item.start_here_reason, "card": review_card_payload(item, False)}
-        for item in picks
-    ]
-
-
-def start_rank(item: Item) -> int:
-    assert item.start_here_rank is not None, "Only start-here picks are ranked."
-    return item.start_here_rank
 
 
 def item_reference(item: Item | None) -> dict[str, str] | None:
@@ -288,8 +275,7 @@ def home_payload(db: Database, owner_id: OwnerId):
     judged = judged_item_ids(db, owner_id)
     counts = response_counts(db)
     unjudged = [item for item in items if item.id not in judged]
-    recommended = sorted((item for item in unjudged if item.start_here_rank is not None), key=start_rank)
-    waiting_item = next(iter(recommended), None) or next(iter(unjudged), None)
+    waiting_item = next((item for item in unjudged if item.featured), None) or next(iter(unjudged), None)
     carry = latest_carry(db, owner_id)
     loaded = owner_investigations(db, owner_id)
     investigations = started_summaries(loaded)
@@ -298,11 +284,12 @@ def home_payload(db: Database, owner_id: OwnerId):
     if practice is not None:
         unfinished.append(practice)
     waiting = None
+    specimen = None
     if waiting_item is not None:
         waiting = review_card_payload(waiting_item, False)
+        specimen = specimen_payload(waiting_item)
     return {
-        "corpus": corpus_payload(items),
-        "start_here": start_here_payload(items),
+        "specimen": specimen,
         "continue": unfinished,
         "practice": {
             "waiting": waiting,

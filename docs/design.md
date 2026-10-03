@@ -37,7 +37,7 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 | --- | --- | --- | --- | --- |
 | Case, Investigation | `ReviewWorkspace` | the case introduction | code at its layout's width | review rail, sticky beside the code |
 | Archive | `xlarge` | masthead | change list | facets, `position="end"` |
-| Home | `xlarge` | none | two columns, the proposition beside Start here | none |
+| Home | `xlarge` | none | two columns, the proposition beside the featured change's code | none |
 
 `ReviewWorkspace` sizes its two columns from the diff layout.
 

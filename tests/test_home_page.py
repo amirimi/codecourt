@@ -2,8 +2,10 @@ import copy
 import json
 
 import pytest
+from unidiff import PatchSet
 
-from app.seed import load_fixture, validate_start_here
+from app.patches import EXCERPT_LINES, excerpt, parse_patch
+from app.seed import load_fixture, validate_items
 from tests.support.browser import Browser
 
 
@@ -32,36 +34,35 @@ def secrets_of(item: dict) -> list[str]:
     return [item["outcome"], item["explanation"], item["comparison_note"], motif["name"], item["classification"]]
 
 
-def test_home_offers_one_start_case_per_language_with_python_first_and_nothing_about_outcomes():
+@pytest.mark.parametrize("item", FIXTURE["items"], ids=lambda item: item["slug"])
+def test_the_specimen_is_a_valid_opening_of_the_first_hunk(item):
+    specimen = excerpt(item["files"])
+
+    parsed = PatchSet.from_string(specimen["patch"])
+    shown = [str(line) for line in parsed[0][0]]
+    original = [str(line) for line in parse_patch(item["files"][:1])[0][0]]
+    assert specimen["path"] == item["files"][0]["path"]
+    assert len(parsed) == 1 and len(parsed[0]) == 1
+    assert 0 < len(shown) <= EXCERPT_LINES
+    assert shown == original[: len(shown)]
+    assert specimen["additions"] == parsed[0].added
+    assert specimen["deletions"] == parsed[0].removed
+
+
+def test_home_opens_with_the_featured_change_its_question_and_code_and_nothing_about_its_outcome():
     visitor = Browser()
     try:
         home = visitor.get("/api/home").json()
-        assert "specimen" not in home
-        picks = home["start_here"]
-        assert [pick["language"] for pick in picks] == ["Python", "Go"]
-        assert [pick["card"]["slug"] for pick in picks] == ["requests-root-uri-auth", "prometheus-fresh-label-map"]
-        requests = picks[0]
-        assert requests["reason"].startswith("One function and its call site")
-        assert requests["card"]["introduction"] == {
-            "question": "When should authentication survive a redirect?",
-            "heading": "When should authentication survive a redirect?",
-            "situation": fixture_item("requests-root-uri-auth")["introduction"]["situation"],
-            "area": "HTTP redirects",
-            "background": "Python and basic HTTP authentication.",
-            "language": "Python",
-            "file_count": 1,
-            "changed_lines": 25,
-            "project": "psf/requests",
-            "version_context": "Requests 2.20.0",
-            "original_title": "Strip Authorization whenever the root URI changes",
-        }
-        assert picks[1]["card"]["introduction"]["changed_lines"] == 9
-        assert home["practice"]["waiting"]["slug"] == "requests-root-uri-auth"
+        specimen = home["specimen"]
+        assert specimen["slug"] == "requests-root-uri-auth"
+        assert home["practice"]["waiting"]["slug"] == specimen["slug"]
+        assert specimen["path"] == "requests/sessions.py"
+        assert specimen["introduction"]["question"] == "When should authentication survive a redirect?"
+        assert specimen["introduction"]["changed_lines"] == 25
 
-        served = json.dumps(picks)
-        for pick in picks:
-            for secret in secrets_of(fixture_item(pick["card"]["slug"])):
-                assert secret not in served
+        served = json.dumps({"specimen": specimen, "practice": home["practice"]})
+        for secret in secrets_of(fixture_item(specimen["slug"])):
+            assert secret not in served
     finally:
         visitor.discard()
 
@@ -102,17 +103,9 @@ def test_a_case_without_written_copy_falls_back_to_its_title_purpose_and_first_t
         visitor.discard()
 
 
-@pytest.mark.parametrize(
-    ("change", "message"),
-    [
-        (lambda picks: picks[0].update(item="no-such-case"), "names an unknown case"),
-        (lambda picks: picks[1].update(language="Python", item="django-message-header-parser"), "more than once"),
-        (lambda picks: picks[0].update(language="Go"), "is written in Python"),
-        (lambda picks: picks[0].update(reason=" "), "needs a reason"),
-    ],
-)
-def test_the_seed_refuses_a_start_here_section_it_cannot_honour(change, message):
-    picks = copy.deepcopy(FIXTURE["start_here"])
-    change(picks)
-    with pytest.raises(RuntimeError, match=message):
-        validate_start_here(picks, FIXTURE["items"])
+def test_the_seed_refuses_a_fixture_without_exactly_one_featured_change():
+    items = copy.deepcopy(FIXTURE["items"])
+    for item in items:
+        item["featured"] = True
+    with pytest.raises(RuntimeError, match="Exactly one item must be featured"):
+        validate_items(items, {motif["key"] for motif in FIXTURE["motifs"]})

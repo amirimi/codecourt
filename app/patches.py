@@ -6,6 +6,7 @@ from unidiff import PatchSet
 
 
 CitedLineKey = tuple[str, str, int]
+EXCERPT_LINES = 12
 
 
 def git_patch(files: Sequence[dict[str, str]]) -> str:
@@ -62,3 +63,23 @@ def validate_paths(files: Sequence[dict[str, str]]) -> None:
     expected = [changed_file["path"] for changed_file in files]
     if list(parsed_paths) != expected:
         raise ValueError("Parsed patch paths do not match the fixture paths.")
+
+
+def excerpt(files: Sequence[dict[str, str]], max_lines: int = EXCERPT_LINES) -> dict[str, str | int]:
+    """The opening lines of a change's first hunk, re-headed so they form a valid one-file patch."""
+    first = files[0]
+    hunk = parse_patch([first])[0][0]
+    lines = [line for line in hunk if line.line_type in ("+", "-", " ")][:max_lines]
+    source_count = sum(1 for line in lines if not line.is_added)
+    target_count = sum(1 for line in lines if not line.is_removed)
+    header = f"@@ -{hunk.source_start},{source_count} +{hunk.target_start},{target_count} @@"
+    if hunk.section_header:
+        header = f"{header} {hunk.section_header}"
+    body = "\n".join((header, *(str(line).rstrip("\n") for line in lines)))
+    return {
+        "path": first["path"],
+        "patch": git_patch([{"path": first["path"], "diff": body}]),
+        "shown_lines": len(lines),
+        "additions": sum(1 for line in lines if line.is_added),
+        "deletions": sum(1 for line in lines if line.is_removed),
+    }

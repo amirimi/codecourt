@@ -107,12 +107,6 @@ export interface ReviewCard {
   url: string
 }
 
-export interface StartHere {
-  language: string
-  reason: string
-  card: ReviewCard
-}
-
 export interface ItemReference {
   slug: string
   repository: string
@@ -581,15 +575,18 @@ export interface CaseEntry {
   investigation_count: number
 }
 
-export interface CorpusFacts {
-  item_count: number
-  repositories: string[]
-  clean_count: number
+export interface Specimen {
+  slug: string
+  introduction: CaseIntroduction
+  path: string
+  patch: string
+  shown_lines: number
+  additions: number
+  deletions: number
 }
 
 export interface HomeResponse {
-  corpus: CorpusFacts
-  start_here: StartHere[]
+  specimen: Specimen | null
   continue: Array<InvestigationSummary | PracticeInProgress>
   practice: {
     waiting: ReviewCard | null

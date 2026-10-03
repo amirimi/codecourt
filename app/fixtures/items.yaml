@@ -76,13 +76,6 @@ team:
     decisions: [request_changes, request_changes, merge, request_changes, need_context, request_changes, request_changes, merge, request_changes]
   - item: django-cache-sentinel-header
     decisions: [request_changes, merge, request_changes, request_changes, request_changes, merge, need_context, request_changes, request_changes]
-start_here:
-- language: Python
-  item: requests-root-uri-auth
-  reason: One function and its call site, about a rule you have probably relied on. You can judge it without knowing Requests.
-- language: Go
-  item: prometheus-fresh-label-map
-  reason: A nine-line change to one function in a widely used library. You can judge it without knowing Prometheus.
 items:
 - id: 1
   slug: grpc-xds-cache-retention
@@ -109,6 +102,7 @@ items:
   outcome_url: https://github.com/grpc/grpc-go/commit/b0bc6dc1ce38bd93dc19552b07dc97d1f59dbd5f
   outcome_link_label: Verify the revert
   comparison_note: Revert a change that introduces a race with xDS resource processing, leading to RPC failures.
+  featured: false
   findings:
   - key: rewatch-resubscribe
     label: Re-watch resubscribes on the active channel
@@ -240,6 +234,7 @@ items:
   outcome_url: https://github.com/django/django/commit/424e0d86973d88b402b55f20884938715aad740b
   outcome_link_label: Verify the partial revert
   comparison_note: The simplification using stdlib's Message is reverted due to a performance regression.
+  featured: false
   findings:
   - key: stdlib-parser
     label: Parsing delegates to email.message.Message
@@ -367,6 +362,7 @@ items:
   outcome_url: https://github.com/kubernetes/kubernetes/commit/20c07aa8699e1431e0c9056003670ba862934f87
   outcome_link_label: Verify the revert
   comparison_note: Reverted because the follow-up fix requires risky rework too close to the release candidates.
+  featured: false
   findings:
   - key: bounded-goroutines
     label: Unbounded goroutines fixed
@@ -514,6 +510,7 @@ items:
   outcome_url: https://github.com/psf/requests/blob/main/src/requests/sessions.py
   outcome_link_label: See the behavior in current Requests
   comparison_note: Strip Authorization header whenever root URL changes; keep the standard-port HTTP-to-HTTPS compatibility exception.
+  featured: true
   findings:
   - key: scheme-port
     label: The trust decision now includes scheme and port
@@ -623,6 +620,7 @@ items:
   outcome_url: https://github.com/grpc/grpc-go/blob/v1.75.0/xds/internal/xdsclient/pool.go
   outcome_link_label: See the code in the v1.75.0 release
   comparison_note: Give up pool lock before closing xdsclient channel, preventing deadlocks with nested xDS channels.
+  featured: false
   findings:
   - key: unlock-before-close
     label: Close moved outside the critical section
@@ -747,6 +745,7 @@ items:
   outcome_url: https://github.com/prometheus/client_golang/blob/main/prometheus/promhttp/instrument_server.go
   outcome_link_label: See the code on the current branch
   comparison_note: Fix data race in metric without code and method but with WithLabelFromCtx.
+  featured: false
   findings:
   - key: shared-map
     label: The shared map is replaced by a fresh one
@@ -877,6 +876,7 @@ items:
   outcome_url: https://github.com/psf/requests/pull/4447
   outcome_link_label: Read the maintainer review
   comparison_note: We may be able to enable early responses, but we really need not to use threading; on Python 2.7 it brings baggage and unsupported platforms.
+  featured: false
   findings:
   - key: helper-thread
     label: A helper thread is started inside the send path
@@ -1023,6 +1023,7 @@ items:
   outcome_url: https://github.com/django/django/pull/18297
   outcome_link_label: Read the maintainer review
   comparison_note: 'Returning a header to the client is no option: it is not a standard header, and this information should not be exposed to the requester.'
+  featured: false
   findings:
   - key: public-header
     label: Internal state is written to a public response header

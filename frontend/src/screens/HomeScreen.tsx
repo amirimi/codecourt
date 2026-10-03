@@ -5,35 +5,51 @@ import {useApi} from '../api'
 import {InvestigationRow, PracticeResumeRow} from '../components/ActivityRow'
 import {Failure, Loading} from '../components/AsyncState'
 import {CaseIntro} from '../components/CaseIntro'
+import {DiffView} from '../components/DiffView'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
-import {StartHere} from '../components/StartHere'
 import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
-import {useIdentity} from '../identity/IdentityProvider'
-import {listed} from '../text'
-import type {CarryRecord, CaseEntry, CorpusFacts, HomeResponse} from '../types'
+import type {DiffLayoutChoice} from '../diffLayout'
+import type {CarryRecord, CaseEntry, HomeResponse, Specimen} from '../types'
 
 const AUDIENCE = 'For engineers who approve code, including code an AI wrote'
 const PROPOSITION = 'Make the call before you know how it ended.'
 
-const OUTPUTS = [
-  {title: 'Your call against the record', body: 'Your answer sits beside what the repository actually did, with no score.'},
-  {title: 'Your reasoning, read back', body: 'The outcome shows where your reason held and what it missed.'},
-  {title: 'A question for your own code', body: 'Each change ends with a search you can run on your own repository.'},
-  {title: 'Evidence you can keep', body: 'Investigate runs bounded checks in your browser and keeps what they showed.'},
-]
+const SPECIMEN_LAYOUT: DiffLayoutChoice = {layout: 'unified', splitAvailable: false, choose: () => undefined}
 
-function shortName(repository: string) {
-  return repository.split('/').at(-1) ?? repository
+function specimenFacts(specimen: Specimen) {
+  const {project, language, changed_lines: changed} = specimen.introduction
+  return `${project} · ${language} · ${changed} changed lines`
 }
 
-function corpusSentence(corpus: CorpusFacts) {
-  const sources = listed(corpus.repositories.map(shortName))
-  return `${corpus.item_count} real changes from ${sources}. ${corpus.clean_count} of ${corpus.item_count} shipped clean.`
+function SpecimenFigure({specimen}: {specimen: Specimen}) {
+  return (
+    <figure className="home-specimen" aria-labelledby="specimen-title">
+      <figcaption>
+        <p className="mono">{specimenFacts(specimen)}</p>
+        <h2 className="home-specimen-question" id="specimen-title">
+          {specimen.introduction.heading}
+        </h2>
+      </figcaption>
+      <div className="tool-band">
+        <DiffView
+          patch={specimen.patch}
+          language={specimen.introduction.language}
+          repository={specimen.introduction.project}
+          additions={specimen.additions}
+          deletions={specimen.deletions}
+          fileCount={1}
+          diffLayout={SPECIMEN_LAYOUT}
+        />
+      </div>
+      <p className="note">The outcome stays hidden until you submit.</p>
+    </figure>
+  )
 }
 
 function Introduction({data}: {data: HomeResponse}) {
-  const {me} = useIdentity()
+  const navigate = useNavigate()
+  const {practice, specimen} = data
   return (
     <section className="home-intro" aria-labelledby="home-title">
       <Stack as="header" gap="normal" className="home-masthead">
@@ -41,31 +57,26 @@ function Introduction({data}: {data: HomeResponse}) {
         <h1 className="display display-hero" id="home-title">
           {PROPOSITION}
         </h1>
-        <p className="lede">Read a real change, submit your answer, then see what the repository did.</p>
-        <p className="mono home-facts">{corpusSentence(data.corpus)}</p>
-        {me.account === null && me.sign_in_available && (
-          <p className="note">Sign in with Google to submit answers and keep them on every device.</p>
-        )}
+        <p className="lede">Read a real change, submit your answer, then see what happened.</p>
+        <Stack gap="condensed" align="start">
+          {practice.waiting && (
+            <Button
+              variant="primary"
+              size="large"
+              trailingVisual={ArrowRightIcon}
+              onClick={() => navigate(practice.waiting!.url)}
+            >
+              Review this change
+            </Button>
+          )}
+          <p className="home-more">
+            <InternalLink to={practice.archive_url}>Browse all {practice.item_count}</InternalLink>
+            {' · '}
+            <InternalLink to="/investigate">Run checks instead</InternalLink>
+          </p>
+        </Stack>
       </Stack>
-      <StartHere picks={data.start_here} itemCount={data.practice.item_count} />
-    </section>
-  )
-}
-
-function Outputs() {
-  return (
-    <section className="home-outputs" aria-labelledby="outputs-heading">
-      <h2 className="eyebrow" id="outputs-heading">
-        What one round gives you
-      </h2>
-      <ul className="output-grid">
-        {OUTPUTS.map((output) => (
-          <li key={output.title}>
-            <h3 className="display display-small">{output.title}</h3>
-            <p className="note">{output.body}</p>
-          </li>
-        ))}
-      </ul>
+      {specimen && <SpecimenFigure specimen={specimen} />}
     </section>
   )
 }
@@ -117,12 +128,7 @@ function PracticeEntry({data, newcomer}: {data: HomeResponse; newcomer: boolean}
       <Stack gap="condensed">
         <p className="eyebrow">Practice · historical changes</p>
         <h2 className="display display-medium">Make a call, then read what actually happened.</h2>
-        {newcomer && (
-          <p className="note">
-            Every change in the set, with filters by topic, language and project.{' '}
-            <InternalLink to={practice.archive_url}>Browse all {practice.item_count} →</InternalLink>
-          </p>
-        )}
+        {newcomer && <InternalLink to={practice.archive_url}>Browse all {practice.item_count} →</InternalLink>}
         {!newcomer && waiting && (
           <div className="entry-next">
             <CaseIntro introduction={waiting.introduction} level="h3" />
@@ -209,7 +215,6 @@ export function HomeScreen() {
       <PageLayout.Content>
         <Stack gap="spacious">
           {newcomer ? <Introduction data={data} /> : <Returning />}
-          {newcomer && <Outputs />}
           <KeepWorkPrompt />
           <Continue data={data} />
           <div className="entry-grid">
