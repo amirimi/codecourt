@@ -103,3 +103,35 @@ export function savePreparedCall(investigationId: string, call: PreparedCall) {
 export function clearPreparedCall(investigationId: string) {
   remove(callKey(investigationId))
 }
+
+export interface PreparedTrackAnswer {
+  answer: string | null
+  hintOpen: boolean
+  openedViews: string[]
+  elapsedMs: number
+}
+
+const trackKey = (caseKey: string) => `licode.prepared-track.${caseKey}`
+
+export function loadPreparedTrack(caseKey: string): PreparedTrackAnswer | null {
+  const value = read(trackKey(caseKey))
+  if (typeof value !== 'object' || value === null) return null
+  const prepared = value as Record<string, unknown>
+  if (prepared.answer !== null && typeof prepared.answer !== 'string') return null
+  if (typeof prepared.hintOpen !== 'boolean' || typeof prepared.elapsedMs !== 'number') return null
+  if (!Array.isArray(prepared.openedViews) || !prepared.openedViews.every((key) => typeof key === 'string')) return null
+  return {
+    answer: prepared.answer,
+    hintOpen: prepared.hintOpen,
+    openedViews: prepared.openedViews,
+    elapsedMs: prepared.elapsedMs,
+  }
+}
+
+export function savePreparedTrack(caseKey: string, prepared: PreparedTrackAnswer) {
+  write(trackKey(caseKey), prepared)
+}
+
+export function clearPreparedTrack(caseKey: string) {
+  remove(trackKey(caseKey))
+}

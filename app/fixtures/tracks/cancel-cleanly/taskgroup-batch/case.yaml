@@ -1,0 +1,46 @@
+key: taskgroup-batch
+title: Run a batch in a TaskGroup instead of gather
+concept: A TaskGroup cancels and awaits the siblings of a failed task.
+situation: A batch answers several prompts at once. This change replaces `asyncio.gather` with a `TaskGroup` and updates the handler that catches its errors.
+question: "One worker raises `ModelError` while the others are still generating. What does this change do?"
+hint: Compare what happens to the other workers in each version once the first one fails.
+files:
+  - path: service/batch.py
+    before: batch.before.py
+    after: batch.after.py
+  - path: service/handler.py
+    before: handler.before.py
+    after: handler.after.py
+views:
+  - key: requirement
+    label: Requirement
+    path: service/REQUIREMENTS.md
+    file: requirement.md
+answers:
+  - key: others-keep-running
+    label: Request changes. The other workers keep running after one fails.
+    correct: false
+    result: Not quite. That was the old behaviour.
+    explanation: "With `gather`, the remaining workers kept going after the first error, with nobody waiting for them. A `TaskGroup` cancels them, and the `async with` block does not exit until they have finished cancelling."
+    cites:
+      - {path: service/batch.py, side: old, text: "return await asyncio.gather(*(run_request(worker, audit) for worker in workers))"}
+  - key: handler-misses
+    label: Request changes. The handler no longer catches the ModelError.
+    correct: false
+    result: Not quite. The handler changed too.
+    explanation: "A `TaskGroup` raises an `ExceptionGroup`, which a plain `except ModelError` would miss. This diff also moves `handler.py` to `except* ModelError`, which matches a `ModelError` inside the group."
+    cites:
+      - {path: service/handler.py, side: new, text: "except* ModelError as group:"}
+  - key: sound
+    label: Approve. A failure now cancels the other workers before the batch returns.
+    correct: true
+    result: Right. The batch now cleans up after itself.
+    explanation: "`gather` raised the first error and left the other workers running. A `TaskGroup` cancels its remaining tasks and waits for them before it raises, which is what C4 asks for, and the handler's `except*` still catches the `ModelError`."
+    cites:
+      - {path: service/batch.py, side: new, text: "async with asyncio.TaskGroup() as group:"}
+      - {path: service/handler.py, side: new, text: "except* ModelError as group:"}
+provenance:
+  kind: authored
+  note: Built to show a sound change in the same service, and it reconstructs no incident.
+  reference_label: Task groups in the Python documentation
+  reference_url: https://docs.python.org/3/library/asyncio-task.html#task-groups

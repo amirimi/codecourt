@@ -14,6 +14,8 @@ import {InvestigationScreen} from './screens/InvestigationScreen'
 import {ItemScreen} from './screens/ItemScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
 import {SettingsScreen} from './screens/SettingsScreen'
+import {TrackCaseScreen} from './screens/TrackCaseScreen'
+import {TrackScreen} from './screens/TrackScreen'
 import {RuntimeLayout} from './runtime/RuntimeProvider'
 
 function NotFound() {
@@ -59,6 +61,8 @@ export default function App() {
         <Route path="/items/:slug" element={<ItemScreen />} />
         <Route path="/items/:slug/reveal" element={<ToItem />} />
         <Route path="/items/:slug/carry" element={<CarryScreen />} />
+        <Route path="/tracks/:trackKey" element={<TrackScreen />} />
+        <Route path="/tracks/:trackKey/:caseKey" element={<TrackCaseScreen />} />
         <Route element={<RuntimeLayout />}>
           <Route path="/investigate" element={<InvestigateScreen />} />
           <Route path="/investigate/:caseKey" element={<InvestigationScreen />} />

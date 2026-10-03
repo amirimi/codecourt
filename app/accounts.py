@@ -10,7 +10,7 @@ rewritten. Every claim revokes the guest's credentials, and every sign-in issues
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from uuid import uuid4
 
@@ -19,7 +19,17 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.capacity import fits_together, usage_of
-from app.db import Account, Carry, InteractionRecord, Investigation, InvestigationEvent, Item, Judgment, Owner
+from app.db import (
+    Account,
+    Carry,
+    InteractionRecord,
+    Investigation,
+    InvestigationEvent,
+    Item,
+    Judgment,
+    Owner,
+    TrackAttempt,
+)
 from app.identity import HOME_PATH, Auth, issue, new_owner, owner_reference, revoke_owner
 from app.interactions import record
 
@@ -199,7 +209,7 @@ def delete_activity(db: Session, auth: Auth) -> None:
     db.commit()
 
 
-def iso(moment: datetime | None) -> str | None:
+def iso(moment: date | datetime | None) -> str | None:
     if moment is None:
         return None
     return moment.isoformat()
@@ -281,6 +291,27 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
         "practice": practice,
         "carries": carries,
         "investigations": investigations,
+        "tracks": [
+            {
+                "track": attempt.track_key,
+                "case": attempt.case_key,
+                "number": attempt.number,
+                "answer": attempt.answer_key,
+                "correct": attempt.correct,
+                "hint_open": attempt.hint_open,
+                "opened_views": attempt.opened_views,
+                "elapsed_ms": attempt.elapsed_ms,
+                "created_at": iso(attempt.created_at),
+                "seen_at": iso(attempt.seen_at),
+                "local_date": iso(attempt.local_date),
+                "timezone": attempt.timezone,
+            }
+            for attempt in db.scalars(
+                select(TrackAttempt)
+                .where(TrackAttempt.owner_id == owner.id)
+                .order_by(TrackAttempt.created_at, TrackAttempt.number)
+            )
+        ],
         "interactions": [
             {"kind": entry.kind, "subject": entry.subject, "detail": entry.detail, "created_at": iso(entry.created_at)}
             for entry in db.scalars(

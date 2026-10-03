@@ -1,5 +1,15 @@
 import {afterEach, describe, expect, it} from 'vitest'
-import {clearPrepared, clearPreparedCall, loadPrepared, loadPreparedCall, savePrepared, savePreparedCall} from './preparedAnswer'
+import {
+  clearPrepared,
+  clearPreparedCall,
+  clearPreparedTrack,
+  loadPrepared,
+  loadPreparedCall,
+  loadPreparedTrack,
+  savePrepared,
+  savePreparedCall,
+  savePreparedTrack,
+} from './preparedAnswer'
 
 afterEach(() => window.localStorage.clear())
 
@@ -32,5 +42,16 @@ describe('a prepared answer survives sign-in in this browser', () => {
     expect(loadPreparedCall('inv-1')).toEqual({decision: 'merge', note: 'direct await'})
     clearPreparedCall('inv-1')
     expect(loadPreparedCall('inv-1')).toBeNull()
+  })
+
+  it('keeps a prepared track answer by case and refuses a malformed one', () => {
+    const prepared = {answer: 'keeps-running', hintOpen: true, openedViews: ['caller'], elapsedMs: 9_000}
+    savePreparedTrack('shield-keeps-worker', prepared)
+    expect(loadPreparedTrack('shield-keeps-worker')).toEqual(prepared)
+    expect(loadPreparedTrack('taskgroup-batch')).toBeNull()
+    clearPreparedTrack('shield-keeps-worker')
+    expect(loadPreparedTrack('shield-keeps-worker')).toBeNull()
+    window.localStorage.setItem('licode.prepared-track.taskgroup-batch', '{"answer": 3}')
+    expect(loadPreparedTrack('taskgroup-batch')).toBeNull()
   })
 })

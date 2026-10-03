@@ -1,6 +1,6 @@
 # Product guide
 
-An engineer arrives at Home and resumes unfinished work or starts an activity. In Practice they open a change, prepare an answer, sign in if they have not, submit it, and read the record in the case page's rail beside the code. They then open the next change or take the motif into their own repository on the carry screen. History and Patterns then read that work back. The second activity, Investigate, has its own [guide](investigation.md).
+An engineer arrives at Home and resumes unfinished work, continues the practice track, or starts an activity. In Practice they open a change, prepare an answer, sign in if they have not, submit it, and read the record in the case page's rail beside the code. They then open the next change or take the motif into their own repository on the carry screen. History and Patterns then read that work back. The second activity, Investigate, has its own [guide](investigation.md).
 
 ## Terms
 
@@ -17,7 +17,7 @@ The header names five places, and each nested route marks exactly one of them.
 | Section | Routes | What it holds |
 | --- | --- | --- |
 | Home | `/` | For a first visit, what LiCode is and the opening of the next real change. Once there is saved work, unfinished work first with a resume link, then one entry into each activity and the last carry |
-| Practice | `/archive`, `/items/:slug`, `/items/:slug/carry` | Historical changes with recorded outcomes. `/items/:slug/reveal` from older links opens the case page |
+| Practice | `/archive`, `/items/:slug`, `/items/:slug/carry`, `/tracks/:track`, `/tracks/:track/:case` | Historical changes with recorded outcomes, and the practice track. `/items/:slug/reveal` from older links opens the case page |
 | Investigate | `/investigate`, `/investigate/:case?investigation=<id>&run=<n>` | Authored cases, each with your latest investigation, and the workbench |
 | History | `/history`, `/patterns`, `/checks/:id` | Activity from both paths, patterns, and kept checks |
 | Team | none yet | The header's Team button, and the old `/team` address, say that team comparisons are releasing soon |
@@ -36,7 +36,27 @@ Home answers what LiCode is before it asks for anything. A visitor with no saved
 
 Opening an item is not work yet. Once an owner has a practice call or a recorded investigation step, Home leads with a compact masthead and unfinished work instead. Each row names the activity, its provenance and outcome type, its stage, and a resume link to the exact investigation or practice step. Below it, one card enters Practice with the next historical change, introduced as every listing introduces it, and one enters Investigate with each authored case and your state in it. The last carry follows.
 
+Between the opening and the entries, a band introduces the track with its destination, its five marks, "n/5 completed", the streak once there is one, and the next case. It leads with **Start the track** as a secondary action for a first visit, **Continue with case n** as the primary action once a case is done, and the first-attempt result once the track is finished.
+
 The practice card promises a call before the recorded outcome. The investigate card promises bounded checks whose results hold only for the path they exercise. Neither promises a duration, and nothing Home displays reveals an unjudged change's outcome, classification or motif. The caption makes no difficulty, time or personal-match claim.
+
+## Tracks
+
+A learner opens the track from Home or Practice, reads its destination and the four names of its service, and starts the recommended case. Each case shows a short diff with its caller, requirement or other context one tab away, and asks one question with three answers. A guest signs in to submit, and the chosen answer, the hint and the opened tabs survive sign-in. The rail then shows the result and its explanation, and once that feedback has rendered the case counts as completed and the day counts toward the streak. The learner takes the next case or tries again. After the fifth case the track page shows the completion state, the first-attempt result and one next step.
+
+**Cancel cleanly** follows one simplified asyncio service, `example/inference-service`, which the shield investigation also uses. `handler` calls `run_request`, `run_request` starts a `worker`, and the `audit` log records each request. Each case adds one concept to that picture, from `asyncio.shield` through fire-and-forget tasks, swallowed cancellation and `TaskGroup`, to shutdown order. Case 4 is a sound change.
+
+The result line reads like a reviewer's reply, such as "Good catch. That worker would keep running." or "Not quite. The shield absorbs that cancellation." Two sentences follow that cite the lines they rest on, and a wrong answer also names the sound call. Each answer is authored as right or wrong for the code shown, so no historical outcome decides it. **About this case** says whether the case adapts a public change, with a link to it and what was simplified, or was written for LiCode, with the documentation it rests on.
+
+Progress follows these rules, all in `app/track_progress.py`.
+
+- Submitting creates a numbered attempt. The page names each submission, so a repeated request returns the stored attempt and a double click records one.
+- A case completes on its first attempt whose feedback the page reports as shown, right or wrong. Refreshing before that report shows the stored feedback and reports it then.
+- Track progress counts distinct completed cases, so retries add attempts and never completions. Attempt 1 is kept as the first attempt and the track result reads only first attempts.
+- A streak day is any local date with a completed attempt. The browser sends its IANA timezone with every request, each attempt keeps the date it was completed on, and the streak counts consecutive days ending today or yesterday. A missed day resets only the streak.
+- Each person keeps at most 20 attempts per case. Past that the result still shows and nothing more is stored.
+
+`docs/track-stats.sql` reads starts, submissions, completions, answer distributions, first-attempt correctness, retries, hint use, opened context, time to first attempt, the stage reached before leaving, and drop-off by position straight from the database. LiCode has no admin screen.
 
 ## How a case is introduced
 

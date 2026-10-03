@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Generator
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     JSON,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -149,6 +150,11 @@ class Owner(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    track_attempts: Mapped[list[TrackAttempt]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
 
 class AuthSession(Base):
@@ -279,3 +285,41 @@ class InteractionRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
 
     owner: Mapped[Owner] = relationship(back_populates="interactions")
+
+
+class TrackAttempt(Base):
+    """One submitted answer to a track case. `number` 1 is the first attempt and is never replaced.
+
+    The page names each submission with `client_id`, so a repeated request returns the stored attempt. `seen_at` and
+    `local_date` are stamped once, when the page reports that the feedback was shown. A case is complete once any of
+    its attempts has been seen.
+    """
+
+    __tablename__ = "track_attempts"
+    __table_args__ = (
+        UniqueConstraint("session_id", "client_id", name="one_attempt_per_submission"),
+        UniqueConstraint("session_id", "case_key", "number", name="one_attempt_per_position"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(
+        "session_id",
+        ForeignKey("sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    client_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    track_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    case_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    answer_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    hint_open: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    opened_views: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    elapsed_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    local_date: Mapped[date | None] = mapped_column(Date)
+    timezone: Mapped[str | None] = mapped_column(String(64))
+
+    owner: Mapped[Owner] = relationship(back_populates="track_attempts")

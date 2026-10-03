@@ -9,17 +9,19 @@ Each screen picks one of two visual registers with a single class, composes its 
 3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and patterns are destinations. Manifest paste and the "why" box are moments.
 4. Deliver value before asking for input. Reading a case, its context and preparing an answer need nothing, and there is no tour and no modal. Submitting an answer is the one step that asks for sign-in, and the prepared answer survives it.
 5. Labels name what the user gets, never what the action does to the system.
-6. Reveal, never grade. Agreement and disagreement render identically and only the words differ. Outcomes get no colour coding, celebration, marking or animation.
+6. Reveal the record, never grade it. A historical outcome is no answer key, so agreement and disagreement with it render identically and only the words differ. Outcomes get no colour coding, celebration, marking or animation. Track cases are authored with one defensible answer, so their result says right or wrong in words, in one colour and one layout for both.
 7. Honesty beats polish in every empty state. Below five responses the screen says so and shows counts, never a number that was not earned.
 
-LiCode has no leaderboards, public ranks, points, XP, streaks or badges. Every item has inspectable public provenance, so a ranked score would be easy to game. That grammar would also present LiCode as a junior practice product.
+LiCode has no leaderboards, public ranks, percentiles, peer comparisons, points, XP or badges. Every item has inspectable public provenance, so a ranked score would be easy to game. That grammar would also present LiCode as a junior practice product.
+
+Progress stays personal. A track shows one mark per case, a count such as "3/5 completed" and a small day streak, and nothing else. The marks are the one figure that carries progress, and the count and streak sit beneath them in the metadata voice. During a case the rail shows only "Case 3 of 5". Completing a case fills its mark over about 400 ms, and under reduced motion it fills at once. A lapsed streak simply disappears and no copy mentions a missed day.
 
 ## Two visual registers
 
 One class on the `PageLayout` root decides which register a screen is in, and nothing else in a screen makes that choice.
 
 - **Tool** (`register-tool`) is white surfaces, GitHub density, unadapted GitHub diff colours, and sans throughout. The case page and anything showing code sit here. Section labels are 11px monospace uppercase in the muted foreground, the way a GitHub sidebar labels Reviewers and Assignees.
-- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space on the `#eaeef2` canvas. Home, carry, patterns, archive and settings sit here. The case page, with its outcome in the rail, stays in the tool register.
+- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space on the `#eaeef2` canvas. Home, carry, patterns, archive, the track page and settings sit here. The case page and a track case, with their results in the rail, stay in the tool register.
 
 The transition is the judgment. The user works in a familiar review tool, locks a decision, and receives the record in a publication voice.
 
@@ -35,9 +37,10 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 
 | Screen | Container | Header | Content | Pane |
 | --- | --- | --- | --- | --- |
-| Case, Investigation | `ReviewWorkspace` | the case introduction | code at its layout's width | review rail, sticky beside the code |
+| Case, Investigation, Track case | `ReviewWorkspace` | the case introduction | code at its layout's width | review rail, sticky beside the code |
 | Archive | `xlarge` | masthead | change list | facets, `position="end"` |
-| Home | `xlarge` | none | two columns, the proposition beside the featured change's code, with the entries below on the same column lines | none |
+| Home | `xlarge` | none | two columns, the proposition beside the featured change's code, then the track band and the entries below on the same column lines | none |
+| Track | `large` | masthead | the destination, the progress or completion state, the service figure and the ordered cases | none |
 
 `ReviewWorkspace` sizes its two columns from the diff layout.
 

@@ -28,6 +28,7 @@ interface Session {
 }
 
 const OWNER_HEADER = 'X-LiCode-Owner'
+const TIMEZONE_HEADER = 'X-LiCode-Timezone'
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const session: Session = {ownerRef: null, csrfToken: null}
 const driftListeners = new Set<(drift: Drift) => void>()
@@ -71,13 +72,24 @@ function sessionEnded(payload: unknown) {
 }
 
 /**
- * Every API call. Unsafe methods carry this session's CSRF token. A response labelled with an owner other than
+ * Every API call. Each carries the browser's timezone, so the server counts days as the learner lives them. Unsafe
+ * methods carry this session's CSRF token. A response labelled with an owner other than
  * the one on screen, when it was sent or when it arrives, is discarded and reported, so a late response from one
  * account can never reach a page showing another.
  */
+function learnerTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone
+  } catch {
+    return null
+  }
+}
+
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const sentFor = session.ownerRef
   const headers = new Headers(init?.headers)
+  const timezone = learnerTimezone()
+  if (timezone) headers.set(TIMEZONE_HEADER, timezone)
   if (init?.body) headers.set('Content-Type', 'application/json')
   if (UNSAFE_METHODS.has((init?.method ?? 'GET').toUpperCase()) && session.csrfToken) {
     headers.set('X-CSRF-Token', session.csrfToken)

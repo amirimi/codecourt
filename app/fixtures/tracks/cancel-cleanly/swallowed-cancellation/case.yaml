@@ -1,0 +1,51 @@
+key: swallowed-cancellation
+title: Treat a cancelled worker as an empty answer
+concept: Catching cancellation without re-raising hides it from the caller.
+situation: A cancelled worker used to surface as an exception in the stream. This change turns it into a missing answer that the stream skips.
+question: "At shutdown the server cancels every `stream` task. What happens next?"
+hint: "Follow the `CancelledError` from `run_request` up to the `while` loop in the caller."
+files:
+  - path: service/inference.py
+    before: inference.before.py
+    after: inference.after.py
+views:
+  - key: caller
+    label: Caller
+    path: service/handler.py
+    file: handler.py
+  - key: server
+    label: Shutdown
+    path: service/server.py
+    file: server.py
+  - key: requirement
+    label: Requirement
+    path: service/REQUIREMENTS.md
+    file: requirement.md
+answers:
+  - key: worker-stops
+    label: Approve. The worker is cancelled and the stream skips the empty answer.
+    correct: false
+    result: Not quite. The worker stops, but its caller does not.
+    explanation: "Cancelling `run_request` still cancels the task it awaits. The problem is one level up. `suppress` stops the `CancelledError` there, so `stream` never learns it was told to stop."
+    cites:
+      - {path: service/inference.py, side: new, text: "with suppress(asyncio.CancelledError):"}
+  - key: double-entry
+    label: Request changes. A cancelled request now writes two audit entries.
+    correct: false
+    result: Not quite. It still writes one.
+    explanation: "`request cancelled` is written only when no answer arrived, and the function returns straight after. The real problem is that the cancellation ends at `suppress` and never reaches the caller."
+    cites:
+      - {path: service/inference.py, side: new, text: "await audit.write(\"request cancelled\")"}
+  - key: never-stops
+    label: Request changes. The stream swallows its own cancellation and keeps serving.
+    correct: true
+    result: Good catch. That stream would never stop.
+    explanation: "`suppress` catches the `CancelledError` meant for the task running `stream`, so `run_request` returns `None` and the `while` loop asks for the next prompt. `shut_down` then waits on a task that never ends, which breaks C3."
+    cites:
+      - {path: service/inference.py, side: new, text: "with suppress(asyncio.CancelledError):"}
+      - {path: service/inference.py, side: new, text: "return None"}
+provenance:
+  kind: adapted
+  source_label: aio-libs/aiohttp-sse pull request 459
+  source_url: https://github.com/aio-libs/aiohttp-sse/pull/459
+  note: "aiohttp-sse wrapped the wait on its ping task in `suppress(asyncio.CancelledError)`, so a loop that called `wait()` could not be stopped. That pull request re-raises when the current task is being cancelled. This case keeps the `suppress` and moves it into the service's request path, without the server-sent events code."

@@ -1,0 +1,46 @@
+key: fire-and-forget-audit
+title: Return the answer before the audit write finishes
+concept: A task nothing refers to can be collected before it finishes.
+situation: The audit write adds a database round trip to every answer. This change starts the write and returns without waiting for it.
+question: "The answer now returns before `audit.write` completes. Is that safe?"
+hint: Ask what still holds the task that writes the entry once `run_request` returns.
+files:
+  - path: service/inference.py
+    before: inference.before.py
+    after: inference.after.py
+views:
+  - key: audit
+    label: Audit log
+    path: service/audit.py
+    file: audit.py
+  - key: requirement
+    label: Requirement
+    path: service/REQUIREMENTS.md
+    file: requirement.md
+answers:
+  - key: loop-keeps-it
+    label: Approve. The event loop keeps the write task alive until it finishes.
+    correct: false
+    result: Not quite. The loop holds tasks only weakly.
+    explanation: "The asyncio documentation says to save a reference to the result of `create_task`, because a task referenced nowhere else may be collected before it is done. Here the result is discarded on the spot."
+    cites:
+      - {path: service/inference.py, side: new, text: "asyncio.create_task(audit.write(\"answered\"))"}
+  - key: unowned-write
+    label: Request changes. Nothing holds the write task, so the entry can vanish.
+    correct: true
+    result: Good catch. That entry could disappear.
+    explanation: "The event loop keeps only a weak reference to a task. With the result of `create_task` thrown away, a garbage collection between awaits can drop the write mid-flight, and C2 loses its entry with no error anywhere."
+    cites:
+      - {path: service/inference.py, side: new, text: "asyncio.create_task(audit.write(\"answered\"))"}
+  - key: waits-twice
+    label: Request changes. The answer now waits on the audit log twice.
+    correct: false
+    result: Not quite. Nothing waits for the write now.
+    explanation: "The change removed the `await`, so the answer returns at once. That speed is the point of the change. The risk is that the write task has no owner."
+    cites:
+      - {path: service/inference.py, side: old, text: "await audit.write(\"answered\")"}
+provenance:
+  kind: adapted
+  source_label: marimo-team/marimo pull request 9261
+  source_url: https://github.com/marimo-team/marimo/pull/9261
+  note: "marimo's server started several fire-and-forget tasks with a bare `asyncio.create_task`. That pull request kept each task in a module-level set until a done callback discarded it. This case moves the bare call into the service's audit write and leaves out the websocket code."

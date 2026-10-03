@@ -230,6 +230,7 @@ export interface ArchiveResponse {
   scope: Scope
   start_url: string | null
   reviewed_all: boolean
+  track: TrackSummary
 }
 
 export interface CarriedMotif {
@@ -600,6 +601,7 @@ export interface HomeResponse {
   kept_count: number
   investigation_count: number
   last_carry: CarryRecord | null
+  track: TrackSummary
 }
 
 export interface HistoryResponse {
@@ -687,4 +689,96 @@ export interface CheckDetail extends CheckSummary {
 export interface SettingsResponse {
   stack: StackState
   activity: {practice_calls: number; investigations: number; kept_checks: number}
+}
+
+export type TrackStepState = 'done' | 'next' | 'open'
+
+export interface TrackStep {
+  key: string
+  position: number
+  title: string
+  concept: string
+  url: string
+  state: TrackStepState
+}
+
+export interface TrackProgress {
+  total: number
+  completed: number
+  finished: boolean
+  first_try_correct: number
+  streak: number
+  next: {key: string; position: number; title: string; url: string} | null
+  steps: TrackStep[]
+}
+
+export interface Track {
+  key: string
+  title: string
+  repository: string
+  language: string
+  destination: string
+  introduction: string
+  url: string
+  service: Array<{name: string; role: string}>
+  next_step: {label: string; url: string; note: string}
+}
+
+export interface TrackSummary extends Track {
+  progress: TrackProgress
+}
+
+export interface TrackResponse {
+  track: Track
+  progress: TrackProgress
+}
+
+export interface TrackView {
+  key: string
+  label: string
+  path: string
+  language: string
+  source: string
+}
+
+export interface TrackCase {
+  key: string
+  position: number
+  title: string
+  concept: string
+  situation: string
+  question: string
+  hint: string
+  repository: string
+  language: string
+  introduction: CaseIntroduction
+  answers: Array<{key: string; label: string}>
+  views: TrackView[]
+  patch: string
+  file_count: number
+  additions: number
+  deletions: number
+}
+
+export type ProvenanceKind = 'adapted' | 'authored'
+
+export interface TrackAttempt {
+  id: string | null
+  number: number | null
+  seen: boolean
+  answer: string
+  answer_label: string
+  correct: boolean
+  result: string
+  explanation: string
+  cites: CitedLine[]
+  correct_answer: string
+  provenance: {kind: ProvenanceKind; label: string; note: string; link_label: string; link_url: string}
+}
+
+export interface TrackCaseResponse {
+  track: Track
+  case: TrackCase
+  latest: TrackAttempt | null
+  progress: TrackProgress
 }

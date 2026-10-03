@@ -2269,3 +2269,517 @@ hr.rule {
 .source-links svg {
   flex: none;
 }
+
+/*
+ * Tracks. The step line is the one figure that carries progress: one mark per case, filled once its feedback has
+ * been seen. Counts and the streak sit beneath it in the metadata voice. Marks use ink only, because no colour in
+ * LiCode says whether an answer was right.
+ */
+
+.track-progress {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.track-steps {
+  --mark: 14px;
+  --step-open: #bcc5ce;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 22rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track-progress--small .track-steps {
+  --mark: 10px;
+  max-width: 15rem;
+}
+
+.track-step {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+}
+
+.track-step:first-child {
+  flex: 0 0 auto;
+}
+
+.track-step:not(:first-child)::before {
+  content: '';
+  flex: 1 1 auto;
+  height: 2px;
+  margin: 0 5px;
+  border-radius: 1px;
+  background: var(--step-open);
+  transform-origin: left center;
+}
+
+.track-step[data-state='done']:not(:first-child)::before {
+  background: var(--ink);
+}
+
+.track-step-mark {
+  flex: 0 0 auto;
+  width: var(--mark);
+  height: var(--mark);
+  border: 2px solid var(--step-open);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.track-step[data-state='next'] .track-step-mark {
+  border-color: var(--ink);
+}
+
+.track-step[data-state='done'] .track-step-mark {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.track-step.is-arriving .track-step-mark {
+  animation: track-mark-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.track-step.is-arriving:not(:first-child)::before {
+  animation: track-rule-in 260ms ease-out both;
+}
+
+@keyframes track-mark-in {
+  0% {
+    transform: scale(0.5);
+    box-shadow: 0 0 0 0 rgb(31 35 40 / 0.28);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 9px rgb(31 35 40 / 0);
+  }
+}
+
+@keyframes track-rule-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.track-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.track-count {
+  color: var(--ink);
+}
+
+.track-streak::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 7px 2px 0;
+  border-radius: 50%;
+  background: var(--faint);
+  vertical-align: middle;
+}
+
+/* The track as Home and Practice introduce it, on Home's column lines */
+
+.track-entry {
+  display: grid;
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, 46rem);
+  gap: 32px;
+  align-items: center;
+  padding: 22px 0;
+  border-top: 1px solid var(--rule-ground);
+  border-bottom: 1px solid var(--rule-ground);
+}
+
+.track-entry-text {
+  display: grid;
+  gap: 6px;
+}
+
+.track-entry-text h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.track-entry-text h2 a:hover {
+  text-decoration: underline;
+}
+
+.track-entry-destination {
+  margin: 0;
+  max-width: 44ch;
+  color: #3d444d;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.track-entry-progress {
+  display: grid;
+  gap: 16px;
+}
+
+.track-entry-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.track-entry-done {
+  margin: 0;
+  font-size: 14px;
+}
+
+.archive-track .track-entry {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
+  gap: 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+@media (max-width: 960px) {
+  .track-entry,
+  .archive-track .track-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+/* The track page */
+
+.track-masthead {
+  max-width: 62ch;
+}
+
+.track-ahead,
+.track-finished {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+
+.track-finished {
+  padding: 26px 28px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.track-finished-result {
+  margin: -8px 0 0;
+  color: #3d444d;
+  font-family: var(--serif);
+  font-size: 19px;
+}
+
+.track-service {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.track-service-parts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--white);
+  list-style: none;
+  overflow: hidden;
+}
+
+.track-service-parts li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px;
+}
+
+.track-service-parts li + li {
+  border-left: 1px solid var(--rule-soft);
+}
+
+.track-service-name {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.track-service-role {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 768px) {
+  .track-service-parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .track-service-parts li + li {
+    border-left: 0;
+  }
+
+  .track-service-parts li:nth-child(even) {
+    border-left: 1px solid var(--rule-soft);
+  }
+
+  .track-service-parts li:nth-child(n + 3) {
+    border-top: 1px solid var(--rule-soft);
+  }
+}
+
+.track-cases {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule-ground);
+  list-style: none;
+}
+
+.track-case {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule-ground);
+}
+
+.track-case-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.track-case[data-state='next'] .track-case-number {
+  border: 2px solid var(--ink);
+  color: var(--ink);
+}
+
+.track-case[data-state='done'] .track-case-number {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+
+.track-case-text {
+  display: grid;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.track-case-title {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.track-case-state {
+  padding-top: 6px;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.track-case[data-state='next'] .track-case-state {
+  color: var(--ink);
+}
+
+/* The exercise */
+
+.track-breadcrumb {
+  margin: 0;
+  font-size: 13px;
+}
+
+.track-question {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.track-answers {
+  display: grid;
+  gap: 8px;
+}
+
+body .track-answer {
+  height: auto;
+  min-height: 40px;
+  padding-block: 9px;
+}
+
+body .track-answer {
+  width: 100%;
+  min-width: 0;
+}
+
+.track-answer [data-component='buttonContent'] {
+  flex: 1 1 auto;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.track-answer [data-component='text'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.45;
+}
+
+.track-hint-button {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+
+.track-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--ink);
+  border-radius: 0 6px 6px 0;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.track-result {
+  display: grid;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.track-result-answer,
+.track-correct {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.track-verdict {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 23px;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  animation: track-verdict-in 220ms ease-out both;
+}
+
+@keyframes track-verdict-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.track-explanation {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.track-explanation code,
+.track-question code,
+.track-hint code,
+.track-source code,
+.track-correct code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+.track-cites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  list-style: none;
+}
+
+.track-result-progress {
+  display: grid;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.track-finished-line {
+  margin: 0;
+  font-size: 14px;
+}
+
+.track-source {
+  display: grid;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.track-source-kind {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.track-source-link {
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-step.is-arriving .track-step-mark,
+  .track-step.is-arriving:not(:first-child)::before,
+  .track-verdict {
+    animation: none;
+  }
+}
