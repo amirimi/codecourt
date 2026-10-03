@@ -1,0 +1,25 @@
+key: cancel-cleanly
+title: Cancel cleanly
+repository: example/inference-service
+language: Python
+destination: Review a cancellation change and say what keeps running.
+introduction: Five small changes to one asyncio inference service. Each asks what happens to the work a request started once something cancels it.
+service:
+  - name: handler
+    role: Receives prompts and calls run_request
+  - name: run_request
+    role: Starts one worker task per request
+  - name: worker
+    role: Generates the answer, slowly and at a cost
+  - name: audit
+    role: Records one entry per request
+next_step:
+  label: Investigate the shield case
+  url: /investigate/inference-request-cancellation
+  note: Run real checks against the first case's code in your browser.
+cases:
+  - shield-keeps-worker
+  - fire-and-forget-audit
+  - swallowed-cancellation
+  - taskgroup-batch
+  - shutdown-before-cleanup

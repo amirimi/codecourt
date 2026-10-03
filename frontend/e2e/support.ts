@@ -3,7 +3,7 @@ import {expect, test as base, type APIResponse, type Browser, type BrowserContex
 export {expect}
 
 const GSI_SCRIPT = 'https://accounts.google.com/gsi/client'
-const PROVIDER = 'http://127.0.0.1:9400'
+const PROVIDER = process.env.PLAYWRIGHT_PROVIDER_URL ?? 'http://127.0.0.1:9400'
 const INERT_GSI = 'window.google = {accounts: {id: {initialize() {}, prompt() {}}}}'
 
 /** Google's script never loads in a journey. Every context gets a stand-in that prompts nothing. */
@@ -65,8 +65,11 @@ export function person(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 }
 
+/** The controlled provider's authorization page, wherever the stack under test publishes it. */
+export const PROVIDER_AUTHORIZE = new RegExp(`^${PROVIDER.replace(/[.]/g, '\\.')}/authorize`)
+
 export async function throughProvider(page: Page, subject: string) {
-  await expect(page).toHaveURL(/127\.0\.0\.1:9400\/authorize/)
+  await expect(page).toHaveURL(PROVIDER_AUTHORIZE)
   await page.getByRole('textbox', {name: 'Test person'}).fill(subject)
   await page.getByRole('button', {name: 'Continue as this person'}).click()
 }

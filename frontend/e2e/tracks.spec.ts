@@ -1,0 +1,194 @@
+import {expect, freshContext, person, test, throughProvider, chooseInDialog, type Choice} from './support'
+import type {Page} from '@playwright/test'
+
+const SHOTS = process.env.LICODE_SHOTS
+const TRACK = '/tracks/cancel-cleanly'
+const CASES = [
+  {key: 'shield-keeps-worker', correct: '1', wrong: '2'},
+  {key: 'fire-and-forget-audit', correct: '2', wrong: '1'},
+  {key: 'swallowed-cancellation', correct: '3', wrong: '1'},
+  {key: 'taskgroup-batch', correct: '3', wrong: '1'},
+  {key: 'shutdown-before-cleanup', correct: '2', wrong: '3'},
+]
+
+const rail = (page: Page) => page.getByRole('complementary', {name: 'Answer this case'})
+const trackEntry = (page: Page) => page.getByRole('region', {name: 'Cancel cleanly'})
+
+async function shot(page: Page, name: string, fullPage = false) {
+  if (!SHOTS) return
+  await page.screenshot({path: `${SHOTS}/${name}.png`, fullPage, animations: 'disabled'})
+}
+
+async function noSidewaysScroll(page: Page) {
+  const width = page.viewportSize()?.width ?? 0
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+}
+
+async function choose(page: Page, key: string) {
+  await expect(rail(page).getByRole('button', {name: /^Submit answer|^Sign in to submit/})).toBeVisible()
+  await page.keyboard.press(key)
+}
+
+async function answerWith(page: Page, key: string) {
+  await choose(page, key)
+  await rail(page).getByRole('button', {name: /^Submit answer/}).click()
+  await expect(rail(page).getByRole('button', {name: 'Try again'})).toBeVisible()
+}
+
+async function signInFromSubmit(page: Page, subject: string, choice: Choice) {
+  await rail(page).getByRole('button', {name: /^Sign in to submit/}).click()
+  await chooseInDialog(page, choice)
+  await throughProvider(page, subject)
+  await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
+}
+
+async function exportedAttempts(page: Page) {
+  const exported = await page.request.get('/api/account/export')
+  return (await exported.json()).tracks as Array<{case: string; number: number; correct: boolean}>
+}
+
+test('a learner starts the track, misses one, retries, leaves, returns and finishes it', async ({page}) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({width: 1280, height: 860})
+  await page.goto('/')
+  await expect(trackEntry(page)).toContainText('0/5 completed')
+  await expect(trackEntry(page)).not.toContainText('streak')
+  await shot(page, 'home-new')
+  await trackEntry(page).getByRole('button', {name: 'Start the track'}).click()
+
+  await expect(page).toHaveURL(new RegExp(`${TRACK}/${CASES[0].key}$`))
+  await expect(page.getByRole('heading', {level: 1, name: 'Shield the model worker while a request waits'})).toBeVisible()
+  await expect(rail(page)).toContainText('Case 1 of 5')
+  await expect(rail(page)).not.toContainText('completed')
+  await page.getByRole('tab', {name: 'Caller'}).click()
+  await expect(page.getByLabel('service/handler.py')).toBeVisible()
+  await page.getByRole('tab', {name: 'Change'}).click()
+  await rail(page).getByRole('button', {name: 'Show a hint'}).click()
+  await expect(rail(page).getByRole('note')).toContainText('asyncio.shield')
+  await choose(page, CASES[0].wrong)
+  await shot(page, 'exercise-question')
+  await signInFromSubmit(page, person('learner'), 'plain')
+
+  await expect(rail(page).getByRole('button', {name: /^Approve. Cancelling the request/})).toHaveAttribute('aria-pressed', 'true')
+  await expect(rail(page).getByRole('note')).toBeVisible()
+  await rail(page).getByRole('button', {name: /^Submit answer/}).click()
+  await expect(rail(page).getByRole('status').first()).toHaveText('Not quite. The shield absorbs that cancellation.')
+  await expect(rail(page)).toContainText('The sound call')
+  await expect(rail(page)).toContainText('1/5 completed')
+  await expect(rail(page)).toContainText('1-day streak')
+  await expect(rail(page)).toContainText('Written for LiCode')
+  await expect(rail(page).getByRole('listitem', {name: 'Case 1, completed'})).toHaveClass(/is-arriving/)
+  await shot(page, 'exercise-wrong')
+
+  await rail(page).getByRole('button', {name: 'Show service/inference.py:7 in the change'}).first().click()
+  await expect(page.locator('tr.is-flashing')).toHaveCount(1)
+
+  await rail(page).getByRole('button', {name: 'Try again'}).click()
+  await answerWith(page, CASES[0].correct)
+  await expect(rail(page).getByRole('status').first()).toHaveText('Good catch. That worker would keep running.')
+  await expect(rail(page)).toContainText('1/5 completed')
+  await shot(page, 'exercise-correct')
+
+  await rail(page).getByRole('button', {name: 'Next: case 2'}).click()
+  await expect(page).toHaveURL(new RegExp(`${TRACK}/${CASES[1].key}$`))
+  await choose(page, CASES[1].correct)
+  await rail(page).getByRole('button', {name: /^Submit answer/}).dblclick()
+  await expect(rail(page).getByRole('button', {name: 'Try again'})).toBeVisible()
+  await expect(rail(page)).toContainText('2/5 completed')
+  await expect(rail(page)).toContainText('Adapted from a public change')
+  await expect(rail(page).getByRole('link', {name: 'marimo-team/marimo pull request 9261'})).toHaveAttribute(
+    'href',
+    'https://github.com/marimo-team/marimo/pull/9261',
+  )
+  expect((await exportedAttempts(page)).filter((attempt) => attempt.case === CASES[1].key)).toHaveLength(1)
+
+  await page.reload()
+  await expect(rail(page).getByRole('status').first()).toHaveText('Good catch. That entry could disappear.')
+  await expect(rail(page)).toContainText('2/5 completed')
+  expect(await exportedAttempts(page)).toHaveLength(3)
+
+  await page.goto('/')
+  await expect(trackEntry(page)).toContainText('2/5 completed')
+  await expect(trackEntry(page)).toContainText('1-day streak')
+  await shot(page, 'home-returning')
+  await page.reload()
+  await trackEntry(page).getByRole('button', {name: 'Continue with case 3'}).click()
+
+  for (const trackCase of CASES.slice(2)) {
+    await expect(page).toHaveURL(new RegExp(`${TRACK}/${trackCase.key}$`))
+    await answerWith(page, trackCase.correct)
+    const next = rail(page).getByRole('button', {name: /^Next: case/})
+    if (trackCase !== CASES[CASES.length - 1]) await next.click()
+  }
+  await expect(rail(page)).toContainText('Track complete. 4 out of 5 correct first time.')
+  await shot(page, 'exercise-finish')
+  await rail(page).getByRole('button', {name: 'See the finished track'}).click()
+
+  await expect(page).toHaveURL(new RegExp(`${TRACK}$`))
+  await expect(page.getByRole('heading', {name: 'Track complete.'})).toBeVisible()
+  await expect(page.getByText('4 out of 5 correct first time.')).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Investigate the shield case'})).toBeVisible()
+  await shot(page, 'track-complete', true)
+
+  const attempts = await exportedAttempts(page)
+  expect(attempts).toHaveLength(6)
+  expect(attempts.filter((attempt) => attempt.number === 1).map((attempt) => attempt.correct)).toEqual([
+    false,
+    true,
+    true,
+    true,
+    true,
+  ])
+  await page.goto('/')
+  await expect(trackEntry(page)).toContainText('Completed · 4 out of 5 correct first time')
+})
+
+test('the track page names the next case and every case stays open', async ({page}) => {
+  await page.setViewportSize({width: 1280, height: 860})
+  await page.goto(TRACK)
+  await expect(page.getByRole('heading', {level: 1, name: 'Cancel cleanly'})).toBeVisible()
+  await expect(page.getByRole('figure', {name: /The service/})).toContainText('run_request')
+  const cases = page.getByRole('list', {name: 'Cases in this track'}).getByRole('listitem')
+  await expect(cases).toHaveCount(5)
+  await expect(cases.nth(0)).toContainText('Next')
+  await shot(page, 'track-new', true)
+  await cases.nth(3).getByRole('link').click()
+  await expect(page).toHaveURL(new RegExp(`${TRACK}/${CASES[3].key}$`))
+  await expect(page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link', {name: 'Practice'})).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+})
+
+test('progress stays quiet and fits a phone, and motion respects the reader', async ({browser}) => {
+  test.setTimeout(60_000)
+  const context = await freshContext(browser)
+  const page = await context.newPage()
+  await page.setViewportSize({width: 375, height: 812})
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.goto('/')
+  await expect(trackEntry(page)).toContainText('0/5 completed')
+  await noSidewaysScroll(page)
+  await page.goto(TRACK)
+  await expect(page.getByRole('button', {name: 'Start with case 1'})).toBeVisible()
+  await noSidewaysScroll(page)
+  await shot(page, 'mobile-track', true)
+  await page.goto(`${TRACK}/${CASES[0].key}`)
+  await choose(page, CASES[0].correct)
+  await signInFromSubmit(page, person('phone'), 'plain')
+  await rail(page).getByRole('button', {name: /^Submit answer/}).click()
+  await expect(rail(page).getByRole('status').first()).toHaveText('Good catch. That worker would keep running.')
+  await noSidewaysScroll(page)
+  const animation = await rail(page).locator('.track-verdict').evaluate((element) => getComputedStyle(element).animationName)
+  expect(animation).toBe('none')
+  await rail(page).scrollIntoViewIfNeeded()
+  await rail(page).locator('.track-result').scrollIntoViewIfNeeded()
+  await shot(page, 'mobile-result')
+  await page.goto('/')
+  await expect(trackEntry(page)).toContainText('1/5 completed')
+  await expect(trackEntry(page)).toContainText('1-day streak')
+  await noSidewaysScroll(page)
+  await trackEntry(page).scrollIntoViewIfNeeded()
+  await shot(page, 'mobile-home')
+  await context.close()
+})

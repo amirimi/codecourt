@@ -9,6 +9,7 @@ import {DiffView} from '../components/DiffView'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
 import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
+import {TrackEntry} from '../components/track/TrackEntry'
 import type {DiffLayoutChoice} from '../diffLayout'
 import type {CarryRecord, CaseEntry, HomeResponse, Specimen} from '../types'
 
@@ -208,7 +209,10 @@ export function HomeScreen() {
   const {data, error, loading} = useApi<HomeResponse>('/api/home')
   if (loading) return <Loading label="Opening your work" />
   if (error || !data) return <Failure error={error ?? new Error('Home is unavailable.')} />
-  const newcomer = data.practice.reviewed_count === 0 && data.investigation_count === 0
+  const newcomer =
+    data.practice.reviewed_count === 0 && data.investigation_count === 0 && data.track.progress.completed === 0
+  let trackEmphasis: 'primary' | 'quiet' = 'primary'
+  if (newcomer) trackEmphasis = 'quiet'
 
   return (
     <PublicationLayout width="xlarge">
@@ -217,6 +221,7 @@ export function HomeScreen() {
           {newcomer ? <Introduction data={data} /> : <Returning />}
           <KeepWorkPrompt />
           <Continue data={data} />
+          <TrackEntry summary={data.track} emphasis={trackEmphasis} />
           <div className="entry-grid">
             <PracticeEntry data={data} newcomer={newcomer} />
             <InvestigateEntry data={data} />

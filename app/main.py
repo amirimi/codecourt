@@ -38,6 +38,7 @@ from app.identity import (
     OwnerId,
     begin_request,
     csrf_token,
+    now_utc,
 )
 from app.migrate import require_current
 from app.activity import (
@@ -50,6 +51,9 @@ from app.activity import (
 from app.cases import authored_cases
 from app.investigation_routes import motif_names, router as investigation_router
 from app.interaction_routes import router as interaction_router
+from app.track_payloads import track_summary
+from app.track_routes import LearnerZone, router as track_router
+from app.tracks import tracks
 from app.runtime_routes import router as runtime_router
 from app.manifest import match_dependencies, parse_manifest
 from app.patches import cited_line_keys, excerpt, patch_summary
@@ -85,6 +89,7 @@ OAUTH_TRANSACTION_SECONDS = 600
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     require_current(engine)
+    tracks()
     with SessionLocal() as db:
         seed_fixture(db)
     yield
@@ -100,6 +105,7 @@ app.include_router(auth_router)
 app.include_router(investigation_router)
 app.include_router(runtime_router)
 app.include_router(interaction_router)
+app.include_router(track_router)
 
 
 def forbidden(message: str) -> JSONResponse:
@@ -270,7 +276,7 @@ def health(db: Database) -> dict[str, str]:
 
 
 @app.get("/api/home")
-def home_payload(db: Database, owner_id: OwnerId):
+def home_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
     items = list(db.scalars(select(Item).order_by(Item.sort_order)))
     judged = judged_item_ids(db, owner_id)
     counts = response_counts(db)
@@ -303,6 +309,7 @@ def home_payload(db: Database, owner_id: OwnerId):
         "kept_count": sum(len(summary["kept"]) for summary in investigations),
         "investigation_count": len(investigations),
         "last_carry": carry_payload(carry),
+        "track": track_summary(db, owner_id, zone, now_utc()),
     }
 
 
@@ -420,7 +427,7 @@ def carry_screen_payload(request: Request, slug: str, db: Database, owner_id: Ow
 
 
 @app.get("/api/archive")
-def archive_screen_payload(request: Request, db: Database, owner_id: OwnerId):
+def archive_screen_payload(request: Request, db: Database, owner_id: OwnerId, zone: LearnerZone):
     all_items, scope, items = items_and_scope(db, request, owner_id)
     browser = the_owner(db, owner_id)
     judged = judged_item_ids(db, owner_id)
@@ -448,6 +455,7 @@ def archive_screen_payload(request: Request, db: Database, owner_id: OwnerId):
         "scope": scope_payload(scope, items),
         "start_url": scope.url(f"/items/{start_item.slug}") if start_item else None,
         "reviewed_all": bool(items) and start_item is None,
+        "track": track_summary(db, owner_id, zone, now_utc()),
     }
 
 

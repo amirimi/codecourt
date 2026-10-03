@@ -28,6 +28,7 @@ Open <http://localhost:8000> once both containers report healthy. The first star
 
 ## What you can do
 
+- **Follow a track:** Five short cases set in one simplified asyncio service ask what keeps running once something is cancelled. Each answer gets a plain result and a reason tied to the code, and a quiet line of marks shows "3/5 completed" and your day streak.
 - **Make the call:** Read a historical change as GitHub shows it, with the caller, tests, issue thread and history one tab away. Press 1, 2 or 3 for Merge, Request changes or Need more context, then add a reason and a confidence if you want.
 - **See the record:** Your call and the real outcome appear side by side at the same weight. A written reason is read back against the record, showing where it held and where it missed.
 - **Carry the habit home:** Each change teaches one reviewer habit, called a motif. The carry screen turns it into an `rg` search for your own repository and records only whether you found something.

@@ -14,6 +14,11 @@ describe('page shell route registers', () => {
     expect(routeRegisterClass('/checks')).toBe('register-publication')
   })
 
+  it('puts a track case in the tool register and the track page in the publication register', () => {
+    expect(routeRegisterClass('/tracks/cancel-cleanly/shield-keeps-worker')).toBe('register-tool')
+    expect(routeRegisterClass('/tracks/cancel-cleanly')).toBe('register-publication')
+  })
+
   it('speaks in the publication register everywhere the product speaks after a call', () => {
     expect(routeRegisterClass('/')).toBe('register-publication')
     expect(routeRegisterClass('/archive')).toBe('register-publication')
@@ -25,6 +30,8 @@ describe('page shell route registers', () => {
     expect(activeSection('/')).toBe('home')
     expect(activeSection('/archive')).toBe('practice')
     expect(activeSection('/items/grpc-xds-cache-retention')).toBe('practice')
+    expect(activeSection('/tracks/cancel-cleanly')).toBe('practice')
+    expect(activeSection('/tracks/cancel-cleanly/taskgroup-batch')).toBe('practice')
     expect(activeSection('/investigate')).toBe('investigate')
     expect(activeSection('/investigate/tenant-profile-cache')).toBe('investigate')
     expect(activeSection('/history')).toBe('history')

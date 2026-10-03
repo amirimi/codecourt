@@ -1,6 +1,6 @@
 # Authoring practice items
 
-An author adds a motif, then the items that teach it, then one team call row for each new item, and finally reseeds. Everything lives in `app/fixtures/items.yaml` under three top-level keys, `motifs`, `team` and `items`. Adding any of them requires no Python or React change.
+An author adds a motif, then the items that teach it, then one team call row for each new item, and finally reseeds. [Tracks](#tracks) live in their own folders and load when the app starts. Everything lives in `app/fixtures/items.yaml` under three top-level keys, `motifs`, `team` and `items`. Adding any of them requires no Python or React change.
 
 ## Motifs
 
@@ -126,9 +126,51 @@ Each `diff` is a standard unified-diff body of hunk headers plus lines prefixed 
 
 An `unresolved` item also needs `argument_for` and `argument_against`, which the outcome shows. Startup leaves those two fields unchecked.
 
+## Tracks
+
+A track lives in its own folder under `app/fixtures/tracks/`, and its key is listed in `TRACK_KEYS` in `app/tracks.py`. The folder holds `track.yaml` and one folder per case, named by the case key.
+
+`track.yaml` gives the `key`, `title`, `repository`, `language`, a one-line `destination`, a two-sentence `introduction`, the `service` parts every case reuses, the `next_step` the completion state offers, and `cases` in the order the learner takes them.
+
+Each case folder holds `case.yaml` and plain source files. The author writes the code before and after the change, and the server builds the diff. The example shows one of the case's three answers.
+
+```yaml
+key: shield-keeps-worker
+title: Shield the model worker while a request waits
+concept: A shielded task survives its caller's cancellation.
+situation: Generation is expensive, so this change keeps the worker going if the request that started it is cancelled.
+question: The client disconnects after the worker starts. What does this change do?
+hint: "Ask what `asyncio.shield` protects, and from which cancellation."
+files:
+  - {path: service/inference.py, before: inference.before.py, after: inference.after.py}
+views:
+  - {key: caller, label: Caller, path: service/handler.py, file: handler.py}
+answers:
+  - key: keeps-running
+    label: Request changes. The worker keeps running after its request is cancelled.
+    correct: true
+    result: Good catch. That worker would keep running.
+    explanation: "`asyncio.shield` stops the request's cancellation from reaching the task."
+    cites:
+      - {path: service/inference.py, side: new, text: "return await asyncio.shield(task)"}
+provenance:
+  kind: authored
+  note: Built to exercise one cancellation path, and it reconstructs no incident.
+  reference_label: asyncio.shield in the Python documentation
+  reference_url: https://docs.python.org/3/library/asyncio-task.html#asyncio.shield
+```
+
+Backticks in `question`, `hint`, `explanation` and `note` render as code. A citation names a line by its exact text on one side of the change, so line numbers never drift when the code is edited.
+
+`provenance.kind` is `adapted` or `authored`. An adaptation gives `source_label`, `source_url` and a `note` saying what the original did and what the case simplified. Link a change you have read, and never claim an incident, an outcome or an author the source does not show. An authored case gives `reference_label` and `reference_url` for the documentation it rests on.
+
+The app loads every track when it starts and refuses to start unless each case has exactly three answers with unique keys and exactly one correct, every answer cites at least one line, every citation's text appears exactly once on its side and inside the diff, every changed file differs between its two versions, and every link uses HTTPS. Case keys must be unique across all tracks.
+
+After adding or reordering cases, update the two lists at the top of `track_summary` and `dropoff_by_position` in `docs/track-stats.sql`. A test fails until they match.
+
 ## Reload after editing
 
-The fixture directory is mounted read-only into the running app container. After saving `app/fixtures/items.yaml`, reload the fixture without rebuilding:
+The fixture directory is mounted read-only into the running app container. Tracks are read once at start, so `docker compose restart app` loads an edited track. After saving `app/fixtures/items.yaml`, reload the fixture without rebuilding:
 
 ```sh
 docker compose exec app python -m app.reseed

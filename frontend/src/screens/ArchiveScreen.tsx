@@ -6,6 +6,7 @@ import {Failure, Loading} from '../components/AsyncState'
 import {ChangeList, ChangeRow} from '../components/ChangeList'
 import {FacetRail} from '../components/FacetRail'
 import {PublicationLayout} from '../components/PageShell'
+import {TrackEntry} from '../components/track/TrackEntry'
 import type {ArchiveResponse} from '../types'
 
 function resultSentence(count: number) {
@@ -42,6 +43,9 @@ export function ArchiveScreen() {
 
       <PageLayout.Content>
         <Stack gap="normal">
+          <div className="archive-track">
+            <TrackEntry summary={data.track} emphasis="quiet" />
+          </div>
           {data.active_filters.length > 0 && (
             <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center" aria-label="Active filters">
               {data.active_filters.map((filter) => (

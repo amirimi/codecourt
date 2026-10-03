@@ -1,0 +1,47 @@
+key: shield-keeps-worker
+title: Shield the model worker while a request waits
+concept: A shielded task survives its caller's cancellation.
+situation: Generation is expensive, so this change keeps the worker going if the request that started it is cancelled.
+question: The client disconnects after the worker starts. What does this change do?
+hint: "Ask what `asyncio.shield` protects, and from which cancellation."
+files:
+  - path: service/inference.py
+    before: inference.before.py
+    after: inference.after.py
+views:
+  - key: caller
+    label: Caller
+    path: service/handler.py
+    file: handler.py
+  - key: requirement
+    label: Requirement
+    path: service/REQUIREMENTS.md
+    file: requirement.md
+answers:
+  - key: keeps-running
+    label: Request changes. The worker keeps running after its request is cancelled.
+    correct: true
+    result: Good catch. That worker would keep running.
+    explanation: "`asyncio.shield` stops the request's cancellation from reaching the task. `run_request` raises `CancelledError` while the worker it alone created carries on with nobody waiting, which breaks C1."
+    cites:
+      - {path: service/inference.py, side: new, text: "return await asyncio.shield(task)"}
+  - key: worker-cancelled
+    label: Approve. Cancelling the request still cancels the worker.
+    correct: false
+    result: Not quite. The shield absorbs that cancellation.
+    explanation: "Before this change, cancelling `run_request` also cancelled the task it awaited. With the shield, only the outer `await` is cancelled, so the worker runs to completion."
+    cites:
+      - {path: service/inference.py, side: old, text: "return await task"}
+      - {path: service/inference.py, side: new, text: "return await asyncio.shield(task)"}
+  - key: audit-lost
+    label: Request changes. The cancellation is no longer recorded in the audit.
+    correct: false
+    result: Not quite. The audit line still runs.
+    explanation: "The `except` branch still catches `CancelledError` when the request is cancelled, so `request cancelled` is still appended. The change is to the worker, which the shield keeps alive."
+    cites:
+      - {path: service/inference.py, side: new, text: "audit.append(\"request cancelled\")"}
+provenance:
+  kind: authored
+  note: Built to exercise one cancellation path, and it reconstructs no incident. The same code opens the shield investigation.
+  reference_label: asyncio.shield in the Python documentation
+  reference_url: https://docs.python.org/3/library/asyncio-task.html#asyncio.shield

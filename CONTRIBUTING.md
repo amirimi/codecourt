@@ -84,7 +84,7 @@ The [architecture guide](docs/architecture.md#migrations) explains how the runne
 app/              FastAPI backend, accounts, seeding, statistics and the investigation engine
 app/migrations/   Alembic revisions and the frozen baseline
 app/cases/        Per-case logic for the authored investigations
-app/fixtures/     The practice corpus in items.yaml and the two authored cases
+app/fixtures/     The practice corpus in items.yaml, the two authored cases and the practice tracks
 frontend/src/     React and TypeScript client built on Primer React
 frontend/e2e/     Playwright browser journeys
 tests/            pytest suite
@@ -103,7 +103,8 @@ The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The fro
 | [Design](docs/design.md) | UI principles, the two visual registers, page layouts and the shared diff renderer |
 | [Accounts and ownership](docs/accounts.md) | Guest and account credentials, claiming guest work at sign-in, export and deletion |
 | [Architecture](docs/architecture.md) | Backend modules, migrations, what the API withholds before a call, and what the tests cover |
-| [Authoring practice items](docs/authoring.md) | The `items.yaml` format and the rules startup enforces |
+| [Authoring practice items](docs/authoring.md) | The `items.yaml` and track formats and the rules startup enforces |
+| [Track statistics](docs/track-stats.sql) | One query per figure about how people move through a track |
 | [Deployment](docs/deploy.md) | CI/CD, the request path through Cloudflare, the server layout, release order, Google sign-in setup and rollback |
 
 ## Planned and not built

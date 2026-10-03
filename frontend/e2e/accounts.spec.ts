@@ -1,6 +1,18 @@
 import {readFileSync} from 'node:fs'
 import {type Page} from '@playwright/test'
-import {answer, chooseInDialog, expect, freshContext, hold, offerOneTap, person, signIn, test, throughProvider} from './support'
+import {
+  PROVIDER_AUTHORIZE,
+  answer,
+  chooseInDialog,
+  expect,
+  freshContext,
+  hold,
+  offerOneTap,
+  person,
+  signIn,
+  test,
+  throughProvider,
+} from './support'
 
 const CANCELLATION = '/investigate/inference-request-cancellation'
 const TENANT = '/investigate/tenant-profile-cache'
@@ -180,7 +192,7 @@ test('a cancelled sign-in changes nothing, and signing out settles unsaved draft
   const cancellation = await leaveDraft(page)
   await page.getByRole('button', {name: 'Sign in', exact: true}).click()
   await chooseInDialog(page, 'keep')
-  await expect(page).toHaveURL(/127\.0\.0\.1:9400\/authorize/)
+  await expect(page).toHaveURL(PROVIDER_AUTHORIZE)
   await page.getByRole('button', {name: 'Cancel'}).click()
 
   await expect(notice(page)).toContainText('Sign-in was cancelled.')
