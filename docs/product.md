@@ -76,7 +76,7 @@ Confidence has five levels, stored as 1 through 5 and labelled Guessing, Leaning
 
 After submission the case page keeps the diff, the open tab, the cited lines and the scroll position. The rail widens to about 32rem and shows, in order, the submitted answer, what happened, why, the source links, and two actions. Below 768px the rail follows the code and the outcome follows the submitted answer. Nothing animates and nothing opens over the page.
 
-"What happened" is set at the same weight as the submitted answer, and nothing about the two says which one you should feel bad about. When the reviewer wrote a reason, "Why" reads back where that reasoning held and where it did not. It names the finding you dismissed when the item authored one. The fixture authors this text per item and per decision.
+The submitted answer is one line above the outcome. "What happened" sits on white in the publication serif, as the record, and the reviewer findings stay in a quiet grey box below. The outcome carries no colour, so nothing says which answer you should feel bad about. When the reviewer wrote a reason, "Why" reads back where that reasoning held and where it did not. It names the finding you dismissed when the item authored one. The fixture authors this text per item and per decision.
 
 **Next change** opens the next unjudged item in the reviewer's set, keeping the archive filters, or the archive once the set is exhausted. **Try this in your own code** opens the carry screen, which keeps its own next link. The room's statistics, the motif history and an unresolved case's arguments sit under "More about this change". Population percentages appear only at five responses, and smaller samples show counts and a low-sample message.
 

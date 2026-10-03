@@ -109,10 +109,10 @@ export function OutcomePanel({slug, search}: {slug: string; search: string}) {
         </Stack>
 
         <Stack gap="condensed">
-          <h3 className="rail-heading">Why · {item.motif.name}</h3>
-          <p className="note">{item.explanation}</p>
+          <h3 className="outcome-why">Why · {item.motif.name}</h3>
+          <p className="outcome-explanation">{item.explanation}</p>
           {data.diagnosis && (
-            <p className="note">
+            <p className="outcome-explanation">
               {data.diagnosis.held} {data.diagnosis.missed}
               {data.diagnosis.finding_note ? ` ${data.diagnosis.finding_note}` : ''}
             </p>
