@@ -1656,10 +1656,18 @@ hr.rule {
   max-width: 72ch;
 }
 
-.home-intro {
+/*
+ * Home runs on one pair of column lines. The right column is wide enough for the opening code's longest line, the
+ * left takes the rest, and the entries below sit on the same lines so every edge aligns.
+ */
+.home-intro,
+.entry-grid {
   display: grid;
-  grid-template-columns: minmax(18rem, 1fr) minmax(0, max-content);
-  gap: 40px;
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, 46rem);
+  gap: 32px;
+}
+
+.home-intro {
   align-items: start;
 }
 
@@ -1746,23 +1754,15 @@ hr.rule {
 }
 
 @media (max-width: 960px) {
-  .home-intro {
+  .home-intro,
+  .entry-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
 }
 
 .entry-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
   align-items: stretch;
-}
-
-@media (max-width: 860px) {
-  .entry-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .entry-next {

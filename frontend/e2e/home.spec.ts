@@ -58,6 +58,22 @@ test('the opening code fits without scrolling from 768px up, wrapping only lines
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
 
+test('the opening and the two entries share one set of column lines', async ({page}) => {
+  for (const [width, height] of [[1920, 1080], [1366, 768], [1100, 800]]) {
+    await page.setViewportSize({width, height})
+    await page.goto('/')
+    const masthead = await page.locator('.home-masthead').boundingBox()
+    const code = await specimen(page).boundingBox()
+    const [practice, investigate] = await Promise.all(
+      [0, 1].map((index) => page.locator('.entry-card').nth(index).boundingBox()),
+    )
+    expect(masthead && practice && Math.abs(masthead.x - practice.x)).toBeLessThanOrEqual(1)
+    expect(code && investigate && Math.abs(code.x - investigate.x)).toBeLessThanOrEqual(1)
+    expect(code && investigate && Math.abs(code.x + code.width - (investigate.x + investigate.width))).toBeLessThanOrEqual(1)
+    expect(practice && investigate && Math.abs(practice.y - investigate.y)).toBeLessThanOrEqual(1)
+  }
+})
+
 test('opening an item is not work yet, and one submitted answer turns Home toward unfinished work', async ({page}) => {
   await asReviewer(page)
   await page.goto('/items/grpc-xds-cache-retention')
