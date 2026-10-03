@@ -4,6 +4,7 @@ import {DiffView} from '../DiffView'
 import {ViewTabs} from '../ViewTabs'
 import {SourceEditor} from './SourceEditor'
 import {SourceView} from './SourceView'
+import type {DiffLayoutChoice} from '../../diffLayout'
 import type {Draft} from '../../investigation/useDraft'
 import type {Investigation, InvestigationCase} from '../../types'
 
@@ -19,6 +20,7 @@ interface Props {
   saving: boolean
   onEditSave: () => void
   onRestore: () => void
+  diffLayout: DiffLayoutChoice
 }
 
 function ChangeContext({investigationCase, investigation, draft, saving, onRestore}: Props) {
@@ -99,6 +101,7 @@ function ChangePanel(props: Props) {
           additions={change.additions}
           deletions={change.deletions}
           fileCount={change.file_count}
+          diffLayout={props.diffLayout}
         />
       ) : (
         <p className="note code-empty">The code under review matches the comparison version exactly.</p>
