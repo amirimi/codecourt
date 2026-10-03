@@ -1658,7 +1658,7 @@ hr.rule {
 
 .home-intro {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, max-content);
   gap: 40px;
   align-items: start;
 }
@@ -1700,6 +1700,44 @@ hr.rule {
 
 .home-specimen .diff-file-header {
   position: static;
+}
+
+/*
+ * The opening code takes the width its longest line needs when the row has it. From 768px up, a line the row
+ * cannot fit wraps with a hanging indent instead of scrolling. A phone keeps one line per row and scrolls inside
+ * the code, as the review page does.
+ */
+@media (min-width: 768px) {
+  .home-specimen .diff-view .diff {
+    width: 100%;
+  }
+
+  .home-specimen .diff-view .diff-line {
+    height: auto;
+  }
+
+  .home-specimen .diff-view .diff-gutter {
+    vertical-align: top;
+  }
+
+  .home-specimen .licode-hunk-header td {
+    height: auto;
+    line-height: 20px;
+  }
+
+  .home-specimen .licode-hunk-header .diff-decoration-content {
+    padding-block: 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .home-specimen .diff-view .diff-code {
+    height: auto;
+    padding-left: 20px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-indent: -20px;
+  }
 }
 
 .home-more {

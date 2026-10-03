@@ -39,6 +39,25 @@ test('a first visit states what LiCode is, shows a real change with its question
   await expect(page.getByText('Original title: Strip Authorization whenever the root URI changes')).toBeVisible()
 })
 
+test('the opening code fits without scrolling from 768px up, wrapping only lines the row cannot hold', async ({page}) => {
+  const scrolls = () =>
+    specimen(page).locator('.diff-scroll').evaluate((element) => element.scrollWidth > element.clientWidth)
+  const tallest = () =>
+    specimen(page).locator('.diff-code').evaluateAll((cells) => Math.max(...cells.map((cell) => cell.getBoundingClientRect().height)))
+  for (const [width, height] of [[1920, 1080], [1366, 768], [1024, 768], [800, 900]]) {
+    await page.setViewportSize({width, height})
+    await page.goto('/')
+    await expect(specimen(page).locator('.diff-view')).toBeVisible()
+    expect(await scrolls()).toBe(false)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    if (width >= 1366) expect(await tallest()).toBeLessThanOrEqual(20)
+  }
+  await page.setViewportSize({width: 375, height: 812})
+  await page.goto('/')
+  expect(await tallest()).toBeLessThanOrEqual(20)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
 test('opening an item is not work yet, and one submitted answer turns Home toward unfinished work', async ({page}) => {
   await asReviewer(page)
   await page.goto('/items/grpc-xds-cache-retention')
