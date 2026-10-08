@@ -8,7 +8,7 @@ export interface Work {
 
 export interface Me {
   owner: {ref: string; kind: OwnerKind}
-  account: {email: string | null; name: string | null} | null
+  account: {email: string | null; name: string | null; picture_url: string | null} | null
   csrf_token: string
   sign_in_available: boolean
   one_tap_client_id: string | null

@@ -89,7 +89,7 @@ class Item(Base):
 
 
 class Account(Base):
-    """A person known by their sign-in provider's issuer and subject. Email and name are profile only."""
+    """A person known by their sign-in provider's issuer and subject. Email, name and photo are profile only."""
 
     __tablename__ = "accounts"
     __table_args__ = (UniqueConstraint("issuer", "subject", name="one_account_per_identity"),)
@@ -99,6 +99,7 @@ class Account(Base):
     subject: Mapped[str] = mapped_column(String(255), nullable=False)
     email: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str | None] = mapped_column(Text)
+    picture_url: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_sign_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

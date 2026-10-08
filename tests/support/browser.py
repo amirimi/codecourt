@@ -153,7 +153,7 @@ class Browser:
         assert response.status_code == 200, response.text
         return response.json()["authorize_url"]
 
-    def choose(self, authorize_url: str, person: str) -> str:
+    def choose(self, authorize_url: str, person: str, picture: str = "") -> str:
         """Act on the provider's page and return the callback URL it sends the browser to."""
         internal = authorize_url.replace(PROVIDER_PUBLIC_BASE, PROVIDER_INTERNAL_BASE, 1)
         page = httpx.get(internal, timeout=10)
@@ -161,7 +161,7 @@ class Browser:
         query = {key: values[0] for key, values in parse_qs(urlsplit(authorize_url).query).items()}
         choice = {"person": person}
         if person not in PEOPLE and person != "cancel":
-            choice = {"person": "custom", "subject": person}
+            choice = {"person": "custom", "subject": person, "picture": picture}
         decided = httpx.post(
             f"{PROVIDER_INTERNAL_BASE}/authorize/decide",
             data={
@@ -185,8 +185,8 @@ class Browser:
         self.identify()
         return outcome
 
-    def sign_in(self, person: str, keep: bool = True, return_to: str = "/") -> dict:
-        return self.complete(self.choose(self.start_sign_in(keep, return_to), person))
+    def sign_in(self, person: str, keep: bool = True, return_to: str = "/", picture: str = "") -> dict:
+        return self.complete(self.choose(self.start_sign_in(keep, return_to), person, picture))
 
     def sign_out(self) -> dict:
         response = self.post("/api/auth/logout")

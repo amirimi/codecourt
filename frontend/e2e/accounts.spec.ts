@@ -344,3 +344,57 @@ test('signing out everywhere ends other devices, and the owner can export and th
   await one.close()
   await two.close()
 })
+
+const PHOTO_HOST = 'https://photos.example.test'
+const ONE_PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+async function signInWithPhoto(page: Page, subject: string, picture: string) {
+  await page.goto('/')
+  await page.getByRole('button', {name: 'Sign in', exact: true}).click()
+  await chooseInDialog(page, 'plain')
+  await expect(page).toHaveURL(PROVIDER_AUTHORIZE)
+  await page.getByRole('textbox', {name: 'Test person'}).fill(subject)
+  await page.getByRole('textbox', {name: 'Test picture'}).fill(picture)
+  await page.getByRole('button', {name: 'Continue as this person'}).click()
+}
+
+test('the header shows the Google photo without a referrer, and the person icon when the photo fails', async ({page}) => {
+  const referrers: Array<string | undefined> = []
+  await page.context().route(`${PHOTO_HOST}/**`, async (route) => {
+    referrers.push(route.request().headers()['referer'])
+    if (route.request().url().endsWith('/missing.png')) {
+      await route.fulfill({status: 404, body: ''})
+      return
+    }
+    await route.fulfill({contentType: 'image/png', body: ONE_PIXEL_PNG})
+  })
+  await page.setViewportSize({width: 375, height: 812})
+  await page.goto('/')
+  const guestHeight = await page.locator('header.chrome').evaluate((element) => element.clientHeight)
+
+  const subject = person('photo')
+  await signInWithPhoto(page, subject, `${PHOTO_HOST}/${subject}.png`)
+  const button = page.getByRole('button', {name: `Account: ${subject}@example.test`})
+  await expect(button).toBeVisible()
+  const photo = button.locator('img.chrome-account-photo')
+  await expect(photo).toHaveAttribute('src', `${PHOTO_HOST}/${subject}.png`)
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1)
+  expect(referrers).not.toHaveLength(0)
+  expect(referrers.every((referrer) => referrer === undefined)).toBe(true)
+  expect(await page.locator('header.chrome').evaluate((element) => element.clientHeight)).toBe(guestHeight)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+
+  await page.getByRole('button', {name: `Account: ${subject}@example.test`}).click()
+  await page.getByRole('menuitem', {name: 'Sign out'}).click()
+  await page.getByRole('dialog').getByRole('button', {name: 'Sign out', exact: true}).click()
+  await expect(page.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
+
+  await signInWithPhoto(page, subject, `${PHOTO_HOST}/missing.png`)
+  const again = page.getByRole('button', {name: `Account: ${subject}@example.test`})
+  await expect(again).toBeVisible()
+  await expect(again.locator('img')).toHaveCount(0)
+  await expect(again.locator('svg.octicon-person')).toBeVisible()
+})
