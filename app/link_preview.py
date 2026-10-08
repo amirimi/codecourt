@@ -29,11 +29,11 @@ from app.payloads import case_introduction
 from app.tracks import Track, TrackCase, find_track, tracks
 
 
-TEMPLATE_VERSION = 1
-IMAGE_WIDTH = 1200
-IMAGE_HEIGHT = 630
+TEMPLATE_VERSION = 2
+IMAGE_WIDTH = 2400
+IMAGE_HEIGHT = 1260
 MAX_IMAGE_BYTES = 300_000
-CODE_LINES = 7
+CODE_LINES = 5
 SITE_NAME = "LiCode"
 SITE_TITLE = "LiCode: don't rubber-stamp AI slop"
 SITE_DESCRIPTION = (
@@ -82,9 +82,9 @@ def marked(lines: Sequence[tuple[str, str]]) -> tuple[str, ...]:
 
 
 def opening_lines(files: Sequence[dict[str, str]]) -> tuple[str, ...]:
-    """The first lines of a change's first hunk, as its page shows them before an answer."""
+    """The first non-blank lines of a change's first hunk, as its page shows them before an answer."""
     hunk = parse_patch([files[0]])[0][0]
-    lines = [line for line in hunk if line.line_type in ("+", "-", " ")][:CODE_LINES]
+    lines = [line for line in hunk if line.line_type in ("+", "-", " ") and line.value.strip()][:CODE_LINES]
     return marked([(line.line_type, line.value) for line in lines])
 
 
