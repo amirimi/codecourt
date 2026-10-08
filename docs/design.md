@@ -14,7 +14,7 @@ Each screen picks one of two visual registers with a single class, composes its 
 
 LiCode has no leaderboards, public ranks, percentiles, peer comparisons, points, XP or badges. Every item has inspectable public provenance, so a ranked score would be easy to game. That grammar would also present LiCode as a junior practice product.
 
-Progress stays personal. A track shows one mark per case, a count such as "3/5 completed" and a small day streak, and nothing else. The marks are the one figure that carries progress, and the count and streak sit beneath them in the metadata voice. During a case the rail shows only "Case 3 of 5". Completing a case fills its mark over about 400 ms, and under reduced motion it fills at once. A lapsed streak simply disappears and no copy mentions a missed day.
+Progress stays personal. Sharing sends a link and a line of text, never the sender's name, photo or answers, and a score only when the learner adds it. A track shows one mark per case, a count such as "3/5 completed" and a small day streak, and nothing else. The marks are the one figure that carries progress, and the count and streak sit beneath them in the metadata voice. During a case the rail shows only "Case 3 of 5". Completing a case fills its mark over about 400 ms, and under reduced motion it fills at once. A lapsed streak simply disappears and no copy mentions a missed day.
 
 ## Two visual registers
 
