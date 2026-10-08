@@ -107,3 +107,64 @@ test('a finished track is shared without the score unless the learner adds it', 
   const scored = new URL((await menu.getByRole('menuitem', {name: 'Post on X'}).getAttribute('href'))!)
   expect(scored.searchParams.get('text')).toMatch(/^I finished the Cancel cleanly track on LiCode, 5 cases in Python\. \d of 5 right first time\.$/)
 })
+
+const SITE_POST = "Don't rubber-stamp AI slop. Take your review judgment back on real changes from prominent open-source projects."
+
+test('a returning visitor shares LiCode from Home, and a first visit shows no button', async ({page}) => {
+  await withoutNativeShare(page)
+  await page.goto('/')
+  await expect(page.getByRole('heading', {level: 1})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Share LiCode'})).toHaveCount(0)
+
+  await answeredItem(page)
+  await page.setViewportSize({width: 375, height: 812})
+  await page.goto('/')
+  await expect(page.getByRole('heading', {name: 'Your work is where you left it.'})).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  const share = page.getByRole('button', {name: 'Share LiCode'})
+  await share.focus()
+  await page.keyboard.press('Enter')
+  const menu = page.getByRole('menu', {name: 'Share LiCode'})
+  const x = new URL((await menu.getByRole('menuitem', {name: 'Post on X'}).getAttribute('href'))!)
+  expect(x.searchParams.get('text')).toBe(SITE_POST)
+  const shared = new URL(x.searchParams.get('url')!)
+  expect(shared.pathname).toBe('/')
+  expect(Object.fromEntries(shared.searchParams)).toEqual({utm_source: 'x', utm_medium: 'share', utm_campaign: 'site'})
+})
+
+test('the account menu shares LiCode through a dialog, or the share sheet on a phone', async ({page, browser}) => {
+  await withoutNativeShare(page)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  const subject = await asReviewer(page)
+  await page.getByRole('button', {name: `Account: ${subject}@example.test`}).click()
+  await page.getByRole('menuitem', {name: 'Share LiCode'}).click()
+  const dialog = page.getByRole('dialog', {name: 'Share LiCode'})
+  await expect(dialog).toContainText(SITE_POST)
+  await expect(dialog.getByRole('link', {name: 'Post on X'})).toHaveAttribute('target', '_blank')
+  await dialog.getByRole('button', {name: 'Copy link'}).click()
+  await expect(dialog.getByRole('status')).toHaveText('Link copied')
+  const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()))
+  expect(copied.pathname).toBe('/')
+  expect(copied.searchParams.get('utm_campaign')).toBe('site')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  const phone = await freshContext(browser)
+  const tab = await phone.newPage()
+  await tab.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'share', {
+      configurable: true,
+      value: async (data: ShareData) => {
+        ;(window as unknown as {shared: ShareData}).shared = data
+      },
+    })
+  })
+  const other = await asReviewer(tab)
+  await tab.getByRole('button', {name: `Account: ${other}@example.test`}).click()
+  await tab.getByRole('menuitem', {name: 'Share LiCode'}).click()
+  await expect.poll(() => tab.evaluate(() => (window as unknown as {shared?: ShareData}).shared?.text)).toBe(SITE_POST)
+  const sent = await tab.evaluate(() => (window as unknown as {shared: ShareData}).shared)
+  expect(new URL(sent.url!).searchParams.get('utm_source')).toBe('native')
+  await expect(tab.getByRole('dialog', {name: 'Share LiCode'})).toHaveCount(0)
+  await phone.close()
+})

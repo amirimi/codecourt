@@ -91,6 +91,8 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
             <ShareButton
               page={trackPage(track.url, track.title, progress.total, track.language, progress.first_try_correct)}
               label="Share this track"
+              text="Share"
+              look="default"
             />
           </>
         )}
@@ -100,7 +102,12 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
         <Button leadingVisual={SyncIcon} onClick={onRetry}>
           Try again
         </Button>
-        <ShareButton page={challengePage(`${track.url}/${trackCase.key}`, trackCase.question)} label="Share this case" />
+        <ShareButton
+          page={challengePage(`${track.url}/${trackCase.key}`, trackCase.question)}
+          label="Share this case"
+          text="Share"
+          look="default"
+        />
       </Stack>
       <CaseSource provenance={attempt.provenance} />
     </Stack>

@@ -74,6 +74,8 @@ function Finished({track, progress}: {track: Track; progress: TrackProgress}) {
       <ShareButton
         page={trackPage(track.url, track.title, progress.total, track.language, progress.first_try_correct)}
         label="Share this track"
+        text="Share"
+        look="default"
       />
     </section>
   )

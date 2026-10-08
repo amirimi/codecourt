@@ -1,9 +1,10 @@
 /**
  * What a share sends: a LiCode address, tagged for attribution, and a line of text. A challenge quotes the case's
  * question and never an answer. A finished track names the track, and the score appears only when the learner asks.
+ * Sharing LiCode itself sends the homepage with the site's pitch.
  */
 
-export type ShareKind = 'challenge' | 'track'
+export type ShareKind = 'challenge' | 'track' | 'site'
 export type Destination = 'linkedin' | 'x' | 'copy' | 'native'
 
 export interface SharePage {
@@ -17,6 +18,8 @@ export interface SharePage {
 export const X_POST_LIMIT = 280
 export const X_LINK_LENGTH = 23
 const CHALLENGE_TAIL = ' I made my call on LiCode. Make yours.'
+const SITE_POST =
+  "Don't rubber-stamp AI slop. Take your review judgment back on real changes from prominent open-source projects."
 const ELLIPSIS = '…'
 
 function fitted(question: string) {
@@ -38,6 +41,10 @@ export function trackPage(path: string, title: string, cases: number, language: 
     text: `I finished the ${title} track on LiCode, ${cases} cases in ${language}.`,
     score: `${firstTryCorrect} of ${cases} right first time.`,
   }
+}
+
+export function sitePage(): SharePage {
+  return {kind: 'site', path: '/', title: 'LiCode', text: SITE_POST, score: null}
 }
 
 export function postText(page: SharePage, withScore: boolean) {

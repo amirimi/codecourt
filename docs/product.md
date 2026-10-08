@@ -44,6 +44,8 @@ The practice card promises a call before the recorded outcome. The investigate c
 
 A learner can share at two moments. After answering a practice or track case, **Share** offers that case as a challenge. The post quotes the case's question, never an answer or outcome, and links to the case, where a visitor starts fresh. After finishing a track, **Share** posts that the learner finished it. The first-try score is added only when the learner checks **Include my first-try score**.
 
+A returning visitor can also share LiCode itself, with **Share LiCode** under Home's masthead or in the account menu. That post links to the homepage with the site's pitch, and a first visit shows no such button. The account menu opens the options in a dialog, because a menu can't open a second menu.
+
 A phone opens the system share sheet. Other browsers get **Post on LinkedIn**, **Post on X**, **Copy link** and **Copy post**. Nothing contacts another site until the learner picks one, and no third-party script loads. Every shared link carries `utm_source`, `utm_medium=share` and `utm_campaign` for analytics. LiCode stores nothing about shares, and the shared page shows nothing about the sender.
 
 ## Tracks

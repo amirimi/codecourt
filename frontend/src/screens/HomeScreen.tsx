@@ -9,6 +9,8 @@ import {DiffView} from '../components/DiffView'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
 import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
+import {ShareButton} from '../components/share/ShareButton'
+import {sitePage} from '../components/share/shareLink'
 import {TrackEntry} from '../components/track/TrackEntry'
 import type {DiffLayoutChoice} from '../diffLayout'
 import type {CarryRecord, CaseEntry, HomeResponse, Specimen} from '../types'
@@ -88,6 +90,9 @@ function Returning() {
       <p className="eyebrow">{AUDIENCE}</p>
       <h1 className="display display-large">Your work is where you left it.</h1>
       <p className="lede">{PROPOSITION}</p>
+      <div className="home-share">
+        <ShareButton page={sitePage()} label="Share LiCode" text="Share LiCode" look="invisible" />
+      </div>
     </Stack>
   )
 }

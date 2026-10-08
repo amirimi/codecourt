@@ -6,6 +6,7 @@ import {
   destinationUrl,
   postText,
   sharedUrl,
+  sitePage,
   trackPage,
 } from './shareLink'
 
@@ -62,5 +63,22 @@ describe('shared addresses', () => {
   it('put a finished track under the track campaign', () => {
     const track = trackPage('/tracks/cancel-cleanly', 'Cancel cleanly', 5, 'Python', 5)
     expect(new URL(sharedUrl(ORIGIN, track, 'native')).searchParams.get('utm_campaign')).toBe('track')
+  })
+})
+
+describe('sharing LiCode itself', () => {
+  it('posts the pitch and links the homepage under the site campaign', () => {
+    const page = sitePage()
+    expect(page.text).toBe(
+      "Don't rubber-stamp AI slop. Take your review judgment back on real changes from prominent open-source projects.",
+    )
+    expect(page.title).toBe('LiCode')
+    const url = new URL(sharedUrl(ORIGIN, page, 'x'))
+    expect(url.pathname).toBe('/')
+    expect(Object.fromEntries(url.searchParams)).toEqual({utm_source: 'x', utm_medium: 'share', utm_campaign: 'site'})
+  })
+
+  it('fits the whole post within X', () => {
+    expect(sitePage().text.length + 1 + X_LINK_LENGTH).toBeLessThanOrEqual(X_POST_LIMIT)
   })
 })
