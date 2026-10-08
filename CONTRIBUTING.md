@@ -36,6 +36,18 @@ npm run dev
 
 Vite serves the client with hot reload on port 5173 and proxies `/api` and `/runtime` to the stack on port 8000. The stack serves the runner frame and the Pyodide files from its own build, so checks run against the frontend code the image was built from until you rebuild it.
 
+## Render the link preview cards
+
+After changing a case, a track or `frontend/og/card.html`, render the cards again from the running stack and commit the images:
+
+```sh
+docker compose exec -T app python -m app.link_preview > /tmp/cards.json
+cd frontend
+node scripts/render-og.mjs /tmp/cards.json
+```
+
+[Authoring](docs/authoring.md#link-preview-cards) explains when the images change names.
+
 ## Edit the practice corpus
 
 The practice changes, motifs and team cohort live in `app/fixtures/items.yaml`. The app container mounts that directory read-only, so reload an edit without rebuilding:
