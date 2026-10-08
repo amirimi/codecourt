@@ -9,7 +9,7 @@ Guests can read every case, prepare answers and work through investigations. Sub
 | Table | Holds |
 | --- | --- |
 | `sessions` | One row per owner, a guest browser or an account. It keeps its original name so earlier releases still run. |
-| `accounts` | The internal user id, unique on issuer and subject. Email and name are profile only. |
+| `accounts` | The internal user id, unique on issuer and subject. Email, name and the photo address are profile only. |
 | `auth_sessions` | The SHA-256 of each opaque credential, its owner, whether it is a guest or account credential, expiry and revocation |
 | `interaction_records` | Steps an owner took, for finding where people stop. See [Interaction records](#interaction-records). |
 
@@ -76,9 +76,13 @@ ORDER BY 1;
 
 Submissions per day come from `judgments.created_at`, and investigation progress comes from `investigation_events`.
 
+## Profile photo
+
+Each sign-in, by redirect or One Tap, reads Google's `picture` claim and stores it as `accounts.picture_url`, replacing the previous value. `picture_url` in `app/accounts.py` keeps only an absolute `https` address of at most 2,048 characters without userinfo, and stores nothing otherwise. `/api/me` returns it, and the header's account button shows it as a 20px avatar with an empty `alt` and `referrerpolicy="no-referrer"`. LiCode never copies the image. The browser loads it from Google, which therefore sees each page load that shows it but not which page. The button shows the person icon when the address is empty or the image fails to load.
+
 ## Export and deletion
 
-Settings shows who is signed in and signs out here or on every device. It downloads every saved record as JSON, and it deletes the owner after the words "delete my activity" are typed. Deleting an account removes the account, its owner, every record and every credential. Its practice calls leave the shared response counts and medians. Kept checks exported earlier stay valid files on the engineer's machine.
+Settings shows who is signed in and signs out here or on every device. It downloads every saved record as JSON, including the photo address, and it deletes the owner after the words "delete my activity" are typed. Deleting an account removes the account, its owner, every record and every credential. Its practice calls leave the shared response counts and medians. Kept checks exported earlier stay valid files on the engineer's machine.
 
 ## Execution
 

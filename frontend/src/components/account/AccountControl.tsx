@@ -1,8 +1,8 @@
 import {useState} from 'react'
 import {ActionList, ActionMenu, Button} from '@primer/react'
-import {PersonIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {useIdentity} from '../../identity/IdentityProvider'
+import {AccountMark} from './AccountMark'
 import {SignInDialog} from './SignInDialog'
 import {SignOutDialog} from './SignOutDialog'
 
@@ -24,10 +24,16 @@ export function AccountControl() {
     )
   }
   const label = me.account.email ?? me.account.name ?? 'Your account'
+  const pictureUrl = me.account.picture_url
   return (
     <>
       <ActionMenu>
-        <ActionMenu.Button size="small" leadingVisual={PersonIcon} className="chrome-account" aria-label={`Account: ${label}`}>
+        <ActionMenu.Button
+          size="small"
+          leadingVisual={() => <AccountMark pictureUrl={pictureUrl} />}
+          className="chrome-account"
+          aria-label={`Account: ${label}`}
+        >
           <span className="chrome-account-label">{label}</span>
         </ActionMenu.Button>
         <ActionMenu.Overlay align="end">

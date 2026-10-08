@@ -35,6 +35,7 @@ CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "licode-test-secret")
 REDIRECT_URI = os.environ.get("OIDC_REDIRECT_URI", "http://127.0.0.1:8000/api/auth/callback")
 CODE_LIFETIME = 60
 CUSTOM_SUBJECT = re.compile(r"^[a-z0-9-]{3,40}$")
+PHOTOS = "https://photos.example.test"
 KEY_ID = "test-key"
 SIGNING_KEY = RSAKey.generate_key(2048, parameters={"kid": KEY_ID, "use": "sig", "alg": "RS256"}, private=True)
 FORGED_KEY = RSAKey.generate_key(2048, parameters={"kid": KEY_ID, "use": "sig", "alg": "RS256"}, private=True)
@@ -47,13 +48,14 @@ class Person:
     email: str
     name: str
     flaw: str | None = None
+    picture: str | None = None
 
 
 PEOPLE = {
     person.key: person
     for person in (
-        Person("alice", "alice-subject", "alice@example.test", "Alice Tester"),
-        Person("bob", "bob-subject", "bob@example.test", "Bob Tester"),
+        Person("alice", "alice-subject", "alice@example.test", "Alice Tester", picture=f"{PHOTOS}/alice.png"),
+        Person("bob", "bob-subject", "bob@example.test", "Bob Tester", picture=f"{PHOTOS}/bob.png"),
         Person("wrong-audience", "mallory-subject", "mallory@example.test", "Wrong Audience", "audience"),
         Person("wrong-issuer", "mallory-subject", "mallory@example.test", "Wrong Issuer", "issuer"),
         Person("expired", "mallory-subject", "mallory@example.test", "Expired Token", "expired"),
@@ -117,6 +119,7 @@ def authorize(request: Request) -> HTMLResponse:
     )
     custom = (
         '<label>Someone else <input name="subject" aria-label="Test person" pattern="[a-z0-9-]{3,40}"></label>'
+        '<label>Their photo <input name="picture" aria-label="Test picture"></label>'
         '<button name="person" value="custom">Continue as this person</button>'
     )
     return HTMLResponse(
@@ -124,6 +127,14 @@ def authorize(request: Request) -> HTMLResponse:
         f'<form method="post" action="/authorize/decide">{hidden}{buttons}{custom}'
         '<button name="person" value="cancel">Cancel</button></form>'
     )
+
+
+def custom_person(subject: str, picture: str) -> Person:
+    """Someone the test names. Their photo claim is sent exactly as given, so a test can send a malformed one."""
+    photo = None
+    if picture:
+        photo = picture
+    return Person("custom", subject, f"{subject}@example.test", subject.replace("-", " ").title(), picture=photo)
 
 
 async def decide(request: Request) -> RedirectResponse | HTMLResponse:
@@ -140,7 +151,7 @@ async def decide(request: Request) -> RedirectResponse | HTMLResponse:
         subject = str(form.get("subject", ""))
         if not CUSTOM_SUBJECT.match(subject):
             return refuse("A test person needs 3 to 40 lowercase letters, digits or hyphens.")
-        person = Person("custom", subject, f"{subject}@example.test", subject.replace("-", " ").title())
+        person = custom_person(subject, str(form.get("picture", "")))
     if person is None:
         return refuse("Unknown person.")
     code = secrets.token_urlsafe(24)
@@ -182,6 +193,8 @@ def id_token(grant: Grant) -> str:
         "email_verified": True,
         "name": person.name,
     }
+    if person.picture is not None:
+        claims["picture"] = person.picture
     key = SIGNING_KEY
     match person.flaw:
         case "audience":
@@ -227,7 +240,7 @@ async def one_tap(request: Request) -> JSONResponse:
     subject = str(body.get("subject", ""))
     person = PEOPLE.get(str(body.get("person", "")))
     if person is None and CUSTOM_SUBJECT.match(subject):
-        person = Person("custom", subject, f"{subject}@example.test", subject.replace("-", " ").title())
+        person = custom_person(subject, str(body.get("picture", "")))
     if person is None:
         return JSONResponse({"error": "unknown person"}, status_code=400, headers=OPEN_TO_PAGES)
     grant = Grant(person=person, nonce=str(body.get("nonce", "")), challenge="", redirect_uri="", expires=time.time())

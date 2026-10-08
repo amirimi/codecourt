@@ -44,7 +44,8 @@ function Identity() {
       <h2 className="display display-large">Signed in as {me.account.email ?? me.account.name}.</h2>
       <ul className="limits">
         <li>Your work belongs to your Google account and appears in every browser where you sign in.</li>
-        <li>LiCode keeps your name and email from Google, and nothing else from it.</li>
+        <li>LiCode keeps your name, your email and the address of your Google profile photo, and nothing else from Google.</li>
+        <li>Your photo loads from Google, so Google can see when a LiCode page shows it. It never learns which page.</li>
       </ul>
       <Stack direction="horizontal" gap="condensed" wrap="wrap">
         <Button onClick={() => setSigningOut('here')}>Sign out</Button>

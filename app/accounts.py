@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from sqlalchemy import delete, func, select, update
@@ -38,12 +39,16 @@ SignInMethod = Literal["redirect", "one_tap"]
 ClaimMode = Literal["none", "declined", "attached", "merged", "already_claimed", "claimed_elsewhere", "over_limit"]
 
 
+MAX_PICTURE_URL = 2_048
+
+
 @dataclass(frozen=True)
 class ProviderIdentity:
     issuer: str
     subject: str
     email: str | None
     name: str | None
+    picture: str | None
 
 
 @dataclass(frozen=True)
@@ -89,6 +94,16 @@ def work_of(db: Session, owner_id: str) -> Work:
     return Work(practice_calls=practice or 0, investigations=started or 0, kept_checks=kept or 0)
 
 
+def picture_url(claim: object) -> str | None:
+    """The provider's profile photo address, kept only as a plain absolute https URL of bounded length."""
+    if not isinstance(claim, str) or len(claim) > MAX_PICTURE_URL:
+        return None
+    parts = urlsplit(claim)
+    if parts.scheme != "https" or not parts.hostname or parts.username is not None or parts.password is not None:
+        return None
+    return claim
+
+
 def lock_account(db: Session, identity: ProviderIdentity, now: datetime) -> Account:
     db.execute(
         insert(Account)
@@ -98,12 +113,18 @@ def lock_account(db: Session, identity: ProviderIdentity, now: datetime) -> Acco
             subject=identity.subject,
             email=identity.email,
             name=identity.name,
+            picture_url=identity.picture,
             created_at=now,
             last_sign_in_at=now,
         )
         .on_conflict_do_update(
             constraint="one_account_per_identity",
-            set_={"email": identity.email, "name": identity.name, "last_sign_in_at": now},
+            set_={
+                "email": identity.email,
+                "name": identity.name,
+                "picture_url": identity.picture,
+                "last_sign_in_at": now,
+            },
         )
     )
     account = db.scalar(
@@ -224,6 +245,7 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
         account = {
             "email": owner.account.email,
             "name": owner.account.name,
+            "picture_url": owner.account.picture_url,
             "created_at": iso(owner.account.created_at),
         }
     practice = [

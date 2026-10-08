@@ -30,6 +30,7 @@ from app.accounts import (
     SignInMethod,
     delete_activity,
     export_activity,
+    picture_url,
     sign_in,
     work_of,
 )
@@ -158,7 +159,7 @@ def me_payload(db: Session, auth: Auth, notice: str | None) -> dict[str, object]
     if auth.account_id is not None:
         row = db.get(Account, auth.account_id)
         assert row is not None, "An account credential names an existing account."
-        account = {"email": row.email, "name": row.name}
+        account = {"email": row.email, "name": row.name, "picture_url": row.picture_url}
     one_tap_client_id = None
     if CONFIG.sign_in is not None and auth.kind == "guest":
         one_tap_client_id = CONFIG.sign_in.client_id
@@ -284,6 +285,7 @@ async def callback(request: Request) -> RedirectResponse:
             subject=str(claims["sub"]),
             email=claims.get("email"),
             name=claims.get("name"),
+            picture=picture_url(claims.get("picture")),
         )
     except CALLBACK_FAILURES:
         return ended(request, "failed", return_to)
@@ -347,6 +349,7 @@ async def one_tap(request: Request, payload: OneTapPayload, auth: CurrentAuth) -
             subject=str(claims["sub"]),
             email=claims.get("email"),
             name=claims.get("name"),
+            picture=picture_url(claims.get("picture")),
         )
     except CALLBACK_FAILURES as failure:
         raise refused from failure

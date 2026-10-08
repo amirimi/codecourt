@@ -144,6 +144,11 @@ body [data-component='Button'][data-variant='primary'] {
   cursor: pointer;
 }
 
+.chrome-account-photo {
+  display: block;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
 .chrome-account-label {
   display: inline-block;
   max-width: 16ch;
