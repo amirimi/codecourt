@@ -1,6 +1,8 @@
 import {Button, Stack} from '@primer/react'
 import {ArrowRightIcon, SyncIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
+import {ShareButton} from '../share/ShareButton'
+import {challengePage, trackPage} from '../share/shareLink'
 import {CaseSource} from './CaseSource'
 import {InlineCode} from './InlineCode'
 import {TrackProgressLine, resultLabel} from './TrackProgress'
@@ -82,9 +84,15 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
       <div className="track-result-progress">
         <TrackProgressLine progress={progress} arriving={arriving} size="small" />
         {progress.finished && (
-          <p className="track-finished-line">
-            <strong>Track complete.</strong> {resultLabel(progress)}.
-          </p>
+          <>
+            <p className="track-finished-line">
+              <strong>Track complete.</strong> {resultLabel(progress)}.
+            </p>
+            <ShareButton
+              page={trackPage(track.url, track.title, progress.total, track.language, progress.first_try_correct)}
+              label="Share this track"
+            />
+          </>
         )}
       </div>
       <Stack direction="horizontal" gap="condensed" wrap="wrap">
@@ -92,6 +100,7 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
         <Button leadingVisual={SyncIcon} onClick={onRetry}>
           Try again
         </Button>
+        <ShareButton page={challengePage(`${track.url}/${trackCase.key}`, trackCase.question)} label="Share this case" />
       </Stack>
       <CaseSource provenance={attempt.provenance} />
     </Stack>

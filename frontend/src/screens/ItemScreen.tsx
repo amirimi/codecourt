@@ -252,7 +252,7 @@ export function ItemScreen() {
             showShortcutHint={data.show_shortcut_hint}
             citedLines={citedLines}
             openedFindings={openedFindings}
-            outcome={judgment && <OutcomePanel slug={slug} search={location.search} />}
+            outcome={judgment && <OutcomePanel slug={slug} search={location.search} question={item.introduction.heading} />}
             onAnswerChange={setAnswer}
             onSubmit={() => void submit()}
             onOpenFinding={toggleFinding}

@@ -40,6 +40,12 @@ Between the opening and the entries, a band introduces the track with its destin
 
 The practice card promises a call before the recorded outcome. The investigate card promises bounded checks whose results hold only for the path they exercise. Neither promises a duration, and nothing Home displays reveals an unjudged change's outcome, classification or motif. The caption makes no difficulty, time or personal-match claim.
 
+## Sharing
+
+A learner can share at two moments. After answering a practice or track case, **Share** offers that case as a challenge. The post quotes the case's question, never an answer or outcome, and links to the case, where a visitor starts fresh. After finishing a track, **Share** posts that the learner finished it. The first-try score is added only when the learner checks **Include my first-try score**.
+
+A phone opens the system share sheet. Other browsers get **Post on LinkedIn**, **Post on X**, **Copy link** and **Copy post**. Nothing contacts another site until the learner picks one, and no third-party script loads. Every shared link carries `utm_source`, `utm_medium=share` and `utm_campaign` for analytics. LiCode stores nothing about shares, and the shared page shows nothing about the sender.
+
 ## Tracks
 
 A learner opens the track from Home or Practice, reads its destination and the four names of its service, and starts the recommended case. Each case shows a short diff with its caller, requirement or other context one tab away, and asks one question with three answers. A guest signs in to submit, and the chosen answer, the hint and the opened tabs survive sign-in. The rail then shows the result and its explanation, and once that feedback has rendered the case counts as completed and the day counts toward the streak. The learner takes the next case or tries again. After the fifth case the track page shows the completion state, the first-attempt result and one next step.

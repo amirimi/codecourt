@@ -5,6 +5,8 @@ import {useNavigate} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
 import {recordStep} from '../interactions'
 import {ManifestForm} from './ManifestForm'
+import {ShareButton} from './share/ShareButton'
+import {challengePage} from './share/shareLink'
 import type {Decision, MotifHistory, RevealResponse, Stats} from '../types'
 
 const decisionOrder: Decision[] = ['merge', 'request_changes', 'need_context']
@@ -67,7 +69,7 @@ function CleanCounterpart({data, stats}: {data: RevealResponse; stats: Stats}) {
 }
 
 /** What happened to the change, beside the code the person just judged, with the next step one click away. */
-export function OutcomePanel({slug, search}: {slug: string; search: string}) {
+export function OutcomePanel({slug, search, question}: {slug: string; search: string; question: string}) {
   const navigate = useNavigate()
   const {data, error, loading} = useApi<RevealResponse>(`/api/items/${slug}/reveal${search}`)
   const [stats, setStats] = useState<Stats | null>(null)
@@ -155,6 +157,7 @@ export function OutcomePanel({slug, search}: {slug: string; search: string}) {
           >
             Try this in your own code
           </Button>
+          <ShareButton page={challengePage(`/items/${slug}`, question)} label="Share this case" />
         </Stack>
 
         <details className="more-details">
