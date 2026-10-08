@@ -168,6 +168,18 @@ The app loads every track when it starts and refuses to start unless each case h
 
 After adding or reordering cases, update the two lists at the top of `track_summary` and `dropoff_by_position` in `docs/track-stats.sql`. A test fails until they match.
 
+## Link preview cards
+
+Every case, track and authored investigation has a link preview card, and so does the site. `app/link_preview.py` builds each card from what the page shows before an answer, and names its image after a digest of the card. Changing a question, a title, a destination, the opening lines of a change or the featured item therefore changes an image name, and `tests/test_link_preview.py` fails until the images are rendered again:
+
+```sh
+docker compose exec -T app python -m app.link_preview > /tmp/cards.json
+cd frontend
+node scripts/render-og.mjs /tmp/cards.json
+```
+
+The script draws every card from `frontend/og/card.html` into `frontend/public/og/`, removes images no card names, and redraws the icons from `frontend/public/favicon.svg`. A change to the template's look needs `TEMPLATE_VERSION` in `app/link_preview.py` raised, so every image gets a new name and crawlers fetch it again.
+
 ## Reload after editing
 
 The fixture directory is mounted read-only into the running app container. Tracks are read once at start, so `docker compose restart app` loads an edited track. After saving `app/fixtures/items.yaml`, reload the fixture without rebuilding:

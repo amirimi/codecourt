@@ -45,7 +45,7 @@ The [product guide](docs/product.md) walks every practice screen, and the [inves
 - **Real changes:** The eight practice changes are commits from grpc-go, Django, Kubernetes, requests and client_golang, and each links to its commit and its outcome.
 - **Blind calls:** The API withholds the outcome, classification, motif and provenance until you submit your answer.
 - **Counts over scores:** Agreement and disagreement with the record look identical on screen. Patterns holds every measure LiCode keeps about you. It reports counts and adds a rate only after five observations.
-- **Unproven effect:** Neither activity has been shown to improve judgment yet. Investigations record prediction, evidence, revision and call separately and in order, so a study can measure the effect.
+- **Judgment you keep:** Agents draft more and more of the code engineers approve, and the habit of judging it fades with disuse. LiCode is a new kind of practice built to keep that habit in use, with a blind call on a real change before its record is shown. Investigations record prediction, evidence, revision and call separately and in order, so the effect can be measured as people use it.
 
 ## Notes
 

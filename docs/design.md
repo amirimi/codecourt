@@ -55,6 +55,10 @@ Below 768px only unified is offered.
 
 `PageLayout` accepts only `none`, `condensed` and `normal` for its own padding. Publication pages therefore pass `padding="none"` and take their outer spacing from `register-publication`. Primer's own padding rule owns padding on a `Stack`, so a class on a `Stack` never sets it. A padded surface is a plain element wrapping a `Stack`.
 
+## Link preview cards
+
+A pasted LiCode link unfurls into a 1200×630 card in the publication register. It has the canvas, the `li/code` wordmark, the headline in the serif, and the opening lines of the change on a white band. A case card asks the case's question and a track card shows its title with empty step marks. Every other page shows the site card, "Your agent writes fast. Your judgment decides what ships." No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `li/` in white on an ink tile, readable at 16px on light and dark tabs.
+
 ## One diff renderer
 
 Every page that displays a change imports the same React `DiffView`. It passes a standard patch to `react-diff-view` for files, hunks, lines, gutters and word-level edit spans. Shiki supplies tokens through the library's token API, applying the `github-light` grammar to Go and Python. The repository has no local row renderer and no vendored highlighter. The wrapper adds file summaries, evidence-line controls, sticky headers, and Primer expand-context controls, and it keeps changed lines permanently visible.
