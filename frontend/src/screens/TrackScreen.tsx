@@ -5,6 +5,8 @@ import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
+import {ShareButton} from '../components/share/ShareButton'
+import {trackPage} from '../components/share/shareLink'
 import {ServiceFigure} from '../components/track/ServiceFigure'
 import {TrackProgressLine, resultLabel} from '../components/track/TrackProgress'
 import type {Track, TrackProgress, TrackResponse, TrackStep} from '../types'
@@ -69,6 +71,10 @@ function Finished({track, progress}: {track: Track; progress: TrackProgress}) {
         </Button>
         <span className="note">{track.next_step.note}</span>
       </Stack>
+      <ShareButton
+        page={trackPage(track.url, track.title, progress.total, track.language, progress.first_try_correct)}
+        label="Share this track"
+      />
     </section>
   )
 }

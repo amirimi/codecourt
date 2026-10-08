@@ -2788,3 +2788,18 @@ body .track-answer {
     animation: none;
   }
 }
+
+/* Sharing */
+
+.share {
+  min-width: 0;
+}
+
+.share-status {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.share-status:empty {
+  display: none;
+}
