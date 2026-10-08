@@ -157,7 +157,7 @@ export function OutcomePanel({slug, search, question}: {slug: string; search: st
           >
             Try this in your own code
           </Button>
-          <ShareButton page={challengePage(`/items/${slug}`, question)} label="Share this case" />
+          <ShareButton page={challengePage(`/items/${slug}`, question)} label="Share this case" text="Share" look="default" />
         </Stack>
 
         <details className="more-details">

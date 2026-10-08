@@ -64,7 +64,7 @@ export function SignInDialog({onClose}: Props) {
       ]}
     >
       <Text as="p">Your practice calls, investigations and kept checks follow your Google account to any device.</Text>
-      <Text as="p" className="body-muted">LiCode asks Google only for your name and email address.</Text>
+      <Text as="p" className="body-muted">LiCode keeps only your name, your email and the address of your profile photo from Google.</Text>
       <p className="form-status" role="status">{status}</p>
     </Dialog>
   )

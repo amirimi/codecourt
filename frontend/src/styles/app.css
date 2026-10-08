@@ -2803,3 +2803,16 @@ body .track-answer {
 .share-status:empty {
   display: none;
 }
+
+.home-share {
+  margin-left: -12px;
+}
+
+.share-post {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--ink);
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.55;
+}
