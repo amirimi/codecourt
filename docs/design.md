@@ -57,7 +57,7 @@ Below 768px only unified is offered.
 
 ## Link preview cards
 
-A pasted LiCode link unfurls into a 1200×630 card in the publication register. It has the canvas, the `li/code` wordmark, the headline in the serif, and the opening lines of the change on a white band. A case card asks the case's question and a track card shows its title with empty step marks. Every other page shows the site card, "Your agent writes fast. Your judgment decides what ships." No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `li/` in white on an ink tile, readable at 16px on light and dark tabs.
+A pasted LiCode link unfurls into a card in the publication register, laid out at 1200×630 and rendered at 2400×1260 so its text stays sharp after a platform recompresses it. It has the canvas, the `li/code` wordmark, the headline in the serif, and the opening lines of the change on a white band. A case card asks the case's question and a track card shows its title with empty step marks. Every other page shows the site card, "Your agent writes fast. Your judgment decides what ships." No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `li/` in white on an ink tile, readable at 16px on light and dark tabs.
 
 ## One diff renderer
 

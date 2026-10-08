@@ -238,3 +238,10 @@ def test_the_icons_are_served_as_images(path, media):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith(media)
     assert b"<html" not in response.content[:200].lower()
+
+
+@pytest.mark.parametrize("path", ["/", f"/items/{FIRST_ITEM}", f"/tracks/{TRACK.key}"])
+def test_a_page_answers_a_head_request(path):
+    response = httpx.head(f"{BASE_URL}{path}", timeout=10)
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")

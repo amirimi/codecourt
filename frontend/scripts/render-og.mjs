@@ -4,7 +4,8 @@
  *   docker compose exec -T app python -m app.link_preview > /tmp/cards.json
  *   node scripts/render-og.mjs /tmp/cards.json
  *
- * Each card is drawn from og/card.html at 1200x630 and written to public/og under the name the server computes, so a
+ * Each card is laid out at 1200x630 and drawn at twice that density, 2400x1260, so text stays sharp on high-density
+ * screens and after a platform recompresses it. It is written to public/og under the name the server computes, so a
  * changed card gets a new address. Images no card names any more are removed.
  */
 import {existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync} from 'node:fs'
@@ -49,7 +50,7 @@ async function renderIcon(browser, size) {
 
 const cards = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 const browser = await chromium.launch(launchOptions())
-const page = await browser.newPage({viewport: {width: 1200, height: 630}, deviceScaleFactor: 1})
+const page = await browser.newPage({viewport: {width: 1200, height: 630}, deviceScaleFactor: 2})
 for (const card of cards) {
   await page.goto(TEMPLATE)
   await page.evaluate(([data, domain]) => window.renderCard(data, domain), [card, DOMAIN])

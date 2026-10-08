@@ -264,7 +264,7 @@ def item_reference(item: Item | None) -> dict[str, str] | None:
     return {"slug": item.slug, "repository": item.repository, "title": item.title}
 
 
-@app.get("/", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def index(db: Database):
     return frontend_document(db, "/")
 
@@ -694,7 +694,7 @@ def frontend_document(db: Session, path: str) -> HTMLResponse:
     return HTMLResponse(index_file.read_text().replace("</head>", f"  {tags}\n  </head>", 1))
 
 
-@app.get("/{path:path}", include_in_schema=False)
+@app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 def frontend(path: str, db: Database):
     if path.startswith(("api/", "runtime/")):
         raise HTTPException(status_code=404, detail="Not found")
