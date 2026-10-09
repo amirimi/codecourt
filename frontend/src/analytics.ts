@@ -75,16 +75,31 @@ function allowedData(name: string, data: Record<string, unknown> | undefined) {
   return Object.keys(data ?? {}).every((key) => ALLOWED[name].includes(key))
 }
 
-/** Runs before every send. Returning false cancels it. */
-export function scrub(_type: string, payload: Payload): Payload | false {
+function ownPage(referrer: string, hostname: unknown) {
+  if (referrer.startsWith('/')) return true
+  return new URL(referrer).hostname === hostname
+}
+
+function cleaned(payload: Payload): Payload | false {
   if (payload.name !== undefined && !allowedData(payload.name, payload.data)) return false
-  const cleaned: Payload = {...payload}
-  if (typeof payload.url === 'string') cleaned.url = cleanAddress(payload.url)
-  if (typeof payload.referrer === 'string' && payload.referrer !== '') {
-    const referrer = new URL(payload.referrer)
-    if (referrer.hostname === payload.hostname) cleaned.referrer = cleanAddress(payload.referrer)
+  const result: Payload = {...payload}
+  if (typeof payload.url === 'string') result.url = cleanAddress(payload.url)
+  if (typeof payload.referrer === 'string' && payload.referrer !== '' && ownPage(payload.referrer, payload.hostname)) {
+    result.referrer = cleanAddress(payload.referrer)
   }
-  return cleaned
+  return result
+}
+
+/**
+ * Runs before every send. Returning false cancels it. The tracker sends a LiCode referrer as a bare path after a
+ * route change, and any payload this can't read is cancelled rather than sent unscrubbed.
+ */
+export function scrub(_type: string, payload: Payload): Payload | false {
+  try {
+    return cleaned(payload)
+  } catch {
+    return false
+  }
 }
 
 const pending: AnalyticsEvent[] = []

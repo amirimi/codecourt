@@ -8,8 +8,9 @@ interface Sent {
 }
 
 /**
- * A stand-in for Umami's tracker. Like the real one, it reads its settings from its own tag, hands every payload to
- * the page's before-send function, and sends only what comes back. Sends are kept on the window for the journey.
+ * A stand-in for Umami's tracker. Like the real one, it reads its settings from its own tag, records a page view on
+ * load and on every pushState, sends full addresses with the previous LiCode page as a bare-path referrer, hands every
+ * payload to the page's before-send function, and sends only what comes back. Sends are kept on the window.
  */
 const TRACKER = `
   const script = document.currentScript
@@ -19,8 +20,20 @@ const TRACKER = `
     const cleaned = scrub('event', {website: script.dataset.websiteId, hostname: location.hostname, referrer: '', ...payload})
     if (cleaned) window.__sent.push(cleaned)
   }
-  window.umami = {track: (name, data) => send({url: location.pathname + location.search, name, data})}
-  send({url: location.pathname + location.search})
+  let previous = ''
+  function view() {
+    const url = location.href
+    send({url, referrer: previous})
+    previous = location.pathname + location.search
+  }
+  const push = history.pushState
+  history.pushState = function (...args) {
+    const result = push.apply(history, args)
+    setTimeout(view, 0)
+    return result
+  }
+  window.umami = {track: (name, data) => send({url: location.href, name, data})}
+  view()
 `
 
 async function withTracker(page: Page) {
@@ -42,14 +55,24 @@ test('a visit from a share keeps only its campaign tags and records where it cam
   await page.goto('/?topic=security&utm_source=x&utm_medium=share&utm_campaign=site')
   await expect.poll(async () => (await sent(page)).length).toBeGreaterThan(1)
   const [view, ...rest] = await sent(page)
-  expect(view).toMatchObject({url: '/?utm_source=x&utm_medium=share&utm_campaign=site', website: '00000000-0000-4000-8000-000000000000'})
+  expect(view).toMatchObject({url: `${new URL(page.url()).origin}/?utm_source=x&utm_medium=share&utm_campaign=site`, website: '00000000-0000-4000-8000-000000000000'})
   expect(rest).toEqual([expect.objectContaining({name: 'visit-from-share', data: {campaign: 'site'}})])
 })
 
 test('a kept check address never reaches the tracker with its id', async ({page}) => {
   await withTracker(page)
   await page.goto('/checks/0f8e7d6c-private-id?run=3')
-  await expect.poll(async () => (await sent(page))[0]?.url).toBe('/checks/:id')
+  await expect.poll(async () => (await sent(page))[0]?.url).toBe(`${new URL(page.url()).origin}/checks/:id`)
+})
+
+test('moving between pages records each page with the previous one as its referrer', async ({page}) => {
+  await withTracker(page)
+  await page.goto('/checks/0f8e7d6c-private-id?run=3')
+  await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link', {name: 'Practice'}).click()
+  await expect(page).toHaveURL(/\/archive$/)
+  await expect.poll(async () => (await sent(page)).filter((entry) => entry.name === undefined).length).toBe(2)
+  const [, archive] = await sent(page)
+  expect(archive).toMatchObject({url: `${new URL(page.url()).origin}/archive`, referrer: '/checks/:id'})
 })
 
 test('signing in, answering and sharing each record one event with only its own properties', async ({page}) => {
