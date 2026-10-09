@@ -78,6 +78,7 @@ class Item(Base):
     argument_against: Mapped[str | None] = mapped_column(Text)
     featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     introduction: Mapped[dict[str, str] | None] = mapped_column(JSON)
+    correction: Mapped[str | None] = mapped_column(Text)
 
     motif: Mapped[Motif] = relationship(back_populates="items")
     judgments: Mapped[list[Judgment]] = relationship(back_populates="item")

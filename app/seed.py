@@ -183,7 +183,7 @@ def seed_motifs(db: Session, motifs: list[dict]) -> None:
 
 def seed_items(db: Session, items: list[dict]) -> None:
     for item in items:
-        upsert(db, Item, {**item, "introduction": item.get("introduction")}, [Item.id])
+        upsert(db, Item, {**item, "introduction": item.get("introduction"), "correction": item.get("correction")}, [Item.id])
 
 
 def cohort_owner_id(cohort: str, index: int) -> str:

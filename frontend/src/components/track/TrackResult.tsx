@@ -3,6 +3,7 @@ import {ArrowRightIcon, SyncIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {ShareButton} from '../share/ShareButton'
 import {challengePage, trackPage} from '../share/shareLink'
+import {CaseRecord} from './CaseRecord'
 import {CaseSource} from './CaseSource'
 import {InlineCode} from './InlineCode'
 import {TrackProgressLine, resultLabel} from './TrackProgress'
@@ -66,6 +67,9 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
             <span className="rail-heading">The sound call</span> {correctLabel(trackCase, attempt)}
           </p>
         )}
+        <p className="track-lesson">
+          <span className="rail-heading">Worth keeping</span> <InlineCode text={attempt.lesson} />
+        </p>
         <ul className="track-cites" aria-label="Lines this rests on">
           {attempt.cites.map((line) => (
             <li key={`${line.path}-${line.side}-${line.line}`}>
@@ -109,6 +113,7 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
           look="default"
         />
       </Stack>
+      <CaseRecord record={attempt.record} repository={track.repository} />
       <CaseSource provenance={attempt.provenance} />
     </Stack>
   )

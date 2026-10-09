@@ -162,9 +162,9 @@ ORDER BY case_key, stage;
 
 -- name: track_summary
 -- Per track: people who started it, people who finished every case, and the distribution of first-attempt results
--- among finishers. Keep `cases` equal to the number of cases in each track.yaml.
+-- among finishers. Keep one row per track, with `cases` equal to the number of cases in its track.yaml.
 WITH tracks (track_key, cases) AS (
-    VALUES ('cancel-cleanly', 5)
+    VALUES ('requests-credentials', 5), ('cancel-cleanly', 5)
 ),
 started AS (
     SELECT session_id, detail ->> 'track' AS track_key FROM interaction_records WHERE kind = 'track_case_opened'
@@ -207,6 +207,11 @@ ORDER BY t.track_key;
 -- Keep the positions equal to the order in track.yaml.
 WITH positions (track_key, position, case_key) AS (
     VALUES
+        ('requests-credentials', 1, 'netrc-hostname-lookup'),
+        ('requests-credentials', 2, 'explicit-authorization-netrc'),
+        ('requests-credentials', 3, 'redirect-auth-root-uri'),
+        ('requests-credentials', 4, 'redirect-auth-default-ports'),
+        ('requests-credentials', 5, 'shared-ssl-context'),
         ('cancel-cleanly', 1, 'shield-keeps-worker'),
         ('cancel-cleanly', 2, 'fire-and-forget-audit'),
         ('cancel-cleanly', 3, 'swallowed-cancellation'),

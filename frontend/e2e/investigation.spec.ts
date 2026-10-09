@@ -250,7 +250,7 @@ test('an investigation-only user sees accurate Home, History, Patterns and kept 
   await expect(page).toHaveURL('/history')
   await page.goto('/')
   await expect(page.locator('.activity-row')).toHaveCount(1)
-  await expect(page.getByText('0 of 8 judged', {exact: true})).toBeVisible()
+  await expect(page.getByText('0 of 9 judged', {exact: true})).toBeVisible()
 })
 
 test('starting over keeps earlier work reachable, and the tenant case speaks only about tenants', async ({page}) => {

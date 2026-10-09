@@ -107,6 +107,7 @@ export function OutcomePanel({slug, search, question}: {slug: string; search: st
             What happened
           </h2>
           <p className="outcome">{item.outcome}</p>
+          {item.correction && <p className="note outcome-correction">{item.correction}</p>}
           <CleanCounterpart data={data} stats={stats} />
         </Stack>
 

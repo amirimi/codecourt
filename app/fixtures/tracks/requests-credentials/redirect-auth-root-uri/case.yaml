@@ -1,0 +1,61 @@
+key: redirect-auth-root-uri
+title: Strip Authorization header whenever root URL changes
+topic: Redirects
+lesson: Two spellings of one origin must compare equal, or a security fix turns into a compatibility break.
+area: Redirects
+situation: "Requests used to drop Authorization on a redirect only when the hostname changed, so an `https` to `http` redirect on the same host sent credentials in the clear. This change compares scheme, host and port, with one exception the review asked for."
+question: Would you approve these rules for keeping Authorization across a redirect?
+hint: "Try a redirect that stays on one origin but spells its port differently on each side."
+files:
+  - {path: requests/sessions.py, before: sessions.before.py, after: sessions.after.py}
+views:
+  - {key: caller, label: Caller, path: requests/sessions.py, file: resolve_redirects.py}
+  - {key: requirements, label: Requirements, path: notes/requirements.md, file: requirements.md}
+  - {key: tests, label: Tests, path: tests/test_requests.py, file: tests.py}
+answers:
+  - key: closes-the-leak
+    label: Approve. It closes the downgrade leak and keeps the standard-port upgrade.
+    correct: false
+    result: Not quite. One same-origin redirect now loses its credentials.
+    explanation: "`urlparse` reports an explicit `:443` as port 443 and a missing port as `None`. For `https://api.example.com:443/a` to `https://api.example.com/b`, neither special case applies, so the last line sees a port change and strips Authorization although the origin is the same. That breaks the third requirement, and no test tries that pair."
+    cites:
+      - {path: requests/sessions.py, side: new, text: "return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme"}
+  - key: default-port-mismatch
+    label: Request changes. An explicit default port such as :443 now counts as a different origin, so a same-origin redirect drops Authorization.
+    correct: true
+    result: Good catch. Same origin, credentials dropped.
+    explanation: "`urlparse` gives `443` for `https://api.example.com:443/a` and `None` for `https://api.example.com/b`. Neither special case covers a same-scheme redirect, so the last line compares 443 with `None` and strips Authorization on a redirect that never left the origin. The tests never try an explicit default port against an implicit one."
+    cites:
+      - {path: requests/sessions.py, side: new, text: "return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme"}
+      - {path: requests/sessions.py, side: new, text: "if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)"}
+  - key: upgrade-leaks
+    label: Request changes. The http-to-https exception sends credentials in the clear.
+    correct: false
+    result: Not quite. The redirect target is https.
+    explanation: "The credentials already crossed the wire in clear on the first `http` request. Keeping them for the `https` target on the same host sends them only over TLS, which is why the review asked to keep this upgrade working."
+    cites:
+      - {path: requests/sessions.py, side: new, text: "if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)"}
+provenance:
+  kind: adapted
+  source_label: psf/requests pull request 4718
+  source_url: https://github.com/psf/requests/pull/4718
+  note: "Cut from `requests/sessions.py` at the PR's base and its final revision. Only `rebuild_auth` and the new `should_strip_auth` are shown, with the rest of the redirect mixin left out. The requirements note gathers the issue, the review and the documentation in one place."
+record:
+  outcome: merged_then_fixed
+  summary: "Merged on 2018-09-14 and released in Requests 2.20.0 as the fix for CVE-2018-18074. Eleven days after that release, issue 4850 reported Authorization dropped on a redirect from `https://…:443` to the same host without a port. Pull request 4851 fixed it, and Requests 2.20.1 shipped the fix on 2018-11-08."
+  base: dd754d13de250a6af8a68a6a83a8b4419fd429c6
+  reviewed: 857e9b7ac20c3accf4cc328f594aecb8b6a644a6
+  checked_through: 2026-09-21
+  evidence:
+    - {label: psf/requests pull request 4718, url: "https://github.com/psf/requests/pull/4718"}
+    - {label: "Issue 4850: Authorization dropped for an explicit default port", url: "https://github.com/psf/requests/issues/4850"}
+    - {label: "Pull request 4851: the 2.20.1 fix", url: "https://github.com/psf/requests/pull/4851"}
+  review_notes:
+    - {date: 2018-06-29, summary: "sigmavirus24 asks to allow the same-host http to https upgrade, and not the reverse.", url: "https://github.com/psf/requests/pull/4718#discussion_r199226444"}
+    - {date: 2018-08-11, summary: "nateprewitt worries stripping on upgrades would break users, and asks to fix only the immediate risk.", url: "https://github.com/psf/requests/pull/4718#discussion_r209436425"}
+    - {date: 2018-08-13, summary: "sethmlarson argues any origin change should strip, except standard-port upgrades.", url: "https://github.com/psf/requests/pull/4718#discussion_r209611050"}
+    - {date: 2018-08-13, summary: "nateprewitt lists the final rules, and the next revision implements them in should_strip_auth.", url: "https://github.com/psf/requests/pull/4718#discussion_r209668067"}
+  later:
+    - {date: 2018-10-29, summary: "ea9436a5 treats an explicit default port and no port as equal for the same scheme.", url: "https://github.com/psf/requests/commit/ea9436a5d6a5934a906e91202349aabf9af75d15"}
+    - {date: 2019-09-19, summary: "Trusted domains, added in pull request 4983, is reverted before any release ships it.", url: "https://github.com/psf/requests/commit/09fd857e"}
+    - {date: 2026-09-21, summary: "should_strip_auth on main still has ea9436a5's logic.", url: "https://github.com/psf/requests/blob/main/src/requests/sessions.py"}

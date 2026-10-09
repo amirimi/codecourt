@@ -58,7 +58,7 @@ test('at 375px the code scrolls inside itself, split is not offered, and the ans
 test('after submission the outcome widens the rail and keeps the tab and reading position', async ({page}) => {
   await asReviewer(page)
   await page.setViewportSize({width: 1920, height: 1080})
-  await page.goto('/items/requests-root-uri-auth')
+  await page.goto('/items/requests-chunked-response-thread')
   await page.getByRole('tab', {name: 'Caller'}).click()
   await page.evaluate(() => window.scrollTo(0, 120))
   const before = await page.evaluate(() => window.scrollY)

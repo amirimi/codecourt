@@ -3,7 +3,7 @@ import {ArrowRightIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {InternalLink} from '../InternalLink'
 import {TrackProgressLine, resultLabel} from './TrackProgress'
-import type {TrackSummary} from '../../types'
+import type {OtherTrack, TrackSummary} from '../../types'
 
 type Emphasis = 'primary' | 'quiet'
 
@@ -41,7 +41,7 @@ function NextAction({summary, emphasis}: {summary: TrackSummary; emphasis: Empha
 }
 
 /** The track as Home and Practice introduce it: where it leads, where the learner stands, and the next case. */
-export function TrackEntry({summary, emphasis}: {summary: TrackSummary; emphasis: Emphasis}) {
+export function TrackEntry({summary, emphasis, others}: {summary: TrackSummary; emphasis: Emphasis; others: OtherTrack[]}) {
   return (
     <section className="track-entry" aria-labelledby={`track-entry-${summary.key}`}>
       <div className="track-entry-text">
@@ -50,6 +50,17 @@ export function TrackEntry({summary, emphasis}: {summary: TrackSummary; emphasis
           <InternalLink to={summary.url}>{summary.title}</InternalLink>
         </h2>
         <p className="track-entry-destination">{summary.destination}</p>
+        {others.length > 0 && (
+          <p className="track-entry-others">
+            Other tracks:{' '}
+            {others.map((other, index) => (
+              <span key={other.key}>
+                {index > 0 && ' · '}
+                <InternalLink to={other.url}>{other.title}</InternalLink> {other.completed}/{other.total}
+              </span>
+            ))}
+          </p>
+        )}
       </div>
       <div className="track-entry-progress">
         <TrackProgressLine progress={summary.progress} arriving={null} />

@@ -1,6 +1,8 @@
 key: taskgroup-batch
 title: Run a batch in a TaskGroup instead of gather
-concept: A TaskGroup cancels and awaits the siblings of a failed task.
+topic: Failures in a batch
+lesson: A TaskGroup cancels and awaits the siblings of a failed task.
+area: Cancellation
 situation: A batch answers several prompts at once. This change replaces `asyncio.gather` with a `TaskGroup` and updates the handler that catches its errors.
 question: "One worker raises `ModelError` while the others are still generating. What does this change do?"
 hint: Compare what happens to the other workers in each version once the first one fails.

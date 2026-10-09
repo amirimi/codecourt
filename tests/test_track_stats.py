@@ -11,7 +11,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from app.tracks import find_track
+from app.tracks import find_track, tracks
 from tests.support.browser import Browser, database_url, delete_owners
 
 
@@ -119,13 +119,14 @@ def test_every_figure_matches_what_the_learners_did(learners):
     summary = row(results["track_summary"], TRACK)
     assert summary[1:3] == (3, 1)
     assert summary[3] == {"5": 1}
-    completed = [entry[3] for entry in results["dropoff_by_position"]]
+    completed = [entry[3] for entry in results["dropoff_by_position"] if entry[0] == TRACK]
     assert completed == [2, 2, 1, 1, 1]
 
 
-def test_the_stats_file_keeps_the_fixture_order_and_size():
+def test_the_stats_file_keeps_every_track_in_fixture_order_and_size():
     text = STATS.read_text()
-    listed = re.findall(r"\('cancel-cleanly', (\d), '([a-z-]+)'\)", text)
-    assert [key for _, key in listed] == CASES
-    assert [int(position) for position, _ in listed] == list(range(1, len(CASES) + 1))
-    assert f"VALUES ('cancel-cleanly', {len(CASES)})" in text
+    for track in tracks():
+        listed = re.findall(rf"\('{track.key}', (\d), '([a-z-]+)'\)", text)
+        assert [key for _, key in listed] == [case.key for case in track.cases]
+        assert [int(position) for position, _ in listed] == list(range(1, len(track.cases) + 1))
+        assert f"('{track.key}', {len(track.cases)})" in text

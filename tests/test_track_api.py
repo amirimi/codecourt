@@ -4,7 +4,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from app.tracks import find_track
+from app.tracks import find_track, tracks
 from tests.support.browser import Browser, database_url, delete_owners
 
 
@@ -87,6 +87,20 @@ def test_the_case_payload_carries_no_answer_key_before_an_attempt(learner):
         assert answer.explanation not in text
     assert case.provenance.note not in text
     assert [answer["key"] for answer in payload["case"]["answers"]] == [answer.key for answer in case.answers]
+
+
+def test_the_lesson_and_the_record_appear_only_in_an_attempt(learner):
+    case = find_track(TRACK).case(CASES[1])
+    assert case.record is not None
+    before = json.dumps(learner.get(f"/api/tracks/{TRACK}/cases/{CASES[1]}").json())
+    assert case.lesson not in before
+    assert case.record.summary not in before
+    attempt = submit(learner, CASES[1], correct_key(CASES[1]))["attempt"]
+    assert attempt["lesson"] == case.lesson
+    assert attempt["record"]["outcome_label"] == "Merged"
+    assert attempt["record"]["evidence"][0]["url"].startswith("https://")
+    assert "base" not in attempt["record"]
+    assert "review_notes" not in attempt["record"]
 
 
 def test_a_wrong_answer_shows_its_explanation_and_completes_once_it_is_seen(learner):
@@ -200,14 +214,27 @@ def test_finishing_the_track_reports_the_first_attempt_result_and_the_next_step(
     assert track["next_step"]["url"] == "/investigate/inference-request-cancellation"
 
 
-def test_home_and_archive_carry_the_track_progress(learner):
+def test_home_features_the_track_being_worked_on_and_names_the_others(learner):
+    home = learner.get("/api/home").json()
+    assert home["track"]["key"] == tracks()[0].key
+    assert [other["key"] for other in home["other_tracks"]] == [track.key for track in tracks()[1:]]
+
     attempt = submit(learner, FIRST, correct_key(FIRST))["attempt"]
     acknowledge(learner, attempt["id"])
-    for path in ("/api/home", "/api/archive"):
-        summary = learner.get(path).json()["track"]
-        assert summary["key"] == TRACK
-        assert summary["progress"]["completed"] == 1
-        assert summary["progress"]["next"]["url"] == f"/tracks/{TRACK}/{CASES[1]}"
+    home = learner.get("/api/home").json()
+    assert home["track"]["key"] == TRACK
+    assert home["track"]["progress"]["completed"] == 1
+    assert home["track"]["progress"]["next"]["url"] == f"/tracks/{TRACK}/{CASES[1]}"
+    assert TRACK not in [other["key"] for other in home["other_tracks"]]
+
+
+def test_archive_lists_every_track_with_its_progress(learner):
+    attempt = submit(learner, FIRST, correct_key(FIRST))["attempt"]
+    acknowledge(learner, attempt["id"])
+    listed = learner.get("/api/archive").json()["tracks"]
+    assert [summary["key"] for summary in listed] == [track.key for track in tracks()]
+    ours = next(summary for summary in listed if summary["key"] == TRACK)
+    assert ours["progress"]["completed"] == 1
 
 
 def test_past_the_attempt_cap_the_result_still_shows_and_nothing_more_is_stored(learner):

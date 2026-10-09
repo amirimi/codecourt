@@ -53,7 +53,7 @@ from app.investigation_routes import motif_names, router as investigation_router
 from app.interaction_routes import router as interaction_router
 from app.analytics import tracker_tag
 from app.link_preview import card_for_path, head_tags
-from app.track_payloads import track_summary
+from app.track_payloads import all_track_summaries, home_tracks
 from app.track_routes import LearnerZone, router as track_router
 from app.tracks import tracks
 from app.runtime_routes import router as runtime_router
@@ -311,7 +311,7 @@ def home_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
         "kept_count": sum(len(summary["kept"]) for summary in investigations),
         "investigation_count": len(investigations),
         "last_carry": carry_payload(carry),
-        "track": track_summary(db, owner_id, zone, now_utc()),
+        **home_tracks(db, owner_id, zone, now_utc()),
     }
 
 
@@ -373,6 +373,7 @@ def reveal_screen_payload(request: Request, slug: str, db: Database, owner_id: O
             "outcome_url": item.outcome_url,
             "outcome_link_label": item.outcome_link_label,
             "comparison_note": item.comparison_note,
+            "correction": item.correction,
             "argument_for": item.argument_for,
             "argument_against": item.argument_against,
             "language": item.language,
@@ -457,7 +458,7 @@ def archive_screen_payload(request: Request, db: Database, owner_id: OwnerId, zo
         "scope": scope_payload(scope, items),
         "start_url": scope.url(f"/items/{start_item.slug}") if start_item else None,
         "reviewed_all": bool(items) and start_item is None,
-        "track": track_summary(db, owner_id, zone, now_utc()),
+        "tracks": all_track_summaries(db, owner_id, zone, now_utc()),
     }
 
 

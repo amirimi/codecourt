@@ -1,6 +1,8 @@
 key: shutdown-before-cleanup
 title: Close the pool without waiting for cancelled requests
-concept: Cancelling a task and that task finishing are separate steps.
+topic: Shutdown order
+lesson: Cancelling a task and that task finishing are separate steps.
+area: Cancellation
 situation: Shutdown sometimes waits on slow requests. This change cancels them and closes the connection pool straight away.
 question: Shutdown cancels three requests that are mid-generation. What happens to their audit entries?
 hint: "Ask what each request still has to do after `cancel()`, and what it needs to do it."

@@ -58,7 +58,7 @@ def test_home_opens_with_the_featured_change_its_question_and_code_and_nothing_a
         assert home["practice"]["waiting"]["slug"] == specimen["slug"]
         assert specimen["path"] == "requests/sessions.py"
         assert specimen["introduction"]["question"] == "When should authentication survive a redirect?"
-        assert specimen["introduction"]["changed_lines"] == 25
+        assert specimen["introduction"]["changed_lines"] == 24
 
         served = json.dumps({"specimen": specimen, "practice": home["practice"]})
         for secret in secrets_of(fixture_item(specimen["slug"])):
