@@ -1,10 +1,12 @@
-import {useCallback, useEffect, useRef, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {GearIcon} from '@primer/octicons-react'
 import {useLocation, useNavigate} from 'react-router-dom'
 import {activeSection, isToolRoute, type Section} from '../layout'
 import {InternalLink} from './InternalLink'
 import {SoonToast} from './SoonToast'
+import {useMoreToTheRight} from '../useMoreToTheRight'
 import {AccountControl} from './account/AccountControl'
+import {useIdentity} from '../identity/IdentityProvider'
 
 const TEAM_SOON = 'Team comparisons are releasing soon.'
 export const TEAM_SOON_STATE = {soon: 'team'}
@@ -20,28 +22,6 @@ const destinations: Array<{path: string; label: string; section: Section}> = [
   {path: '/history', label: 'History', section: 'history'},
 ]
 
-/** Whether a scrolling row hides more of itself past its right edge, kept current as it scrolls or resizes. */
-function useMoreToTheRight() {
-  const row = useRef<HTMLElement>(null)
-  const [more, setMore] = useState(false)
-
-  useEffect(() => {
-    const element = row.current
-    if (!element) return
-    const measure = () => setMore(element.scrollLeft + element.clientWidth < element.scrollWidth - 1)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    element.addEventListener('scroll', measure, {passive: true})
-    return () => {
-      observer.disconnect()
-      element.removeEventListener('scroll', measure)
-    }
-  }, [])
-
-  return {row, more}
-}
-
 export function AppHeader() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -50,6 +30,7 @@ export function AppHeader() {
   const [teamSoon, setTeamSoon] = useState(false)
   const hideTeamSoon = useCallback(() => setTeamSoon(false), [])
   const {row: nav, more} = useMoreToTheRight()
+  const {me} = useIdentity()
   let moreMarker: string | undefined
   if (more) moreMarker = ''
 
@@ -80,14 +61,16 @@ export function AppHeader() {
         </button>
       </nav>
       <div className="chrome-tools">
-        <InternalLink
-          to="/settings"
-          className={active === 'settings' ? 'chrome-nav-link chrome-nav-icon on' : 'chrome-nav-link chrome-nav-icon'}
-          ariaCurrent={active === 'settings'}
-          label="Settings"
-        >
-          <GearIcon size={16} />
-        </InternalLink>
+        {me.account === null && (
+          <InternalLink
+            to="/settings"
+            className={active === 'settings' ? 'chrome-nav-link chrome-nav-icon on' : 'chrome-nav-link chrome-nav-icon'}
+            ariaCurrent={active === 'settings'}
+            label="Settings"
+          >
+            <GearIcon size={16} />
+          </InternalLink>
+        )}
         <AccountControl />
       </div>
       {teamSoon && <SoonToast message={TEAM_SOON} onDismiss={hideTeamSoon} />}

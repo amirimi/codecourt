@@ -78,14 +78,14 @@ async function insideViewport(page: Page, name: string | RegExp, role: 'button' 
 }
 
 for (const width of [375, 320]) {
-  test(`at ${width}px the settings gear and the account button stay in view`, async ({page}) => {
+  test(`at ${width}px the guest's gear and the account button stay in view`, async ({page}) => {
     await page.setViewportSize({width, height: 760})
     await page.goto('/')
     await insideViewport(page, 'Settings', 'link')
     await insideViewport(page, 'Sign in', 'button')
     const subject = await asReviewer(page)
     await insideViewport(page, `Account: ${subject}@example.test`, 'button')
-    await insideViewport(page, 'Settings', 'link')
+    await expect(page.locator('header.chrome').getByRole('link', {name: 'Settings'})).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     const nav = page.getByRole('navigation', {name: 'Primary navigation'})
     await expect(nav.getByRole('link', {name: 'Settings'})).toHaveCount(0)

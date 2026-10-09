@@ -22,7 +22,7 @@ The header names five places, and each nested route marks exactly one of them.
 | History | `/history`, `/patterns`, `/checks/:id` | Activity from both paths, patterns, and kept checks |
 | Team | none yet | The header's Team button, and the old `/team` address, say that team comparisons are releasing soon |
 
-Settings sits behind the gear icon. `/checks` sends a bookmark to History, `/weekly` to Home and `/personal` to Patterns. Any unknown address shows a 404 page with links back into the app.
+Settings opens from the account menu, or from the gear icon for a guest. It has four sections at their own addresses: Account at `/settings`, then `/settings/connections`, `/settings/data` and `/settings/stack`. Each section shows one row per setting, and detail such as what LiCode kept from GitHub opens from that row. `/checks` sends a bookmark to History, `/weekly` to Home and `/personal` to Patterns. Any unknown address shows a 404 page with links back into the app.
 
 `app/activity.py` projects practice judgments, carries, investigations and kept checks into one set of entries. Home, History, Investigate and Patterns all read it, so every page describes the same work in the same words. The projection adds no table.
 
@@ -157,4 +157,4 @@ Every case, judgment, outcome, carry, next-item and archive link preserves this 
 
 After the second completed item, the outcome offers an optional, dismissible `go.mod` or `requirements.txt` input. Submission returns the matched package names and a **Start a run from your stack →** action in place. It never interrupts or gates a judgment.
 
-LiCode discards the raw manifest. It keeps only normalized direct-dependency names and their matching fixture package names with their owner. Settings shows that parsed list and can replace or clear it. Clearing it or choosing **Never ask again** keeps the prompt dismissed for that owner.
+LiCode discards the raw manifest. It keeps only normalized direct-dependency names and their matching fixture package names with their owner. Settings' Stack section shows that parsed list behind **View parsed manifest** and can replace or clear it. Clearing it or choosing **Never ask again** keeps the prompt dismissed for that owner.
