@@ -45,6 +45,7 @@ services:
       GOOGLE_CLIENT_SECRET: licode-test-secret
       LICODE_SESSION_SECRET: test-only-session-secret-never-used-in-production
       LICODE_OIDC_METADATA_URL: http://oidc:9400/.well-known/openid-configuration
+      LICODE_UMAMI_WEBSITE_ID: 00000000-0000-4000-8000-000000000000
       OIDC_PUBLIC_BASE: http://127.0.0.1:9400
       OIDC_INTERNAL_BASE: http://oidc:9400
 

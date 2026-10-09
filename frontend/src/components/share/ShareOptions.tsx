@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react'
 import {ActionList, FormControl, TextInput} from '@primer/react'
 import {CopyIcon, LinkIcon} from '@primer/octicons-react'
+import {trackEvent} from '../../analytics'
 import {destinationUrl, postText, sharedUrl, type SharePage} from './shareLink'
 
 const CONFIRM_MS = 2_000
@@ -17,6 +18,7 @@ export function nativeShareAvailable() {
 
 /** Hand the post to the system share sheet. Closing the sheet without sharing is not an error. */
 export async function shareNatively(page: SharePage, withScore: boolean) {
+  trackEvent({name: 'share', kind: page.kind, destination: 'native'})
   try {
     await navigator.share({title: page.title, text: postText(page, withScore), url: sharedUrl(origin(), page, 'native')})
   } catch {
@@ -42,6 +44,9 @@ export function useShareCopy(page: SharePage, withScore: boolean) {
   }, [copied])
 
   async function copy(kind: 'link' | 'post') {
+    let destination: 'copy-link' | 'copy-post' = 'copy-link'
+    if (kind === 'post') destination = 'copy-post'
+    trackEvent({name: 'share', kind: page.kind, destination})
     const url = sharedUrl(origin(), page, 'copy')
     let value = url
     if (kind === 'post') value = `${postText(page, withScore)} ${url}`
@@ -66,10 +71,20 @@ export function ShareOptions({page, label, withScore, onCopy}: {
 }) {
   return (
     <ActionList aria-label={label}>
-      <ActionList.LinkItem href={destinationUrl(origin(), page, 'linkedin', withScore)} target="_blank" rel="noopener noreferrer">
+      <ActionList.LinkItem
+        href={destinationUrl(origin(), page, 'linkedin', withScore)}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => trackEvent({name: 'share', kind: page.kind, destination: 'linkedin'})}
+      >
         Post on LinkedIn
       </ActionList.LinkItem>
-      <ActionList.LinkItem href={destinationUrl(origin(), page, 'x', withScore)} target="_blank" rel="noopener noreferrer">
+      <ActionList.LinkItem
+        href={destinationUrl(origin(), page, 'x', withScore)}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => trackEvent({name: 'share', kind: page.kind, destination: 'x'})}
+      >
         Post on X
       </ActionList.LinkItem>
       <ActionList.Divider />

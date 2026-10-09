@@ -51,6 +51,7 @@ from app.activity import (
 from app.cases import authored_cases
 from app.investigation_routes import motif_names, router as investigation_router
 from app.interaction_routes import router as interaction_router
+from app.analytics import tracker_tag
 from app.link_preview import card_for_path, head_tags
 from app.track_payloads import track_summary
 from app.track_routes import LearnerZone, router as track_router
@@ -683,7 +684,7 @@ def clear_manifest(db: Database, owner_id: OwnerId):
 
 
 def frontend_document(db: Session, path: str) -> HTMLResponse:
-    """The app's page, with the link preview card for this address written into its head for crawlers."""
+    """The app's page, with the link preview card in its head for crawlers and, when configured, the analytics tracker."""
     index_file = FRONTEND_DIST / "index.html"
     if not index_file.is_file():
         raise HTTPException(
@@ -691,7 +692,9 @@ def frontend_document(db: Session, path: str) -> HTMLResponse:
             detail="Frontend build is missing. Run `npm run build` in frontend/.",
         )
     tags = head_tags(card_for_path(db, path), path, CONFIG.public_origin)
-    return HTMLResponse(index_file.read_text().replace("</head>", f"  {tags}\n  </head>", 1))
+    tracker = tracker_tag(CONFIG.umami_website_id, CONFIG.public_origin)
+    page = index_file.read_text().replace("</head>", f"  {tags}\n  </head>", 1)
+    return HTMLResponse(page.replace("</body>", f"  {tracker}\n  </body>", 1))
 
 
 @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)

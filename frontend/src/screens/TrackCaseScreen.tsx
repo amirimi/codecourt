@@ -14,6 +14,7 @@ import {TrackAnswer} from '../components/track/TrackAnswer'
 import {TrackResult} from '../components/track/TrackResult'
 import {useDiffLayout} from '../diffLayout'
 import {useIdentity} from '../identity/IdentityProvider'
+import {trackEvent} from '../analytics'
 import {recordStep} from '../interactions'
 import {jumpTo, lineAnchor} from '../jump'
 import {clearPreparedTrack, loadPreparedTrack, savePreparedTrack} from '../practice/preparedAnswer'
@@ -115,6 +116,7 @@ export function TrackCaseScreen() {
       .then((response) => {
         setData({...data, latest: {...latest, seen: true}, progress: response.progress})
         if (!wasDone) setArriving(caseKey)
+        if (response.progress.finished && !data.progress.finished) trackEvent({name: 'track-finished', track: trackKey})
       })
       .catch(() => {
         seenFor.current = null
@@ -186,6 +188,7 @@ export function TrackCaseScreen() {
       setStatus('')
       setRetrying(false)
       setData({...data, latest: response.attempt})
+      trackEvent({name: 'answer', kind: 'track'})
     } catch (caught) {
       setStatus(errorMessage(caught, 'Your answer could not be submitted. Try again.'))
     } finally {

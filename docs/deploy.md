@@ -16,6 +16,7 @@ Each project on the host publishes one port on 127.0.0.1 and gets one route on t
 | --- | --- |
 | 3000 | vocately |
 | 3001 | licode |
+| 3002 | licode's Umami dashboard, reached only through an SSH tunnel and never routed on the tunnel |
 
 Cloudflare's single rate limiting rule covers paths containing `/commands` or `/reproduce`, the two routes that record runs and every other investigation event. It allows 10 requests per 10 s from one IP. Checks execute in the browser, so the rule bounds writes, and a run needs one `/commands` request after its script is prepared. Extending it to `/api/auth/` would bound sign-in attempts the same way.
 
@@ -45,6 +46,34 @@ The release that moves checks into the browser changes every page's view identit
 5. Deploy, then sign in once with a real account to confirm the round trip. The automated suites use the controlled provider and never reach Google.
 
 [Configuration](../CONTRIBUTING.md#configuration) lists every variable and the combinations that stop the app from starting.
+
+## Analytics setup
+
+Umami runs only with the `analytics` Compose profile, so a release deploys whether or not these steps are done. Do them in this order, because Umami starts with a known default login.
+
+1. Add these lines to `/opt/licode/.env`, generating each secret with `openssl rand -hex 32`:
+
+   ```sh
+   COMPOSE_PROFILES=analytics
+   UMAMI_DB_PASSWORD=<generated>
+   UMAMI_APP_SECRET=<generated>
+   ```
+
+2. Deploy any release. The `analytics-setup` step creates the `umami` role and database on the existing Postgres server, then Umami starts. No page loads the tracker yet.
+3. From your machine, open the dashboard through an SSH tunnel and log in as `admin` with the password `umami`:
+
+   ```sh
+   ssh -L 3002:127.0.0.1:3002 <server>
+   ```
+
+   Then open `http://localhost:3002`. Adding `LocalForward 3002 127.0.0.1:3002` to the host in `~/.ssh/config` opens the tunnel with every `ssh`.
+4. Change the admin password at once, under Settings, Profile.
+5. Add a website named LiCode with the domain `licode.agentfolio.cloud`, and copy its website ID.
+6. Add `LICODE_UMAMI_WEBSITE_ID=<website id>` to `/opt/licode/.env` and deploy again. Every page now loads the tracker from `/insights/s.js`.
+
+The gateway forwards only `/insights/s.js` and `/insights/e` to Umami and answers 404 for every other `/insights/` path. The dashboard is published only on `127.0.0.1:3002`, and the tunnel route points at port 3001 alone, so the dashboard is never reachable from the internet. Umami reads the visitor's address from Cloudflare's `CF-Connecting-IP` header and has no route to the internet itself. Its data lives in the `umami` database in the same Postgres volume as LiCode's.
+
+Umami drops visits from browsers that identify as automated, such as headless Chrome. Checks with a scripted browser need an ordinary user agent before they appear in the dashboard.
 
 ## Rollback and manual commands
 

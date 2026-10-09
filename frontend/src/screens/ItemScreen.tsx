@@ -12,6 +12,7 @@ import {ReviewWorkspace, type RailWidth} from '../components/ReviewWorkspace'
 import {ScopeNote} from '../components/ScopeNote'
 import {SignInDialog} from '../components/account/SignInDialog'
 import {useIdentity} from '../identity/IdentityProvider'
+import {trackEvent} from '../analytics'
 import {recordStep} from '../interactions'
 import {useDiffLayout} from '../diffLayout'
 import {jumpTo, lineAnchor} from '../jump'
@@ -163,6 +164,7 @@ export function ItemScreen() {
       })
       clearPrepared(slug)
       setStatus('')
+      trackEvent({name: 'answer', kind: 'practice'})
       await refresh()
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) {
