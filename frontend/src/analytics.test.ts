@@ -22,6 +22,20 @@ describe('scrubbing what the tracker sends', () => {
     expect(sent).toEqual({...BASE, url: '/', referrer: 'https://licode.example.test/checks/:id'})
   })
 
+  it('cleans a LiCode referrer that the tracker sends as a bare path after a route change', () => {
+    const sent = scrub('event', {...BASE, url: 'https://licode.example.test/archive', referrer: '/checks/abc?run=1'})
+    expect(sent).toEqual({...BASE, url: 'https://licode.example.test/archive', referrer: '/checks/:id'})
+  })
+
+  it('leaves another site\'s referrer untouched', () => {
+    const sent = scrub('event', {...BASE, url: '/', referrer: 'https://news.ycombinator.com/item?id=1'})
+    expect(sent).toEqual({...BASE, url: '/', referrer: 'https://news.ycombinator.com/item?id=1'})
+  })
+
+  it('cancels a payload it cannot read instead of throwing', () => {
+    expect(scrub('event', {...BASE, url: '/', referrer: 'not a url'})).toBe(false)
+  })
+
   it('passes a known event with its allowed properties', () => {
     const payload = {...BASE, url: '/', name: 'share', data: {kind: 'site', destination: 'x'}}
     expect(scrub('event', payload)).toEqual(payload)
