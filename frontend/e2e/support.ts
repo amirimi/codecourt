@@ -91,7 +91,7 @@ export async function chooseInDialog(page: Page, choice: Choice) {
 }
 
 export async function signIn(page: Page, subject: string, choice: Choice) {
-  await page.getByRole('button', {name: 'Sign in', exact: true}).click()
+  await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
   await chooseInDialog(page, choice)
   await throughProvider(page, subject)
   await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()

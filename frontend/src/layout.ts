@@ -7,7 +7,7 @@ const sections: Array<{section: Section; pattern: RegExp}> = [
   {section: 'practice', pattern: /^\/(?:archive|items|tracks)(?:\/|$)/},
   {section: 'investigate', pattern: /^\/investigate(?:\/|$)/},
   {section: 'history', pattern: /^\/(?:history|patterns|checks)(?:\/|$)/},
-  {section: 'settings', pattern: /^\/settings\/?$/},
+  {section: 'settings', pattern: /^\/settings(?:\/|$)/},
 ]
 
 export function isToolRoute(pathname: string) {

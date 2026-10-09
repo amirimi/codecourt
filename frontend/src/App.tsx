@@ -13,7 +13,11 @@ import {InvestigateScreen} from './screens/InvestigateScreen'
 import {InvestigationScreen} from './screens/InvestigationScreen'
 import {ItemScreen} from './screens/ItemScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
-import {SettingsScreen} from './screens/SettingsScreen'
+import {AccountSection} from './screens/settings/AccountSection'
+import {ConnectionsSection} from './screens/settings/ConnectionsSection'
+import {DataSection} from './screens/settings/DataSection'
+import {SettingsLayout} from './screens/settings/SettingsLayout'
+import {StackSection} from './screens/settings/StackSection'
 import {TrackCaseScreen} from './screens/TrackCaseScreen'
 import {TrackScreen} from './screens/TrackScreen'
 import {RuntimeLayout} from './runtime/RuntimeProvider'
@@ -76,7 +80,12 @@ export default function App() {
         <Route path="/patterns" element={<PatternsScreen />} />
         <Route path="/personal" element={<Navigate to="/patterns" replace />} />
         <Route path="/team" element={<Navigate to="/" replace state={TEAM_SOON_STATE} />} />
-        <Route path="/settings" element={<SettingsScreen />} />
+        <Route path="/settings" element={<SettingsLayout />}>
+          <Route index element={<AccountSection />} />
+          <Route path="connections" element={<ConnectionsSection />} />
+          <Route path="data" element={<DataSection />} />
+          <Route path="stack" element={<StackSection />} />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>

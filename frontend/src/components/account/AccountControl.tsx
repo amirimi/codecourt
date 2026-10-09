@@ -36,22 +36,32 @@ export function AccountControl() {
     setSharing(true)
   }
 
-  const label = accountLabel(me.account)
-  const pictureUrl = me.account.picture_url
+  const account = me.account
+  const label = accountLabel(account)
+  let name = account.name
+  if (name === label) name = null
   return (
     <>
       <ActionMenu>
         <ActionMenu.Button
           size="small"
-          leadingVisual={() => <AccountMark pictureUrl={pictureUrl} />}
-          className="chrome-account"
+          className="chrome-account chrome-account--photo"
           aria-label={`Account: ${label}`}
         >
-          <span className="chrome-account-label">{label}</span>
+          <AccountMark pictureUrl={account.picture_url} />
         </ActionMenu.Button>
-        <ActionMenu.Overlay align="end">
+        <ActionMenu.Overlay align="end" width="medium">
+          <div className="account-menu-identity">
+            <AccountMark pictureUrl={account.picture_url} size={36} />
+            <div className="account-menu-names">
+              {name && <span className="account-menu-name">{name}</span>}
+              <span className="account-menu-label">{label}</span>
+            </div>
+          </div>
           <ActionList>
-            <ActionList.Item onSelect={() => navigate('/settings')}>Account and data</ActionList.Item>
+            <ActionList.Divider />
+            <ActionList.Item onSelect={() => navigate('/settings')}>Settings</ActionList.Item>
+            <ActionList.Item onSelect={() => navigate('/history')}>History</ActionList.Item>
             <ActionList.Item onSelect={() => shareSite()}>Share LiCode</ActionList.Item>
             <ActionList.Divider />
             <ActionList.Item onSelect={() => setSigningOut(true)}>Sign out</ActionList.Item>
