@@ -52,6 +52,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       LICODE_SESSION_SECRET: ${LICODE_SESSION_SECRET:-}
+      LICODE_UMAMI_WEBSITE_ID: ${LICODE_UMAMI_WEBSITE_ID:-}
     volumes:
       - ./app/fixtures:/workspace/app/fixtures:ro
     read_only: true
