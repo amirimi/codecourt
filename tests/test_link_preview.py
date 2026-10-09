@@ -10,7 +10,17 @@ from sqlalchemy import select
 
 from app.cases import authored_cases
 from app.db import Item, SessionLocal
-from app.link_preview import IMAGE_HEIGHT, IMAGE_WIDTH, MAX_IMAGE_BYTES, Card, all_cards, card_for_path, head_tags, site_card
+from app.link_preview import (
+    IMAGE_HEIGHT,
+    IMAGE_WIDTH,
+    MAX_IMAGE_BYTES,
+    Card,
+    all_cards,
+    card_for_path,
+    head_tags,
+    page_title,
+    site_card,
+)
 from app.tracks import tracks
 from tests.support.browser import BASE_URL
 
@@ -24,9 +34,21 @@ class Tags(HTMLParser):
         super().__init__()
         self.meta: dict[str, str] = {}
         self.links: dict[str, str] = {}
+        self.titles: list[str] = []
+        self.in_title = False
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self.in_title = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title:
+            self.titles.append(data)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {name: value or "" for name, value in attrs}
+        if tag == "title":
+            self.in_title = True
         if tag == "meta":
             name = values.get("property") or values.get("name")
             if name:
@@ -245,3 +267,32 @@ def test_a_page_answers_a_head_request(path):
     response = httpx.head(f"{BASE_URL}{path}", timeout=10)
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
+
+
+@pytest.mark.parametrize(
+    "path, expected",
+    [
+        ("/", "LiCode: don't rubber-stamp AI slop"),
+        ("/archive", "LiCode: don't rubber-stamp AI slop"),
+        (f"/items/{FIRST_ITEM}", "When should authentication survive a redirect? · LiCode"),
+        (f"/tracks/{TRACK.key}", f"{TRACK.title} · LiCode"),
+        (f"/tracks/{TRACK.key}/{TRACK_CASE.key}", f"{TRACK_CASE.question.replace('`', '')} · LiCode"),
+        (f"/investigate/{INVESTIGATION.key}", f"{INVESTIGATION.question} · LiCode"),
+    ],
+)
+def test_a_served_page_has_one_title_naming_it(path, expected):
+    tags = page(path)
+    assert tags.titles == [expected]
+
+
+def test_no_page_title_reveals_an_outcome_or_an_answer():
+    with SessionLocal() as db:
+        for item in db.scalars(select(Item)):
+            title = page_title(card_for_path(db, f"/items/{item.slug}"))
+            for withheld in (item.outcome, item.explanation, item.motif.name):
+                assert withheld not in title
+        for track in tracks():
+            for case in track.cases:
+                title = page_title(card_for_path(db, f"/tracks/{track.key}/{case.key}"))
+                assert all(answer.result not in title for answer in case.answers)
+        assert "abc123" not in page_title(card_for_path(db, "/checks/abc123"))

@@ -7,9 +7,11 @@ import {InternalLink} from '../components/InternalLink'
 import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
 import {PublicationLayout} from '../components/PageShell'
 import type {HistoryResponse} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 export function HistoryScreen() {
   const {data, error, loading} = useApi<HistoryResponse>('/api/history')
+  useDocumentTitle(titled('History'))
   if (loading) return <Loading label="Reading your history" />
   if (error || !data) return <Failure error={error ?? new Error('History is unavailable.')} />
   const empty = data.investigations.length === 0 && data.practice.length === 0 && !data.practice_in_progress

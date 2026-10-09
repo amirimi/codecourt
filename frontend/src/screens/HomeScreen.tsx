@@ -14,6 +14,7 @@ import {sitePage} from '../components/share/shareLink'
 import {TrackEntry} from '../components/track/TrackEntry'
 import type {DiffLayoutChoice} from '../diffLayout'
 import type {CarryRecord, CaseEntry, HomeResponse, Specimen} from '../types'
+import {HOME_TITLE, useDocumentTitle} from '../pageTitle'
 
 const AUDIENCE = 'For engineers who approve code, including code an AI wrote'
 const PROPOSITION = 'Make the call before you know how it ended.'
@@ -212,6 +213,7 @@ function LastCarry({carry}: {carry: CarryRecord}) {
 
 export function HomeScreen() {
   const {data, error, loading} = useApi<HomeResponse>('/api/home')
+  useDocumentTitle(HOME_TITLE)
   if (loading) return <Loading label="Opening your work" />
   if (error || !data) return <Failure error={error ?? new Error('Home is unavailable.')} />
   const newcomer =

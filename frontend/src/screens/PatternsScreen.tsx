@@ -5,6 +5,7 @@ import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
 import {HistoryTabs} from '../components/HistoryTabs'
 import type {ConfidenceLevel, InvestigationPatterns, MotifRow, PatternsResponse} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 function motifNote(row: MotifRow) {
   if (!row.enough) return '1 seen · too few to read'
@@ -182,6 +183,7 @@ function InvestigationSection({data}: {data: InvestigationPatterns}) {
 
 export function PatternsScreen() {
   const {data, error, loading} = useApi<PatternsResponse>('/api/patterns')
+  useDocumentTitle(titled('Patterns'))
   if (loading) return <Loading label="Reading your history" />
   if (error || !data) return <Failure error={error ?? new Error('The patterns view is unavailable.')} />
   const practiced = data.history_count > 0

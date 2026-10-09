@@ -24,6 +24,7 @@ import {useNarrow} from '../useNarrow'
 import {useRuntime} from '../runtime/RuntimeProvider'
 import type {Decision, InvestigationCommand} from '../types'
 import type {CommandResult} from '../investigation/useInvestigation'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 const targetIds: Record<NextTarget, string> = {
   prediction: 'prediction',
@@ -77,6 +78,9 @@ export function InvestigationScreen() {
   const observationHeading = useRef<HTMLHeadingElement>(null)
   const narrow = useNarrow()
   const diffLayout = useDiffLayout()
+  let title: string | null = null
+  if (data) title = titled(data.case.question)
+  useDocumentTitle(title)
 
   useEffect(() => {
     if (data && requestedId === null) {

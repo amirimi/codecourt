@@ -11,6 +11,7 @@ import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
 import {useIdentity} from '../identity/IdentityProvider'
 import type {SettingsResponse} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 const DELETE_CONFIRMATION = 'delete my activity'
 
@@ -108,6 +109,7 @@ export function SettingsScreen() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [status, setStatus] = useState('')
   const {data, error, loading} = useApi<SettingsResponse>('/api/settings', refreshKey)
+  useDocumentTitle(titled('Settings'))
 
   async function clearManifest() {
     setStatus('Clearing the parsed manifest…')

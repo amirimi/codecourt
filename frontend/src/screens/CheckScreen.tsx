@@ -10,6 +10,7 @@ import {SourceView} from '../components/investigation/SourceView'
 import {statusLabels} from '../investigation/describe'
 import {useRuntime} from '../runtime/RuntimeProvider'
 import type {CheckDetail, Reproduction, RetainedRecord} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 function when(iso: string) {
   return new Date(iso).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})
@@ -55,6 +56,7 @@ export function CheckScreen() {
   const {checkId = ''} = useParams()
   const navigate = useNavigate()
   const {data, error, loading, setData} = useApi<{check: CheckDetail}>(`/api/checks/${checkId}`)
+  useDocumentTitle(titled('Kept check'))
   const runtime = useRuntime()
   const [reproducing, setReproducing] = useState(false)
   const [status, setStatus] = useState('')

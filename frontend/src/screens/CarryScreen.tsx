@@ -8,6 +8,7 @@ import {RelatedCases} from '../components/RelatedCases'
 import {PublicationLayout} from '../components/PageShell'
 import {ScopeNote} from '../components/ScopeNote'
 import type {CarryOutcome, CarryResponse} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 const outcomeOrder: CarryOutcome[] = ['found', 'looked_nothing', 'not_now']
 
@@ -42,6 +43,7 @@ export function CarryScreen() {
   const location = useLocation()
   const navigate = useNavigate()
   const {data, error, loading} = useApi<CarryResponse>(`/api/items/${slug}/carry${location.search}`)
+  useDocumentTitle(titled('Take it home'))
   const [outcome, setOutcome] = useState<CarryOutcome | null>(null)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('')
