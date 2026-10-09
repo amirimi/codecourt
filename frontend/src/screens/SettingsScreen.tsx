@@ -157,6 +157,10 @@ export function SettingsScreen() {
               </li>
               <li>Unsaved edits stay in this browser's local storage until you save or discard them. They are not exported and never run.</li>
               <li>Practice calls feed the aggregate response counts shown to everyone. Investigations are never shared.</li>
+              <li>
+                LiCode counts visits with Umami, a cookieless tool running on LiCode's own server. It sees which pages
+                load and a few steps such as sharing, never who you are or what you answered.
+              </li>
             </ul>
             <Stack direction="horizontal" gap="condensed" wrap="wrap">
               <Button as="a" href="/api/account/export" download leadingVisual={DownloadIcon}>Download my activity</Button>

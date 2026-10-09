@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, assert_never
 from urllib.parse import urlsplit
+from uuid import UUID
 
 
 Environment = Literal["production", "development", "test"]
@@ -46,6 +47,7 @@ class Config:
     database_url: str
     public_origin: str | None
     sign_in: SignIn | None
+    umami_website_id: str | None
 
     @property
     def secure_cookies(self) -> bool:
@@ -119,6 +121,19 @@ def parse_sign_in(environ: Mapping[str, str], environment: Environment, origin: 
     )
 
 
+def parse_umami_website_id(value: str | None, origin: str | None) -> str | None:
+    """Umami's id for this site, which turns analytics on. Its tracker needs the public origin to know where it runs."""
+    if not value:
+        return None
+    try:
+        website_id = str(UUID(value))
+    except ValueError as invalid:
+        raise ConfigurationError("LICODE_UMAMI_WEBSITE_ID must be the website's UUID from the Umami dashboard.") from invalid
+    if origin is None:
+        raise ConfigurationError("LICODE_UMAMI_WEBSITE_ID needs LICODE_PUBLIC_ORIGIN, so the tracker counts only this site.")
+    return website_id
+
+
 def load_config(environ: Mapping[str, str]) -> Config:
     environment = parse_environment(environ.get("LICODE_ENVIRONMENT"))
     origin = parse_origin(environ.get("LICODE_PUBLIC_ORIGIN"), environment)
@@ -127,6 +142,7 @@ def load_config(environ: Mapping[str, str]) -> Config:
         database_url=environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL,
         public_origin=origin,
         sign_in=parse_sign_in(environ, environment, origin),
+        umami_website_id=parse_umami_website_id(environ.get("LICODE_UMAMI_WEBSITE_ID"), origin),
     )
 
 

@@ -94,7 +94,20 @@ services:
         		Content-Security-Policy "frame-ancestors 'none'"
         		X-Frame-Options "DENY"
         	}
-        	reverse_proxy app:8000
+        	@tracker path /insights/s.js /insights/e
+        	handle @tracker {
+        		uri strip_prefix /insights
+        		reverse_proxy umami:3000
+        	}
+        	handle /insights/* {
+        		respond 404
+        	}
+        	handle {
+        		reverse_proxy app:8000
+        	}
+        }
+        :8081 {
+        	reverse_proxy umami:3000
         }
     depends_on:
       app:
@@ -119,6 +132,68 @@ services:
       retries: 3
       start_period: 30s
       start_interval: 1s
+
+  # Analytics runs only with COMPOSE_PROFILES=analytics, so a release deploys before its secrets exist. The setup
+  # step creates Umami's role and database on the shared Postgres server and keeps the role's password in step with
+  # UMAMI_DB_PASSWORD. Umami takes only two paths through the gateway's :8080, and its dashboard only through :8081.
+  analytics-setup:
+    profiles: [analytics]
+    image: postgres:16
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      PGHOST: database
+      PGUSER: ${POSTGRES_USER:-licode}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-licode}
+      PGDATABASE: ${POSTGRES_DB:-licode}
+      UMAMI_DB_PASSWORD: ${UMAMI_DB_PASSWORD:-}
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -euo pipefail
+        if [ -z "$$UMAMI_DB_PASSWORD" ]; then echo "UMAMI_DB_PASSWORD is not set" >&2; exit 1; fi
+        psql -v ON_ERROR_STOP=1 -v password="$$UMAMI_DB_PASSWORD" <<'SQL'
+        SELECT 'CREATE ROLE umami LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'umami') \gexec
+        ALTER ROLE umami WITH LOGIN PASSWORD :'password';
+        SELECT 'CREATE DATABASE umami OWNER umami' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'umami') \gexec
+        SQL
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    restart: "no"
+
+  umami:
+    profiles: [analytics]
+    image: ghcr.io/umami-software/umami@sha256:85909afc45bdcda1917394594a087421fdbb05610fded0fa9f6fb861abb2f367
+    depends_on:
+      analytics-setup:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:-}@database:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:-}
+      TRACKER_SCRIPT_NAME: s.js
+      COLLECT_API_ENDPOINT: /e
+      DISABLE_TELEMETRY: 1
+      DISABLE_UPDATES: 1
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/heartbeat').then((r) => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
 
 volumes:
   licode-data:

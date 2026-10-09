@@ -75,6 +75,9 @@ The defaults need no `.env` file and serve guests only, because `production` is 
 | `LICODE_SESSION_SECRET` | At least 32 random characters. It signs the ten-minute `licode_oauth` cookie that holds Authlib's state, nonce and PKCE verifier. |
 | `LICODE_OIDC_METADATA_URL` | Test environment only. Points sign-in at the controlled provider. |
 | `LICODE_OUTBOUND_PROXY` | `http://host:port` of a forward proxy for sign-in only. The production override sets it to the `egress` container. |
+| `LICODE_UMAMI_WEBSITE_ID` | The website's UUID from the Umami dashboard. Setting it adds the tracker to every page and needs `LICODE_PUBLIC_ORIGIN`. The test overlay sets a placeholder, so journeys can check events against a stub tracker. |
+| `COMPOSE_PROFILES` | `analytics` starts Umami and its database setup. Without it no analytics container runs. |
+| `UMAMI_DB_PASSWORD`, `UMAMI_APP_SECRET` | Umami's database password and its token secret, each from `openssl rand -hex 32`. Needed only with the `analytics` profile. |
 
 With none of the three sign-in variables set, the server serves guests only and `POST /api/auth/login` answers 503. The app and the migrator both refuse to start on a partial sign-in set, an HTTP origin in production, a short secret, or a metadata override outside the test environment. The [deployment guide](docs/deploy.md#google-sign-in-setup) walks through the Google client setup.
 

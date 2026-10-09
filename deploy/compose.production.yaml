@@ -73,9 +73,24 @@ services:
   gateway:
     ports:
       - "127.0.0.1:3001:8080"
+      - "127.0.0.1:3002:8081"
     networks:
       - front
       - publish
+    restart: unless-stopped
+
+  analytics-setup:
+    networks:
+      - backend
+
+  # Umami reaches only Postgres and the gateway, and has no route to the internet. Its dashboard is published on
+  # 127.0.0.1:3002 through the gateway, so it opens only through an SSH tunnel.
+  umami:
+    environment:
+      CLIENT_IP_HEADER: cf-connecting-ip
+    networks:
+      - backend
+      - front
     restart: unless-stopped
 
 networks:

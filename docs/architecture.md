@@ -29,6 +29,7 @@ The backend splits by responsibility.
 | `app/capacity.py` | The caps on steps per investigation, steps per person and investigations per person |
 | `app/activity.py` | The activity projection that Home, History, Investigate and Patterns share |
 | `app/cases/` | The authored case model, one logic module per case, and the registry |
+| `app/analytics.py` | The Umami tracker tag, written into every page when analytics is configured |
 | `app/tracks.py` | The practice track model, its loader and validation, and the diffs built from each case's two versions |
 | `app/track_progress.py` | Attempt numbering, idempotent submission, acknowledgement, completion, streak days and the first-attempt result |
 | `app/track_payloads.py`, `app/track_routes.py` | Track response shapes, which withhold the answer key until an attempt exists, and the track routes |

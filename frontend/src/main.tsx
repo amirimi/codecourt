@@ -8,10 +8,12 @@ import 'react-diff-view/style/index.css'
 import './styles/app.css'
 import './styles/diff.css'
 import App from './App'
+import {installAnalytics} from './analytics'
 import {IdentityProvider} from './identity/IdentityProvider'
 import {createQueryClient} from './queryClient'
 
 const queryClient = createQueryClient()
+installAnalytics()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
