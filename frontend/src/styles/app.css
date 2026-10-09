@@ -74,8 +74,7 @@ body [data-component='Button'][data-variant='primary'] {
 .chrome {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   height: var(--header-height);
   padding: 0 var(--page-gutter);
   border-bottom: 1px solid var(--rule);
@@ -105,6 +104,14 @@ body [data-component='Button'][data-variant='primary'] {
 }
 
 .chrome-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.chrome-tools {
   display: flex;
   align-items: center;
   gap: 20px;
@@ -735,10 +742,6 @@ hr.rule {
 }
 
 @media (max-width: 600px) {
-  .chrome-nav {
-    gap: 14px;
-  }
-
   .corpus-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1937,9 +1940,19 @@ hr.rule {
   align-items: center;
 }
 
+/*
+ * On a phone the header takes two rows. The wordmark shares the first with the gear and the account button, so both
+ * always stay in view, and the section links get the second. At the narrowest widths the links scroll, and a fade
+ * on the right edge shows that more lie past it.
+ */
 @media (max-width: 600px) {
   .chrome {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'mark tools'
+      'nav nav';
+    align-items: center;
     height: auto;
     min-height: var(--header-height);
     padding-top: 10px;
@@ -1947,8 +1960,19 @@ hr.rule {
     row-gap: 6px;
   }
 
+  .wordmark {
+    grid-area: mark;
+  }
+
+  .chrome-tools {
+    grid-area: tools;
+    gap: 14px;
+  }
+
   .chrome-nav {
-    width: 100%;
+    grid-area: nav;
+    min-width: 0;
+    margin-left: 0;
     overflow-x: auto;
     scrollbar-width: none;
     gap: 16px;
@@ -1958,8 +1982,12 @@ hr.rule {
     display: none;
   }
 
-  .chrome-nav-icon {
-    margin-left: auto;
+  .chrome-nav[data-more] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+
+  .chrome-nav > * {
+    flex-shrink: 0;
   }
 
   .chrome-account {

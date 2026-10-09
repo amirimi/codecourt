@@ -69,3 +69,49 @@ test('after submission the outcome widens the rail and keeps the tab and reading
   expect(rail && rail.width > 480).toBe(true)
   await expect(page.locator('.workspace-rail .outcome-panel')).toBeVisible()
 })
+
+async function insideViewport(page: Page, name: string | RegExp, role: 'button' | 'link') {
+  const header = page.locator('header.chrome')
+  const box = await header.getByRole(role, {name}).boundingBox()
+  const viewport = page.viewportSize()
+  expect(box && viewport && box.x >= 0 && box.x + box.width <= viewport.width).toBe(true)
+}
+
+for (const width of [375, 320]) {
+  test(`at ${width}px the settings gear and the account button stay in view`, async ({page}) => {
+    await page.setViewportSize({width, height: 760})
+    await page.goto('/')
+    await insideViewport(page, 'Settings', 'link')
+    await insideViewport(page, 'Sign in', 'button')
+    const subject = await asReviewer(page)
+    await insideViewport(page, `Account: ${subject}@example.test`, 'button')
+    await insideViewport(page, 'Settings', 'link')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    const nav = page.getByRole('navigation', {name: 'Primary navigation'})
+    await expect(nav.getByRole('link', {name: 'Settings'})).toHaveCount(0)
+    const fits = await nav.evaluate((element) => element.scrollWidth <= element.clientWidth)
+    const fade = await nav.getAttribute('data-more')
+    if (width === 375) {
+      expect(fits).toBe(true)
+      expect(fade).toBeNull()
+    }
+    if (width === 320 && !fits) {
+      expect(fade).toBe('')
+      await nav.evaluate((element) => element.scrollTo({left: element.scrollWidth}))
+      await expect(nav).not.toHaveAttribute('data-more')
+    }
+  })
+}
+
+test('on a wide screen the header keeps one row with the links, the gear and the account button in order', async ({page}) => {
+  await page.setViewportSize({width: 1280, height: 800})
+  await page.goto('/')
+  const header = page.locator('header.chrome')
+  const height = await header.evaluate((element) => element.getBoundingClientRect().height)
+  expect(Math.round(height)).toBe(49)
+  const team = await header.getByRole('button', {name: 'Team'}).boundingBox()
+  const gear = await header.getByRole('link', {name: 'Settings'}).boundingBox()
+  const signIn = await header.getByRole('button', {name: 'Sign in'}).boundingBox()
+  expect(team && gear && signIn && team.x < gear.x && gear.x < signIn.x).toBe(true)
+  expect(team && gear && Math.abs(team.y + team.height / 2 - (gear.y + gear.height / 2)) < 4).toBe(true)
+})
