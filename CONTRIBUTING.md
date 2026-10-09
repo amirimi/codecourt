@@ -78,6 +78,8 @@ The defaults need no `.env` file and serve guests only, because `production` is 
 | `LICODE_GITHUB_PUBLIC_BASE`, `LICODE_GITHUB_INTERNAL_BASE` | Test environment only. Point GitHub sign-in at the controlled GitHub, as the browser and the server reach it. |
 | `LICODE_OUTBOUND_PROXY` | `http://host:port` of a forward proxy for Google and GitHub sign-in only. The production override sets it to the `egress` container. |
 | `LICODE_UMAMI_WEBSITE_ID` | The website's UUID from the Umami dashboard. Setting it adds the tracker to every page and needs `LICODE_PUBLIC_ORIGIN`. The test overlay sets a placeholder, so journeys can check events against a stub tracker. |
+| `LICODE_API_DSN`, `LICODE_WEB_DSN` | The Sentry DSNs of `licode-api` and `licode-web`. Set both or neither. With both, the API reports its errors and the page reports through `/api/monitoring`. |
+| `LICODE_RELEASE` | The release monitoring reports. Compose sets it from `RELEASE`, the image tag, so it is never set by hand. |
 | `COMPOSE_PROFILES` | `analytics` starts Umami and its database setup. Without it no analytics container runs. |
 | `UMAMI_DB_PASSWORD`, `UMAMI_APP_SECRET` | Umami's database password and its token secret, each from `openssl rand -hex 32`. Needed only with the `analytics` profile. |
 

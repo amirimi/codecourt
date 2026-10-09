@@ -19,6 +19,8 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import router as auth_router
 from app.github_sign_in import router as github_router
+from app.monitoring import MONITORING_PATH, page_tags, start_api_monitoring
+from app.monitoring import router as monitoring_router
 from app.config import CONFIG
 from app.db import (
     Carry,
@@ -98,6 +100,9 @@ async def lifespan(_: FastAPI):
     yield
 
 
+if CONFIG.monitoring is not None:
+    start_api_monitoring(CONFIG.monitoring)
+
 app = FastAPI(title="LiCode", docs_url=None, redoc_url=None, lifespan=lifespan)
 app.mount(
     "/assets",
@@ -106,6 +111,7 @@ app.mount(
 )
 app.include_router(auth_router)
 app.include_router(github_router)
+app.include_router(monitoring_router)
 app.include_router(investigation_router)
 app.include_router(runtime_router)
 app.include_router(interaction_router)
@@ -117,12 +123,17 @@ def forbidden(message: str) -> JSONResponse:
 
 
 def cross_site_refusal(request: Request) -> JSONResponse | None:
-    """An unsafe API request must come from a LiCode page: the right origin and this credential's CSRF token."""
+    """An unsafe API request must come from a LiCode page: the right origin and this credential's CSRF token.
+
+    An error report changes nothing and may be sent before the page has its token, so it needs only the origin.
+    """
     if request.method not in UNSAFE_METHODS or not request.url.path.startswith("/api/"):
         return None
     origin = request.headers.get("origin")
     if origin is not None and CONFIG.public_origin is not None and origin != CONFIG.public_origin:
         return forbidden("This request came from another site, so nothing was changed.")
+    if request.url.path == MONITORING_PATH:
+        return None
     token = request.cookies.get(SESSION_COOKIE)
     supplied = request.headers.get("x-csrf-token")
     if not token or not supplied or not hmac.compare_digest(supplied, csrf_token(token)):
@@ -687,7 +698,8 @@ def clear_manifest(db: Database, owner_id: OwnerId):
 
 
 def frontend_document(db: Session, path: str) -> HTMLResponse:
-    """The app's page, with the link preview card in its head for crawlers and, when configured, the analytics tracker."""
+    """The app's page, with the link preview card in its head for crawlers and, when configured, the analytics tracker
+    and the monitoring settings."""
     index_file = FRONTEND_DIST / "index.html"
     if not index_file.is_file():
         raise HTTPException(
@@ -695,6 +707,9 @@ def frontend_document(db: Session, path: str) -> HTMLResponse:
             detail="Frontend build is missing. Run `npm run build` in frontend/.",
         )
     tags = head_tags(card_for_path(db, path), path, CONFIG.public_origin)
+    monitoring = page_tags(CONFIG.monitoring)
+    if monitoring:
+        tags = f"{tags}\n  {monitoring}"
     tracker = tracker_tag(CONFIG.umami_website_id, CONFIG.public_origin)
     page = index_file.read_text().replace("</head>", f"  {tags}\n  </head>", 1)
     return HTMLResponse(page.replace("</body>", f"  {tracker}\n  </body>", 1))

@@ -55,6 +55,9 @@ services:
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       LICODE_SESSION_SECRET: ${LICODE_SESSION_SECRET:-}
       LICODE_UMAMI_WEBSITE_ID: ${LICODE_UMAMI_WEBSITE_ID:-}
+      LICODE_API_DSN: ${LICODE_API_DSN:-}
+      LICODE_WEB_DSN: ${LICODE_WEB_DSN:-}
+      LICODE_RELEASE: ${RELEASE:-dev}
     volumes:
       - ./app/fixtures:/workspace/app/fixtures:ro
     read_only: true

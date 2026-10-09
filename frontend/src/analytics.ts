@@ -5,6 +5,8 @@
  * recognise. No event carries who someone is or what they answered.
  */
 
+import {cleanPath} from './privacy'
+
 export type AnalyticsEvent =
   | {name: 'sign-in'; method: 'redirect' | 'one_tap'}
   | {name: 'answer'; kind: 'practice' | 'track'}
@@ -23,7 +25,6 @@ const ALLOWED: Record<EventName, readonly string[]> = {
 }
 
 const KEPT_PARAMETERS = ['utm_source', 'utm_medium', 'utm_campaign']
-const PRIVATE_PATHS: Array<[RegExp, string]> = [[/^\/checks\/[^/]+/, '/checks/:id']]
 const SCRUB_FUNCTION = 'licodeScrub'
 
 interface Tracker {
@@ -43,13 +44,6 @@ declare global {
     umami?: Tracker
     licodeScrub?: (type: string, payload: Payload) => Payload | false
   }
-}
-
-function cleanPath(path: string) {
-  for (const [pattern, replacement] of PRIVATE_PATHS) {
-    if (pattern.test(path)) return path.replace(pattern, replacement)
-  }
-  return path
 }
 
 function cleanAddress(address: string) {
