@@ -21,7 +21,7 @@ MANIFEST = "require google.golang.org/grpc v1.75.0"
 
 def forget_people() -> None:
     with psycopg.connect(database_url()) as connection:
-        connection.execute("DELETE FROM accounts WHERE subject = ANY(%s)", (SUBJECTS,))
+        connection.execute("DELETE FROM accounts WHERE id IN (SELECT account_id FROM account_identities WHERE subject = ANY(%s))", (SUBJECTS,))
 
 
 @pytest.fixture(autouse=True)
@@ -238,7 +238,7 @@ def test_cancelled_and_invalid_sign_ins_leave_the_guest_and_its_work(no_accounts
     assert guest.me["owner"] == before
     assert len(guest.get("/api/history").json()["practice"]) == 1
     with psycopg.connect(database_url()) as connection:
-        assert connection.execute("SELECT count(*) FROM accounts WHERE subject = 'mallory-subject'").fetchone() == (0,)
+        assert connection.execute("SELECT count(*) FROM account_identities WHERE subject = 'mallory-subject'").fetchone() == (0,)
 
 
 def test_a_replayed_or_foreign_callback_signs_nobody_in(no_accounts):
@@ -373,7 +373,7 @@ def test_deleting_removes_only_the_owner_and_ends_every_session(no_accounts):
     assert responses(FIRST_ITEM) == before - 1
     assert len(bob.get("/api/history").json()["practice"]) == 1
     with psycopg.connect(database_url()) as connection:
-        assert connection.execute("SELECT count(*) FROM accounts WHERE subject = 'alice-subject'").fetchone() == (0,)
+        assert connection.execute("SELECT count(*) FROM account_identities WHERE subject = 'alice-subject'").fetchone() == (0,)
 
 
 def test_a_guest_can_delete_its_activity(no_accounts):

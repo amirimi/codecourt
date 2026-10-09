@@ -53,6 +53,23 @@ function claimDescription(claim: Claim) {
   }
 }
 
+function connectRefusal(reason: 'taken' | 'other_connected'): Notice {
+  switch (reason) {
+    case 'taken':
+      return {
+        variant: 'warning',
+        title: 'GitHub was not connected.',
+        description: 'This GitHub account is already signed in to LiCode as someone else. Nothing changed.',
+      }
+    case 'other_connected':
+      return {
+        variant: 'warning',
+        title: 'GitHub was not connected.',
+        description: 'A different GitHub account is already connected. Disconnect it in Settings first.',
+      }
+  }
+}
+
 export function noticeForOutcome(outcome: SignInOutcome): Notice | null {
   switch (outcome.status) {
     case 'none':
@@ -74,6 +91,14 @@ export function noticeForOutcome(outcome: SignInOutcome): Notice | null {
       if (outcome.email) title = `Signed in as ${outcome.email}.`
       return {variant: 'success', title, description: claimDescription(outcome.claim)}
     }
+    case 'connected':
+      return {
+        variant: 'success',
+        title: `GitHub connected as @${outcome.login}.`,
+        description: 'Either Google or GitHub now signs you in to this account.',
+      }
+    case 'connect_refused':
+      return connectRefusal(outcome.reason)
   }
 }
 

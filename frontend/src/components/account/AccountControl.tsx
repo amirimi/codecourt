@@ -2,6 +2,7 @@ import {useState} from 'react'
 import {ActionList, ActionMenu, Button} from '@primer/react'
 import {useNavigate} from 'react-router-dom'
 import {useIdentity} from '../../identity/IdentityProvider'
+import {accountLabel} from '../../identity/types'
 import {ShareDialog} from '../share/ShareDialog'
 import {nativeShareAvailable, shareNatively} from '../share/ShareOptions'
 import {sitePage} from '../share/shareLink'
@@ -35,7 +36,7 @@ export function AccountControl() {
     setSharing(true)
   }
 
-  const label = me.account.email ?? me.account.name ?? 'Your account'
+  const label = accountLabel(me.account)
   const pictureUrl = me.account.picture_url
   return (
     <>

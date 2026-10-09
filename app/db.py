@@ -90,14 +90,11 @@ class Item(Base):
 
 
 class Account(Base):
-    """A person known by their sign-in provider's issuer and subject. Email, name and photo are profile only."""
+    """A person, reached through one identity per sign-in provider. Email, name and photo are profile only."""
 
     __tablename__ = "accounts"
-    __table_args__ = (UniqueConstraint("issuer", "subject", name="one_account_per_identity"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    issuer: Mapped[str] = mapped_column(Text, nullable=False)
-    subject: Mapped[str] = mapped_column(String(255), nullable=False)
     email: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str | None] = mapped_column(Text)
     picture_url: Mapped[str | None] = mapped_column(Text)
@@ -105,6 +102,58 @@ class Account(Base):
     last_sign_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     owner: Mapped[Owner | None] = relationship(back_populates="account")
+    identities: Mapped[list[AccountIdentity]] = relationship(
+        back_populates="account",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="AccountIdentity.created_at",
+    )
+
+
+class AccountIdentity(Base):
+    """One provider's issuer and subject for an account. A provider's identity reaches exactly one account."""
+
+    __tablename__ = "account_identities"
+    __table_args__ = (
+        UniqueConstraint("issuer", "subject", name="one_account_per_identity"),
+        UniqueConstraint("account_id", "provider", name="one_identity_per_provider"),
+        CheckConstraint("provider IN ('google', 'github')", name="account_identities_provider"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    account_id: Mapped[str] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE", name="account_identities_account_id_fkey"),
+        nullable=False,
+    )
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    issuer: Mapped[str] = mapped_column(Text, nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    login: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_sign_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    account: Mapped[Account] = relationship(back_populates="identities")
+    snapshot: Mapped[GitHubSnapshot | None] = relationship(
+        back_populates="identity",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class GitHubSnapshot(Base):
+    """A GitHub identity's public repositories as last read at sign-in. Each read replaces the row."""
+
+    __tablename__ = "github_snapshots"
+
+    identity_id: Mapped[str] = mapped_column(
+        ForeignKey("account_identities.id", ondelete="CASCADE", name="github_snapshots_identity_id_fkey"),
+        primary_key=True,
+    )
+    public_repos: Mapped[int] = mapped_column(Integer, nullable=False)
+    repositories: Mapped[list[dict[str, object]]] = mapped_column(JSON, nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    identity: Mapped[AccountIdentity] = relationship(back_populates="snapshot")
 
 
 class Owner(Base):

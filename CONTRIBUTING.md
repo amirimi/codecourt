@@ -73,13 +73,15 @@ The defaults need no `.env` file and serve guests only, because `production` is 
 | `LICODE_PUBLIC_ORIGIN` | The exact origin browsers use, such as `https://licode.agentfolio.cloud`. The callback is built from it, and forwarded headers are never trusted. Production requires HTTPS. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google OAuth web client |
 | `LICODE_SESSION_SECRET` | At least 32 random characters. It signs the ten-minute `licode_oauth` cookie that holds Authlib's state, nonce and PKCE verifier. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | The GitHub OAuth app. Optional, and it needs the Google sign-in variables. |
 | `LICODE_OIDC_METADATA_URL` | Test environment only. Points sign-in at the controlled provider. |
-| `LICODE_OUTBOUND_PROXY` | `http://host:port` of a forward proxy for sign-in only. The production override sets it to the `egress` container. |
+| `LICODE_GITHUB_PUBLIC_BASE`, `LICODE_GITHUB_INTERNAL_BASE` | Test environment only. Point GitHub sign-in at the controlled GitHub, as the browser and the server reach it. |
+| `LICODE_OUTBOUND_PROXY` | `http://host:port` of a forward proxy for Google and GitHub sign-in only. The production override sets it to the `egress` container. |
 | `LICODE_UMAMI_WEBSITE_ID` | The website's UUID from the Umami dashboard. Setting it adds the tracker to every page and needs `LICODE_PUBLIC_ORIGIN`. The test overlay sets a placeholder, so journeys can check events against a stub tracker. |
 | `COMPOSE_PROFILES` | `analytics` starts Umami and its database setup. Without it no analytics container runs. |
 | `UMAMI_DB_PASSWORD`, `UMAMI_APP_SECRET` | Umami's database password and its token secret, each from `openssl rand -hex 32`. Needed only with the `analytics` profile. |
 
-With none of the three sign-in variables set, the server serves guests only and `POST /api/auth/login` answers 503. The app and the migrator both refuse to start on a partial sign-in set, an HTTP origin in production, a short secret, or a metadata override outside the test environment. The [deployment guide](docs/deploy.md#google-sign-in-setup) walks through the Google client setup.
+With none of the three sign-in variables set, the server serves guests only and `POST /api/auth/login` answers 503. The app and the migrator both refuse to start on a partial sign-in set, an HTTP origin in production, a short secret, or a metadata override outside the test environment. Without the two GitHub variables the server offers Google only, and every GitHub route answers 404. Setting one without the other, or setting them without Google sign-in, stops the app from starting. The [deployment guide](docs/deploy.md#google-sign-in-setup) walks through the Google client and GitHub app setup.
 
 ## Change the schema
 

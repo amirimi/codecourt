@@ -23,6 +23,8 @@ from tests.support.oidc_provider import PEOPLE
 BASE_URL = os.environ.get("LICODE_TEST_BASE_URL", "http://127.0.0.1:8000")
 PROVIDER_PUBLIC_BASE = os.environ.get("OIDC_PUBLIC_BASE", "http://127.0.0.1:9400")
 PROVIDER_INTERNAL_BASE = os.environ.get("OIDC_INTERNAL_BASE", PROVIDER_PUBLIC_BASE)
+GITHUB_PUBLIC_BASE = os.environ.get("LICODE_GITHUB_PUBLIC_BASE", "http://127.0.0.1:9500")
+GITHUB_INTERNAL_BASE = os.environ.get("LICODE_GITHUB_INTERNAL_BASE", GITHUB_PUBLIC_BASE)
 SESSION_COOKIE = "licode_session"
 
 
@@ -187,6 +189,45 @@ class Browser:
 
     def sign_in(self, person: str, keep: bool = True, return_to: str = "/", picture: str = "") -> dict:
         return self.complete(self.choose(self.start_sign_in(keep, return_to), person, picture))
+
+    def start_github(self, keep: bool, return_to: str = "/") -> str:
+        response = self.post("/api/auth/github/login", json={"return_to": return_to, "keep_guest_work": keep})
+        assert response.status_code == 200, response.text
+        return response.json()["authorize_url"]
+
+    def start_connect(self, return_to: str = "/settings") -> str:
+        response = self.post("/api/auth/github/connect", json={"return_to": return_to})
+        assert response.status_code == 200, response.text
+        return response.json()["authorize_url"]
+
+    def choose_on_github(self, authorize_url: str, login: str) -> str:
+        """Act on GitHub's authorize page as `login`, or cancel, and return the callback URL it sends the browser to."""
+        internal = authorize_url.replace(GITHUB_PUBLIC_BASE, GITHUB_INTERNAL_BASE, 1)
+        page = httpx.get(internal, timeout=10)
+        assert page.status_code == 200, page.text
+        query = {key: values[0] for key, values in parse_qs(urlsplit(authorize_url).query).items()}
+        choice = "authorize"
+        if login == "cancel":
+            choice = "cancel"
+        decided = httpx.post(
+            f"{GITHUB_INTERNAL_BASE}/login/oauth/decide",
+            data={
+                "choice": choice,
+                "login": login,
+                "state": query["state"],
+                "code_challenge": query["code_challenge"],
+                "redirect_uri": query["redirect_uri"],
+            },
+            timeout=10,
+        )
+        assert decided.status_code == 303, decided.text
+        return decided.headers["location"]
+
+    def sign_in_with_github(self, login: str, keep: bool = True, return_to: str = "/") -> dict:
+        return self.complete(self.choose_on_github(self.start_github(keep, return_to), login))
+
+    def connect_github(self, login: str, return_to: str = "/settings") -> dict:
+        return self.complete(self.choose_on_github(self.start_connect(return_to), login))
 
     def sign_out(self) -> dict:
         response = self.post("/api/auth/logout")

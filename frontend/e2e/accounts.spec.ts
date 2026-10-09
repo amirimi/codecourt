@@ -11,6 +11,7 @@ import {
   person,
   signIn,
   test,
+  throughGitHub,
   throughProvider,
 } from './support'
 
@@ -397,4 +398,63 @@ test('the header shows the Google photo without a referrer, and the person icon 
   await expect(again).toBeVisible()
   await expect(again.locator('img')).toHaveCount(0)
   await expect(again.locator('svg.octicon-person')).toBeVisible()
+})
+
+async function noSidewaysScroll(page: Page) {
+  const width = page.viewportSize()?.width ?? 0
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+}
+
+const githubSection = (page: Page) => page.getByRole('region', {name: 'GITHUB'})
+
+test('a guest signs in with GitHub, sees what LiCode kept, and cannot disconnect the only way in', async ({page}) => {
+  const login = person('octo')
+  await page.setViewportSize({width: 1280, height: 860})
+  await page.goto('/archive')
+  await page.getByRole('button', {name: 'Sign in', exact: true}).click()
+  await expect(page.getByRole('dialog')).toContainText('From GitHub')
+  await page.getByRole('dialog').getByRole('button', {name: 'Continue with GitHub'}).click()
+  await throughGitHub(page, login)
+
+  await expect(page).toHaveURL(/\/archive$/)
+  await expect(page.getByRole('button', {name: `Account: @${login}`})).toBeVisible()
+  await page.goto('/settings')
+  await expect(githubSection(page).getByRole('heading', {name: `Connected as @${login}.`})).toBeVisible()
+  await expect(githubSection(page)).toContainText('keeps 3 of your 5 public repositories')
+  await expect(githubSection(page)).toContainText('mostly Python, Go')
+  await expect(githubSection(page)).toContainText('GitHub is how you sign in')
+  await expect(githubSection(page).getByRole('button', {name: 'Disconnect GitHub'})).toHaveCount(0)
+})
+
+test('a Google account connects GitHub from Settings and disconnects it again', async ({page}) => {
+  const subject = person('google')
+  const login = person('octo')
+  await page.setViewportSize({width: 1280, height: 860})
+  await page.goto('/settings')
+  await signIn(page, subject, 'plain')
+  await expect(githubSection(page).getByRole('heading', {name: 'GitHub is not connected.'})).toBeVisible()
+  await githubSection(page).getByRole('button', {name: 'Connect GitHub'}).click()
+  await throughGitHub(page, login)
+
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page.getByText(`GitHub connected as @${login}.`)).toBeVisible()
+  await expect(githubSection(page).getByRole('heading', {name: `Connected as @${login}.`})).toBeVisible()
+  await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
+  await githubSection(page).getByRole('button', {name: 'Disconnect GitHub'}).click()
+  await expect(githubSection(page).getByRole('heading', {name: 'GitHub is not connected.'})).toBeVisible()
+})
+
+test('GitHub sign-in and its Settings section fit a phone', async ({browser}) => {
+  const context = await freshContext(browser)
+  const page = await context.newPage()
+  const login = person('octo-phone')
+  await page.setViewportSize({width: 375, height: 812})
+  await page.goto('/settings')
+  await page.getByRole('button', {name: 'Sign in with Google or GitHub'}).click()
+  await noSidewaysScroll(page)
+  await page.getByRole('dialog').getByRole('button', {name: 'Continue with GitHub'}).click()
+  await throughGitHub(page, login)
+  await expect(githubSection(page).getByRole('heading', {name: `Connected as @${login}.`})).toBeVisible()
+  await noSidewaysScroll(page)
+  await context.close()
 })

@@ -17,7 +17,7 @@ SUBJECTS = ["alice-subject", "bob-subject"]
 
 def forget_people() -> None:
     with psycopg.connect(database_url()) as connection:
-        connection.execute("DELETE FROM accounts WHERE subject = ANY(%s)", (SUBJECTS,))
+        connection.execute("DELETE FROM accounts WHERE id IN (SELECT account_id FROM account_identities WHERE subject = ANY(%s))", (SUBJECTS,))
 
 
 @pytest.fixture(scope="module")

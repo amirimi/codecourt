@@ -29,7 +29,7 @@ def guest():
     yield browser
     delete_owners(browser.owner_id)
     with psycopg.connect(database_url()) as connection:
-        connection.execute("DELETE FROM accounts WHERE subject = ANY(%s)", (["alice-subject", "bob-subject"],))
+        connection.execute("DELETE FROM accounts WHERE id IN (SELECT account_id FROM account_identities WHERE subject = ANY(%s))", (["alice-subject", "bob-subject"],))
 
 
 def nonce(browser: Browser) -> str:

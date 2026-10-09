@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import router as auth_router
+from app.github_sign_in import router as github_router
 from app.config import CONFIG
 from app.db import (
     Carry,
@@ -104,6 +105,7 @@ app.mount(
     name="frontend-assets",
 )
 app.include_router(auth_router)
+app.include_router(github_router)
 app.include_router(investigation_router)
 app.include_router(runtime_router)
 app.include_router(interaction_router)

@@ -1,8 +1,9 @@
 """Server configuration. This is the one module that reads the environment, once, when the process starts.
 
-Production is the default. It accepts only Google as the sign-in provider and only an HTTPS public origin. With
-no sign-in variables it serves guests only. With some of them missing or invalid it refuses to start, so a
-half-configured server never signs anyone in.
+Production is the default. It accepts only Google and GitHub as sign-in providers and only an HTTPS public origin.
+With no sign-in variables it serves guests only. With some of them missing or invalid it refuses to start, so a
+half-configured server never signs anyone in. GitHub is optional and needs Google's sign-in, whose session secret
+protects both flows.
 """
 
 from __future__ import annotations
@@ -19,6 +20,9 @@ Environment = Literal["production", "development", "test"]
 ENVIRONMENTS: tuple[Environment, ...] = ("production", "development", "test")
 GOOGLE_METADATA_URL = "https://accounts.google.com/.well-known/openid-configuration"
 SIGN_IN_VARIABLES = ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "LICODE_SESSION_SECRET")
+GITHUB_VARIABLES = ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET")
+GITHUB_WEB_BASE = "https://github.com"
+GITHUB_API_BASE = "https://api.github.com"
 MINIMUM_SECRET_LENGTH = 32
 DEFAULT_DATABASE_URL = "postgresql+psycopg://licode:licode@database:5432/licode"
 
@@ -42,11 +46,37 @@ class SignIn:
 
 
 @dataclass(frozen=True)
+class GitHub:
+    """A GitHub OAuth app. The browser meets `web_base` and the server calls `token_base` and `api_base`."""
+
+    client_id: str
+    client_secret: str
+    web_base: str
+    token_base: str
+    api_base: str
+    public_origin: str
+    outbound_proxy: str | None
+
+    @property
+    def authorize_url(self) -> str:
+        return f"{self.web_base}/login/oauth/authorize"
+
+    @property
+    def token_url(self) -> str:
+        return f"{self.token_base}/login/oauth/access_token"
+
+    @property
+    def callback_url(self) -> str:
+        return f"{self.public_origin}/api/auth/github/callback"
+
+
+@dataclass(frozen=True)
 class Config:
     environment: Environment
     database_url: str
     public_origin: str | None
     sign_in: SignIn | None
+    github: GitHub | None
     umami_website_id: str | None
 
     @property
@@ -121,6 +151,44 @@ def parse_sign_in(environ: Mapping[str, str], environment: Environment, origin: 
     )
 
 
+def github_bases(environment: Environment, environ: Mapping[str, str]) -> tuple[str, str, str]:
+    """GitHub's web, token and API bases. Only the test environment may point them at a stand-in."""
+    public = environ.get("LICODE_GITHUB_PUBLIC_BASE")
+    internal = environ.get("LICODE_GITHUB_INTERNAL_BASE")
+    match environment:
+        case "production" | "development":
+            if public or internal:
+                raise ConfigurationError("The LICODE_GITHUB_*_BASE overrides are accepted only in the test environment.")
+            return GITHUB_WEB_BASE, GITHUB_WEB_BASE, GITHUB_API_BASE
+        case "test":
+            if not public or not internal:
+                return GITHUB_WEB_BASE, GITHUB_WEB_BASE, GITHUB_API_BASE
+            return public, internal, internal
+        case _:
+            assert_never(environment)
+
+
+def parse_github(environ: Mapping[str, str], environment: Environment, sign_in: SignIn | None) -> GitHub | None:
+    present = [name for name in GITHUB_VARIABLES if environ.get(name)]
+    if not present:
+        return None
+    missing = [name for name in GITHUB_VARIABLES if not environ.get(name)]
+    if missing:
+        raise ConfigurationError(f"GitHub sign-in is partly configured. Missing: {', '.join(missing)}.")
+    if sign_in is None:
+        raise ConfigurationError("GitHub sign-in needs Google sign-in configured, because both share its session secret.")
+    web_base, token_base, api_base = github_bases(environment, environ)
+    return GitHub(
+        client_id=environ["GITHUB_CLIENT_ID"],
+        client_secret=environ["GITHUB_CLIENT_SECRET"],
+        web_base=web_base,
+        token_base=token_base,
+        api_base=api_base,
+        public_origin=sign_in.public_origin,
+        outbound_proxy=sign_in.outbound_proxy,
+    )
+
+
 def parse_umami_website_id(value: str | None, origin: str | None) -> str | None:
     """Umami's id for this site, which turns analytics on. Its tracker needs the public origin to know where it runs."""
     if not value:
@@ -137,11 +205,13 @@ def parse_umami_website_id(value: str | None, origin: str | None) -> str | None:
 def load_config(environ: Mapping[str, str]) -> Config:
     environment = parse_environment(environ.get("LICODE_ENVIRONMENT"))
     origin = parse_origin(environ.get("LICODE_PUBLIC_ORIGIN"), environment)
+    sign_in = parse_sign_in(environ, environment, origin)
     return Config(
         environment=environment,
         database_url=environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL,
         public_origin=origin,
-        sign_in=parse_sign_in(environ, environment, origin),
+        sign_in=sign_in,
+        github=parse_github(environ, environment, sign_in),
         umami_website_id=parse_umami_website_id(environ.get("LICODE_UMAMI_WEBSITE_ID"), origin),
     )
 

@@ -1,6 +1,6 @@
 # Accounts and ownership
 
-A browser first asks `/api/me` who it is and receives a guest credential if it has none. Private routes then resolve the owner from that credential alone. Signing in runs Google's authorization-code flow through Authlib and maps the issuer and subject to an account. In one transaction it attaches or merges the guest, revokes the guest credential and issues a new account credential. Another device that signs in to the same account sees the same owner. Signing out revokes that credential and returns the browser to a guest.
+A browser first asks `/api/me` who it is and receives a guest credential if it has none. Private routes then resolve the owner from that credential alone. Signing in runs Google's or GitHub's authorization-code flow through Authlib and maps the provider's issuer and subject to an account through its identity. In one transaction it attaches or merges the guest, revokes the guest credential and issues a new account credential. Another device that signs in to the same account sees the same owner. Signing out revokes that credential and returns the browser to a guest.
 
 Guests can read every case, prepare answers and work through investigations. Submitting a practice judgment or an investigation call needs an account credential, and a guest receives 401 with code `sign_in_required` while nothing is stored. Predictions, runs, edits and kept checks stay open to guests.
 
@@ -9,7 +9,9 @@ Guests can read every case, prepare answers and work through investigations. Sub
 | Table | Holds |
 | --- | --- |
 | `sessions` | One row per owner, a guest browser or an account. It keeps its original name so earlier releases still run. |
-| `accounts` | The internal user id, unique on issuer and subject. Email, name and the photo address are profile only. |
+| `accounts` | The internal user id. Email, name and the photo address are profile only, taken from the latest sign-in. |
+| `account_identities` | One row per provider for an account, Google or GitHub, unique on issuer and subject. A GitHub row also keeps the login. |
+| `github_snapshots` | One row per GitHub identity with its public repository count and up to 100 owned repositories. Each read replaces it. |
 | `auth_sessions` | The SHA-256 of each opaque credential, its owner, whether it is a guest or account credential, expiry and revocation |
 | `interaction_records` | Steps an owner took, for finding where people stop. See [Interaction records](#interaction-records). |
 
@@ -18,6 +20,14 @@ Guests can read every case, prepare answers and work through investigations. Sub
 The `licode_session` cookie is HttpOnly and SameSite=Lax, and it is Secure when the public origin is HTTPS. Guest credentials slide for 365 days. Account credentials end after 14 idle days or 30 days in total.
 
 Every unsafe API request must carry the `X-CSRF-Token` that `/api/me` returns. When the browser sends an `Origin`, it must match the configured public origin. Every private response names its owner in `X-LiCode-Owner`, a one-way reference, and the page drops any response served for another owner. A sign-out, expiry or account switch in one tab reaches the others through a `BroadcastChannel`, cancels private queries and remounts every screen.
+
+## GitHub
+
+A guest chooses **Continue with GitHub** in the sign-in dialog, or a signed-in account chooses **Connect GitHub** in Settings. `POST /api/auth/github/login` or `POST /api/auth/github/connect` records the flow and returns GitHub's authorize URL, which asks for no scopes and uses PKCE. GitHub returns the browser to `GET /api/auth/github/callback`. There the server exchanges the code, reads `/user` and one page of `/user/repos?type=owner&sort=pushed&per_page=100` with the token, and drops the token. A sign-in then runs the same transaction as Google's. A connection attaches the identity to the account that asked, and only while the browser is still signed in to it.
+
+The identity's issuer is `https://github.com` and its subject is GitHub's numeric user id, which survives a renamed login. LiCode never joins accounts by email. A connection is refused when the GitHub identity already belongs to another account, or when the account already has a different GitHub identity. Disconnecting deletes the identity and its snapshot, and an account whose only identity is GitHub can't disconnect it.
+
+The snapshot leaves out forks and archived repositories, and keeps each repository's name, primary language, topics, stars and last push. A person with more than 100 owned repositories is represented by the 100 pushed most recently, and the snapshot keeps `public_repos` so the gap shows. A failed `/user` read fails the sign-in. A failed repository read still signs the person in and keeps the previous snapshot. Settings shows the login, the read date and the five most common languages, and the export includes every identity and snapshot. No other person ever sees them.
 
 ## Google One Tap
 

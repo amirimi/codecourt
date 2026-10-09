@@ -6,9 +6,9 @@ A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, r
 
 A request reaches the app in four hops. Cloudflare terminates TLS and sends it through the `personal-projects` tunnel to the host's `cloudflared` service. That service forwards it to `127.0.0.1:3001`, where the `gateway` container proxies it to the app. The app joins only internal networks. It can reach Postgres and `gateway` and has no route to the internet.
 
-The gateway is Caddy, defined once in `compose.yaml` with its Caddyfile inline, so development, CI and production run the same configuration. It refuses a request body over 256 KB with 413 before the app parses it, so a large body cannot stall other users. It adds `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` to every response outside `/runtime/`, where the runner frame sends its own policy. The header loads account photos from Google's image host, so any future `img-src` directive must allow `https://*.googleusercontent.com`. Each environment's Compose file publishes the gateway on loopback: `compose.override.yaml` on port 8000 for a plain `docker compose up`, the test overlay on 8000, and production on 3001.
+The gateway is Caddy, defined once in `compose.yaml` with its Caddyfile inline, so development, CI and production run the same configuration. It refuses a request body over 256 KB with 413 before the app parses it, so a large body cannot stall other users. It adds `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` to every response outside `/runtime/`, where the runner frame sends its own policy. The header loads account photos from Google's and GitHub's image hosts, so any future `img-src` directive must allow `https://*.googleusercontent.com` and `https://avatars.githubusercontent.com`. Each environment's Compose file publishes the gateway on loopback: `compose.override.yaml` on port 8000 for a plain `docker compose up`, the test overlay on 8000, and production on 3001.
 
-Sign-in is the one exception. It goes through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com`. Only the sign-in client uses it, through `LICODE_OUTBOUND_PROXY`. Checks run in the engineer's browser, so the app executes nothing and makes no other outbound request.
+Sign-in is the one exception. It goes through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `github.com` and `api.github.com`. Only the sign-in clients use it, through `LICODE_OUTBOUND_PROXY`. Checks run in the engineer's browser, so the app executes nothing and makes no other outbound request.
 
 Each project on the host publishes one port on 127.0.0.1 and gets one route on the tunnel.
 
@@ -45,6 +45,16 @@ The release that moves checks into the browser changes every page's view identit
 4. Put the client id and secret, `LICODE_PUBLIC_ORIGIN` and a new `LICODE_SESSION_SECRET` in `/opt/licode/.env`. Generate the secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 5. Deploy, then sign in once with a real account to confirm the round trip. The automated suites use the controlled provider and never reach Google.
 
+## GitHub sign-in setup
+
+GitHub sign-in needs Google sign-in configured first, because both flows share `LICODE_SESSION_SECRET`.
+
+1. Register an OAuth app under GitHub's Developer settings, with `https://licode.agentfolio.cloud` as the homepage and `https://licode.agentfolio.cloud/api/auth/github/callback` as the callback URL. Leave Device Flow off.
+2. Generate a client secret and put it with the client id in `/opt/licode/.env` as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The secret goes nowhere else.
+3. Deploy, then sign in once with a real GitHub account to confirm the round trip. The automated suites use the controlled GitHub on port 9500 and never reach GitHub.
+
+An OAuth app has one callback URL, so a development stack that wants real GitHub needs its own app.
+
 [Configuration](../CONTRIBUTING.md#configuration) lists every variable and the combinations that stop the app from starting.
 
 ## Analytics setup
@@ -79,7 +89,7 @@ Umami drops visits from browsers that identify as automated, such as headless Ch
 
 A release that fails its health check is stopped and the live release starts again. To roll back, re-run an earlier successful workflow run from the Actions tab.
 
-`0004_case_introductions` only adds a column. `0003_interaction_records` only adds a table. `0002_accounts` only adds tables, a column and rows, so the previous release still runs against either after a rollback. Guests first seen after the upgrade lose their browser link while a rolled-back release is live, because that release issues a new UUID cookie in place of their opaque token. Renaming `sessions` to `owners` is a later contract step, once rolling back past this release is no longer needed.
+`0008_account_identities` moves each account's issuer and subject into `account_identities` and drops them from `accounts`. A release before it reads those columns, so after a failed health check the restored release serves guests and fails every sign-in until a fix ships forward. Downgrading 0008 restores the columns from each Google identity and deletes accounts that only have GitHub. `0007_item_correction` and `0006_account_picture` only add columns. `0004_case_introductions` only adds a column. `0003_interaction_records` only adds a table. `0002_accounts` only adds tables, a column and rows, so the previous release still runs against either after a rollback. Guests first seen after the upgrade lose their browser link while a rolled-back release is live, because that release issues a new UUID cookie in place of their opaque token. Renaming `sessions` to `owners` is a later contract step, once rolling back past this release is no longer needed.
 
 A manual Compose command on the server must name the project and the env file, because any other project name starts an empty database:
 

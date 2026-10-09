@@ -170,3 +170,48 @@ def test_the_accounts_revision_downgrades_to_the_baseline_and_upgrades_again():
         assert differences(engine, baseline.metadata) == []
         assert migrate(engine) == head_revision()
         assert differences(engine, Base.metadata) == []
+
+
+def test_account_identities_move_off_accounts_and_back_again():
+    google = "33333333-3333-4333-8333-333333333333"
+    github_only = "44444444-4444-4444-8444-444444444444"
+    with scratch_database() as engine:
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0007_item_correction")
+            connection.commit()
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO accounts (id, issuer, subject, email, name, created_at, last_sign_in_at) "
+                    "VALUES (:id, 'https://accounts.google.com', 'google-subject', 'a@example.test', 'A', :at, :at)"
+                ),
+                {"id": google, "at": NOW},
+            )
+
+        assert migrate(engine) == head_revision()
+
+        with engine.begin() as connection:
+            moved = connection.execute(
+                text("SELECT id, account_id, provider, issuer, subject FROM account_identities")
+            ).fetchall()
+            assert moved == [(google, google, "google", "https://accounts.google.com", "google-subject")]
+            assert "issuer" not in {column["name"] for column in inspect(connection).get_columns("accounts")}
+            connection.execute(
+                text("INSERT INTO accounts (id, created_at, last_sign_in_at) VALUES (:id, :at, :at)"),
+                {"id": github_only, "at": NOW},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO account_identities VALUES "
+                    "(:id, :id, 'github', 'https://github.com', '42', 'octo', :at, :at)"
+                ),
+                {"id": github_only, "at": NOW},
+            )
+        with engine.connect() as connection:
+            command.downgrade(alembic_config(connection), "0007_item_correction")
+            connection.commit()
+        with engine.begin() as connection:
+            restored = connection.execute(text("SELECT id, issuer, subject FROM accounts")).fetchall()
+        assert restored == [(google, "https://accounts.google.com", "google-subject")]
+        assert migrate(engine) == head_revision()
+        assert differences(engine, Base.metadata) == []
