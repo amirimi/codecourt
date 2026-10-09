@@ -23,7 +23,7 @@ def guest():
     yield browser
     browser.forget()
     with psycopg.connect(database_url()) as connection:
-        connection.execute("DELETE FROM accounts WHERE subject = ANY(%s)", (SUBJECTS,))
+        connection.execute("DELETE FROM accounts WHERE id IN (SELECT account_id FROM account_identities WHERE subject = ANY(%s))", (SUBJECTS,))
 
 
 def test_a_guest_step_is_recorded_with_its_subject_and_nothing_identifying(guest):

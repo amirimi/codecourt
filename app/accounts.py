@@ -1,6 +1,11 @@
-"""Accounts, and moving a guest's work into one.
+"""Accounts, the identities that reach them, and moving a guest's work into one.
 
-A sign-in runs as one transaction. It locks the account row, then its owner row, then the guest owner row, so
+An account holds at most one identity per provider. A sign-in finds the account through the identity, creating
+both on a first sign-in, and LiCode never joins accounts by email. A GitHub identity joins an existing account only
+through `connect_github`, while that account is signed in.
+
+A sign-in runs as one transaction. It locks the identity row, the account row, then its owner row, then the guest
+owner row, so
 repeated callbacks and competing tabs claim a guest at most once and never for two accounts. A first sign-in
 turns the guest owner itself into the account owner. A later one merges the guest into the account's owner by
 filling only what the account lacks, then deletes the guest. Investigations move whole and their events are never
@@ -22,7 +27,9 @@ from sqlalchemy.orm import Session
 from app.capacity import fits_together, usage_of
 from app.db import (
     Account,
+    AccountIdentity,
     Carry,
+    GitHubSnapshot,
     InteractionRecord,
     Investigation,
     InvestigationEvent,
@@ -35,20 +42,26 @@ from app.identity import HOME_PATH, Auth, issue, new_owner, owner_reference, rev
 from app.interactions import record
 
 
-SignInMethod = Literal["redirect", "one_tap"]
+SignInMethod = Literal["redirect", "one_tap", "github"]
+Provider = Literal["google", "github"]
+ConnectRefusal = Literal["taken", "other_connected"]
+DisconnectRefusal = Literal["not_connected", "only_identity"]
 ClaimMode = Literal["none", "declined", "attached", "merged", "already_claimed", "claimed_elsewhere", "over_limit"]
 
 
 MAX_PICTURE_URL = 2_048
+TOP_LANGUAGES = 5
 
 
 @dataclass(frozen=True)
 class ProviderIdentity:
+    provider: Provider
     issuer: str
     subject: str
     email: str | None
     name: str | None
     picture: str | None
+    login: str | None = None
 
 
 @dataclass(frozen=True)
@@ -104,36 +117,165 @@ def picture_url(claim: object) -> str | None:
     return claim
 
 
-def lock_account(db: Session, identity: ProviderIdentity, now: datetime) -> Account:
+def find_identity(db: Session, identity: ProviderIdentity) -> AccountIdentity | None:
+    return db.scalar(
+        select(AccountIdentity)
+        .where(AccountIdentity.issuer == identity.issuer, AccountIdentity.subject == identity.subject)
+        .with_for_update()
+    )
+
+
+def insert_identity(db: Session, account_id: str, identity: ProviderIdentity, now: datetime) -> AccountIdentity:
+    """Add the identity to the account unless another transaction added it first, then lock whichever row stands."""
     db.execute(
-        insert(Account)
+        insert(AccountIdentity)
         .values(
             id=str(uuid4()),
+            account_id=account_id,
+            provider=identity.provider,
             issuer=identity.issuer,
             subject=identity.subject,
-            email=identity.email,
-            name=identity.name,
-            picture_url=identity.picture,
+            login=identity.login,
             created_at=now,
             last_sign_in_at=now,
         )
-        .on_conflict_do_update(
-            constraint="one_account_per_identity",
-            set_={
-                "email": identity.email,
-                "name": identity.name,
-                "picture_url": identity.picture,
-                "last_sign_in_at": now,
-            },
-        )
+        .on_conflict_do_nothing(constraint="one_account_per_identity")
     )
-    account = db.scalar(
-        select(Account)
-        .where(Account.issuer == identity.issuer, Account.subject == identity.subject)
+    found = find_identity(db, identity)
+    assert found is not None, "The identity row exists after its insert."
+    return found
+
+
+def update_profile(account: Account, identity: ProviderIdentity, now: datetime) -> None:
+    """The profile follows the latest sign-in. An email stays when the provider sends none."""
+    if identity.email is not None:
+        account.email = identity.email
+    account.name = identity.name
+    account.picture_url = identity.picture
+    account.last_sign_in_at = now
+
+
+def lock_account(db: Session, identity: ProviderIdentity, now: datetime) -> Account:
+    """The identity's account, created with it on a first sign-in. Competing first sign-ins reach one account."""
+    found = find_identity(db, identity)
+    if found is None:
+        created = str(uuid4())
+        db.execute(
+            insert(Account).values(
+                id=created,
+                email=identity.email,
+                name=identity.name,
+                picture_url=identity.picture,
+                created_at=now,
+                last_sign_in_at=now,
+            )
+        )
+        found = insert_identity(db, created, identity, now)
+        if found.account_id != created:
+            db.execute(delete(Account).where(Account.id == created))
+    found.login = identity.login
+    found.last_sign_in_at = now
+    account = db.scalar(select(Account).where(Account.id == found.account_id).with_for_update())
+    assert account is not None, "An identity names an existing account."
+    update_profile(account, identity, now)
+    db.flush()
+    return account
+
+
+def connect_github(
+    db: Session, account_id: str, identity: ProviderIdentity, now: datetime
+) -> AccountIdentity | ConnectRefusal:
+    """Attach a GitHub identity to a signed-in account, or refresh the one it already has."""
+    assert identity.provider == "github", "Only GitHub connects to an existing account."
+    found = find_identity(db, identity)
+    if found is not None and found.account_id != account_id:
+        return "taken"
+    connected = db.scalar(
+        select(AccountIdentity)
+        .where(AccountIdentity.account_id == account_id, AccountIdentity.provider == "github")
         .with_for_update()
     )
-    assert account is not None, "The account row exists after its upsert."
-    return account
+    if connected is not None and connected.subject != identity.subject:
+        return "other_connected"
+    if found is None:
+        found = insert_identity(db, account_id, identity, now)
+        if found.account_id != account_id:
+            return "taken"
+    found.login = identity.login
+    found.last_sign_in_at = now
+    db.flush()
+    return found
+
+
+def disconnect_github(db: Session, account_id: str) -> DisconnectRefusal | None:
+    """Remove the account's GitHub identity and its snapshot, unless it is the only way into the account."""
+    identities = list(
+        db.scalars(select(AccountIdentity).where(AccountIdentity.account_id == account_id).with_for_update())
+    )
+    github = [identity for identity in identities if identity.provider == "github"]
+    if not github:
+        return "not_connected"
+    if len(identities) == 1:
+        return "only_identity"
+    db.execute(delete(AccountIdentity).where(AccountIdentity.id == github[0].id))
+    db.commit()
+    return None
+
+
+def save_snapshot(
+    db: Session, identity_id: str, public_repos: int, repositories: list[dict[str, object]], now: datetime
+) -> None:
+    """Replace the identity's snapshot with the one just read."""
+    values = {"public_repos": public_repos, "repositories": repositories, "fetched_at": now}
+    db.execute(
+        insert(GitHubSnapshot)
+        .values(identity_id=identity_id, **values)
+        .on_conflict_do_update(index_elements=[GitHubSnapshot.identity_id], set_=values)
+    )
+    db.commit()
+
+
+def github_identity(db: Session, account_id: str) -> AccountIdentity | None:
+    return db.scalar(
+        select(AccountIdentity).where(AccountIdentity.account_id == account_id, AccountIdentity.provider == "github")
+    )
+
+
+def top_languages(repositories: list[dict[str, object]]) -> list[str]:
+    counts: dict[str, int] = {}
+    for repository in repositories:
+        language = repository.get("language")
+        if isinstance(language, str):
+            counts[language] = counts.get(language, 0) + 1
+    ranked = sorted(counts.items(), key=lambda entry: (-entry[1], entry[0]))
+    return [language for language, _ in ranked[:TOP_LANGUAGES]]
+
+
+def github_payload(db: Session, account_id: str) -> dict[str, object] | None:
+    """What Settings shows of the connected GitHub identity. Only its owner ever receives it."""
+    identity = github_identity(db, account_id)
+    if identity is None:
+        return None
+    snapshot = identity.snapshot
+    if snapshot is None:
+        return {"login": identity.login, "fetched_at": None, "public_repos": None, "repositories": 0, "languages": []}
+    return {
+        "login": identity.login,
+        "fetched_at": iso(snapshot.fetched_at),
+        "public_repos": snapshot.public_repos,
+        "repositories": len(snapshot.repositories),
+        "languages": top_languages(snapshot.repositories),
+    }
+
+
+def providers_of(db: Session, account_id: str) -> list[str]:
+    return list(
+        db.scalars(
+            select(AccountIdentity.provider)
+            .where(AccountIdentity.account_id == account_id)
+            .order_by(AccountIdentity.created_at)
+        )
+    )
 
 
 def merge_into(db: Session, source: Owner, target: Owner) -> Claim:
@@ -236,6 +378,23 @@ def iso(moment: date | datetime | None) -> str | None:
     return moment.isoformat()
 
 
+def identity_export(identity: AccountIdentity) -> dict[str, object]:
+    snapshot = None
+    if identity.snapshot is not None:
+        snapshot = {
+            "public_repos": identity.snapshot.public_repos,
+            "repositories": identity.snapshot.repositories,
+            "fetched_at": iso(identity.snapshot.fetched_at),
+        }
+    return {
+        "provider": identity.provider,
+        "login": identity.login,
+        "created_at": iso(identity.created_at),
+        "last_sign_in_at": iso(identity.last_sign_in_at),
+        "github_snapshot": snapshot,
+    }
+
+
 def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]:
     """Everything saved for this owner, in the form each table holds it. Drafts live only in the browser."""
     owner = db.get(Owner, auth.owner_id)
@@ -247,6 +406,7 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
             "name": owner.account.name,
             "picture_url": owner.account.picture_url,
             "created_at": iso(owner.account.created_at),
+            "identities": [identity_export(identity) for identity in owner.account.identities],
         }
     practice = [
         {

@@ -1,9 +1,11 @@
-# Test overlay: a controlled OpenID provider and an app configured to use it. Never used in production.
+# Test overlay: a controlled OpenID provider, a controlled GitHub, and an app configured to use them. Never used in
+# production.
 #
 #   docker compose -f compose.yaml -f compose.test.yaml up --build --wait
 #
-# The browser reaches the provider at 127.0.0.1:9400 and the app at 127.0.0.1:8000. The app reaches the
-# provider's token and key endpoints at oidc:9400. Only the test environment accepts a provider other than Google.
+# The browser reaches the provider at 127.0.0.1:9400, GitHub at 127.0.0.1:9500 and the app at 127.0.0.1:8000. The
+# app reaches the provider's token and key endpoints at oidc:9400, and GitHub's token and API at github:9500. Only
+# the test environment accepts stand-ins for Google and GitHub.
 services:
   oidc:
     image: licode:${RELEASE:-dev}
@@ -30,6 +32,29 @@ services:
       start_period: 30s
       start_interval: 1s
 
+  github:
+    image: licode:${RELEASE:-dev}
+    pull_policy: never
+    command: ["uvicorn", "tests.support.github_provider:app", "--host", "0.0.0.0", "--port", "9500"]
+    environment:
+      GITHUB_FAKE_CLIENT_ID: licode-github-client
+      GITHUB_FAKE_CLIENT_SECRET: licode-github-secret
+      GITHUB_FAKE_REDIRECT_URI: http://127.0.0.1:8000/api/auth/github/callback
+    ports:
+      - "127.0.0.1:9500:9500"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9500/health', timeout=3)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+      start_interval: 1s
+
   migrate:
     environment:
       LICODE_ENVIRONMENT: test
@@ -37,6 +62,8 @@ services:
   app:
     depends_on:
       oidc:
+        condition: service_healthy
+      github:
         condition: service_healthy
     environment:
       LICODE_ENVIRONMENT: test
@@ -48,6 +75,10 @@ services:
       LICODE_UMAMI_WEBSITE_ID: 00000000-0000-4000-8000-000000000000
       OIDC_PUBLIC_BASE: http://127.0.0.1:9400
       OIDC_INTERNAL_BASE: http://oidc:9400
+      GITHUB_CLIENT_ID: licode-github-client
+      GITHUB_CLIENT_SECRET: licode-github-secret
+      LICODE_GITHUB_PUBLIC_BASE: http://127.0.0.1:9500
+      LICODE_GITHUB_INTERNAL_BASE: http://github:9500
 
   gateway:
     ports:

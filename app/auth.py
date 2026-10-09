@@ -10,6 +10,7 @@ and issues an account credential. The page then reads `GET /api/auth/outcome` on
 from __future__ import annotations
 
 import secrets
+from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -30,7 +31,9 @@ from app.accounts import (
     SignInMethod,
     delete_activity,
     export_activity,
+    github_payload,
     picture_url,
+    providers_of,
     sign_in,
     work_of,
 )
@@ -159,7 +162,13 @@ def me_payload(db: Session, auth: Auth, notice: str | None) -> dict[str, object]
     if auth.account_id is not None:
         row = db.get(Account, auth.account_id)
         assert row is not None, "An account credential names an existing account."
-        account = {"email": row.email, "name": row.name, "picture_url": row.picture_url}
+        account = {
+            "email": row.email,
+            "name": row.name,
+            "picture_url": row.picture_url,
+            "providers": providers_of(db, row.id),
+            "github": github_payload(db, row.id),
+        }
     one_tap_client_id = None
     if CONFIG.sign_in is not None and auth.kind == "guest":
         one_tap_client_id = CONFIG.sign_in.client_id
@@ -168,6 +177,7 @@ def me_payload(db: Session, auth: Auth, notice: str | None) -> dict[str, object]
         "account": account,
         "csrf_token": auth.csrf_token,
         "sign_in_available": CLIENT is not None,
+        "github_available": CONFIG.github is not None,
         "one_tap_client_id": one_tap_client_id,
         "guest_work": work_payload(db, auth),
         "notice": notice,
@@ -240,17 +250,23 @@ def claim_payload(claim: Claim) -> dict[str, object]:
     }
 
 
+def starting_guest(db: Session, token: str | None, guest_credential: str, now: datetime) -> Auth | None:
+    """The guest that started this sign-in, if this browser still holds that exact credential."""
+    if not token:
+        return None
+    found = authenticate(db, token, now)
+    if isinstance(found, Auth) and found.kind == "guest" and found.credential_id == guest_credential:
+        return found
+    return None
+
+
 def finish_sign_in(
     token: str | None, guest_credential: str, keep: bool, identity: ProviderIdentity, method: SignInMethod
 ) -> tuple[SignedIn, Auth | None]:
     """Resolve the guest that started this sign-in, then run the sign-in transaction. Runs in a worker thread."""
     with SessionLocal() as db:
         now = now_utc()
-        guest = None
-        if token:
-            found = authenticate(db, token, now)
-            if isinstance(found, Auth) and found.kind == "guest" and found.credential_id == guest_credential:
-                guest = found
+        guest = starting_guest(db, token, guest_credential, now)
         return sign_in(db, identity, guest, keep, method, now), guest
 
 
@@ -281,6 +297,7 @@ async def callback(request: Request) -> RedirectResponse:
         )
         claims = token["userinfo"]
         identity = ProviderIdentity(
+            provider="google",
             issuer=issuer,
             subject=str(claims["sub"]),
             email=claims.get("email"),
@@ -345,6 +362,7 @@ async def one_tap(request: Request, payload: OneTapPayload, auth: CurrentAuth) -
             },
         )
         identity = ProviderIdentity(
+            provider="google",
             issuer=issuer,
             subject=str(claims["sub"]),
             email=claims.get("email"),

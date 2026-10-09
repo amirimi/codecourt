@@ -35,6 +35,35 @@ def test_production_sign_in_uses_google_and_the_exact_public_callback():
     assert config.secure_cookies is True
 
 
+GITHUB = {"GITHUB_CLIENT_ID": "github-client", "GITHUB_CLIENT_SECRET": "github-secret"}
+
+
+def test_github_is_off_without_its_variables():
+    assert load_config(SIGN_IN).github is None
+
+
+def test_production_github_uses_github_and_the_exact_public_callback():
+    github = load_config({**SIGN_IN, **GITHUB}).github
+    assert github is not None
+    assert github.authorize_url == "https://github.com/login/oauth/authorize"
+    assert github.token_url == "https://github.com/login/oauth/access_token"
+    assert github.api_base == "https://api.github.com"
+    assert github.callback_url == "https://licode.example/api/auth/github/callback"
+
+
+@pytest.mark.parametrize(
+    ("environ", "message"),
+    [
+        ({**SIGN_IN, "GITHUB_CLIENT_ID": "github-client"}, "GITHUB_CLIENT_SECRET"),
+        (GITHUB, "needs Google sign-in"),
+        ({**SIGN_IN, **GITHUB, "LICODE_GITHUB_PUBLIC_BASE": "http://github.test"}, "only in the test"),
+    ],
+)
+def test_github_fails_closed_on_invalid_settings(environ, message):
+    with pytest.raises(ConfigurationError, match=message):
+        load_config(environ)
+
+
 @pytest.mark.parametrize("missing", ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "LICODE_SESSION_SECRET"])
 def test_a_partly_configured_sign_in_refuses_to_start(missing):
     environ = {name: value for name, value in SIGN_IN.items() if name != missing}

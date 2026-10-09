@@ -10,6 +10,7 @@ import {ManifestForm} from '../components/ManifestForm'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
 import {useIdentity} from '../identity/IdentityProvider'
+import {accountLabel, type GitHubConnection} from '../identity/types'
 import type {SettingsResponse} from '../types'
 import {titled, useDocumentTitle} from '../pageTitle'
 
@@ -26,11 +27,13 @@ function Identity() {
         <h2 className="display display-large">A guest in this browser.</h2>
         <ul className="limits">
           <li>A cookie ties your work to this browser. Clearing it, or using another browser, starts a new guest.</li>
-          <li>Signing in with Google keeps your work in an account you can open on any device.</li>
+          <li>Signing in keeps your work in an account you can open on any device.</li>
         </ul>
         {me.sign_in_available ? (
           <Stack direction="horizontal" gap="condensed">
-            <Button variant="primary" onClick={() => setSigningIn(true)}>Sign in with Google</Button>
+            <Button variant="primary" onClick={() => setSigningIn(true)}>
+              {me.github_available ? 'Sign in with Google or GitHub' : 'Sign in with Google'}
+            </Button>
           </Stack>
         ) : (
           <Text className="body-muted">Sign-in is not available on this server, so work stays with this browser.</Text>
@@ -42,17 +45,88 @@ function Identity() {
   return (
     <Stack as="section" gap="condensed" aria-labelledby="identity-heading">
       <p className="eyebrow" id="identity-heading">IDENTITY</p>
-      <h2 className="display display-large">Signed in as {me.account.email ?? me.account.name}.</h2>
+      <h2 className="display display-large">Signed in as {accountLabel(me.account)}.</h2>
       <ul className="limits">
-        <li>Your work belongs to your Google account and appears in every browser where you sign in.</li>
-        <li>LiCode keeps your name, your email and the address of your Google profile photo, and nothing else from Google.</li>
-        <li>Your photo loads from Google, so Google can see when a LiCode page shows it. It never learns which page.</li>
+        <li>Your work belongs to your account and appears in every browser where you sign in.</li>
+        <li>LiCode keeps your name, your email and the address of your profile photo from your latest sign-in.</li>
+        <li>Your photo loads from its provider, so that provider can see when a LiCode page shows it. It never learns which page.</li>
       </ul>
       <Stack direction="horizontal" gap="condensed" wrap="wrap">
         <Button onClick={() => setSigningOut('here')}>Sign out</Button>
         <Button variant="invisible" onClick={() => setSigningOut('everywhere')}>Sign out on every device</Button>
       </Stack>
       {signingOut && <SignOutDialog everywhere={signingOut === 'everywhere'} onClose={() => setSigningOut(null)} />}
+    </Stack>
+  )
+}
+
+function fetchedOn(fetchedAt: string) {
+  return new Date(fetchedAt).toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'})
+}
+
+function GitHubSnapshotLine({github}: {github: GitHubConnection}) {
+  if (github.fetched_at === null) return <li>GitHub didn't return your repositories at your last sign-in, so none are kept yet.</li>
+  let languages = 'none of them name a language'
+  if (github.languages.length > 0) languages = `mostly ${github.languages.join(', ')}`
+  return (
+    <li>
+      Read on {fetchedOn(github.fetched_at)}. LiCode keeps {github.repositories} of your {github.public_repos} public
+      repositories, leaving out forks and archives, and {languages}.
+    </li>
+  )
+}
+
+function GitHubSection() {
+  const {me, connectGitHub, disconnectGitHub} = useIdentity()
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (me.account === null || !me.github_available) return null
+  const github = me.account.github
+  const onlyGitHub = !me.account.providers.includes('google')
+
+  async function run(action: () => Promise<void>, opening: string) {
+    setBusy(true)
+    setStatus(opening)
+    try {
+      await action()
+      setStatus('')
+    } catch (caught) {
+      setStatus(caught instanceof Error ? caught.message : 'GitHub could not be reached.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Stack as="section" gap="condensed" aria-labelledby="github-heading">
+      <p className="eyebrow" id="github-heading">GITHUB</p>
+      {github === null ? (
+        <h2 className="display display-large">GitHub is not connected.</h2>
+      ) : (
+        <h2 className="display display-large">Connected as @{github.login}.</h2>
+      )}
+      <ul className="limits">
+        <li>
+          LiCode reads your public profile and the 100 public repositories you pushed to most recently. For each it keeps the
+          name, primary language, topics, stars and last push.
+        </li>
+        <li>It asks GitHub for no access, so it never sees private code, and it keeps no GitHub token.</li>
+        {github !== null && <GitHubSnapshotLine github={github} />}
+        {github !== null && onlyGitHub && <li>GitHub is how you sign in, so it stays connected. Deleting your account removes it.</li>}
+      </ul>
+      <Stack direction="horizontal" gap="condensed" wrap="wrap">
+        {github === null ? (
+          <Button onClick={() => void run(connectGitHub, 'Opening GitHub…')} disabled={busy}>Connect GitHub</Button>
+        ) : (
+          <Button onClick={() => void run(connectGitHub, 'Opening GitHub…')} disabled={busy}>Refresh from GitHub</Button>
+        )}
+        {github !== null && !onlyGitHub && (
+          <Button variant="invisible" onClick={() => void run(disconnectGitHub, 'Disconnecting…')} disabled={busy}>
+            Disconnect GitHub
+          </Button>
+        )}
+      </Stack>
+      <p className="form-status" role="status">{status}</p>
     </Stack>
   )
 }
@@ -142,6 +216,7 @@ export function SettingsScreen() {
       <PageLayout.Content>
         <Stack gap="spacious">
           <Identity />
+          <GitHubSection />
 
           <hr className="rule" />
 

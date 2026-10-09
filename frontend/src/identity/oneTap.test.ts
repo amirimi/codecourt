@@ -7,6 +7,7 @@ const guest: Me = {
   account: null,
   csrf_token: 't',
   sign_in_available: true,
+  github_available: false,
   one_tap_client_id: 'client-1',
   guest_work: null,
   notice: null,

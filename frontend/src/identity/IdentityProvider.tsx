@@ -9,11 +9,12 @@ import {forgetOwnerDrafts, moveOwnerDrafts} from '../investigation/draftStore'
 import {IDENTITY_CHANGED, SESSION_ENDED, noticeForOutcome} from './notices'
 import {OneTap, type OneTapResult} from './OneTap'
 import {OwnerContext} from './owner'
-import type {Me, Notice, SignInOutcome} from './types'
+import type {Me, Notice, Provider, SignInOutcome} from './types'
 
 export const ME_KEY = ['me'] as const
 const CHANNEL = 'licode-identity'
 const SIGN_IN_MARKER = 'signin'
+const LOGIN_PATHS: Record<Provider, string> = {google: '/api/auth/login', github: '/api/auth/github/login'}
 
 export type DraftChoice = 'keep' | 'delete'
 
@@ -21,7 +22,9 @@ export interface Identity {
   me: Me
   notice: Notice | null
   dismissNotice: () => void
-  signIn: (keep: boolean) => Promise<void>
+  signIn: (keep: boolean, provider: Provider) => Promise<void>
+  connectGitHub: () => Promise<void>
+  disconnectGitHub: () => Promise<void>
   signOut: (drafts: DraftChoice) => Promise<void>
   signOutEverywhere: (drafts: DraftChoice) => Promise<void>
   deleteActivity: (confirm: string) => Promise<void>
@@ -127,16 +130,25 @@ export function IdentityProvider({children}: {children: ReactNode}) {
           trackEvent({name: 'sign-in', method: 'redirect'})
           announce()
         }
+        if (outcome.status === 'connected') announce()
       })
       .catch(() => setNotice(noticeForOutcome({status: 'failed'})))
       .finally(() => setSettling(false))
   }, [settling, ownerRef])
 
+  const returnTo = `${location.pathname}${location.search}`
   const login = useMutation({
-    mutationFn: (keep: boolean) =>
-      requestIdentity<{authorize_url: string}>('/api/auth/login', {
+    mutationFn: ({keep, provider}: {keep: boolean; provider: Provider}) =>
+      requestIdentity<{authorize_url: string}>(LOGIN_PATHS[provider], {
         method: 'POST',
-        body: JSON.stringify({return_to: `${location.pathname}${location.search}`, keep_guest_work: keep}),
+        body: JSON.stringify({return_to: returnTo, keep_guest_work: keep}),
+      }),
+  })
+  const connect = useMutation({
+    mutationFn: () =>
+      requestIdentity<{authorize_url: string}>('/api/auth/github/connect', {
+        method: 'POST',
+        body: JSON.stringify({return_to: returnTo}),
       }),
   })
   const leave = useMutation({mutationFn: (path: string) => requestIdentity<Me>(path, {method: 'POST'})})
@@ -170,9 +182,16 @@ export function IdentityProvider({children}: {children: ReactNode}) {
     me: shown,
     notice,
     dismissNotice: () => setNotice(null),
-    signIn: async (keep) => {
-      const {authorize_url} = await login.mutateAsync(keep)
+    signIn: async (keep, provider) => {
+      const {authorize_url} = await login.mutateAsync({keep, provider})
       window.location.assign(authorize_url)
+    },
+    connectGitHub: async () => {
+      const {authorize_url} = await connect.mutateAsync()
+      window.location.assign(authorize_url)
+    },
+    disconnectGitHub: async () => {
+      settle(await leave.mutateAsync('/api/account/github/disconnect'))
     },
     signOut: (drafts) => leaveWith('/api/auth/logout', drafts),
     signOutEverywhere: (drafts) => leaveWith('/api/auth/logout-everywhere', drafts),

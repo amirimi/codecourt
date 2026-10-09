@@ -74,6 +74,15 @@ export async function throughProvider(page: Page, subject: string) {
   await page.getByRole('button', {name: 'Continue as this person'}).click()
 }
 
+/** The controlled GitHub's authorize page, as the test stack publishes it. */
+export const GITHUB_AUTHORIZE = /^http:\/\/127\.0\.0\.1:9500\/login\/oauth\/authorize/
+
+export async function throughGitHub(page: Page, login: string) {
+  await expect(page).toHaveURL(GITHUB_AUTHORIZE)
+  await page.getByRole('textbox', {name: 'GitHub login'}).fill(login)
+  await page.getByRole('button', {name: 'Authorize LiCode'}).click()
+}
+
 export async function chooseInDialog(page: Page, choice: Choice) {
   const dialog = page.getByRole('dialog')
   if (choice === 'keep') await dialog.getByRole('button', {name: 'Sign in and keep it'}).click()

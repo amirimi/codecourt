@@ -11,7 +11,7 @@ import yaml
 
 
 ROOT = Path(__file__).parent.parent
-TEST_ONLY = {"LICODE_OIDC_METADATA_URL"}
+TEST_ONLY = {"LICODE_OIDC_METADATA_URL", "LICODE_GITHUB_PUBLIC_BASE", "LICODE_GITHUB_INTERNAL_BASE"}
 
 
 class ComposeLoader(yaml.SafeLoader):

@@ -11,7 +11,7 @@ from tests.support.oidc_provider import PHOTOS
 
 def stored_picture(subject: str) -> str | None:
     with psycopg.connect(database_url()) as connection:
-        row = connection.execute("SELECT picture_url FROM accounts WHERE subject = %s", (subject,)).fetchone()
+        row = connection.execute("SELECT a.picture_url FROM accounts a JOIN account_identities i ON i.account_id = a.id WHERE i.subject = %s", (subject,)).fetchone()
     assert row is not None, "The account exists."
     return row[0]
 
@@ -101,5 +101,5 @@ def test_the_export_holds_the_photo_and_deletion_removes_it(subject):
     deleted = browser.post("/api/account/delete", json={"confirm": "delete my activity"})
     assert deleted.status_code == 200, deleted.text
     with psycopg.connect(database_url()) as connection:
-        assert connection.execute("SELECT 1 FROM accounts WHERE subject = %s", (name,)).fetchone() is None
+        assert connection.execute("SELECT 1 FROM account_identities WHERE subject = %s", (name,)).fetchone() is None
 
