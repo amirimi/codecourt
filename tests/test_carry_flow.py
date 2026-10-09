@@ -4,6 +4,7 @@ import time
 import httpx
 import psycopg
 
+from app.seed import load_fixture
 from tests.support.browser import account_client, delete_owners
 
 
@@ -130,20 +131,25 @@ def test_the_session_runs_from_reveal_through_carry_into_the_next_item():
         home = wait_for_home(client)
         slug = home["practice"]["waiting"]["slug"]
         seen = []
+        corrections = {}
 
-        for _ in range(8):
+        total = len(load_fixture()["items"])
+        for _ in range(total):
             seen.append(slug)
             judge(client, slug)
             reveal = client.get(f"/api/items/{slug}/reveal").json()
             assert reveal["carry_url"] == f"/items/{slug}/carry"
+            corrections[slug] = reveal["item"]["correction"]
             carry = client.post(f"/api/items/{slug}/carry", json={"outcome": "not_now"}).json()
             next_url = carry["next_url"]
             if next_url == "/archive":
                 break
             slug = next_url.removeprefix("/items/")
 
-        assert len(seen) == 8
-        assert len(set(seen)) == 8
+        assert len(seen) == total
+        assert len(set(seen)) == total
+        assert corrections.pop("requests-root-uri-auth").startswith("Corrected on 2026-10-09.")
+        assert set(corrections.values()) == {None}
         assert client.get("/api/home").json()["practice"]["waiting"] is None
         assert client.get("/api/archive").json()["reviewed_all"] is True
     finally:

@@ -228,7 +228,7 @@ export function HomeScreen() {
           {newcomer ? <Introduction data={data} /> : <Returning />}
           <KeepWorkPrompt />
           <Continue data={data} />
-          <TrackEntry summary={data.track} emphasis={trackEmphasis} />
+          <TrackEntry summary={data.track} emphasis={trackEmphasis} others={data.other_tracks} />
           <div className="entry-grid">
             <PracticeEntry data={data} newcomer={newcomer} />
             <InvestigateEntry data={data} />

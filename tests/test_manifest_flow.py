@@ -75,17 +75,17 @@ def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
             "dependency_count": 3,
             "matched_package_count": 2,
             "matched_packages": ["django", "requests"],
-            "item_count": 4,
+            "item_count": 5,
             "run_url": "/archive?stack=1",
         }
 
         assert client.get(f"/api/items/{SECOND_ITEM}/reveal").json()["show_manifest_prompt"] is False
 
         archive = client.get("/api/archive").json()
-        assert archive["stack_filter"] == {"count": 4, "selected": False, "href": "/archive?stack=1"}
+        assert archive["stack_filter"] == {"count": 5, "selected": False, "href": "/archive?stack=1"}
 
         stack_archive = client.get("/api/archive?stack=1").json()
-        assert len(stack_archive["items"]) == 4
+        assert len(stack_archive["items"]) == 5
         assert all(item["url"].endswith("?stack=1") for item in stack_archive["items"])
 
         scoped = client.post(

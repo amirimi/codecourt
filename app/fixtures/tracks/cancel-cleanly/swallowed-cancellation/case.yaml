@@ -1,6 +1,8 @@
 key: swallowed-cancellation
 title: Treat a cancelled worker as an empty answer
-concept: Catching cancellation without re-raising hides it from the caller.
+topic: A cancelled worker's answer
+lesson: Catching cancellation without re-raising hides it from the caller.
+area: Cancellation
 situation: A cancelled worker used to surface as an exception in the stream. This change turns it into a missing answer that the stream skips.
 question: "At shutdown the server cancels every `stream` task. What happens next?"
 hint: "Follow the `CancelledError` from `run_request` up to the `while` loop in the caller."
@@ -49,3 +51,14 @@ provenance:
   source_label: aio-libs/aiohttp-sse pull request 459
   source_url: https://github.com/aio-libs/aiohttp-sse/pull/459
   note: "aiohttp-sse wrapped the wait on its ping task in `suppress(asyncio.CancelledError)`, so a loop that called `wait()` could not be stopped. That pull request re-raises when the current task is being cancelled. This case keeps the `suppress` and moves it into the service's request path, without the server-sent events code."
+record:
+  outcome: merged
+  summary: "Merged on 2024-02-08, closing issue 458. `wait()` now re-raises when the current task is being cancelled, and a regression test covers it."
+  base: 86e103cfc885e274cf60207d970bd2e0a9009459
+  reviewed: f7811a9770a0cd0e68a5deb09bc36ef3d57a8ecd
+  checked_through: 2026-10-09
+  evidence:
+    - {label: aio-libs/aiohttp-sse pull request 459, url: "https://github.com/aio-libs/aiohttp-sse/pull/459"}
+    - {label: aio-libs/aiohttp-sse issue 458, url: "https://github.com/aio-libs/aiohttp-sse/issues/458"}
+  later:
+    - {date: 2026-10-09, summary: "aiohttp_sse/__init__.py on main still re-raises when task.cancelling() is set.", url: "https://github.com/aio-libs/aiohttp-sse/blob/master/aiohttp_sse/__init__.py"}

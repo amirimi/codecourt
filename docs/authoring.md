@@ -126,6 +126,8 @@ Each `diff` is a standard unified-diff body of hunk headers plus lines prefixed 
 
 An `unresolved` item also needs `argument_for` and `argument_against`, which the outcome shows. Startup leaves those two fields unchecked.
 
+When an item's content changes after people have answered it, add a dated `correction` saying what changed. The outcome shows it under the outcome line, so earlier calls read against the version their author saw.
+
 ## Tracks
 
 A track lives in its own folder under `app/fixtures/tracks/`, and its key is listed in `TRACK_KEYS` in `app/tracks.py`. The folder holds `track.yaml` and one folder per case, named by the case key.
@@ -137,7 +139,9 @@ Each case folder holds `case.yaml` and plain source files. The author writes the
 ```yaml
 key: shield-keeps-worker
 title: Shield the model worker while a request waits
-concept: A shielded task survives its caller's cancellation.
+topic: Shielding the worker
+lesson: A shielded task survives its caller's cancellation.
+area: Cancellation
 situation: Generation is expensive, so this change keeps the worker going if the request that started it is cancelled.
 question: The client disconnects after the worker starts. What does this change do?
 hint: "Ask what `asyncio.shield` protects, and from which cancellation."
@@ -160,13 +164,36 @@ provenance:
   reference_url: https://docs.python.org/3/library/asyncio-task.html#asyncio.shield
 ```
 
-Backticks in `question`, `hint`, `explanation` and `note` render as code. A citation names a line by its exact text on one side of the change, so line numbers never drift when the code is edited.
+`topic` names the case on the track page before an answer. `lesson` is the habit the result offers once the learner has answered, and `area` labels the case where Practice introduces it.
+
+Backticks in `question`, `hint`, `explanation`, `lesson`, `note` and a record's `summary` render as code. A citation names a line by its exact text on one side of the change, so line numbers never drift when the code is edited.
 
 `provenance.kind` is `adapted` or `authored`. An adaptation gives `source_label`, `source_url` and a `note` saying what the original did and what the case simplified. Link a change you have read, and never claim an incident, an outcome or an author the source does not show. An authored case gives `reference_label` and `reference_url` for the documentation it rests on.
 
+An adapted case also carries a `record` of what became of the real change, and an authored case carries none. The result shows its outcome, summary and evidence links under **What happened in** the track's repository, after the answer's own explanation. The record never decides which answer is correct.
+
+```yaml
+record:
+  outcome: merged_then_fixed
+  summary: "Merged on 2018-09-14 and released in Requests 2.20.0. Issue 4850 reported the regression, and 2.20.1 fixed it."
+  base: dd754d13de250a6af8a68a6a83a8b4419fd429c6
+  reviewed: 857e9b7ac20c3accf4cc328f594aecb8b6a644a6
+  checked_through: 2026-09-21
+  evidence:
+    - {label: psf/requests pull request 4718, url: "https://github.com/psf/requests/pull/4718"}
+  review_notes:
+    - {date: 2018-06-29, summary: "A reviewer asks to keep the same-host upgrade.", url: "https://github.com/psf/requests/pull/4718#discussion_r199226444"}
+  later:
+    - {date: 2018-10-29, summary: "The follow-up fix lands.", url: "https://github.com/psf/requests/commit/ea9436a5d6a5934a906e91202349aabf9af75d15"}
+```
+
+`outcome` is `merged`, `merged_then_fixed`, `merged_then_reverted`, `closed_by_maintainer`, `superseded` or `abandoned`. `base` is the commit the change applied to and `reviewed` is the revision the case shows, each as 40 hex characters, so anyone can rebuild the excerpt. `checked_through` is the date the history was last read. `review_notes` and `later` are for authors and stay out of the page. Every evidence link needs a label and an HTTPS URL.
+
+When a case's explanation claims a behaviour, add `evidence/check.py` to its folder. Its `run(case)` executes the case's own before and after files and asserts what the explanation says. `tests/test_track_evidence.py` runs every script and fails if a listed case lacks one.
+
 The app loads every track when it starts and refuses to start unless each case has exactly three answers with unique keys and exactly one correct, every answer cites at least one line, every citation's text appears exactly once on its side and inside the diff, every changed file differs between its two versions, and every link uses HTTPS. Case keys must be unique across all tracks.
 
-After adding or reordering cases, update the two lists at the top of `track_summary` and `dropoff_by_position` in `docs/track-stats.sql`. A test fails until they match.
+After adding a track or adding or reordering cases, update the two lists at the top of `track_summary` and `dropoff_by_position` in `docs/track-stats.sql`. A test fails until they list every track and case in order.
 
 ## Link preview cards
 

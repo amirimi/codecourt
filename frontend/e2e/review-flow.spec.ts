@@ -12,18 +12,18 @@ test('a session runs from case to outcome to the next change, through the carry 
   await asReviewer(page)
   await page.getByRole('button', {name: 'Review this change'}).click()
 
-  for (let index = 0; index < 8; index += 1) {
+  for (let index = 0; index < 9; index += 1) {
     await expect(page).toHaveURL(/\/items\/[^/]+$/)
     await answer(page)
     if (index === 1) {
       await expect(page.getByRole('heading', {name: 'Review changes closer to home.'})).toBeVisible()
     }
-    if (index % 2 === 0) {
+    if (index % 2 === 0 && index !== 8) {
       await page.getByRole('button', {name: 'Next change'}).click()
       continue
     }
     await carryAndAdvance(page)
-    await page.getByRole('button', {name: index === 7 ? 'Widen the set' : 'Next change'}).click()
+    await page.getByRole('button', {name: index === 8 ? 'Widen the set' : 'Next change'}).click()
   }
 
   await expect(page).toHaveURL('/archive')

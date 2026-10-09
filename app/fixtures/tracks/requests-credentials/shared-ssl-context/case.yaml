@@ -1,0 +1,61 @@
+key: shared-ssl-context
+title: Avoid reloading root certificates to improve concurrent performance
+topic: TLS client certificates
+lesson: A context shared across a whole process must never be handed to code that changes it.
+area: TLS
+situation: "Loading the CA bundle for every verified connection is slow under concurrency. This change loads it once into a module-level SSLContext and hands that context to every `verify=True` request."
+question: Would you approve this change to how verified connections are set up?
+hint: "Follow `cert_file` from `pool_kwargs` into urllib3, and ask which context it lands in."
+files:
+  - {path: src/requests/adapters.py, before: adapters.before.py, after: adapters.after.py}
+views:
+  - {key: caller, label: Caller, path: src/requests/adapters.py, file: get_connection.py}
+  - {key: urllib3, label: urllib3, path: urllib3/util/ssl_.py, file: ssl_wrap_socket.py}
+  - {key: requirement, label: Requirement, path: notes/client-certificates.md, file: requirement.md}
+answers:
+  - key: faster-and-verified
+    label: Approve. verify=True requests skip reloading the bundle and still verify against it.
+    correct: false
+    result: Not quite. The shared context doesn't stay unchanged.
+    explanation: "Verification does still work. But `cert_file` travels in the same `pool_kwargs`, and urllib3's `ssl_wrap_socket` loads a client certificate into whatever context it was given. With one context for the whole process, the first request with `cert=` puts its certificate on every later `verify=True` connection."
+    cites:
+      - {path: src/requests/adapters.py, side: new, text: "pool_kwargs[\"ssl_context\"] = _preloaded_ssl_context"}
+  - key: directory-breaks
+    label: Request changes. verify pointing at a directory now fails, because it is passed as a CA file.
+    correct: false
+    result: Not quite. That case got better.
+    explanation: "The new `elif` sends a directory as `ca_cert_dir` and a file as `ca_certs`. That handling is the one part of this change still in Requests today."
+    cites:
+      - {path: src/requests/adapters.py, side: new, text: "pool_kwargs[\"ca_cert_dir\"] = verify"}
+  - key: certificate-leaks
+    label: Request changes. A client certificate given to one request is loaded into the shared context, so later requests without cert= present it too.
+    correct: true
+    result: Good catch. That certificate would follow every later request.
+    explanation: "`_preloaded_ssl_context` is built once at import and handed to every `verify=True` request. When a request also passes `cert=`, its `cert_file` reaches urllib3, whose `ssl_wrap_socket` calls `load_cert_chain` on that same context. From then on every connection in the process presents that certificate, including ones from sessions that never passed it."
+    cites:
+      - {path: src/requests/adapters.py, side: new, text: "_preloaded_ssl_context = create_urllib3_context()"}
+      - {path: src/requests/adapters.py, side: new, text: "pool_kwargs[\"ssl_context\"] = _preloaded_ssl_context"}
+provenance:
+  kind: adapted
+  source_label: psf/requests pull request 6667
+  source_url: https://github.com/psf/requests/pull/6667
+  note: "Cut from `src/requests/adapters.py` just before and just after the merge. `cert_verify`, whose loading the change removed, is left out, and urllib3's `ssl_wrap_socket` is trimmed to the lines that load certificates."
+record:
+  outcome: merged_then_reverted
+  summary: "Merged on 2024-05-15 and released in Requests 2.32.0. Issue 6726 reported client certificates crossing between sessions in 2.32.3, alongside reports about adapters' own contexts and missing default certificates. Three follow-ups narrowed when the shared context applied, and none addressed client certificates. Pull request 6767 reverted the caching on 2025-06-13, shipped in 2.32.5, and kept the directory handling for `verify`."
+  base: 0c030f78d24f29a459dbf39b28b4cc765e2153d7
+  reviewed: 4089f3dc65f783beaa53cc032958ab625440d0ac
+  checked_through: 2026-09-21
+  evidence:
+    - {label: psf/requests pull request 6667, url: "https://github.com/psf/requests/pull/6667"}
+    - {label: "Issue 6726: client certificates shared across sessions", url: "https://github.com/psf/requests/issues/6726"}
+    - {label: "Pull request 6767: the revert", url: "https://github.com/psf/requests/pull/6767"}
+  review_notes:
+    - {date: 2024-05-29, summary: "nateprewitt confirms the default context is used even when a session passes certificates.", url: "https://github.com/psf/requests/issues/6726#issuecomment-2138209689"}
+    - {date: 2025-02-03, summary: "A report that one request's cert keeps being sent by later, unrelated calls, without concurrency.", url: "https://github.com/psf/requests/issues/6726#issuecomment-2630592379"}
+    - {date: 2025-02-21, summary: "A reproduction against a public client-certificate echo service shows the certificate sent with no cert= on the request.", url: "https://github.com/psf/requests/issues/6726#issuecomment-2675416914"}
+  later:
+    - {date: 2024-05-21, summary: "Pull request 6710 moves the connection logic into get_connection_with_tls_context.", url: "https://github.com/psf/requests/pull/6710"}
+    - {date: 2024-05-24, summary: "Pull request 6716 skips the shared context when the pool manager has its own ssl_context.", url: "https://github.com/psf/requests/pull/6716"}
+    - {date: 2024-05-29, summary: "Pull request 6724 skips the shared context when Python has no ssl module.", url: "https://github.com/psf/requests/pull/6724"}
+    - {date: 2025-06-13, summary: "Pull request 6767 reverts the shared context, released in 2.32.5 on 2025-08-18.", url: "https://github.com/psf/requests/pull/6767"}

@@ -1,6 +1,8 @@
 key: fire-and-forget-audit
 title: Return the answer before the audit write finishes
-concept: A task nothing refers to can be collected before it finishes.
+topic: A background audit write
+lesson: A task nothing refers to can be collected before it finishes.
+area: Cancellation
 situation: The audit write adds a database round trip to every answer. This change starts the write and returns without waiting for it.
 question: "The answer now returns before `audit.write` completes. Is that safe?"
 hint: Ask what still holds the task that writes the entry once `run_request` returns.
@@ -44,3 +46,14 @@ provenance:
   source_label: marimo-team/marimo pull request 9261
   source_url: https://github.com/marimo-team/marimo/pull/9261
   note: "marimo's server started several fire-and-forget tasks with a bare `asyncio.create_task`. That pull request kept each task in a module-level set until a done callback discarded it. This case moves the bare call into the service's audit write and leaves out the websocket code."
+record:
+  outcome: merged
+  summary: "Merged on 2026-04-20. marimo also enabled the `RUF006` lint rule so a bare `create_task` can't come back, and the module-level task sets are still in place."
+  base: 504aa244ed6207eb5f3bef265fa56b10a820d5f4
+  reviewed: a7caf3339475bafc82dd8717a3c1116b95a160b3
+  checked_through: 2026-10-09
+  evidence:
+    - {label: marimo-team/marimo pull request 9261, url: "https://github.com/marimo-team/marimo/pull/9261"}
+    - {label: "asyncio.create_task in the Python documentation", url: "https://docs.python.org/3/library/asyncio-task.html#asyncio.create_task"}
+  later:
+    - {date: 2026-10-09, summary: "marimo/_server/api/endpoints/ws_endpoint.py on main still holds its _background_tasks set.", url: "https://github.com/marimo-team/marimo/blob/main/marimo/_server/api/endpoints/ws_endpoint.py"}

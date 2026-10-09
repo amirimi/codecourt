@@ -6,12 +6,13 @@ from datetime import datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import TrackAttempt
 from app.patches import patch_summary
 from app.track_progress import Progress, Unsaved, latest_attempt, progress
-from app.tracks import Citation, Track, TrackCase, tracks
+from app.tracks import Citation, Record, Track, TrackCase, tracks
 
 
 StepState = Literal["done", "next", "open"]
@@ -50,7 +51,7 @@ def progress_payload(track: Track, summary: Progress) -> dict[str, object]:
                 "key": case.key,
                 "position": case.position,
                 "title": case.title,
-                "concept": case.concept,
+                "topic": case.topic,
                 "url": case_url(track, case),
                 "state": step_state(case, summary),
             }
@@ -73,10 +74,45 @@ def track_payload(track: Track) -> dict[str, object]:
     }
 
 
-def track_summary(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> dict[str, object]:
-    """The first track and where this learner stands in it, for Home and Practice."""
-    track = tracks()[0]
-    return {**track_payload(track), "progress": progress_payload(track, progress(db, owner_id, track, zone, now, None))}
+def summary_payload(track: Track, summary: Progress) -> dict[str, object]:
+    return {**track_payload(track), "progress": progress_payload(track, summary)}
+
+
+def every_track(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[tuple[Track, Progress]]:
+    return [(track, progress(db, owner_id, track, zone, now, None)) for track in tracks()]
+
+
+def featured(db: Session, owner_id: str, standing: list[tuple[Track, Progress]]) -> tuple[Track, Progress]:
+    """The track of this learner's latest attempt, else the first unfinished one, else the first."""
+    latest = db.scalar(
+        select(TrackAttempt.track_key)
+        .where(TrackAttempt.owner_id == owner_id)
+        .order_by(TrackAttempt.created_at.desc())
+        .limit(1)
+    )
+    for track, summary in standing:
+        if track.key == latest:
+            return track, summary
+    for track, summary in standing:
+        if not summary.finished:
+            return track, summary
+    return standing[0]
+
+
+def home_tracks(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> dict[str, object]:
+    """Home shows one track in full and names the others, so the band keeps one primary action."""
+    standing = every_track(db, owner_id, zone, now)
+    track, summary = featured(db, owner_id, standing)
+    others = [
+        {"key": other.key, "title": other.title, "url": f"/tracks/{other.key}", "completed": len(state.completed), "total": state.total}
+        for other, state in standing
+        if other.key != track.key
+    ]
+    return {"track": summary_payload(track, summary), "other_tracks": others}
+
+
+def all_track_summaries(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[dict[str, object]]:
+    return [summary_payload(track, summary) for track, summary in every_track(db, owner_id, zone, now)]
 
 
 def citation_payload(cite: Citation) -> dict[str, object]:
@@ -84,7 +120,7 @@ def citation_payload(cite: Citation) -> dict[str, object]:
 
 
 def attempt_payload(case: TrackCase, attempt: TrackAttempt | Unsaved) -> dict[str, object]:
-    """The result of one attempt, which is the first place the answer key, explanation and provenance appear."""
+    """The result of one attempt, the first place the answer key, explanation, lesson, record and provenance appear."""
     answer = case.answer(attempt.answer_key)
     assert answer is not None, "A stored attempt names one of its case's answers."
     attempt_id = None
@@ -112,6 +148,21 @@ def attempt_payload(case: TrackCase, attempt: TrackAttempt | Unsaved) -> dict[st
             "link_label": case.provenance.link_label,
             "link_url": case.provenance.link_url,
         },
+        "lesson": case.lesson,
+        "record": record_payload(case.record),
+    }
+
+
+def record_payload(record: Record | None) -> dict[str, object] | None:
+    """What became of the real change, served only inside an attempt. Hashes and review notes stay with the author."""
+    if record is None:
+        return None
+    return {
+        "outcome": record.outcome,
+        "outcome_label": record.outcome_label,
+        "summary": record.summary,
+        "evidence": [{"label": link.label, "url": link.url} for link in record.evidence],
+        "checked_through": record.checked_through,
     }
 
 
@@ -122,7 +173,7 @@ def case_introduction(track: Track, case: TrackCase) -> dict[str, object]:
         "question": None,
         "heading": case.title,
         "situation": case.situation,
-        "area": "Cancellation",
+        "area": case.area,
         "background": None,
         "language": track.language,
         "file_count": summary["file_count"],
@@ -139,7 +190,7 @@ def case_payload(track: Track, case: TrackCase) -> dict[str, object]:
         "key": case.key,
         "position": case.position,
         "title": case.title,
-        "concept": case.concept,
+        "topic": case.topic,
         "situation": case.situation,
         "question": case.question,
         "hint": case.hint,

@@ -2844,3 +2844,53 @@ body .track-answer {
   font-size: 14px;
   line-height: 1.55;
 }
+
+.track-lesson {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.track-lesson code,
+.track-record code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+.track-record {
+  display: grid;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.track-record-outcome {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+}
+
+.track-record-evidence {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+
+.track-record-checked {
+  margin: 0;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.track-entry-others {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}

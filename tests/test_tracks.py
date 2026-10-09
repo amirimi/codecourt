@@ -8,6 +8,7 @@ from app.tracks import FIXTURES, TrackError, find_track, load_track, tracks
 
 
 TRACK = "cancel-cleanly"
+REQUESTS = "requests-credentials"
 
 
 def test_the_cancellation_track_holds_five_ordered_cases_from_one_service():
@@ -19,21 +20,26 @@ def test_the_cancellation_track_holds_five_ordered_cases_from_one_service():
     assert track.next_step.url.startswith("/investigate/")
 
 
+def every_case():
+    return [case for track in tracks() for case in track.cases]
+
+
 def test_every_case_has_three_answers_and_exactly_one_is_correct():
-    for case in find_track(TRACK).cases:
+    for case in every_case():
         assert len(case.answers) == 3
         assert sum(answer.correct for answer in case.answers) == 1
 
 
-def test_the_answer_key_is_not_always_the_same_position_or_decision():
-    cases = find_track(TRACK).cases
+@pytest.mark.parametrize("key", [TRACK, REQUESTS])
+def test_the_answer_key_is_not_always_the_same_position_or_decision(key):
+    cases = find_track(key).cases
     positions = {next(index for index, answer in enumerate(case.answers) if answer.correct) for case in cases}
     assert len(positions) > 1
     assert any(case.correct_answer.label.startswith("Approve") for case in cases)
 
 
 def test_every_citation_names_a_line_the_diff_shows():
-    for case in find_track(TRACK).cases:
+    for case in every_case():
         shown = cited_line_keys(case.files)
         for answer in case.answers:
             assert answer.cites
@@ -51,6 +57,25 @@ def test_adaptations_link_their_source_and_authored_cases_link_a_reference():
     assert kinds["fire-and-forget-audit"] == "adapted"
     assert kinds["swallowed-cancellation"] == "adapted"
     assert list(kinds.values()).count("authored") == 3
+
+
+def test_the_requests_track_adapts_five_real_changes_and_records_what_became_of_each():
+    track = find_track(REQUESTS)
+    assert track is not None
+    assert track.repository == "psf/requests"
+    outcomes = [case.record.outcome for case in track.cases if case.record is not None]
+    assert outcomes == ["merged", "closed_by_maintainer", "merged_then_fixed", "merged", "merged_then_reverted"]
+    for case in track.cases:
+        assert case.provenance.kind == "adapted"
+        assert case.record.evidence
+        assert all(link.url.startswith("https://") for link in case.record.evidence)
+        assert case.topic and case.lesson and case.area
+
+
+def test_every_record_names_its_outcome_in_words():
+    labels = {case.record.outcome_label for case in every_case() if case.record is not None}
+    assert "Merged, then fixed" in labels
+    assert "Closed by a maintainer without merging" in labels
 
 
 def test_case_keys_are_unique_across_tracks():
@@ -107,4 +132,33 @@ def test_an_unknown_provenance_kind_is_refused(tmp_path):
 
     rewrite_case(directory, "shield-keeps-worker", historical)
     with pytest.raises(TrackError, match="provenance"):
+        load_track(directory)
+
+
+def test_an_adapted_case_without_a_record_is_refused(tmp_path):
+    directory = copy_track(tmp_path)
+    rewrite_case(directory, "fire-and-forget-audit", lambda document: document.pop("record"))
+    with pytest.raises(TrackError, match="history record"):
+        load_track(directory)
+
+
+def test_an_authored_case_with_a_record_is_refused(tmp_path):
+    directory = copy_track(tmp_path)
+    record = yaml.safe_load((directory / "fire-and-forget-audit" / "case.yaml").read_text())["record"]
+    rewrite_case(directory, "shield-keeps-worker", lambda document: document.update(record=record))
+    with pytest.raises(TrackError, match="history record"):
+        load_track(directory)
+
+
+def test_a_record_with_a_short_commit_is_refused(tmp_path):
+    directory = copy_track(tmp_path)
+    rewrite_case(directory, "fire-and-forget-audit", lambda document: document["record"].update(reviewed="a7caf33"))
+    with pytest.raises(TrackError, match="40-character reviewed commit"):
+        load_track(directory)
+
+
+def test_an_unknown_outcome_is_refused(tmp_path):
+    directory = copy_track(tmp_path)
+    rewrite_case(directory, "fire-and-forget-audit", lambda document: document["record"].update(outcome="shipped"))
+    with pytest.raises(TrackError, match="records outcome"):
         load_track(directory)

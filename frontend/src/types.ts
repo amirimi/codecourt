@@ -141,6 +141,7 @@ export interface RevealItem {
   outcome_url: string
   outcome_link_label: string
   comparison_note: string
+  correction: string | null
   argument_for: string | null
   argument_against: string | null
   silence: string
@@ -230,7 +231,7 @@ export interface ArchiveResponse {
   scope: Scope
   start_url: string | null
   reviewed_all: boolean
-  track: TrackSummary
+  tracks: TrackSummary[]
 }
 
 export interface CarriedMotif {
@@ -602,6 +603,7 @@ export interface HomeResponse {
   investigation_count: number
   last_carry: CarryRecord | null
   track: TrackSummary
+  other_tracks: OtherTrack[]
 }
 
 export interface HistoryResponse {
@@ -697,7 +699,7 @@ export interface TrackStep {
   key: string
   position: number
   title: string
-  concept: string
+  topic: string
   url: string
   state: TrackStepState
 }
@@ -745,7 +747,7 @@ export interface TrackCase {
   key: string
   position: number
   title: string
-  concept: string
+  topic: string
   situation: string
   question: string
   hint: string
@@ -774,6 +776,32 @@ export interface TrackAttempt {
   cites: CitedLine[]
   correct_answer: string
   provenance: {kind: ProvenanceKind; label: string; note: string; link_label: string; link_url: string}
+  lesson: string
+  record: TrackRecord | null
+}
+
+export type OutcomeKind =
+  | 'merged'
+  | 'merged_then_fixed'
+  | 'merged_then_reverted'
+  | 'closed_by_maintainer'
+  | 'superseded'
+  | 'abandoned'
+
+export interface TrackRecord {
+  outcome: OutcomeKind
+  outcome_label: string
+  summary: string
+  evidence: Array<{label: string; url: string}>
+  checked_through: string
+}
+
+export interface OtherTrack {
+  key: string
+  title: string
+  url: string
+  completed: number
+  total: number
 }
 
 export interface TrackCaseResponse {

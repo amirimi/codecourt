@@ -34,7 +34,7 @@ function CaseRow({step}: {step: TrackStep}) {
         <InternalLink to={step.url} className="track-case-title">
           {step.title}
         </InternalLink>
-        <span className="note">{step.concept}</span>
+        <span className="note">{step.topic}</span>
       </div>
       <span className="track-case-state">{stepNote(step)}</span>
     </li>

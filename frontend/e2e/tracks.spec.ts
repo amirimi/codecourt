@@ -13,6 +13,12 @@ const CASES = [
 
 const rail = (page: Page) => page.getByRole('complementary', {name: 'Answer this case'})
 const trackEntry = (page: Page) => page.getByRole('region', {name: 'Cancel cleanly'})
+const requestsEntry = (page: Page) => page.getByRole('region', {name: 'Where credentials go'})
+const REQUESTS = '/tracks/requests-credentials'
+
+async function record(page: Page) {
+  return rail(page).getByRole('region', {name: /^What happened in /})
+}
 
 async function shot(page: Page, name: string, fullPage = false) {
   if (!SHOTS) return
@@ -51,10 +57,12 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
   test.setTimeout(120_000)
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto('/')
-  await expect(trackEntry(page)).toContainText('0/5 completed')
-  await expect(trackEntry(page)).not.toContainText('streak')
+  await expect(requestsEntry(page)).toContainText('0/5 completed')
+  await expect(requestsEntry(page)).not.toContainText('streak')
   await shot(page, 'home-new')
-  await trackEntry(page).getByRole('button', {name: 'Start the track'}).click()
+  await requestsEntry(page).getByRole('link', {name: 'Cancel cleanly'}).click()
+  await expect(page).toHaveURL(new RegExp(`${TRACK}$`))
+  await page.getByRole('button', {name: 'Start with case 1'}).click()
 
   await expect(page).toHaveURL(new RegExp(`${TRACK}/${CASES[0].key}$`))
   await expect(page.getByRole('heading', {level: 1, name: 'Shield the model worker while a request waits'})).toBeVisible()
@@ -96,7 +104,7 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
   await expect(rail(page).getByRole('button', {name: 'Try again'})).toBeVisible()
   await expect(rail(page)).toContainText('2/5 completed')
   await expect(rail(page)).toContainText('Adapted from a public change')
-  await expect(rail(page).getByRole('link', {name: 'marimo-team/marimo pull request 9261'})).toHaveAttribute(
+  await expect((await record(page)).getByRole('link', {name: 'marimo-team/marimo pull request 9261'})).toHaveAttribute(
     'href',
     'https://github.com/marimo-team/marimo/pull/9261',
   )
@@ -110,6 +118,7 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
   await page.goto('/')
   await expect(trackEntry(page)).toContainText('2/5 completed')
   await expect(trackEntry(page)).toContainText('1-day streak')
+  await expect(trackEntry(page)).toContainText('Where credentials go 0/5')
   await shot(page, 'home-returning')
   await page.reload()
   await trackEntry(page).getByRole('button', {name: 'Continue with case 3'}).click()
@@ -167,7 +176,7 @@ test('progress stays quiet and fits a phone, and motion respects the reader', as
   await page.setViewportSize({width: 375, height: 812})
   await page.emulateMedia({reducedMotion: 'reduce'})
   await page.goto('/')
-  await expect(trackEntry(page)).toContainText('0/5 completed')
+  await expect(requestsEntry(page)).toContainText('0/5 completed')
   await noSidewaysScroll(page)
   await page.goto(TRACK)
   await expect(page.getByRole('button', {name: 'Start with case 1'})).toBeVisible()
@@ -190,5 +199,67 @@ test('progress stays quiet and fits a phone, and motion respects the reader', as
   await noSidewaysScroll(page)
   await trackEntry(page).scrollIntoViewIfNeeded()
   await shot(page, 'mobile-home')
+  await context.close()
+})
+
+
+test('a learner works through Where credentials go and reads what happened to each change', async ({page}) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({width: 1280, height: 860})
+  await page.goto('/')
+  await expect(requestsEntry(page)).toContainText('Other tracks: Cancel cleanly 0/5')
+  await requestsEntry(page).getByRole('button', {name: 'Start the track'}).click()
+
+  await expect(page).toHaveURL(new RegExp(`${REQUESTS}/netrc-hostname-lookup$`))
+  await expect(rail(page)).toContainText('Case 1 of 5')
+  await page.getByRole('tab', {name: 'Caller'}).click()
+  await page.getByRole('tab', {name: 'Change'}).click()
+  await choose(page, '1')
+  await signInFromSubmit(page, person('credentials'), 'plain')
+  await rail(page).getByRole('button', {name: /^Submit answer/}).click()
+  await expect(rail(page).getByRole('button', {name: 'Try again'})).toBeVisible()
+  await expect(rail(page)).toContainText('Worth keeping')
+  await expect(await record(page)).toContainText('Merged')
+  await expect((await record(page)).getByRole('link', {name: 'psf/requests pull request 6965'})).toHaveAttribute(
+    'href',
+    'https://github.com/psf/requests/pull/6965',
+  )
+  await shot(page, 'requests-record')
+
+  await page.goto(`${REQUESTS}/redirect-auth-root-uri`)
+  await answerWith(page, '1')
+  await expect(rail(page).getByRole('status').first()).toHaveText('Not quite. One same-origin redirect now loses its credentials.')
+  await expect(await record(page)).toContainText('Merged, then fixed')
+
+  await page.goto(`${REQUESTS}/shared-ssl-context`)
+  await answerWith(page, '3')
+  await expect(rail(page).getByRole('status').first()).toHaveText('Good catch. That certificate would follow every later request.')
+  await expect(await record(page)).toContainText('Merged, then reverted')
+
+  await page.goto(REQUESTS)
+  const cases = page.getByRole('list', {name: 'Cases in this track'}).getByRole('listitem')
+  await expect(cases).toHaveCount(5)
+  await expect(cases.nth(2)).toContainText('Redirects')
+  await page.goto('/')
+  await expect(requestsEntry(page)).toContainText('3/5 completed')
+  await page.goto('/archive')
+  await expect(requestsEntry(page)).toBeVisible()
+  await expect(trackEntry(page)).toBeVisible()
+})
+
+test('the Requests record fits a phone', async ({browser}) => {
+  test.setTimeout(60_000)
+  const context = await freshContext(browser)
+  const page = await context.newPage()
+  await page.setViewportSize({width: 375, height: 812})
+  await page.goto(`${REQUESTS}/explicit-authorization-netrc`)
+  await noSidewaysScroll(page)
+  await choose(page, '2')
+  await signInFromSubmit(page, person('credentials-phone'), 'plain')
+  await rail(page).getByRole('button', {name: /^Submit answer/}).click()
+  await expect(await record(page)).toContainText('Closed by a maintainer without merging')
+  await (await record(page)).scrollIntoViewIfNeeded()
+  await noSidewaysScroll(page)
+  await shot(page, 'mobile-requests-record')
   await context.close()
 })

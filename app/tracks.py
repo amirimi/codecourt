@@ -3,11 +3,17 @@
 A track and its cases are loaded from `app/fixtures/tracks/` once and validated before anything is served. Each
 case holds the code before and after one change, a question with three answers of which exactly one is correct, and
 where the case came from. The diff is built here from the two versions, so authors never write hunks by hand.
+
+A case adapted from a real change also carries its historical record: the revisions it was cut from, what became of
+the change, and when the history was last checked. The record is kept apart from the answer key, because what
+happened to a change never decides whether the code was sound. Only its outcome, summary and evidence links are ever
+served, and only after an answer.
 """
 
 from __future__ import annotations
 
 import difflib
+import re
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -19,11 +25,28 @@ from app.patches import cited_line_keys, validate_paths
 
 
 FIXTURES = Path(__file__).parent / "fixtures" / "tracks"
-TRACK_KEYS = ("cancel-cleanly",)
+TRACK_KEYS = ("requests-credentials", "cancel-cleanly")
 ANSWERS_PER_CASE = 3
 
 ProvenanceKind = Literal["adapted", "authored"]
 Side = Literal["old", "new"]
+OutcomeKind = Literal[
+    "merged",
+    "merged_then_fixed",
+    "merged_then_reverted",
+    "closed_by_maintainer",
+    "superseded",
+    "abandoned",
+]
+OUTCOME_KINDS: tuple[OutcomeKind, ...] = (
+    "merged",
+    "merged_then_fixed",
+    "merged_then_reverted",
+    "closed_by_maintainer",
+    "superseded",
+    "abandoned",
+)
+COMMIT = re.compile(r"^[0-9a-f]{40}$")
 
 
 class TrackError(RuntimeError):
@@ -75,11 +98,58 @@ class Provenance:
 
 
 @dataclass(frozen=True)
+class Link:
+    label: str
+    url: str
+
+
+@dataclass(frozen=True)
+class Note:
+    """One dated fact from the history, such as a review comment or a later commit. Kept for authors, never served."""
+
+    date: str
+    summary: str
+    url: str
+
+
+@dataclass(frozen=True)
+class Record:
+    outcome: OutcomeKind
+    summary: str
+    evidence: tuple[Link, ...]
+    base: str
+    reviewed: str
+    checked_through: str
+    review_notes: tuple[Note, ...]
+    later: tuple[Note, ...]
+
+    @property
+    def outcome_label(self) -> str:
+        match self.outcome:
+            case "merged":
+                return "Merged"
+            case "merged_then_fixed":
+                return "Merged, then fixed"
+            case "merged_then_reverted":
+                return "Merged, then reverted"
+            case "closed_by_maintainer":
+                return "Closed by a maintainer without merging"
+            case "superseded":
+                return "Superseded by another change"
+            case "abandoned":
+                return "Abandoned by its author"
+            case _:
+                assert_never(self.outcome)
+
+
+@dataclass(frozen=True)
 class TrackCase:
     key: str
     position: int
     title: str
-    concept: str
+    topic: str
+    lesson: str
+    area: str
     situation: str
     question: str
     hint: str
@@ -87,6 +157,7 @@ class TrackCase:
     views: tuple[TrackView, ...]
     answers: tuple[TrackAnswer, ...]
     provenance: Provenance
+    record: Record | None
 
     @property
     def correct_answer(self) -> TrackAnswer:
@@ -134,6 +205,8 @@ def language_of(path: str) -> str:
             return "python"
         case ".md":
             return "markdown"
+        case ".rst":
+            return "text"
         case suffix:
             raise TrackError(f"{path} has no known language for the suffix {suffix!r}.")
 
@@ -211,6 +284,52 @@ def parse_provenance(document: dict[str, str], where: str) -> Provenance:
     return Provenance(kind=kind, note=document["note"], link_label=link_label, link_url=link_url)
 
 
+def https_link(url: str, where: str) -> str:
+    if not url.startswith("https://"):
+        raise TrackError(f"{where} links {url!r}, which is not https.")
+    return url
+
+
+def parse_outcome(value: object, where: str) -> OutcomeKind:
+    for kind in OUTCOME_KINDS:
+        if value == kind:
+            return kind
+    raise TrackError(f"{where} records outcome {value!r}. Use one of {', '.join(OUTCOME_KINDS)}.")
+
+
+def commit(value: object, field: str, where: str) -> str:
+    if not isinstance(value, str) or not COMMIT.match(value):
+        raise TrackError(f"{where} needs a full 40-character {field} commit.")
+    return value
+
+
+def notes(entries: list[dict[str, str]], where: str) -> tuple[Note, ...]:
+    return tuple(
+        Note(date=str(entry["date"]), summary=entry["summary"], url=https_link(entry["url"], where)) for entry in entries
+    )
+
+
+def parse_record(document: dict | None, where: str) -> Record | None:
+    """A real change's history. A case written for LiCode has none."""
+    if document is None:
+        return None
+    evidence = tuple(
+        Link(label=link["label"], url=https_link(link["url"], where)) for link in document["evidence"]
+    )
+    if not evidence:
+        raise TrackError(f"{where} records an outcome with no evidence.")
+    return Record(
+        outcome=parse_outcome(document.get("outcome"), where),
+        summary=document["summary"],
+        evidence=evidence,
+        base=commit(document.get("base"), "base", where),
+        reviewed=commit(document.get("reviewed"), "reviewed", where),
+        checked_through=str(document["checked_through"]),
+        review_notes=notes(document.get("review_notes", []), where),
+        later=notes(document.get("later", []), where),
+    )
+
+
 def load_answers(document: dict, versions: dict[tuple[str, Side], list[str]], shown: set, key: str) -> tuple[TrackAnswer, ...]:
     answers = tuple(
         TrackAnswer(
@@ -253,18 +372,25 @@ def load_case(directory: Path, position: int) -> TrackCase:
     if len({view.key for view in views}) != len(views):
         raise TrackError(f"{key} repeats a view key.")
     shown = cited_line_keys(files)
+    provenance = parse_provenance(document["provenance"], key)
+    record = parse_record(document.get("record"), key)
+    if (provenance.kind == "adapted") != (record is not None):
+        raise TrackError(f"{key} must carry a history record exactly when it adapts a real change.")
     return TrackCase(
         key=key,
         position=position,
         title=document["title"],
-        concept=document["concept"],
+        topic=document["topic"],
+        lesson=document["lesson"],
+        area=document["area"],
         situation=document["situation"],
         question=document["question"],
         hint=document["hint"],
         files=files,
         views=views,
         answers=load_answers(document, version_lines(directory, document["files"]), shown, key),
-        provenance=parse_provenance(document["provenance"], key),
+        provenance=provenance,
+        record=record,
     )
 
 

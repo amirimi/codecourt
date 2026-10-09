@@ -76,6 +76,8 @@ team:
     decisions: [request_changes, request_changes, merge, request_changes, need_context, request_changes, request_changes, merge, request_changes]
   - item: django-cache-sentinel-header
     decisions: [request_changes, merge, request_changes, request_changes, request_changes, merge, need_context, request_changes, request_changes]
+  - item: requests-default-port-auth
+    decisions: [merge, merge, merge, request_changes, merge, merge, need_context, merge, merge]
 items:
 - id: 1
   slug: grpc-xds-cache-retention
@@ -499,17 +501,18 @@ items:
   - security
   - API contracts and compatibility
   tier: EXCERPTED
-  difficulty_tier: 1
-  classification: clean
-  outcome: It merged and remains in production.
+  difficulty_tier: 2
+  classification: defect
+  outcome: It merged as the fix for CVE-2018-18074, then was hotfixed in 2.20.1.
   motif_key: boundary-wider-than-function
-  explanation: The patch made the trust decision explicit across scheme, host, and port, with a deliberately narrow compatibility exception for standard-port HTTP-to-HTTPS upgrades. It closed CVE-2018-18074 without broadly stripping credentials from safe upgrades.
+  explanation: The patch made the trust decision explicit across scheme, host and port, with a narrow exception for standard-port HTTP-to-HTTPS upgrades, and it closed CVE-2018-18074. It also compared a written default port with a missing one as different, so a redirect from https://host:443 to https://host dropped Authorization. Issue 4850 reported that eleven days after 2.20.0, and 2.20.1 fixed it.
   commit_url: https://github.com/psf/requests/commit/857e9b7ac20c3accf4cc328f594aecb8b6a644a6
   provenance_label: Inspect the reviewed commit
   provenance_placeholder: false
-  outcome_url: https://github.com/psf/requests/blob/main/src/requests/sessions.py
-  outcome_link_label: See the behavior in current Requests
-  comparison_note: Strip Authorization header whenever root URL changes; keep the standard-port HTTP-to-HTTPS compatibility exception.
+  outcome_url: https://github.com/psf/requests/pull/4851
+  outcome_link_label: See the 2.20.1 fix
+  comparison_note: Proper handling for default ports in auth stripping, released in 2.20.1.
+  correction: Corrected on 2026-10-09. This case now shows the whole pull request against its base. Calls made before then saw only its last revision.
   featured: true
   findings:
   - key: scheme-port
@@ -524,37 +527,41 @@ items:
     label: netrc credentials are still applied afterwards
     detail: The new_auth path is unchanged and runs for the destination host.
     names_outcome: false
+  - key: default-port
+    label: Ports are compared as written
+    detail: urlparse reports an explicit :443 as 443 and a missing port as None, and the last line compares them directly.
+    names_outcome: true
   silence: Nothing flagged about proxies, or about redirects that change only the path.
   diagnosis:
-    finding: null
+    finding: default-port
     merge:
-      held: This is the call the maintainers made, and the reasoning that carries it is that the boundary is the root URI rather than the host.
-      missed: The one thing worth checking, which the diff does not answer, is whether the retained exception is narrow enough to stay an upgrade rather than a downgrade in disguise.
+      held: The rules do close the downgrade leak, which is why this merged as the CVE fix.
+      missed: What you did not name is the port comparison. A redirect from https://host:443 to https://host stays on one origin, yet the last line sees 443 against None and strips Authorization.
     request_changes:
-      held: The exception is the part that deserves suspicion, and reviewers who blocked usually named it.
-      missed: It shipped and stayed. The exception is bounded to standard ports on both sides, which is the detail that makes it safe.
+      held: Blocking on the port comparison is the gap that issue 4850 found eleven days after release.
+      missed: If you blocked on the http-to-https exception, that part was sound. The credentials already crossed in clear on the first request, and the target is https.
     need_context:
-      held: Asking what calls rebuild_auth is the right question for any credential path.
-      missed: The diff carries the answer. The comparison and the deletion sit in the same function, and the redirect caller does not change the decision.
+      held: Asking how urlparse reports ports is exactly the question that decides this.
+      missed: The answer was within reach. urlparse gives None for a missing port, and the diff compares ports without normalising them.
   context_cards:
   - key: caller
     label: Caller
     content: rebuild_auth runs for every followed redirect after Requests has copied the prepared request, just before netrc credentials may be applied for the destination.
   - key: test
     label: Test
-    content: Cases cover host changes, HTTPS downgrades, standard and non-standard HTTP upgrades, and port changes. Existing on-host authorization behavior is retained.
+    content: Cases cover a host change, an HTTPS downgrade, standard and non-standard HTTP upgrades, and a port change. No case redirects between a written default port and a missing one.
   - key: issue
     label: Issue thread
     content: A request to an HTTPS URL can redirect to HTTP on the same host. Host-only comparison preserves Authorization and exposes credentials on the wire.
   - key: history
     label: Change history
-    content: Requests historically stripped auth when the hostname changed. The first revision compared the whole root URI; review narrowed a compatibility exception to standard ports.
+    content: Requests used to strip auth only when the hostname changed. The first revision of this pull request stripped on any change of scheme, host or port. Review then asked to keep same-host HTTP-to-HTTPS upgrades for compatibility, and bounded that exception to standard ports.
   files:
   - path: requests/sessions.py
     diff: |
-      @@ -115,6 +115,21 @@ def get_redirect_target(self, resp):
-               return to_native_string(location, 'utf8')
-           return None
+      @@ -115,6 +115,22 @@ class SessionRedirectMixin(object):
+                   return to_native_string(location, 'utf8')
+               return None
 
       +    def should_strip_auth(self, old_url, new_url):
       +        """Decide whether Authorization header should be removed when redirecting"""
@@ -571,30 +578,27 @@ items:
       +            return False
       +        # Standard case: root URI must match
       +        return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
-
+      +
            def resolve_redirects(self, resp, req, stream=False, timeout=None,
                                  verify=True, cert=None, proxies=None, yield_requests=False, **adapter_kwargs):
-      @@ -236,18 +252,12 @@ def rebuild_auth(self, prepared_request, response):
-           headers = prepared_request.headers
-           url = prepared_request.url
+               """Receives a Response. Returns a generator of Responses or Requests."""
+      @@ -236,14 +252,10 @@ class SessionRedirectMixin(object):
+               headers = prepared_request.headers
+               url = prepared_request.url
 
-      -    if 'Authorization' in headers:
-      +    if 'Authorization' in headers and self.should_strip_auth(response.request.url, url):
-               # If we get redirected to a new host, we should strip out any
-               # authentication headers.
-      -        original_parsed = urlparse(response.request.url)
-      -        redirect_parsed = urlparse(url)
+      -        if 'Authorization' in headers:
+      +        if 'Authorization' in headers and self.should_strip_auth(response.request.url, url):
+                   # If we get redirected to a new host, we should strip out any
+                   # authentication headers.
+      -            original_parsed = urlparse(response.request.url)
+      -            redirect_parsed = urlparse(url)
       -
-      -        if (original_parsed.hostname != redirect_parsed.hostname
-      -                or original_parsed.port != redirect_parsed.port
-      -                or original_parsed.scheme != redirect_parsed.scheme):
-      -            del headers['Authorization']
-      +        del headers['Authorization']
+      -            if (original_parsed.hostname != redirect_parsed.hostname):
+      -                del headers['Authorization']
+      +            del headers['Authorization']
 
-           # .netrc might have more auth for us on our new host.
-           new_auth = get_netrc_auth(url) if self.trust_env else None
-           if new_auth is not None:
-               prepared_request.prepare_auth(new_auth)
+               # .netrc might have more auth for us on our new host.
+               new_auth = get_netrc_auth(url) if self.trust_env else None
 - id: 5
   slug: grpc-close-outside-pool-lock
   sort_order: 5
@@ -867,9 +871,9 @@ items:
   tier: EXCERPTED
   difficulty_tier: 2
   classification: rejected
-  outcome: The maintainer requested changes; it did not merge.
+  outcome: The maintainer asked for a version without threads and closed it while the author reworked it. No new version was opened, and chunked sending later moved into urllib3.
   motif_key: concurrency-observable-contract
-  explanation: Starting and joining a thread inside every chunked send brought Requests’ transport path onto Python’s threading runtime, including platforms where that module was unavailable or costly. It also made response timing and connection ownership depend on an unbounded helper thread.
+  explanation: Starting and joining a thread inside every chunked send would have put Requests' transport path on Python's threading module. In 2018 Requests still supported Python 2.7 and platforms where that module was missing or costly, and it already avoided wall-clock timeouts for the same reason. The maintainer was open to early responses and asked for them without threads.
   commit_url: https://github.com/psf/requests/commit/9db7ef4d9daec8717cd9f465b276a350b25637bf
   provenance_label: Inspect the rejected commit
   provenance_placeholder: false
@@ -897,25 +901,25 @@ items:
       held: The problem is real. A generator-backed upload can keep producing bytes after the server has already answered.
       missed: What you did not weigh is where the fix lives. Putting a thread in the transport path commits Requests to the threading runtime on every platform it supports.
     request_changes:
-      held: This is the call the maintainer made, and the reason was the dependency rather than the behaviour.
-      missed: If you blocked on the early-response semantics, you reached the right outcome from the wrong reason. The maintainer wanted the feature and refused the mechanism.
+      held: This is the call the maintainer made, on the grounds of the 2018 support policy rather than the behaviour.
+      missed: If you blocked on the early-response semantics, the record doesn't support that reading. The maintainer was open to the feature and asked for another mechanism.
     need_context:
       held: Asking about platform support is the question that decided this.
-      missed: The findings named the thread. The support surface is a project constraint rather than something the diff could show you.
+      missed: The findings named the thread. Which platforms Requests supported in 2018 is a project fact the diff can't show you.
   context_cards:
   - key: caller
     label: Caller
     content: HTTPAdapter.send owns the urllib3 connection while iterating an arbitrary request body. Servers may reply as soon as headers arrive and stop reading that body.
   - key: test
     label: Test
-    content: The proposed behavior handles an early 404 and propagates reader exceptions. There is no bound or alternate path for runtimes without usable threads.
+    content: The pull request changes only requests/adapters.py and adds no tests. The author offered to add them once the approach was agreed.
   - key: issue
     label: Issue thread
     content: Today a large generator-backed upload may continue producing bytes even after the server has rejected the request, delaying the response the caller needs.
   - key: history
     label: Change history
     essential: true
-    content: Requests intentionally avoids wall-clock timeout machinery that requires threading. This proposal adds a reader thread only to the chunked transfer branch.
+    content: Requests intentionally avoids wall-clock timeout machinery that requires threading. This proposal adds a reader thread only to the chunked transfer branch. Requests dropped Python 2.7 in 2.28.0, and from 2.29.0 urllib3 sends chunked bodies itself.
   files:
   - path: requests/adapters.py
     diff: |
@@ -1137,3 +1141,114 @@ items:
       +
       +        response = test_view(request)
       +        self.assertEqual(response.content, b"Hello, world")
+- id: 9
+  slug: requests-default-port-auth
+  sort_order: 9
+  repository: psf/requests
+  package_names:
+  - requests
+  version_context: Requests 2.20.1
+  title: Proper handling for default ports in auth stripping
+  purpose: Treat a written default port and a missing port as the same origin when deciding whether Authorization survives a redirect.
+  introduction:
+    question: Does a written default port change a redirect's origin?
+    situation: Requests strips Authorization when a redirect changes scheme, host or port. This follow-up treats a port written as the scheme's default, such as 443 on https, the same as no port. Decide whether you would approve it.
+    area: HTTP redirects
+    background: Python, HTTP redirects and default ports.
+  language: Python
+  topics:
+  - security
+  - API contracts and compatibility
+  tier: EXCERPTED
+  difficulty_tier: 1
+  classification: clean
+  outcome: It merged in 2.20.1 and remains in Requests today.
+  motif_key: boundary-wider-than-function
+  explanation: The check normalises only what the URL can spell two ways. It treats the old scheme's default port and a missing port as equal, and runs only when the scheme stays the same, so downgrades and real port changes still strip Authorization.
+  commit_url: https://github.com/psf/requests/commit/ea9436a5d6a5934a906e91202349aabf9af75d15
+  provenance_label: Inspect the reviewed commit
+  provenance_placeholder: false
+  outcome_url: https://github.com/psf/requests/blob/main/src/requests/sessions.py
+  outcome_link_label: See the behavior in current Requests
+  comparison_note: Fixes the default-port regression reported in issue 4850.
+  featured: false
+  findings:
+  - key: scheme-default
+    label: The default comes from the old scheme
+    detail: default_port is built from old_parsed.scheme, so 443 counts as a default only for https.
+    names_outcome: false
+  - key: same-scheme-only
+    label: The new check runs only without a scheme change
+    detail: A downgrade skips the block and falls through to the last line.
+    names_outcome: false
+  - key: new-constant
+    label: A shared DEFAULT_PORTS constant is added
+    detail: requests/utils.py now names http's 80 and https's 443 once.
+    names_outcome: false
+  silence: Nothing flagged about ports on proxy URLs.
+  diagnosis:
+    finding: null
+    merge:
+      held: This is the call the maintainers made, and it shipped as the 2.20.1 fix.
+      missed: The detail worth naming is the guard on changed_scheme. Without it, a downgrade on default ports would have kept the credentials.
+    request_changes:
+      held: Checking a credential rule twice is reasonable, and the scheme guard is where to look.
+      missed: It holds. A port of 443 on http isn't a default, and any scheme change still strips.
+    need_context:
+      held: Asking which redirects reach this block is the right question for a credential path.
+      missed: The diff answers it. Only same-host redirects that keep their scheme reach the new check.
+  context_cards:
+  - key: caller
+    label: Caller
+    content: rebuild_auth calls should_strip_auth for every followed redirect, then reapplies .netrc credentials for the destination.
+  - key: test
+    label: Test
+    content: The added test redirects between a written default port and a missing one, both ways, on http and on https, and expects Authorization to stay.
+  - key: issue
+    label: Issue thread
+    content: Issue 4850 reports a 401 after a redirect from https://host:443 to the same host with no port, because Authorization was stripped.
+  - key: history
+    label: Change history
+    content: Requests 2.20.0 compared scheme, host and port to close CVE-2018-18074. It shipped eleven days before this report.
+  files:
+  - path: requests/sessions.py
+    diff: |
+      @@ -19,7 +19,7 @@ from .cookies import (
+       from .models import Request, PreparedRequest, DEFAULT_REDIRECT_LIMIT
+       from .hooks import default_hooks, dispatch_hook
+       from ._internal_utils import to_native_string
+      -from .utils import to_key_val_list, default_headers
+      +from .utils import to_key_val_list, default_headers, DEFAULT_PORTS
+       from .exceptions import (
+           TooManyRedirects, InvalidSchema, ChunkedEncodingError, ContentDecodingError)
+
+      @@ -128,8 +128,17 @@ class SessionRedirectMixin(object):
+               if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)
+                       and new_parsed.scheme == 'https' and new_parsed.port in (443, None)):
+                   return False
+      +
+      +        # Handle default port usage corresponding to scheme.
+      +        changed_port = old_parsed.port != new_parsed.port
+      +        changed_scheme = old_parsed.scheme != new_parsed.scheme
+      +        default_port = (DEFAULT_PORTS.get(old_parsed.scheme, None), None)
+      +        if (not changed_scheme and old_parsed.port in default_port
+      +                and new_parsed.port in default_port):
+      +            return False
+      +
+               # Standard case: root URI must match
+      -        return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
+      +        return changed_port or changed_scheme
+
+           def resolve_redirects(self, resp, req, stream=False, timeout=None,
+                                 verify=True, cert=None, proxies=None, yield_requests=False, **adapter_kwargs):
+  - path: requests/utils.py
+    diff: |
+      @@ -38,6 +38,8 @@ NETRC_FILES = ('.netrc', '_netrc')
+
+       DEFAULT_CA_BUNDLE_PATH = certs.where()
+
+      +DEFAULT_PORTS = {'http': 80, 'https': 443}
+      +
+
+       if sys.platform == 'win32':
+           # provide a proxy_bypass version on Windows without DNS lookups

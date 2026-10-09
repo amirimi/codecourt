@@ -45,9 +45,11 @@ export function ArchiveScreen() {
 
       <PageLayout.Content>
         <Stack gap="normal">
-          <div className="archive-track">
-            <TrackEntry summary={data.track} emphasis="quiet" />
-          </div>
+          {data.tracks.map((summary) => (
+            <div className="archive-track" key={summary.key}>
+              <TrackEntry summary={summary} emphasis="quiet" others={[]} />
+            </div>
+          ))}
           {data.active_filters.length > 0 && (
             <Stack direction="horizontal" gap="condensed" wrap="wrap" align="center" aria-label="Active filters">
               {data.active_filters.map((filter) => (
