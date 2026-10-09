@@ -19,6 +19,7 @@ import {recordStep} from '../interactions'
 import {jumpTo, lineAnchor} from '../jump'
 import {clearPreparedTrack, loadPreparedTrack, savePreparedTrack} from '../practice/preparedAnswer'
 import type {CitedLine, TrackAttempt, TrackCaseResponse, TrackProgress} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 const CHANGE_VIEW = 'change'
 
@@ -50,6 +51,9 @@ export function TrackCaseScreen() {
   const guest = me.owner.kind === 'guest'
   const diffLayout = useDiffLayout()
   const {data, error, loading, setData} = useApi<TrackCaseResponse>(`/api/tracks/${trackKey}/cases/${caseKey}`)
+  let title: string | null = null
+  if (data) title = titled(data.case.question)
+  useDocumentTitle(title)
   const startedAt = useRef(performance.now())
   const restoredFor = useRef<string | null>(null)
   const pending = useRef<Pending | null>(null)

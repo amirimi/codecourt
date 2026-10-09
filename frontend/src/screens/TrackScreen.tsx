@@ -10,6 +10,7 @@ import {trackPage} from '../components/share/shareLink'
 import {ServiceFigure} from '../components/track/ServiceFigure'
 import {TrackProgressLine, resultLabel} from '../components/track/TrackProgress'
 import type {Track, TrackProgress, TrackResponse, TrackStep} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 function stepNote(step: TrackStep) {
   switch (step.state) {
@@ -84,6 +85,9 @@ function Finished({track, progress}: {track: Track; progress: TrackProgress}) {
 export function TrackScreen() {
   const {trackKey = ''} = useParams()
   const {data, error, loading} = useApi<TrackResponse>(`/api/tracks/${trackKey}`)
+  let title: string | null = null
+  if (data) title = titled(data.track.title)
+  useDocumentTitle(title)
   if (loading) return <Loading label="Opening the track" />
   if (error || !data) return <Failure error={error ?? new Error('This track is unavailable.')} />
   const {track, progress} = data

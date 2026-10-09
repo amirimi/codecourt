@@ -16,7 +16,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from html import escape
-from typing import Literal
+from typing import Literal, assert_never
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -218,6 +218,17 @@ def all_cards(db: Session) -> list[Card]:
     return cards
 
 
+def page_title(card: Card) -> str:
+    """The browser tab's first title. The screen sets the same title once it renders, so the two never disagree."""
+    match card.kind:
+        case "site":
+            return SITE_TITLE
+        case "item" | "track" | "track_case" | "investigation":
+            return f"{plain(card.title)} · {SITE_NAME}"
+        case _:
+            assert_never(card.kind)
+
+
 def meta(attribute: str, name: str, content: str) -> str:
     return f'<meta {attribute}="{name}" content="{escape(content, quote=True)}" />'
 
@@ -225,6 +236,7 @@ def meta(attribute: str, name: str, content: str) -> str:
 def head_tags(card: Card, path: str, origin: str | None) -> str:
     """Every tag a crawler reads. Image and page addresses must be absolute, so they need the public origin."""
     tags = [
+        f"<title>{escape(page_title(card))}</title>",
         meta("name", "description", card.description),
         meta("property", "og:site_name", SITE_NAME),
         meta("property", "og:type", "website"),

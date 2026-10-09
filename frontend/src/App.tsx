@@ -17,8 +17,10 @@ import {SettingsScreen} from './screens/SettingsScreen'
 import {TrackCaseScreen} from './screens/TrackCaseScreen'
 import {TrackScreen} from './screens/TrackScreen'
 import {RuntimeLayout} from './runtime/RuntimeProvider'
+import {titled, useDocumentTitle} from './pageTitle'
 
 function NotFound() {
+  useDocumentTitle(titled('Not found'))
   return (
     <Stack as="main" className="async-state register-publication" align="center" gap="condensed">
       <p className="eyebrow">404</p>

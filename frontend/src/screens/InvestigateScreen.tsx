@@ -6,6 +6,7 @@ import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
 import type {CaseEntry} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 function CaseCard({entry}: {entry: CaseEntry}) {
   const navigate = useNavigate()
@@ -49,6 +50,7 @@ function CaseCard({entry}: {entry: CaseEntry}) {
 
 export function InvestigateScreen() {
   const {data, error, loading} = useApi<{cases: CaseEntry[]}>('/api/investigate')
+  useDocumentTitle(titled('Investigate'))
   if (loading) return <Loading label="Opening the authored cases" />
   if (error || !data) return <Failure error={error ?? new Error('Investigations are unavailable.')} />
 

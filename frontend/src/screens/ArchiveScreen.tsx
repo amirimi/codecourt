@@ -8,6 +8,7 @@ import {FacetRail} from '../components/FacetRail'
 import {PublicationLayout} from '../components/PageShell'
 import {TrackEntry} from '../components/track/TrackEntry'
 import type {ArchiveResponse} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 function resultSentence(count: number) {
   if (count === 0) return 'No items match'
@@ -20,6 +21,7 @@ export function ArchiveScreen() {
   const location = useLocation()
   const navigate = useNavigate()
   const {data, error, loading} = useApi<ArchiveResponse>(`/api/archive${location.search}`)
+  useDocumentTitle(titled('Practice'))
 
   if (loading) return <Loading label="Reading the archive" />
   if (error || !data) return <Failure error={error ?? new Error('The archive is unavailable.')} />

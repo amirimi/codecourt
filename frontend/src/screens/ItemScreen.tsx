@@ -18,6 +18,7 @@ import {useDiffLayout} from '../diffLayout'
 import {jumpTo, lineAnchor} from '../jump'
 import {clearPrepared, loadPrepared, savePrepared} from '../practice/preparedAnswer'
 import type {CitedLine, ContextCard, ItemResponse} from '../types'
+import {titled, useDocumentTitle} from '../pageTitle'
 
 const EMPTY_ANSWER: Answer = {decision: null, reason: '', confidence: null}
 
@@ -46,6 +47,9 @@ export function ItemScreen() {
   const guest = me.owner.kind === 'guest'
   const diffLayout = useDiffLayout()
   const {data, error, loading, refresh} = useApi<ItemResponse>(`/api/items/${slug}${location.search}`)
+  let title: string | null = null
+  if (data) title = titled(data.item.introduction.heading)
+  useDocumentTitle(title)
   const startedAt = useRef(performance.now())
   const restoredFor = useRef<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
