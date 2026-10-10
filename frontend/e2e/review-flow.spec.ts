@@ -162,6 +162,37 @@ test('a clean disagreement is shown without grading', async ({page}) => {
   await expect(page.getByText(/The room · \d+ calls/)).toBeVisible()
 })
 
+test('a flag in the outcome reports the case, adds no words, and remembers the report', async ({page}) => {
+  await asReviewer(page)
+  await page.goto('/items/grpc-xds-cache-retention')
+  await answer(page)
+  const outcome = page.locator('.outcome-panel')
+  const words = await outcome.innerText()
+
+  await outcome.getByRole('button', {name: 'Report this case'}).click()
+  const dialog = page.getByRole('dialog', {name: 'Report this case'})
+  const send = dialog.getByRole('button', {name: 'Send'})
+  await expect(send).toBeDisabled()
+  await dialog.getByLabel('Something else').check()
+  await expect(send).toBeDisabled()
+  await dialog.getByLabel('Note').fill('The record links the wrong pull request.')
+  await send.click()
+
+  await expect(dialog).toBeHidden()
+  const sent = outcome.getByRole('button', {name: 'Edit your report on this case'})
+  await expect(sent).toHaveAttribute('data-sent', 'true')
+  expect(await outcome.innerText()).toBe(words)
+  await page.reload()
+  await page.getByRole('button', {name: 'Edit your report on this case'}).click()
+  await expect(dialog.getByLabel('Something else')).toBeChecked()
+  await expect(dialog.getByLabel('Note')).toHaveValue('The record links the wrong pull request.')
+  await dialog.getByRole('button', {name: 'Cancel'}).click()
+  const exported = await (await page.request.get('/api/account/export')).json()
+  expect(exported.reports).toEqual([
+    expect.objectContaining({case: 'grpc-xds-cache-retention', reason: 'other', note: 'The record links the wrong pull request.'}),
+  ])
+})
+
 test('an old outcome address opens the case with its outcome', async ({page}) => {
   await asReviewer(page)
   await page.goto('/items/requests-root-uri-auth')

@@ -206,6 +206,11 @@ class Owner(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    case_reports: Mapped[list[CaseReport]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
 
 class AuthSession(Base):
@@ -374,3 +379,37 @@ class TrackAttempt(Base):
     timezone: Mapped[str | None] = mapped_column(String(64))
 
     owner: Mapped[Owner] = relationship(back_populates="track_attempts")
+
+
+class CaseReport(Base):
+    """One learner's disagreement with a case, tied to the practice judgment or track attempt it followed.
+
+    Exactly one of `judgment_id` and `attempt_id` is set, and each submission holds at most one report. Sending again
+    replaces the reason and note in place.
+    """
+
+    __tablename__ = "case_reports"
+    __table_args__ = (
+        CheckConstraint("(judgment_id IS NULL) <> (attempt_id IS NULL)", name="case_report_names_one_submission"),
+        CheckConstraint(
+            "reason IN ('record_wrong', 'several_answers', 'too_much_context', 'other')", name="case_report_reason"
+        ),
+        UniqueConstraint("judgment_id", name="one_report_per_judgment"),
+        UniqueConstraint("attempt_id", name="one_report_per_attempt"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(
+        "session_id",
+        ForeignKey("sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    judgment_id: Mapped[str | None] = mapped_column(ForeignKey("judgments.id", ondelete="CASCADE"))
+    attempt_id: Mapped[str | None] = mapped_column(ForeignKey("track_attempts.id", ondelete="CASCADE"))
+    reason: Mapped[str] = mapped_column(String(24), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    owner: Mapped[Owner] = relationship(back_populates="case_reports")

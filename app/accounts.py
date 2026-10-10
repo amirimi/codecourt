@@ -29,6 +29,7 @@ from app.db import (
     Account,
     AccountIdentity,
     Carry,
+    CaseReport,
     GitHubSnapshot,
     InteractionRecord,
     Investigation,
@@ -333,6 +334,9 @@ def claim_guest(
         return owner, Claim(mode="already_claimed")
     if source.account_id is not None:
         return owner, Claim(mode="claimed_elsewhere")
+    assert not db.scalar(select(func.count()).select_from(CaseReport).where(CaseReport.owner_id == source.id)), (
+        "Only accounts report, and a claimed owner is a guest."
+    )
     if owner is None:
         work = work_of(db, source.id)
         source.account_id = account.id
@@ -393,6 +397,33 @@ def identity_export(identity: AccountIdentity) -> dict[str, object]:
         "last_sign_in_at": iso(identity.last_sign_in_at),
         "github_snapshot": snapshot,
     }
+
+
+def report_exports(db: Session, owner_id: str) -> list[dict[str, object]]:
+    """Each report with the case it was about: a practice item's slug, or a track case as `track/case`."""
+    rows = db.execute(
+        select(CaseReport, Item.slug, TrackAttempt.track_key, TrackAttempt.case_key)
+        .outerjoin(Judgment, Judgment.id == CaseReport.judgment_id)
+        .outerjoin(Item, Item.id == Judgment.item_id)
+        .outerjoin(TrackAttempt, TrackAttempt.id == CaseReport.attempt_id)
+        .where(CaseReport.owner_id == owner_id)
+        .order_by(CaseReport.created_at, CaseReport.id)
+    ).tuples()
+    exported = []
+    for report, slug, track_key, case_key in rows:
+        case = slug
+        if case is None:
+            case = f"{track_key}/{case_key}"
+        exported.append(
+            {
+                "case": case,
+                "reason": report.reason,
+                "note": report.note,
+                "created_at": iso(report.created_at),
+                "updated_at": iso(report.updated_at),
+            }
+        )
+    return exported
 
 
 def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]:
@@ -502,5 +533,6 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
                 .order_by(InteractionRecord.created_at, InteractionRecord.id)
             )
         ],
+        "reports": report_exports(db, owner.id),
         "not_included": "Unsaved drafts stay in the browser that wrote them and are never sent to the server.",
     }
