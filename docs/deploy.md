@@ -99,6 +99,12 @@ The gateway forwards only `/insights/s.js` and `/insights/e` to Umami and answer
 
 Umami drops visits from browsers that identify as automated, such as headless Chrome. Checks with a scripted browser need an ordinary user agent before they appear in the dashboard.
 
+## Logs
+
+Every service rotates its log at 10 MB and keeps five files, so no container holds more than 50 MB of logs. `compose.yaml` sets this once in `x-logging`, and a test fails if a service lacks it. The server's `/etc/docker/daemon.json` sets the same default for containers started outside Compose. Docker reads that file only when it starts, and a container keeps the log settings it was created with, so an older container needs recreating to pick it up.
+
+Read a service's logs with `docker logs licode-app-1`, adding `--since 1h` to narrow them.
+
 ## Rollback and manual commands
 
 A release that fails its health check is stopped and the live release starts again. To roll back, re-run an earlier successful workflow run from the Actions tab.
