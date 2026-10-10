@@ -48,3 +48,18 @@ def test_every_setting_the_app_reads_is_passed_to_its_production_container():
     assert "LICODE_UMAMI_WEBSITE_ID" in settings_read()
     missing = settings_read() - TEST_ONLY - production_app_environment()
     assert missing == set(), f"Add these to the app's environment in compose.yaml: {sorted(missing)}"
+
+
+def rotates(service: dict) -> bool:
+    logging = service.get("logging") or {}
+    options = logging.get("options") or {}
+    return logging.get("driver") == "json-file" and bool(options.get("max-size")) and bool(options.get("max-file"))
+
+
+def test_every_service_rotates_its_logs():
+    """A service defined in compose.yaml rotates there. One the production file adds must rotate in that file."""
+    base = yaml.load((ROOT / "compose.yaml").read_text(), Loader=ComposeLoader)["services"]
+    production = yaml.load((ROOT / "deploy" / "compose.production.yaml").read_text(), Loader=ComposeLoader)["services"]
+    unbounded = [name for name, service in base.items() if not rotates(service)]
+    unbounded += [name for name, service in production.items() if name not in base and not rotates(service)]
+    assert unbounded == [], f"Give these services the x-logging block: {unbounded}"

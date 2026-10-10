@@ -1,5 +1,12 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 services:
   database:
+    logging: *logging
     image: postgres:16
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-licode}
@@ -19,6 +26,7 @@ services:
       start_interval: 1s
 
   migrate:
+    logging: *logging
     image: licode:${RELEASE:-dev}
     pull_policy: never
     command: ["python", "-m", "app.migrate"]
@@ -38,6 +46,7 @@ services:
     restart: "no"
 
   app:
+    logging: *logging
     build: .
     image: licode:${RELEASE:-dev}
     depends_on:
@@ -83,6 +92,7 @@ services:
   # Caddyfile travels in this file, because a release bundle carries only the Compose files. Each environment's
   # file publishes the gateway on a loopback port.
   gateway:
+    logging: *logging
     image: caddy:2.11.4-alpine@sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b
     entrypoint: ["sh", "-c", 'printf "%s\n" "$$CADDYFILE" > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile']
     environment:
@@ -143,6 +153,7 @@ services:
   # step creates Umami's role and database on the shared Postgres server and keeps the role's password in step with
   # UMAMI_DB_PASSWORD. Umami takes only two paths through the gateway's :8080, and its dashboard only through :8081.
   analytics-setup:
+    logging: *logging
     profiles: [analytics]
     image: postgres:16
     depends_on:
@@ -173,6 +184,7 @@ services:
     restart: "no"
 
   umami:
+    logging: *logging
     profiles: [analytics]
     image: ghcr.io/umami-software/umami@sha256:85909afc45bdcda1917394594a087421fdbb05610fded0fa9f6fb861abb2f367
     depends_on:
