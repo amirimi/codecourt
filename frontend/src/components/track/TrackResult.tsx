@@ -1,6 +1,7 @@
 import {Button, Stack} from '@primer/react'
 import {ArrowRightIcon, SyncIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
+import {ReportCase} from '../ReportCase'
 import {ShareButton} from '../share/ShareButton'
 import {challengePage, trackPage} from '../share/shareLink'
 import {CaseRecord} from './CaseRecord'
@@ -53,9 +54,12 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
   return (
     <Stack gap="normal">
       <div className="track-result" data-correct={attempt.correct}>
-        <p className="track-result-answer">
-          <span className="rail-heading">Your answer</span> {attempt.answer_label}
-        </p>
+        <div className="result-heading">
+          <p className="track-result-answer">
+            <span className="rail-heading">Your answer</span> {attempt.answer_label}
+          </p>
+          {attempt.id && <ReportCase key={attempt.id} target={{attempt_id: attempt.id}} initial={attempt.report} />}
+        </div>
         <p className="track-verdict" role="status">
           {attempt.result}
         </p>

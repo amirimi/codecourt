@@ -44,6 +44,8 @@ The practice card promises a call before the recorded outcome. The investigate c
 
 A learner can share at two moments. After answering a practice or track case, **Share** offers that case as a challenge. The post quotes the case's question, never an answer or outcome, and links to the case, where a visitor starts fresh. After finishing a track, **Share** posts that the learner finished it. The first-try score is added only when the learner checks **Include my first-try score**.
 
+A learner who disagrees with a case reports it from the flag in the result's top-right corner. The flag adds no words to the result. Its dialog offers four reasons (the record is wrong, more than one answer holds, it needs too much context, or something else) and a note, which something else requires. Each answer holds one report, sending again replaces it, and the flag turns blue once a report is kept. An attempt past the per-case cap is stored nowhere, so it has no flag. Reports are read with `docs/case-reports.sql`.
+
 A returning visitor can also share LiCode itself, with **Share LiCode** under Home's masthead or in the account menu. That post links to the homepage with the site's pitch, and a first visit shows no such button. The account menu opens the options in a dialog, because a menu can't open a second menu.
 
 A phone opens the system share sheet. Other browsers get **Post on LinkedIn**, **Post on X**, **Copy link** and **Copy post**. Nothing contacts another site until the learner picks one, and no third-party script loads. Every shared link carries `utm_source`, `utm_medium=share` and `utm_campaign` for analytics. LiCode stores nothing about shares, and the shared page shows nothing about the sender.

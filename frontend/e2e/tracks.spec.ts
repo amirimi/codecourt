@@ -225,6 +225,11 @@ test('a learner works through Where credentials go and reads what happened to ea
     'https://github.com/psf/requests/pull/6965',
   )
   await shot(page, 'requests-record')
+  await rail(page).getByRole('button', {name: 'Report this case'}).click()
+  const report = page.getByRole('dialog', {name: 'Report this case'})
+  await report.getByLabel('More than one answer holds').check()
+  await report.getByRole('button', {name: 'Send'}).click()
+  await expect(rail(page).getByRole('button', {name: 'Edit your report on this case'})).toBeVisible()
 
   await page.goto(`${REQUESTS}/redirect-auth-root-uri`)
   await answerWith(page, '1')

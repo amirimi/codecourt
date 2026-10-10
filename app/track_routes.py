@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 
+from app.case_reports import attempt_report
 from app.db import Owner
 from app.identity import AccountAuth, Database, OwnerId, now_utc
 from app.track_payloads import attempt_payload, case_screen_payload, progress_payload, track_payload
@@ -104,7 +105,7 @@ def create_attempt(track_key: str, case_key: str, body: AttemptBody, db: Databas
     except IntegrityError as clash:
         db.rollback()
         raise reused_id() from clash
-    return {"attempt": attempt_payload(case, attempt)}
+    return {"attempt": attempt_payload(case, attempt, attempt_report(db, attempt))}
 
 
 @router.post("/{track_key}/attempts/{attempt_id}/seen")

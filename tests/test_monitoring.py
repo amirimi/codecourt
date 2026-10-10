@@ -30,7 +30,7 @@ def test_an_event_keeps_the_failure_and_loses_people_and_what_they_sent():
             "url": "https://licode.example/api/items/x/judgments?stack=1#top",
             "query_string": "stack=1",
             "cookies": {"licode_session": "secret"},
-            "data": {"reason": "my private reasoning"},
+            "data": {"reason": "my private reasoning", "note": "my private report note"},
             "headers": {"Cookie": "licode_session=secret", "X-CSRF-Token": "t", "User-Agent": "Browser/1"},
         },
         "exception": {

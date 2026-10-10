@@ -172,6 +172,7 @@ export interface RevealResponse {
   item: RevealItem
   judgment: Judgment
   diagnosis: Diagnosis | null
+  report: CaseReport | null
   motif_history: MotifHistory
   stats: Stats
   carry_url: string
@@ -778,7 +779,17 @@ export interface TrackAttempt {
   provenance: {kind: ProvenanceKind; label: string; note: string; link_label: string; link_url: string}
   lesson: string
   record: TrackRecord | null
+  report: CaseReport | null
 }
+
+export type ReportReason = 'record_wrong' | 'several_answers' | 'too_much_context' | 'other'
+
+export interface CaseReport {
+  reason: ReportReason
+  note: string | null
+}
+
+export type ReportTarget = {judgment_id: string} | {attempt_id: string}
 
 export type OutcomeKind =
   | 'merged'

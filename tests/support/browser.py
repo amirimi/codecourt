@@ -150,6 +150,9 @@ class Browser:
     def post(self, url: str, **kwargs) -> httpx.Response:
         return self.client.post(url, **kwargs)
 
+    def put(self, url: str, **kwargs) -> httpx.Response:
+        return self.client.put(url, **kwargs)
+
     def start_sign_in(self, keep: bool, return_to: str = "/") -> str:
         response = self.post("/api/auth/login", json={"return_to": return_to, "keep_guest_work": keep})
         assert response.status_code == 200, response.text

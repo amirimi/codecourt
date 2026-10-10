@@ -18,6 +18,8 @@ from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import router as auth_router
+from app.case_reports import report_on, report_payload
+from app.case_reports import router as case_report_router
 from app.github_sign_in import router as github_router
 from app.monitoring import MONITORING_PATH, page_tags, start_api_monitoring
 from app.monitoring import router as monitoring_router
@@ -116,6 +118,7 @@ app.include_router(investigation_router)
 app.include_router(runtime_router)
 app.include_router(interaction_router)
 app.include_router(track_router)
+app.include_router(case_report_router)
 
 
 def forbidden(message: str) -> JSONResponse:
@@ -397,6 +400,7 @@ def reveal_screen_payload(request: Request, slug: str, db: Database, owner_id: O
         "related_cases": related_cases(item.motif_key),
         "judgment": judgment_payload(judgment),
         "diagnosis": diagnosis_payload(item, judgment),
+        "report": report_payload(report_on(db, judgment)),
         "motif_history": motif_history(db, owner_id, item.motif_key),
         "stats": aggregate_for_item(db, item.id),
         "carry_url": scope.url(f"/items/{slug}/carry"),

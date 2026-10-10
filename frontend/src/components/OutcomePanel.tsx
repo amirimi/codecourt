@@ -5,6 +5,7 @@ import {useNavigate} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
 import {recordStep} from '../interactions'
 import {ManifestForm} from './ManifestForm'
+import {ReportCase} from './ReportCase'
 import {ShareButton} from './share/ShareButton'
 import {challengePage} from './share/shareLink'
 import type {Decision, MotifHistory, RevealResponse, Stats} from '../types'
@@ -103,9 +104,12 @@ export function OutcomePanel({slug, search, question}: {slug: string; search: st
     <section className="railbox outcome-panel" aria-labelledby="outcome-heading">
       <Stack gap="normal">
         <Stack gap="condensed">
-          <h2 className="rail-heading" id="outcome-heading">
-            What happened
-          </h2>
+          <div className="result-heading">
+            <h2 className="rail-heading" id="outcome-heading">
+              What happened
+            </h2>
+            <ReportCase target={{judgment_id: data.judgment.id}} initial={data.report} />
+          </div>
           <p className="outcome">{item.outcome}</p>
           {item.correction && <p className="note outcome-correction">{item.correction}</p>}
           <CleanCounterpart data={data} stats={stats} />

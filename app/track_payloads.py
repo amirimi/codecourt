@@ -9,7 +9,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import TrackAttempt
+from app.case_reports import attempt_report, report_payload
+from app.db import CaseReport, TrackAttempt
 from app.patches import patch_summary
 from app.track_progress import Progress, Unsaved, latest_attempt, progress
 from app.tracks import Citation, Record, Track, TrackCase, tracks
@@ -119,7 +120,7 @@ def citation_payload(cite: Citation) -> dict[str, object]:
     return {"path": cite.path, "side": cite.side, "line": cite.line}
 
 
-def attempt_payload(case: TrackCase, attempt: TrackAttempt | Unsaved) -> dict[str, object]:
+def attempt_payload(case: TrackCase, attempt: TrackAttempt | Unsaved, report: CaseReport | None) -> dict[str, object]:
     """The result of one attempt, the first place the answer key, explanation, lesson, record and provenance appear."""
     answer = case.answer(attempt.answer_key)
     assert answer is not None, "A stored attempt names one of its case's answers."
@@ -150,6 +151,7 @@ def attempt_payload(case: TrackCase, attempt: TrackAttempt | Unsaved) -> dict[st
         },
         "lesson": case.lesson,
         "record": record_payload(case.record),
+        "report": report_payload(report),
     }
 
 
@@ -209,7 +211,7 @@ def case_screen_payload(db: Session, owner_id: str, track: Track, case: TrackCas
     latest = latest_attempt(db, owner_id, case.key)
     latest_payload = None
     if latest is not None:
-        latest_payload = attempt_payload(case, latest)
+        latest_payload = attempt_payload(case, latest, attempt_report(db, latest))
     return {
         "track": track_payload(track),
         "case": case_payload(track, case),

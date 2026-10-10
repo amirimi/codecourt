@@ -2813,6 +2813,26 @@ body .track-answer {
   display: none;
 }
 
+.result-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.result-heading .report-case {
+  flex: none;
+  margin: -6px -8px 0 0;
+}
+
+.report-case[data-sent='true'] {
+  color: var(--fgColor-accent);
+}
+
+.report-note {
+  margin-top: 16px;
+}
+
 .home-share {
   margin-left: -12px;
 }
