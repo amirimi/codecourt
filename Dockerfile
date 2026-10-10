@@ -6,7 +6,16 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
 COPY frontend/ ./
-RUN npm run build
+RUN npm run build \
+    && npx sentry-cli sourcemaps inject dist/assets \
+    && mkdir /sourcemaps \
+    && cp -r dist/assets/. /sourcemaps/ \
+    && find dist -name '*.map' -delete
+
+
+FROM scratch AS sourcemaps
+
+COPY --from=frontend /sourcemaps /
 
 
 FROM python:3.12-slim

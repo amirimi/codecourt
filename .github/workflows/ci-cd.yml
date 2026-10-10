@@ -33,6 +33,15 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Extract the page's source maps
+        if: env.DEPLOYS == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          target: sourcemaps
+          outputs: type=local,dest=sourcemaps
+          cache-from: type=gha
+
       - name: Start the hardened stack with the test sign-in provider
         run: docker compose -f compose.yaml -f compose.test.yaml up --detach --no-build --wait --wait-timeout 180
 
@@ -62,6 +71,15 @@ jobs:
           cp compose.yaml deploy/compose.production.yaml bundle/
           docker save "licode:${RELEASE}" --output bundle/image.tar
           tar --create --gzip --file release.tgz --directory bundle .
+
+      - name: Upload the page's source maps to Sentry
+        if: env.DEPLOYS == 'true'
+        continue-on-error: true
+        working-directory: frontend
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_URL: https://de.sentry.io
+        run: npx sentry-cli sourcemaps upload --org licode --project licode-web --release "$RELEASE" ../sourcemaps
 
       - name: Deploy
         if: env.DEPLOYS == 'true'

@@ -23,6 +23,7 @@ SIGN_IN_VARIABLES = ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "LICODE_SESSION
 GITHUB_VARIABLES = ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET")
 GITHUB_WEB_BASE = "https://github.com"
 GITHUB_API_BASE = "https://api.github.com"
+DEFAULT_RELEASE = "dev"
 MINIMUM_SECRET_LENGTH = 32
 DEFAULT_DATABASE_URL = "postgresql+psycopg://licode:licode@database:5432/licode"
 
@@ -71,6 +72,31 @@ class GitHub:
 
 
 @dataclass(frozen=True)
+class Dsn:
+    """A Sentry DSN: where a project's events go and the public key that names the project."""
+
+    raw: str
+    public_key: str
+    host: str
+    project_id: str
+
+    @property
+    def envelope_url(self) -> str:
+        return f"https://{self.host}/api/{self.project_id}/envelope/"
+
+
+@dataclass(frozen=True)
+class Monitoring:
+    """Sentry for crash and error reports: the API's project, the page's project, and the release they report."""
+
+    api_dsn: Dsn
+    web_dsn: Dsn
+    release: str
+    environment: Environment
+    outbound_proxy: str | None
+
+
+@dataclass(frozen=True)
 class Config:
     environment: Environment
     database_url: str
@@ -78,6 +104,7 @@ class Config:
     sign_in: SignIn | None
     github: GitHub | None
     umami_website_id: str | None
+    monitoring: Monitoring | None
 
     @property
     def secure_cookies(self) -> bool:
@@ -106,7 +133,7 @@ def parse_origin(value: str | None, environment: Environment) -> str | None:
 
 
 def parse_proxy(value: str | None) -> str | None:
-    """The forward proxy the sign-in client reaches the provider through, for hosts with no direct route out."""
+    """The forward proxy that sign-in and monitoring reach the internet through, for hosts with no direct route out."""
     if not value:
         return None
     parts = urlsplit(value)
@@ -189,6 +216,44 @@ def parse_github(environ: Mapping[str, str], environment: Environment, sign_in: 
     )
 
 
+def parse_dsn(name: str, value: str) -> Dsn:
+    parts = urlsplit(value)
+    project_id = parts.path.strip("/")
+    valid = (
+        parts.scheme == "https"
+        and parts.hostname is not None
+        and bool(parts.username)
+        and parts.password is None
+        and parts.port is None
+        and project_id.isdigit()
+        and not parts.query
+    )
+    if not valid:
+        raise ConfigurationError(f"{name} must be a Sentry DSN such as https://key@o1.ingest.de.sentry.io/2.")
+    return Dsn(raw=value, public_key=str(parts.username), host=str(parts.hostname), project_id=project_id)
+
+
+def parse_monitoring(environ: Mapping[str, str], environment: Environment) -> Monitoring | None:
+    """Both Sentry projects or neither, so the API and the page never report to different setups."""
+    api = environ.get("LICODE_API_DSN")
+    web = environ.get("LICODE_WEB_DSN")
+    if not api and not web:
+        return None
+    if not api or not web:
+        raise ConfigurationError("Monitoring is partly configured. Set both LICODE_API_DSN and LICODE_WEB_DSN.")
+    api_dsn = parse_dsn("LICODE_API_DSN", api)
+    web_dsn = parse_dsn("LICODE_WEB_DSN", web)
+    if api_dsn.project_id == web_dsn.project_id:
+        raise ConfigurationError("LICODE_API_DSN and LICODE_WEB_DSN must name two different Sentry projects.")
+    return Monitoring(
+        api_dsn=api_dsn,
+        web_dsn=web_dsn,
+        release=environ.get("LICODE_RELEASE") or DEFAULT_RELEASE,
+        environment=environment,
+        outbound_proxy=parse_proxy(environ.get("LICODE_OUTBOUND_PROXY")),
+    )
+
+
 def parse_umami_website_id(value: str | None, origin: str | None) -> str | None:
     """Umami's id for this site, which turns analytics on. Its tracker needs the public origin to know where it runs."""
     if not value:
@@ -213,6 +278,7 @@ def load_config(environ: Mapping[str, str]) -> Config:
         sign_in=sign_in,
         github=parse_github(environ, environment, sign_in),
         umami_website_id=parse_umami_website_id(environ.get("LICODE_UMAMI_WEBSITE_ID"), origin),
+        monitoring=parse_monitoring(environ, environment),
     )
 
 

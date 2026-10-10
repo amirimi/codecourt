@@ -8,7 +8,7 @@ A request reaches the app in four hops. Cloudflare terminates TLS and sends it t
 
 The gateway is Caddy, defined once in `compose.yaml` with its Caddyfile inline, so development, CI and production run the same configuration. It refuses a request body over 256 KB with 413 before the app parses it, so a large body cannot stall other users. It adds `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` to every response outside `/runtime/`, where the runner frame sends its own policy. The header loads account photos from Google's and GitHub's image hosts, so any future `img-src` directive must allow `https://*.googleusercontent.com` and `https://avatars.githubusercontent.com`. Each environment's Compose file publishes the gateway on loopback: `compose.override.yaml` on port 8000 for a plain `docker compose up`, the test overlay on 8000, and production on 3001.
 
-Sign-in is the one exception. It goes through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `github.com` and `api.github.com`. Only the sign-in clients use it, through `LICODE_OUTBOUND_PROXY`. Checks run in the engineer's browser, so the app executes nothing and makes no other outbound request.
+Sign-in and monitoring are the two exceptions. Both go through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `github.com`, `api.github.com` and the Sentry organisation's ingest host. They reach it through `LICODE_OUTBOUND_PROXY`. Checks run in the engineer's browser, so the app executes nothing and makes no other outbound request.
 
 Each project on the host publishes one port on 127.0.0.1 and gets one route on the tunnel.
 
@@ -56,6 +56,20 @@ GitHub sign-in needs Google sign-in configured first, because both flows share `
 An OAuth app has one callback URL, so a development stack that wants real GitHub needs its own app.
 
 [Configuration](../CONTRIBUTING.md#configuration) lists every variable and the combinations that stop the app from starting.
+
+## Monitoring setup
+
+Sentry receives crashes and unexpected errors from the API and the page. Umami counts visits, and Sentry only failures.
+
+1. In the `licode` organisation on sentry.io, in the EU region, create two projects: `licode-api` for Python with FastAPI, and `licode-web` for React.
+2. Put each project's DSN in `/opt/licode/.env` as `LICODE_API_DSN` and `LICODE_WEB_DSN`.
+3. Create an organisation auth token that can write releases and add it as the `SENTRY_AUTH_TOKEN` repository secret. CI uploads the page's source maps with it on every deploy, and a failed upload never blocks the deploy.
+4. The egress proxy allows only the organisation's ingest host, `o4512227526115328.ingest.de.sentry.io`, in `deploy/compose.production.yaml`. A new organisation needs that line changed in the same release as its DSNs.
+5. Deploy, then raise one test event from each side. If none arrives, the ingest host in the allowlist doesn't match the DSNs.
+
+Events carry the release, the route, the error and its stack trace, and the browser from the User-Agent. Cookies, other headers, request bodies, query strings, local variables, IP addresses and identities are removed before an event leaves. The page's DSN reaches the browser in a `<meta>` tag, and the browser posts its reports to `/api/monitoring`. That route forwards only envelopes for `licode-web`, at most 200 KB each and 30 a minute per browser. The same failure is reported at most once an hour by the API and once per page load by the browser, so a crash loop can't spend the free plan's 5,000 monthly errors. Tracing is off.
+
+Built source maps never ship. The image build injects debug IDs into the page's scripts, keeps a copy of the maps in the `sourcemaps` build stage for CI, and deletes them from the image.
 
 ## Analytics setup
 

@@ -9,11 +9,14 @@ import './styles/app.css'
 import './styles/diff.css'
 import App from './App'
 import {installAnalytics} from './analytics'
+import {CrashBoundary} from './components/CrashBoundary'
+import {startMonitoring} from './monitoring'
 import {IdentityProvider} from './identity/IdentityProvider'
 import {createQueryClient} from './queryClient'
 
 const queryClient = createQueryClient()
 installAnalytics()
+startMonitoring()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -21,9 +24,11 @@ createRoot(document.getElementById('root')!).render(
       <BaseStyles>
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
-            <IdentityProvider>
-              <App />
-            </IdentityProvider>
+            <CrashBoundary>
+              <IdentityProvider>
+                <App />
+              </IdentityProvider>
+            </CrashBoundary>
           </BrowserRouter>
         </QueryClientProvider>
       </BaseStyles>
