@@ -73,6 +73,47 @@ test('number keys only choose, and the outcome stays hidden until the answer is 
   await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
 })
 
+test('the answer controls carry no manual, and ? lists the keys', async ({page}) => {
+  await asReviewer(page)
+  await page.goto('/items/kubernetes-bounded-event-workers')
+  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  for (const words of ['Keys 1, 2 and 3', 'Click a line number', 'One tap, from guessing']) {
+    await expect(page.getByText(words)).toHaveCount(0)
+  }
+  await expect(page.locator('main kbd')).toHaveCount(0)
+
+  await page.getByRole('button', {name: 'Certain', exact: true}).hover()
+  await expect(page.getByText('Certain', {exact: true})).toBeVisible()
+
+  await page.keyboard.press('?')
+  const shortcuts = page.getByRole('dialog', {name: 'Keyboard shortcuts'})
+  await expect(shortcuts).toBeVisible()
+  await expect(shortcuts).toContainText('Choose an answer')
+  await expect(shortcuts).toContainText('Submit')
+  await expect(shortcuts).toContainText('Switch between the change and its context')
+  await page.keyboard.press('Escape')
+  await expect(shortcuts).toHaveCount(0)
+})
+
+test('a context tab opened before submitting keeps a dot, and one opened after gets none', async ({page}) => {
+  await asReviewer(page)
+  await page.goto('/items/grpc-close-outside-pool-lock')
+  await page.getByRole('tab', {name: 'Caller'}).click()
+  await expect(page.getByRole('tab', {name: 'Caller, opened'})).toBeVisible()
+  await expect(page.getByRole('tab', {name: 'Close function', exact: true})).toBeVisible()
+  for (const words of ['Opening context is recorded', 'Context stays readable']) {
+    await expect(page.getByText(words)).toHaveCount(0)
+  }
+
+  await answer(page)
+  await page.getByRole('tab', {name: 'Close function'}).click()
+  await expect(page.getByRole('tab', {name: 'Close function', exact: true})).toHaveAttribute('aria-selected', 'true')
+  await page.reload()
+  await expect(page.getByRole('tab', {name: 'Caller, opened'})).toBeVisible()
+  await expect(page.getByRole('tab', {name: 'Close function', exact: true})).toBeVisible()
+  await expect(page.getByText('Context stays readable')).toHaveCount(0)
+})
+
 test('a cited line in the rail returns to that line in the change and flashes it', async ({page}) => {
   await asReviewer(page)
   await page.goto('/items/kubernetes-bounded-event-workers')

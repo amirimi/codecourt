@@ -120,7 +120,6 @@ export interface ItemReference {
 export interface ItemResponse {
   item: ReviewItem
   judgment: Judgment | null
-  show_shortcut_hint: boolean
   outcome_url: string
   confidence_labels: Record<string, string>
   scope: Scope

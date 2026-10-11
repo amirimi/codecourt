@@ -1,4 +1,4 @@
-import {Stack} from '@primer/react'
+import {Stack, Tooltip} from '@primer/react'
 
 interface Props {
   labels: Record<string, string>
@@ -17,21 +17,19 @@ export function ConfidenceScale({labels, value, onChange, optional = false}: Pro
       <h2 className="rail-heading">{optional ? 'How sure · optional' : 'How sure'}</h2>
       <div className="confidence-scale" role="group" aria-label="How sure were you">
         {levels.map((level) => (
-          <button
-            key={level}
-            type="button"
-            className={value === level ? 'confidence-step on' : 'confidence-step'}
-            aria-pressed={value === level}
-            aria-label={labels[String(level)]}
-            onClick={() => onChange(level)}
-          >
-            {level}
-          </button>
+          <Tooltip key={level} text={labels[String(level)]} type="label">
+            <button
+              type="button"
+              className={value === level ? 'confidence-step on' : 'confidence-step'}
+              aria-pressed={value === level}
+              onClick={() => onChange(level)}
+            >
+              {level}
+            </button>
+          </Tooltip>
         ))}
       </div>
-      <p className="note">
-        {value === null ? 'One tap, from guessing to certain.' : labels[String(value)]}
-      </p>
+      {value !== null && <p className="note">{labels[String(value)]}</p>}
     </Stack>
   )
 }

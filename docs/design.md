@@ -20,7 +20,7 @@ Progress stays personal. Sharing sends a link and a line of text, never the send
 
 One class on the `PageLayout` root decides which register a screen is in, and nothing else in a screen makes that choice.
 
-- **Tool** (`register-tool`) is white surfaces, GitHub density, unadapted GitHub diff colours, and sans throughout. The case page and anything showing code sit here. Section labels are 11px monospace uppercase in the muted foreground, the way a GitHub sidebar labels Reviewers and Assignees.
+- **Tool** (`register-tool`) is white surfaces, GitHub density, unadapted GitHub diff colours, and sans throughout. The case page and anything showing code sit here. Section labels are 12px semibold sentence case in the muted foreground, the way a GitHub sidebar labels Reviewers and Assignees.
 - **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space on the `#eaeef2` canvas. Home, carry, patterns, archive, the track page and settings sit here. The case page and a track case, with their results in the rail, stay in the tool register.
 
 The transition is the judgment. The user works in a familiar review tool, locks a decision, and receives the record in a publication voice.

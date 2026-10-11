@@ -13,7 +13,7 @@ interface Props {
   contexts: Record<string, ContextCard | 'loading'>
   onViewChange: (key: string) => void
   diff: ReactNode
-  note: string
+  opened: string[]
 }
 
 function ContextBody({card}: {card: ContextCard | 'loading' | undefined}) {
@@ -31,7 +31,7 @@ function ContextBody({card}: {card: ContextCard | 'loading' | undefined}) {
 }
 
 /** The change and its context as tabs, the same structure an investigation uses, so switching never loses position. */
-export function PracticeViews({item, view, contexts, onViewChange, diff, note}: Props) {
+export function PracticeViews({item, view, contexts, onViewChange, diff, opened}: Props) {
   return (
     <ViewTabs
       label="Change and context"
@@ -39,13 +39,13 @@ export function PracticeViews({item, view, contexts, onViewChange, diff, note}: 
       active={view}
       onChange={onViewChange}
       shortcuts
-      context={<span className="note">{note}</span>}
       tabs={[
         {key: CHANGE_VIEW, label: 'Change', content: diff},
         ...item.context_cards.map((card) => ({
           key: card.key,
           label: card.label,
           content: <ContextBody card={contexts[card.key]} />,
+          opened: opened.includes(card.key),
         })),
       ]}
     />

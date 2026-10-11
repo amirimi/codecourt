@@ -310,8 +310,8 @@ def test_an_old_uuid_cookie_opens_its_guest_until_that_guest_is_claimed(no_accou
     with psycopg.connect(database_url()) as connection:
         connection.execute(
             "INSERT INTO sessions (id, created_at, last_seen_at, direct_dependencies, matched_packages, "
-            "manifest_prompt_dismissed, resume_path, shortcut_hint_seen) "
-            "VALUES (%s, now(), now(), '[]', '[]', false, '/', false)",
+            "manifest_prompt_dismissed, resume_path) "
+            "VALUES (%s, now(), now(), '[]', '[]', false, '/')",
             (legacy,),
         )
         connection.execute(

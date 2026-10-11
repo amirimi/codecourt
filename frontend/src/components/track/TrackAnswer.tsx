@@ -1,5 +1,4 @@
 import {Button, Stack} from '@primer/react'
-import {KeybindingHint} from '@primer/react/experimental'
 import {InlineCode} from './InlineCode'
 import type {TrackCase} from '../../types'
 
@@ -47,7 +46,7 @@ export function TrackAnswer({trackCase, total, chosen, hintOpen, guest, submitti
           </h2>
         </Stack>
         <div role="group" aria-labelledby="track-question" className="track-answers">
-          {trackCase.answers.map((answer, index) => (
+          {trackCase.answers.map((answer) => (
             <Button
               key={answer.key}
               type="button"
@@ -56,7 +55,6 @@ export function TrackAnswer({trackCase, total, chosen, hintOpen, guest, submitti
               alignContent="start"
               aria-pressed={chosen === answer.key}
               variant={answerVariant(chosen === answer.key)}
-              trailingVisual={<KeybindingHint keys={String(index + 1)} />}
               disabled={submitting}
               onClick={() => onChoose(answer.key)}
             >
@@ -81,7 +79,6 @@ export function TrackAnswer({trackCase, total, chosen, hintOpen, guest, submitti
             block
             loading={submitting}
             disabled={chosen === null}
-            trailingVisual={<KeybindingHint keys="Mod+Enter" />}
           >
             {submitLabel(guest)}
           </Button>

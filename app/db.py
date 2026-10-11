@@ -173,7 +173,6 @@ class Owner(Base):
     matched_packages: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     manifest_prompt_dismissed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     resume_path: Mapped[str] = mapped_column(Text, default="/", nullable=False)
-    shortcut_hint_seen: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     cohort: Mapped[str | None] = mapped_column(String(60))
     account_id: Mapped[str | None] = mapped_column(
         ForeignKey("accounts.id", ondelete="CASCADE", name="sessions_account_id_fkey"),

@@ -268,6 +268,14 @@ function FileDiff({
   )
 }
 
+function citedCount(count: number, locked: boolean) {
+  if (count === 0) return ''
+  let lines = `${count} lines`
+  if (count === 1) lines = '1 line'
+  if (locked) return `${lines} cited with your judgment.`
+  return `${lines} cited as evidence.`
+}
+
 export function DiffView({
   patch,
   language,
@@ -311,11 +319,7 @@ export function DiffView({
         </p>
         {citationEnabled && (
           <div className="citation-help" role="status">
-            {locked
-              ? selectedLines.length > 0 && `${selectedLines.length} ${selectedLines.length === 1 ? 'line' : 'lines'} cited with your judgment.`
-              : selectedLines.length > 0
-                ? `${selectedLines.length} ${selectedLines.length === 1 ? 'line' : 'lines'} cited as evidence.`
-                : 'Click a line number to cite it as evidence.'}
+            {citedCount(selectedLines.length, locked)}
             {!locked && selectedLines.length > 0 && (
               <Button size="small" variant="invisible" onClick={() => onSelectedLinesChange?.([])}>Clear</Button>
             )}

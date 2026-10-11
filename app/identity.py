@@ -189,7 +189,6 @@ def new_owner(owner_id: str, account_id: str | None, now: datetime) -> Owner:
         matched_packages=[],
         manifest_prompt_dismissed=False,
         resume_path=HOME_PATH,
-        shortcut_hint_seen=False,
         cohort=None,
         account_id=account_id,
     )
