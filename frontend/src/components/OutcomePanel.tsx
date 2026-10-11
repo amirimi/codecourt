@@ -1,12 +1,12 @@
 import {useEffect, useState} from 'react'
-import {Button, Link, Stack} from '@primer/react'
-import {ArrowRightIcon, LinkExternalIcon, MarkGithubIcon, SyncIcon} from '@primer/octicons-react'
+import {Button, IconButton, Stack} from '@primer/react'
+import {ArrowRightIcon, GitCommitIcon, LinkExternalIcon, SyncIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
 import {recordStep} from '../interactions'
 import {ManifestForm} from './ManifestForm'
 import {ReportCase} from './ReportCase'
-import {ShareButton} from './share/ShareButton'
+import {ShareIconButton} from './share/ShareIconButton'
 import {challengePage} from './share/shareLink'
 import type {Decision, MotifHistory, RevealResponse, Stats} from '../types'
 
@@ -108,7 +108,30 @@ export function OutcomePanel({slug, search, question}: {slug: string; search: st
             <h2 className="rail-heading" id="outcome-heading">
               What happened
             </h2>
-            <ReportCase target={{judgment_id: data.judgment.id}} initial={data.report} />
+            <div className="result-actions">
+              <IconButton
+                as="a"
+                href={item.commit_url}
+                target="_blank"
+                rel="noreferrer"
+                size="small"
+                variant="invisible"
+                icon={GitCommitIcon}
+                aria-label={item.provenance_label}
+              />
+              <IconButton
+                as="a"
+                href={item.outcome_url}
+                target="_blank"
+                rel="noreferrer"
+                size="small"
+                variant="invisible"
+                icon={LinkExternalIcon}
+                aria-label={item.outcome_link_label}
+              />
+              <ShareIconButton page={challengePage(`/items/${slug}`, question)} label="Share this case" />
+              <ReportCase target={{judgment_id: data.judgment.id}} initial={data.report} />
+            </div>
           </div>
           <p className="outcome">{item.outcome}</p>
           {item.correction && <p className="note outcome-correction">{item.correction}</p>}
@@ -125,21 +148,6 @@ export function OutcomePanel({slug, search, question}: {slug: string; search: st
             </p>
           )}
         </Stack>
-
-        <ul className="source-links" aria-label="Sources">
-          {[
-            {href: item.commit_url, label: item.provenance_label},
-            {href: item.outcome_url, label: item.outcome_link_label},
-          ].map((source) => (
-            <li key={source.href}>
-              <Link href={source.href} target="_blank" rel="noreferrer">
-                <MarkGithubIcon size={14} aria-hidden />
-                <span>{source.label}</span>
-                <LinkExternalIcon size={12} aria-label="opens in a new tab" />
-              </Link>
-            </li>
-          ))}
-        </ul>
 
         <Stack direction="horizontal" gap="condensed" wrap="wrap">
           <Button
@@ -162,7 +170,6 @@ export function OutcomePanel({slug, search, question}: {slug: string; search: st
           >
             Try this in your own code
           </Button>
-          <ShareButton page={challengePage(`/items/${slug}`, question)} label="Share this case" text="Share" look="default" />
         </Stack>
 
         <details className="more-details">

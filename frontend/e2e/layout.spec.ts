@@ -55,7 +55,7 @@ test('at 375px the code scrolls inside itself, split is not offered, and the ans
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
 
-test('after submission the outcome widens the rail and keeps the tab and reading position', async ({page}) => {
+test('after submission the outcome keeps the rail width, the tab and the reading position', async ({page}) => {
   await asReviewer(page)
   await page.setViewportSize({width: 1920, height: 1080})
   await page.goto('/items/kubernetes-bounded-event-workers')
@@ -66,7 +66,7 @@ test('after submission the outcome widens the rail and keeps the tab and reading
   await expect(page.getByRole('tab', {name: 'Caller'})).toHaveAttribute('aria-selected', 'true')
   expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(40)
   const rail = await page.locator('.workspace-rail').boundingBox()
-  expect(rail && rail.width > 480).toBe(true)
+  expect(rail && rail.width).toBe(384)
   await expect(page.locator('.workspace-rail .outcome-panel')).toBeVisible()
 })
 

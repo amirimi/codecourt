@@ -46,7 +46,7 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 
 | Layout | Code column | Rail |
 | --- | --- | --- |
-| Unified | at most 54rem, about 100 columns of 12px code with both gutters. The 95th percentile line of every case fits, and longer lines scroll inside the code area. Space beyond the code and the rail stays as margin. | 24rem, or 32rem once the outcome shows |
+| Unified | at most 54rem, about 100 columns of 12px code with both gutters. The 95th percentile line of every case fits, and longer lines scroll inside the code area. Space beyond the code and the rail stays as margin. | 24rem, before and after the outcome, so the code never reflows |
 | Split | everything the rail leaves | the same |
 | Below 1012px | full width | follows the code |
 
