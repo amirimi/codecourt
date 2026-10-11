@@ -9,9 +9,10 @@ from tests.support.browser import account_client, delete_owners
 
 
 BASE_URL = "http://127.0.0.1:8000"
-FIRST_ITEM = "grpc-xds-cache-retention"
-SHARED_MOTIF_ITEM = "grpc-close-outside-pool-lock"
-MOTIF_KEY = "cleanup-across-ownership"
+FIRST_ITEM = "django-message-header-parser"
+SHARED_MOTIF_ITEM = "prometheus-fresh-label-map"
+MOTIF_KEY = "hot-path-trade-off"
+FINDING_ITEM = "django-cache-sentinel-header"
 
 
 def database_url() -> str:
@@ -148,7 +149,6 @@ def test_the_session_runs_from_reveal_through_carry_into_the_next_item():
 
         assert len(seen) == total
         assert len(set(seen)) == total
-        assert corrections.pop("requests-root-uri-auth").startswith("Corrected on 2026-10-09.")
         assert set(corrections.values()) == {None}
         assert client.get("/api/home").json()["practice"]["waiting"] is None
         assert client.get("/api/archive").json()["reviewed_all"] is True
@@ -162,14 +162,14 @@ def test_a_written_reason_produces_a_reasoning_diagnosis():
 
     try:
         wait_for_home(client)
-        judge(client, FIRST_ITEM, "merge", reason="The resubscribe branch closes the race.", confidence=4)
+        judge(client, FINDING_ITEM, "merge", reason="The header only marks a cached response.", confidence=4)
 
-        reveal = client.get(f"/api/items/{FIRST_ITEM}/reveal").json()
+        reveal = client.get(f"/api/items/{FINDING_ITEM}/reveal").json()
         diagnosis = reveal["diagnosis"]
-        assert diagnosis["reason"] == "The resubscribe branch closes the race."
+        assert diagnosis["reason"] == "The header only marks a cached response."
         assert diagnosis["held"]
         assert diagnosis["missed"]
-        assert "second finding" in diagnosis["finding_note"]
+        assert "first finding" in diagnosis["finding_note"]
         assert reveal["judgment"]["confidence_label"] == "Confident"
     finally:
         client.close()

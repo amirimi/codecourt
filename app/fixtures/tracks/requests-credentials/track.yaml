@@ -2,8 +2,8 @@ key: requests-credentials
 title: Where credentials go
 repository: psf/requests
 language: Python
-destination: Review five Requests changes and say which server receives which credentials.
-introduction: Five changes to the paths that attach credentials in psf/requests. Each shows the real code with the plumbing cut away, so the same few components come back from case to case.
+destination: Review four Requests changes and say which server receives which credentials.
+introduction: Four changes to the paths that attach credentials in psf/requests. Each shows the real code with the plumbing cut away, so the same few components come back from case to case.
 service:
   - name: Session.prepare_request
     role: Builds each request and reads .netrc when no credentials were given
@@ -19,7 +19,6 @@ next_step:
   note: Real changes from other projects, with their recorded outcomes.
 cases:
   - netrc-hostname-lookup
-  - explicit-authorization-netrc
   - redirect-auth-root-uri
   - redirect-auth-default-ports
   - shared-ssl-context

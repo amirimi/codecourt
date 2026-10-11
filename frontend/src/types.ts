@@ -17,7 +17,11 @@ export interface ContextCardMeta {
 }
 
 export interface ContextCard extends ContextCardMeta {
-  content: string
+  path: string
+  language: string
+  from_line: number
+  lines_url: string
+  source: string
 }
 
 export interface Finding {

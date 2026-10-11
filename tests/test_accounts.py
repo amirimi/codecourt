@@ -12,7 +12,7 @@ from tests.support.browser import BASE_URL, Browser, database_url, token_hash
 from tests.support.storage import add_investigations, add_judgment
 
 
-FIRST_ITEM = "grpc-xds-cache-retention"
+FIRST_ITEM = "kubernetes-bounded-event-workers"
 SECOND_ITEM = "django-message-header-parser"
 TENANT = "tenant-profile-cache"
 SUBJECTS = ["alice-subject", "bob-subject", "mallory-subject"]

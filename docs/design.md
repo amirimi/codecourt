@@ -82,4 +82,4 @@ Code is always on pure white. The unadapted GitHub values are:
 Two disclosure controls reveal different things:
 
 - An arrow or unchanged-line count between hunks reveals more lines from that same file.
-- The Caller, Test, Issue thread and Change history tabs reveal other artifacts. Opening one before submitting is recorded with the judgment.
+- The context tabs show other code from the reviewed commit. Opening one before submitting is recorded with the judgment.

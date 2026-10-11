@@ -3,7 +3,7 @@ import psycopg
 from tests.support.browser import Browser, database_url, delete_owners
 
 
-ITEM = "grpc-xds-cache-retention"
+ITEM = "kubernetes-bounded-event-workers"
 CASE = "inference-request-cancellation"
 
 

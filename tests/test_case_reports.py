@@ -13,7 +13,7 @@ from tests.support.browser import Browser, database_url, delete_owners
 
 
 QUERIES = Path(__file__).parent.parent / "docs" / "case-reports.sql"
-ITEM = "grpc-xds-cache-retention"
+ITEM = "kubernetes-bounded-event-workers"
 TRACK = "cancel-cleanly"
 CASE = find_track(TRACK).cases[0].key
 

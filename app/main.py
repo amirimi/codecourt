@@ -547,7 +547,7 @@ def item_context(slug: str, context_key: str, db: Database):
     card = next((card for card in item.context_cards if card["key"] == context_key), None)
     if card is None:
         raise HTTPException(status_code=404, detail="Context card not found")
-    return card
+    return {name: card[name] for name in ("key", "label", "path", "language", "from_line", "lines_url", "source")}
 
 
 def citations_within(item: Item, cited: list[CitedLine]) -> list[dict[str, object]]:

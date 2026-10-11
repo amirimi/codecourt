@@ -60,152 +60,17 @@ team:
   name: Payments platform
   engineer_count: 9
   calls:
-  - item: grpc-xds-cache-retention
-    decisions: [merge, merge, request_changes, merge, need_context, merge, request_changes, merge, merge]
   - item: django-message-header-parser
     decisions: [merge, request_changes, merge, merge, merge, need_context, merge, merge, request_changes]
   - item: kubernetes-bounded-event-workers
     decisions: [merge, merge, need_context, merge, request_changes, merge, merge, merge, need_context]
-  - item: requests-root-uri-auth
-    decisions: [merge, merge, request_changes, merge, merge, merge, request_changes, merge, merge]
   - item: grpc-close-outside-pool-lock
     decisions: [merge, merge, merge, request_changes, merge, merge, need_context, merge, merge]
   - item: prometheus-fresh-label-map
     decisions: [merge, merge, merge, merge, request_changes, merge, merge, merge, merge]
-  - item: requests-chunked-response-thread
-    decisions: [request_changes, request_changes, merge, request_changes, need_context, request_changes, request_changes, merge, request_changes]
   - item: django-cache-sentinel-header
     decisions: [request_changes, merge, request_changes, request_changes, request_changes, merge, need_context, request_changes, request_changes]
-  - item: requests-default-port-auth
-    decisions: [merge, merge, merge, request_changes, merge, merge, need_context, merge, merge]
 items:
-- id: 1
-  slug: grpc-xds-cache-retention
-  sort_order: 1
-  repository: grpc/grpc-go
-  package_names:
-  - google.golang.org/grpc
-  version_context: gRPC-Go main, July 2025
-  title: Delay xDS resource cache deletion until unsubscribe is sent
-  purpose: Avoid a “resource does not exist” race when a client unsubscribes and immediately subscribes to the same xDS resource again.
-  language: Go
-  topics:
-  - concurrency
-  - resource lifecycle
-  tier: EXCERPTED
-  difficulty_tier: 3
-  classification: defect
-  outcome: It was reverted five weeks later.
-  motif_key: cleanup-across-ownership
-  explanation: The cleanup was scheduled after an ADS send, but it was no longer tied to the generation of the channel that requested it. During rapid channel create, RPC, and close cycles, delayed cleanup could run against a new subscription and make the client report that a still-present Listener had been removed.
-  commit_url: https://github.com/grpc/grpc-go/commit/d6a72f1af723f6bdecb40b415e394e4a742c83e3
-  provenance_label: Inspect the reviewed commit
-  provenance_placeholder: false
-  outcome_url: https://github.com/grpc/grpc-go/commit/b0bc6dc1ce38bd93dc19552b07dc97d1f59dbd5f
-  outcome_link_label: Verify the revert
-  comparison_note: Revert a change that introduces a race with xDS resource processing, leading to RPC failures.
-  featured: false
-  findings:
-  - key: rewatch-resubscribe
-    label: Re-watch resubscribes on the active channel
-    detail: The empty-watcher branch adds the channel config and subscribes again, which is the behaviour the report asked for.
-    names_outcome: false
-  - key: deferred-sweep
-    label: Cache removal is no longer tied to the caller
-    detail: removeUnsubscribedCacheEntries runs after an ADS send rather than at the unwatch that scheduled it.
-    names_outcome: true
-  - key: unsubscribe-loop
-    label: Unsubscribe still walks every channel config
-    detail: The loop over xdsChannelConfigs is unchanged while the delete moved away from it.
-    names_outcome: false
-  silence: Nothing flagged about a channel being closed and recreated between the unwatch and the sweep.
-  diagnosis:
-    finding: deferred-sweep
-    merge:
-      held: The resubscribe branch does fix the reported race, and that is why this merged.
-      missed: What you did not name is that the delete moved out of the unwatch and into a sweep that runs after an unrelated send, so a resource can be swept for a subscription that no longer owns it.
-    request_changes:
-      held: Blocking on the moved cleanup is the call the maintainers reached five weeks later.
-      missed: The part worth naming precisely is ownership rather than delay. The sweep stays safe until a new channel takes over the resource between the unwatch and the send.
-    need_context:
-      held: Asking for more was reasonable, because the diff never shows the ADS send that now drives the sweep.
-      missed: The context you needed was the channel lifecycle rather than the watcher bookkeeping. Nothing in the visible hunk tells you which generation the sweep runs against.
-  context_cards:
-  - key: caller
-    label: Caller
-    content: Both watchResource and unwatchResource run through the authority serializer. The new cleanup callback is initiated by an ADS stream after a discovery request is sent.
-  - key: test
-    label: Test
-    content: The added regression test cancels and recreates one watch immediately. It does not repeatedly create a channel, make an RPC, close it, and race that lifecycle from multiple goroutines.
-  - key: issue
-    label: Issue thread
-    content: The reported bug says a fast unsubscribe/resubscribe can briefly surface “resource does not exist.” The requested behavior is to preserve a cached resource until the unsubscribe has actually left the client.
-  - key: history
-    label: Change history
-    essential: true
-    content: The cache was previously deleted synchronously when the final watcher disappeared. This patch retains empty states and sweeps them after ADS sends.
-  files:
-  - path: xds/internal/xdsclient/authority.go
-    diff: |
-      @@ -655,5 +655,16 @@ func (a *authority) watchResource(
-                  }
-                  resources[resourceName] = state
-                  xdsChannel.channel.subscribe(rType, resourceName)
-      +       } else if len(state.watchers) == 0 {
-      +           if a.logger.V(2) {
-      +               a.logger.Infof("Re-watch for type %q, resource name %q before unsubscription", rType.TypeName, resourceName)
-      +           }
-      +           // Add the active channel to the resource's channel configs if not
-      +           // already present.
-      +           state.xdsChannelConfigs[xdsChannel] = true
-      +           // Ensure the resource is subscribed on the active channel. We do this
-      +           // even if resource is present in cache as re-watches might occur
-      +           // after unsubscribes or channel changes.
-      +           xdsChannel.channel.subscribe(rType, resourceName)
-              }
-              state.watchers[watcher] = true
-      @@ -732,13 +743,6 @@ func (a *authority) unwatchResource(
-              for xcc := range state.xdsChannelConfigs {
-                  xcc.channel.unsubscribe(rType, resourceName)
-              }
-      -       delete(resources, resourceName)
-      -       if len(resources) == 0 {
-      -           delete(a.resources, rType)
-      -       }
-      -       if len(a.resources) == 0 {
-      -           a.closeXDSChannels()
-      -       }
-          }, func() { close(done) })
-          <-done
-       })
-      @@ -874,0 +869,27 @@ func (a *authority) close() {
-      +// removeUnsubscribedCacheEntries iterates through all resources of the given type and
-      +// removes the state for resources that have no active watchers. This is called
-      +// after sending a discovery request to ensure that resources that were
-      +// unsubscribed (and thus have no watchers) are eventually removed from the
-      +// authority's cache.
-      +func (a *authority) removeUnsubscribedCacheEntries(rType ResourceType) {
-      +    resources := a.resources[rType]
-      +    if resources == nil {
-      +        return
-      +    }
-      +
-      +    for name, state := range resources {
-      +        if len(state.watchers) == 0 {
-      +            if a.logger.V(2) {
-      +                a.logger.Infof("Removing resource state for %q of type %q as it has no watchers after an update cycle", name, rType.TypeName)
-      +            }
-      +            delete(resources, name)
-      +        }
-      +    }
-      +
-      +    if len(resources) == 0 {
-      +        delete(a.resources, rType)
-      +    }
-      +    if len(a.resources) == 0 {
-      +        a.closeXDSChannels()
-      +    }
-      +}
 - id: 2
   slug: django-message-header-parser
   sort_order: 2
@@ -236,7 +101,7 @@ items:
   outcome_url: https://github.com/django/django/commit/424e0d86973d88b402b55f20884938715aad740b
   outcome_link_label: Verify the partial revert
   comparison_note: The simplification using stdlib's Message is reverted due to a performance regression.
-  featured: false
+  featured: true
   findings:
   - key: stdlib-parser
     label: Parsing delegates to email.message.Message
@@ -265,17 +130,11 @@ items:
   context_cards:
   - key: caller
     label: Caller
-    essential: true
-    content: MultiPartParser calls parse_header_parameters while walking each MIME boundary, not merely once per request. The helper is also used for Content-Disposition parsing.
-  - key: test
-    label: Test
-    content: The patch expands malformed quoting and RFC 2231 cases and adds a 10,000-character limit. The suite contains correctness assertions but no per-part throughput benchmark.
-  - key: issue
-    label: Issue thread
-    content: The proposal follows removal of the deprecated cgi module. It aims to delete locally copied parsing logic in favor of a maintained standard-library implementation.
-  - key: history
-    label: Change history
-    content: Django had already inlined and refined the old cgi parsing routine. This patch replaces that specialized loop with email.message.Message.
+    path: django/http/multipartparser.py
+    language: Python
+    file: multipartparser.py
+    from_line: 718
+    lines_url: https://github.com/django/django/blob/9aabe7eae3eeb3e64c5a0f3687118cd806158550/django/http/multipartparser.py#L718-L754
   files:
   - path: django/utils/http.py
     diff: |
@@ -393,17 +252,25 @@ items:
   context_cards:
   - key: caller
     label: Caller
-    content: kube-scheduler emits FailedScheduling events at high volume. Multiple callers can report the same event key while the sink is slow.
+    path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+    language: Go
+    file: start_recording.go
+    from_line: 425
+    lines_url: https://github.com/kubernetes/kubernetes/blob/112ff970abd6f79f23486550cf15deedab5816ef/staging/src/k8s.io/client-go/tools/events/event_broadcaster.go#L425-L446
+  - key: sink
+    label: recordEvent
+    path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+    language: Go
+    file: record_event.go
+    from_line: 293
+    lines_url: https://github.com/kubernetes/kubernetes/blob/112ff970abd6f79f23486550cf15deedab5816ef/staging/src/k8s.io/client-go/tools/events/event_broadcaster.go#L293-L313
   - key: test
     label: Test
-    essential: true
-    content: TestEventSeriesWithEventSinkImplRace expects two identical Eventf calls to create an EventSeries. Under repeated high-load runs, that assertion is timing-sensitive.
-  - key: issue
-    label: Issue thread
-    content: Production profiles show one goroutine per event accumulating behind a mutex and API writes. The patch must bound memory without losing aggregation semantics.
-  - key: history
-    label: Change history
-    content: Previously every event launched its own goroutine and the sink path serialized through shared cache state. This introduces a queue of 1,000 and eight recording workers.
+    path: staging/src/k8s.io/client-go/tools/events/eventseries_test.go
+    language: Go
+    file: eventseries_test.go
+    from_line: 195
+    lines_url: https://github.com/kubernetes/kubernetes/blob/112ff970abd6f79f23486550cf15deedab5816ef/staging/src/k8s.io/client-go/tools/events/eventseries_test.go#L195-L229
   files:
   - path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
     diff: |
@@ -482,123 +349,6 @@ items:
       +        }
       +    }
        }
-- id: 4
-  slug: requests-root-uri-auth
-  sort_order: 4
-  repository: psf/requests
-  package_names:
-  - requests
-  version_context: Requests 2.20.0
-  title: Strip Authorization whenever the root URI changes
-  purpose: Prevent credentials crossing an HTTPS-to-HTTP redirect on the same hostname while preserving common HTTP-to-HTTPS upgrades.
-  introduction:
-    question: When should authentication survive a redirect?
-    situation: A request carrying an Authorization header is redirected to another URL. Review the proposed rules for when the header is kept, and decide whether you would approve them.
-    area: HTTP redirects
-    background: Python and basic HTTP authentication.
-  language: Python
-  topics:
-  - security
-  - API contracts and compatibility
-  tier: EXCERPTED
-  difficulty_tier: 2
-  classification: defect
-  outcome: It merged as the fix for CVE-2018-18074, then was hotfixed in 2.20.1.
-  motif_key: boundary-wider-than-function
-  explanation: The patch made the trust decision explicit across scheme, host and port, with a narrow exception for standard-port HTTP-to-HTTPS upgrades, and it closed CVE-2018-18074. It also compared a written default port with a missing one as different, so a redirect from https://host:443 to https://host dropped Authorization. Issue 4850 reported that eleven days after 2.20.0, and 2.20.1 fixed it.
-  commit_url: https://github.com/psf/requests/commit/857e9b7ac20c3accf4cc328f594aecb8b6a644a6
-  provenance_label: Inspect the reviewed commit
-  provenance_placeholder: false
-  outcome_url: https://github.com/psf/requests/pull/4851
-  outcome_link_label: See the 2.20.1 fix
-  comparison_note: Proper handling for default ports in auth stripping, released in 2.20.1.
-  correction: Corrected on 2026-10-09. This case now shows the whole pull request against its base. Calls made before then saw only its last revision.
-  featured: true
-  findings:
-  - key: scheme-port
-    label: The trust decision now includes scheme and port
-    detail: should_strip_auth compares the whole root URI rather than the hostname alone.
-    names_outcome: false
-  - key: upgrade-exception
-    label: A compatibility exception is retained
-    detail: Standard-port HTTP to HTTPS upgrades keep the Authorization header.
-    names_outcome: false
-  - key: netrc-order
-    label: netrc credentials are still applied afterwards
-    detail: The new_auth path is unchanged and runs for the destination host.
-    names_outcome: false
-  - key: default-port
-    label: Ports are compared as written
-    detail: urlparse reports an explicit :443 as 443 and a missing port as None, and the last line compares them directly.
-    names_outcome: true
-  silence: Nothing flagged about proxies, or about redirects that change only the path.
-  diagnosis:
-    finding: default-port
-    merge:
-      held: The rules do close the downgrade leak, which is why this merged as the CVE fix.
-      missed: What you did not name is the port comparison. A redirect from https://host:443 to https://host stays on one origin, yet the last line sees 443 against None and strips Authorization.
-    request_changes:
-      held: Blocking on the port comparison is the gap that issue 4850 found eleven days after release.
-      missed: If you blocked on the http-to-https exception, that part was sound. The credentials already crossed in clear on the first request, and the target is https.
-    need_context:
-      held: Asking how urlparse reports ports is exactly the question that decides this.
-      missed: The answer was within reach. urlparse gives None for a missing port, and the diff compares ports without normalising them.
-  context_cards:
-  - key: caller
-    label: Caller
-    content: rebuild_auth runs for every followed redirect after Requests has copied the prepared request, just before netrc credentials may be applied for the destination.
-  - key: test
-    label: Test
-    content: Cases cover a host change, an HTTPS downgrade, standard and non-standard HTTP upgrades, and a port change. No case redirects between a written default port and a missing one.
-  - key: issue
-    label: Issue thread
-    content: A request to an HTTPS URL can redirect to HTTP on the same host. Host-only comparison preserves Authorization and exposes credentials on the wire.
-  - key: history
-    label: Change history
-    content: Requests used to strip auth only when the hostname changed. The first revision of this pull request stripped on any change of scheme, host or port. Review then asked to keep same-host HTTP-to-HTTPS upgrades for compatibility, and bounded that exception to standard ports.
-  files:
-  - path: requests/sessions.py
-    diff: |
-      @@ -115,6 +115,22 @@ class SessionRedirectMixin(object):
-                   return to_native_string(location, 'utf8')
-               return None
-
-      +    def should_strip_auth(self, old_url, new_url):
-      +        """Decide whether Authorization header should be removed when redirecting"""
-      +        old_parsed = urlparse(old_url)
-      +        new_parsed = urlparse(new_url)
-      +        if old_parsed.hostname != new_parsed.hostname:
-      +            return True
-      +        # Special case: allow http -> https redirect when using the standard
-      +        # ports. This isn't specified by RFC 7235, but is kept to avoid
-      +        # breaking backwards compatibility with older versions of requests
-      +        # that allowed any redirects on the same host.
-      +        if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)
-      +                and new_parsed.scheme == 'https' and new_parsed.port in (443, None)):
-      +            return False
-      +        # Standard case: root URI must match
-      +        return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
-      +
-           def resolve_redirects(self, resp, req, stream=False, timeout=None,
-                                 verify=True, cert=None, proxies=None, yield_requests=False, **adapter_kwargs):
-               """Receives a Response. Returns a generator of Responses or Requests."""
-      @@ -236,14 +252,10 @@ class SessionRedirectMixin(object):
-               headers = prepared_request.headers
-               url = prepared_request.url
-
-      -        if 'Authorization' in headers:
-      +        if 'Authorization' in headers and self.should_strip_auth(response.request.url, url):
-                   # If we get redirected to a new host, we should strip out any
-                   # authentication headers.
-      -            original_parsed = urlparse(response.request.url)
-      -            redirect_parsed = urlparse(url)
-      -
-      -            if (original_parsed.hostname != redirect_parsed.hostname):
-      -                del headers['Authorization']
-      +            del headers['Authorization']
-
-               # .netrc might have more auth for us on our new host.
-               new_auth = get_netrc_auth(url) if self.trust_env else None
 - id: 5
   slug: grpc-close-outside-pool-lock
   sort_order: 5
@@ -649,21 +399,22 @@ items:
       missed: This one merged and stayed. The protected bookkeeping is unchanged, so the only thing that moved is the call that could re-enter.
     need_context:
       held: The nested resolver case is genuinely not visible here.
-      missed: The caller card names it. A nested xDS channel is what turns the held lock into a cycle.
+      missed: The Caller tab shows it. A nested xDS channel's resolver calls this close function, which is what turns the held lock into a cycle.
   context_cards:
   - key: caller
     label: Caller
-    essential: true
-    content: The returned close function decrements a named client’s reference count. A nested xDS resolver can cause transport shutdown to acquire the same pool through a callback.
-  - key: test
-    label: Test
-    content: A companion test builds nested xDS channels and closes them concurrently, exercising the callback path rather than only direct pool use.
-  - key: issue
-    label: Issue thread
-    content: A shutdown hangs only when one xDS channel resolves another. Ordinary clients close normally, which made the lock inversion easy to miss.
-  - key: history
-    label: Change history
-    content: The close path historically performed reference bookkeeping, bootstrap cleanup, and transport close under one mutex. This patch moves the re-entrant operation only.
+    path: xds/internal/resolver/xds_resolver.go
+    language: Go
+    file: xds_resolver.go
+    from_line: 258
+    lines_url: https://github.com/grpc/grpc-go/blob/eb4a783fd542a46437c1ae952a0141916fd3c7d2/xds/internal/resolver/xds_resolver.go#L258-L279
+  - key: close
+    label: Close function
+    path: xds/internal/xdsclient/pool.go
+    language: Go
+    file: pool.go
+    from_line: 286
+    lines_url: https://github.com/grpc/grpc-go/blob/eb4a783fd542a46437c1ae952a0141916fd3c7d2/xds/internal/xdsclient/pool.go#L286-L291
   files:
   - path: xds/internal/xdsclient/pool.go
     diff: |
@@ -778,16 +529,11 @@ items:
   context_cards:
   - key: caller
     label: Caller
-    content: Every instrumented HTTP request calls labels. WithLabelFromCtx then mutates the returned map with values extracted from that request’s context.
-  - key: test
-    label: Test
-    content: The race appears only when both standard labels are disabled and at least one context label is enabled while requests overlap.
-  - key: issue
-    label: Issue thread
-    content: Users reported Go’s race detector flagging concurrent writes inside promhttp middleware even though each request had an independent context.
-  - key: history
-    label: Change history
-    content: emptyLabels was introduced as a one-time allocation for unpartitioned metrics. Context labels later made the once-immutable return value mutable.
+    path: prometheus/promhttp/instrument_server.go
+    language: Go
+    file: instrument_server.go
+    from_line: 84
+    lines_url: https://github.com/prometheus/client_golang/blob/59c00e3e9cdfef82a5616aae8abaa053ec657208/prometheus/promhttp/instrument_server.go#L84-L116
   files:
   - path: prometheus/promhttp/instrument_server.go
     diff: |
@@ -854,153 +600,6 @@ items:
            }
            return s
        }
-- id: 7
-  slug: requests-chunked-response-thread
-  sort_order: 7
-  repository: psf/requests
-  package_names:
-  - requests
-  version_context: Requests pull request 4447
-  title: Read early chunked-upload responses on a helper thread
-  purpose: Let callers receive an early 4xx response without finishing a streaming chunked request body.
-  language: Python
-  topics:
-  - concurrency
-  - error handling
-  - resource lifecycle
-  tier: EXCERPTED
-  difficulty_tier: 2
-  classification: rejected
-  outcome: The maintainer asked for a version without threads and closed it while the author reworked it. No new version was opened, and chunked sending later moved into urllib3.
-  motif_key: concurrency-observable-contract
-  explanation: Starting and joining a thread inside every chunked send would have put Requests' transport path on Python's threading module. In 2018 Requests still supported Python 2.7 and platforms where that module was missing or costly, and it already avoided wall-clock timeouts for the same reason. The maintainer was open to early responses and asked for them without threads.
-  commit_url: https://github.com/psf/requests/commit/9db7ef4d9daec8717cd9f465b276a350b25637bf
-  provenance_label: Inspect the rejected commit
-  provenance_placeholder: false
-  outcome_url: https://github.com/psf/requests/pull/4447
-  outcome_link_label: Read the maintainer review
-  comparison_note: We may be able to enable early responses, but we really need not to use threading; on Python 2.7 it brings baggage and unsupported platforms.
-  featured: false
-  findings:
-  - key: helper-thread
-    label: A helper thread is started inside the send path
-    detail: HTTPAdapter.send creates and joins a thread on the chunked branch.
-    names_outcome: true
-  - key: exception-propagation
-    label: Reader exceptions are propagated
-    detail: Failures inside the helper are re-raised to the caller.
-    names_outcome: false
-  - key: no-fallback
-    label: There is no path for runtimes without threading
-    detail: The chunked branch has no alternative when the module is unavailable.
-    names_outcome: true
-  silence: Nothing flagged about who owns the connection when the helper returns first.
-  diagnosis:
-    finding: helper-thread
-    merge:
-      held: The problem is real. A generator-backed upload can keep producing bytes after the server has already answered.
-      missed: What you did not weigh is where the fix lives. Putting a thread in the transport path commits Requests to the threading runtime on every platform it supports.
-    request_changes:
-      held: This is the call the maintainer made, on the grounds of the 2018 support policy rather than the behaviour.
-      missed: If you blocked on the early-response semantics, the record doesn't support that reading. The maintainer was open to the feature and asked for another mechanism.
-    need_context:
-      held: Asking about platform support is the question that decided this.
-      missed: The findings named the thread. Which platforms Requests supported in 2018 is a project fact the diff can't show you.
-  context_cards:
-  - key: caller
-    label: Caller
-    content: HTTPAdapter.send owns the urllib3 connection while iterating an arbitrary request body. Servers may reply as soon as headers arrive and stop reading that body.
-  - key: test
-    label: Test
-    content: The pull request changes only requests/adapters.py and adds no tests. The author offered to add them once the approach was agreed.
-  - key: issue
-    label: Issue thread
-    content: Today a large generator-backed upload may continue producing bytes even after the server has rejected the request, delaying the response the caller needs.
-  - key: history
-    label: Change history
-    essential: true
-    content: Requests intentionally avoids wall-clock timeout machinery that requires threading. This proposal adds a reader thread only to the chunked transfer branch. Requests dropped Python 2.7 in 2.28.0, and from 2.29.0 urllib3 sends chunked bodies itself.
-  files:
-  - path: requests/adapters.py
-    diff: |
-      @@ -9,6 +9,11 @@
-       """
-       import os.path
-      +try:
-      +    import queue
-      +except ImportError:
-      +    import Queue as queue
-       import socket
-      +import threading
-
-       from urllib3.poolmanager import PoolManager, proxy_from_url
-       from urllib3.response import HTTPResponse
-      @@ -462,26 +467,48 @@ def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
-                   low_conn.endheaders()
-
-      -            for i in request.body:
-      -                low_conn.send(hex(len(i))[2:].encode('utf-8'))
-      -                low_conn.send(b'\r\n')
-      -                low_conn.send(i)
-      -                low_conn.send(b'\r\n')
-      -            low_conn.send(b'0\r\n\r\n')
-      +            response_queue = queue.Queue()
-      +
-      +            def _response_reader():
-      +                try:
-      +                    try:
-      +                        r = low_conn.getresponse(buffering=True)
-      +                    except TypeError:
-      +                        r = low_conn.getresponse()
-      +                    resp = HTTPResponse.from_httplib(
-      +                        r,
-      +                        pool=conn,
-      +                        connection=low_conn,
-      +                        preload_content=False,
-      +                        decode_content=False
-      +                    )
-      +                    response_queue.put(resp)
-      +                except Exception as e:
-      +                    response_queue.put(e)
-      +
-      +            t = threading.Thread(target=_response_reader)
-      +            t.start()
-
-                   try:
-      -                r = low_conn.getresponse(buffering=True)
-      -            except TypeError:
-      -                r = low_conn.getresponse()
-      -
-      -            resp = HTTPResponse.from_httplib(
-      -                r,
-      -                pool=conn,
-      -                connection=low_conn,
-      -                preload_content=False,
-      -                decode_content=False
-      -            )
-      +                for i in request.body:
-      +                    if not response_queue.empty():
-      +                        break
-      +                    low_conn.send(hex(len(i))[2:].encode('utf-8'))
-      +                    low_conn.send(b'\r\n')
-      +                    low_conn.send(i)
-      +                    low_conn.send(b'\r\n')
-      +                if response_queue.empty():
-      +                    low_conn.send(b'0\r\n\r\n')
-      +            except socket.error:
-      +                pass
-      +
-      +            t.join()
-      +            resp_result = response_queue.get()
-      +            if isinstance(resp_result, BaseException):
-      +                raise resp_result
-      +            else:
-      +                resp = resp_result
-               except:
-                   # If we hit any problems here, clean up the connection.
-                   # Then, reraise so that we can handle the actual exception.
-                   low_conn.close()
-                   raise
 - id: 8
   slug: django-cache-sentinel-header
   sort_order: 8
@@ -1056,16 +655,11 @@ items:
   context_cards:
   - key: caller
     label: Caller
-    content: UpdateCacheMiddleware runs after a view; cache_page can wrap that same view with another cache alias. Both receive and return the same HttpResponse object.
-  - key: test
-    label: Test
-    content: The test proves the second wrapper avoids work and the response remains readable. It does not assert the response header surface or behavior behind an intermediary.
-  - key: issue
-    label: Issue thread
-    content: Combining the two supported cache mechanisms can write identical bytes under different cache keys and double memory use. The original ticket asks primarily for clearer guidance.
-  - key: history
-    label: Change history
-    content: Review had already questioned whether runtime prevention belonged here. This revision communicates “already cached” by attaching a new X-prefixed header.
+    path: django/views/decorators/cache.py
+    language: Python
+    file: cache.py
+    from_line: 10
+    lines_url: https://github.com/django/django/blob/f04d3d4c0dd9418c8c28c1c0c5951388c3eab11c/django/views/decorators/cache.py#L10-L28
   files:
   - path: django/middleware/cache.py
     diff: |
@@ -1141,114 +735,3 @@ items:
       +
       +        response = test_view(request)
       +        self.assertEqual(response.content, b"Hello, world")
-- id: 9
-  slug: requests-default-port-auth
-  sort_order: 9
-  repository: psf/requests
-  package_names:
-  - requests
-  version_context: Requests 2.20.1
-  title: Proper handling for default ports in auth stripping
-  purpose: Treat a written default port and a missing port as the same origin when deciding whether Authorization survives a redirect.
-  introduction:
-    question: Does a written default port change a redirect's origin?
-    situation: Requests strips Authorization when a redirect changes scheme, host or port. This follow-up treats a port written as the scheme's default, such as 443 on https, the same as no port. Decide whether you would approve it.
-    area: HTTP redirects
-    background: Python, HTTP redirects and default ports.
-  language: Python
-  topics:
-  - security
-  - API contracts and compatibility
-  tier: EXCERPTED
-  difficulty_tier: 1
-  classification: clean
-  outcome: It merged in 2.20.1 and remains in Requests today.
-  motif_key: boundary-wider-than-function
-  explanation: The check normalises only what the URL can spell two ways. It treats the old scheme's default port and a missing port as equal, and runs only when the scheme stays the same, so downgrades and real port changes still strip Authorization.
-  commit_url: https://github.com/psf/requests/commit/ea9436a5d6a5934a906e91202349aabf9af75d15
-  provenance_label: Inspect the reviewed commit
-  provenance_placeholder: false
-  outcome_url: https://github.com/psf/requests/blob/main/src/requests/sessions.py
-  outcome_link_label: See the behavior in current Requests
-  comparison_note: Fixes the default-port regression reported in issue 4850.
-  featured: false
-  findings:
-  - key: scheme-default
-    label: The default comes from the old scheme
-    detail: default_port is built from old_parsed.scheme, so 443 counts as a default only for https.
-    names_outcome: false
-  - key: same-scheme-only
-    label: The new check runs only without a scheme change
-    detail: A downgrade skips the block and falls through to the last line.
-    names_outcome: false
-  - key: new-constant
-    label: A shared DEFAULT_PORTS constant is added
-    detail: requests/utils.py now names http's 80 and https's 443 once.
-    names_outcome: false
-  silence: Nothing flagged about ports on proxy URLs.
-  diagnosis:
-    finding: null
-    merge:
-      held: This is the call the maintainers made, and it shipped as the 2.20.1 fix.
-      missed: The detail worth naming is the guard on changed_scheme. Without it, a downgrade on default ports would have kept the credentials.
-    request_changes:
-      held: Checking a credential rule twice is reasonable, and the scheme guard is where to look.
-      missed: It holds. A port of 443 on http isn't a default, and any scheme change still strips.
-    need_context:
-      held: Asking which redirects reach this block is the right question for a credential path.
-      missed: The diff answers it. Only same-host redirects that keep their scheme reach the new check.
-  context_cards:
-  - key: caller
-    label: Caller
-    content: rebuild_auth calls should_strip_auth for every followed redirect, then reapplies .netrc credentials for the destination.
-  - key: test
-    label: Test
-    content: The added test redirects between a written default port and a missing one, both ways, on http and on https, and expects Authorization to stay.
-  - key: issue
-    label: Issue thread
-    content: Issue 4850 reports a 401 after a redirect from https://host:443 to the same host with no port, because Authorization was stripped.
-  - key: history
-    label: Change history
-    content: Requests 2.20.0 compared scheme, host and port to close CVE-2018-18074. It shipped eleven days before this report.
-  files:
-  - path: requests/sessions.py
-    diff: |
-      @@ -19,7 +19,7 @@ from .cookies import (
-       from .models import Request, PreparedRequest, DEFAULT_REDIRECT_LIMIT
-       from .hooks import default_hooks, dispatch_hook
-       from ._internal_utils import to_native_string
-      -from .utils import to_key_val_list, default_headers
-      +from .utils import to_key_val_list, default_headers, DEFAULT_PORTS
-       from .exceptions import (
-           TooManyRedirects, InvalidSchema, ChunkedEncodingError, ContentDecodingError)
-
-      @@ -128,8 +128,17 @@ class SessionRedirectMixin(object):
-               if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)
-                       and new_parsed.scheme == 'https' and new_parsed.port in (443, None)):
-                   return False
-      +
-      +        # Handle default port usage corresponding to scheme.
-      +        changed_port = old_parsed.port != new_parsed.port
-      +        changed_scheme = old_parsed.scheme != new_parsed.scheme
-      +        default_port = (DEFAULT_PORTS.get(old_parsed.scheme, None), None)
-      +        if (not changed_scheme and old_parsed.port in default_port
-      +                and new_parsed.port in default_port):
-      +            return False
-      +
-               # Standard case: root URI must match
-      -        return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
-      +        return changed_port or changed_scheme
-
-           def resolve_redirects(self, resp, req, stream=False, timeout=None,
-                                 verify=True, cert=None, proxies=None, yield_requests=False, **adapter_kwargs):
-  - path: requests/utils.py
-    diff: |
-      @@ -38,6 +38,8 @@ NETRC_FILES = ('.netrc', '_netrc')
-
-       DEFAULT_CA_BUNDLE_PATH = certs.where()
-
-      +DEFAULT_PORTS = {'http': 80, 'https': 443}
-      +
-
-       if sys.platform == 'win32':
-           # provide a proxy_bypass version on Windows without DNS lookups

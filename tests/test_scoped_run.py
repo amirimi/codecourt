@@ -9,9 +9,9 @@ from tests.support.browser import account_client, delete_owners
 
 
 BASE_URL = "http://127.0.0.1:8000"
-SCOPE = urlencode((("topic", "resource lifecycle"), ("language", "Go")))
-FIRST_ITEM = "grpc-xds-cache-retention"
-SECOND_ITEM = "grpc-close-outside-pool-lock"
+SCOPE = urlencode((("topic", "observability"), ("language", "Go")))
+FIRST_ITEM = "kubernetes-bounded-event-workers"
+SECOND_ITEM = "prometheus-fresh-label-map"
 
 
 def wait_for_archive(client: httpx.Client) -> dict:
@@ -78,11 +78,11 @@ def test_filtered_session_advances_within_scope_and_finishes_at_filtered_archive
 
         patterns = client.get("/api/patterns").json()
         assert patterns["history_count"] == 2
-        cleanup = next(
-            row for row in patterns["motifs"] if row["motif_key"] == "cleanup-across-ownership"
+        concurrency = next(
+            row for row in patterns["motifs"] if row["motif_key"] == "concurrency-observable-contract"
         )
-        assert cleanup["observations"] == 1
-        assert cleanup["surfaced"] == 1
+        assert concurrency["observations"] == 1
+        assert concurrency["surfaced"] == 1
 
         home = client.get("/")
         assert home.status_code == 200

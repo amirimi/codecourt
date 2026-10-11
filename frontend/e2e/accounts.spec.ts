@@ -17,7 +17,7 @@ import {
 
 const CANCELLATION = '/investigate/inference-request-cancellation'
 const TENANT = '/investigate/tenant-profile-cache'
-const PRACTICE_ITEM = 'grpc-xds-cache-retention'
+const PRACTICE_ITEM = 'kubernetes-bounded-event-workers'
 const DRAFT = `async def run_request(worker, audit):
     task = asyncio.create_task(worker.generate())
     try:

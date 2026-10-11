@@ -94,7 +94,7 @@ test('a new user practises, follows the motif into a related investigation, keep
   await expect(page.getByText('Pick up where you left off')).toHaveCount(0)
   await shot(page, 'journey-01-home-new', true)
 
-  await page.goto('/items/grpc-xds-cache-retention')
+  await page.goto('/items/grpc-close-outside-pool-lock')
   await page.getByRole('tab', {name: 'Caller'}).click()
   await expect(page.getByRole('tabpanel', {name: 'Caller'})).not.toHaveText('Loading…')
   await page.keyboard.press('[')
@@ -102,9 +102,9 @@ test('a new user practises, follows the motif into a related investigation, keep
   await page.keyboard.press('2')
   await page.getByRole('button', {name: /^Submit answer/}).click()
   await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
-  await page.getByRole('tab', {name: 'Test'}).click()
+  await page.getByRole('tab', {name: 'Close function'}).click()
   await expect(page.getByText('Context stays readable after your answer. Opening it now is not recorded.')).toBeVisible()
-  await expect(page.getByRole('tabpanel', {name: 'Test'})).not.toHaveText('Loading…')
+  await expect(page.getByRole('tabpanel', {name: 'Close function'})).not.toHaveText('Loading…')
   await page.getByRole('button', {name: 'Try this in your own code'}).click()
   await expect(page.getByText('The same question on a pending change')).toBeVisible()
   await shot(page, 'journey-02-carry-related', true)
@@ -250,7 +250,7 @@ test('an investigation-only user sees accurate Home, History, Patterns and kept 
   await expect(page).toHaveURL('/history')
   await page.goto('/')
   await expect(page.locator('.activity-row')).toHaveCount(1)
-  await expect(page.getByText('0 of 9 judged', {exact: true})).toBeVisible()
+  await expect(page.getByText('0 of 5 judged', {exact: true})).toBeVisible()
 })
 
 test('starting over keeps earlier work reachable, and the tenant case speaks only about tenants', async ({page}) => {

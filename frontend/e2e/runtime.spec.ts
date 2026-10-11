@@ -57,7 +57,7 @@ test('Home and practice load no runtime, and Investigate starts loading it after
   const requests = runtimeRequests(page)
   await page.goto('/')
   await expect(page.getByRole('heading', {name: 'Make the call before you know how it ended.'})).toBeVisible()
-  await page.goto('/items/grpc-xds-cache-retention')
+  await page.goto('/items/kubernetes-bounded-event-workers')
   await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
   await page.waitForLoadState('networkidle')
   expect(requests).toEqual([])

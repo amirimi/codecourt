@@ -18,25 +18,25 @@ test('a first visit states what LiCode is, shows a real change with its question
   await expect(page.getByText('For engineers who approve code, including code an AI wrote')).toBeInViewport()
   const figure = specimen(page)
   await expect(figure).toBeInViewport()
-  await expect(figure.getByRole('heading', {level: 2, name: 'When should authentication survive a redirect?'})).toBeVisible()
-  await expect(figure).toContainText('psf/requests · Python · 24 changed lines')
+  await expect(figure.getByRole('heading', {level: 2, name: 'Should Django parse header parameters with the standard library?'})).toBeVisible()
+  await expect(figure).toContainText('django/django · Python · 45 changed lines')
   await expect(figure.locator('.diff-view')).toBeVisible()
   await expect(figure.getByRole('button', {name: 'Split'})).toHaveCount(0)
   await expect(page.getByRole('button', {name: 'Review this change'})).toBeInViewport()
   await expect(page.locator('main [data-component="Button"][data-variant="primary"]')).toHaveCount(1)
-  await expect(page.getByRole('link', {name: 'Browse all 9'}).first()).toBeVisible()
+  await expect(page.getByRole('link', {name: 'Browse all 5'}).first()).toBeVisible()
   await expect(page.getByRole('link', {name: 'Run checks instead'})).toBeVisible()
   await expect(page.getByRole('heading', {name: 'What one round gives you'})).toHaveCount(0)
   await expect(page.getByRole('button', {name: 'Go'})).toHaveCount(0)
   const text = (await page.locator('main').innerText()).toLowerCase()
-  for (const word of ['reverted', 'the boundary is wider than the function', 'difficulty', 'minutes']) {
+  for (const word of ['reverted', 'the hot path changes the trade-off', 'difficulty', 'minutes']) {
     expect(text).not.toContain(word)
   }
 
   await page.getByRole('button', {name: 'Review this change'}).click()
-  await expect(page).toHaveURL(/\/items\/requests-root-uri-auth$/)
-  await expect(page.getByRole('heading', {level: 1, name: 'When should authentication survive a redirect?'})).toBeVisible()
-  await expect(page.getByText('Original title: Strip Authorization whenever the root URI changes')).toBeVisible()
+  await expect(page).toHaveURL(/\/items\/django-message-header-parser$/)
+  await expect(page.getByRole('heading', {level: 1, name: 'Should Django parse header parameters with the standard library?'})).toBeVisible()
+  await expect(page.getByText('Original title: Replace copied header parsing with email.message.Message')).toBeVisible()
 })
 
 test('the opening code fits without scrolling from 768px up, wrapping only lines the row cannot hold', async ({page}) => {
@@ -76,13 +76,13 @@ test('the opening and the two entries share one set of column lines', async ({pa
 
 test('opening an item is not work yet, and one submitted answer turns Home toward unfinished work', async ({page}) => {
   await asReviewer(page)
-  await page.goto('/items/grpc-xds-cache-retention')
+  await page.goto('/items/kubernetes-bounded-event-workers')
   await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
   await page.keyboard.press('1')
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1, name: HEADLINE})).toBeVisible()
 
-  await page.goto('/items/grpc-xds-cache-retention')
+  await page.goto('/items/kubernetes-bounded-event-workers')
   await answer(page)
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1, name: 'Your work is where you left it.'})).toBeVisible()

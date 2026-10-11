@@ -84,7 +84,7 @@ def site() -> Card:
         return site_card(db)
 
 
-FIRST_ITEM = "requests-root-uri-auth"
+FIRST_ITEM = "django-message-header-parser"
 TRACK = tracks()[0]
 TRACK_CASE = TRACK.cases[0]
 INVESTIGATION = authored_cases()[0]
@@ -93,8 +93,8 @@ INVESTIGATION = authored_cases()[0]
 def test_an_item_card_asks_its_question_and_names_its_project():
     found = card(f"/items/{FIRST_ITEM}")
     assert found.kind == "item"
-    assert found.title == "When should authentication survive a redirect?"
-    assert found.description == "A real change from psf/requests. Make the call before you see how it ended."
+    assert found.title == "Should Django parse header parameters with the standard library?"
+    assert found.description == "A real change from django/django. Make the call before you see how it ended."
     assert found.code
 
 
@@ -274,7 +274,7 @@ def test_a_page_answers_a_head_request(path):
     [
         ("/", "LiCode: don't rubber-stamp AI slop"),
         ("/archive", "LiCode: don't rubber-stamp AI slop"),
-        (f"/items/{FIRST_ITEM}", "When should authentication survive a redirect? · LiCode"),
+        (f"/items/{FIRST_ITEM}", "Should Django parse header parameters with the standard library? · LiCode"),
         (f"/tracks/{TRACK.key}", f"{TRACK.title} · LiCode"),
         (f"/tracks/{TRACK.key}/{TRACK_CASE.key}", f"{TRACK_CASE.question.replace('`', '')} · LiCode"),
         (f"/investigate/{INVESTIGATION.key}", f"{INVESTIGATION.question} · LiCode"),
