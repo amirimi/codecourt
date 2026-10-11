@@ -1,6 +1,6 @@
 # Authoring practice items
 
-An author adds a motif, then the items that teach it, then one team call row for each new item, and finally reseeds. [Tracks](#tracks) live in their own folders and load when the app starts. Everything lives in `app/fixtures/items.yaml` under three top-level keys, `motifs`, `team` and `items`. Adding any of them requires no Python or React change.
+An author picks a change that passes the [selection tests](#choosing-a-case), adds its motif if it is new, then the item, its code excerpts and one team call row, and finally reseeds. [Tracks](#tracks) live in their own folders and load when the app starts. Everything lives in `app/fixtures/items.yaml` under three top-level keys, `motifs`, `team` and `items`. Adding any of them requires no Python or React change.
 
 ## Motifs
 
@@ -37,9 +37,31 @@ An item's optional `introduction` is how Home, the archive and the review page p
 
 None of them may mention the outcome or the intended finding. An item without an introduction is shown with its title, purpose and first topic, and no background. The language, file count and changed lines always come from the item itself.
 
+## Choosing a case
+
+A case must be decidable from the code it shows. An author checks five tests before writing one.
+
+| Test | A case fails when |
+| --- | --- |
+| Decidable from the code | Deciding needs project history, what the maintainers intended, or domain knowledge beyond the diff and its code views |
+| Transferable | The lesson can't be written without naming the project |
+| Plausible to approve | A careful reviewer would spot the flaw at once |
+| Settled | No revert, follow-up fix, advisory or long quiet history settles the outcome |
+| Small | The diff runs past about 40 changed lines, or the case needs more than three code views |
+
+Sources rank by how much they teach, strongest first:
+
+1. A change that introduced a bug and that maintainers approved, found by tracing back from its fix
+2. A change reverted or fixed within weeks
+3. A clean change that stayed in place for at least a year
+4. A security or bug fix, whose framing as a fix hints at the answer
+5. A pull request the maintainers rejected, whose outcome often rests on taste or project policy
+
+An authored case is allowed for teaching a language rule a track builds on, and it says so in its provenance. The 2026-10-11 audit applied these tests and deleted five cases that failed them.
+
 ## Items
 
-One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`, and optionally an `introduction`. The example below shows the fields that drive findings and the outcome's diagnosis.
+One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`, and optionally an `introduction`. Context cards are code, described [below](#context-cards). The example below shows the fields that drive findings and the outcome's diagnosis.
 
 ```yaml
 items:
@@ -89,6 +111,23 @@ items:
 
 `diagnosis.finding` names the finding a reviewer dismissed, or is `null` when the tool was silent. When it is set, the outcome appends one sentence saying which finding raised the problem and whether the reviewer had opened it. Each of the three decisions gets its own `held` and `missed` text.
 
+## Context cards
+
+Each item shows one to three context cards, and every card is a verbatim excerpt from its repository at the reviewed commit. A card never summarises in prose. The excerpt lives in `app/fixtures/items/<slug>/`, and the card names it:
+
+```yaml
+    context_cards:
+      - key: caller
+        label: Caller
+        path: django/http/multipartparser.py
+        language: Python
+        file: multipartparser.py
+        from_line: 718
+        lines_url: https://github.com/django/django/blob/9aabe7eae3eeb3e64c5a0f3687118cd806158550/django/http/multipartparser.py#L718-L754
+```
+
+Fetch the file at the commit, for example from `https://raw.githubusercontent.com/<repo>/<commit>/<path>`, and keep one contiguous range of it. Trim only at the ends. `lines_url` ends in exactly the range shown, so a reader can check the excerpt against its source. `language` is `Go` or `Python`.
+
 ## Team
 
 The seeder writes these rows as real practice calls, which start every item's response counts.
@@ -116,7 +155,8 @@ Each `diff` is a standard unified-diff body of hunk headers plus lines prefixed 
 - Every motif has a unique key, a `command`, and at least one hit with a known `weight`.
 - Every item's `id`, `slug` and `sort_order` are unique across the corpus.
 - `classification` is `defect`, `clean`, `rejected` or `unresolved`, `tier` is `VERBATIM` or `EXCERPTED`, and `difficulty_tier` is 1, 2 or 3.
-- Every item names a motif that exists, uses one or more known topics, and gives its context cards unique keys.
+- Every item names a motif that exists and uses one or more known topics.
+- Every item shows one to three uniquely keyed code cards. Each card's excerpt file exists and is not blank, and its `lines_url` ends in exactly the lines it shows. A card with any other field, such as prose `content`, is refused.
 - Every item carries between one and six findings with unique keys, and a non-empty `silence`.
 - `diagnosis` has a non-empty `held` and `missed` for every decision, and its `finding` is one the item carries.
 - `commit_url` and `outcome_url` use HTTPS.

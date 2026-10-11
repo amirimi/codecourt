@@ -29,7 +29,7 @@ describe('page shell route registers', () => {
   it('marks one navigation section for every nested route', () => {
     expect(activeSection('/')).toBe('home')
     expect(activeSection('/archive')).toBe('practice')
-    expect(activeSection('/items/grpc-xds-cache-retention')).toBe('practice')
+    expect(activeSection('/items/kubernetes-bounded-event-workers')).toBe('practice')
     expect(activeSection('/tracks/cancel-cleanly')).toBe('practice')
     expect(activeSection('/tracks/cancel-cleanly/taskgroup-batch')).toBe('practice')
     expect(activeSection('/investigate')).toBe('investigate')

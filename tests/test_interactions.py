@@ -5,7 +5,7 @@ from app.interactions import MAX_RECORDS_PER_OWNER
 from tests.support.browser import Browser, database_url
 
 
-ITEM = "grpc-xds-cache-retention"
+ITEM = "kubernetes-bounded-event-workers"
 SUBJECTS = ["alice-subject"]
 
 

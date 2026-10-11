@@ -12,18 +12,18 @@ test('a session runs from case to outcome to the next change, through the carry 
   await asReviewer(page)
   await page.getByRole('button', {name: 'Review this change'}).click()
 
-  for (let index = 0; index < 9; index += 1) {
+  for (let index = 0; index < 5; index += 1) {
     await expect(page).toHaveURL(/\/items\/[^/]+$/)
     await answer(page)
     if (index === 1) {
       await expect(page.getByRole('heading', {name: 'Review changes closer to home.'})).toBeVisible()
     }
-    if (index % 2 === 0 && index !== 8) {
+    if (index % 2 === 0 && index !== 4) {
       await page.getByRole('button', {name: 'Next change'}).click()
       continue
     }
     await carryAndAdvance(page)
-    await page.getByRole('button', {name: index === 8 ? 'Widen the set' : 'Next change'}).click()
+    await page.getByRole('button', {name: index === 4 ? 'Widen the set' : 'Next change'}).click()
   }
 
   await expect(page).toHaveURL('/archive')
@@ -37,10 +37,10 @@ test('number keys only choose, and the outcome stays hidden until the answer is 
   const opened = page.waitForRequest(
     (request) => request.url().endsWith('/api/interactions') && (request.postData() ?? '').includes('case_opened'),
   )
-  await page.goto('/items/grpc-xds-cache-retention')
+  await page.goto('/items/kubernetes-bounded-event-workers')
   await opened
   await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
-  await expect(page.getByText('Follow cleanup across the ownership boundary')).toHaveCount(0)
+  await expect(page.getByText('Concurrency changes the observable contract')).toHaveCount(0)
   await expect(page.getByRole('heading', {name: 'Reviewer findings · 3'})).toBeVisible()
 
   const submissions: string[] = []
@@ -63,8 +63,8 @@ test('number keys only choose, and the outcome stays hidden until the answer is 
 
   await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
   expect(submissions).toHaveLength(1)
-  await expect(page).toHaveURL(/\/items\/grpc-xds-cache-retention$/)
-  await expect(page.getByText('Follow cleanup across the ownership boundary')).toBeVisible()
+  await expect(page).toHaveURL(/\/items\/kubernetes-bounded-event-workers$/)
+  await expect(page.getByText('Concurrency changes the observable contract')).toBeVisible()
   await expect(page.getByText('“The watch outlives its owner.”')).toBeVisible()
 
   await page.reload()
@@ -75,7 +75,7 @@ test('number keys only choose, and the outcome stays hidden until the answer is 
 
 test('a cited line in the rail returns to that line in the change and flashes it', async ({page}) => {
   await asReviewer(page)
-  await page.goto('/items/grpc-xds-cache-retention')
+  await page.goto('/items/kubernetes-bounded-event-workers')
   const citation = page.getByRole('button', {name: /Cite line .* new side/}).last()
   const label = (await citation.getAttribute('aria-label')) ?? ''
   const [, line, path] = /Cite line (\d+) on the new side of (.+)$/.exec(label) ?? []
@@ -118,7 +118,7 @@ test('a reason and confidence are submitted together, and the open tab stays ope
 test('below 768px the outcome follows the submitted answer', async ({page}) => {
   await asReviewer(page)
   await page.setViewportSize({width: 375, height: 812})
-  await page.goto('/items/requests-root-uri-auth')
+  await page.goto('/items/django-message-header-parser')
   await answer(page)
   const submitted = await page.locator('.submitted-answer').boundingBox()
   const outcome = await page.locator('.outcome-panel').boundingBox()
@@ -128,7 +128,7 @@ test('below 768px the outcome follows the submitted answer', async ({page}) => {
 
 test('a carry outcome persists and becomes the reason to come back', async ({page}) => {
   await asReviewer(page)
-  await page.goto('/items/requests-root-uri-auth')
+  await page.goto('/items/django-message-header-parser')
   await answer(page)
   await page.getByRole('button', {name: 'Try this in your own code'}).click()
 
@@ -142,7 +142,7 @@ test('a carry outcome persists and becomes the reason to come back', async ({pag
 
   await page.goto('/')
   await expect(page.getByText('You carried this from practice')).toBeVisible()
-  await expect(page.getByText('The boundary is wider than the function')).toBeVisible()
+  await expect(page.getByText('The hot path changes the trade-off')).toBeVisible()
   await expect(page.getByText('never what you found or where')).toBeVisible()
 
   await page.goto('/patterns')
@@ -164,7 +164,7 @@ test('a clean disagreement is shown without grading', async ({page}) => {
 
 test('a flag in the outcome reports the case, adds no words, and remembers the report', async ({page}) => {
   await asReviewer(page)
-  await page.goto('/items/grpc-xds-cache-retention')
+  await page.goto('/items/kubernetes-bounded-event-workers')
   await answer(page)
   const outcome = page.locator('.outcome-panel')
   const words = await outcome.innerText()
@@ -189,16 +189,16 @@ test('a flag in the outcome reports the case, adds no words, and remembers the r
   await dialog.getByRole('button', {name: 'Cancel'}).click()
   const exported = await (await page.request.get('/api/account/export')).json()
   expect(exported.reports).toEqual([
-    expect.objectContaining({case: 'grpc-xds-cache-retention', reason: 'other', note: 'The record links the wrong pull request.'}),
+    expect.objectContaining({case: 'kubernetes-bounded-event-workers', reason: 'other', note: 'The record links the wrong pull request.'}),
   ])
 })
 
 test('an old outcome address opens the case with its outcome', async ({page}) => {
   await asReviewer(page)
-  await page.goto('/items/requests-root-uri-auth')
+  await page.goto('/items/django-message-header-parser')
   await answer(page)
-  await page.goto('/items/requests-root-uri-auth/reveal')
-  await expect(page).toHaveURL(/\/items\/requests-root-uri-auth$/)
+  await page.goto('/items/django-message-header-parser/reveal')
+  await expect(page).toHaveURL(/\/items\/django-message-header-parser$/)
   await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
 })
 
@@ -217,13 +217,13 @@ test('Team is announced as releasing soon, from the header and from its old addr
 })
 
 test('the archive stays filterable behind the front door', async ({page}) => {
-  await page.goto('/archive?topic=resource%20lifecycle&language=Go')
+  await page.goto('/archive?topic=observability&language=Go')
   await expect(page.getByRole('heading', {name: 'Two items match'})).toBeVisible()
   await expect(page.locator('.corpus-row')).toHaveCount(2)
-  await expect(page.getByRole('button', {name: 'Topic: resource lifecycle'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Topic: observability'})).toBeVisible()
 
   await page.getByRole('button', {name: 'Start this run'}).click()
-  await expect(page).toHaveURL(/\/items\/grpc-xds-cache-retention\?topic=resource\+lifecycle&language=Go$/)
+  await expect(page).toHaveURL(/\/items\/kubernetes-bounded-event-workers\?topic=observability&language=Go$/)
   await expect(page.getByText(/Scoped run · 2 items in this set/)).toBeVisible()
 })
 
@@ -242,14 +242,14 @@ test('the two registers stay distinct and nothing overflows on mobile', async ({
   expect(new Set(backgrounds).size).toBe(1)
   expect(backgrounds[0]).toBe('rgb(234, 238, 242)')
 
-  await page.goto('/items/grpc-xds-cache-retention')
+  await page.goto('/items/kubernetes-bounded-event-workers')
   const toolBackground = await page
     .locator('[data-component="PageLayout"]')
     .evaluate((element) => getComputedStyle(element).backgroundColor)
   expect(toolBackground).toBe('rgb(255, 255, 255)')
 
   await page.setViewportSize({width: 375, height: 812})
-  for (const path of [...publicationPaths, '/items/grpc-xds-cache-retention', '/investigate/tenant-profile-cache', '/nowhere']) {
+  for (const path of [...publicationPaths, '/items/kubernetes-bounded-event-workers', '/investigate/tenant-profile-cache', '/nowhere']) {
     await page.goto(path)
     await expect(page.locator('.chrome')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)

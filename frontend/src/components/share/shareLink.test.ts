@@ -14,7 +14,7 @@ const ORIGIN = 'https://licode.example.test'
 
 describe('the shared page', () => {
   it('names the case and says nothing about the answer', () => {
-    const page = challengePage('/items/requests-root-uri-auth', 'When should authentication survive a redirect?')
+    const page = challengePage('/items/django-message-header-parser', 'When should authentication survive a redirect?')
     expect(page.text).toBe('When should authentication survive a redirect? I made my call on LiCode. Make yours.')
     expect(page.kind).toBe('challenge')
   })
@@ -38,11 +38,11 @@ describe('the shared page', () => {
 })
 
 describe('shared addresses', () => {
-  const page = challengePage('/items/requests-root-uri-auth', 'When should authentication survive a redirect?')
+  const page = challengePage('/items/django-message-header-parser', 'When should authentication survive a redirect?')
 
   it('carry the source, medium and campaign for attribution', () => {
     const url = new URL(sharedUrl(ORIGIN, page, 'copy'))
-    expect(url.origin + url.pathname).toBe(`${ORIGIN}/items/requests-root-uri-auth`)
+    expect(url.origin + url.pathname).toBe(`${ORIGIN}/items/django-message-header-parser`)
     expect(Object.fromEntries(url.searchParams)).toEqual({utm_source: 'copy', utm_medium: 'share', utm_campaign: 'challenge'})
   })
 

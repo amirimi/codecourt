@@ -8,7 +8,7 @@ from app.runtime import pinned_runtime
 from tests.support.browser import BASE_URL, Browser, database_url
 
 
-ITEM = "requests-root-uri-auth"
+ITEM = "django-message-header-parser"
 TENANT = "tenant-profile-cache"
 REASON = "a private reason only alice wrote"
 MANIFEST = "Django==5.2\nrequests==2.32.3"

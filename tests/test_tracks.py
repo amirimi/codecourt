@@ -59,12 +59,12 @@ def test_adaptations_link_their_source_and_authored_cases_link_a_reference():
     assert list(kinds.values()).count("authored") == 3
 
 
-def test_the_requests_track_adapts_five_real_changes_and_records_what_became_of_each():
+def test_the_requests_track_adapts_four_real_changes_and_records_what_became_of_each():
     track = find_track(REQUESTS)
     assert track is not None
     assert track.repository == "psf/requests"
     outcomes = [case.record.outcome for case in track.cases if case.record is not None]
-    assert outcomes == ["merged", "closed_by_maintainer", "merged_then_fixed", "merged", "merged_then_reverted"]
+    assert outcomes == ["merged", "merged_then_fixed", "merged", "merged_then_reverted"]
     for case in track.cases:
         assert case.provenance.kind == "adapted"
         assert case.record.evidence
@@ -75,7 +75,7 @@ def test_the_requests_track_adapts_five_real_changes_and_records_what_became_of_
 def test_every_record_names_its_outcome_in_words():
     labels = {case.record.outcome_label for case in every_case() if case.record is not None}
     assert "Merged, then fixed" in labels
-    assert "Closed by a maintainer without merging" in labels
+    assert "Merged, then reverted" in labels
 
 
 def test_case_keys_are_unique_across_tracks():

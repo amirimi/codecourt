@@ -54,11 +54,11 @@ def test_home_opens_with_the_featured_change_its_question_and_code_and_nothing_a
     try:
         home = visitor.get("/api/home").json()
         specimen = home["specimen"]
-        assert specimen["slug"] == "requests-root-uri-auth"
+        assert specimen["slug"] == "django-message-header-parser"
         assert home["practice"]["waiting"]["slug"] == specimen["slug"]
-        assert specimen["path"] == "requests/sessions.py"
-        assert specimen["introduction"]["question"] == "When should authentication survive a redirect?"
-        assert specimen["introduction"]["changed_lines"] == 24
+        assert specimen["path"] == "django/utils/http.py"
+        assert specimen["introduction"]["question"] == "Should Django parse header parameters with the standard library?"
+        assert specimen["introduction"]["changed_lines"] == 45
 
         served = json.dumps({"specimen": specimen, "practice": home["practice"]})
         for secret in secrets_of(fixture_item(specimen["slug"])):

@@ -5,6 +5,7 @@ interface Props {
   source: string
   language: string
   label: string
+  firstLine?: number
 }
 
 function tokenStyle(token: ShikiToken): CSSProperties {
@@ -20,13 +21,18 @@ function plainLines(source: string): ShikiToken[][] {
   return source.replace(/\n$/, '').split('\n').map((line) => [{content: line}])
 }
 
-export function SourceView({source, language, label}: Props) {
+function highlighted(language: string) {
+  const lowered = language.toLowerCase()
+  return lowered === 'python' || lowered === 'go'
+}
+
+export function SourceView({source, language, label, firstLine = 1}: Props) {
   const [lines, setLines] = useState<ShikiToken[][]>(() => plainLines(source))
 
   useEffect(() => {
     let current = true
     setLines(plainLines(source))
-    if (language !== 'python') return
+    if (!highlighted(language)) return
     highlightSource(source.replace(/\n$/, ''), language)
       .then((tokens) => {
         if (current) setLines(tokens)
@@ -51,7 +57,7 @@ export function SourceView({source, language, label}: Props) {
         <tbody>
           {lines.map((line, index) => (
             <tr key={index}>
-              <td className="source-line-number">{index + 1}</td>
+              <td className="source-line-number">{firstLine + index}</td>
               <td className="source-line">
                 {line.map((token, tokenIndex) => (
                   <span key={tokenIndex} style={tokenStyle(token)}>

@@ -215,3 +215,83 @@ def test_account_identities_move_off_accounts_and_back_again():
         assert restored == [(google, "https://accounts.google.com", "google-subject")]
         assert migrate(engine) == head_revision()
         assert differences(engine, Base.metadata) == []
+
+
+def insert_item(connection, item_id: int, slug: str) -> None:
+    connection.execute(
+        text(
+            """
+            INSERT INTO items (id, slug, sort_order, repository, package_names, title, purpose, language, topics,
+                tier, difficulty_tier, classification, outcome, motif_key, explanation, commit_url,
+                provenance_label, provenance_placeholder, outcome_url, outcome_link_label, comparison_note,
+                files, context_cards, findings, silence, diagnosis, featured)
+            VALUES (:id, :slug, :id, 'repo', '[]', 'Title', 'purpose', 'go', '[]', 'VERBATIM', 1, 'defect',
+                'outcome', 'm1', 'why', 'https://x.test', 'label', false, 'https://y.test', 'link', 'note',
+                '[]', '[]', '[]', 'silence', '{}', false)
+            """
+        ),
+        {"id": item_id, "slug": slug},
+    )
+
+
+def test_the_cut_cases_leave_with_every_row_that_names_them():
+    with scratch_database() as engine:
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0009_case_reports")
+            connection.commit()
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO motifs VALUES ('m1', 1, 'Motif', 'move', 'note', 'cmd', '[]')"))
+            insert_item(connection, 1, "django-message-header-parser")
+            insert_item(connection, 2, "requests-root-uri-auth")
+            connection.execute(
+                text(
+                    "INSERT INTO sessions (id, created_at, last_seen_at, direct_dependencies, matched_packages, "
+                    "manifest_prompt_dismissed, resume_path, shortcut_hint_seen) "
+                    "VALUES (:id, :at, :at, '[]', '[]', false, '/items/requests-root-uri-auth?stack=1', false)"
+                ),
+                {"id": GUEST, "at": NOW},
+            )
+            for judgment, item_id in (("kept", 1), ("cut", 2)):
+                connection.execute(
+                    text(
+                        "INSERT INTO judgments VALUES "
+                        "(:id, :owner, :item, 'merge', null, null, false, 100, '[\"caller\", \"history\"]', '[]', :at)"
+                    ),
+                    {"id": judgment, "owner": GUEST, "item": item_id, "at": NOW},
+                )
+            connection.execute(
+                text(
+                    "INSERT INTO case_reports (id, session_id, judgment_id, reason, created_at, updated_at) "
+                    "VALUES ('report', :owner, 'cut', 'record_wrong', :at, :at)"
+                ),
+                {"owner": GUEST, "at": NOW},
+            )
+            connection.execute(
+                text("INSERT INTO carries (id, session_id, motif_key, item_id, outcome, created_at) VALUES ('c', :owner, 'm1', 2, 'found', :at)"),
+                {"owner": GUEST, "at": NOW},
+            )
+            for attempt, case in (("a-cut", "explicit-authorization-netrc"), ("a-kept", "netrc-hostname-lookup")):
+                connection.execute(
+                    text(
+                        "INSERT INTO track_attempts (id, session_id, client_id, track_key, case_key, number, answer_key, "
+                        "correct, hint_open, opened_views, elapsed_ms, created_at) "
+                        "VALUES (:id, :owner, :id, 'requests-credentials', :case, 1, 'x', false, false, '[]', 0, :at)"
+                    ),
+                    {"id": attempt, "owner": GUEST, "case": case, "at": NOW},
+                )
+            for record, subject in (("r-item", "requests-root-uri-auth"), ("r-case", "explicit-authorization-netrc"), ("r-kept", "django-message-header-parser")):
+                connection.execute(
+                    text("INSERT INTO interaction_records VALUES (:id, :owner, 'case_opened', :subject, '{}', :at)"),
+                    {"id": record, "owner": GUEST, "subject": subject, "at": NOW},
+                )
+
+        assert migrate(engine) == head_revision()
+
+        with engine.begin() as connection:
+            assert connection.execute(text("SELECT slug FROM items")).scalars().all() == ["django-message-header-parser"]
+            assert connection.execute(text("SELECT id, opened_contexts::text FROM judgments")).all() == [("kept", '["caller"]')]
+            assert connection.execute(text("SELECT count(*) FROM case_reports")).scalar() == 0
+            assert connection.execute(text("SELECT count(*) FROM carries")).scalar() == 0
+            assert connection.execute(text("SELECT id FROM track_attempts")).scalars().all() == ["a-kept"]
+            assert connection.execute(text("SELECT id FROM interaction_records")).scalars().all() == ["r-kept"]
+            assert connection.execute(text("SELECT resume_path FROM sessions")).scalar() == "/"

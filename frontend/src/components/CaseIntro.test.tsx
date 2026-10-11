@@ -45,11 +45,11 @@ describe('the shared case introduction', () => {
   it('leads with the question and keeps the project and original title reachable', () => {
     render(
       <MemoryRouter>
-        <CaseIntro introduction={written} level="h2" to="/items/requests-root-uri-auth" />
+        <CaseIntro introduction={written} level="h2" to="/items/django-message-header-parser" />
       </MemoryRouter>,
     )
     expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(written.question!)
-    expect(screen.getByRole('link', {name: written.question!})).toHaveAttribute('href', '/items/requests-root-uri-auth')
+    expect(screen.getByRole('link', {name: written.question!})).toHaveAttribute('href', '/items/django-message-header-parser')
     expect(screen.getByText('psf/requests · Requests 2.20.0')).toBeInTheDocument()
     expect(screen.getByText('Useful background: Python and basic HTTP authentication.')).toBeInTheDocument()
     expect(screen.getByText(`Original title: ${written.original_title}`)).toBeInTheDocument()

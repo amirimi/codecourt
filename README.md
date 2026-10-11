@@ -28,8 +28,8 @@ Open <http://localhost:8000> once both containers report healthy. The first star
 
 ## What you can do
 
-- **Follow a track:** Each track is five short cases on one theme. Cancel cleanly asks what keeps running once something is cancelled in a simplified asyncio service. Where credentials go reviews five real psf/requests changes and asks which server receives which credentials. Each answer gets a plain result and a reason tied to the code, and a quiet line of marks shows "3/5 completed" and your day streak.
-- **Make the call:** Read a historical change as GitHub shows it, with the caller, tests, issue thread and history one tab away. Press 1, 2 or 3 for Merge, Request changes or Need more context, then add a reason and a confidence if you want.
+- **Follow a track:** Each track is a few short cases on one theme. Cancel cleanly asks what keeps running once something is cancelled in a simplified asyncio service. Where credentials go reviews four real psf/requests changes and asks which server receives which credentials. Each answer gets a plain result and a reason tied to the code, and a quiet line of marks shows "3/5 completed" and your day streak.
+- **Make the call:** Read a historical change as GitHub shows it, with the code around it from the same commit one tab away. Press 1, 2 or 3 for Merge, Request changes or Need more context, then add a reason and a confidence if you want.
 - **See the record:** Your call and the real outcome appear side by side at the same weight. A written reason is read back against the record, showing where it held and where it missed.
 - **Carry the habit home:** Each change teaches one reviewer habit, called a motif. The carry screen turns it into an `rg` search for your own repository and records only whether you found something.
 - **Investigate a pending change:** Predict what it does, run checks against its real code in a fresh Python interpreter sandboxed in your browser, and edit the reviewed function to test a variant. Your call binds to the exact code you saw, so an edit asks you to reaffirm it.
@@ -42,7 +42,7 @@ The [product guide](docs/product.md) walks every practice screen, and the [inves
 
 ## What LiCode claims
 
-- **Real changes:** The nine practice changes are commits from grpc-go, Django, Kubernetes, requests and client_golang, and each links to its commit and its outcome.
+- **Real changes:** The five practice changes are commits from grpc-go, Django, Kubernetes and client_golang, and each links to its commit and its outcome.
 - **Blind calls:** The API withholds the outcome, classification, motif and provenance until you submit your answer.
 - **Counts over scores:** Agreement and disagreement with the record look identical on screen. Patterns holds every measure LiCode keeps about you. It reports counts and adds a rate only after five observations.
 - **Judgment you keep:** Agents draft more and more of the code engineers approve, and the habit of judging it fades with disuse. LiCode is a new kind of practice built to keep that habit in use, with a blind call on a real change before its record is shown. Investigations record prediction, evidence, revision and call separately and in order, so the effect can be measured as people use it.

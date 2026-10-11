@@ -80,7 +80,7 @@ test('signing in, answering and sharing each record one event with only its own 
   await asReviewer(page)
   expect(await named(page, 'sign-in')).toEqual([expect.objectContaining({data: {method: 'redirect'}})])
 
-  await page.goto('/items/requests-root-uri-auth')
+  await page.goto('/items/django-message-header-parser')
   await answer(page, '2')
   expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'practice'}})])
 

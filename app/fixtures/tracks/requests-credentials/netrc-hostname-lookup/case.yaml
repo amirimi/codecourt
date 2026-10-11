@@ -11,7 +11,7 @@ files:
 views:
   - {key: caller, label: Caller, path: src/requests/sessions.py, file: sessions.py}
   - {key: auth, label: prepare_auth, path: src/requests/models.py, file: models.py}
-  - {key: url, label: How the URL is read, path: notes/url-parsing.md, file: url-parsing.md}
+  - {key: url, label: urlparse, path: urlparse-session.py, file: urlparse-session.py}
 answers:
   - key: follows-host
     label: Approve. The lookup now uses the host the request is actually sent to.

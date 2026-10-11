@@ -18,6 +18,10 @@ from app.review import DECISIONS
 
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "items.yaml"
+EXCERPT_ROOT = FIXTURE_PATH.parent / "items"
+CARD_FIELDS = frozenset({"key", "label", "path", "language", "file", "from_line", "lines_url"})
+CARD_LANGUAGES = {"Go", "Python"}
+MAX_CONTEXT_CARDS = 3
 CLASSIFICATIONS = {"defect", "clean", "rejected", "unresolved"}
 INTRODUCTION_LIMITS = {"question": 120, "situation": 400, "area": 40, "background": 160}
 HIT_WEIGHTS = {"likely", "subtle"}
@@ -27,13 +31,45 @@ COHORT_EPOCH = datetime(2026, 2, 2, 9, 0, tzinfo=timezone.utc)
 def load_fixture() -> dict:
     fixture = yaml.safe_load(FIXTURE_PATH.read_text())
     motifs = fixture["motifs"]
-    items = fixture["items"]
+    items = [with_excerpts(item) for item in fixture["items"]]
+    fixture["items"] = items
     team = fixture["team"]
 
     validate_motifs(motifs)
     validate_items(items, {motif["key"] for motif in motifs})
     validate_team(team, {item["slug"] for item in items})
     return fixture
+
+
+def with_excerpts(item: dict) -> dict:
+    """The item with each context card's code read from app/fixtures/items/<slug>/. A card holds code, never prose."""
+    cards = []
+    for card in item["context_cards"]:
+        if set(card) != CARD_FIELDS:
+            raise RuntimeError(f"{item['slug']} has a context card that is not a code excerpt: {sorted(card)}.")
+        excerpt = EXCERPT_ROOT / item["slug"] / card["file"]
+        if not excerpt.is_file():
+            raise RuntimeError(f"{item['slug']} names an excerpt that does not exist: {excerpt.name}.")
+        cards.append({**card, "source": excerpt.read_text()})
+    return {**item, "context_cards": cards}
+
+
+def validate_context_cards(item: dict) -> None:
+    slug = item["slug"]
+    cards = item["context_cards"]
+    keys = [card["key"] for card in cards]
+    if not 1 <= len(cards) <= MAX_CONTEXT_CARDS or len(keys) != len(set(keys)):
+        raise RuntimeError(f"{slug} must show one to {MAX_CONTEXT_CARDS} uniquely keyed code views.")
+    for card in cards:
+        if card["language"] not in CARD_LANGUAGES:
+            raise RuntimeError(f"{slug} card {card['key']} has an unknown language.")
+        if not card["source"].strip():
+            raise RuntimeError(f"{slug} card {card['key']} holds no code.")
+        last_line = card["from_line"] + len(card["source"].splitlines()) - 1
+        if not card["lines_url"].startswith("https://github.com/") or not card["lines_url"].endswith(
+            f"#L{card['from_line']}-L{last_line}"
+        ):
+            raise RuntimeError(f"{slug} card {card['key']} must link to exactly the lines it shows.")
 
 
 def validate_motifs(motifs: list[dict]) -> None:
@@ -72,9 +108,7 @@ def validate_items(items: list[dict], motif_keys: set[str]) -> None:
         validate_findings(item)
         if item["motif_key"] not in motif_keys:
             raise RuntimeError(f"{item['slug']} names an unknown motif.")
-        context_keys = [card["key"] for card in item["context_cards"]]
-        if not context_keys or len(context_keys) != len(set(context_keys)):
-            raise RuntimeError(f"{item['slug']} must expose uniquely keyed context cards.")
+        validate_context_cards(item)
         topics = item["topics"]
         if not topics or len(topics) != len(set(topics)):
             raise RuntimeError(f"{item['slug']} must have one or more unique topics.")

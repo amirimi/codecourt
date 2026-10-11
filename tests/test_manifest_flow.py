@@ -7,8 +7,8 @@ from tests.support.browser import account_client, delete_owners
 
 
 BASE_URL = "http://127.0.0.1:8000"
-FIRST_ITEM = "grpc-xds-cache-retention"
-SECOND_ITEM = "django-message-header-parser"
+FIRST_ITEM = "kubernetes-bounded-event-workers"
+SECOND_ITEM = "prometheus-fresh-label-map"
 
 
 def database_url() -> str:
@@ -73,23 +73,23 @@ def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
         response.raise_for_status()
         assert response.json() == {
             "dependency_count": 3,
-            "matched_package_count": 2,
-            "matched_packages": ["django", "requests"],
-            "item_count": 5,
+            "matched_package_count": 1,
+            "matched_packages": ["django"],
+            "item_count": 2,
             "run_url": "/archive?stack=1",
         }
 
         assert client.get(f"/api/items/{SECOND_ITEM}/reveal").json()["show_manifest_prompt"] is False
 
         archive = client.get("/api/archive").json()
-        assert archive["stack_filter"] == {"count": 5, "selected": False, "href": "/archive?stack=1"}
+        assert archive["stack_filter"] == {"count": 2, "selected": False, "href": "/archive?stack=1"}
 
         stack_archive = client.get("/api/archive?stack=1").json()
-        assert len(stack_archive["items"]) == 5
+        assert len(stack_archive["items"]) == 2
         assert all(item["url"].endswith("?stack=1") for item in stack_archive["items"])
 
         scoped = client.post(
-            "/api/items/requests-root-uri-auth/judgments?stack=1",
+            "/api/items/django-message-header-parser/judgments?stack=1",
             json={
                 "decision": "request_changes",
                 "time_to_judgment_ms": 1_000,
@@ -98,19 +98,19 @@ def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
             },
         )
         scoped.raise_for_status()
-        assert scoped.json()["outcome_url"] == "/api/items/requests-root-uri-auth/reveal"
+        assert scoped.json()["outcome_url"] == "/api/items/django-message-header-parser/reveal"
         scoped_reveal = client.get(
-            "/api/items/requests-root-uri-auth/reveal?stack=1"
+            "/api/items/django-message-header-parser/reveal?stack=1"
         ).json()
-        assert scoped_reveal["carry_url"] == "/items/requests-root-uri-auth/carry?stack=1"
-        assert scoped_reveal["next_url"] == "/items/requests-chunked-response-thread?stack=1"
-        scoped_carry = client.get("/api/items/requests-root-uri-auth/carry?stack=1").json()
-        assert scoped_carry["next_url"] == "/items/requests-chunked-response-thread?stack=1"
+        assert scoped_reveal["carry_url"] == "/items/django-message-header-parser/carry?stack=1"
+        assert scoped_reveal["next_url"] == "/items/django-cache-sentinel-header?stack=1"
+        scoped_carry = client.get("/api/items/django-message-header-parser/carry?stack=1").json()
+        assert scoped_carry["next_url"] == "/items/django-cache-sentinel-header?stack=1"
 
         settings = client.get("/api/settings").json()["stack"]
         assert settings["configured"] is True
         assert settings["dependencies"] == ["django", "pytest", "requests"]
-        assert settings["matched_packages"] == ["django", "requests"]
+        assert settings["matched_packages"] == ["django"]
 
         with psycopg.connect(database_url()) as connection:
             stored = connection.execute(
@@ -118,7 +118,7 @@ def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
                 "FROM sessions WHERE id = %s",
                 (session_id,),
             ).fetchone()
-        assert stored == (["django", "pytest", "requests"], ["django", "requests"], True)
+        assert stored == (["django", "pytest", "requests"], ["django"], True)
 
         replaced = client.post(
             "/api/manifest",
@@ -129,7 +129,7 @@ def test_manifest_prompt_timing_inline_match_settings_and_stack_filter():
             "dependency_count": 1,
             "matched_package_count": 1,
             "matched_packages": ["google.golang.org/grpc"],
-            "item_count": 2,
+            "item_count": 1,
             "run_url": "/archive?stack=1",
         }
         replaced_settings = client.get("/api/settings").json()["stack"]

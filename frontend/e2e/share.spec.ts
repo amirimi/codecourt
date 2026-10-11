@@ -1,9 +1,9 @@
 import {answer, asReviewer, expect, freshContext, test} from './support'
 import type {Page} from '@playwright/test'
 
-const ITEM = 'requests-root-uri-auth'
-const QUESTION = 'When should authentication survive a redirect?'
-const OUTCOME = 'It merged and remains in production.'
+const ITEM = 'django-message-header-parser'
+const QUESTION = 'Should Django parse header parameters with the standard library?'
+const OUTCOME = 'It was partly reverted before Django 6.0.'
 const TRACK = 'cancel-cleanly'
 const NO_NATIVE_SHARE = 'Object.defineProperty(Navigator.prototype, "share", {value: undefined, configurable: true})'
 
