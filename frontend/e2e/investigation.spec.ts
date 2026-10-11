@@ -103,7 +103,6 @@ test('a new user practises, follows the motif into a related investigation, keep
   await page.getByRole('button', {name: /^Submit answer/}).click()
   await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
   await page.getByRole('tab', {name: 'Close function'}).click()
-  await expect(page.getByText('Context stays readable after your answer. Opening it now is not recorded.')).toBeVisible()
   await expect(page.getByRole('tabpanel', {name: 'Close function'})).not.toHaveText('Loading…')
   await page.getByRole('button', {name: 'Try this in your own code'}).click()
   await expect(page.getByText('The same question on a pending change')).toBeVisible()

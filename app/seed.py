@@ -245,7 +245,6 @@ def seed_team(db: Session, team: dict) -> None:
                 "matched_packages": [],
                 "manifest_prompt_dismissed": True,
                 "resume_path": "/",
-                "shortcut_hint_seen": True,
                 "cohort": cohort,
             },
             [Owner.id],

@@ -20,7 +20,7 @@ export function Failure({error}: {error: Error}) {
   return (
     <main className={`async-state ${routeRegisterClass(location.pathname)}`} role="alert">
       <Stack align="center" gap="condensed">
-        <p className="eyebrow">REQUEST FAILED</p>
+        <p className="eyebrow">Request failed</p>
         <h1 className="display display-medium">That view could not be loaded.</h1>
         <p>{error.message}</p>
         <WayOut />

@@ -47,7 +47,7 @@ A guest that holds saved work or drafts is asked at sign-in whether to keep it. 
 | Practice calls | Move where the account has no call on that item. An overlapping guest call is dropped and reported, so aggregates never count one person twice. |
 | Carries | Move where the account has no carry for that motif |
 | Manifest | Adopted only if the account has none |
-| Prompt and shortcut flags | Either set means set |
+| Manifest prompt flag | Either set means set |
 | Resume path | The guest's, when the account's is still Home |
 
 A first sign-in turns the guest owner itself into the account owner. The account row, its owner and the guest owner are locked in that order, so repeated callbacks and competing tabs attach one guest to at most one account. A claim needs the guest credential that started the sign-in. Declining parks the guest credential in an HttpOnly `licode_guest` cookie scoped to `/api/auth`, and signing out returns to it. A claim into an existing account is refused when the combined work would pass the per-person caps that [Storage caps](investigation.md#storage-caps) lists. The guest is then parked the same way, with its work intact, and the sign-in notice says why.

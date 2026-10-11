@@ -15,6 +15,7 @@ import {useIdentity} from '../identity/IdentityProvider'
 import {trackEvent} from '../analytics'
 import {recordStep} from '../interactions'
 import {useDiffLayout} from '../diffLayout'
+import {typingInto} from '../keys'
 import {jumpTo, lineAnchor} from '../jump'
 import {clearPrepared, loadPrepared, savePrepared} from '../practice/preparedAnswer'
 import type {CitedLine, ContextCard, ItemResponse} from '../types'
@@ -25,19 +26,6 @@ const EMPTY_ANSWER: Answer = {decision: null, reason: '', confidence: null}
 function formatElapsed(milliseconds: number) {
   const seconds = Math.floor(milliseconds / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
-
-function typingInto(target: EventTarget | null) {
-  return (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  )
-}
-
-function contextNote(judged: boolean) {
-  if (judged) return 'Context stays readable after your answer. Opening it now is not recorded.'
-  return 'Opening context is recorded with your answer. It is never penalised.'
 }
 
 export function ItemScreen() {
@@ -226,7 +214,7 @@ export function ItemScreen() {
           view={view}
           contexts={contexts}
           onViewChange={(key) => void openContext(key)}
-          note={contextNote(Boolean(judgment))}
+          opened={judgment?.opened_contexts ?? openedContexts}
           diff={
             <DiffView
               patch={item.patch}
@@ -255,7 +243,6 @@ export function ItemScreen() {
             guest={guest}
             submitting={submitting}
             status={status}
-            showShortcutHint={data.show_shortcut_hint}
             citedLines={citedLines}
             openedFindings={openedFindings}
             outcome={judgment && <OutcomePanel slug={slug} search={location.search} question={item.introduction.heading} />}

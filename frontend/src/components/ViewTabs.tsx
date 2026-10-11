@@ -1,10 +1,11 @@
 import {useEffect, useRef, type KeyboardEvent, type ReactNode} from 'react'
-import {KeybindingHint} from '@primer/react/experimental'
+import {typingInto} from '../keys'
 
 export interface ViewTab {
   key: string
   label: string
   content: ReactNode
+  opened?: boolean
 }
 
 interface Props {
@@ -17,12 +18,9 @@ interface Props {
   shortcuts?: boolean
 }
 
-function typingInto(target: EventTarget | null) {
-  return (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  )
+function tabName(tab: ViewTab) {
+  if (tab.opened) return `${tab.label}, opened`
+  return undefined
 }
 
 export function ViewTabs({tabs, active, onChange, label, idPrefix, context, shortcuts = false}: Props) {
@@ -73,17 +71,14 @@ export function ViewTabs({tabs, active, onChange, label, idPrefix, context, shor
               className={active === tab.key ? 'code-tab on' : 'code-tab'}
               onClick={() => onChange(tab.key)}
               onKeyDown={(event) => onTabKeyDown(event, index)}
+              aria-label={tabName(tab)}
             >
               {tab.label}
+              {tab.opened && <span className="code-tab-dot" aria-hidden="true" />}
             </button>
           ))}
         </div>
         <div className="code-tabs-context">
-          {shortcuts && (
-            <span className="code-tabs-hint" title="Switch view with [ and ]">
-              <KeybindingHint keys="[" /> <KeybindingHint keys="]" />
-            </span>
-          )}
           {context}
         </div>
       </div>

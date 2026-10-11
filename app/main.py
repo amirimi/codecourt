@@ -337,15 +337,11 @@ def item_screen_payload(request: Request, slug: str, db: Database, owner_id: Own
     _, scope, scoped_items = items_and_scope(db, request, owner_id)
     judgment = find_judgment(db, owner_id, item.id)
     browser = the_owner(db, owner_id)
-    show_shortcut_hint = not browser.shortcut_hint_seen and judgment is None
-    if show_shortcut_hint:
-        browser.shortcut_hint_seen = True
     browser.resume_path = scope.url(f"/items/{slug}")
     db.commit()
     return {
         "item": review_item_payload(item),
         "judgment": judgment_payload(judgment) if judgment else None,
-        "show_shortcut_hint": show_shortcut_hint,
         "outcome_url": f"/api/items/{slug}/reveal",
         "confidence_labels": CONFIDENCE_LABELS,
         "scope": scope_payload(scope, scoped_items),

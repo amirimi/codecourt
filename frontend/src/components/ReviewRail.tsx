@@ -1,15 +1,14 @@
 import type {ReactNode} from 'react'
-import {Button, FormControl, IconButton, Stack, Text, Textarea} from '@primer/react'
+import {Button, FormControl, IconButton, Stack, Textarea} from '@primer/react'
 import {XIcon} from '@primer/octicons-react'
-import {KeybindingHint} from '@primer/react/experimental'
 import {ConfidenceScale} from './ConfidenceScale'
 import {MachineFindings} from './MachineFindings'
 import type {CitedLine, Decision, Judgment, ReviewItem} from '../types'
 
-export const decisions: Array<{value: Decision; label: string; key: string}> = [
-  {value: 'merge', label: 'Merge', key: '1'},
-  {value: 'request_changes', label: 'Request changes', key: '2'},
-  {value: 'need_context', label: 'Need more context', key: '3'},
+export const decisions: Array<{value: Decision; label: string}> = [
+  {value: 'merge', label: 'Merge'},
+  {value: 'request_changes', label: 'Request changes'},
+  {value: 'need_context', label: 'Need more context'},
 ]
 
 export const REASON_LIMIT = 600
@@ -29,7 +28,6 @@ interface Props {
   guest: boolean
   submitting: boolean
   status: string
-  showShortcutHint: boolean
   citedLines: CitedLine[]
   openedFindings: Set<string>
   outcome: ReactNode
@@ -49,9 +47,9 @@ function submitLabel(guest: boolean) {
   return 'Submit answer'
 }
 
-function Prepare({answer, confidenceLabels, guest, submitting, status, showShortcutHint, onAnswerChange, onSubmit}: Pick<
+function Prepare({answer, confidenceLabels, guest, submitting, status, onAnswerChange, onSubmit}: Pick<
   Props,
-  'answer' | 'confidenceLabels' | 'guest' | 'submitting' | 'status' | 'showShortcutHint' | 'onAnswerChange' | 'onSubmit'
+  'answer' | 'confidenceLabels' | 'guest' | 'submitting' | 'status' | 'onAnswerChange' | 'onSubmit'
 >) {
   return (
     <div className="railbox railbox--call">
@@ -77,7 +75,6 @@ function Prepare({answer, confidenceLabels, guest, submitting, status, showShort
                 alignContent="start"
                 aria-pressed={answer.decision === choice.value}
                 variant={answer.decision === choice.value ? 'primary' : 'default'}
-                trailingVisual={<KeybindingHint keys={choice.key} />}
                 disabled={submitting}
                 onClick={() => onAnswerChange({...answer, decision: choice.value})}
               >
@@ -111,15 +108,9 @@ function Prepare({answer, confidenceLabels, guest, submitting, status, showShort
             block
             loading={submitting}
             disabled={answer.decision === null}
-            trailingVisual={<KeybindingHint keys="Mod+Enter" />}
           >
             {submitLabel(guest)}
           </Button>
-          {showShortcutHint && (
-            <Text size="small" className="rail-muted">
-              Keys 1, 2 and 3 choose an answer. Nothing is recorded until you submit.
-            </Text>
-          )}
           <p className="form-status" role="status">
             {status}
           </p>

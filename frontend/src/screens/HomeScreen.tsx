@@ -126,7 +126,7 @@ function Continue({data}: {data: HomeResponse}) {
   )
 }
 
-function PracticeEntry({data, newcomer}: {data: HomeResponse; newcomer: boolean}) {
+function PracticeEntry({data}: {data: HomeResponse}) {
   const navigate = useNavigate()
   const {practice} = data
   const waiting = practice.waiting
@@ -135,8 +135,7 @@ function PracticeEntry({data, newcomer}: {data: HomeResponse; newcomer: boolean}
       <Stack gap="condensed">
         <p className="eyebrow">Practice · historical changes</p>
         <h2 className="display display-medium">Make a call, then read what actually happened.</h2>
-        {newcomer && <InternalLink to={practice.archive_url}>Browse all {practice.item_count} →</InternalLink>}
-        {!newcomer && waiting && (
+        {waiting && (
           <div className="entry-next">
             <CaseIntro introduction={waiting.introduction} level="h3" />
             <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
@@ -147,7 +146,7 @@ function PracticeEntry({data, newcomer}: {data: HomeResponse; newcomer: boolean}
             </Stack>
           </div>
         )}
-        {!newcomer && !waiting && (
+        {!waiting && (
           <p className="note">
             You have judged every change in the set. <InternalLink to={practice.archive_url}>Open the archive →</InternalLink>
           </p>
@@ -229,10 +228,12 @@ export function HomeScreen() {
           <KeepWorkPrompt />
           <Continue data={data} />
           <TrackEntry summary={data.track} emphasis={trackEmphasis} others={data.other_tracks} />
-          <div className="entry-grid">
-            <PracticeEntry data={data} newcomer={newcomer} />
-            <InvestigateEntry data={data} />
-          </div>
+          {!newcomer && (
+            <div className="entry-grid">
+              <PracticeEntry data={data} />
+              <InvestigateEntry data={data} />
+            </div>
+          )}
           {data.last_carry && <LastCarry carry={data.last_carry} />}
         </Stack>
       </PageLayout.Content>

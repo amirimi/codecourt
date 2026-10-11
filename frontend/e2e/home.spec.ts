@@ -11,6 +11,16 @@ async function noSideScroll(page: Page, width: number) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 }
 
+async function endsWithTheTrackBand(page: Page) {
+  await expect(page.locator('.entry-card')).toHaveCount(0)
+  return page.locator('.track-entry').evaluate((band) => {
+    const bottom = band.getBoundingClientRect().bottom
+    return [...document.querySelectorAll('main *')].every(
+      (element) => band.contains(element) || element.getBoundingClientRect().bottom <= bottom + 1,
+    )
+  })
+}
+
 test('a first visit states what LiCode is, shows a real change with its question, and one way in, all in the first screen', async ({page}) => {
   await page.setViewportSize({width: 1280, height: 720})
   await page.goto('/')
@@ -28,6 +38,7 @@ test('a first visit states what LiCode is, shows a real change with its question
   await expect(page.getByRole('link', {name: 'Run checks instead'})).toBeVisible()
   await expect(page.getByRole('heading', {name: 'What one round gives you'})).toHaveCount(0)
   await expect(page.getByRole('button', {name: 'Go'})).toHaveCount(0)
+  expect(await endsWithTheTrackBand(page)).toBe(true)
   const text = (await page.locator('main').innerText()).toLowerCase()
   for (const word of ['reverted', 'the hot path changes the trade-off', 'difficulty', 'minutes']) {
     expect(text).not.toContain(word)
@@ -58,18 +69,19 @@ test('the opening code fits without scrolling from 768px up, wrapping only lines
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
 
-test('the opening and the two entries share one set of column lines', async ({page}) => {
+test('a returning visitor keeps both entries side by side, under the masthead', async ({page}) => {
+  await asReviewer(page)
+  await page.goto('/items/kubernetes-bounded-event-workers')
+  await answer(page)
   for (const [width, height] of [[1920, 1080], [1366, 768], [1100, 800]]) {
     await page.setViewportSize({width, height})
     await page.goto('/')
+    await expect(page.locator('.entry-card')).toHaveCount(2)
     const masthead = await page.locator('.home-masthead').boundingBox()
-    const code = await specimen(page).boundingBox()
     const [practice, investigate] = await Promise.all(
       [0, 1].map((index) => page.locator('.entry-card').nth(index).boundingBox()),
     )
     expect(masthead && practice && Math.abs(masthead.x - practice.x)).toBeLessThanOrEqual(1)
-    expect(code && investigate && Math.abs(code.x - investigate.x)).toBeLessThanOrEqual(1)
-    expect(code && investigate && Math.abs(code.x + code.width - (investigate.x + investigate.width))).toBeLessThanOrEqual(1)
     expect(practice && investigate && Math.abs(practice.y - investigate.y)).toBeLessThanOrEqual(1)
   }
 })
@@ -102,4 +114,5 @@ test('at 375px the proposition and the way in come first and nothing scrolls sid
   const figureBox = await specimen(page).boundingBox()
   expect(headlineBox && figureBox && headlineBox.y < figureBox.y).toBe(true)
   await noSideScroll(page, 375)
+  expect(await endsWithTheTrackBand(page)).toBe(true)
 })

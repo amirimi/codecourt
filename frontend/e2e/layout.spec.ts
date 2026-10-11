@@ -103,6 +103,58 @@ for (const width of [375, 320]) {
   })
 }
 
+async function weakLabels(page: Page) {
+  return page.locator('.rail-heading, .eyebrow').evaluateAll((labels) => {
+    function channels(color: string) {
+      return (color.match(/[\d.]+/g) ?? []).map(Number)
+    }
+    function luminance([red, green, blue]: number[]) {
+      const [r, g, b] = [red, green, blue].map((value) => {
+        const unit = value / 255
+        if (unit <= 0.03928) return unit / 12.92
+        return ((unit + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    function background(element: Element | null): number[] {
+      if (!element) return [255, 255, 255]
+      const parts = channels(getComputedStyle(element).backgroundColor)
+      if (parts.length === 3 || (parts.length === 4 && parts[3] > 0)) return parts.slice(0, 3)
+      return background(element.parentElement)
+    }
+    return labels
+      .filter((label) => label.getClientRects().length > 0)
+      .map((label) => {
+        const fore = luminance(channels(getComputedStyle(label).color))
+        const back = luminance(background(label))
+        const ratio = (Math.max(fore, back) + 0.05) / (Math.min(fore, back) + 0.05)
+        return {text: label.textContent ?? '', ratio: Math.round(ratio * 100) / 100}
+      })
+      .filter((label) => label.ratio < 4.5)
+  })
+}
+
+test('section labels read at AA contrast, and tool labels are sentence case', async ({page}) => {
+  await page.goto('/')
+  await expect(page.locator('.eyebrow').first()).toBeVisible()
+  expect(await weakLabels(page)).toEqual([])
+
+  await asReviewer(page)
+  for (const path of ['/items/kubernetes-bounded-event-workers', '/tracks/requests-credentials/netrc-hostname-lookup']) {
+    await page.goto(path)
+    await expect(page.locator('.rail-heading').first()).toBeVisible()
+    expect(await weakLabels(page)).toEqual([])
+  }
+  const heading = page.locator('.rail-heading').first()
+  await expect(heading).toHaveCSS('text-transform', 'none')
+  await expect(heading).toHaveCSS('font-weight', '600')
+  await expect(heading).toHaveCSS('font-size', '12px')
+
+  await page.goto('/items/kubernetes-bounded-event-workers')
+  await answer(page)
+  expect(await weakLabels(page)).toEqual([])
+})
+
 test('on a wide screen the header keeps one row with the links, the gear and the account button in order', async ({page}) => {
   await page.setViewportSize({width: 1280, height: 800})
   await page.goto('/')

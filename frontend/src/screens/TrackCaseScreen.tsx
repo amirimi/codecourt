@@ -13,6 +13,7 @@ import {SourceView} from '../components/investigation/SourceView'
 import {TrackAnswer} from '../components/track/TrackAnswer'
 import {TrackResult} from '../components/track/TrackResult'
 import {useDiffLayout} from '../diffLayout'
+import {typingInto} from '../keys'
 import {useIdentity} from '../identity/IdentityProvider'
 import {trackEvent} from '../analytics'
 import {recordStep} from '../interactions'
@@ -26,14 +27,6 @@ const CHANGE_VIEW = 'change'
 interface Pending {
   id: string
   answer: string
-}
-
-function typingInto(target: EventTarget | null) {
-  return (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  )
 }
 
 function stateOf(progress: TrackProgress, caseKey: string) {

@@ -59,7 +59,7 @@ export function ManifestForm({context, submitLabel, onSaved, onDismissed}: Props
       <Stack gap="normal">
       {context === 'prompt' && (
         <Stack gap="condensed">
-          <p className="eyebrow">YOUR STACK</p>
+          <p className="eyebrow">Your stack</p>
           <h2 className="display display-large">Review changes closer to home.</h2>
           <p className="lede measure">
             These items come from every project in the archive. Paste a go.mod or requirements.txt and we'll

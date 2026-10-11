@@ -3,6 +3,7 @@ import {Navigate, Route, Routes, useLocation, useParams} from 'react-router-dom'
 import {Stack} from '@primer/react'
 import {AppHeader, TEAM_SOON_STATE} from './components/AppHeader'
 import {IdentityNotice} from './components/account/IdentityNotice'
+import {ShortcutsDialog} from './components/ShortcutsDialog'
 import {WayOut} from './components/AsyncState'
 import {ArchiveScreen} from './screens/ArchiveScreen'
 import {CarryScreen} from './screens/CarryScreen'
@@ -61,6 +62,7 @@ export default function App() {
       <RouteEffects />
       <AppHeader />
       <IdentityNotice />
+      <ShortcutsDialog />
       <Routes>
         <Route path="/" element={<HomeScreen />} />
         <Route path="/weekly" element={<Navigate to="/" replace />} />

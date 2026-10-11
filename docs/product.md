@@ -32,11 +32,11 @@ Practice and investigation results stay apart. Patterns reads practice against r
 
 ## Home
 
-Home answers what LiCode is before it asks for anything. A visitor with no saved work sees the audience, the proposition "Make the call before you know how it ended.", one sentence on how a round runs, and **Review this change**, the page's only primary action. Links to the full list and to Investigate sit under it. Beside them sits the opening of the featured change, its first twelve diff lines in a white tool band, captioned by its question and a line naming the project, language and changed lines. The two entries follow, and the practice entry links to the full list without repeating the featured change.
+Home answers what LiCode is before it asks for anything. A visitor with no saved work sees the audience, the proposition "Make the call before you know how it ended.", one sentence on how a round runs, and **Review this change**, the page's only primary action. Links to the full list and to Investigate sit under it. Beside them sits the opening of the featured change, its first twelve diff lines in a white tool band, captioned by its question and a line naming the project, language and changed lines. A first visit ends with the track band.
 
 Opening an item is not work yet. Once an owner has a practice call or a recorded investigation step, Home leads with a compact masthead and unfinished work instead. Each row names the activity, its provenance and outcome type, its stage, and a resume link to the exact investigation or practice step. Below it, one card enters Practice with the next historical change, introduced as every listing introduces it, and one enters Investigate with each authored case and your state in it. The last carry follows.
 
-Between the opening and the entries, a band introduces the track with its destination, a mark for each case, a count such as "1/4 completed", the streak once there is one, and the next case. It leads with **Start the track** as a secondary action for a first visit, **Continue with case n** as the primary action once a case is done, and the first-attempt result once the track is finished.
+After the opening or the unfinished work, a band introduces the track with its destination, a mark for each case, a count such as "1/4 completed", the streak once there is one, and the next case. It leads with **Start the track** as a secondary action for a first visit, **Continue with case n** as the primary action once a case is done, and the first-attempt result once the track is finished.
 
 The practice card promises a call before the recorded outcome. The investigate card promises bounded checks whose results hold only for the path they exercise. Neither promises a duration, and nothing Home displays reveals an unjudged change's outcome, classification or motif. The caption makes no difficulty, time or personal-match claim.
 
@@ -85,7 +85,7 @@ The archive and the review page introduce a case with one shared component, `Cas
 
 ## The case page
 
-The case page opens with the same introduction the listing showed, then a code column and a persistent right rail sized by `ReviewWorkspace`, as [Design](design.md#layout) describes. The main column holds the change and its context as tabs, in the same structure the investigation workbench uses. Change shows the diff. Each context tab shows code from the reviewed commit, headed by a link to exactly those lines. `[` and `]` cycle the tabs, and every tab stays mounted.
+The case page opens with the same introduction the listing showed, then a code column and a persistent right rail sized by `ReviewWorkspace`, as [Design](design.md#layout) describes. The main column holds the change and its context as tabs, in the same structure the investigation workbench uses. Change shows the diff. Each context tab shows code from the reviewed commit, headed by a link to exactly those lines. `[` and `]` cycle the tabs, and every tab stays mounted. A context tab opened before submitting carries a dot.
 
 The rail holds, in order:
 
@@ -98,7 +98,7 @@ Each finding shows its label always and its detail on click. The judgment record
 
 ## Preparing and submitting
 
-A reviewer chooses an answer, optionally writes a reason of up to 600 characters and picks a confidence, then submits all three in one request. Keys 1, 2 and 3 only choose. Submit, or Ctrl or Cmd with Enter, records the judgment. Opening a finding, opening a context tab and citing diff lines are optional, and all three are stored with the judgment. The judgment cannot change once submitted, and it stays the record of what the reviewer thought before seeing the outcome.
+A reviewer chooses an answer, optionally writes a reason of up to 600 characters and picks a confidence, then submits all three in one request. Keys 1, 2 and 3 only choose. Submit, or Ctrl or Cmd with Enter, records the judgment. `?` opens the list of keys, and no key hint shows on the page. Opening a finding, opening a context tab and citing diff lines are optional, and all three are stored with the judgment. The judgment cannot change once submitted, and it stays the record of what the reviewer thought before seeing the outcome.
 
 Submitting needs a Google account. A guest sees **Sign in to submit**. The page saves the prepared answer, cited lines, opened tabs and elapsed time in this browser under the case, then signs in through One Tap or the sign-in dialog. Back on the case, the prepared answer is restored for the reviewer to submit, and `time_to_judgment_ms` continues from where it stopped.
 

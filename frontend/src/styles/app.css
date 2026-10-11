@@ -2,7 +2,7 @@
   color-scheme: light;
 
   --ink: #1f2328;
-  --muted: #656d76;
+  --muted: #59636e;
   --faint: #8c959f;
   --rule: #d1d9e0;
   --rule-soft: #e4e8ec;
@@ -194,7 +194,7 @@ body [data-component='Button'][data-variant='primary'] {
 
 .eyebrow {
   margin: 0;
-  color: var(--faint);
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 400;
@@ -492,16 +492,10 @@ hr.rule {
 
 .rail-heading {
   margin: 0;
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.rail-muted {
   color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .finding {
@@ -927,6 +921,41 @@ hr.rule {
   font-weight: 600;
 }
 
+.code-tab-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--fgColor-accent);
+  vertical-align: middle;
+}
+
+.shortcut-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.shortcut-row dt {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.shortcut-row dd {
+  order: -1;
+  margin: 0;
+  font-size: 14px;
+}
+
 .code-tabs-context {
   display: flex;
   flex: 1 1 18rem;
@@ -941,18 +970,6 @@ hr.rule {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.code-tabs-hint {
-  color: var(--faint);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-@media (max-width: 1399px) {
-  .code-tabs-hint {
-    display: none;
-  }
 }
 
 .code-panel[hidden] {
@@ -1487,10 +1504,6 @@ hr.rule {
 }
 
 @media (max-width: 767px) {
-  .code-tabs-hint {
-    display: none;
-  }
-
   .evidence .check-list {
     grid-template-columns: minmax(0, 1fr);
   }

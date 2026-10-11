@@ -34,6 +34,6 @@ test('a page that fails to load keeps the title of the page before it', async ({
     window.history.pushState({}, '', '/tracks/cancel-cleanly')
     window.dispatchEvent(new PopStateEvent('popstate'))
   })
-  await expect(page.getByText(/unavailable|Request failed/)).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'That view could not be loaded.'})).toBeVisible()
   await expect(page).toHaveTitle('Practice · LiCode')
 })

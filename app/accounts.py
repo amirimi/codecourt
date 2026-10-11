@@ -302,7 +302,6 @@ def merge_into(db: Session, source: Owner, target: Owner) -> Claim:
         target.direct_dependencies = list(source.direct_dependencies)
         target.matched_packages = list(source.matched_packages)
     target.manifest_prompt_dismissed = target.manifest_prompt_dismissed or source.manifest_prompt_dismissed
-    target.shortcut_hint_seen = target.shortcut_hint_seen or source.shortcut_hint_seen
     if target.resume_path == HOME_PATH:
         target.resume_path = source.resume_path
     db.flush()
@@ -498,7 +497,6 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
             "direct_dependencies": owner.direct_dependencies,
             "matched_packages": owner.matched_packages,
             "manifest_prompt_dismissed": owner.manifest_prompt_dismissed,
-            "shortcut_hint_seen": owner.shortcut_hint_seen,
             "resume_path": owner.resume_path,
         },
         "practice": practice,
