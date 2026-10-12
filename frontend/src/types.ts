@@ -726,7 +726,7 @@ export interface Track {
   destination: string
   introduction: string
   url: string
-  service: Array<{name: string; role: string}>
+  service: Array<{name: string; signature: string}>
   next_step: {label: string; url: string; note: string}
 }
 

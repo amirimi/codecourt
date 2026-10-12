@@ -173,7 +173,7 @@ class TrackCase:
 @dataclass(frozen=True)
 class ServicePart:
     name: str
-    role: str
+    signature: str
 
 
 @dataclass(frozen=True)
@@ -394,6 +394,22 @@ def load_case(directory: Path, position: int) -> TrackCase:
     )
 
 
+def shown_lines(case: TrackCase) -> set[str]:
+    """Every line a learner reads in the case, without its indentation or diff marker."""
+    viewed = {line.strip() for view in case.views for line in view.source.splitlines()}
+    changed = {line[1:].strip() for file in case.files for line in file["diff"].splitlines() if not line.startswith("@@")}
+    return viewed | changed
+
+
+def load_service(parts: list[dict[str, str]], cases: tuple[TrackCase, ...], key: str) -> tuple[ServicePart, ...]:
+    service = tuple(ServicePart(name=part["name"], signature=part["signature"]) for part in parts)
+    shown = set().union(*(shown_lines(case) for case in cases))
+    unshown = [part.name for part in service if part.signature not in shown]
+    if unshown:
+        raise TrackError(f"{key} gives {', '.join(unshown)} a signature no case shows.")
+    return service
+
+
 def load_track(directory: Path) -> Track:
     document = yaml.safe_load((directory / "track.yaml").read_text())
     cases = tuple(load_case(directory / key, position) for position, key in enumerate(document["cases"], start=1))
@@ -407,7 +423,7 @@ def load_track(directory: Path) -> Track:
         language=document["language"],
         destination=document["destination"],
         introduction=document["introduction"],
-        service=tuple(ServicePart(name=part["name"], role=part["role"]) for part in document["service"]),
+        service=load_service(document["service"], cases, document["key"]),
         next_step=NextStep(label=step["label"], url=step["url"], note=step["note"]),
         cases=cases,
     )

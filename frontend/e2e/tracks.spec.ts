@@ -1,4 +1,4 @@
-import {expect, freshContext, person, test, throughProvider, chooseInDialog, type Choice} from './support'
+import {asReviewer, expect, freshContext, person, test, throughProvider, chooseInDialog, type Choice} from './support'
 import type {Page} from '@playwright/test'
 
 const SHOTS = process.env.LICODE_SHOTS
@@ -150,6 +150,64 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
   ])
   await page.goto('/')
   await expect(trackEntry(page)).toContainText('Completed · 4 out of 5 correct first time')
+})
+
+interface ServicePart {
+  name: string
+  signature: string
+}
+
+async function trackScreens(page: Page) {
+  await asReviewer(page)
+  const home = await (await page.request.get('/api/home')).json()
+  const keys: string[] = [home.track.key, ...home.other_tracks.map((other: {key: string}) => other.key)]
+  return keys.map((key) => ({url: `/tracks/${key}`, api: `/api/tracks/${key}`}))
+}
+
+async function serviceFits(page: Page, service: ServicePart[]) {
+  const figure = page.getByRole('figure', {name: /The service/})
+  const lines = figure.locator('.track-service-signature')
+  await expect(lines).toHaveText(service.map((part) => part.signature))
+  await expect(figure.locator('.track-service-role')).toHaveCount(0)
+  await noSidewaysScroll(page)
+  const band = await figure.locator('.tool-band').evaluate((element) => ({
+    scrolls: element.scrollWidth <= element.clientWidth || getComputedStyle(element).overflowX === 'auto',
+    right: element.getBoundingClientRect().right,
+    wrapped: [...element.querySelectorAll('.track-service-signature')].filter((line) => line.getClientRects().length > 1).length,
+  }))
+  expect(band).toEqual({scrolls: true, right: expect.any(Number), wrapped: 0})
+  expect(band.right).toBeLessThanOrEqual(page.viewportSize()!.width)
+}
+
+test('every track introduces its service as one line of code per part at both widths', async ({page}) => {
+  for (const screen of await trackScreens(page)) {
+    const {track} = (await (await page.request.get(screen.api)).json()) as {track: {service: ServicePart[]}}
+    const {service} = track
+    expect(service).toHaveLength(4)
+    for (const [width, height] of [[1280, 860], [375, 812]]) {
+      await page.setViewportSize({width, height})
+      await page.goto(screen.url)
+      await serviceFits(page, service)
+    }
+  }
+})
+
+test('a signature longer than any today scrolls inside the band', async ({page}) => {
+  const [screen] = await trackScreens(page)
+  const long = `async def run_request(${Array.from({length: 12}, (_, index) => `argument_${index}: int`).join(', ')}) -> str:`
+  let service: ServicePart[] = []
+  await page.route(`**${screen.api}`, async (route) => {
+    const response = await route.fetch()
+    const body = (await response.json()) as {track: {service: ServicePart[]}}
+    body.track.service[1].signature = long
+    service = body.track.service
+    await route.fulfill({response, json: body})
+  })
+  for (const [width, height] of [[1280, 860], [375, 812]]) {
+    await page.setViewportSize({width, height})
+    await page.goto(screen.url)
+    await serviceFits(page, service)
+  }
 })
 
 test('the track page names the next case and every case stays open', async ({page}) => {

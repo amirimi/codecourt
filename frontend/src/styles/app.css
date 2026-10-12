@@ -2514,55 +2514,46 @@ hr.rule {
 
 .track-service-parts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: max-content minmax(max-content, 1fr);
   margin: 0;
   padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  background: var(--white);
   list-style: none;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .track-service-parts li {
   display: grid;
-  gap: 4px;
-  align-content: start;
-  padding: 14px 16px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  column-gap: 24px;
+  padding: 10px 16px;
 }
 
 .track-service-parts li + li {
-  border-left: 1px solid var(--rule-soft);
+  border-top: 1px solid var(--rule-soft);
 }
 
 .track-service-name {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.track-service-signature {
   color: var(--ink);
   font-family: var(--mono);
   font-size: 13px;
-  font-weight: 600;
-}
-
-.track-service-role {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.45;
+  white-space: pre;
 }
 
 @media (max-width: 768px) {
   .track-service-parts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(max-content, 1fr);
   }
 
-  .track-service-parts li + li {
-    border-left: 0;
-  }
-
-  .track-service-parts li:nth-child(even) {
-    border-left: 1px solid var(--rule-soft);
-  }
-
-  .track-service-parts li:nth-child(n + 3) {
-    border-top: 1px solid var(--rule-soft);
+  .track-service-parts li {
+    gap: 4px;
   }
 }
 
