@@ -42,7 +42,7 @@ The practice card promises a call before the recorded outcome. The investigate c
 
 ## Sharing
 
-A learner can share at two moments. After answering a practice or track case, **Share** offers that case as a challenge. The post quotes the case's question, never an answer or outcome, and links to the case, where a visitor starts fresh. After finishing a track, **Share** posts that the learner finished it. The first-try score is added only when the learner checks **Include my first-try score**.
+A learner can share at two moments. After answering a practice or track case, the share icon beside the flag offers that case as a challenge. The post quotes the case's question, never an answer or outcome, and links to the case, where a visitor starts fresh. After finishing a track, **Share** posts that the learner finished it. The first-try score is added only when the learner checks **Include my first-try score**.
 
 A learner who disagrees with a case reports it from the flag in the result's top-right corner. The flag adds no words to the result. Its dialog offers four reasons (the record is wrong, more than one answer holds, it needs too much context, or something else) and a note, which something else requires. Each answer holds one report, sending again replaces it, and the flag turns blue once a report is kept. An attempt past the per-case cap is stored nowhere, so it has no flag. Reports are read with `docs/case-reports.sql`.
 
@@ -52,7 +52,7 @@ A phone opens the system share sheet. Other browsers get **Post on LinkedIn**, *
 
 ## Tracks
 
-Home shows the track the learner last answered in, or else the first one they haven't finished, and links to the others. Practice lists every track. A learner opens a track, reads its destination and the four names of its service, and starts the recommended case. Each case shows a short diff with its caller, requirement or other context one tab away, and asks one question with three answers. A guest signs in to submit, and the chosen answer, the hint and the opened tabs survive sign-in. The rail then shows the result and its explanation, and once that feedback has rendered the case counts as completed and the day counts toward the streak. The learner takes the next case or tries again. After the last case the track page shows the completion state, the first-attempt result and one next step.
+Home shows the track the learner last answered in, or else the first one they haven't finished, and links to the others. Practice lists every track. A learner opens a track, reads its destination and the four names of its service, and starts the recommended case. Each case asks its question under its title, shows a short diff with its caller, requirement or other context one tab away, and offers three answers in the rail. A guest signs in to submit, and the chosen answer, the hint and the opened tabs survive sign-in. The rail then shows the result and its explanation, and once that feedback has rendered the case counts as completed and the day counts toward the streak. The learner takes the next case, or tries again from the icon beside the flag. After the last case the track page shows the completion state, the first-attempt result and one next step.
 
 **Cancel cleanly** follows one simplified asyncio service, `example/inference-service`, which the shield investigation also uses. `handler` calls `run_request`, `run_request` starts a `worker`, and the `audit` log records each request. Each case adds one topic to that picture, from `asyncio.shield` through fire-and-forget tasks, swallowed cancellation and `TaskGroup`, to shutdown order. Case 4 is a sound change.
 
@@ -106,7 +106,7 @@ Confidence has five levels, stored as 1 through 5 and labelled Guessing, Leaning
 
 ## The outcome
 
-After submission the case page keeps the diff, the open tab, the cited lines and the scroll position. The rail widens to about 32rem and shows, in order, the submitted answer, what happened, why, the source links, and two actions. Below 768px the rail follows the code and the outcome follows the submitted answer. Nothing animates and nothing opens over the page.
+After submission the case page keeps the diff, the open tab, the cited lines and the scroll position. The rail keeps its width and shows, in order, the submitted answer, what happened, why, and two actions. The reviewed commit, the follow-up and Share are icons beside the flag, each named by its tooltip. Below 768px the rail follows the code and the outcome follows the submitted answer. Nothing animates and nothing opens over the page.
 
 The submitted answer is one line above the outcome. "What happened" sits on white in the publication serif, as the record, and the reviewer findings stay in a quiet grey box below. The outcome carries no colour, so nothing says which answer you should feel bad about. When the reviewer wrote a reason, "Why" reads back where that reasoning held and where it did not. It names the finding you dismissed when the item authored one. The fixture authors this text per item and per decision.
 

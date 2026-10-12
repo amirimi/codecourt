@@ -8,7 +8,7 @@ import {DiffView} from '../components/DiffView'
 import {OutcomePanel} from '../components/OutcomePanel'
 import {CHANGE_VIEW, PracticeViews} from '../components/PracticeViews'
 import {ReviewRail, decisions, type Answer} from '../components/ReviewRail'
-import {ReviewWorkspace, type RailWidth} from '../components/ReviewWorkspace'
+import {ReviewWorkspace} from '../components/ReviewWorkspace'
 import {ScopeNote} from '../components/ScopeNote'
 import {SignInDialog} from '../components/account/SignInDialog'
 import {useIdentity} from '../identity/IdentityProvider'
@@ -192,15 +192,12 @@ export function ItemScreen() {
   if (loading) return <Loading label="Loading the review" />
   if (error || !data) return <Failure error={error ?? new Error('This review is unavailable.')} />
   const {item} = data
-  let railWidth: RailWidth = 'reading'
-  if (judgment) railWidth = 'outcome'
   let citedLines = selectedLines
   if (judgment) citedLines = judgment.selected_lines
 
   return (
     <ReviewWorkspace
       layout={diffLayout.layout}
-      railWidth={railWidth}
       railLabel="Review this change"
       header={
         <Stack gap="condensed">

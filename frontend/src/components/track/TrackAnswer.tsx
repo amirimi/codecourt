@@ -37,14 +37,9 @@ export function TrackAnswer({trackCase, total, chosen, hintOpen, guest, submitti
           onSubmit()
         }}
       >
-        <Stack gap="condensed">
-          <p className="rail-heading">
-            Case {trackCase.position} of {total}
-          </p>
-          <h2 className="track-question" id="track-question">
-            <InlineCode text={trackCase.question} />
-          </h2>
-        </Stack>
+        <p className="rail-heading">
+          Case {trackCase.position} of {total}
+        </p>
         <div role="group" aria-labelledby="track-question" className="track-answers">
           {trackCase.answers.map((answer) => (
             <Button
@@ -58,7 +53,7 @@ export function TrackAnswer({trackCase, total, chosen, hintOpen, guest, submitti
               disabled={submitting}
               onClick={() => onChoose(answer.key)}
             >
-              {answer.label}
+              <InlineCode text={answer.label} />
             </Button>
           ))}
         </div>

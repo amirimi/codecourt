@@ -6,10 +6,11 @@ import {Failure, Loading} from '../components/AsyncState'
 import {CaseIntro} from '../components/CaseIntro'
 import {DiffView} from '../components/DiffView'
 import {InternalLink} from '../components/InternalLink'
-import {ReviewWorkspace, type RailWidth} from '../components/ReviewWorkspace'
+import {ReviewWorkspace} from '../components/ReviewWorkspace'
 import {ViewTabs} from '../components/ViewTabs'
 import {SignInDialog} from '../components/account/SignInDialog'
 import {SourceView} from '../components/investigation/SourceView'
+import {InlineCode} from '../components/track/InlineCode'
 import {TrackAnswer} from '../components/track/TrackAnswer'
 import {TrackResult} from '../components/track/TrackResult'
 import {useDiffLayout} from '../diffLayout'
@@ -214,17 +215,12 @@ export function TrackCaseScreen() {
   if (loading) return <Loading label="Loading the case" />
   if (error || !data) return <Failure error={error ?? new Error('This case is unavailable.')} />
   const {track, case: trackCase, progress} = data
-  let railWidth: RailWidth = 'reading'
   let citedLines: CitedLine[] = []
-  if (!answering && latest) {
-    railWidth = 'outcome'
-    citedLines = latest.cites
-  }
+  if (!answering && latest) citedLines = latest.cites
 
   return (
     <ReviewWorkspace
       layout={diffLayout.layout}
-      railWidth={railWidth}
       railLabel="Answer this case"
       className="track-workspace"
       header={
@@ -232,7 +228,15 @@ export function TrackCaseScreen() {
           <p className="track-breadcrumb">
             <InternalLink to={track.url}>{track.title}</InternalLink>
           </p>
-          <CaseIntro introduction={trackCase.introduction} level="h1" />
+          <CaseIntro
+            introduction={trackCase.introduction}
+            level="h1"
+            ask={
+              <h2 className="track-question" id="track-question">
+                <InlineCode text={trackCase.question} />
+              </h2>
+            }
+          />
         </Stack>
       }
       code={

@@ -80,7 +80,7 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
   await expect(rail(page).getByRole('button', {name: /^Approve. Cancelling the request/})).toHaveAttribute('aria-pressed', 'true')
   await expect(rail(page).getByRole('note')).toBeVisible()
   await rail(page).getByRole('button', {name: /^Submit answer/}).click()
-  await expect(rail(page).getByRole('status').first()).toHaveText('Not quite. The shield absorbs that cancellation.')
+  await expect(rail(page).locator('.track-verdict')).toHaveText('Not quite. The shield absorbs that cancellation.')
   await expect(rail(page)).toContainText('The sound call')
   await expect(rail(page)).toContainText('1/5 completed')
   await expect(rail(page)).toContainText('1-day streak')
@@ -93,7 +93,7 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
 
   await rail(page).getByRole('button', {name: 'Try again'}).click()
   await answerWith(page, CASES[0].correct)
-  await expect(rail(page).getByRole('status').first()).toHaveText('Good catch. That worker would keep running.')
+  await expect(rail(page).locator('.track-verdict')).toHaveText('Good catch. That worker would keep running.')
   await expect(rail(page)).toContainText('1/5 completed')
   await shot(page, 'exercise-correct')
 
@@ -111,7 +111,7 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
   expect((await exportedAttempts(page)).filter((attempt) => attempt.case === CASES[1].key)).toHaveLength(1)
 
   await page.reload()
-  await expect(rail(page).getByRole('status').first()).toHaveText('Good catch. That entry could disappear.')
+  await expect(rail(page).locator('.track-verdict')).toHaveText('Good catch. That entry could disappear.')
   await expect(rail(page)).toContainText('2/5 completed')
   expect(await exportedAttempts(page)).toHaveLength(3)
 
@@ -186,7 +186,7 @@ test('progress stays quiet and fits a phone, and motion respects the reader', as
   await choose(page, CASES[0].correct)
   await signInFromSubmit(page, person('phone'), 'plain')
   await rail(page).getByRole('button', {name: /^Submit answer/}).click()
-  await expect(rail(page).getByRole('status').first()).toHaveText('Good catch. That worker would keep running.')
+  await expect(rail(page).locator('.track-verdict')).toHaveText('Good catch. That worker would keep running.')
   await noSidewaysScroll(page)
   const animation = await rail(page).locator('.track-verdict').evaluate((element) => getComputedStyle(element).animationName)
   expect(animation).toBe('none')
@@ -233,12 +233,12 @@ test('a learner works through Where credentials go and reads what happened to ea
 
   await page.goto(`${REQUESTS}/redirect-auth-root-uri`)
   await answerWith(page, '1')
-  await expect(rail(page).getByRole('status').first()).toHaveText('Not quite. One same-origin redirect now loses its credentials.')
+  await expect(rail(page).locator('.track-verdict')).toHaveText('Not quite. One same-origin redirect now loses its credentials.')
   await expect(await record(page)).toContainText('Merged, then fixed')
 
   await page.goto(`${REQUESTS}/shared-ssl-context`)
   await answerWith(page, '3')
-  await expect(rail(page).getByRole('status').first()).toHaveText('Good catch. That certificate would follow every later request.')
+  await expect(rail(page).locator('.track-verdict')).toHaveText('Good catch. That certificate would follow every later request.')
   await expect(await record(page)).toContainText('Merged, then reverted')
 
   await page.goto(REQUESTS)

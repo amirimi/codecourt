@@ -1,8 +1,9 @@
-import {Button, Stack} from '@primer/react'
+import {Button, IconButton, Stack} from '@primer/react'
 import {ArrowRightIcon, SyncIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {ReportCase} from '../ReportCase'
 import {ShareButton} from '../share/ShareButton'
+import {ShareIconButton} from '../share/ShareIconButton'
 import {challengePage, trackPage} from '../share/shareLink'
 import {CaseRecord} from './CaseRecord'
 import {CaseSource} from './CaseSource'
@@ -56,9 +57,13 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
       <div className="track-result" data-correct={attempt.correct}>
         <div className="result-heading">
           <p className="track-result-answer">
-            <span className="rail-heading">Your answer</span> {attempt.answer_label}
+            <span className="rail-heading">Your answer</span> <InlineCode text={attempt.answer_label} />
           </p>
-          {attempt.id && <ReportCase key={attempt.id} target={{attempt_id: attempt.id}} initial={attempt.report} />}
+          <div className="result-actions">
+            <IconButton size="small" variant="invisible" icon={SyncIcon} aria-label="Try again" onClick={onRetry} />
+            <ShareIconButton page={challengePage(`${track.url}/${trackCase.key}`, trackCase.question)} label="Share this case" />
+            {attempt.id && <ReportCase key={attempt.id} target={{attempt_id: attempt.id}} initial={attempt.report} />}
+          </div>
         </div>
         <p className="track-verdict" role="status">
           {attempt.result}
@@ -68,7 +73,7 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
         </p>
         {!attempt.correct && (
           <p className="track-correct">
-            <span className="rail-heading">The sound call</span> {correctLabel(trackCase, attempt)}
+            <span className="rail-heading">The sound call</span> <InlineCode text={correctLabel(trackCase, attempt)} />
           </p>
         )}
         <p className="track-lesson">
@@ -105,18 +110,9 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
           </>
         )}
       </div>
-      <Stack direction="horizontal" gap="condensed" wrap="wrap">
+      <div>
         <NextAction track={track} progress={progress} />
-        <Button leadingVisual={SyncIcon} onClick={onRetry}>
-          Try again
-        </Button>
-        <ShareButton
-          page={challengePage(`${track.url}/${trackCase.key}`, trackCase.question)}
-          label="Share this case"
-          text="Share"
-          look="default"
-        />
-      </Stack>
+      </div>
       <CaseRecord record={attempt.record} repository={track.repository} />
       <CaseSource provenance={attempt.provenance} />
     </Stack>
