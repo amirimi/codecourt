@@ -70,7 +70,7 @@ def track_payload(track: Track) -> dict[str, object]:
         "destination": track.destination,
         "introduction": track.introduction,
         "url": f"/tracks/{track.key}",
-        "service": [{"name": part.name, "role": part.role} for part in track.service],
+        "service": [{"name": part.name, "signature": part.signature} for part in track.service],
         "next_step": {"label": track.next_step.label, "url": track.next_step.url, "note": track.next_step.note},
     }
 

@@ -6,13 +6,13 @@ destination: Review four Requests changes and say which server receives which cr
 introduction: Four changes to the paths that attach credentials in psf/requests. Each shows the real code with the plumbing cut away, so the same few components come back from case to case.
 service:
   - name: Session.prepare_request
-    role: Builds each request and reads .netrc when no credentials were given
+    signature: 'def prepare_request(self, request):'
   - name: PreparedRequest
-    role: Holds the headers, including Authorization, that go on the wire
+    signature: 'def prepare_auth(self, auth, url=""):'
   - name: rebuild_auth
-    role: Decides what credentials survive a redirect
+    signature: 'def rebuild_auth(self, prepared_request, response):'
   - name: HTTPAdapter
-    role: Opens the TLS connection the request travels on
+    signature: 'def _get_connection(self, request, verify, proxies=None, cert=None):'
 next_step:
   label: Review historical changes
   url: /archive

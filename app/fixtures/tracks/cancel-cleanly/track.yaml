@@ -6,13 +6,13 @@ destination: Review a cancellation change and say what keeps running.
 introduction: Five small changes to one asyncio inference service. Each asks what happens to the work a request started once something cancels it.
 service:
   - name: handler
-    role: Receives prompts and calls run_request
+    signature: 'async def generate(prompt: str, deadline_seconds: float) -> str:'
   - name: run_request
-    role: Starts one worker task per request
+    signature: 'async def run_request(worker, audit):'
   - name: worker
-    role: Generates the answer, slowly and at a cost
+    signature: 'worker = ModelWorker(prompt)'
   - name: audit
-    role: Records one entry per request
+    signature: 'async def write(self, entry: str) -> None:'
 next_step:
   label: Investigate the shield case
   url: /investigate/inference-request-cancellation

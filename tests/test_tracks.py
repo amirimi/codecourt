@@ -124,6 +124,24 @@ def test_a_citation_of_text_the_diff_does_not_hold_is_refused(tmp_path):
         load_track(directory)
 
 
+@pytest.mark.parametrize("key", [TRACK, REQUESTS])
+def test_every_service_part_shows_a_line_of_code_in_place_of_a_role(key):
+    document = yaml.safe_load((FIXTURES / key / "track.yaml").read_text())
+    assert len(document["service"]) == 4
+    assert all(set(part) == {"name", "signature"} for part in document["service"])
+    assert [part.signature for part in find_track(key).service] == [part["signature"] for part in document["service"]]
+
+
+def test_a_signature_no_case_shows_is_refused(tmp_path):
+    directory = copy_track(tmp_path)
+    path = directory / "track.yaml"
+    document = yaml.safe_load(path.read_text())
+    document["service"][2]["signature"] = "class ModelWorker:"
+    path.write_text(yaml.safe_dump(document, sort_keys=False))
+    with pytest.raises(TrackError, match="worker"):
+        load_track(directory)
+
+
 def test_an_unknown_provenance_kind_is_refused(tmp_path):
     directory = copy_track(tmp_path)
 
