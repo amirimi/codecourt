@@ -117,6 +117,55 @@ test('a guest signs in to submit, keeps the prepared answer, a kept check and a 
   await elsewhere.close()
 })
 
+async function inkBackground(page: Page, name: string) {
+  return page.getByRole('dialog').getByRole('button', {name}).evaluate((button) => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--ink)'
+    document.body.append(probe)
+    const ink = getComputedStyle(probe).color
+    probe.remove()
+    return getComputedStyle(button).backgroundColor === ink
+  })
+}
+
+async function dialogFits(page: Page) {
+  const viewport = page.viewportSize()!
+  const box = (await page.getByRole('dialog').boundingBox())!
+  expect(box.y).toBeGreaterThanOrEqual(0)
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+}
+
+test('the sign-in that guards Submit shows the prepared answer, and returns to Submit without a notice', async ({page}) => {
+  const dana = person('dana')
+  await page.goto('/')
+  await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
+  await expect(page.getByRole('dialog', {name: 'Sign in to LiCode'})).toBeVisible()
+  await expect(page.locator('.sign-in-answer')).toHaveCount(0)
+  await page.getByRole('dialog').getByRole('button', {name: 'Cancel'}).click()
+
+  await page.goto(`/items/${PRACTICE_ITEM}`)
+  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await page.keyboard.press('2')
+  await page.getByRole('button', {name: 'Leaning'}).click()
+  for (const [width, height] of [[1280, 800], [375, 812]]) {
+    await page.setViewportSize({width, height})
+    await page.getByRole('button', {name: /^Sign in to submit/}).click()
+    const dialog = page.getByRole('dialog', {name: 'Sign in to submit'})
+    await expect(dialog.locator('.sign-in-answer')).toHaveText('Request changes · Leaning')
+    expect(await inkBackground(page, 'Continue with Google')).toBe(true)
+    await dialogFits(page)
+    if (width === 375) break
+    await dialog.getByRole('button', {name: 'Cancel'}).click()
+  }
+  await chooseInDialog(page, 'plain')
+  await throughProvider(page, dana)
+
+  await expect(page.getByRole('button', {name: `Account: ${dana}@example.test`})).toBeVisible()
+  await expect(page.getByRole('button', {name: /^Submit answer/})).toBeFocused()
+  await expect(notice(page)).toHaveCount(0)
+})
+
 test('a guest cannot submit an investigation call, and the prepared call survives signing in', async ({page}) => {
   const erin = person('erin')
   await page.goto(TENANT)
@@ -127,12 +176,14 @@ test('a guest cannot submit an investigation call, and the prepared call survive
   await call.getByRole('button', {name: 'Request changes', exact: true}).click()
   await call.getByRole('textbox', {name: 'Reason for your call (optional)'}).fill('profiles leak across tenants')
   await call.getByRole('button', {name: 'Sign in to submit'}).click()
+  await expect(page.getByRole('dialog').locator('.sign-in-answer')).toHaveText('Request changes')
   await chooseInDialog(page, 'keep')
   await throughProvider(page, erin)
 
   await expect(page.getByRole('button', {name: `Account: ${erin}@example.test`})).toBeVisible()
   await expect(call.getByRole('button', {name: 'Request changes', exact: true})).toHaveAttribute('aria-pressed', 'true')
   await expect(call.getByRole('textbox', {name: 'Reason for your call (optional)'})).toHaveValue('profiles leak across tenants')
+  await expect(call.getByRole('button', {name: 'Submit call'})).toBeFocused()
   await call.getByRole('button', {name: 'Submit call'}).click()
   await expect(call).toContainText('Request changes on proposed')
 })
@@ -148,7 +199,8 @@ test('One Tap signs a guest in on the page, keeping the case and the prepared an
   await prompt.getByRole('button', {name: `Continue as ${frank}`}).click()
 
   await expect(page.getByRole('button', {name: `Account: ${frank}@example.test`})).toBeVisible()
-  await expect(notice(page)).toContainText(`Signed in as ${frank}@example.test.`)
+  await expect(page.getByRole('button', {name: /^Submit answer/})).toBeFocused()
+  await expect(notice(page)).toHaveCount(0)
   await expect(page).toHaveURL(new RegExp(`/items/${PRACTICE_ITEM}$`))
   await expect(page.getByRole('button', {name: /^Need more context/})).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('textbox', {name: 'Reason · optional'})).toHaveValue('I would want the caller first')
@@ -181,7 +233,7 @@ test('signing into an existing account brings the guest drafts along with its wo
   const cancellation = await leaveDraft(page)
   await signIn(page, bob, 'keep')
 
-  await expect(notice(page)).toContainText(`Signed in as ${bob}@example.test.`)
+  await expect(notice(page)).toHaveCount(0)
   await page.goto(cancellation)
   await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
   await page.getByRole('button', {name: 'Continue editing'}).click()

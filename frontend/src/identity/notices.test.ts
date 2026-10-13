@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {describeHoldings, describeWork, noticeForOutcome} from './notices'
-import {accountLabel, type Account} from './types'
+import {accountLabel, type Account, type ClaimMode, type Work} from './types'
 
 describe('sign-in outcomes are told plainly', () => {
   it('names only the kinds of work that exist', () => {
@@ -42,6 +42,22 @@ describe('sign-in outcomes are told plainly', () => {
     expect(notice?.description).toBe(
       'Your account holds close to the most work LiCode keeps per person, so the work in this browser was not added. It stays here as a guest and comes back when you sign out.',
     )
+  })
+
+  it('stays quiet when a sign-in moved, dropped and refused nothing, since the avatar already shows it', () => {
+    const signedIn = (mode: ClaimMode, moved: Work | null = null) =>
+      noticeForOutcome({
+        status: 'signed_in',
+        email: 'alice@example.test',
+        claim: {mode, moved, dropped_practice_calls: 0, dropped_carries: 0, guest_owner_ref: null},
+      })
+    for (const mode of ['none', 'declined', 'already_claimed', 'attached', 'merged'] as ClaimMode[]) {
+      expect(signedIn(mode)).toBeNull()
+    }
+    expect(signedIn('merged', {practice_calls: 0, investigations: 0, kept_checks: 0})).toBeNull()
+    expect(signedIn('attached', {practice_calls: 1, investigations: 0, kept_checks: 0})?.description).toContain('1 practice call')
+    expect(signedIn('claimed_elsewhere')?.description).toContain('another account')
+    expect(signedIn('over_limit')?.variant).toBe('success')
   })
 
   it('reassures that a cancelled or failed sign-in changed nothing', () => {

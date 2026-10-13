@@ -7,7 +7,7 @@ import {CaseIntro} from '../components/CaseIntro'
 import {DiffView} from '../components/DiffView'
 import {OutcomePanel} from '../components/OutcomePanel'
 import {CHANGE_VIEW, PracticeViews} from '../components/PracticeViews'
-import {ReviewRail, decisions, type Answer} from '../components/ReviewRail'
+import {ReviewRail, answerLine, decisions, type Answer} from '../components/ReviewRail'
 import {ReviewWorkspace} from '../components/ReviewWorkspace'
 import {ScopeNote} from '../components/ScopeNote'
 import {SignInDialog} from '../components/account/SignInDialog'
@@ -15,6 +15,7 @@ import {useIdentity} from '../identity/IdentityProvider'
 import {trackEvent} from '../analytics'
 import {recordStep} from '../interactions'
 import {useDiffLayout} from '../diffLayout'
+import {useSubmitFocus} from '../focus'
 import {typingInto} from '../keys'
 import {jumpTo, lineAnchor} from '../jump'
 import {clearPrepared, loadPrepared, savePrepared} from '../practice/preparedAnswer'
@@ -51,6 +52,7 @@ export function ItemScreen() {
   const [status, setStatus] = useState('')
   const [view, setView] = useState(CHANGE_VIEW)
   const judgment = data?.judgment ?? null
+  const [focusSubmit, setFocusSubmit] = useSubmitFocus(guest, answer.decision !== null)
 
   useEffect(() => {
     startedAt.current = performance.now()
@@ -62,6 +64,7 @@ export function ItemScreen() {
     setOpenedFindings(new Set())
     setContexts({})
     setStatus('')
+    setFocusSubmit(false)
     setView(CHANGE_VIEW)
     const interval = window.setInterval(() => setElapsed(performance.now() - startedAt.current), 1000)
     return () => window.clearInterval(interval)
@@ -82,6 +85,7 @@ export function ItemScreen() {
     setAnswer({decision: prepared.decision, reason: prepared.reason, confidence: prepared.confidence})
     setSelectedLines(prepared.selectedLines)
     setOpenedContexts(prepared.openedContexts)
+    setFocusSubmit(prepared.decision !== null)
   }, [data, slug])
 
   function prepare() {
@@ -239,6 +243,7 @@ export function ItemScreen() {
             confidenceLabels={data.confidence_labels}
             guest={guest}
             submitting={submitting}
+            focusSubmit={focusSubmit}
             status={status}
             citedLines={citedLines}
             openedFindings={openedFindings}
@@ -249,7 +254,9 @@ export function ItemScreen() {
             onCitedLinesChange={setSelectedLines}
             onShowLine={showLine}
           />
-          {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
+          {signingIn && (
+            <SignInDialog answer={answerLine(answer, data.confidence_labels)} onClose={() => setSigningIn(false)} />
+          )}
         </>
       }
     />

@@ -1,5 +1,6 @@
 import {Button, Stack} from '@primer/react'
 import {InlineCode} from './InlineCode'
+import {useFocusWhen} from '../../focus'
 import type {TrackCase} from '../../types'
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
   hintOpen: boolean
   guest: boolean
   submitting: boolean
+  focusSubmit: boolean
   status: string
   onChoose: (key: string) => void
   onOpenHint: () => void
@@ -25,8 +27,17 @@ function submitLabel(guest: boolean) {
   return 'Submit answer'
 }
 
+/** The label of the answer waiting to be submitted. */
+export function ChosenAnswer({trackCase, chosen}: Pick<Props, 'trackCase' | 'chosen'>) {
+  const answer = trackCase.answers.find((option) => option.key === chosen)
+  if (!answer) return null
+  return <InlineCode text={answer.label} />
+}
+
 /** The question and its three answers. Keys 1 to 3 choose and only Submit records anything. */
-export function TrackAnswer({trackCase, total, chosen, hintOpen, guest, submitting, status, onChoose, onOpenHint, onSubmit}: Props) {
+export function TrackAnswer(props: Props) {
+  const {trackCase, total, chosen, hintOpen, guest, submitting, focusSubmit, status, onChoose, onOpenHint, onSubmit} = props
+  const submitRef = useFocusWhen<HTMLButtonElement>(focusSubmit)
   return (
     <div className="railbox railbox--call">
       <Stack
@@ -69,6 +80,7 @@ export function TrackAnswer({trackCase, total, chosen, hintOpen, guest, submitti
         )}
         <Stack gap="condensed">
           <Button
+            ref={submitRef}
             type="submit"
             variant="primary"
             block

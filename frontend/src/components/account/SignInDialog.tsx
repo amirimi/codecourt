@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useState, type ReactNode} from 'react'
 import {useQueryClient} from '@tanstack/react-query'
 import {Dialog, SegmentedControl, Text} from '@primer/react'
 import {describeHoldings} from '../../identity/notices'
@@ -10,11 +10,15 @@ const PROVIDER_NAMES: Record<Provider, string> = {google: 'Google', github: 'Git
 const PROVIDERS: Provider[] = ['google', 'github']
 
 interface Props {
+  answer?: ReactNode
   onClose: () => void
 }
 
-/** Sign in with Google or GitHub. A guest with saved work chooses whether that work joins the account. */
-export function SignInDialog({onClose}: Props) {
+/**
+ * Sign in with Google or GitHub. A guest with saved work chooses whether that work joins the account. Opened from
+ * Submit, it shows the answer waiting to be submitted.
+ */
+export function SignInDialog({answer, onClose}: Props) {
   const {me, signIn} = useIdentity()
   const client = useQueryClient()
   const [status, setStatus] = useState('')
@@ -38,6 +42,9 @@ export function SignInDialog({onClose}: Props) {
   }
 
   const footer = [{content: 'Cancel', onClick: onClose, disabled: busy}]
+  const prepared = answer && <p className="sign-in-answer">{answer}</p>
+  let title = 'Sign in to LiCode'
+  if (answer) title = 'Sign in to submit'
   if (holdings) {
     return (
       <Dialog
@@ -49,6 +56,7 @@ export function SignInDialog({onClose}: Props) {
           {content: 'Sign in and keep it', buttonType: 'primary', onClick: () => void go(true, provider), disabled: busy},
         ]}
       >
+        {prepared}
         <Text as="p">This browser holds {holdings}, not yet in any account.</Text>
         {me.github_available && (
           <SegmentedControl aria-label="Sign in with" size="small">
@@ -74,7 +82,7 @@ export function SignInDialog({onClose}: Props) {
   }
   return (
     <Dialog
-      title="Sign in to LiCode"
+      title={title}
       onClose={onClose}
       footerButtons={[
         ...footer,
@@ -82,6 +90,7 @@ export function SignInDialog({onClose}: Props) {
         {content: 'Continue with Google', buttonType: 'primary', onClick: () => void go(false, 'google'), disabled: busy},
       ]}
     >
+      {prepared}
       <Text as="p">Your practice calls, investigations and kept checks follow your account to any device.</Text>
       <Text as="p" className="body-muted">
         From Google, LiCode keeps your name, your email and the address of your profile photo.

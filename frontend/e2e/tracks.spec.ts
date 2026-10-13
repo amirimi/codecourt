@@ -42,10 +42,13 @@ async function answerWith(page: Page, key: string) {
 }
 
 async function signInFromSubmit(page: Page, subject: string, choice: Choice) {
+  const chosen = await rail(page).locator('.track-answer[aria-pressed="true"]').innerText()
   await rail(page).getByRole('button', {name: /^Sign in to submit/}).click()
+  await expect(page.getByRole('dialog').locator('.sign-in-answer')).toHaveText(chosen)
   await chooseInDialog(page, choice)
   await throughProvider(page, subject)
   await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
+  await expect(rail(page).getByRole('button', {name: /^Submit answer/})).toBeFocused()
 }
 
 async function exportedAttempts(page: Page) {

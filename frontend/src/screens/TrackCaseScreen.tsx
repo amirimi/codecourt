@@ -11,9 +11,10 @@ import {ViewTabs} from '../components/ViewTabs'
 import {SignInDialog} from '../components/account/SignInDialog'
 import {SourceView} from '../components/investigation/SourceView'
 import {InlineCode} from '../components/track/InlineCode'
-import {TrackAnswer} from '../components/track/TrackAnswer'
+import {ChosenAnswer, TrackAnswer} from '../components/track/TrackAnswer'
 import {TrackResult} from '../components/track/TrackResult'
 import {useDiffLayout} from '../diffLayout'
+import {useSubmitFocus} from '../focus'
 import {typingInto} from '../keys'
 import {useIdentity} from '../identity/IdentityProvider'
 import {trackEvent} from '../analytics'
@@ -63,6 +64,7 @@ export function TrackCaseScreen() {
   const [arriving, setArriving] = useState<string | null>(null)
   const latest = data?.latest ?? null
   const answering = latest === null || retrying
+  const [focusSubmit, setFocusSubmit] = useSubmitFocus(guest, chosen !== null)
 
   useEffect(() => {
     startedAt.current = performance.now()
@@ -76,6 +78,7 @@ export function TrackCaseScreen() {
     setRetrying(false)
     setStatus('')
     setArriving(null)
+    setFocusSubmit(false)
   }, [caseKey])
 
   useEffect(() => {
@@ -92,6 +95,7 @@ export function TrackCaseScreen() {
     setChosen(prepared.answer)
     setHintOpen(prepared.hintOpen)
     setOpenedViews(prepared.openedViews)
+    setFocusSubmit(prepared.answer !== null)
   }, [data, caseKey])
 
   useEffect(() => {
@@ -282,6 +286,7 @@ export function TrackCaseScreen() {
               hintOpen={hintOpen}
               guest={guest}
               submitting={submitting}
+              focusSubmit={focusSubmit}
               status={status}
               onChoose={choose}
               onOpenHint={openHint}
@@ -299,7 +304,12 @@ export function TrackCaseScreen() {
               onShowLine={showLine}
             />
           )}
-          {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
+          {signingIn && (
+            <SignInDialog
+              answer={<ChosenAnswer trackCase={trackCase} chosen={chosen} />}
+              onClose={() => setSigningIn(false)}
+            />
+          )}
         </>
       }
     />

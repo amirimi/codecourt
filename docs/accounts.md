@@ -52,7 +52,7 @@ A guest that holds saved work or drafts is asked at sign-in whether to keep it. 
 
 A first sign-in turns the guest owner itself into the account owner. The account row, its owner and the guest owner are locked in that order, so repeated callbacks and competing tabs attach one guest to at most one account. A claim needs the guest credential that started the sign-in. Declining parks the guest credential in an HttpOnly `licode_guest` cookie scoped to `/api/auth`, and signing out returns to it. A claim into an existing account is refused when the combined work would pass the per-person caps that [Storage caps](investigation.md#storage-caps) lists. The guest is then parked the same way, with its work intact, and the sign-in notice says why.
 
-The sign-in notice reports the result under the header. A confirmation or a cancellation closes after 8 seconds, and the timer pauses while the pointer or keyboard focus is on it. A warning or a failure stays until it is dismissed.
+The sign-in notice appears under the header when a sign-in moved, dropped or refused the guest's work. A plain sign-in shows no notice, because the account button already names who is signed in. A confirmation or a cancellation closes after 8 seconds, and the timer pauses while the pointer or keyboard focus is on it. A warning or a failure stays until it is dismissed.
 
 Guest cookies from before accounts keep working. The accounts migration stores the SHA-256 of every existing non-cohort owner id as that owner's guest credential, which is exactly the value its browser already holds. An unknown UUID, a seeded cohort id, or the id of a guest already claimed opens nothing.
 

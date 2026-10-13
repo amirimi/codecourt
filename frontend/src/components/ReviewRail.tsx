@@ -2,6 +2,7 @@ import type {ReactNode} from 'react'
 import {Button, FormControl, IconButton, Stack, Textarea} from '@primer/react'
 import {XIcon} from '@primer/octicons-react'
 import {ConfidenceScale} from './ConfidenceScale'
+import {useFocusWhen} from '../focus'
 import {MachineFindings} from './MachineFindings'
 import type {CitedLine, Decision, Judgment, ReviewItem} from '../types'
 
@@ -19,6 +20,17 @@ export interface Answer {
   confidence: number | null
 }
 
+export function decisionLabel(decision: Decision | null) {
+  return decisions.find((option) => option.value === decision)?.label ?? ''
+}
+
+/** The choice and, when one is set, the confidence, as "Request changes · Leaning". */
+export function answerLine(answer: Answer, confidenceLabels: Record<string, string>) {
+  const parts = [decisionLabel(answer.decision)]
+  if (answer.confidence !== null) parts.push(confidenceLabels[String(answer.confidence)])
+  return parts.join(' · ')
+}
+
 interface Props {
   item: ReviewItem
   elapsed: string
@@ -27,6 +39,7 @@ interface Props {
   confidenceLabels: Record<string, string>
   guest: boolean
   submitting: boolean
+  focusSubmit: boolean
   status: string
   citedLines: CitedLine[]
   openedFindings: Set<string>
@@ -47,10 +60,11 @@ function submitLabel(guest: boolean) {
   return 'Submit answer'
 }
 
-function Prepare({answer, confidenceLabels, guest, submitting, status, onAnswerChange, onSubmit}: Pick<
+function Prepare({answer, confidenceLabels, guest, submitting, focusSubmit, status, onAnswerChange, onSubmit}: Pick<
   Props,
-  'answer' | 'confidenceLabels' | 'guest' | 'submitting' | 'status' | 'onAnswerChange' | 'onSubmit'
+  'answer' | 'confidenceLabels' | 'guest' | 'submitting' | 'focusSubmit' | 'status' | 'onAnswerChange' | 'onSubmit'
 >) {
+  const submitRef = useFocusWhen<HTMLButtonElement>(focusSubmit)
   return (
     <div className="railbox railbox--call">
       <Stack
@@ -103,6 +117,7 @@ function Prepare({answer, confidenceLabels, guest, submitting, status, onAnswerC
         />
         <Stack gap="condensed">
           <Button
+            ref={submitRef}
             type="submit"
             variant="primary"
             block

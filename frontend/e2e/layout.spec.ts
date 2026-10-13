@@ -103,6 +103,16 @@ for (const width of [375, 320]) {
   })
 }
 
+async function labelStyles(page: Page) {
+  const styles = await page.locator('.rail-heading, .eyebrow').evaluateAll((labels) =>
+    labels.map((label) => {
+      const style = getComputedStyle(label)
+      return `${style.textTransform} ${style.fontWeight} ${style.fontSize}`
+    }),
+  )
+  return [...new Set(styles)]
+}
+
 async function weakLabels(page: Page) {
   return page.locator('.rail-heading, .eyebrow').evaluateAll((labels) => {
     function channels(color: string) {
@@ -140,15 +150,12 @@ test('section labels read at AA contrast, and tool labels are sentence case', as
   expect(await weakLabels(page)).toEqual([])
 
   await asReviewer(page)
-  for (const path of ['/items/kubernetes-bounded-event-workers', '/tracks/requests-credentials/netrc-hostname-lookup']) {
+  for (const path of ['/items/kubernetes-bounded-event-workers', '/tracks/requests-credentials/netrc-hostname-lookup', '/tracks/cancel-cleanly']) {
     await page.goto(path)
-    await expect(page.locator('.rail-heading').first()).toBeVisible()
+    await expect(page.locator('.rail-heading, .eyebrow').first()).toBeVisible()
     expect(await weakLabels(page)).toEqual([])
+    expect(await labelStyles(page)).toEqual(['none 600 12px'])
   }
-  const heading = page.locator('.rail-heading').first()
-  await expect(heading).toHaveCSS('text-transform', 'none')
-  await expect(heading).toHaveCSS('font-weight', '600')
-  await expect(heading).toHaveCSS('font-size', '12px')
 
   await page.goto('/items/kubernetes-bounded-event-workers')
   await answer(page)
