@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {Button, Stack, TextInput} from '@primer/react'
-import {decisions as choices} from '../ReviewRail'
+import {decisionLabel, decisions as choices} from '../ReviewRail'
+import {useFocusWhen, useSubmitFocus} from '../../focus'
 import {SignInDialog} from '../account/SignInDialog'
 import {useIdentity} from '../../identity/IdentityProvider'
 import {recordStep} from '../../interactions'
@@ -34,14 +35,16 @@ function submitLabel(guest: boolean) {
   return 'Submit call'
 }
 
-function Chooser({busy, guest, prepared, onPrepared, onSubmit, onCancel}: {
+function Chooser({busy, guest, focusSubmit, prepared, onPrepared, onSubmit, onCancel}: {
   busy: boolean
   guest: boolean
+  focusSubmit: boolean
   prepared: PreparedCall
   onPrepared: (prepared: PreparedCall) => void
   onSubmit: () => void
   onCancel?: () => void
 }) {
+  const submitRef = useFocusWhen<HTMLButtonElement>(focusSubmit)
   return (
     <Stack
       as="form"
@@ -76,7 +79,7 @@ function Chooser({busy, guest, prepared, onPrepared, onSubmit, onCancel}: {
         onChange={(event) => onPrepared({...prepared, note: event.target.value})}
       />
       <Stack direction="horizontal" gap="condensed" wrap="wrap">
-        <Button type="submit" size="small" variant="primary" loading={busy} disabled={prepared.decision === null}>
+        <Button ref={submitRef} type="submit" size="small" variant="primary" loading={busy} disabled={prepared.decision === null}>
           {submitLabel(guest)}
         </Button>
         {onCancel && (
@@ -126,6 +129,7 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
   const [prepared, setPrepared] = useState<PreparedCall>(() => loadPreparedCall(investigation.id) ?? NO_CALL)
   const [changing, setChanging] = useState(() => loadPreparedCall(investigation.id) !== null)
   const [signingIn, setSigningIn] = useState(false)
+  const [focusSubmit] = useSubmitFocus(guest, prepared.decision !== null, changing && prepared.decision !== null)
   const settled = settledOnCurrent(investigation.runs)
   const observed = settled.at(-1) ?? null
   const {call} = investigation
@@ -234,6 +238,7 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
               <Chooser
                 busy={busy}
                 guest={guest}
+                focusSubmit={focusSubmit}
                 prepared={prepared}
                 onPrepared={prepare}
                 onSubmit={submit}
@@ -247,7 +252,7 @@ export function CallPanel({investigationCase, investigation, busy, isNext, statu
           {status}
         </p>
       </Stack>
-      {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
+      {signingIn && <SignInDialog answer={decisionLabel(prepared.decision)} onClose={() => setSigningIn(false)} />}
     </section>
   )
 }

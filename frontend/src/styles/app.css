@@ -53,7 +53,7 @@ body {
 
 /* Primer buttons carry no outcome colour, so the primary action is ink */
 
-body [data-component='Button'][data-variant='primary'] {
+body :is([data-component='Button'], [data-component='Dialog.FooterButton'])[data-variant='primary'] {
   --button-primary-bgColor-rest: var(--ink);
   --button-primary-bgColor-hover: #32383f;
   --button-primary-bgColor-active: #32383f;
@@ -195,12 +195,10 @@ body [data-component='Button'][data-variant='primary'] {
 .eyebrow {
   margin: 0;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 400;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.4;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .display {
@@ -581,6 +579,19 @@ hr.rule {
 
 .split-button [data-component='text'] {
   text-align: left;
+}
+
+.sign-in-answer {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--bgColor-muted);
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .form-status {
@@ -2733,6 +2744,7 @@ body .track-answer {
 }
 
 .case-intro-situation code,
+.sign-in-answer code,
 .track-answer code,
 .track-result-answer code,
 .track-explanation code,

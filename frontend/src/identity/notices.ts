@@ -26,30 +26,34 @@ export function describeHoldings(work: Work | null, drafts: number) {
   return listed(parts)
 }
 
+/** What a sign-in did to the work in this browser, or null when it moved, dropped and refused nothing. */
 function claimDescription(claim: Claim) {
   switch (claim.mode) {
     case 'attached':
     case 'merged': {
-      let moved = ''
-      if (claim.moved !== null) moved = `Moved into your account from this browser: ${describeWork(claim.moved)}.`
+      const sentences: string[] = []
+      if (claim.moved !== null && workParts(claim.moved).length > 0) {
+        sentences.push(`Moved into your account from this browser: ${describeWork(claim.moved)}.`)
+      }
       const dropped: string[] = []
       if (claim.dropped_practice_calls > 0) {
         dropped.push(count(claim.dropped_practice_calls, 'practice call', 'practice calls'))
       }
       if (claim.dropped_carries > 0) dropped.push(count(claim.dropped_carries, 'carry', 'carries'))
-      if (dropped.length === 0) return moved
-      return `${moved} ${dropped.join(' and ')} overlapped work already in your account, so your account's versions were kept.`
+      if (dropped.length > 0) {
+        sentences.push(`${dropped.join(' and ')} overlapped work already in your account, so your account's versions were kept.`)
+      }
+      if (sentences.length === 0) return null
+      return sentences.join(' ')
     }
-    case 'declined':
-      return 'The work in this browser stays here as a guest and comes back when you sign out.'
-    case 'already_claimed':
-      return 'The work in this browser was already in your account.'
     case 'claimed_elsewhere':
       return 'The work in this browser had already been added to another account, so it was not added again.'
     case 'over_limit':
       return 'Your account holds close to the most work LiCode keeps per person, so the work in this browser was not added. It stays here as a guest and comes back when you sign out.'
     case 'none':
-      return 'Your saved work is available on any device where you sign in.'
+    case 'declined':
+    case 'already_claimed':
+      return null
   }
 }
 
@@ -87,9 +91,11 @@ export function noticeForOutcome(outcome: SignInOutcome): Notice | null {
         description: 'Nothing changed. Your work and unsaved drafts are still in this browser. Try again.',
       }
     case 'signed_in': {
+      const description = claimDescription(outcome.claim)
+      if (description === null) return null
       let title = 'Signed in.'
       if (outcome.email) title = `Signed in as ${outcome.email}.`
-      return {variant: 'success', title, description: claimDescription(outcome.claim)}
+      return {variant: 'success', title, description}
     }
     case 'connected':
       return {

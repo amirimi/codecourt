@@ -100,7 +100,7 @@ Each finding shows its label always and its detail on click. The judgment record
 
 A reviewer chooses an answer, optionally writes a reason of up to 600 characters and picks a confidence, then submits all three in one request. Keys 1, 2 and 3 only choose. Submit, or Ctrl or Cmd with Enter, records the judgment. `?` opens the list of keys, and no key hint shows on the page. Opening a finding, opening a context tab and citing diff lines are optional, and all three are stored with the judgment. The judgment cannot change once submitted, and it stays the record of what the reviewer thought before seeing the outcome.
 
-Submitting needs a Google account. A guest sees **Sign in to submit**. The page saves the prepared answer, cited lines, opened tabs and elapsed time in this browser under the case, then signs in through One Tap or the sign-in dialog. Back on the case, the prepared answer is restored for the reviewer to submit, and `time_to_judgment_ms` continues from where it stopped.
+Submitting needs a Google account. A guest sees **Sign in to submit**. The page saves the prepared answer, cited lines, opened tabs and elapsed time in this browser under the case, then signs in through One Tap or the sign-in dialog. That dialog is titled **Sign in to submit** and shows the prepared answer. Back on the case, the prepared answer is restored with focus on Submit, and `time_to_judgment_ms` continues from where it stopped.
 
 Confidence has five levels, stored as 1 through 5 and labelled Guessing, Leaning, Fairly sure, Confident and Certain. LiCode shows no percentages anywhere, because that granularity is not worth a tap and invites a precision the sample cannot support.
 
