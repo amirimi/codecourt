@@ -4,7 +4,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from app.tracks import find_track, tracks
+from app.practice import find_track, tracks
 from tests.support.browser import Browser, database_url, delete_owners
 
 
@@ -25,7 +25,7 @@ def rows_of(owner_id: str) -> list[tuple]:
     with psycopg.connect(database_url()) as connection:
         return connection.execute(
             "SELECT case_key, number, answer_key, correct, seen_at IS NOT NULL, local_date, timezone "
-            "FROM track_attempts WHERE session_id = %s ORDER BY created_at, number",
+            "FROM case_attempts WHERE session_id = %s ORDER BY created_at, number",
             (owner_id,),
         ).fetchall()
 
@@ -39,13 +39,13 @@ def submit(browser: Browser, case_key: str, answer: str, attempt_id: str | None 
         "elapsed_ms": 12_000,
         **extra,
     }
-    response = browser.post(f"/api/tracks/{TRACK}/cases/{case_key}/attempts", json=body)
+    response = browser.post(f"/api/cases/{case_key}/attempts", json=body)
     assert response.status_code == expected, response.text
     return response.json()
 
 
 def acknowledge(browser: Browser, attempt_id: str, zone: str = "UTC", expected: int = 200) -> dict:
-    response = browser.post(f"/api/tracks/{TRACK}/attempts/{attempt_id}/seen", headers={"X-LiCode-Timezone": zone})
+    response = browser.post(f"/api/attempts/{attempt_id}/seen", headers={"X-LiCode-Timezone": zone})
     assert response.status_code == expected, response.text
     return response.json()
 
@@ -64,11 +64,22 @@ def learner():
     delete_owners(browser.owner_id)
 
 
+def test_a_case_is_read_at_its_own_address_and_the_track_case_address_is_gone(learner):
+    payload = learner.get(f"/api/cases/{FIRST}").json()
+    assert payload["case"]["key"] == FIRST
+    assert payload["case"]["position"] == 1
+    assert payload["track"]["key"] == TRACK
+    assert payload["progress"]["steps"][0]["url"] == f"/cases/{FIRST}"
+    assert learner.get(f"/api/tracks/{TRACK}/cases/{FIRST}").status_code == 404
+    assert learner.get("/api/cases/no-such-case").status_code == 404
+    submit(learner, "no-such-case", "sound", expected=404)
+
+
 def test_a_guest_reads_the_track_and_a_case_but_cannot_submit():
     guest = Browser()
     try:
         assert guest.get(f"/api/tracks/{TRACK}").status_code == 200
-        assert guest.get(f"/api/tracks/{TRACK}/cases/{FIRST}").status_code == 200
+        assert guest.get(f"/api/cases/{FIRST}").status_code == 200
         refused = submit(guest, FIRST, correct_key(FIRST), expected=401)
         assert refused["detail"]["code"] == "sign_in_required"
         assert rows_of(guest.owner_id) == []
@@ -77,7 +88,7 @@ def test_a_guest_reads_the_track_and_a_case_but_cannot_submit():
 
 
 def test_the_case_payload_carries_no_answer_key_before_an_attempt(learner):
-    payload = learner.get(f"/api/tracks/{TRACK}/cases/{FIRST}").json()
+    payload = learner.get(f"/api/cases/{FIRST}").json()
     text = json.dumps(payload)
     case = find_track(TRACK).case(FIRST)
     assert payload["latest"] is None
@@ -92,7 +103,7 @@ def test_the_case_payload_carries_no_answer_key_before_an_attempt(learner):
 def test_the_lesson_and_the_record_appear_only_in_an_attempt(learner):
     case = find_track(TRACK).case(CASES[1])
     assert case.record is not None
-    before = json.dumps(learner.get(f"/api/tracks/{TRACK}/cases/{CASES[1]}").json())
+    before = json.dumps(learner.get(f"/api/cases/{CASES[1]}").json())
     assert case.lesson not in before
     assert case.record.summary not in before
     attempt = submit(learner, CASES[1], correct_key(CASES[1]))["attempt"]
@@ -153,7 +164,7 @@ def test_a_retry_adds_an_attempt_keeps_the_first_and_leaves_completion_alone(lea
     summary = progress(learner)
     assert summary["completed"] == 1
     assert summary["first_try_correct"] == 0
-    latest = learner.get(f"/api/tracks/{TRACK}/cases/{FIRST}").json()["latest"]
+    latest = learner.get(f"/api/cases/{FIRST}").json()["latest"]
     assert latest["id"] == retry["id"]
 
 
@@ -182,13 +193,13 @@ def test_the_day_is_the_learners_and_a_missed_day_resets_only_the_streak(learner
     acknowledge(learner, second["id"], zone="Asia/Tokyo")
     with psycopg.connect(database_url()) as connection:
         connection.execute(
-            "UPDATE track_attempts SET local_date = local_date - 1 WHERE session_id = %s AND case_key = %s",
+            "UPDATE case_attempts SET local_date = local_date - 1 WHERE session_id = %s AND case_key = %s",
             (learner.owner_id, FIRST),
         )
     assert progress(learner, zone="Asia/Tokyo")["streak"] == 2
     with psycopg.connect(database_url()) as connection:
         connection.execute(
-            "UPDATE track_attempts SET local_date = local_date - 3 WHERE session_id = %s", (learner.owner_id,)
+            "UPDATE case_attempts SET local_date = local_date - 3 WHERE session_id = %s", (learner.owner_id,)
         )
     summary = progress(learner, zone="Asia/Tokyo")
     assert summary["streak"] == 0
@@ -224,7 +235,7 @@ def test_home_features_the_track_being_worked_on_and_names_the_others(learner):
     home = learner.get("/api/home").json()
     assert home["track"]["key"] == TRACK
     assert home["track"]["progress"]["completed"] == 1
-    assert home["track"]["progress"]["next"]["url"] == f"/tracks/{TRACK}/{CASES[1]}"
+    assert home["track"]["progress"]["next"]["url"] == f"/cases/{CASES[1]}"
     assert TRACK not in [other["key"] for other in home["other_tracks"]]
 
 
@@ -246,15 +257,16 @@ def test_past_the_attempt_cap_the_result_still_shows_and_nothing_more_is_stored(
     assert len(rows_of(learner.owner_id)) == 20
 
 
-def test_the_export_holds_track_attempts_and_deletion_removes_them():
+def test_the_export_holds_case_attempts_and_deletion_removes_them():
     browser = Browser()
     browser.sign_in(f"exporter-{uuid4().hex[:12]}", keep=False)
     owner_id = browser.owner_id
     try:
         attempt = submit(browser, FIRST, correct_key(FIRST), hint_open=True, opened_views=["caller"])["attempt"]
         acknowledge(browser, attempt["id"])
-        exported = browser.get("/api/account/export").json()["tracks"]
+        exported = browser.get("/api/account/export").json()["case_attempts"]
         assert exported[0]["case"] == FIRST
+        assert "track" not in exported[0]
         assert exported[0]["hint_open"] is True
         assert exported[0]["opened_views"] == ["caller"]
         deleted = browser.post("/api/account/delete", json={"confirm": "delete my activity"})

@@ -1,4 +1,6 @@
 key: redirect-auth-root-uri
+repository: psf/requests
+language: Python
 title: Strip Authorization header whenever root URL changes
 topic: Redirects
 lesson: Two spellings of one origin must compare equal, or a security fix turns into a compatibility break.

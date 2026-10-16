@@ -16,9 +16,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db import CaseReport, Judgment, TrackAttempt
+from app.case_progress import Unsaved
+from app.db import CaseAttempt, CaseReport, Judgment
 from app.identity import AccountAuth, Database, now_utc
-from app.track_progress import Unsaved
 
 
 ReportReason = Literal["record_wrong", "several_answers", "too_much_context", "other"]
@@ -62,17 +62,17 @@ def cleaned(note: str | None) -> str | None:
     return note.strip()
 
 
-def held_submission(db: Session, owner_id: str, body: ReportBody) -> Judgment | TrackAttempt:
+def held_submission(db: Session, owner_id: str, body: ReportBody) -> Judgment | CaseAttempt:
     """The owner's submission this report follows, locked so two sends for it are applied one after the other."""
-    found: Judgment | TrackAttempt | None
+    found: Judgment | CaseAttempt | None
     if body.judgment_id is not None:
         found = db.scalar(
             select(Judgment).where(Judgment.id == body.judgment_id, Judgment.owner_id == owner_id).with_for_update()
         )
     else:
         found = db.scalar(
-            select(TrackAttempt)
-            .where(TrackAttempt.id == body.attempt_id, TrackAttempt.owner_id == owner_id)
+            select(CaseAttempt)
+            .where(CaseAttempt.id == body.attempt_id, CaseAttempt.owner_id == owner_id)
             .with_for_update()
         )
     if found is None:
@@ -80,13 +80,13 @@ def held_submission(db: Session, owner_id: str, body: ReportBody) -> Judgment | 
     return found
 
 
-def report_on(db: Session, submission: Judgment | TrackAttempt) -> CaseReport | None:
+def report_on(db: Session, submission: Judgment | CaseAttempt) -> CaseReport | None:
     if isinstance(submission, Judgment):
         return db.scalar(select(CaseReport).where(CaseReport.judgment_id == submission.id))
     return db.scalar(select(CaseReport).where(CaseReport.attempt_id == submission.id))
 
 
-def attempt_report(db: Session, attempt: TrackAttempt | Unsaved) -> CaseReport | None:
+def attempt_report(db: Session, attempt: CaseAttempt | Unsaved) -> CaseReport | None:
     """An attempt past the per-case cap is stored nowhere, so nothing can report on it."""
     if isinstance(attempt, Unsaved):
         return None

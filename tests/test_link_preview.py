@@ -21,7 +21,7 @@ from app.link_preview import (
     page_title,
     site_card,
 )
-from app.tracks import tracks
+from app.practice import tracks
 from tests.support.browser import BASE_URL
 
 
@@ -103,9 +103,9 @@ def test_a_track_card_carries_its_title_and_destination():
     assert (found.kind, found.title, found.description) == ("track", TRACK.title, TRACK.destination)
 
 
-def test_a_track_case_card_asks_its_question_without_backticks():
-    found = card(f"/tracks/{TRACK.key}/{TRACK_CASE.key}")
-    assert found.kind == "track_case"
+def test_a_case_card_asks_its_question_without_backticks():
+    found = card(f"/cases/{TRACK_CASE.key}")
+    assert found.kind == "case"
     assert found.title == TRACK_CASE.question.replace("`", "")
     assert found.description == f"Case 1 of {len(TRACK.cases)} in {TRACK.title}. Make the call on LiCode."
 
@@ -125,6 +125,8 @@ def test_an_investigation_card_asks_its_question():
         f"/items/{FIRST_ITEM}/carry",
         "/tracks/no-such-track",
         f"/tracks/{TRACK.key}/no-such-case",
+        f"/tracks/{TRACK.key}/{TRACK_CASE.key}",
+        "/cases/no-such-case",
         "/investigate/no-such-case",
         "/nowhere",
     ],
@@ -153,10 +155,10 @@ def test_no_item_card_reveals_its_outcome_explanation_or_motif():
                 assert withheld not in text, item.slug
 
 
-def test_no_track_case_card_reveals_an_answer_result_or_lesson():
+def test_no_case_card_reveals_an_answer_result_or_lesson():
     for track in tracks():
         for case in track.cases:
-            text = card_text(card(f"/tracks/{track.key}/{case.key}"))
+            text = card_text(card(f"/cases/{case.key}"))
             assert case.correct_answer.label not in text
             for answer in case.answers:
                 assert answer.result not in text
@@ -234,7 +236,7 @@ def test_an_image_name_changes_when_its_text_changes():
 
 @pytest.mark.parametrize(
     "path",
-    ["/", f"/items/{FIRST_ITEM}?topic=security", f"/tracks/{TRACK.key}", f"/tracks/{TRACK.key}/{TRACK_CASE.key}"],
+    ["/", f"/items/{FIRST_ITEM}?topic=security", f"/tracks/{TRACK.key}", f"/cases/{TRACK_CASE.key}"],
 )
 def test_served_pages_carry_their_card(path):
     tags = page(path)
@@ -276,7 +278,7 @@ def test_a_page_answers_a_head_request(path):
         ("/archive", "LiCode: don't rubber-stamp AI slop"),
         (f"/items/{FIRST_ITEM}", "Should Django parse header parameters with the standard library? · LiCode"),
         (f"/tracks/{TRACK.key}", f"{TRACK.title} · LiCode"),
-        (f"/tracks/{TRACK.key}/{TRACK_CASE.key}", f"{TRACK_CASE.question.replace('`', '')} · LiCode"),
+        (f"/cases/{TRACK_CASE.key}", f"{TRACK_CASE.question.replace('`', '')} · LiCode"),
         (f"/investigate/{INVESTIGATION.key}", f"{INVESTIGATION.question} · LiCode"),
     ],
 )
@@ -293,6 +295,6 @@ def test_no_page_title_reveals_an_outcome_or_an_answer():
                 assert withheld not in title
         for track in tracks():
             for case in track.cases:
-                title = page_title(card_for_path(db, f"/tracks/{track.key}/{case.key}"))
+                title = page_title(card_for_path(db, f"/cases/{case.key}"))
                 assert all(answer.result not in title for answer in case.answers)
         assert "abc123" not in page_title(card_for_path(db, "/checks/abc123"))

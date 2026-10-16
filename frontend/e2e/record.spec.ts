@@ -22,7 +22,7 @@ async function trackCasePaths(page: Page): Promise<TrackCasePath[]> {
   const paths: TrackCasePath[] = []
   for (const key of [home.track.key, ...home.other_tracks.map((other) => other.key)]) {
     const screen = await json<{progress: {steps: Array<{key: string; url: string}>}}>(page, `/api/tracks/${key}`)
-    for (const step of screen.progress.steps) paths.push({url: step.url, api: `/api/tracks/${key}/cases/${step.key}`})
+    for (const step of screen.progress.steps) paths.push({url: step.url, api: `/api/cases/${step.key}`})
   }
   return paths
 }

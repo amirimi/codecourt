@@ -8,7 +8,7 @@ import psycopg
 import pytest
 
 from app.case_reports import MAX_REPORTS_PER_OWNER
-from app.tracks import find_track
+from app.practice import find_track
 from tests.support.browser import Browser, database_url, delete_owners
 
 
@@ -39,7 +39,7 @@ def people():
 
 def attempt(browser: Browser, client_id: str | None = None) -> dict:
     response = browser.post(
-        f"/api/tracks/{TRACK}/cases/{CASE}/attempts",
+        f"/api/cases/{CASE}/attempts",
         json={
             "attempt_id": client_id or str(uuid4()),
             "answer": find_track(TRACK).case(CASE).correct_answer.key,
@@ -86,7 +86,7 @@ def test_a_track_report_follows_its_attempt_into_every_payload(people):
 
     report(alice, {"attempt_id": first["id"], "reason": "too_much_context"})
 
-    latest = alice.get(f"/api/tracks/{TRACK}/cases/{CASE}").json()["latest"]
+    latest = alice.get(f"/api/cases/{CASE}").json()["latest"]
     assert latest["report"] == {"reason": "too_much_context", "note": None}
     assert attempt(alice, client_id)["report"] == {"reason": "too_much_context", "note": None}
     assert attempt(alice)["report"] is None
@@ -141,10 +141,10 @@ def test_past_the_owner_cap_a_new_report_is_refused_and_a_kept_one_still_changes
         for number in range(MAX_REPORTS_PER_OWNER - 1):
             attempt_id = str(uuid4())
             connection.execute(
-                "INSERT INTO track_attempts (id, session_id, client_id, track_key, case_key, number, answer_key, correct, "
+                "INSERT INTO case_attempts (id, session_id, client_id, case_key, number, answer_key, correct, "
                 "hint_open, opened_views, elapsed_ms, created_at) "
-                "VALUES (%s, %s, %s, %s, %s, %s, 'filler', false, false, '[]', 0, now())",
-                (attempt_id, alice.owner_id, str(uuid4()), TRACK, f"filler-{number}", 1),
+                "VALUES (%s, %s, %s, %s, %s, 'filler', false, false, '[]', 0, now())",
+                (attempt_id, alice.owner_id, str(uuid4()), f"filler-{number}", 1),
             )
             connection.execute(
                 "INSERT INTO case_reports (id, session_id, attempt_id, reason, created_at, updated_at) "
@@ -169,7 +169,7 @@ def test_reports_leave_in_the_export_and_go_with_the_account(people):
     exported = alice.get("/api/account/export").json()["reports"]
     assert [(entry["case"], entry["reason"], entry["note"]) for entry in exported] == [
         (ITEM, "other", "alice's private note"),
-        (f"{TRACK}/{CASE}", "record_wrong", None),
+        (CASE, "record_wrong", None),
     ]
     owner_id = alice.owner_id
     deleted = alice.post("/api/account/delete", json={"confirm": "delete my activity"})
@@ -191,14 +191,14 @@ def test_the_reports_file_reads_reports_per_case(people):
 
     results = {}
     with psycopg.connect(database_url()) as connection:
-        for table in ("case_reports", "judgments", "track_attempts"):
+        for table in ("case_reports", "judgments", "case_attempts"):
             connection.execute(f"CREATE TEMP TABLE {table} AS SELECT * FROM public.{table} WHERE session_id = ANY(%s)", (owners,))
         for name, sql in queries().items():
             results[name] = connection.execute(sql).fetchall()
         connection.rollback()
 
     assert sorted(results["reports_per_case"]) == [
-        (f"{TRACK}/{CASE}", 1, 0, 0, 1, 0),
         (ITEM, 2, 1, 0, 0, 1),
+        (CASE, 1, 0, 0, 1, 0),
     ]
     assert [(entry[0], entry[1], entry[2]) for entry in results["notes"]] == [(ITEM, "other", "bob's note")]

@@ -1,4 +1,6 @@
 key: shield-keeps-worker
+repository: example/inference-service
+language: Python
 title: Shield the model worker while a request waits
 topic: Shielding the worker
 lesson: A shielded task survives its caller's cancellation.

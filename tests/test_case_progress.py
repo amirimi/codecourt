@@ -1,8 +1,8 @@
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
-from app.track_progress import local_date, next_case, parse_zone, streak_length
-from app.tracks import find_track
+from app.case_progress import local_date, next_case, parse_zone, streak_length
+from app.practice import find_track
 
 
 LOS_ANGELES = ZoneInfo("America/Los_Angeles")

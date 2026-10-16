@@ -285,7 +285,9 @@ def test_the_cut_cases_leave_with_every_row_that_names_them():
                     {"id": record, "owner": GUEST, "subject": subject, "at": NOW},
                 )
 
-        assert migrate(engine) == head_revision()
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0010_remove_cut_cases")
+            connection.commit()
 
         with engine.begin() as connection:
             assert connection.execute(text("SELECT slug FROM items")).scalars().all() == ["django-message-header-parser"]
@@ -295,3 +297,58 @@ def test_the_cut_cases_leave_with_every_row_that_names_them():
             assert connection.execute(text("SELECT id FROM track_attempts")).scalars().all() == ["a-kept"]
             assert connection.execute(text("SELECT id FROM interaction_records")).scalars().all() == ["r-kept"]
             assert connection.execute(text("SELECT resume_path FROM sessions")).scalar() == "/"
+
+
+def test_track_attempts_become_case_attempts_and_case_addresses_drop_their_track():
+    with scratch_database() as engine:
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0011_drop_shortcut_hint")
+            connection.commit()
+        paths = {
+            GUEST: "/tracks/cancel-cleanly/shield-keeps-worker?from=home",
+            COHORT: "/tracks/cancel-cleanly",
+        }
+        with engine.begin() as connection:
+            for owner, path in paths.items():
+                connection.execute(
+                    text(
+                        "INSERT INTO sessions (id, created_at, last_seen_at, direct_dependencies, matched_packages, "
+                        "manifest_prompt_dismissed, resume_path) VALUES (:id, :at, :at, '[]', '[]', false, :path)"
+                    ),
+                    {"id": owner, "at": NOW, "path": path},
+                )
+            connection.execute(
+                text(
+                    "INSERT INTO track_attempts (id, session_id, client_id, track_key, case_key, number, answer_key, "
+                    "correct, hint_open, opened_views, elapsed_ms, created_at) "
+                    "VALUES ('kept', :owner, 'client', 'cancel-cleanly', 'shield-keeps-worker', 1, 'x', true, false, "
+                    "'[]', 0, :at)"
+                ),
+                {"owner": GUEST, "at": NOW},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO case_reports (id, session_id, attempt_id, reason, created_at, updated_at) "
+                    "VALUES ('report', :owner, 'kept', 'other', :at, :at)"
+                ),
+                {"owner": GUEST, "at": NOW},
+            )
+
+        assert migrate(engine) == head_revision()
+
+        with engine.begin() as connection:
+            assert connection.execute(text("SELECT id, case_key FROM case_attempts")).all() == [("kept", "shield-keeps-worker")]
+            assert "track_key" not in {column["name"] for column in inspect(connection).get_columns("case_attempts")}
+            assert "track_attempts" not in inspect(connection).get_table_names()
+            assert connection.execute(text("SELECT attempt_id FROM case_reports")).scalars().all() == ["kept"]
+            stored = dict(connection.execute(text("SELECT id, resume_path FROM sessions")).tuples().all())
+            assert stored == {GUEST: "/cases/shield-keeps-worker?from=home", COHORT: "/tracks/cancel-cleanly"}
+        assert differences(engine, Base.metadata) == []
+
+        with engine.connect() as connection:
+            command.downgrade(alembic_config(connection), "0011_drop_shortcut_hint")
+            connection.commit()
+        with engine.begin() as connection:
+            assert connection.execute(text("SELECT id, track_key FROM track_attempts")).all() == [("kept", "cancel-cleanly")]
+            stored = dict(connection.execute(text("SELECT id, resume_path FROM sessions")).tuples().all())
+            assert stored == paths

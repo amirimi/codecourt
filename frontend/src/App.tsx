@@ -7,6 +7,7 @@ import {ShortcutsDialog} from './components/ShortcutsDialog'
 import {WayOut} from './components/AsyncState'
 import {ArchiveScreen} from './screens/ArchiveScreen'
 import {CarryScreen} from './screens/CarryScreen'
+import {CaseScreen} from './screens/CaseScreen'
 import {CheckScreen} from './screens/CheckScreen'
 import {HistoryScreen} from './screens/HistoryScreen'
 import {HomeScreen} from './screens/HomeScreen'
@@ -19,7 +20,6 @@ import {ConnectionsSection} from './screens/settings/ConnectionsSection'
 import {DataSection} from './screens/settings/DataSection'
 import {SettingsLayout} from './screens/settings/SettingsLayout'
 import {StackSection} from './screens/settings/StackSection'
-import {TrackCaseScreen} from './screens/TrackCaseScreen'
 import {TrackScreen} from './screens/TrackScreen'
 import {RuntimeLayout} from './runtime/RuntimeProvider'
 import {titled, useDocumentTitle} from './pageTitle'
@@ -70,7 +70,7 @@ export default function App() {
         <Route path="/items/:slug/reveal" element={<ToItem />} />
         <Route path="/items/:slug/carry" element={<CarryScreen />} />
         <Route path="/tracks/:trackKey" element={<TrackScreen />} />
-        <Route path="/tracks/:trackKey/:caseKey" element={<TrackCaseScreen />} />
+        <Route path="/cases/:caseKey" element={<CaseScreen />} />
         <Route element={<RuntimeLayout />}>
           <Route path="/investigate" element={<InvestigateScreen />} />
           <Route path="/investigate/:caseKey" element={<InvestigationScreen />} />

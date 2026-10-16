@@ -53,7 +53,7 @@ async function signInFromSubmit(page: Page, subject: string, choice: Choice) {
 
 async function exportedAttempts(page: Page) {
   const exported = await page.request.get('/api/account/export')
-  return (await exported.json()).tracks as Array<{case: string; number: number; correct: boolean}>
+  return (await exported.json()).case_attempts as Array<{case: string; number: number; correct: boolean}>
 }
 
 test('a learner starts the track, misses one, retries, leaves, returns and finishes it', async ({page}) => {
@@ -67,7 +67,7 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
   await expect(page).toHaveURL(new RegExp(`${TRACK}$`))
   await page.getByRole('button', {name: 'Start with case 1'}).click()
 
-  await expect(page).toHaveURL(new RegExp(`${TRACK}/${CASES[0].key}$`))
+  await expect(page).toHaveURL(new RegExp(`/cases/${CASES[0].key}$`))
   await expect(page.getByRole('heading', {level: 1, name: 'Shield the model worker while a request waits'})).toBeVisible()
   await expect(rail(page)).toContainText('Case 1 of 5')
   await expect(rail(page)).not.toContainText('completed')
@@ -101,7 +101,7 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
   await shot(page, 'exercise-correct')
 
   await rail(page).getByRole('button', {name: 'Next: case 2'}).click()
-  await expect(page).toHaveURL(new RegExp(`${TRACK}/${CASES[1].key}$`))
+  await expect(page).toHaveURL(new RegExp(`/cases/${CASES[1].key}$`))
   await choose(page, CASES[1].correct)
   await rail(page).getByRole('button', {name: /^Submit answer/}).dblclick()
   await expect(rail(page).getByRole('button', {name: 'Try again'})).toBeVisible()
@@ -127,7 +127,7 @@ test('a learner starts the track, misses one, retries, leaves, returns and finis
   await trackEntry(page).getByRole('button', {name: 'Continue with case 3'}).click()
 
   for (const trackCase of CASES.slice(2)) {
-    await expect(page).toHaveURL(new RegExp(`${TRACK}/${trackCase.key}$`))
+    await expect(page).toHaveURL(new RegExp(`/cases/${trackCase.key}$`))
     await answerWith(page, trackCase.correct)
     const next = rail(page).getByRole('button', {name: /^Next: case/})
     if (trackCase !== CASES[CASES.length - 1]) await next.click()
@@ -223,7 +223,7 @@ test('the track page names the next case and every case stays open', async ({pag
   await expect(cases.nth(0)).toContainText('Next')
   await shot(page, 'track-new', true)
   await cases.nth(3).getByRole('link').click()
-  await expect(page).toHaveURL(new RegExp(`${TRACK}/${CASES[3].key}$`))
+  await expect(page).toHaveURL(new RegExp(`/cases/${CASES[3].key}$`))
   await expect(page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link', {name: 'Practice'})).toHaveAttribute(
     'aria-current',
     'page',
@@ -243,7 +243,7 @@ test('progress stays quiet and fits a phone, and motion respects the reader', as
   await expect(page.getByRole('button', {name: 'Start with case 1'})).toBeVisible()
   await noSidewaysScroll(page)
   await shot(page, 'mobile-track', true)
-  await page.goto(`${TRACK}/${CASES[0].key}`)
+  await page.goto(`/cases/${CASES[0].key}`)
   await choose(page, CASES[0].correct)
   await signInFromSubmit(page, person('phone'), 'plain')
   await rail(page).getByRole('button', {name: /^Submit answer/}).click()
@@ -271,7 +271,7 @@ test('a learner works through Where credentials go and reads what happened to ea
   await expect(requestsEntry(page)).toContainText('Other tracks: Cancel cleanly 0/5')
   await requestsEntry(page).getByRole('button', {name: 'Start the track'}).click()
 
-  await expect(page).toHaveURL(new RegExp(`${REQUESTS}/netrc-hostname-lookup$`))
+  await expect(page).toHaveURL(new RegExp('/cases/netrc-hostname-lookup$'))
   await expect(rail(page)).toContainText('Case 1 of 4')
   await page.getByRole('tab', {name: 'Caller'}).click()
   await page.getByRole('tab', {name: 'Change'}).click()
@@ -297,12 +297,12 @@ test('a learner works through Where credentials go and reads what happened to ea
   await report.getByRole('button', {name: 'Send'}).click()
   await expect(rail(page).getByRole('button', {name: 'Edit your report on this case'})).toBeVisible()
 
-  await page.goto(`${REQUESTS}/redirect-auth-root-uri`)
+  await page.goto('/cases/redirect-auth-root-uri')
   await answerWith(page, '1')
   await expect(rail(page).locator('.track-verdict')).toHaveText('Not quite. One same-origin redirect now loses its credentials.')
   await expect(await record(page)).toContainText('Merged, then fixed')
 
-  await page.goto(`${REQUESTS}/shared-ssl-context`)
+  await page.goto('/cases/shared-ssl-context')
   await answerWith(page, '3')
   await expect(rail(page).locator('.track-verdict')).toHaveText('Good catch. That certificate would follow every later request.')
   await expect(await record(page)).toContainText('Merged, then reverted')
@@ -323,7 +323,7 @@ test('the Requests record fits a phone', async ({browser}) => {
   const context = await freshContext(browser)
   const page = await context.newPage()
   await page.setViewportSize({width: 375, height: 812})
-  await page.goto(`${REQUESTS}/shared-ssl-context`)
+  await page.goto('/cases/shared-ssl-context')
   await noSidewaysScroll(page)
   await choose(page, '3')
   await signInFromSubmit(page, person('credentials-phone'), 'plain')

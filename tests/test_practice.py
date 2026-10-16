@@ -1,0 +1,267 @@
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+from app.patches import cited_line_keys
+from app.practice import FIXTURES, PracticeError, cases, find_track, load_practice, tracks
+
+
+TRACK = "cancel-cleanly"
+REQUESTS = "requests-credentials"
+
+
+def test_the_cancellation_track_holds_five_ordered_cases_from_one_service():
+    track = find_track(TRACK)
+    assert track is not None
+    assert [track.position(case.key) for case in track.cases] == [1, 2, 3, 4, 5]
+    assert len({case.key for case in track.cases}) == 5
+    assert track.repository == "example/inference-service"
+    assert track.next_step.url.startswith("/investigate/")
+
+
+def test_practice_lists_its_tracks_in_order_and_every_case_folder_once():
+    assert [track.key for track in tracks()] == [REQUESTS, TRACK]
+    keys = [case.key for case in cases()]
+    assert keys == [case.key for track in tracks() for case in track.cases]
+    assert sorted(keys) == sorted(path.name for path in (FIXTURES / "cases").iterdir() if path.is_dir())
+
+
+def test_every_case_names_the_repository_and_language_of_its_track():
+    for track in tracks():
+        assert {(case.repository, case.language) for case in track.cases} == {(track.repository, track.language)}
+
+
+def test_every_case_has_three_answers_and_exactly_one_is_correct():
+    for case in cases():
+        assert len(case.answers) == 3
+        assert sum(answer.correct for answer in case.answers) == 1
+
+
+def test_every_answer_opens_with_a_review_verdict():
+    for case in cases():
+        for answer in case.answers:
+            assert answer.label.startswith(("Approve. ", "Request changes. ", "Need more context. "))
+
+
+@pytest.mark.parametrize("key", [TRACK, REQUESTS])
+def test_the_answer_key_is_not_always_the_same_position_or_decision(key):
+    track_cases = find_track(key).cases
+    positions = {next(index for index, answer in enumerate(case.answers) if answer.correct) for case in track_cases}
+    assert len(positions) > 1
+    assert any(case.correct_answer.label.startswith("Approve") for case in track_cases)
+
+
+def test_every_citation_names_a_line_the_diff_shows():
+    for case in cases():
+        shown = cited_line_keys(case.files)
+        for answer in case.answers:
+            assert answer.cites
+            for cite in answer.cites:
+                assert (cite.path, cite.side, cite.line) in shown
+
+
+def test_adaptations_link_their_source_and_authored_cases_link_a_reference():
+    kinds = {}
+    for case in find_track(TRACK).cases:
+        provenance = case.provenance
+        kinds[case.key] = provenance.kind
+        assert provenance.link_url.startswith("https://")
+        assert provenance.note
+    assert kinds["fire-and-forget-audit"] == "adapted"
+    assert kinds["swallowed-cancellation"] == "adapted"
+    assert list(kinds.values()).count("authored") == 3
+
+
+def test_the_requests_track_adapts_four_real_changes_and_records_what_became_of_each():
+    track = find_track(REQUESTS)
+    assert track is not None
+    assert track.repository == "psf/requests"
+    outcomes = [case.record.outcome for case in track.cases if case.record is not None]
+    assert outcomes == ["merged", "merged_then_fixed", "merged", "merged_then_reverted"]
+    for case in track.cases:
+        assert case.provenance.kind == "adapted"
+        assert case.record.evidence
+        assert all(link.url.startswith("https://") for link in case.record.evidence)
+        assert case.topic and case.lesson and case.area
+
+
+def test_every_record_names_its_outcome_in_words():
+    labels = {case.record.outcome_label for case in cases() if case.record is not None}
+    assert "Merged, then fixed" in labels
+    assert "Merged, then reverted" in labels
+
+
+def copy_corpus(tmp_path: Path) -> Path:
+    for name in ("cases", "tracks"):
+        shutil.copytree(FIXTURES / name, tmp_path / name)
+    shutil.copy(FIXTURES / "practice.yaml", tmp_path / "practice.yaml")
+    return tmp_path
+
+
+def rewrite(path: Path, change) -> None:
+    document = yaml.safe_load(path.read_text())
+    change(document)
+    path.write_text(yaml.safe_dump(document, sort_keys=False))
+
+
+def rewrite_case(root: Path, key: str, change) -> None:
+    rewrite(root / "cases" / key / "case.yaml", change)
+
+
+def rewrite_track(root: Path, key: str, change) -> None:
+    rewrite(root / "tracks" / f"{key}.yaml", change)
+
+
+def test_the_copied_corpus_loads_as_the_fixtures_do(tmp_path):
+    root = copy_corpus(tmp_path)
+    assert [track.key for track in load_practice(root)] == [track.key for track in tracks()]
+
+
+def test_a_case_with_two_correct_answers_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+
+    def two_correct(document):
+        document["answers"][1]["correct"] = True
+        document["answers"][2]["correct"] = True
+
+    rewrite_case(root, "taskgroup-batch", two_correct)
+    with pytest.raises(PracticeError, match="exactly one correct answer"):
+        load_practice(root)
+
+
+def test_an_answer_without_a_review_verdict_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_case(root, "shield-keeps-worker", lambda document: document["answers"][0].update(label="Maybe. It keeps running."))
+    with pytest.raises(PracticeError, match="review verdict"):
+        load_practice(root)
+
+
+def test_a_citation_of_text_the_diff_does_not_hold_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+
+    def stray(document):
+        document["answers"][0]["cites"] = [{"path": "service/inference.py", "side": "new", "text": "nowhere()"}]
+
+    rewrite_case(root, "shield-keeps-worker", stray)
+    with pytest.raises(PracticeError, match="cites text"):
+        load_practice(root)
+
+
+def test_a_case_no_track_lists_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_track(root, TRACK, lambda document: document["cases"].remove("shutdown-before-cleanup"))
+    with pytest.raises(PracticeError, match="No track lists shutdown-before-cleanup"):
+        load_practice(root)
+
+
+def test_a_case_two_tracks_list_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_track(root, REQUESTS, lambda document: document["cases"].append("taskgroup-batch"))
+    with pytest.raises(PracticeError, match="taskgroup-batch is listed more than once"):
+        load_practice(root)
+
+
+def test_a_track_that_lists_a_missing_case_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_track(root, TRACK, lambda document: document["cases"].append("no-such-case"))
+    with pytest.raises(PracticeError, match="no-such-case, which has no case folder"):
+        load_practice(root)
+
+
+@pytest.mark.parametrize(("field", "value", "message"), [("repository", "example/other-service", "two repositories"), ("language", "Go", "two languages")])
+def test_a_track_whose_cases_disagree_on_their_codebase_is_refused(tmp_path, field, value, message):
+    root = copy_corpus(tmp_path)
+    rewrite_case(root, "taskgroup-batch", lambda document: document.update({field: value}))
+    with pytest.raises(PracticeError, match=message):
+        load_practice(root)
+
+
+def test_a_track_practice_leaves_out_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite(root / "practice.yaml", lambda document: document["tracks"].remove(TRACK))
+    with pytest.raises(PracticeError, match=f"practice.yaml leaves out the track {TRACK}"):
+        load_practice(root)
+
+
+def test_a_track_practice_names_without_a_file_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite(root / "practice.yaml", lambda document: document["tracks"].append("no-such-track"))
+    with pytest.raises(PracticeError, match="no-such-track, which has no track file"):
+        load_practice(root)
+
+
+@pytest.mark.parametrize("key", [TRACK, REQUESTS])
+def test_every_service_part_shows_a_line_of_code_in_place_of_a_role(key):
+    document = yaml.safe_load((FIXTURES / "tracks" / f"{key}.yaml").read_text())
+    assert len(document["service"]) == 4
+    assert all(set(part) == {"name", "signature"} for part in document["service"])
+    assert [part.signature for part in find_track(key).service] == [part["signature"] for part in document["service"]]
+
+
+def test_a_signature_no_case_shows_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_track(root, TRACK, lambda document: document["service"][2].update(signature="class ModelWorker:"))
+    with pytest.raises(PracticeError, match="worker"):
+        load_practice(root)
+
+
+def test_an_adaptation_links_the_files_its_pull_request_changed():
+    adapted = [case for case in cases() if case.provenance.kind == "adapted"]
+    assert len(adapted) == 6
+    for case in adapted:
+        assert re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+/files", case.provenance.link_url)
+        assert case.provenance.link_label.endswith(" · Files changed")
+
+
+def test_an_adaptation_of_anything_but_a_pull_request_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+
+    def commit(document):
+        document["provenance"]["source_url"] = "https://github.com/marimo-team/marimo/commit/abc123"
+
+    rewrite_case(root, "fire-and-forget-audit", commit)
+    with pytest.raises(PracticeError, match="pull request"):
+        load_practice(root)
+
+
+def test_an_unknown_provenance_kind_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+
+    def historical(document):
+        document["provenance"]["kind"] = "incident"
+
+    rewrite_case(root, "shield-keeps-worker", historical)
+    with pytest.raises(PracticeError, match="provenance"):
+        load_practice(root)
+
+
+def test_an_adapted_case_without_a_record_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_case(root, "fire-and-forget-audit", lambda document: document.pop("record"))
+    with pytest.raises(PracticeError, match="history record"):
+        load_practice(root)
+
+
+def test_an_authored_case_with_a_record_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    record = yaml.safe_load((root / "cases" / "fire-and-forget-audit" / "case.yaml").read_text())["record"]
+    rewrite_case(root, "shield-keeps-worker", lambda document: document.update(record=record))
+    with pytest.raises(PracticeError, match="history record"):
+        load_practice(root)
+
+
+def test_a_record_with_a_short_commit_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_case(root, "fire-and-forget-audit", lambda document: document["record"].update(reviewed="a7caf33"))
+    with pytest.raises(PracticeError, match="40-character reviewed commit"):
+        load_practice(root)
+
+
+def test_an_unknown_outcome_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_case(root, "fire-and-forget-audit", lambda document: document["record"].update(outcome="shipped"))
+    with pytest.raises(PracticeError, match="records outcome"):
+        load_practice(root)

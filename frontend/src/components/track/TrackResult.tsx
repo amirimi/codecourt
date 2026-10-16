@@ -61,7 +61,7 @@ export function TrackResult({track, trackCase, attempt, progress, arriving, onRe
           </p>
           <div className="result-actions">
             <IconButton size="small" variant="invisible" icon={SyncIcon} aria-label="Try again" onClick={onRetry} />
-            <ShareIconButton page={challengePage(`${track.url}/${trackCase.key}`, trackCase.question)} label="Share this case" />
+            <ShareIconButton page={challengePage(`/cases/${trackCase.key}`, trackCase.question)} label="Share this case" />
             {attempt.id && <ReportCase key={attempt.id} target={{attempt_id: attempt.id}} initial={attempt.report} />}
           </div>
         </div>

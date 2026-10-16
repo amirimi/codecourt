@@ -13,7 +13,7 @@ test('the tab names each page as the app moves between them', async ({page}) => 
   await expect(page).toHaveTitle('Investigate · LiCode')
   await page.goto('/investigate/inference-request-cancellation')
   await expect(page).toHaveTitle('When the request is cancelled after its worker starts, is the worker cancelled too? · LiCode')
-  await page.goto('/tracks/cancel-cleanly/fire-and-forget-audit')
+  await page.goto('/cases/fire-and-forget-audit')
   await expect(page).toHaveTitle('The answer now returns before audit.write completes. Is that safe? · LiCode')
   await page.getByRole('link', {name: 'Cancel cleanly'}).first().click()
   await expect(page).toHaveTitle('Cancel cleanly · LiCode')
@@ -22,6 +22,9 @@ test('the tab names each page as the app moves between them', async ({page}) => 
   await page.goto('/checks/0f8e7d6c-private-id')
   await expect(page).toHaveTitle('Kept check · LiCode')
   await page.goto('/nowhere')
+  await expect(page).toHaveTitle('Not found · LiCode')
+  await page.goto('/tracks/cancel-cleanly/fire-and-forget-audit')
+  await expect(page.getByRole('heading', {name: 'Nothing lives at this address.'})).toBeVisible()
   await expect(page).toHaveTitle('Not found · LiCode')
 })
 

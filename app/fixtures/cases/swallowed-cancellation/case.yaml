@@ -1,4 +1,6 @@
 key: swallowed-cancellation
+repository: example/inference-service
+language: Python
 title: Treat a cancelled worker as an empty answer
 topic: A cancelled worker's answer
 lesson: Catching cancellation without re-raising hides it from the caller.

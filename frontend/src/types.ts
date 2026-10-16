@@ -818,7 +818,7 @@ export interface OtherTrack {
   total: number
 }
 
-export interface TrackCaseResponse {
+export interface CaseResponse {
   track: Track
   case: TrackCase
   latest: TrackAttempt | null

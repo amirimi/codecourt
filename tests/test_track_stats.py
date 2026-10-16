@@ -11,7 +11,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from app.tracks import find_track, tracks
+from app.practice import find_track, tracks
 from tests.support.browser import Browser, database_url, delete_owners
 
 
@@ -19,7 +19,7 @@ STATS = Path(__file__).parent.parent / "docs" / "track-stats.sql"
 TRACK = "cancel-cleanly"
 CASES = [case.key for case in find_track(TRACK).cases]
 FIRST = CASES[0]
-COPIED = ("track_attempts", "interaction_records", "investigations", "investigation_events")
+COPIED = ("case_attempts", "interaction_records", "investigations", "investigation_events")
 
 
 def queries() -> dict[str, str]:
@@ -42,7 +42,7 @@ def step(browser: Browser, kind: str, case_key: str, **detail) -> None:
 
 def answer(browser: Browser, case_key: str, key: str, hint_open: bool = False, views: list[str] | None = None) -> None:
     response = browser.post(
-        f"/api/tracks/{TRACK}/cases/{case_key}/attempts",
+        f"/api/cases/{case_key}/attempts",
         json={
             "attempt_id": str(uuid4()),
             "answer": key,
@@ -52,7 +52,7 @@ def answer(browser: Browser, case_key: str, key: str, hint_open: bool = False, v
         },
     )
     assert response.status_code == 200, response.text
-    seen = browser.post(f"/api/tracks/{TRACK}/attempts/{response.json()['attempt']['id']}/seen")
+    seen = browser.post(f"/api/attempts/{response.json()['attempt']['id']}/seen")
     assert seen.status_code == 200, seen.text
 
 
@@ -123,10 +123,11 @@ def test_every_figure_matches_what_the_learners_did(learners):
     assert completed == [2, 2, 1, 1, 1]
 
 
-def test_the_stats_file_keeps_every_track_in_fixture_order_and_size():
+def test_the_stats_file_keeps_every_track_in_fixture_order():
     text = STATS.read_text()
     for track in tracks():
         listed = re.findall(rf"\('{track.key}', (\d), '([a-z-]+)'\)", text)
         assert [key for _, key in listed] == [case.key for case in track.cases]
         assert [int(position) for position, _ in listed] == list(range(1, len(track.cases) + 1))
-        assert f"('{track.key}', {len(track.cases)})" in text
+        members = re.findall(rf"\('{track.key}', '([a-z-]+)'\)", text)
+        assert members == [case.key for case in track.cases]

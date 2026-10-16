@@ -4,8 +4,9 @@
 --   docker compose exec database psql -U licode -d licode
 -- and paste the block under the name you want. Each block starts with a `-- name:` line and ends with a semicolon.
 --
--- Sources. `track_attempts` holds every submitted answer: `number` 1 is the first attempt, and `seen_at` is set once
--- the learner saw the feedback, which is what completes a case. `interaction_records` holds the steps only the page
+-- Sources. `case_attempts` holds every submitted answer: `number` 1 is the first attempt, and `seen_at` is set once
+-- the learner saw the feedback, which is what completes a case. An attempt names only its case, so a query that
+-- needs a case's track lists each track's cases in the order of its file in app/fixtures/tracks/. `interaction_records` holds the steps only the page
 -- sees, with kinds track_case_opened, track_view_opened, track_hint_opened and track_answer_chosen and the case key
 -- as subject. Interaction records stop at 2,000 per person, so figures that rest on them are best effort.
 --
@@ -18,14 +19,14 @@
 WITH started AS (
     SELECT session_id, subject AS case_key FROM interaction_records WHERE kind = 'track_case_opened'
     UNION
-    SELECT session_id, case_key FROM track_attempts
+    SELECT session_id, case_key FROM case_attempts
 )
 SELECT
     s.case_key,
     COUNT(DISTINCT s.session_id) AS started,
-    (SELECT COUNT(DISTINCT a.session_id) FROM track_attempts a WHERE a.case_key = s.case_key) AS submitted,
-    (SELECT COUNT(*) FROM track_attempts a WHERE a.case_key = s.case_key) AS attempts,
-    (SELECT COUNT(DISTINCT a.session_id) FROM track_attempts a WHERE a.case_key = s.case_key AND a.seen_at IS NOT NULL)
+    (SELECT COUNT(DISTINCT a.session_id) FROM case_attempts a WHERE a.case_key = s.case_key) AS submitted,
+    (SELECT COUNT(*) FROM case_attempts a WHERE a.case_key = s.case_key) AS attempts,
+    (SELECT COUNT(DISTINCT a.session_id) FROM case_attempts a WHERE a.case_key = s.case_key AND a.seen_at IS NOT NULL)
         AS completed
 FROM started s
 GROUP BY s.case_key
@@ -39,7 +40,7 @@ SELECT
     COUNT(*) AS first_attempts,
     COUNT(*) FILTER (WHERE correct) AS correct_first,
     ROUND(AVG(correct::int)::numeric, 2) AS correct_share
-FROM track_attempts
+FROM case_attempts
 WHERE number = 1
 GROUP BY case_key
 ORDER BY case_key;
@@ -54,7 +55,7 @@ SELECT
     BOOL_OR(correct) AS is_correct,
     COUNT(*) FILTER (WHERE number = 1) AS first_attempts,
     COUNT(*) FILTER (WHERE number > 1) AS retries
-FROM track_attempts
+FROM case_attempts
 GROUP BY case_key, answer_key
 ORDER BY case_key, answer_key;
 
@@ -72,7 +73,7 @@ SELECT
         2
     ) AS retries_per_retrier,
     COUNT(DISTINCT session_id) FILTER (WHERE number = 20) AS people_at_cap
-FROM track_attempts
+FROM case_attempts
 GROUP BY case_key
 ORDER BY case_key;
 
@@ -82,17 +83,17 @@ ORDER BY case_key;
 -- people who opened the hint but never submitted (best effort).
 SELECT
     c.case_key,
-    (SELECT COUNT(*) FROM track_attempts a WHERE a.case_key = c.case_key AND a.number = 1 AND a.hint_open)
+    (SELECT COUNT(*) FROM case_attempts a WHERE a.case_key = c.case_key AND a.number = 1 AND a.hint_open)
         AS hint_before_first_attempt,
-    (SELECT COUNT(*) FROM track_attempts a WHERE a.case_key = c.case_key AND a.hint_open) AS attempts_with_hint,
+    (SELECT COUNT(*) FROM case_attempts a WHERE a.case_key = c.case_key AND a.hint_open) AS attempts_with_hint,
     (
         SELECT COUNT(DISTINCT r.session_id)
         FROM interaction_records r
         WHERE r.kind = 'track_hint_opened'
           AND r.subject = c.case_key
-          AND NOT EXISTS (SELECT 1 FROM track_attempts a WHERE a.session_id = r.session_id AND a.case_key = c.case_key)
+          AND NOT EXISTS (SELECT 1 FROM case_attempts a WHERE a.session_id = r.session_id AND a.case_key = c.case_key)
     ) AS hint_without_submitting
-FROM (SELECT DISTINCT case_key FROM track_attempts) c
+FROM (SELECT DISTINCT case_key FROM case_attempts) c
 ORDER BY c.case_key;
 
 
@@ -102,7 +103,7 @@ SELECT
     case_key,
     view_key,
     COUNT(DISTINCT session_id) AS people_before_first_attempt
-FROM track_attempts, json_array_elements_text(opened_views) AS view_key
+FROM case_attempts, json_array_elements_text(opened_views) AS view_key
 WHERE number = 1
 GROUP BY case_key, view_key
 ORDER BY case_key, view_key;
@@ -116,7 +117,7 @@ SELECT
     COUNT(*) AS first_attempts,
     ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY elapsed_ms) / 1000)::numeric, 1) AS median_seconds,
     ROUND((PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY elapsed_ms) / 1000)::numeric, 1) AS p90_seconds
-FROM track_attempts
+FROM case_attempts
 WHERE number = 1
 GROUP BY case_key
 ORDER BY case_key;
@@ -139,7 +140,7 @@ WITH steps AS (
     FROM interaction_records
     WHERE kind IN ('track_case_opened', 'track_view_opened', 'track_hint_opened', 'track_answer_chosen')
     UNION ALL
-    SELECT session_id, case_key, CASE WHEN seen_at IS NULL THEN 5 ELSE 6 END FROM track_attempts
+    SELECT session_id, case_key, CASE WHEN seen_at IS NULL THEN 5 ELSE 6 END FROM case_attempts
 ),
 furthest AS (
     SELECT session_id, case_key, MAX(stage) AS stage FROM steps GROUP BY session_id, case_key
@@ -162,20 +163,33 @@ ORDER BY case_key, stage;
 
 -- name: track_summary
 -- Per track: people who started it, people who finished every case, and the distribution of first-attempt results
--- among finishers. Keep one row per track, with `cases` equal to the number of cases in its track.yaml.
-WITH tracks (track_key, cases) AS (
-    VALUES ('requests-credentials', 4), ('cancel-cleanly', 5)
+-- among finishers. Keep one row in `members` for each case its track file lists.
+WITH members (track_key, case_key) AS (
+    VALUES
+        ('requests-credentials', 'netrc-hostname-lookup'),
+        ('requests-credentials', 'redirect-auth-root-uri'),
+        ('requests-credentials', 'redirect-auth-default-ports'),
+        ('requests-credentials', 'shared-ssl-context'),
+        ('cancel-cleanly', 'shield-keeps-worker'),
+        ('cancel-cleanly', 'fire-and-forget-audit'),
+        ('cancel-cleanly', 'swallowed-cancellation'),
+        ('cancel-cleanly', 'taskgroup-batch'),
+        ('cancel-cleanly', 'shutdown-before-cleanup')
+),
+tracks AS (
+    SELECT track_key, COUNT(*) AS cases FROM members GROUP BY track_key
 ),
 started AS (
     SELECT session_id, detail ->> 'track' AS track_key FROM interaction_records WHERE kind = 'track_case_opened'
     UNION
-    SELECT session_id, track_key FROM track_attempts
+    SELECT a.session_id, m.track_key FROM case_attempts a JOIN members m ON m.case_key = a.case_key
 ),
 completed AS (
-    SELECT session_id, track_key, COUNT(DISTINCT case_key) AS cases
-    FROM track_attempts
-    WHERE seen_at IS NOT NULL
-    GROUP BY session_id, track_key
+    SELECT a.session_id, m.track_key, COUNT(DISTINCT a.case_key) AS cases
+    FROM case_attempts a
+    JOIN members m ON m.case_key = a.case_key
+    WHERE a.seen_at IS NOT NULL
+    GROUP BY a.session_id, m.track_key
 ),
 finishers AS (
     SELECT c.session_id, c.track_key
@@ -185,7 +199,8 @@ finishers AS (
 results AS (
     SELECT f.track_key, f.session_id, COUNT(*) FILTER (WHERE a.correct) AS correct_first
     FROM finishers f
-    JOIN track_attempts a ON a.session_id = f.session_id AND a.track_key = f.track_key AND a.number = 1
+    JOIN members m ON m.track_key = f.track_key
+    JOIN case_attempts a ON a.session_id = f.session_id AND a.case_key = m.case_key AND a.number = 1
     GROUP BY f.track_key, f.session_id
 )
 SELECT
@@ -204,7 +219,7 @@ ORDER BY t.track_key;
 
 -- name: dropoff_by_position
 -- Per case position: people who completed the case, so the drop between rows shows where a track loses people.
--- Keep the positions equal to the order in track.yaml.
+-- Keep the positions equal to the order in each track's file.
 WITH positions (track_key, position, case_key) AS (
     VALUES
         ('requests-credentials', 1, 'netrc-hostname-lookup'),
@@ -223,7 +238,7 @@ SELECT
     p.case_key,
     COUNT(DISTINCT a.session_id) AS completed
 FROM positions p
-LEFT JOIN track_attempts a ON a.case_key = p.case_key AND a.seen_at IS NOT NULL
+LEFT JOIN case_attempts a ON a.case_key = p.case_key AND a.seen_at IS NOT NULL
 GROUP BY p.track_key, p.position, p.case_key
 ORDER BY p.track_key, p.position;
 

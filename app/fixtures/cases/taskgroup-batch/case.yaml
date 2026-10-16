@@ -1,4 +1,6 @@
 key: taskgroup-batch
+repository: example/inference-service
+language: Python
 title: Run a batch in a TaskGroup instead of gather
 topic: Failures in a batch
 lesson: A TaskGroup cancels and awaits the siblings of a failed task.

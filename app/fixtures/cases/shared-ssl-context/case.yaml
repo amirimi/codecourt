@@ -1,4 +1,6 @@
 key: shared-ssl-context
+repository: psf/requests
+language: Python
 title: Avoid reloading root certificates to improve concurrent performance
 topic: TLS client certificates
 lesson: A context shared across a whole process must never be handed to code that changes it.

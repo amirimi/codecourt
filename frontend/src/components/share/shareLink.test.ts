@@ -20,7 +20,7 @@ describe('the shared page', () => {
   })
 
   it('drops the backticks authored track questions use', () => {
-    const page = challengePage('/tracks/cancel-cleanly/fire-and-forget-audit', 'The answer now returns before `audit.write` completes. Is that safe?')
+    const page = challengePage('/cases/fire-and-forget-audit', 'The answer now returns before `audit.write` completes. Is that safe?')
     expect(page.text).toContain('before audit.write completes')
   })
 

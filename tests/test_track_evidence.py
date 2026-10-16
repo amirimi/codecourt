@@ -5,15 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from app.tracks import FIXTURES
+from app.practice import FIXTURES
 
 
-TRACK = FIXTURES / "requests-credentials"
+CASE_FOLDERS = FIXTURES / "cases"
 CASES = ["netrc-hostname-lookup", "redirect-auth-root-uri", "redirect-auth-default-ports", "shared-ssl-context"]
 
 
 def evidence(case: str):
-    path = TRACK / case / "evidence" / "check.py"
+    path = CASE_FOLDERS / case / "evidence" / "check.py"
     spec = importlib.util.spec_from_file_location(f"evidence_{case.replace('-', '_')}", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -23,9 +23,9 @@ def evidence(case: str):
 
 @pytest.mark.parametrize("case", CASES)
 def test_the_case_behaves_as_its_explanation_says(case):
-    evidence(case).run(TRACK / case)
+    evidence(case).run(CASE_FOLDERS / case)
 
 
 def test_every_case_with_a_behaviour_to_check_has_an_evidence_script():
-    with_scripts = {path.parent.parent.name for path in TRACK.glob("*/evidence/check.py")}
+    with_scripts = {path.parent.parent.name for path in CASE_FOLDERS.glob("*/evidence/check.py")}
     assert with_scripts == set(CASES)

@@ -98,14 +98,14 @@ test('finishing a track records it once', async ({page}) => {
   const track = await (await page.request.get('/api/tracks/cancel-cleanly')).json()
   const steps: Array<{key: string}> = track.progress.steps
   for (const step of steps.slice(0, -1)) {
-    const view = await (await page.request.get(`/api/tracks/cancel-cleanly/cases/${step.key}`)).json()
-    const submitted = await page.request.post(`/api/tracks/cancel-cleanly/cases/${step.key}/attempts`, {
+    const view = await (await page.request.get(`/api/cases/${step.key}`)).json()
+    const submitted = await page.request.post(`/api/cases/${step.key}/attempts`, {
       headers,
       data: {attempt_id: crypto.randomUUID(), answer: view.case.answers[0].key, hint_open: false, opened_views: [], elapsed_ms: 1000},
     })
-    await page.request.post(`/api/tracks/cancel-cleanly/attempts/${(await submitted.json()).attempt.id}/seen`, {headers})
+    await page.request.post(`/api/attempts/${(await submitted.json()).attempt.id}/seen`, {headers})
   }
-  await page.goto(`/tracks/cancel-cleanly/${steps[steps.length - 1].key}`)
+  await page.goto(`/cases/${steps[steps.length - 1].key}`)
   await expect(page.getByRole('button', {name: /^Submit answer/})).toBeVisible()
   await page.keyboard.press('1')
   await page.getByRole('button', {name: /^Submit answer/}).click()

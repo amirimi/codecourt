@@ -16,7 +16,7 @@ function progress(states: TrackStepState[], streak: number): TrackProgress {
       position: index + 1,
       title: `Case ${index + 1}`,
       topic: '',
-      url: `/tracks/t/case-${index + 1}`,
+      url: `/cases/case-${index + 1}`,
       state,
     })),
   }
