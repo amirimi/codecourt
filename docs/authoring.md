@@ -208,7 +208,7 @@ provenance:
 
 Backticks in `question`, `hint`, `explanation`, `lesson`, `note` and a record's `summary` render as code. A citation names a line by its exact text on one side of the change, so line numbers never drift when the code is edited.
 
-`provenance.kind` is `adapted` or `authored`. An adaptation gives `source_label`, `source_url` and a `note` saying what the original did and what the case simplified. Link a change you have read, and never claim an incident, an outcome or an author the source does not show. An authored case gives `reference_label` and `reference_url` for the documentation it rests on.
+`provenance.kind` is `adapted` or `authored`. An adaptation gives `source_label`, `source_url` and a `note` saying what the original did and what the case simplified. `source_url` is the GitHub pull request, and the result links to its changed files. Link a change you have read, and never claim an incident, an outcome or an author the source does not show. An authored case gives `reference_label` and `reference_url` for the documentation it rests on.
 
 An adapted case also carries a `record` of what became of the real change, and an authored case carries none. The result shows its outcome, summary and evidence links under **What happened in** the track's repository, after the answer's own explanation. The record never decides which answer is correct.
 

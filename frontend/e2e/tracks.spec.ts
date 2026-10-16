@@ -285,6 +285,11 @@ test('a learner works through Where credentials go and reads what happened to ea
     'href',
     'https://github.com/psf/requests/pull/6965',
   )
+  await expect(rail(page).locator('.track-source').getByRole('link')).toHaveAttribute(
+    'href',
+    'https://github.com/psf/requests/pull/6965/files',
+  )
+  await expect(rail(page).locator('.track-source').getByRole('link')).toHaveText('psf/requests pull request 6965 · Files changed')
   await shot(page, 'requests-record')
   await rail(page).getByRole('button', {name: 'Report this case'}).click()
   const report = page.getByRole('dialog', {name: 'Report this case'})
