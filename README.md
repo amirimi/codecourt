@@ -19,7 +19,7 @@ Open [licode.agentfolio.cloud](https://licode.agentfolio.cloud) and choose Pract
 Run your own copy with Docker Engine 25 or newer and the Compose plugin:
 
 ```sh
-git clone https://github.com/amk9978/licode-prototype.git
+git clone https://github.com/amirimi/licode-prototype.git
 cd licode-prototype
 docker compose up --build
 ```
