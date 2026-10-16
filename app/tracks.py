@@ -27,6 +27,7 @@ from app.patches import cited_line_keys, validate_paths
 FIXTURES = Path(__file__).parent / "fixtures" / "tracks"
 TRACK_KEYS = ("requests-credentials", "cancel-cleanly")
 ANSWERS_PER_CASE = 3
+PULL_REQUEST = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 
 ProvenanceKind = Literal["adapted", "authored"]
 Side = Literal["old", "new"]
@@ -273,7 +274,10 @@ def parse_provenance(document: dict[str, str], where: str) -> Provenance:
     match document.get("kind"):
         case "adapted":
             kind = "adapted"
-            link_label, link_url = document["source_label"], document["source_url"]
+            if not PULL_REQUEST.fullmatch(document["source_url"]):
+                raise TrackError(f"{where} must adapt a GitHub pull request, so its link opens the files it changed.")
+            link_label = f"{document['source_label']} · Files changed"
+            link_url = f"{document['source_url']}/files"
         case "authored":
             kind = "authored"
             link_label, link_url = document["reference_label"], document["reference_url"]

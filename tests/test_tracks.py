@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -139,6 +140,25 @@ def test_a_signature_no_case_shows_is_refused(tmp_path):
     document["service"][2]["signature"] = "class ModelWorker:"
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     with pytest.raises(TrackError, match="worker"):
+        load_track(directory)
+
+
+def test_an_adaptation_links_the_files_its_pull_request_changed():
+    adapted = [case for track in tracks() for case in track.cases if case.provenance.kind == "adapted"]
+    assert len(adapted) == 6
+    for case in adapted:
+        assert re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+/files", case.provenance.link_url)
+        assert case.provenance.link_label.endswith(" · Files changed")
+
+
+def test_an_adaptation_of_anything_but_a_pull_request_is_refused(tmp_path):
+    directory = copy_track(tmp_path)
+
+    def commit(document):
+        document["provenance"]["source_url"] = "https://github.com/marimo-team/marimo/commit/abc123"
+
+    rewrite_case(directory, "fire-and-forget-audit", commit)
+    with pytest.raises(TrackError, match="pull request"):
         load_track(directory)
 
 
