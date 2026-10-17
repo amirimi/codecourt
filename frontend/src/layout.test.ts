@@ -14,8 +14,8 @@ describe('page shell route registers', () => {
     expect(routeRegisterClass('/checks')).toBe('register-publication')
   })
 
-  it('puts a track case in the tool register and the track page in the publication register', () => {
-    expect(routeRegisterClass('/tracks/cancel-cleanly/shield-keeps-worker')).toBe('register-tool')
+  it('puts a case in the tool register and the track page in the publication register', () => {
+    expect(routeRegisterClass('/cases/shield-keeps-worker')).toBe('register-tool')
     expect(routeRegisterClass('/tracks/cancel-cleanly')).toBe('register-publication')
   })
 
@@ -31,7 +31,7 @@ describe('page shell route registers', () => {
     expect(activeSection('/archive')).toBe('practice')
     expect(activeSection('/items/kubernetes-bounded-event-workers')).toBe('practice')
     expect(activeSection('/tracks/cancel-cleanly')).toBe('practice')
-    expect(activeSection('/tracks/cancel-cleanly/taskgroup-batch')).toBe('practice')
+    expect(activeSection('/cases/taskgroup-batch')).toBe('practice')
     expect(activeSection('/investigate')).toBe('investigate')
     expect(activeSection('/investigate/tenant-profile-cache')).toBe('investigate')
     expect(activeSection('/history')).toBe('history')

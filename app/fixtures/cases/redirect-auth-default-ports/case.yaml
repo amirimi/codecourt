@@ -1,4 +1,6 @@
 key: redirect-auth-default-ports
+repository: psf/requests
+language: Python
 title: Proper handling for default ports in auth stripping
 topic: Default ports
 lesson: Normalise what a URL can spell two ways before comparing it, and only within the comparison that needs it.

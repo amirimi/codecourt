@@ -21,7 +21,7 @@ import {trackEvent} from '../analytics'
 import {recordStep} from '../interactions'
 import {jumpTo, lineAnchor} from '../jump'
 import {clearPreparedTrack, loadPreparedTrack, savePreparedTrack} from '../practice/preparedAnswer'
-import type {CitedLine, TrackAttempt, TrackCaseResponse, TrackProgress} from '../types'
+import type {CaseResponse, CitedLine, TrackAttempt, TrackProgress} from '../types'
 import {titled, useDocumentTitle} from '../pageTitle'
 
 const CHANGE_VIEW = 'change'
@@ -40,12 +40,13 @@ function errorMessage(caught: unknown, fallback: string) {
   return fallback
 }
 
-export function TrackCaseScreen() {
-  const {trackKey = '', caseKey = ''} = useParams()
+export function CaseScreen() {
+  const {caseKey = ''} = useParams()
   const {me} = useIdentity()
   const guest = me.owner.kind === 'guest'
   const diffLayout = useDiffLayout()
-  const {data, error, loading, setData} = useApi<TrackCaseResponse>(`/api/tracks/${trackKey}/cases/${caseKey}`)
+  const {data, error, loading, setData} = useApi<CaseResponse>(`/api/cases/${caseKey}`)
+  const trackKey = data?.track.key ?? ''
   let title: string | null = null
   if (data) title = titled(data.case.question)
   useDocumentTitle(title)
@@ -114,7 +115,7 @@ export function TrackCaseScreen() {
     const attemptId = latest.id
     seenFor.current = attemptId
     const wasDone = stateOf(data.progress, caseKey) === 'done'
-    requestJson<{progress: TrackProgress}>(`/api/tracks/${trackKey}/attempts/${attemptId}/seen`, {method: 'POST'})
+    requestJson<{progress: TrackProgress}>(`/api/attempts/${attemptId}/seen`, {method: 'POST'})
       .then((response) => {
         setData({...data, latest: {...latest, seen: true}, progress: response.progress})
         if (!wasDone) setArriving(caseKey)
@@ -175,7 +176,7 @@ export function TrackCaseScreen() {
     setSubmitting(true)
     setStatus('Submitting your answer…')
     try {
-      const response = await requestJson<{attempt: TrackAttempt}>(`/api/tracks/${trackKey}/cases/${caseKey}/attempts`, {
+      const response = await requestJson<{attempt: TrackAttempt}>(`/api/cases/${caseKey}/attempts`, {
         method: 'POST',
         body: JSON.stringify({
           attempt_id: submissionId(chosen),

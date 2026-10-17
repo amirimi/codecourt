@@ -1,4 +1,4 @@
-"""The rules for track progress, applied in one place so every route counts the same way.
+"""The rules for case attempts and track progress, applied in one place so every route counts the same way.
 
 A submission becomes a numbered attempt, idempotent on the page's id for it. Seeing the feedback stamps the attempt
 once with the learner's local date, and that is what completes a case and counts a streak day. Completion is
@@ -16,8 +16,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db import TrackAttempt
-from app.tracks import Track, TrackAnswer, TrackCase
+from app.db import CaseAttempt
+from app.practice import Answer, Case, Track
 
 
 MAX_ATTEMPTS_PER_CASE = 20
@@ -31,7 +31,7 @@ class AttemptConflict(RuntimeError):
 @dataclass(frozen=True)
 class Submission:
     client_id: str
-    answer: TrackAnswer
+    answer: Answer
     hint_open: bool
     opened_views: tuple[str, ...]
     elapsed_ms: int
@@ -52,7 +52,7 @@ class Progress:
     completed: frozenset[str]
     first_try_correct: int
     streak: int
-    next_case: TrackCase | None
+    next_case: Case | None
 
     @property
     def finished(self) -> bool:
@@ -85,15 +85,13 @@ def streak_length(days: set[date], today: date) -> int:
     return length
 
 
-def next_case(track: Track, completed: frozenset[str], current: str | None) -> TrackCase | None:
+def next_case(track: Track, completed: frozenset[str], current: str | None) -> Case | None:
     """The first incomplete case after the current one, then the first incomplete case from the start."""
     remaining = [case for case in track.cases if case.key not in completed]
     position = 0
     if current is not None:
-        found = track.case(current)
-        assert found is not None, "The current case belongs to this track."
-        position = found.position
-    later = [case for case in remaining if case.position > position]
+        position = track.position(current)
+    later = [case for case in remaining if track.position(case.key) > position]
     if later:
         return later[0]
     if remaining:
@@ -102,14 +100,14 @@ def next_case(track: Track, completed: frozenset[str], current: str | None) -> T
 
 
 def lock_case(db: Session, owner_id: str, case_key: str) -> None:
-    db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"track:{owner_id}:{case_key}"))))
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"case:{owner_id}:{case_key}"))))
 
 
-def by_client_id(db: Session, owner_id: str, client_id: str) -> TrackAttempt | None:
-    return db.scalar(select(TrackAttempt).where(TrackAttempt.owner_id == owner_id, TrackAttempt.client_id == client_id))
+def by_client_id(db: Session, owner_id: str, client_id: str) -> CaseAttempt | None:
+    return db.scalar(select(CaseAttempt).where(CaseAttempt.owner_id == owner_id, CaseAttempt.client_id == client_id))
 
 
-def submit(db: Session, owner_id: str, track: Track, case: TrackCase, submission: Submission, now: datetime) -> TrackAttempt | Unsaved:
+def submit(db: Session, owner_id: str, case: Case, submission: Submission, now: datetime) -> CaseAttempt | Unsaved:
     """Record one attempt, or return the one this submission already made. The caller commits."""
     lock_case(db, owner_id, case.key)
     existing = by_client_id(db, owner_id, submission.client_id)
@@ -119,16 +117,15 @@ def submit(db: Session, owner_id: str, track: Track, case: TrackCase, submission
         return existing
     held = db.scalar(
         select(func.count())
-        .select_from(TrackAttempt)
-        .where(TrackAttempt.owner_id == owner_id, TrackAttempt.case_key == case.key)
+        .select_from(CaseAttempt)
+        .where(CaseAttempt.owner_id == owner_id, CaseAttempt.case_key == case.key)
     ) or 0
     if held >= MAX_ATTEMPTS_PER_CASE:
         return Unsaved(case_key=case.key, answer_key=submission.answer.key, correct=submission.answer.correct)
-    attempt = TrackAttempt(
+    attempt = CaseAttempt(
         id=str(uuid4()),
         owner_id=owner_id,
         client_id=submission.client_id,
-        track_key=track.key,
         case_key=case.key,
         number=held + 1,
         answer_key=submission.answer.key,
@@ -143,17 +140,11 @@ def submit(db: Session, owner_id: str, track: Track, case: TrackCase, submission
     return attempt
 
 
-def find_attempt(db: Session, owner_id: str, track_key: str, attempt_id: str) -> TrackAttempt | None:
-    return db.scalar(
-        select(TrackAttempt).where(
-            TrackAttempt.id == attempt_id,
-            TrackAttempt.owner_id == owner_id,
-            TrackAttempt.track_key == track_key,
-        )
-    )
+def find_attempt(db: Session, owner_id: str, attempt_id: str) -> CaseAttempt | None:
+    return db.scalar(select(CaseAttempt).where(CaseAttempt.id == attempt_id, CaseAttempt.owner_id == owner_id))
 
 
-def acknowledge(attempt: TrackAttempt, zone: ZoneInfo, now: datetime) -> None:
+def acknowledge(attempt: CaseAttempt, zone: ZoneInfo, now: datetime) -> None:
     """Stamp the moment the feedback was shown. Only the first acknowledgement counts. The caller commits."""
     if attempt.seen_at is not None:
         return
@@ -162,28 +153,27 @@ def acknowledge(attempt: TrackAttempt, zone: ZoneInfo, now: datetime) -> None:
     attempt.timezone = zone.key
 
 
-def latest_attempt(db: Session, owner_id: str, case_key: str) -> TrackAttempt | None:
+def latest_attempt(db: Session, owner_id: str, case_key: str) -> CaseAttempt | None:
     return db.scalar(
-        select(TrackAttempt)
-        .where(TrackAttempt.owner_id == owner_id, TrackAttempt.case_key == case_key)
-        .order_by(TrackAttempt.number.desc())
+        select(CaseAttempt)
+        .where(CaseAttempt.owner_id == owner_id, CaseAttempt.case_key == case_key)
+        .order_by(CaseAttempt.number.desc())
         .limit(1)
     )
 
 
 def active_days(db: Session, owner_id: str) -> set[date]:
     days = db.scalars(
-        select(TrackAttempt.local_date)
-        .where(TrackAttempt.owner_id == owner_id, TrackAttempt.local_date.is_not(None))
+        select(CaseAttempt.local_date)
+        .where(CaseAttempt.owner_id == owner_id, CaseAttempt.local_date.is_not(None))
         .distinct()
     )
     return {day for day in days if day is not None}
 
 
 def progress(db: Session, owner_id: str, track: Track, zone: ZoneInfo, now: datetime, current: str | None) -> Progress:
-    attempts = list(
-        db.scalars(select(TrackAttempt).where(TrackAttempt.owner_id == owner_id, TrackAttempt.track_key == track.key))
-    )
+    keys = [case.key for case in track.cases]
+    attempts = list(db.scalars(select(CaseAttempt).where(CaseAttempt.owner_id == owner_id, CaseAttempt.case_key.in_(keys))))
     completed = frozenset(attempt.case_key for attempt in attempts if attempt.seen_at is not None)
     return Progress(
         total=len(track.cases),

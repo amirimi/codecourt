@@ -18,8 +18,10 @@ from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import router as auth_router
+from app.case_payloads import all_track_summaries, home_tracks
 from app.case_reports import report_on, report_payload
 from app.case_reports import router as case_report_router
+from app.case_routes import LearnerZone, router as case_router
 from app.github_sign_in import router as github_router
 from app.monitoring import MONITORING_PATH, page_tags, start_api_monitoring
 from app.monitoring import router as monitoring_router
@@ -58,9 +60,7 @@ from app.investigation_routes import motif_names, router as investigation_router
 from app.interaction_routes import router as interaction_router
 from app.analytics import tracker_tag
 from app.link_preview import card_for_path, head_tags
-from app.track_payloads import all_track_summaries, home_tracks
-from app.track_routes import LearnerZone, router as track_router
-from app.tracks import tracks
+from app.practice import tracks
 from app.runtime_routes import router as runtime_router
 from app.manifest import match_dependencies, parse_manifest
 from app.patches import cited_line_keys, excerpt, patch_summary
@@ -117,7 +117,7 @@ app.include_router(monitoring_router)
 app.include_router(investigation_router)
 app.include_router(runtime_router)
 app.include_router(interaction_router)
-app.include_router(track_router)
+app.include_router(case_router)
 app.include_router(case_report_router)
 
 

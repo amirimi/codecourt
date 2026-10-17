@@ -170,14 +170,16 @@ When an item's content changes after people have answered it, add a dated `corre
 
 ## Tracks
 
-A track lives in its own folder under `app/fixtures/tracks/`, and its key is listed in `TRACK_KEYS` in `app/tracks.py`. The folder holds `track.yaml` and one folder per case, named by the case key.
+Every case lives in its own folder under `app/fixtures/cases/`, named by its key, and the key is the case's address, `/cases/<key>`. A track is a file under `app/fixtures/tracks/`, named by its key. `app/fixtures/practice.yaml` lists the tracks in the order Practice shows them, so adding a case or a track needs no code change.
 
-`track.yaml` gives the `key`, `title`, `repository`, `language`, a one-line `destination`, a two-sentence `introduction`, the `service` parts every case reuses, the `next_step` the completion state offers, and `cases` in the order the learner takes them.
+A track file gives the `key`, `title`, a one-line `destination`, a two-sentence `introduction`, the `service` parts every case reuses, the `next_step` the completion state offers, and `cases` in the order the learner takes them. Every case belongs to exactly one track, and a track's cases share one `repository` and one `language`.
 
 Each case folder holds `case.yaml` and plain source files. The author writes the code before and after the change, and the server builds the diff. The example shows one of the case's three answers.
 
 ```yaml
 key: shield-keeps-worker
+repository: example/inference-service
+language: Python
 title: Shield the model worker while a request waits
 topic: Shielding the worker
 lesson: A shielded task survives its caller's cancellation.
@@ -204,13 +206,13 @@ provenance:
   reference_url: https://docs.python.org/3/library/asyncio-task.html#asyncio.shield
 ```
 
-`topic` names the case on the track page before an answer. `lesson` is the habit the result offers once the learner has answered, and `area` labels the case where Practice introduces it.
+Every answer's `label` opens with a review verdict, `Approve.`, `Request changes.` or `Need more context.`, so choosing an answer reads as a review. `topic` names the case on the track page before an answer. `lesson` is the habit the result offers once the learner has answered, and `area` labels the case where Practice introduces it.
 
 Backticks in `question`, `hint`, `explanation`, `lesson`, `note` and a record's `summary` render as code. A citation names a line by its exact text on one side of the change, so line numbers never drift when the code is edited.
 
 `provenance.kind` is `adapted` or `authored`. An adaptation gives `source_label`, `source_url` and a `note` saying what the original did and what the case simplified. `source_url` is the GitHub pull request, and the result links to its changed files. Link a change you have read, and never claim an incident, an outcome or an author the source does not show. An authored case gives `reference_label` and `reference_url` for the documentation it rests on.
 
-An adapted case also carries a `record` of what became of the real change, and an authored case carries none. The result shows its outcome, summary and evidence links under **What happened in** the track's repository, after the answer's own explanation. The record never decides which answer is correct.
+An adapted case also carries a `record` of what became of the real change, and an authored case carries none. The result shows its outcome, summary and evidence links under **What happened in** the case's repository, after the answer's own explanation. The record never decides which answer is correct.
 
 ```yaml
 record:
@@ -231,9 +233,9 @@ record:
 
 When a case's explanation claims a behaviour, add `evidence/check.py` to its folder. Its `run(case)` executes the case's own before and after files and asserts what the explanation says. `tests/test_track_evidence.py` runs every script and fails if a listed case lacks one.
 
-The app loads every track when it starts and refuses to start unless each case has exactly three answers with unique keys and exactly one correct, every answer cites at least one line, every citation's text appears exactly once on its side and inside the diff, every changed file differs between its two versions, and every link uses HTTPS. Case keys must be unique across all tracks.
+The app loads every case and track when it starts and refuses to start unless each case has exactly three answers with unique keys and exactly one correct, every answer opens with a review verdict and cites at least one line, every citation's text appears exactly once on its side and inside the diff, every changed file differs between its two versions, and every link uses HTTPS. It also refuses a case folder that no track or two tracks list, a track file `practice.yaml` leaves out, and a track whose cases name two repositories or two languages.
 
-After adding a track or adding or reordering cases, update the two lists at the top of `track_summary` and `dropoff_by_position` in `docs/track-stats.sql`. A test fails until they list every track and case in order.
+After adding a track or adding or reordering cases, update the `members` list in `track_summary` and the `positions` list in `dropoff_by_position` in `docs/track-stats.sql`. A test fails until they list every track and case in order.
 
 ## Link preview cards
 

@@ -33,7 +33,7 @@ The source of `licode-deploy` is `deploy/licode-deploy` in this repository. `dep
 
 ## Release order
 
-Each deploy starts the database, runs the `migrate` service to upgrade the schema, and only then starts the app, which seeds the corpus. A release without the sign-in variables serves guests only. A release with an incomplete set fails its health check, and the previous release starts again on the already migrated schema. Set the sign-in variables in `/opt/licode/.env` before merging a release that should offer sign-in.
+Each deploy starts the database, runs the `migrate` service to upgrade the schema, and only then starts the app, which seeds the corpus. A release without the sign-in variables serves guests only. A release with an incomplete set fails its health check, and the deploy then starts the previous release again. That restart works only when the failed release ran no migration, because every release refuses a database at any revision but its own. Set the sign-in variables in `/opt/licode/.env` before merging a release that should offer sign-in.
 
 The release that moves checks into the browser changes every page's view identity, so pages open during its deploy show one stale-view conflict. After that deploy, a request for `/runtime/pyodide/314.0.7/pyodide.asm.wasm` with `Accept-Encoding: gzip` should answer with `Content-Encoding: gzip` and `Cache-Control: public, max-age=31536000, immutable`. If Cloudflare strips either header, cold visits download 13.5 MB instead of 6.4 MB, or revisits download the runtime again.
 
@@ -107,9 +107,9 @@ Read a service's logs with `docker logs licode-app-1`, adding `--since 1h` to na
 
 ## Rollback and manual commands
 
-A release that fails its health check is stopped and the live release starts again. To roll back, re-run an earlier successful workflow run from the Actions tab.
+A release that fails its health check is stopped and the deploy starts the live release again. The live release refuses to start when the failed release migrated the database. A release that migrates therefore deploys while someone watches, after a `pg_dump` of the production database, and a failure ships forward. To roll back a release that ran no migration, re-run an earlier successful workflow run from the Actions tab.
 
-`0008_account_identities` moves each account's issuer and subject into `account_identities` and drops them from `accounts`. A release before it reads those columns, so after a failed health check the restored release serves guests and fails every sign-in until a fix ships forward. Downgrading 0008 restores the columns from each Google identity and deletes accounts that only have GitHub. `0007_item_correction` and `0006_account_picture` only add columns. `0004_case_introductions` only adds a column. `0003_interaction_records` only adds a table. `0002_accounts` only adds tables, a column and rows, so the previous release still runs against either after a rollback. Guests first seen after the upgrade lose their browser link while a rolled-back release is live, because that release issues a new UUID cookie in place of their opaque token. Renaming `sessions` to `owners` is a later contract step, once rolling back past this release is no longer needed.
+Rolling back past a migration means running its downgrade before starting the older release. `0012_case_attempts` renames `track_attempts` to `case_attempts`, drops `track_key` and moves resume paths from `/tracks/<track>/<case>` to `/cases/<case>`. Its downgrade restores both from the tracks that release shipped. Downgrading `0008_account_identities` restores the issuer and subject columns from each Google identity and deletes accounts that only have GitHub. Guests first seen after `0002_accounts` lose their browser link while an older release is live, because that release issues a new UUID cookie in place of their opaque token. Renaming `sessions` to `owners` is a later contract step, once rolling back past this release is no longer needed.
 
 A manual Compose command on the server must name the project and the env file, because any other project name starts an empty database:
 

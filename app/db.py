@@ -200,7 +200,7 @@ class Owner(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
-    track_attempts: Mapped[list[TrackAttempt]] = relationship(
+    case_attempts: Mapped[list[CaseAttempt]] = relationship(
         back_populates="owner",
         cascade="all, delete-orphan",
         passive_deletes=True,
@@ -342,15 +342,15 @@ class InteractionRecord(Base):
     owner: Mapped[Owner] = relationship(back_populates="interactions")
 
 
-class TrackAttempt(Base):
-    """One submitted answer to a track case. `number` 1 is the first attempt and is never replaced.
+class CaseAttempt(Base):
+    """One submitted answer to a case. `number` 1 is the first attempt and is never replaced.
 
     The page names each submission with `client_id`, so a repeated request returns the stored attempt. `seen_at` and
     `local_date` are stamped once, when the page reports that the feedback was shown. A case is complete once any of
     its attempts has been seen.
     """
 
-    __tablename__ = "track_attempts"
+    __tablename__ = "case_attempts"
     __table_args__ = (
         UniqueConstraint("session_id", "client_id", name="one_attempt_per_submission"),
         UniqueConstraint("session_id", "case_key", "number", name="one_attempt_per_position"),
@@ -364,7 +364,6 @@ class TrackAttempt(Base):
         index=True,
     )
     client_id: Mapped[str] = mapped_column(String(36), nullable=False)
-    track_key: Mapped[str] = mapped_column(String(80), nullable=False)
     case_key: Mapped[str] = mapped_column(String(80), nullable=False)
     number: Mapped[int] = mapped_column(Integer, nullable=False)
     answer_key: Mapped[str] = mapped_column(String(80), nullable=False)
@@ -377,11 +376,11 @@ class TrackAttempt(Base):
     local_date: Mapped[date | None] = mapped_column(Date)
     timezone: Mapped[str | None] = mapped_column(String(64))
 
-    owner: Mapped[Owner] = relationship(back_populates="track_attempts")
+    owner: Mapped[Owner] = relationship(back_populates="case_attempts")
 
 
 class CaseReport(Base):
-    """One learner's disagreement with a case, tied to the practice judgment or track attempt it followed.
+    """One learner's disagreement with a case, tied to the practice judgment or case attempt it followed.
 
     Exactly one of `judgment_id` and `attempt_id` is set, and each submission holds at most one report. Sending again
     replaces the reason and note in place.
@@ -405,7 +404,7 @@ class CaseReport(Base):
         index=True,
     )
     judgment_id: Mapped[str | None] = mapped_column(ForeignKey("judgments.id", ondelete="CASCADE"))
-    attempt_id: Mapped[str | None] = mapped_column(ForeignKey("track_attempts.id", ondelete="CASCADE"))
+    attempt_id: Mapped[str | None] = mapped_column(ForeignKey("case_attempts.id", ondelete="CASCADE"))
     reason: Mapped[str] = mapped_column(String(24), nullable=False)
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

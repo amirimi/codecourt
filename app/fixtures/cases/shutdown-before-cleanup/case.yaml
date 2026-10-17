@@ -1,4 +1,6 @@
 key: shutdown-before-cleanup
+repository: example/inference-service
+language: Python
 title: Close the pool without waiting for cancelled requests
 topic: Shutdown order
 lesson: Cancelling a task and that task finishing are separate steps.

@@ -1,4 +1,4 @@
-"""Response shapes for tracks. Before an attempt exists, nothing here names which answer is correct."""
+"""Response shapes for cases and tracks. Before an attempt exists, nothing here names which answer is correct."""
 
 from __future__ import annotations
 
@@ -10,20 +10,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.case_reports import attempt_report, report_payload
-from app.db import CaseReport, TrackAttempt
+from app.case_progress import Progress, Unsaved, latest_attempt, progress
+from app.db import CaseAttempt, CaseReport
 from app.patches import patch_summary
-from app.track_progress import Progress, Unsaved, latest_attempt, progress
-from app.tracks import Citation, Record, Track, TrackCase, tracks
+from app.practice import Case, Citation, Record, Track, track_of, tracks
 
 
 StepState = Literal["done", "next", "open"]
 
 
-def case_url(track: Track, case: TrackCase) -> str:
-    return f"/tracks/{track.key}/{case.key}"
+def case_url(case: Case) -> str:
+    return f"/cases/{case.key}"
 
 
-def step_state(case: TrackCase, summary: Progress) -> StepState:
+def step_state(case: Case, summary: Progress) -> StepState:
     if case.key in summary.completed:
         return "done"
     if summary.next_case is not None and summary.next_case.key == case.key:
@@ -36,9 +36,9 @@ def progress_payload(track: Track, summary: Progress) -> dict[str, object]:
     if summary.next_case is not None:
         next_case = {
             "key": summary.next_case.key,
-            "position": summary.next_case.position,
+            "position": track.position(summary.next_case.key),
             "title": summary.next_case.title,
-            "url": case_url(track, summary.next_case),
+            "url": case_url(summary.next_case),
         }
     return {
         "total": summary.total,
@@ -50,10 +50,10 @@ def progress_payload(track: Track, summary: Progress) -> dict[str, object]:
         "steps": [
             {
                 "key": case.key,
-                "position": case.position,
+                "position": track.position(case.key),
                 "title": case.title,
                 "topic": case.topic,
-                "url": case_url(track, case),
+                "url": case_url(case),
                 "state": step_state(case, summary),
             }
             for case in track.cases
@@ -86,13 +86,13 @@ def every_track(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> li
 def featured(db: Session, owner_id: str, standing: list[tuple[Track, Progress]]) -> tuple[Track, Progress]:
     """The track of this learner's latest attempt, else the first unfinished one, else the first."""
     latest = db.scalar(
-        select(TrackAttempt.track_key)
-        .where(TrackAttempt.owner_id == owner_id)
-        .order_by(TrackAttempt.created_at.desc())
+        select(CaseAttempt.case_key)
+        .where(CaseAttempt.owner_id == owner_id)
+        .order_by(CaseAttempt.created_at.desc())
         .limit(1)
     )
     for track, summary in standing:
-        if track.key == latest:
+        if latest is not None and track.case(latest) is not None:
             return track, summary
     for track, summary in standing:
         if not summary.finished:
@@ -120,14 +120,14 @@ def citation_payload(cite: Citation) -> dict[str, object]:
     return {"path": cite.path, "side": cite.side, "line": cite.line}
 
 
-def attempt_payload(case: TrackCase, attempt: TrackAttempt | Unsaved, report: CaseReport | None) -> dict[str, object]:
+def attempt_payload(case: Case, attempt: CaseAttempt | Unsaved, report: CaseReport | None) -> dict[str, object]:
     """The result of one attempt, the first place the answer key, explanation, lesson, record and provenance appear."""
     answer = case.answer(attempt.answer_key)
     assert answer is not None, "A stored attempt names one of its case's answers."
     attempt_id = None
     number = None
     seen = False
-    if isinstance(attempt, TrackAttempt):
+    if isinstance(attempt, CaseAttempt):
         attempt_id = attempt.id
         number = attempt.number
         seen = attempt.seen_at is not None
@@ -168,8 +168,8 @@ def record_payload(record: Record | None) -> dict[str, object] | None:
     }
 
 
-def case_introduction(track: Track, case: TrackCase) -> dict[str, object]:
-    """The same introduction every practice listing uses, so a track case reads like the rest of Practice."""
+def case_introduction(case: Case) -> dict[str, object]:
+    """The same introduction every practice listing uses, so a case reads like the rest of Practice."""
     summary = patch_summary(case.files)
     return {
         "question": None,
@@ -177,27 +177,27 @@ def case_introduction(track: Track, case: TrackCase) -> dict[str, object]:
         "situation": case.situation,
         "area": case.area,
         "background": None,
-        "language": track.language,
+        "language": case.language,
         "file_count": summary["file_count"],
         "changed_lines": int(summary["additions"]) + int(summary["deletions"]),
-        "project": track.repository,
+        "project": case.repository,
         "version_context": None,
         "original_title": case.title,
     }
 
 
-def case_payload(track: Track, case: TrackCase) -> dict[str, object]:
+def case_payload(track: Track, case: Case) -> dict[str, object]:
     return {
-        "introduction": case_introduction(track, case),
+        "introduction": case_introduction(case),
         "key": case.key,
-        "position": case.position,
+        "position": track.position(case.key),
         "title": case.title,
         "topic": case.topic,
         "situation": case.situation,
         "question": case.question,
         "hint": case.hint,
-        "repository": track.repository,
-        "language": track.language,
+        "repository": case.repository,
+        "language": case.language,
         "answers": [{"key": answer.key, "label": answer.label} for answer in case.answers],
         "views": [
             {"key": view.key, "label": view.label, "path": view.path, "language": view.language, "source": view.source}
@@ -207,7 +207,8 @@ def case_payload(track: Track, case: TrackCase) -> dict[str, object]:
     }
 
 
-def case_screen_payload(db: Session, owner_id: str, track: Track, case: TrackCase, zone: ZoneInfo, now: datetime) -> dict[str, object]:
+def case_screen_payload(db: Session, owner_id: str, case: Case, zone: ZoneInfo, now: datetime) -> dict[str, object]:
+    track = track_of(case)
     latest = latest_attempt(db, owner_id, case.key)
     latest_payload = None
     if latest is not None:

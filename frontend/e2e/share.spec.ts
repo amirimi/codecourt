@@ -22,13 +22,13 @@ async function finishTrack(page: Page) {
   const headers = {'X-CSRF-Token': me.csrf_token}
   const track = await (await page.request.get(`/api/tracks/${TRACK}`)).json()
   for (const step of track.progress.steps) {
-    const view = await (await page.request.get(`/api/tracks/${TRACK}/cases/${step.key}`)).json()
-    const submitted = await page.request.post(`/api/tracks/${TRACK}/cases/${step.key}/attempts`, {
+    const view = await (await page.request.get(`/api/cases/${step.key}`)).json()
+    const submitted = await page.request.post(`/api/cases/${step.key}/attempts`, {
       headers,
       data: {attempt_id: crypto.randomUUID(), answer: view.case.answers[0].key, hint_open: false, opened_views: [], elapsed_ms: 1000},
     })
     const attempt = (await submitted.json()).attempt
-    await page.request.post(`/api/tracks/${TRACK}/attempts/${attempt.id}/seen`, {headers})
+    await page.request.post(`/api/attempts/${attempt.id}/seen`, {headers})
   }
 }
 

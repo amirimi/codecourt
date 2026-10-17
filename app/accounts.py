@@ -29,6 +29,7 @@ from app.db import (
     Account,
     AccountIdentity,
     Carry,
+    CaseAttempt,
     CaseReport,
     GitHubSnapshot,
     InteractionRecord,
@@ -37,7 +38,6 @@ from app.db import (
     Item,
     Judgment,
     Owner,
-    TrackAttempt,
 )
 from app.identity import HOME_PATH, Auth, issue, new_owner, owner_reference, revoke_owner
 from app.interactions import record
@@ -399,20 +399,20 @@ def identity_export(identity: AccountIdentity) -> dict[str, object]:
 
 
 def report_exports(db: Session, owner_id: str) -> list[dict[str, object]]:
-    """Each report with the case it was about: a practice item's slug, or a track case as `track/case`."""
+    """Each report with the case it was about: a practice item's slug, or a case's key."""
     rows = db.execute(
-        select(CaseReport, Item.slug, TrackAttempt.track_key, TrackAttempt.case_key)
+        select(CaseReport, Item.slug, CaseAttempt.case_key)
         .outerjoin(Judgment, Judgment.id == CaseReport.judgment_id)
         .outerjoin(Item, Item.id == Judgment.item_id)
-        .outerjoin(TrackAttempt, TrackAttempt.id == CaseReport.attempt_id)
+        .outerjoin(CaseAttempt, CaseAttempt.id == CaseReport.attempt_id)
         .where(CaseReport.owner_id == owner_id)
         .order_by(CaseReport.created_at, CaseReport.id)
     ).tuples()
     exported = []
-    for report, slug, track_key, case_key in rows:
+    for report, slug, case_key in rows:
         case = slug
         if case is None:
-            case = f"{track_key}/{case_key}"
+            case = case_key
         exported.append(
             {
                 "case": case,
@@ -502,9 +502,8 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
         "practice": practice,
         "carries": carries,
         "investigations": investigations,
-        "tracks": [
+        "case_attempts": [
             {
-                "track": attempt.track_key,
                 "case": attempt.case_key,
                 "number": attempt.number,
                 "answer": attempt.answer_key,
@@ -518,9 +517,9 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
                 "timezone": attempt.timezone,
             }
             for attempt in db.scalars(
-                select(TrackAttempt)
-                .where(TrackAttempt.owner_id == owner.id)
-                .order_by(TrackAttempt.created_at, TrackAttempt.number)
+                select(CaseAttempt)
+                .where(CaseAttempt.owner_id == owner.id)
+                .order_by(CaseAttempt.created_at, CaseAttempt.number)
             )
         ],
         "interactions": [

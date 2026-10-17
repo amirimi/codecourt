@@ -21,12 +21,13 @@ from typing import Literal, assert_never
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import practice
 from app.cases import authored_cases, find_case
 from app.cases.model import AuthoredCase
 from app.db import Item, SessionLocal
 from app.patches import parse_patch
 from app.payloads import case_introduction
-from app.tracks import Track, TrackCase, find_track, tracks
+from app.practice import Case, Track, find_track, track_of, tracks
 
 
 TEMPLATE_VERSION = 2
@@ -42,11 +43,11 @@ SITE_DESCRIPTION = (
 SITE_HEADLINE = "Your agent writes fast. Your judgment decides what ships."
 SITE_SUBLINE = "Real changes from prominent open-source projects."
 
-CardKind = Literal["site", "item", "track", "track_case", "investigation"]
+CardKind = Literal["site", "item", "track", "case", "investigation"]
 
 ITEM_PATH = re.compile(r"^/items/([^/]+)/?$")
 TRACK_PATH = re.compile(r"^/tracks/([^/]+)/?$")
-TRACK_CASE_PATH = re.compile(r"^/tracks/([^/]+)/([^/]+)/?$")
+CASE_PATH = re.compile(r"^/cases/([^/]+)/?$")
 INVESTIGATION_PATH = re.compile(r"^/investigate/([^/]+)/?$")
 
 
@@ -137,15 +138,17 @@ def track_card(track: Track) -> Card:
     )
 
 
-def track_case_card(track: Track, case: TrackCase) -> Card:
+def case_card(case: Case) -> Card:
     question = plain(case.question)
+    track = track_of(case)
+    position = track.position(case.key)
     return Card(
-        kind="track_case",
+        kind="case",
         key=case.key,
         title=question,
-        description=f"Case {case.position} of {len(track.cases)} in {track.title}. Make the call on LiCode.",
+        description=f"Case {position} of {len(track.cases)} in {track.title}. Make the call on LiCode.",
         headline=question,
-        subline=f"{track.title} · case {case.position} of {len(track.cases)}",
+        subline=f"{track.title} · case {position} of {len(track.cases)}",
         code=opening_lines(case.files),
         code_label=case.files[0]["path"],
         steps=0,
@@ -169,16 +172,6 @@ def investigation_card(case: AuthoredCase) -> Card:
     )
 
 
-def track_case_for(track_key: str, case_key: str) -> Card | None:
-    track = find_track(track_key)
-    if track is None:
-        return None
-    case = track.case(case_key)
-    if case is None:
-        return None
-    return track_case_card(track, case)
-
-
 def matched_card(db: Session, path: str) -> Card | None:
     if found := ITEM_PATH.match(path):
         item = db.scalar(select(Item).where(Item.slug == found.group(1)))
@@ -190,8 +183,11 @@ def matched_card(db: Session, path: str) -> Card | None:
         if track is None:
             return None
         return track_card(track)
-    if found := TRACK_CASE_PATH.match(path):
-        return track_case_for(found.group(1), found.group(2))
+    if found := CASE_PATH.match(path):
+        case = practice.find_case(found.group(1))
+        if case is None:
+            return None
+        return case_card(case)
     if found := INVESTIGATION_PATH.match(path):
         case = find_case(found.group(1))
         if case is None:
@@ -213,7 +209,7 @@ def all_cards(db: Session) -> list[Card]:
     cards.extend(item_card(item) for item in db.scalars(select(Item).order_by(Item.sort_order)))
     for track in tracks():
         cards.append(track_card(track))
-        cards.extend(track_case_card(track, case) for case in track.cases)
+        cards.extend(case_card(case) for case in track.cases)
     cards.extend(investigation_card(case) for case in authored_cases())
     return cards
 
@@ -223,7 +219,7 @@ def page_title(card: Card) -> str:
     match card.kind:
         case "site":
             return SITE_TITLE
-        case "item" | "track" | "track_case" | "investigation":
+        case "item" | "track" | "case" | "investigation":
             return f"{plain(card.title)} · {SITE_NAME}"
         case _:
             assert_never(card.kind)

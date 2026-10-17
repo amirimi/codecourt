@@ -1,4 +1,6 @@
 key: fire-and-forget-audit
+repository: example/inference-service
+language: Python
 title: Return the answer before the audit write finishes
 topic: A background audit write
 lesson: A task nothing refers to can be collected before it finishes.

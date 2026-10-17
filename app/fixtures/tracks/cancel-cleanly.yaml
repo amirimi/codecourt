@@ -1,7 +1,5 @@
 key: cancel-cleanly
 title: Cancel cleanly
-repository: example/inference-service
-language: Python
 destination: Review a cancellation change and say what keeps running.
 introduction: Five small changes to one asyncio inference service. Each asks what happens to the work a request started once something cancels it.
 service:

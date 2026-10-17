@@ -17,7 +17,7 @@ The header names five places, and each nested route marks exactly one of them.
 | Section | Routes | What it holds |
 | --- | --- | --- |
 | Home | `/` | For a first visit, what LiCode is and the opening of the next real change. Once there is saved work, unfinished work first with a resume link, then one entry into each activity and the last carry |
-| Practice | `/archive`, `/items/:slug`, `/items/:slug/carry`, `/tracks/:track`, `/tracks/:track/:case` | Historical changes with recorded outcomes, and the practice track. `/items/:slug/reveal` from older links opens the case page |
+| Practice | `/archive`, `/items/:slug`, `/items/:slug/carry`, `/tracks/:track`, `/cases/:case` | Historical changes with recorded outcomes, and the practice tracks. A track's cases each have their own address. `/items/:slug/reveal` from older links opens the case page |
 | Investigate | `/investigate`, `/investigate/:case?investigation=<id>&run=<n>` | Authored cases, each with your latest investigation, and the workbench |
 | History | `/history`, `/patterns`, `/checks/:id` | Activity from both paths, patterns, and kept checks |
 | Team | none yet | The header's Team button, and the old `/team` address, say that team comparisons are releasing soon |
@@ -60,7 +60,7 @@ Home shows the track the learner last answered in, or else the first one they ha
 
 The result line reads like a reviewer's reply, such as "Good catch. That worker would keep running." or "Not quite. The shield absorbs that cancellation." Two sentences follow that cite the lines they rest on, and a wrong answer also names the sound call. Each answer is authored as right or wrong for the code shown, so no historical outcome decides it. **Worth keeping** then names the case's lesson. An adapted case follows with **What happened in** its repository, giving the real outcome, a short history and links to the evidence. **About this case** says whether the case adapts a public change, with a link to the files it changed and what was simplified, or was written for LiCode, with the documentation it rests on.
 
-Progress follows these rules, all in `app/track_progress.py`.
+Progress follows these rules, all in `app/case_progress.py`.
 
 - Submitting creates a numbered attempt. The page names each submission, so a repeated request returns the stored attempt and a double click records one.
 - A case completes on its first attempt whose feedback the page reports as shown, right or wrong. Refreshing before that report shows the stored feedback and reports it then.
