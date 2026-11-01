@@ -168,6 +168,7 @@ def me_payload(db: Session, auth: Auth, notice: str | None) -> dict[str, object]
             "picture_url": row.picture_url,
             "providers": providers_of(db, row.id),
             "github": github_payload(db, row.id),
+            "onboarded": row.onboarded_at is not None,
         }
     one_tap_client_id = None
     if CONFIG.sign_in is not None and auth.kind == "guest":

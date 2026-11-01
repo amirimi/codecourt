@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.account_topics import owner_topics, topic_labels
 from app.case_reports import attempt_report, report_payload
 from app.case_progress import Progress, Unsaved, latest_attempt, progress
 from app.db import CaseAttempt, CaseReport
@@ -83,8 +84,19 @@ def every_track(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> li
     return [(track, progress(db, owner_id, track, zone, now, None)) for track in tracks()]
 
 
-def featured(db: Session, owner_id: str, standing: list[tuple[Track, Progress]]) -> tuple[Track, Progress]:
-    """The track of this learner's latest attempt, else the first unfinished one, else the first."""
+def shared_topics(track: Track, topics: frozenset[str]) -> int:
+    return len(topics.intersection(track.topics))
+
+
+def by_shared_topics(standing: list[tuple[Track, Progress]], topics: frozenset[str]) -> list[tuple[Track, Progress]]:
+    """Tracks sharing more of the learner's topics first, keeping Practice's order between equals."""
+    return sorted(standing, key=lambda entry: -shared_topics(entry[0], topics))
+
+
+def featured(
+    db: Session, owner_id: str, standing: list[tuple[Track, Progress]], topics: frozenset[str]
+) -> tuple[Track, Progress]:
+    """The track of the latest attempt, else the unfinished one sharing most of the learner's topics, else the first."""
     latest = db.scalar(
         select(CaseAttempt.case_key)
         .where(CaseAttempt.owner_id == owner_id)
@@ -94,22 +106,24 @@ def featured(db: Session, owner_id: str, standing: list[tuple[Track, Progress]])
     for track, summary in standing:
         if latest is not None and track.case(latest) is not None:
             return track, summary
-    for track, summary in standing:
+    for track, summary in by_shared_topics(standing, topics):
         if not summary.finished:
             return track, summary
     return standing[0]
 
 
 def home_tracks(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> dict[str, object]:
-    """Home shows one track in full and names the others, so the band keeps one primary action."""
+    """Home shows one track in full and names the others, so the band keeps one primary action. The learner's topics
+    decide which track leads when no attempt does, and they head the page."""
+    topics = owner_topics(db, owner_id)
     standing = every_track(db, owner_id, zone, now)
-    track, summary = featured(db, owner_id, standing)
+    track, summary = featured(db, owner_id, standing, topics)
     others = [
         {"key": other.key, "title": other.title, "url": f"/tracks/{other.key}", "completed": len(state.completed), "total": state.total}
-        for other, state in standing
+        for other, state in by_shared_topics(standing, topics)
         if other.key != track.key
     ]
-    return {"track": summary_payload(track, summary), "other_tracks": others}
+    return {"track": summary_payload(track, summary), "other_tracks": others, "topics": topic_labels(topics)}
 
 
 def all_track_summaries(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[dict[str, object]]:

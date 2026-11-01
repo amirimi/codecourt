@@ -100,6 +100,7 @@ class Account(Base):
     picture_url: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_sign_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     owner: Mapped[Owner | None] = relationship(back_populates="account")
     identities: Mapped[list[AccountIdentity]] = relationship(
@@ -108,6 +109,26 @@ class Account(Base):
         passive_deletes=True,
         order_by="AccountIdentity.created_at",
     )
+    topics: Mapped[list[AccountTopic]] = relationship(
+        back_populates="account",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="AccountTopic.topic_key",
+    )
+
+
+class AccountTopic(Base):
+    """One topic an account chose to practise. Its key is always a key of `app/fixtures/topics.yaml`."""
+
+    __tablename__ = "account_topics"
+
+    account_id: Mapped[str] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE", name="account_topics_account_id_fkey"),
+        primary_key=True,
+    )
+    topic_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+
+    account: Mapped[Account] = relationship(back_populates="topics")
 
 
 class AccountIdentity(Base):
