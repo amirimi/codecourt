@@ -23,6 +23,8 @@ from app.case_reports import report_on, report_payload
 from app.case_reports import router as case_report_router
 from app.case_routes import LearnerZone, router as case_router
 from app.github_sign_in import router as github_router
+from app.topic_routes import router as topic_router
+from app.topics import vocabulary
 from app.monitoring import MONITORING_PATH, page_tags, start_api_monitoring
 from app.monitoring import router as monitoring_router
 from app.config import CONFIG
@@ -96,6 +98,7 @@ OAUTH_TRANSACTION_SECONDS = 600
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     require_current(engine)
+    vocabulary()
     tracks()
     with SessionLocal() as db:
         seed_fixture(db)
@@ -113,6 +116,7 @@ app.mount(
 )
 app.include_router(auth_router)
 app.include_router(github_router)
+app.include_router(topic_router)
 app.include_router(monitoring_router)
 app.include_router(investigation_router)
 app.include_router(runtime_router)

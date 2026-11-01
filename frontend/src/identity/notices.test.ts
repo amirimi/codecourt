@@ -75,7 +75,7 @@ describe('GitHub connections are told plainly', () => {
   })
 
   it('names an account by email, else its GitHub login, else its name', () => {
-    const account: Account = {email: null, name: 'Octo Cat', picture_url: null, providers: ['github'], github: null}
+    const account: Account = {email: null, name: 'Octo Cat', picture_url: null, providers: ['github'], github: null, onboarded: true}
     expect(accountLabel({...account, email: 'o@example.test'})).toBe('o@example.test')
     const github = {login: 'octo', fetched_at: null, public_repos: null, repositories: 0, languages: []}
     expect(accountLabel({...account, github})).toBe('@octo')

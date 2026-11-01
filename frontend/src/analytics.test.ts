@@ -41,6 +41,13 @@ describe('scrubbing what the tracker sends', () => {
     expect(scrub('event', payload)).toEqual(payload)
   })
 
+  it('passes an onboarding step with its action, and never the return page or the chosen topics', () => {
+    const payload = {...BASE, url: '/welcome/topics', name: 'onboarding', data: {step: 'topics', action: 'skip'}}
+    expect(scrub('event', payload)).toEqual(payload)
+    expect(scrub('event', {...BASE, url: '/welcome/topics?next=%2Fcases%2Fx'})).toEqual({...BASE, url: '/welcome/topics'})
+    expect(scrub('event', {...payload, data: {step: 'topics', action: 'continue', topics: 'python'}})).toBe(false)
+  })
+
   it('cancels an unknown event or any property outside its list', () => {
     expect(scrub('event', {...BASE, url: '/', name: 'mystery', data: {}})).toBe(false)
     expect(scrub('event', {...BASE, url: '/', name: 'answer', data: {kind: 'track', email: 'a@b.c'}})).toBe(false)

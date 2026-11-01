@@ -1,4 +1,4 @@
-import {asReviewer, expect, freshContext, person, test, throughProvider, chooseInDialog, type Choice} from './support'
+import {asReviewer, expect, freshContext, person, test, throughProvider, chooseInDialog, skipWelcome, type Choice} from './support'
 import type {Page} from '@playwright/test'
 
 const SHOTS = process.env.LICODE_SHOTS
@@ -47,6 +47,7 @@ async function signInFromSubmit(page: Page, subject: string, choice: Choice) {
   await expect(page.getByRole('dialog').locator('.sign-in-answer')).toHaveText(chosen)
   await chooseInDialog(page, choice)
   await throughProvider(page, subject)
+  await skipWelcome(page)
   await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
   await expect(rail(page).getByRole('button', {name: /^Submit answer/})).toBeFocused()
 }

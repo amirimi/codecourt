@@ -5,7 +5,8 @@ Each case holds the code before and after one change, a question with three answ
 and where the case came from. Every answer opens with a review verdict, so choosing one reads as a review. The diff is
 built here from the two versions, so authors never write hunks by hand.
 
-A track in `app/fixtures/tracks/` lists case keys in order, all from one repository. `app/fixtures/practice.yaml`
+A track in `app/fixtures/tracks/` lists case keys in order, all from one repository, and names its topics from
+`app/fixtures/topics.yaml`. `app/fixtures/practice.yaml`
 lists the tracks in the order Practice shows them, and every case belongs to exactly one track. A case's key is its
 address, so a case keeps its address and its records whichever track holds it.
 
@@ -27,6 +28,7 @@ from typing import Literal, assert_never
 import yaml
 
 from app.patches import cited_line_keys, validate_paths
+from app.topics import Vocabulary, load_vocabulary
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -200,6 +202,7 @@ class Track:
     introduction: str
     service: tuple[ServicePart, ...]
     next_step: NextStep
+    topics: tuple[str, ...]
     cases: tuple[Case, ...]
 
     def case(self, key: str) -> Case | None:
@@ -436,7 +439,16 @@ def one_of(values: set[str], noun: str, key: str) -> str:
     return next(iter(values))
 
 
-def load_track(key: str, document: dict, folders: dict[str, Case]) -> Track:
+def track_topics(key: str, named: list[str], topics: Vocabulary) -> tuple[str, ...]:
+    if not named:
+        raise PracticeError(f"{key} names no topics.")
+    unknown = [topic for topic in named if not topics.has(topic)]
+    if unknown:
+        raise PracticeError(f"{key} names the topic {unknown[0]}, which topics.yaml lacks.")
+    return tuple(dict.fromkeys(named))
+
+
+def load_track(key: str, document: dict, folders: dict[str, Case], topics: Vocabulary) -> Track:
     if document["key"] != key:
         raise PracticeError(f"tracks/{key}.yaml holds a track named {document['key']}.")
     cases = tuple(folders[case_key] for case_key in document["cases"])
@@ -452,6 +464,7 @@ def load_track(key: str, document: dict, folders: dict[str, Case]) -> Track:
         introduction=document["introduction"],
         service=load_service(document["service"], cases, key),
         next_step=NextStep(label=step["label"], url=step["url"], note=step["note"]),
+        topics=track_topics(key, document["topics"], topics),
         cases=cases,
     )
 
@@ -487,7 +500,8 @@ def load_practice(root: Path) -> tuple[Track, ...]:
     documents = {key: yaml.safe_load(files[key].read_text()) for key in listed}
     folders = {path.name: load_case(path) for path in sorted((root / "cases").iterdir()) if path.is_dir()}
     placed_cases(listed, documents, folders)
-    return tuple(load_track(key, documents[key], folders) for key in listed)
+    topics = load_vocabulary(root / "topics.yaml")
+    return tuple(load_track(key, documents[key], folders, topics) for key in listed)
 
 
 @cache

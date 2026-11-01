@@ -9,6 +9,7 @@ import {forgetOwnerDrafts, moveOwnerDrafts} from '../investigation/draftStore'
 import {IDENTITY_CHANGED, SESSION_ENDED, noticeForOutcome} from './notices'
 import {OneTap, type OneTapResult} from './OneTap'
 import {OwnerContext} from './owner'
+import {isWelcome, welcomeEntry} from './welcome'
 import type {Me, Notice, Provider, SignInOutcome} from './types'
 
 export const ME_KEY = ['me'] as const
@@ -23,7 +24,7 @@ export interface Identity {
   notice: Notice | null
   dismissNotice: () => void
   signIn: (keep: boolean, provider: Provider) => Promise<void>
-  connectGitHub: () => Promise<void>
+  connectGitHub: (returnTo: string) => Promise<void>
   disconnectGitHub: () => Promise<void>
   signOut: (drafts: DraftChoice) => Promise<void>
   signOutEverywhere: (drafts: DraftChoice) => Promise<void>
@@ -69,7 +70,8 @@ function withoutMarker(search: string) {
  * Who this browser is, from `/api/me`, and the only place that changes it. Everything below renders under a key
  * of the owner's reference, so a change of owner remounts every screen and hook, and private queries of any
  * other owner are cancelled and dropped. Returning from sign-in, the result is read and drafts follow merged work
- * before any screen mounts.
+ * before any screen mounts. An account that has not finished onboarding then goes to the wizard, which returns it
+ * to the page it signed in from.
  */
 export function IdentityProvider({children}: {children: ReactNode}) {
   const client = useQueryClient()
@@ -117,18 +119,25 @@ export function IdentityProvider({children}: {children: ReactNode}) {
     }
   }, [client])
 
+  function welcomeIfNew(next: Me, returnTo: string) {
+    if (next.account === null || next.account.onboarded) return
+    navigate(welcomeEntry(next.account, next.github_available, returnTo), {replace: true})
+  }
+
   useEffect(() => {
-    if (!settling || ownerRef === null) return
-    navigate({pathname: location.pathname, search: withoutMarker(location.search)}, {replace: true})
+    if (!settling || ownerRef === null || current === null) return
+    const landed = `${location.pathname}${withoutMarker(location.search)}`
+    navigate(landed, {replace: true})
     requestIdentity<SignInOutcome>('/api/auth/outcome')
       .then((outcome) => {
         if (outcome.status === 'signed_in' && outcome.claim.mode === 'merged' && outcome.claim.guest_owner_ref) {
           moveOwnerDrafts(outcome.claim.guest_owner_ref, ownerRef)
         }
-        setNotice(noticeForOutcome(outcome))
+        if (!(outcome.status === 'connected' && isWelcome(landed))) setNotice(noticeForOutcome(outcome))
         if (outcome.status === 'signed_in') {
           trackEvent({name: 'sign-in', method: 'redirect'})
           announce()
+          welcomeIfNew(current, landed)
         }
         if (outcome.status === 'connected') announce()
       })
@@ -145,10 +154,10 @@ export function IdentityProvider({children}: {children: ReactNode}) {
       }),
   })
   const connect = useMutation({
-    mutationFn: () =>
+    mutationFn: (afterwards: string) =>
       requestIdentity<{authorize_url: string}>('/api/auth/github/connect', {
         method: 'POST',
-        body: JSON.stringify({return_to: returnTo}),
+        body: JSON.stringify({return_to: afterwards}),
       }),
   })
   const leave = useMutation({mutationFn: (path: string) => requestIdentity<Me>(path, {method: 'POST'})})
@@ -171,6 +180,7 @@ export function IdentityProvider({children}: {children: ReactNode}) {
     setNotice(noticeForOutcome({status: 'signed_in', email: next.account?.email ?? null, claim}))
     trackEvent({name: 'sign-in', method: 'one_tap'})
     settle(next)
+    welcomeIfNew(next, returnTo)
   }
 
   async function leaveWith(path: string, drafts: DraftChoice) {
@@ -186,8 +196,8 @@ export function IdentityProvider({children}: {children: ReactNode}) {
       const {authorize_url} = await login.mutateAsync({keep, provider})
       window.location.assign(authorize_url)
     },
-    connectGitHub: async () => {
-      const {authorize_url} = await connect.mutateAsync()
+    connectGitHub: async (afterwards) => {
+      const {authorize_url} = await connect.mutateAsync(afterwards)
       window.location.assign(authorize_url)
     },
     disconnectGitHub: async () => {

@@ -98,6 +98,7 @@ def copy_corpus(tmp_path: Path) -> Path:
     for name in ("cases", "tracks"):
         shutil.copytree(FIXTURES / name, tmp_path / name)
     shutil.copy(FIXTURES / "practice.yaml", tmp_path / "practice.yaml")
+    shutil.copy(FIXTURES / "topics.yaml", tmp_path / "topics.yaml")
     return tmp_path
 
 
@@ -176,6 +177,25 @@ def test_a_track_whose_cases_disagree_on_their_codebase_is_refused(tmp_path, fie
     root = copy_corpus(tmp_path)
     rewrite_case(root, "taskgroup-batch", lambda document: document.update({field: value}))
     with pytest.raises(PracticeError, match=message):
+        load_practice(root)
+
+
+def test_every_track_names_its_topics_from_the_vocabulary():
+    assert find_track(TRACK).topics == ("python", "async-cancellation", "concurrency", "error-handling")
+    assert find_track(REQUESTS).topics == ("python", "http-clients", "auth-credentials", "tls")
+
+
+def test_a_track_that_names_a_topic_the_vocabulary_lacks_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_track(root, TRACK, lambda document: document["topics"].append("cobol"))
+    with pytest.raises(PracticeError, match=f"{TRACK} names the topic cobol, which topics.yaml lacks"):
+        load_practice(root)
+
+
+def test_a_track_without_topics_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_track(root, TRACK, lambda document: document.update(topics=[]))
+    with pytest.raises(PracticeError, match=f"{TRACK} names no topics"):
         load_practice(root)
 
 

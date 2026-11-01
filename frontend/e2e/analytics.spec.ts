@@ -79,6 +79,10 @@ test('signing in, answering and sharing each record one event with only its own 
   await withTracker(page)
   await asReviewer(page)
   expect(await named(page, 'sign-in')).toEqual([expect.objectContaining({data: {method: 'redirect'}})])
+  expect(await named(page, 'onboarding')).toEqual([
+    expect.objectContaining({data: {step: 'github', action: 'skip'}}),
+    expect.objectContaining({data: {step: 'topics', action: 'skip'}}),
+  ])
 
   await page.goto('/items/django-message-header-parser')
   await answer(page, '2')

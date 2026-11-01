@@ -12,6 +12,7 @@ Guests can read every case, prepare answers and work through investigations. Sub
 | `accounts` | The internal user id. Email, name and the photo address are profile only, taken from the latest sign-in. |
 | `account_identities` | One row per provider for an account, Google or GitHub, unique on issuer and subject. A GitHub row also keeps the login. |
 | `github_snapshots` | One row per GitHub identity with its public repository count and up to 100 owned repositories. Each read replaces it. |
+| `account_topics` | One row per topic an account chose, keyed by a topic key from `app/fixtures/topics.yaml`. `accounts.onboarded_at` records when the account finished the onboarding wizard. |
 | `auth_sessions` | The SHA-256 of each opaque credential, its owner, whether it is a guest or account credential, expiry and revocation |
 | `interaction_records` | Steps an owner took, for finding where people stop. See [Interaction records](#interaction-records). |
 
@@ -36,6 +37,22 @@ A guest page loads Google Identity Services when sign-in is configured, using th
 When the person accepts, the page posts the credential to `POST /api/auth/one-tap` with its CSRF header. The server pops the nonce and verifies the ID token's signature, issuer, audience, expiry and nonce with Authlib against the provider's published keys. It then runs the same sign-in transaction as the redirect flow and keeps the guest's work. The page replaces its identity without navigating, so the open case and any prepared answer stay on screen. The **Sign in** button stays available everywhere.
 
 Google shows the prompt only on origins listed under the OAuth client's Authorized JavaScript origins.
+
+## Onboarding
+
+A first sign-in runs a short wizard, and the wizard returns the person to the page they signed in from. The person signs in through the dialog or One Tap. An account that signed up with Google is then offered GitHub at `/welcome/github`, and connecting returns to the next step. At `/welcome/topics` the person picks topics from at most 20 that LiCode offers, then goes back to the case with the prepared answer intact, or to Home.
+
+The wizard opens only right after a sign-in, and only while `accounts.onboarded_at` is empty. A session that was already open is never interrupted. A person who leaves part way sees the wizard again at the next sign-in. Saving or skipping the topics step sets `onboarded_at`.
+
+`GET /api/account/topics` returns the list and what starts selected. LiCode fills the list in three tiers from `app/topics.py`.
+
+1. **Matched topics** score one point per snapshot repository whose primary language or repository topics hit the topic's signals, highest first.
+2. **Close topics** have no match of their own and at least one matched neighbour in the vocabulary, ranked by the sum of those neighbours' scores. Closeness reaches one step, so a Python account sees Django and no Rust topic.
+3. **A random batch** of 20, seeded by the account id, replaces both tiers when nothing matches.
+
+The five strongest matches start selected. Relevant topics are never padded with random ones. After onboarding, the saved topics start selected and stay in the list, and candidates fill it up to 20. `PUT /api/account/topics` replaces the set under a lock on the account row, so the same body twice leaves the same state. It refuses an unknown key and more than 20 keys with 422, and a guest with 409. An account therefore holds at most 20 topics.
+
+Home features the track of the latest attempt, else the unfinished track sharing the most topics with the account, else the first unfinished one. The other tracks follow in the same order. The chosen topics replace Home's audience line, and Settings edits them at `/settings/topics`.
 
 ## Claiming guest work
 
@@ -92,7 +109,7 @@ Each sign-in, by redirect or One Tap, reads Google's `picture` claim and stores 
 
 ## Export and deletion
 
-Settings shows who is signed in and signs out here or on every device. It downloads every saved record as JSON, including the photo address, and it deletes the owner after the words "delete my activity" are typed. Deleting an account removes the account, its owner, every record and every credential. Its practice calls leave the shared response counts and medians. Kept checks exported earlier stay valid files on the engineer's machine.
+Settings shows who is signed in and signs out here or on every device. It downloads every saved record as JSON, including the photo address, the chosen topics and `onboarded_at`, and it deletes the owner after the words "delete my activity" are typed. Deleting an account removes the account, its owner, every record and every credential. Its practice calls leave the shared response counts and medians. Kept checks exported earlier stay valid files on the engineer's machine.
 
 ## Execution
 

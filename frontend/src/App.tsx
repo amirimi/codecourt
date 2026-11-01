@@ -20,7 +20,9 @@ import {ConnectionsSection} from './screens/settings/ConnectionsSection'
 import {DataSection} from './screens/settings/DataSection'
 import {SettingsLayout} from './screens/settings/SettingsLayout'
 import {StackSection} from './screens/settings/StackSection'
+import {TopicsSection} from './screens/settings/TopicsSection'
 import {TrackScreen} from './screens/TrackScreen'
+import {WelcomeScreen} from './screens/welcome/WelcomeScreen'
 import {RuntimeLayout} from './runtime/RuntimeProvider'
 import {titled, useDocumentTitle} from './pageTitle'
 
@@ -82,9 +84,12 @@ export default function App() {
         <Route path="/patterns" element={<PatternsScreen />} />
         <Route path="/personal" element={<Navigate to="/patterns" replace />} />
         <Route path="/team" element={<Navigate to="/" replace state={TEAM_SOON_STATE} />} />
+        <Route path="/welcome" element={<WelcomeScreen />} />
+        <Route path="/welcome/:step" element={<WelcomeScreen />} />
         <Route path="/settings" element={<SettingsLayout />}>
           <Route index element={<AccountSection />} />
           <Route path="connections" element={<ConnectionsSection />} />
+          <Route path="topics" element={<TopicsSection />} />
           <Route path="data" element={<DataSection />} />
           <Route path="stack" element={<StackSection />} />
         </Route>

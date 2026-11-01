@@ -608,6 +608,7 @@ export interface HomeResponse {
   last_carry: CarryRecord | null
   track: TrackSummary
   other_tracks: OtherTrack[]
+  topics: TopicLabel[]
 }
 
 export interface HistoryResponse {
@@ -823,4 +824,22 @@ export interface CaseResponse {
   case: TrackCase
   latest: TrackAttempt | null
   progress: TrackProgress
+}
+
+export type TopicGroup = 'matched' | 'close' | 'other'
+
+export interface TopicLabel {
+  key: string
+  label: string
+}
+
+export interface OfferedTopic extends TopicLabel {
+  group: TopicGroup
+}
+
+export interface TopicsResponse {
+  topics: OfferedTopic[]
+  selected: string[]
+  source: 'github' | 'random'
+  github_connected: boolean
 }

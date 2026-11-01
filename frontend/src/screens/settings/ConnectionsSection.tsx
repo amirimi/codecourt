@@ -6,6 +6,8 @@ import {useIdentity} from '../../identity/IdentityProvider'
 import type {Account, GitHubConnection} from '../../identity/types'
 import {SettingGroup, SettingRow} from './SettingRow'
 
+const SETTINGS_PATH = '/settings/connections'
+
 function GoogleMark() {
   return (
     <span className="provider-mark" aria-hidden="true">
@@ -94,7 +96,7 @@ function GitHubRow({account}: {account: Account}) {
   async function go() {
     setStatus('Opening GitHub…')
     try {
-      await connectGitHub()
+      await connectGitHub(SETTINGS_PATH)
     } catch (caught) {
       setStatus(caught instanceof Error ? caught.message : 'GitHub could not be reached.')
     }

@@ -7,7 +7,7 @@ Each screen picks one of two visual registers with a single class, composes its 
 1. This is a review tool. Where a choice is ambiguous, do what GitHub does, because familiarity is the feature.
 2. Code is the content and everything else is chrome. Code gets width, density and full attention. Prose gets a readable measure.
 3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and patterns are destinations. Manifest paste and the "why" box are moments.
-4. Deliver value before asking for input. Reading a case, its context and preparing an answer need nothing, and there is no tour and no modal. Submitting an answer is the one step that asks for sign-in, and the prepared answer survives it.
+4. Deliver value before asking for input. Reading a case, its context and preparing an answer need nothing, and there is no tour and no modal. Submitting an answer is the one step that asks for sign-in, and the prepared answer survives it. A first sign-in then runs a wizard of at most two steps, GitHub and topics, which the prepared answer also survives and every step of which can be skipped.
 5. Labels name what the user gets, never what the action does to the system.
 6. Reveal the record, never grade it. A historical outcome is no answer key, so agreement and disagreement with it render identically and only the words differ. Outcomes get no colour coding, celebration, marking or animation. Track cases are authored with one defensible answer, so their result says right or wrong in words, in one colour and one layout for both.
 7. Honesty beats polish in every empty state. Below five responses the screen says so and shows counts, never a number that was not earned.
@@ -41,6 +41,7 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 | Archive | `xlarge` | masthead | change list | facets, `position="end"` |
 | Home | `xlarge` | none | two columns, the proposition beside the featured change's code, then the track band and the entries below on the same column lines | none |
 | Track | `large` | masthead | the destination, the progress or completion state, the service figure and the ordered cases | none |
+| Welcome | `medium` | none | the step bar, one headline and one line, the step's content, and a row of actions that sticks to the bottom | none |
 
 `ReviewWorkspace` sizes its two columns from the diff layout.
 

@@ -12,8 +12,9 @@ import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
 import {ShareButton} from '../components/share/ShareButton'
 import {sitePage} from '../components/share/shareLink'
 import {TrackEntry} from '../components/track/TrackEntry'
+import {YourTopics} from '../components/topics/YourTopics'
 import type {DiffLayoutChoice} from '../diffLayout'
-import type {CarryRecord, CaseEntry, HomeResponse, Specimen} from '../types'
+import type {CarryRecord, CaseEntry, HomeResponse, Specimen, TopicLabel} from '../types'
 import {HOME_TITLE, useDocumentTitle} from '../pageTitle'
 
 const AUDIENCE = 'For engineers who approve code, including code an AI wrote'
@@ -24,6 +25,12 @@ const SPECIMEN_LAYOUT: DiffLayoutChoice = {layout: 'unified', splitAvailable: fa
 function specimenFacts(specimen: Specimen) {
   const {project, language, changed_lines: changed} = specimen.introduction
   return `${project} · ${language} · ${changed} changed lines`
+}
+
+/** Who the page is for, until the learner has chosen topics. Then the topics take the eyebrow's place. */
+function Eyebrow({topics}: {topics: TopicLabel[]}) {
+  if (topics.length > 0) return <YourTopics topics={topics} />
+  return <p className="eyebrow">{AUDIENCE}</p>
 }
 
 function SpecimenFigure({specimen}: {specimen: Specimen}) {
@@ -57,7 +64,7 @@ function Introduction({data}: {data: HomeResponse}) {
   return (
     <section className="home-intro" aria-labelledby="home-title">
       <Stack as="header" gap="normal" className="home-masthead">
-        <p className="eyebrow">{AUDIENCE}</p>
+        <Eyebrow topics={data.topics} />
         <h1 className="display display-hero" id="home-title">
           {PROPOSITION}
         </h1>
@@ -85,10 +92,10 @@ function Introduction({data}: {data: HomeResponse}) {
   )
 }
 
-function Returning() {
+function Returning({topics}: {topics: TopicLabel[]}) {
   return (
     <Stack as="header" gap="condensed" className="home-masthead">
-      <p className="eyebrow">{AUDIENCE}</p>
+      <Eyebrow topics={topics} />
       <h1 className="display display-large">Your work is where you left it.</h1>
       <p className="lede">{PROPOSITION}</p>
       <div className="home-share">
@@ -219,12 +226,14 @@ export function HomeScreen() {
     data.practice.reviewed_count === 0 && data.investigation_count === 0 && data.track.progress.completed === 0
   let trackEmphasis: 'primary' | 'quiet' = 'primary'
   if (newcomer) trackEmphasis = 'quiet'
+  let masthead = <Returning topics={data.topics} />
+  if (newcomer) masthead = <Introduction data={data} />
 
   return (
     <PublicationLayout width="xlarge">
       <PageLayout.Content>
         <Stack gap="spacious">
-          {newcomer ? <Introduction data={data} /> : <Returning />}
+          {masthead}
           <KeepWorkPrompt />
           <Continue data={data} />
           <TrackEntry summary={data.track} emphasis={trackEmphasis} others={data.other_tracks} />
