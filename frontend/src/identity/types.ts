@@ -22,6 +22,7 @@ export interface Account {
   picture_url: string | null
   providers: Provider[]
   github: GitHubConnection | null
+  onboarded: boolean
 }
 
 export interface Me {

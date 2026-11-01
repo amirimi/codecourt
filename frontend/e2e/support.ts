@@ -90,10 +90,25 @@ export async function chooseInDialog(page: Page, choice: Choice) {
   if (choice === 'plain') await dialog.getByRole('button', {name: 'Continue with Google'}).click()
 }
 
+/**
+ * A first sign-in opens the onboarding wizard. A journey about something else skips each step it shows and lands
+ * where sign-in started. An account that finished the wizard before goes straight back.
+ */
+export async function skipWelcome(page: Page) {
+  await expect(page.locator('header').getByRole('button', {name: /^Account: /})).toBeVisible()
+  if (!new URL(page.url()).pathname.startsWith('/welcome')) return
+  const actions = page.locator('.welcome-actions')
+  if (new URL(page.url()).pathname === '/welcome/github') await actions.getByRole('button', {name: 'Skip'}).click()
+  await expect(page).toHaveURL(/\/welcome\/topics/)
+  await actions.getByRole('button', {name: 'Skip'}).click()
+  await expect(page).not.toHaveURL(/\/welcome/)
+}
+
 export async function signIn(page: Page, subject: string, choice: Choice) {
   await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
   await chooseInDialog(page, choice)
   await throughProvider(page, subject)
+  await skipWelcome(page)
   await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
 }
 

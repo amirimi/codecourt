@@ -10,6 +10,7 @@ import {
   offerOneTap,
   person,
   signIn,
+  skipWelcome,
   test,
   throughGitHub,
   throughProvider,
@@ -87,6 +88,7 @@ test('a guest signs in to submit, keeps the prepared answer, a kept check and a 
   await expect(page.getByRole('dialog')).toContainText('1 investigation, 1 kept check and 1 unsaved draft')
   await chooseInDialog(page, 'keep')
   await throughProvider(page, alice)
+  await skipWelcome(page)
 
   await expect(page).toHaveURL(new RegExp(`/items/${PRACTICE_ITEM}$`))
   await expect(notice(page)).toContainText(`Signed in as ${alice}@example.test.`)
@@ -160,6 +162,7 @@ test('the sign-in that guards Submit shows the prepared answer, and returns to S
   }
   await chooseInDialog(page, 'plain')
   await throughProvider(page, dana)
+  await skipWelcome(page)
 
   await expect(page.getByRole('button', {name: `Account: ${dana}@example.test`})).toBeVisible()
   await expect(page.getByRole('button', {name: /^Submit answer/})).toBeFocused()
@@ -179,6 +182,7 @@ test('a guest cannot submit an investigation call, and the prepared call survive
   await expect(page.getByRole('dialog').locator('.sign-in-answer')).toHaveText('Request changes')
   await chooseInDialog(page, 'keep')
   await throughProvider(page, erin)
+  await skipWelcome(page)
 
   await expect(page.getByRole('button', {name: `Account: ${erin}@example.test`})).toBeVisible()
   await expect(call.getByRole('button', {name: 'Request changes', exact: true})).toHaveAttribute('aria-pressed', 'true')
@@ -197,6 +201,7 @@ test('One Tap signs a guest in on the page, keeping the case and the prepared an
   await page.getByRole('textbox', {name: 'Reason · optional'}).fill('I would want the caller first')
   const prompt = page.getByRole('dialog', {name: 'Google One Tap'})
   await prompt.getByRole('button', {name: `Continue as ${frank}`}).click()
+  await skipWelcome(page)
 
   await expect(page.getByRole('button', {name: `Account: ${frank}@example.test`})).toBeVisible()
   await expect(page.getByRole('button', {name: /^Submit answer/})).toBeFocused()
@@ -476,6 +481,7 @@ test('a guest signs in with GitHub, finds what LiCode kept behind the row, and c
   await expect(page.getByRole('dialog')).toContainText('From GitHub')
   await page.getByRole('dialog').getByRole('button', {name: 'Continue with GitHub'}).click()
   await throughGitHub(page, login)
+  await skipWelcome(page)
 
   await expect(page).toHaveURL(/\/archive$/)
   await page.getByRole('button', {name: `Account: @${login}`}).click()
@@ -546,8 +552,9 @@ for (const width of [375, 320]) {
     await page.getByRole('region', {name: 'Profile'}).getByRole('button', {name: 'Sign in'}).click()
     await page.getByRole('dialog').getByRole('button', {name: 'Continue with GitHub'}).click()
     await throughGitHub(page, login)
+    await skipWelcome(page)
     const tabs = page.getByRole('navigation', {name: 'Settings sections'})
-    for (const section of ['Account', 'Connections', 'Data and privacy', 'Stack']) {
+    for (const section of ['Account', 'Connections', 'Topics', 'Data and privacy', 'Stack']) {
       await tabs.getByRole('link', {name: section}).click()
       await expect(tabs.getByRole('link', {name: section})).toHaveAttribute('aria-current', 'page')
       await noSidewaysScroll(page)

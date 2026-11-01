@@ -1,5 +1,5 @@
 /**
- * Page views and five named events for the self-hosted Umami instance. The server adds the tracker only when analytics
+ * Page views and six named events for the self-hosted Umami instance. The server adds the tracker only when analytics
  * is configured, so everything here does nothing in local runs and tests. Every payload passes through `scrub` first,
  * which removes private identifiers and every query parameter except the UTM tags, and cancels anything it doesn't
  * recognise. No event carries who someone is or what they answered.
@@ -13,6 +13,7 @@ export type AnalyticsEvent =
   | {name: 'track-finished'; track: string}
   | {name: 'share'; kind: 'challenge' | 'track' | 'site'; destination: 'linkedin' | 'x' | 'copy-link' | 'copy-post' | 'native'}
   | {name: 'visit-from-share'; campaign: string}
+  | {name: 'onboarding'; step: 'github' | 'topics'; action: 'continue' | 'skip'}
 
 type EventName = AnalyticsEvent['name']
 
@@ -22,6 +23,7 @@ const ALLOWED: Record<EventName, readonly string[]> = {
   'track-finished': ['track'],
   share: ['kind', 'destination'],
   'visit-from-share': ['campaign'],
+  onboarding: ['step', 'action'],
 }
 
 const KEPT_PARAMETERS = ['utm_source', 'utm_medium', 'utm_campaign']
