@@ -15,9 +15,7 @@ test('a session runs from case to outcome to the next change, through the carry 
   for (let index = 0; index < 5; index += 1) {
     await expect(page).toHaveURL(/\/items\/[^/]+$/)
     await answer(page)
-    if (index === 1) {
-      await expect(page.getByRole('heading', {name: 'Review changes closer to home.'})).toBeVisible()
-    }
+    await expect(page.getByRole('heading', {name: 'Review changes closer to home.'})).toHaveCount(0)
     if (index % 2 === 0 && index !== 4) {
       await page.getByRole('button', {name: 'Next change'}).click()
       continue
@@ -243,18 +241,11 @@ test('an old outcome address opens the case with its outcome', async ({page}) =>
   await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
 })
 
-test('Team is announced as releasing soon, from the header and from its old address', async ({page}) => {
+test('Team is gone from the header, and its old address shows the 404 page', async ({page}) => {
   await page.goto('/history')
-  await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('button', {name: 'Team'}).click()
-  const toast = page.getByRole('status').filter({hasText: 'Team comparisons are releasing soon.'})
-  await expect(toast).toBeVisible()
-  await expect(page).toHaveURL('/history')
-  await toast.getByRole('button', {name: 'Dismiss'}).click()
-  await expect(toast).toHaveCount(0)
-
+  await expect(page.getByRole('navigation', {name: 'Primary navigation'}).getByText('Team')).toHaveCount(0)
   await page.goto('/team')
-  await expect(page).toHaveURL('/')
-  await expect(page.getByRole('status').filter({hasText: 'Team comparisons are releasing soon.'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Nothing lives at this address.'})).toBeVisible()
 })
 
 test('the archive stays filterable behind the front door', async ({page}) => {

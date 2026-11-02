@@ -75,8 +75,6 @@ items:
   slug: django-message-header-parser
   sort_order: 2
   repository: django/django
-  package_names:
-  - django
   version_context: Django main, March 2025
   title: Replace copied header parsing with email.message.Message
   purpose: Use Python’s standard-library parser for more robust Content-Type parameters and enforce a maximum header length.
@@ -201,9 +199,6 @@ items:
   slug: kubernetes-bounded-event-workers
   sort_order: 3
   repository: kubernetes/kubernetes
-  package_names:
-  - k8s.io/client-go
-  - k8s.io/kubernetes
   version_context: Kubernetes main, July 2026
   title: Bound EventBroadcaster writes with a worker queue
   purpose: Prevent kube-scheduler event storms from creating an unbounded number of goroutines while the API server is slow.
@@ -353,8 +348,6 @@ items:
   slug: grpc-close-outside-pool-lock
   sort_order: 5
   repository: grpc/grpc-go
-  package_names:
-  - google.golang.org/grpc
   version_context: gRPC-Go v1.75.0
   title: Close the xDS client after releasing the pool lock
   purpose: Prevent nested xDS channel shutdown from calling back into the client pool while its mutex is held.
@@ -474,8 +467,6 @@ items:
   slug: prometheus-fresh-label-map
   sort_order: 6
   repository: prometheus/client_golang
-  package_names:
-  - github.com/prometheus/client_golang
   version_context: client_golang v1.17.0
   title: Return a fresh label map for unpartitioned HTTP metrics
   purpose: Remove a data race when request-context labels are added to metrics that omit the standard code and method labels.
@@ -604,8 +595,6 @@ items:
   slug: django-cache-sentinel-header
   sort_order: 8
   repository: django/django
-  package_names:
-  - django
   version_context: Django pull request 18297
   title: Use a response header to prevent duplicate cache writes
   purpose: Avoid storing the same response twice when per-site cache middleware and cache_page wrap the same view with different cache aliases.

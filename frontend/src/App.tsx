@@ -1,7 +1,7 @@
 import {useEffect} from 'react'
 import {Navigate, Route, Routes, useLocation, useParams} from 'react-router-dom'
 import {Stack} from '@primer/react'
-import {AppHeader, TEAM_SOON_STATE} from './components/AppHeader'
+import {AppHeader} from './components/AppHeader'
 import {IdentityNotice} from './components/account/IdentityNotice'
 import {ShortcutsDialog} from './components/ShortcutsDialog'
 import {WayOut} from './components/AsyncState'
@@ -16,10 +16,8 @@ import {InvestigationScreen} from './screens/InvestigationScreen'
 import {ItemScreen} from './screens/ItemScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
 import {AccountSection} from './screens/settings/AccountSection'
-import {ConnectionsSection} from './screens/settings/ConnectionsSection'
 import {DataSection} from './screens/settings/DataSection'
 import {SettingsLayout} from './screens/settings/SettingsLayout'
-import {StackSection} from './screens/settings/StackSection'
 import {TopicsSection} from './screens/settings/TopicsSection'
 import {TrackScreen} from './screens/TrackScreen'
 import {WelcomeScreen} from './screens/welcome/WelcomeScreen'
@@ -83,15 +81,14 @@ export default function App() {
         <Route path="/archive" element={<ArchiveScreen />} />
         <Route path="/patterns" element={<PatternsScreen />} />
         <Route path="/personal" element={<Navigate to="/patterns" replace />} />
-        <Route path="/team" element={<Navigate to="/" replace state={TEAM_SOON_STATE} />} />
         <Route path="/welcome" element={<WelcomeScreen />} />
         <Route path="/welcome/:step" element={<WelcomeScreen />} />
         <Route path="/settings" element={<SettingsLayout />}>
           <Route index element={<AccountSection />} />
-          <Route path="connections" element={<ConnectionsSection />} />
+          <Route path="connections" element={<Navigate to="/settings" replace />} />
           <Route path="topics" element={<TopicsSection />} />
           <Route path="data" element={<DataSection />} />
-          <Route path="stack" element={<StackSection />} />
+          <Route path="stack" element={<Navigate to="/settings" replace />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

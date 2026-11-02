@@ -51,7 +51,6 @@ class Item(Base):
     slug: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
     repository: Mapped[str] = mapped_column(String(160), nullable=False)
-    package_names: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     version_context: Mapped[str | None] = mapped_column(String(120))
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     purpose: Mapped[str] = mapped_column(Text, nullable=False)
@@ -190,9 +189,6 @@ class Owner(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    direct_dependencies: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
-    matched_packages: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
-    manifest_prompt_dismissed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     resume_path: Mapped[str] = mapped_column(Text, default="/", nullable=False)
     cohort: Mapped[str | None] = mapped_column(String(60))
     account_id: Mapped[str | None] = mapped_column(

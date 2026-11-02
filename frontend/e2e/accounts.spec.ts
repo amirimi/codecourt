@@ -372,7 +372,8 @@ test('signing out everywhere ends other devices, and the owner can export and th
   }
 
   await first.goto('/settings')
-  await first.getByRole('button', {name: 'Sign out everywhere…'}).click()
+  await first.getByRole('button', {name: 'More sign-out options'}).click()
+  await first.getByRole('menuitem', {name: 'Sign out everywhere…'}).click()
   await first.getByRole('dialog').getByRole('button', {name: 'Sign out'}).click()
   await expect(first.getByRole('heading', {name: 'A guest in this browser.'})).toBeVisible()
   await second.reload()
@@ -464,7 +465,7 @@ async function noSidewaysScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 }
 
-const providers = (page: Page) => page.getByRole('region', {name: 'Sign-in providers'})
+const providers = (page: Page) => page.getByRole('region', {name: 'Sign-in'})
 const githubRow = (page: Page) => providers(page).getByRole('listitem').filter({has: page.getByRole('heading', {name: 'GitHub'})})
 
 async function keptFromGitHub(page: Page) {
@@ -488,8 +489,7 @@ test('a guest signs in with GitHub, finds what LiCode kept behind the row, and c
   await page.getByRole('menuitem', {name: 'Settings'}).click()
   await expect(page).toHaveURL(/\/settings$/)
   await expect(page.locator('header').getByRole('link', {name: 'Settings'})).toHaveCount(0)
-  await page.getByRole('navigation', {name: 'Settings sections'}).getByRole('link', {name: 'Connections'}).click()
-  await expect(page).toHaveURL(/\/settings\/connections$/)
+
   await expect(githubRow(page)).toContainText(`@${login} · your sign-in method`)
   await expect(githubRow(page)).not.toContainText('Python')
   const kept = await keptFromGitHub(page)
@@ -500,17 +500,17 @@ test('a guest signs in with GitHub, finds what LiCode kept behind the row, and c
   await expect(page.getByRole('menuitem', {name: 'Disconnect'})).toHaveCount(0)
 })
 
-test('a Google account connects GitHub from Connections and disconnects it after confirming', async ({page}) => {
+test('a Google account connects GitHub from Settings and disconnects it after confirming', async ({page}) => {
   const subject = person('google')
   const login = person('octo')
   await page.setViewportSize({width: 1280, height: 860})
-  await page.goto('/settings/connections')
+  await page.goto('/settings')
   await signIn(page, subject, 'plain')
   await expect(githubRow(page)).toContainText('Not connected.')
   await githubRow(page).getByRole('button', {name: 'Connect'}).click()
   await throughGitHub(page, login)
 
-  await expect(page).toHaveURL(/\/settings\/connections$/)
+  await expect(page).toHaveURL(/\/settings$/)
   await expect(page.getByText(`GitHub connected as @${login}.`)).toBeVisible()
   await expect(githubRow(page)).toContainText(`@${login}`)
   await page.reload()
@@ -525,10 +525,18 @@ test('a Google account connects GitHub from Connections and disconnects it after
   await dialog.getByRole('button', {name: 'Disconnect'}).click()
   await expect(githubRow(page)).toContainText('Not connected.')
   await page.goBack()
-  await expect(page).not.toHaveURL(/\/settings\/connections$/)
+  await expect(page).not.toHaveURL(/\/settings$/)
 })
 
-test('the account menu names who is signed in and reaches Settings, History and sharing', async ({page}) => {
+test('the old Connections and Stack addresses land on Account', async ({page}) => {
+  for (const path of ['/settings/connections', '/settings/stack']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/settings$/)
+    await expect(page.getByRole('navigation', {name: 'Settings sections'}).getByRole('link', {name: 'Account'})).toHaveAttribute('aria-current', 'page')
+  }
+})
+
+test('the account menu names who is signed in, reaches Settings and sharing, and repeats no header link', async ({page}) => {
   const subject = person('menu')
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto('/')
@@ -537,9 +545,11 @@ test('the account menu names who is signed in and reaches Settings, History and 
   const menu = page.getByRole('menu')
   await expect(page.getByText(`${subject}@example.test`, {exact: true}).last()).toBeVisible()
   const items = await menu.getByRole('menuitem').allTextContents()
-  expect(items).toEqual(['Settings', 'History', 'Share LiCode', 'Sign out'])
-  await menu.getByRole('menuitem', {name: 'History'}).click()
-  await expect(page).toHaveURL(/\/history$/)
+  expect(items).toEqual(['Settings', 'Share LiCode', 'Sign out'])
+  const links = await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link').allTextContents()
+  expect(links.filter((link) => items.includes(link))).toEqual([])
+  await menu.getByRole('menuitem', {name: 'Settings'}).click()
+  await expect(page).toHaveURL(/\/settings$/)
 })
 
 for (const width of [375, 320]) {
@@ -554,12 +564,12 @@ for (const width of [375, 320]) {
     await throughGitHub(page, login)
     await skipWelcome(page)
     const tabs = page.getByRole('navigation', {name: 'Settings sections'})
-    for (const section of ['Account', 'Connections', 'Topics', 'Data and privacy', 'Stack']) {
+    for (const section of ['Account', 'Topics', 'Data and privacy']) {
       await tabs.getByRole('link', {name: section}).click()
       await expect(tabs.getByRole('link', {name: section})).toHaveAttribute('aria-current', 'page')
       await noSidewaysScroll(page)
     }
-    await tabs.getByRole('link', {name: 'Connections'}).click()
+    await tabs.getByRole('link', {name: 'Account'}).click()
     const kept = await keptFromGitHub(page)
     await expect(kept).toBeVisible()
     await noSidewaysScroll(page)
@@ -573,8 +583,8 @@ test('the settings sections work from the keyboard alone', async ({page}) => {
   const tabs = page.getByRole('navigation', {name: 'Settings sections'})
   await tabs.getByRole('link', {name: 'Account'}).focus()
   await page.keyboard.press('Tab')
-  await expect(tabs.getByRole('link', {name: 'Connections'})).toBeFocused()
+  await expect(tabs.getByRole('link', {name: 'Topics'})).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/settings\/connections$/)
-  await expect(page).toHaveTitle('Connections · Settings · LiCode')
+  await expect(page).toHaveURL(/\/settings\/topics$/)
+  await expect(page).toHaveTitle('Topics · Settings · LiCode')
 })

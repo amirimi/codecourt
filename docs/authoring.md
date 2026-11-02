@@ -61,7 +61,7 @@ An authored case is allowed for teaching a language rule a track builds on, and 
 
 ## Items
 
-One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `package_names`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`, and optionally an `introduction`. Context cards are code, described [below](#context-cards). The example below shows the fields that drive findings and the outcome's diagnosis.
+One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`, and optionally an `introduction`. Context cards are code, described [below](#context-cards). The example below shows the fields that drive findings and the outcome's diagnosis.
 
 ```yaml
 items:

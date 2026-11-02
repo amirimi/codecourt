@@ -1,9 +1,8 @@
 const toolRoutes = [/^\/items\/[^/]+\/?$/, /^\/cases\/[^/]+\/?$/, /^\/investigate\/[^/]+\/?$/, /^\/checks\/[^/]+\/?$/]
 
-export type Section = 'home' | 'practice' | 'investigate' | 'history' | 'settings'
+export type Section = 'practice' | 'investigate' | 'history' | 'settings'
 
 const sections: Array<{section: Section; pattern: RegExp}> = [
-  {section: 'home', pattern: /^\/$/},
   {section: 'practice', pattern: /^\/(?:archive|items|tracks|cases)(?:\/|$)/},
   {section: 'investigate', pattern: /^\/investigate(?:\/|$)/},
   {section: 'history', pattern: /^\/(?:history|patterns|checks)(?:\/|$)/},

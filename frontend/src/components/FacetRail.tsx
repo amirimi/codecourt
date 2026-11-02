@@ -22,19 +22,12 @@ function Option({option}: {option: FacetOption}) {
 
 interface Props {
   facets: FacetGroup[]
-  stackFilter: {count: number; selected: boolean; href: string} | null
   hiddenFacets?: string[]
 }
 
-export function FacetRail({facets, stackFilter, hiddenFacets = []}: Props) {
+export function FacetRail({facets, hiddenFacets = []}: Props) {
   return (
     <Stack gap="spacious" className="facet-list">
-      {stackFilter && (
-        <Stack gap="condensed">
-          <h2 className="eyebrow">Your stack</h2>
-          <Option option={{value: 'stack', label: 'Projects you import', ...stackFilter}} />
-        </Stack>
-      )}
       {facets
         .filter((facet) => !hiddenFacets.includes(facet.key))
         .map((facet) => {

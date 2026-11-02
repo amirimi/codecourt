@@ -1,11 +1,9 @@
-export type SettingsSection = 'account' | 'connections' | 'topics' | 'data' | 'stack'
+export type SettingsSection = 'account' | 'topics' | 'data'
 
 export const SETTINGS_SECTIONS: Array<{key: SettingsSection; path: string; label: string}> = [
   {key: 'account', path: '/settings', label: 'Account'},
-  {key: 'connections', path: '/settings/connections', label: 'Connections'},
   {key: 'topics', path: '/settings/topics', label: 'Topics'},
   {key: 'data', path: '/settings/data', label: 'Data and privacy'},
-  {key: 'stack', path: '/settings/stack', label: 'Stack'},
 ]
 
 export function sectionAt(pathname: string): SettingsSection {

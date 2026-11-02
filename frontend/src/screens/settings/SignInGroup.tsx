@@ -1,12 +1,11 @@
 import {useState} from 'react'
 import {ActionList, ActionMenu, Button, Dialog, IconButton, Label} from '@primer/react'
 import {KebabHorizontalIcon, MarkGithubIcon} from '@primer/octicons-react'
-import {SignInDialog} from '../../components/account/SignInDialog'
 import {useIdentity} from '../../identity/IdentityProvider'
 import type {Account, GitHubConnection} from '../../identity/types'
 import {SettingGroup, SettingRow} from './SettingRow'
 
-const SETTINGS_PATH = '/settings/connections'
+const SETTINGS_PATH = '/settings'
 
 function GoogleMark() {
   return (
@@ -135,31 +134,13 @@ function GitHubRow({account}: {account: Account}) {
   )
 }
 
-function GuestConnections() {
+/** The providers that sign this account in, with GitHub's connection managed in place. */
+export function SignInGroup({account}: {account: Account}) {
   const {me} = useIdentity()
-  const [signingIn, setSigningIn] = useState(false)
-  return (
-    <SettingGroup title="Sign-in providers">
-      <SettingRow label="Google" status="Sign in to connect." leading={<GoogleMark />} />
-      {me.github_available && <SettingRow label="GitHub" status="Sign in to connect." leading={<MarkGithubIcon size={20} />} />}
-      {me.sign_in_available && (
-        <SettingRow label="Sign in" status="Either provider keeps your work in one account.">
-          <Button variant="primary" onClick={() => setSigningIn(true)}>Sign in</Button>
-        </SettingRow>
-      )}
-      {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
-    </SettingGroup>
-  )
-}
-
-export function ConnectionsSection() {
-  const {me} = useIdentity()
-  if (me.account === null) return <GuestConnections />
-  const account = me.account
   let google = 'Not connected.'
   if (account.providers.includes('google')) google = account.email ?? 'Connected.'
   return (
-    <SettingGroup title="Sign-in providers">
+    <SettingGroup title="Sign-in">
       <SettingRow label="Google" status={google} leading={<GoogleMark />} />
       {me.github_available && <GitHubRow account={account} />}
     </SettingGroup>

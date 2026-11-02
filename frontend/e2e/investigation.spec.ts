@@ -130,7 +130,7 @@ test('a new user practises, follows the motif into a related investigation, keep
   await expect(page.getByText('You said Request changes.')).toBeVisible()
   await shot(page, 'journey-03-history', true)
 
-  await nav(page).getByRole('link', {name: 'Home'}).click()
+  await page.getByRole('link', {name: 'LiCode home'}).click()
   await expect(page.getByText('You carried this from practice')).toBeVisible()
   await expect(page.getByText('1 check kept')).toBeVisible()
   await nav(page).getByRole('link', {name: 'History'}).click()
@@ -156,7 +156,7 @@ test('unfinished work is resumed from Home in the state it was left, including a
   await page.keyboard.press('Escape')
   await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
 
-  await nav(page).getByRole('link', {name: 'Home'}).click()
+  await page.getByRole('link', {name: 'LiCode home'}).click()
   await expect(page.getByText('Pick up where you left off')).toBeVisible()
   const row = page.locator('.activity-row').filter({hasText: 'Cache profile lookups'})
   await expect(row).toContainText('Evidence gathered, no current call')

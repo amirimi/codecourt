@@ -98,7 +98,7 @@ export function ArchiveScreen() {
       </PageLayout.Content>
 
       <PageLayout.Pane position="end" width="medium" divider="line" aria-label="Filters">
-        <FacetRail facets={data.facets} stackFilter={data.stack_filter} />
+        <FacetRail facets={data.facets} />
       </PageLayout.Pane>
     </PublicationLayout>
   )

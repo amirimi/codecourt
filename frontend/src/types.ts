@@ -181,8 +181,6 @@ export interface RevealResponse {
   carry_url: string
   next_item: ItemReference | null
   next_url: string
-  show_manifest_prompt: boolean
-  completed_items: number
   scope: Scope
 }
 
@@ -230,7 +228,6 @@ export interface ArchiveResponse {
   reviewed_count: number
   response_count: number
   facets: FacetGroup[]
-  stack_filter: {count: number; selected: boolean; href: string} | null
   active_filters: Array<{facet: string; value: string; href: string}>
   scope: Scope
   start_url: string | null
@@ -289,24 +286,6 @@ export interface InvestigationPatterns {
   kept: number
   prediction_matched_first_settling_run: number
   prediction_differed_from_first_settling_run: number
-}
-
-export interface StackState {
-  configured: boolean
-  dependencies: string[]
-  dependency_count: number
-  matched_packages: string[]
-  matched_package_count: number
-  item_count: number
-  run_url: string
-}
-
-export interface ManifestResult {
-  dependency_count: number
-  matched_package_count: number
-  matched_packages: string[]
-  item_count: number
-  run_url: string
 }
 
 export type ClaimStatus = 'supported' | 'contradicted' | 'unresolved'
@@ -694,7 +673,6 @@ export interface CheckDetail extends CheckSummary {
 }
 
 export interface SettingsResponse {
-  stack: StackState
   activity: {practice_calls: number; investigations: number; kept_checks: number}
 }
 

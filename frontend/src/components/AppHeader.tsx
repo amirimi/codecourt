@@ -1,22 +1,13 @@
-import {useCallback, useEffect, useState} from 'react'
 import {GearIcon} from '@primer/octicons-react'
-import {useLocation, useNavigate} from 'react-router-dom'
+import {useLocation} from 'react-router-dom'
 import {activeSection, isToolRoute, type Section} from '../layout'
 import {InternalLink} from './InternalLink'
-import {SoonToast} from './SoonToast'
 import {useMoreToTheRight} from '../useMoreToTheRight'
 import {AccountControl} from './account/AccountControl'
 import {useIdentity} from '../identity/IdentityProvider'
 
-const TEAM_SOON = 'Team comparisons are releasing soon.'
-export const TEAM_SOON_STATE = {soon: 'team'}
-
-function routedFromTeam(state: unknown) {
-  return typeof state === 'object' && state !== null && 'soon' in state && state.soon === 'team'
-}
-
+/** The places a person deliberately goes. The wordmark is the only way Home, and the account menu holds the rest. */
 const destinations: Array<{path: string; label: string; section: Section}> = [
-  {path: '/', label: 'Home', section: 'home'},
   {path: '/archive', label: 'Practice', section: 'practice'},
   {path: '/investigate', label: 'Investigate', section: 'investigate'},
   {path: '/history', label: 'History', section: 'history'},
@@ -24,25 +15,16 @@ const destinations: Array<{path: string; label: string; section: Section}> = [
 
 export function AppHeader() {
   const location = useLocation()
-  const navigate = useNavigate()
   const tool = isToolRoute(location.pathname)
   const active = activeSection(location.pathname)
-  const [teamSoon, setTeamSoon] = useState(false)
-  const hideTeamSoon = useCallback(() => setTeamSoon(false), [])
   const {row: nav, more} = useMoreToTheRight()
   const {me} = useIdentity()
   let moreMarker: string | undefined
   if (more) moreMarker = ''
 
-  useEffect(() => {
-    if (!routedFromTeam(location.state)) return
-    setTeamSoon(true)
-    navigate({pathname: location.pathname, search: location.search}, {replace: true, state: null})
-  }, [location.state])
-
   return (
     <header className={`chrome ${tool ? 'chrome--tool' : 'chrome--publication'}`}>
-      <InternalLink to="/" className="wordmark">
+      <InternalLink to="/" className="wordmark" label="LiCode home">
         li<span>/</span>code
       </InternalLink>
       <nav className="chrome-nav" aria-label="Primary navigation" ref={nav} data-more={moreMarker}>
@@ -56,9 +38,6 @@ export function AppHeader() {
             {label}
           </InternalLink>
         ))}
-        <button type="button" className="chrome-nav-link chrome-nav-button" onClick={() => setTeamSoon(true)}>
-          Team
-        </button>
       </nav>
       <div className="chrome-tools">
         {me.account === null && (
@@ -73,7 +52,6 @@ export function AppHeader() {
         )}
         <AccountControl />
       </div>
-      {teamSoon && <SoonToast message={TEAM_SOON} onDismiss={hideTeamSoon} />}
     </header>
   )
 }

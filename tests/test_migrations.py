@@ -44,9 +44,21 @@ def scratch_database() -> Iterator[Engine]:
             admin.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
 
 
+RETIRED_COLUMNS = {
+    ("sessions", "direct_dependencies"),
+    ("sessions", "matched_packages"),
+    ("sessions", "manifest_prompt_dismissed"),
+    ("items", "package_names"),
+}
+
+
 def differences(engine: Engine, metadata) -> list:
-    def ours(_object, name, type_, _reflected, _compare_to) -> bool:
-        return not (type_ == "table" and name == "alembic_version")
+    """Schema drift from the models. The stack columns stay in the database for one release after the models drop them."""
+
+    def ours(schema_object, name, type_, _reflected, _compare_to) -> bool:
+        if type_ == "table" and name == "alembic_version":
+            return False
+        return not (type_ == "column" and (schema_object.table.name, name) in RETIRED_COLUMNS)
 
     with engine.connect() as connection:
         context = MigrationContext.configure(connection, opts={"compare_type": True, "include_object": ours})
@@ -352,3 +364,22 @@ def test_track_attempts_become_case_attempts_and_case_addresses_drop_their_track
             assert connection.execute(text("SELECT id, track_key FROM track_attempts")).all() == [("kept", "cancel-cleanly")]
             stored = dict(connection.execute(text("SELECT id, resume_path FROM sessions")).tuples().all())
             assert stored == paths
+
+
+def test_the_retired_stack_columns_fill_themselves_until_a_later_release_drops_them():
+    owner = "55555555-5555-4555-8555-555555555555"
+    with scratch_database() as engine:
+        migrate(engine)
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO sessions (id, created_at, last_seen_at, resume_path) VALUES (:id, now(), now(), '/')"),
+                {"id": owner},
+            )
+            row = connection.execute(
+                text(
+                    "SELECT direct_dependencies::text, matched_packages::text, manifest_prompt_dismissed "
+                    "FROM sessions WHERE id = :id"
+                ),
+                {"id": owner},
+            ).one()
+        assert tuple(row) == ("[]", "[]", False)
