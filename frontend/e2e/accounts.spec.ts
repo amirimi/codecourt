@@ -122,7 +122,7 @@ test('a guest signs in to submit, keeps the prepared answer, a kept check and a 
 async function inkBackground(page: Page, name: string) {
   return page.getByRole('dialog').getByRole('button', {name}).evaluate((button) => {
     const probe = document.createElement('span')
-    probe.style.color = 'var(--ink)'
+    probe.style.color = 'var(--strong)'
     document.body.append(probe)
     const ink = getComputedStyle(probe).color
     probe.remove()
