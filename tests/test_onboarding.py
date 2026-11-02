@@ -2,7 +2,8 @@
 following it, and the account's export and deletion. Every test removes the accounts it created.
 
 The controlled GitHub gives every login two Python repositories, one tagged `asyncio` and `http`, and one Go
-repository, so a GitHub account matches Python, Go, async and HTTP clients."""
+repository tagged `cli`, all pushed in the last two years. A GitHub account therefore ranks `python` first, then the
+tags of the most recently pushed repository."""
 
 from uuid import uuid4
 
@@ -59,8 +60,8 @@ def keys(payload: dict) -> list[str]:
 def stored_topics(browser: Browser) -> list[str]:
     with psycopg.connect(database_url()) as connection:
         rows = connection.execute(
-            "SELECT topic_key FROM account_topics WHERE account_id = "
-            "(SELECT account_id FROM sessions WHERE id = %s) ORDER BY topic_key",
+            "SELECT tag FROM account_tags WHERE account_id = "
+            "(SELECT account_id FROM sessions WHERE id = %s) ORDER BY tag",
             (browser.owner_id,),
         ).fetchall()
     return [row[0] for row in rows]
@@ -76,28 +77,26 @@ def test_a_new_account_has_not_finished_onboarding(browsers):
     assert google_account(browsers).me["account"]["onboarded"] is False
 
 
-def test_a_google_account_without_github_gets_a_stable_random_batch_with_nothing_selected(browsers):
-    browser = google_account(browsers)
-    first = offered(browser)
-    assert first["source"] == "random"
-    assert first["github_connected"] is False
-    assert len(first["topics"]) == CANDIDATE_CAP
-    assert first["selected"] == []
-    assert {topic["group"] for topic in first["topics"]} == {"other"}
-    assert keys(offered(browser)) == keys(first)
+def test_a_google_account_without_github_is_offered_the_tags_tracks_use_with_nothing_selected(browsers):
+    payload = offered(google_account(browsers))
+    assert payload["source"] == "licode"
+    assert payload["github_connected"] is False
+    assert keys(payload) == ["python", "asyncio", "authentication", "concurrency", "error-handling", "http-client", "requests", "tls"]
+    assert {topic["group"] for topic in payload["topics"]} == {"licode"}
+    assert payload["selected"] == []
 
 
-def test_a_github_account_is_offered_its_matches_first_with_the_strongest_selected(browsers):
+def test_a_github_account_is_offered_its_own_tags_first_with_the_strongest_selected(browsers):
     payload = offered(github_account(browsers))
     assert payload["source"] == "github"
     assert payload["github_connected"] is True
-    matched = [topic["key"] for topic in payload["topics"] if topic["group"] == "matched"]
-    assert matched == ["python", "go", "async-cancellation", "http-clients"]
-    assert payload["selected"] == matched
-    assert keys(payload)[:4] == matched
-    assert "django" in keys(payload)
-    assert "rust" not in keys(payload)
-    assert payload["topics"][0] == {"key": "python", "label": "Python", "group": "matched"}
+    mine = [topic["key"] for topic in payload["topics"] if topic["group"] == "repositories"]
+    assert mine == ["python", "asyncio", "http", "cli", "go"]
+    assert payload["selected"] == mine
+    assert payload["topics"][0] == {"key": "python", "label": "Python", "group": "repositories"}
+    assert {"key": "cli", "label": "Command-line interface", "group": "repositories"} in payload["topics"]
+    on_licode = [topic["key"] for topic in payload["topics"] if topic["group"] == "licode"]
+    assert on_licode == ["authentication", "concurrency", "error-handling", "http-client", "requests", "tls"]
 
 
 def test_connecting_github_from_the_wizard_returns_to_the_topics_step_with_matches(browsers):
@@ -111,7 +110,7 @@ def test_connecting_github_from_the_wizard_returns_to_the_topics_step_with_match
 def test_saving_topics_finishes_onboarding_and_saving_again_changes_nothing(browsers):
     browser = google_account(browsers)
     saved = choose(browser, ["go", "python", "go"])
-    assert saved["selected"] == ["python", "go"]
+    assert saved["selected"] == ["go", "python"]
     assert browser.identify()["account"]["onboarded"] is True
     assert choose(browser, ["python", "go"]) == saved
     assert stored_topics(browser) == ["go", "python"]
@@ -124,16 +123,17 @@ def test_skipping_saves_no_topics_and_still_finishes_onboarding(browsers):
     assert stored_topics(browser) == []
 
 
-def test_an_unknown_topic_is_refused_and_nothing_is_saved(browsers):
+def test_an_alias_or_a_malformed_tag_is_refused_and_nothing_is_saved(browsers):
     browser = google_account(browsers)
-    choose(browser, ["python", "cobol"], expected=422)
+    choose(browser, ["python", "golang"], expected=422)
+    choose(browser, ["python", "Not A Tag"], expected=422)
     assert browser.identify()["account"]["onboarded"] is False
     assert stored_topics(browser) == []
 
 
 def test_more_topics_than_the_list_can_show_are_refused(browsers):
     browser = google_account(browsers)
-    choose(browser, keys(offered(browser)) + ["php", "ruby"], expected=422)
+    choose(browser, [f"tag-{index}" for index in range(CANDIDATE_CAP + 1)], expected=422)
 
 
 def test_a_guest_can_neither_read_nor_save_topics():
@@ -151,7 +151,7 @@ def test_a_chosen_topic_outside_the_candidates_stays_listed_and_selected(browser
     choose(browser, ["php", "go"])
     payload = offered(browser)
     assert payload["selected"] == ["go", "php"]
-    assert {"key": "php", "label": "PHP", "group": "other"} in payload["topics"]
+    assert payload["topics"][-1] == {"key": "php", "label": "PHP", "group": "saved"}
     assert len(payload["topics"]) <= CANDIDATE_CAP
 
 
@@ -159,19 +159,16 @@ def test_home_features_the_track_that_shares_the_most_topics_and_shows_them(brow
     browser = google_account(browsers)
     assert home(browser)["track"]["key"] == REQUESTS_TRACK
     assert home(browser)["topics"] == []
-    choose(browser, ["async-cancellation", "python"])
+    choose(browser, ["asyncio", "python"])
     page = home(browser)
     assert page["track"]["key"] == ASYNC_TRACK
     assert [other["key"] for other in page["other_tracks"]] == [REQUESTS_TRACK]
-    assert page["topics"] == [
-        {"key": "python", "label": "Python"},
-        {"key": "async-cancellation", "label": "Async and cancellation"},
-    ]
+    assert page["topics"] == [{"key": "asyncio", "label": "asyncio"}, {"key": "python", "label": "Python"}]
 
 
 def test_the_latest_attempt_still_decides_the_featured_track(browsers):
     browser = google_account(browsers)
-    choose(browser, ["async-cancellation"])
+    choose(browser, ["asyncio"])
     answer = browser.get(f"/api/cases/{REQUESTS_CASE}").json()["case"]["answers"][0]["key"]
     attempt = {"attempt_id": str(uuid4()), "answer": answer, "hint_open": False, "opened_views": [], "elapsed_ms": 9_000}
     assert browser.post(f"/api/cases/{REQUESTS_CASE}/attempts", json=attempt).status_code == 200

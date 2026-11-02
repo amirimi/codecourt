@@ -50,13 +50,15 @@ RETIRED_COLUMNS = {
     ("sessions", "manifest_prompt_dismissed"),
     ("items", "package_names"),
 }
+RETIRED_TABLES = {"account_topics"}
 
 
 def differences(engine: Engine, metadata) -> list:
-    """Schema drift from the models. The stack columns stay in the database for one release after the models drop them."""
+    """Schema drift from the models. Retired columns and tables stay in the database for one release after the models
+    drop them."""
 
     def ours(schema_object, name, type_, _reflected, _compare_to) -> bool:
-        if type_ == "table" and name == "alembic_version":
+        if type_ == "table" and (name == "alembic_version" or name in RETIRED_TABLES):
             return False
         return not (type_ == "column" and (schema_object.table.name, name) in RETIRED_COLUMNS)
 
@@ -383,3 +385,25 @@ def test_the_retired_stack_columns_fill_themselves_until_a_later_release_drops_t
                 {"id": owner},
             ).one()
         assert tuple(row) == ("[]", "[]", False)
+
+
+def test_saved_topics_move_to_their_tags_and_the_old_table_keeps_its_rows():
+    account = "66666666-6666-4666-8666-666666666666"
+    with scratch_database() as engine:
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0014_stack_defaults")
+            connection.commit()
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO accounts (id, created_at, last_sign_in_at) VALUES (:id, now(), now())"), {"id": account}
+            )
+            for key in ("async-cancellation", "http-clients", "python"):
+                connection.execute(
+                    text("INSERT INTO account_topics (account_id, topic_key) VALUES (:id, :key)"), {"id": account, "key": key}
+                )
+        assert migrate(engine) == head_revision()
+        with engine.connect() as connection:
+            tags = connection.execute(text("SELECT tag FROM account_tags WHERE account_id = :id ORDER BY tag"), {"id": account})
+            kept = connection.execute(text("SELECT count(*) FROM account_topics WHERE account_id = :id"), {"id": account})
+            assert [row[0] for row in tags] == ["asyncio", "http-client", "python"]
+            assert kept.scalar_one() == 3

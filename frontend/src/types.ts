@@ -804,7 +804,7 @@ export interface CaseResponse {
   progress: TrackProgress
 }
 
-export type TopicGroup = 'matched' | 'close' | 'other'
+export type TopicGroup = 'repositories' | 'licode' | 'saved'
 
 export interface TopicLabel {
   key: string
@@ -818,6 +818,6 @@ export interface OfferedTopic extends TopicLabel {
 export interface TopicsResponse {
   topics: OfferedTopic[]
   selected: string[]
-  source: 'github' | 'random'
+  source: 'github' | 'licode'
   github_connected: boolean
 }

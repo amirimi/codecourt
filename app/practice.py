@@ -5,8 +5,8 @@ Each case holds the code before and after one change, a question with three answ
 and where the case came from. Every answer opens with a review verdict, so choosing one reads as a review. The diff is
 built here from the two versions, so authors never write hunks by hand.
 
-A track in `app/fixtures/tracks/` lists case keys in order, all from one repository, and names its topics from
-`app/fixtures/topics.yaml`. `app/fixtures/practice.yaml`
+A track in `app/fixtures/tracks/` lists case keys in order, all from one repository, and names its topics as
+canonical tags, the same tags a person's repositories yield. `app/fixtures/practice.yaml`
 lists the tracks in the order Practice shows them, and every case belongs to exactly one track. A case's key is its
 address, so a case keeps its address and its records whichever track holds it.
 
@@ -28,7 +28,7 @@ from typing import Literal, assert_never
 import yaml
 
 from app.patches import cited_line_keys, validate_paths
-from app.topics import Vocabulary, load_vocabulary
+from app.topics import TagTable, canonical, is_canonical, load_tag_table
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -439,16 +439,21 @@ def one_of(values: set[str], noun: str, key: str) -> str:
     return next(iter(values))
 
 
-def track_topics(key: str, named: list[str], topics: Vocabulary) -> tuple[str, ...]:
+def track_topics(key: str, named: list[str], table: TagTable) -> tuple[str, ...]:
+    """A track's tags, refused unless each is canonical, so Home matches them against what people save."""
     if not named:
         raise PracticeError(f"{key} names no topics.")
-    unknown = [topic for topic in named if not topics.has(topic)]
-    if unknown:
-        raise PracticeError(f"{key} names the topic {unknown[0]}, which topics.yaml lacks.")
+    for tag in named:
+        if is_canonical(table, tag):
+            continue
+        meant = canonical(table, tag)
+        if meant is None:
+            raise PracticeError(f"{key} names the topic {tag!r}, which is not a topic tag.")
+        raise PracticeError(f"{key} names the topic {tag!r}, whose canonical tag is {meant!r}.")
     return tuple(dict.fromkeys(named))
 
 
-def load_track(key: str, document: dict, folders: dict[str, Case], topics: Vocabulary) -> Track:
+def load_track(key: str, document: dict, folders: dict[str, Case], table: TagTable) -> Track:
     if document["key"] != key:
         raise PracticeError(f"tracks/{key}.yaml holds a track named {document['key']}.")
     cases = tuple(folders[case_key] for case_key in document["cases"])
@@ -464,7 +469,7 @@ def load_track(key: str, document: dict, folders: dict[str, Case], topics: Vocab
         introduction=document["introduction"],
         service=load_service(document["service"], cases, key),
         next_step=NextStep(label=step["label"], url=step["url"], note=step["note"]),
-        topics=track_topics(key, document["topics"], topics),
+        topics=track_topics(key, document["topics"], table),
         cases=cases,
     )
 
@@ -500,8 +505,8 @@ def load_practice(root: Path) -> tuple[Track, ...]:
     documents = {key: yaml.safe_load(files[key].read_text()) for key in listed}
     folders = {path.name: load_case(path) for path in sorted((root / "cases").iterdir()) if path.is_dir()}
     placed_cases(listed, documents, folders)
-    topics = load_vocabulary(root / "topics.yaml")
-    return tuple(load_track(key, documents[key], folders, topics) for key in listed)
+    table = load_tag_table(root / "topic_aliases.json", root / "topic_aliases_extra.yaml")
+    return tuple(load_track(key, documents[key], folders, table) for key in listed)
 
 
 @cache

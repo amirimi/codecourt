@@ -23,7 +23,7 @@ type Finish = 'continue' | 'skip'
 
 function ledeFor(payload: TopicsResponse, account: Account) {
   if (payload.source === 'github' && account.github !== null) {
-    return `Matched to the public repositories of @${account.github.login}.`
+    return `From what @${account.github.login} pushed in the last two years.`
   }
   return 'Pick the ones you work with. Home leads with them.'
 }

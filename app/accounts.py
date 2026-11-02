@@ -433,7 +433,7 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
             "picture_url": owner.account.picture_url,
             "created_at": iso(owner.account.created_at),
             "onboarded_at": iso(owner.account.onboarded_at),
-            "topics": [topic.topic_key for topic in owner.account.topics],
+            "topics": [saved.tag for saved in owner.account.tags],
             "identities": [identity_export(identity) for identity in owner.account.identities],
         }
     practice = [

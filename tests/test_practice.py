@@ -98,7 +98,8 @@ def copy_corpus(tmp_path: Path) -> Path:
     for name in ("cases", "tracks"):
         shutil.copytree(FIXTURES / name, tmp_path / name)
     shutil.copy(FIXTURES / "practice.yaml", tmp_path / "practice.yaml")
-    shutil.copy(FIXTURES / "topics.yaml", tmp_path / "topics.yaml")
+    shutil.copy(FIXTURES / "topic_aliases.json", tmp_path / "topic_aliases.json")
+    shutil.copy(FIXTURES / "topic_aliases_extra.yaml", tmp_path / "topic_aliases_extra.yaml")
     return tmp_path
 
 
@@ -181,15 +182,23 @@ def test_a_track_whose_cases_disagree_on_their_codebase_is_refused(tmp_path, fie
 
 
 def test_every_track_names_its_topics_from_the_vocabulary():
-    assert find_track(TRACK).topics == ("python", "async-cancellation", "concurrency", "error-handling")
-    assert find_track(REQUESTS).topics == ("python", "http-clients", "auth-credentials", "tls")
+    assert find_track(TRACK).topics == ("python", "asyncio", "concurrency", "error-handling")
+    assert find_track(REQUESTS).topics == ("python", "requests", "http-client", "authentication", "tls")
 
 
-def test_a_track_that_names_a_topic_the_vocabulary_lacks_is_refused(tmp_path):
+def test_a_track_that_names_an_alias_is_refused_with_its_canonical_tag(tmp_path):
     root = copy_corpus(tmp_path)
-    rewrite_track(root, TRACK, lambda document: document["topics"].append("cobol"))
-    with pytest.raises(PracticeError, match=f"{TRACK} names the topic cobol, which topics.yaml lacks"):
+    rewrite_track(root, TRACK, lambda document: document["topics"].append("golang"))
+    with pytest.raises(PracticeError, match=f"{TRACK} names the topic 'golang', whose canonical tag is 'go'"):
         load_practice(root)
+
+
+def test_a_track_that_names_a_stop_word_or_a_malformed_tag_is_refused(tmp_path):
+    for tag in ("hacktoberfest", "Not A Tag"):
+        root = copy_corpus(tmp_path / tag.replace(" ", "-"))
+        rewrite_track(root, TRACK, lambda document: document["topics"].append(tag))
+        with pytest.raises(PracticeError, match="which is not a topic tag"):
+            load_practice(root)
 
 
 def test_a_track_without_topics_is_refused(tmp_path):

@@ -1,0 +1,52 @@
+aliases:
+  rate-limiter: rate-limiting
+  ratelimit: rate-limiting
+  rate-limit: rate-limiting
+  ratelimiter: rate-limiting
+  llm-proxy: llm-gateway
+  ai-gateway: llm-gateway
+  microservice: microservices
+  micro-services: microservices
+  guardrail: guardrails
+  developer-tools-ai-agent: developer-tools
+  devtools: developer-tools
+  competitiveprogramming: competitive-programming
+  competitive-programming-contests: competitive-programming
+  open-source-contribution: open-source-contributions
+languages:
+  C++: cpp
+  C#: csharp
+  F#: fsharp
+  Visual Basic .NET: visual-basic
+stop_words:
+  - good-first-issue
+  - first-timers-only
+  - help-wanted
+  - beginner-friendly
+  - up-for-grabs
+  - open-source
+  - opensource
+  - oss
+  - awesome
+  - awesome-list
+  - portfolio
+  - personal-website
+  - project
+  - projects
+  - side-project
+  - school-project
+  - university-project
+  - homework
+  - assignment
+  - template
+  - boilerplate
+  - starter
+  - starter-kit
+  - demo
+  - example
+  - examples
+  - readme
+  - profile-readme
+  - github-profile
+stop_prefixes:
+  - hacktoberfest

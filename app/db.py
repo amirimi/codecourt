@@ -108,26 +108,26 @@ class Account(Base):
         passive_deletes=True,
         order_by="AccountIdentity.created_at",
     )
-    topics: Mapped[list[AccountTopic]] = relationship(
+    tags: Mapped[list[AccountTag]] = relationship(
         back_populates="account",
         cascade="all, delete-orphan",
         passive_deletes=True,
-        order_by="AccountTopic.topic_key",
+        order_by="AccountTag.tag",
     )
 
 
-class AccountTopic(Base):
-    """One topic an account chose to practise. Its key is always a key of `app/fixtures/topics.yaml`."""
+class AccountTag(Base):
+    """One topic an account chose to practise, as a canonical tag in GitHub's topic format."""
 
-    __tablename__ = "account_topics"
+    __tablename__ = "account_tags"
 
     account_id: Mapped[str] = mapped_column(
-        ForeignKey("accounts.id", ondelete="CASCADE", name="account_topics_account_id_fkey"),
+        ForeignKey("accounts.id", ondelete="CASCADE", name="account_tags_account_id_fkey"),
         primary_key=True,
     )
-    topic_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    tag: Mapped[str] = mapped_column(String(50), primary_key=True)
 
-    account: Mapped[Account] = relationship(back_populates="topics")
+    account: Mapped[Account] = relationship(back_populates="tags")
 
 
 class AccountIdentity(Base):

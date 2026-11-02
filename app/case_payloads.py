@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.account_topics import owner_topics, topic_labels
+from app.account_topics import owner_tags, tag_labels
 from app.case_reports import attempt_report, report_payload
 from app.case_progress import Progress, Unsaved, latest_attempt, progress
 from app.db import CaseAttempt, CaseReport
@@ -115,7 +115,7 @@ def featured(
 def home_tracks(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> dict[str, object]:
     """Home shows one track in full and names the others, so the band keeps one primary action. The learner's topics
     decide which track leads when no attempt does, and they head the page."""
-    topics = owner_topics(db, owner_id)
+    topics = owner_tags(db, owner_id)
     standing = every_track(db, owner_id, zone, now)
     track, summary = featured(db, owner_id, standing, topics)
     others = [
@@ -123,7 +123,7 @@ def home_tracks(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> di
         for other, state in by_shared_topics(standing, topics)
         if other.key != track.key
     ]
-    return {"track": summary_payload(track, summary), "other_tracks": others, "topics": topic_labels(topics)}
+    return {"track": summary_payload(track, summary), "other_tracks": others, "topics": tag_labels(topics)}
 
 
 def all_track_summaries(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[dict[str, object]]:

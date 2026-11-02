@@ -27,7 +27,7 @@ async function signInFromHomeWithGoogle(page: Page, subject: string) {
   await throughProvider(page, subject)
 }
 
-test('a guest signs in from Submit, connects GitHub, keeps three matched topics and returns to the prepared answer', async ({page}) => {
+test('a guest signs in from Submit, connects GitHub, keeps four of its own tags and returns to the prepared answer', async ({page}) => {
   const subject = person('wizard')
   const login = person('octo')
   await page.setViewportSize({width: 1280, height: 860})
@@ -50,26 +50,25 @@ test('a guest signs in from Submit, connects GitHub, keeps three matched topics 
   await expect(page).toHaveURL(/\/welcome\/topics\?next=%2Fcases%2Fshield-keeps-worker$/)
   await expect(progress(page).getByRole('listitem').nth(1)).toHaveText('GitHub')
   await expect(page.getByText(`GitHub connected as @${login}.`)).toHaveCount(0)
-  await expect(page.getByText(`Matched to the public repositories of @${login}.`)).toBeVisible()
+  await expect(page.getByText(`From what @${login} pushed in the last two years.`)).toBeVisible()
   await expect(progress(page).getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step')
-  const matched = group(page, 'In your repositories')
-  await expect(matched.getByRole('button')).toHaveText(['Python', 'Go', 'Async and cancellation', 'HTTP clients'])
-  for (const name of ['Python', 'Go', 'Async and cancellation', 'HTTP clients']) {
+  const mine = group(page, 'In your repositories')
+  await expect(mine.getByRole('button')).toHaveText(['Python', 'asyncio', 'HTTP', 'Command-line interface', 'Go'])
+  for (const name of ['Python', 'asyncio', 'HTTP', 'Command-line interface', 'Go']) {
     await expect(chip(page, name)).toHaveAttribute('aria-pressed', 'true')
   }
-  await expect(group(page, 'Close to them').getByRole('button', {name: 'Django'})).toHaveAttribute('aria-pressed', 'false')
-  await expect(chip(page, 'Rust')).toHaveCount(0)
-  await expect(page.getByText('4 selected')).toBeVisible()
+  await expect(group(page, 'On LiCode').getByRole('button', {name: 'Authentication'})).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByText('5 selected')).toBeVisible()
   await shot(page, 'welcome-topics')
   await chip(page, 'Go').click()
   await expect(chip(page, 'Go')).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.getByText('3 selected')).toBeVisible()
+  await expect(page.getByText('4 selected')).toBeVisible()
   await actions(page).getByRole('button', {name: 'Back to the case'}).click()
 
   await expect(page).toHaveURL(new RegExp(`${CASE}$`))
   await expect(rail(page).getByRole('button', {name: /^Submit answer/})).toBeFocused()
   await page.goto('/')
-  await expect(page.getByLabel('Your topics', {exact: true})).toHaveText('Python · Async and cancellation · HTTP clients')
+  await expect(page.getByLabel('Your topics', {exact: true})).toHaveText('asyncio · Command-line interface · HTTP · Python')
   await expect(page.getByText('For engineers who approve code, including code an AI wrote')).toHaveCount(0)
   await shot(page, 'home-topics')
   await page.getByRole('button', {name: 'Edit your topics'}).click()
@@ -105,7 +104,7 @@ test('a GitHub sign-in sees only the topics step, and skipping it leaves Home as
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('without GitHub the topics step offers twenty topics with none chosen, and the choice leads Home', async ({page}) => {
+test('without GitHub the topics step offers the tags tracks use with none chosen, and the choice leads Home', async ({page}) => {
   const subject = person('random')
   await signInFromHomeWithGoogle(page, subject)
   await expect(page).toHaveURL(/\/welcome\/github$/)
@@ -113,7 +112,7 @@ test('without GitHub the topics step offers twenty topics with none chosen, and 
 
   await expect(page).toHaveURL(/\/welcome\/topics$/)
   await expect(page.getByText('Pick the ones you work with. Home leads with them.')).toBeVisible()
-  await expect(page.getByRole('group', {name: 'Topics'}).getByRole('button')).toHaveCount(20)
+  await expect(page.getByRole('group', {name: 'On LiCode'}).getByRole('button')).toHaveCount(8)
   await expect(page.locator('.topic-chip[aria-pressed="true"]')).toHaveCount(0)
   await expect(actions(page).getByRole('button', {name: 'Go to Home'})).toBeDisabled()
   await actions(page).getByRole('button', {name: 'Back'}).click()
@@ -121,7 +120,7 @@ test('without GitHub the topics step offers twenty topics with none chosen, and 
   await actions(page).getByRole('button', {name: 'Skip'}).click()
 
   const offered = await page.locator('.topic-chip').allTextContents()
-  const pick = offered.find((label) => label === 'Async and cancellation') ?? offered[0]
+  const pick = offered.find((label) => label === 'asyncio') ?? offered[0]
   await chip(page, pick).click()
   await actions(page).getByRole('button', {name: 'Go to Home'}).click()
   await expect(page).toHaveURL(/\/$/)
@@ -167,7 +166,7 @@ for (const width of [375, 320]) {
     await expect(actions(page).getByRole('button', {name: 'Connect GitHub'})).toBeInViewport()
     await shot(page, `welcome-github-${width}`)
     await actions(page).getByRole('button', {name: 'Skip'}).click()
-    await expect(page.getByRole('group', {name: 'Topics'}).getByRole('button')).toHaveCount(20)
+    await expect(page.getByRole('group', {name: 'On LiCode'}).getByRole('button')).toHaveCount(8)
     await noSidewaysScroll(page)
     await expect(actions(page).getByRole('button', {name: 'Go to Home'})).toBeInViewport()
     await shot(page, `welcome-topics-${width}`)

@@ -3009,13 +3009,16 @@ body .track-answer {
 
 .settings-content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 40px;
   min-width: 0;
 }
 
 .setting-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
+  min-width: 0;
 }
 
 .setting-group-title {
