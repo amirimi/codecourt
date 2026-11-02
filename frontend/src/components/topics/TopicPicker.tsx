@@ -1,12 +1,12 @@
 import {CheckIcon, PlusIcon} from '@primer/octicons-react'
 import type {OfferedTopic, TopicGroup} from '../../types'
 
-const GROUPS: TopicGroup[] = ['matched', 'close', 'other']
+const GROUPS: TopicGroup[] = ['repositories', 'licode', 'saved']
 
 const GROUP_LABELS: Record<TopicGroup, string> = {
-  matched: 'In your repositories',
-  close: 'Close to them',
-  other: 'More topics',
+  repositories: 'In your repositories',
+  licode: 'On LiCode',
+  saved: 'Saved earlier',
 }
 
 interface Props {
@@ -31,34 +31,27 @@ function TopicChip({topic, chosen, onToggle}: {topic: OfferedTopic; chosen: bool
 }
 
 /**
- * Topics as toggles, grouped by why each is offered: matched to the person's repositories, close to those, or neither.
- * A list offered for one reason only carries no group label.
+ * Topics as toggles, grouped by where each comes from: the person's own repositories, the tags LiCode's tracks use, or
+ * a topic saved earlier that neither offers any more.
  */
 export function TopicPicker({topics, selected, onToggle}: Props) {
   const present = GROUPS.filter((group) => topics.some((topic) => topic.group === group))
-  const labelled = present.length > 1 || present[0] !== 'other'
   return (
     <div className="topic-groups">
-      {present.map((group) => {
-        let name = 'Topics'
-        if (labelled) name = GROUP_LABELS[group]
-        return (
-          <div key={group} role="group" aria-label={name} className="topic-group">
-            {labelled && (
-              <p className="topic-group-label" aria-hidden="true">
-                {name}
-              </p>
-            )}
-            <ul className="topic-chips">
-              {topics
-                .filter((topic) => topic.group === group)
-                .map((topic) => (
-                  <TopicChip key={topic.key} topic={topic} chosen={selected.has(topic.key)} onToggle={onToggle} />
-                ))}
-            </ul>
-          </div>
-        )
-      })}
+      {present.map((group) => (
+        <div key={group} role="group" aria-label={GROUP_LABELS[group]} className="topic-group">
+          <p className="topic-group-label" aria-hidden="true">
+            {GROUP_LABELS[group]}
+          </p>
+          <ul className="topic-chips">
+            {topics
+              .filter((topic) => topic.group === group)
+              .map((topic) => (
+                <TopicChip key={topic.key} topic={topic} chosen={selected.has(topic.key)} onToggle={onToggle} />
+              ))}
+          </ul>
+        </div>
+      ))}
     </div>
   )
 }

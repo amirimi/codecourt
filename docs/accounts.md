@@ -12,7 +12,7 @@ Guests can read every case, prepare answers and work through investigations. Sub
 | `accounts` | The internal user id. Email, name and the photo address are profile only, taken from the latest sign-in. |
 | `account_identities` | One row per provider for an account, Google or GitHub, unique on issuer and subject. A GitHub row also keeps the login. |
 | `github_snapshots` | One row per GitHub identity with its public repository count and up to 100 owned repositories. Each read replaces it. |
-| `account_topics` | One row per topic an account chose, keyed by a topic key from `app/fixtures/topics.yaml`. `accounts.onboarded_at` records when the account finished the onboarding wizard. |
+| `account_tags` | One row per topic an account chose, as a canonical tag in GitHub's topic format. `accounts.onboarded_at` records when the account finished the onboarding wizard. `account_topics`, which held the keys of the retired topic list, stays for one release so a rollback still reads it. |
 | `auth_sessions` | The SHA-256 of each opaque credential, its owner, whether it is a guest or account credential, expiry and revocation |
 | `interaction_records` | Steps an owner took, for finding where people stop. See [Interaction records](#interaction-records). |
 
@@ -40,19 +40,22 @@ Google shows the prompt only on origins listed under the OAuth client's Authoriz
 
 ## Onboarding
 
-A first sign-in runs a short wizard, and the wizard returns the person to the page they signed in from. The person signs in through the dialog or One Tap. An account that signed up with Google is then offered GitHub at `/welcome/github`, and connecting returns to the next step. At `/welcome/topics` the person picks topics from at most 20 that LiCode offers, then goes back to the case with the prepared answer intact, or to Home.
+A first sign-in runs a short wizard, and the wizard returns the person to the page they signed in from. The person signs in through the dialog or One Tap. An account that signed up with Google is then offered GitHub at `/welcome/github`, and connecting returns to the next step. At `/welcome/topics` the person picks topics from at most 30 that LiCode offers, then goes back to the case with the prepared answer intact, or to Home.
 
 The wizard opens only right after a sign-in, and only while `accounts.onboarded_at` is empty. A session that was already open is never interrupted. A person who leaves part way sees the wizard again at the next sign-in. Saving or skipping the topics step sets `onboarded_at`.
 
-`GET /api/account/topics` returns the list and what starts selected. LiCode fills the list in three tiers from `app/topics.py`.
+A topic is a tag in GitHub's topic format, lowercase letters, digits and hyphens, at most 50 characters. `GET /api/account/topics` builds the list from the GitHub snapshot in `app/topics.py`, in this order.
 
-1. **Matched topics** score one point per snapshot repository whose primary language or repository topics hit the topic's signals, highest first.
-2. **Close topics** have no match of their own and at least one matched neighbour in the vocabulary, ranked by the sum of those neighbours' scores. Closeness reaches one step, so a Python account sees Django and no Rust topic.
-3. **A random batch** of 20, seeded by the account id, replaces both tiers when nothing matches.
+1. It keeps the repositories pushed within the last 730 days. One without a readable last push counts for nothing.
+2. Each kept repository yields its tags and its primary language as one more tag. Every tag is lowercased, folded through the alias table and dropped when it is a stop word, so `golang` counts as `go` and `hacktoberfest` never appears.
+3. Each tag scores the number of kept repositories that carry it. The list runs by score, then by the most recent push, then by name, under **In your repositories**.
+4. The tags tracks use and the person's repositories lack fill the list to 30 under **On LiCode**. They are all a person without GitHub or without a recent tagged repository sees.
 
-The five strongest matches start selected. Relevant topics are never padded with random ones. After onboarding, the saved topics start selected and stay in the list, and candidates fill it up to 20. `PUT /api/account/topics` replaces the set under a lock on the account row, so the same body twice leaves the same state. It refuses an unknown key and more than 20 keys with 422, and a guest with 409. An account therefore holds at most 20 topics.
+The alias table is GitHub's, from the featured topics of `github/explore` in `app/fixtures/topic_aliases.json`, with LiCode's own aliases, language names and stop words in `app/fixtures/topic_aliases_extra.yaml` laid over it. `python -m app.topic_aliases` regenerates the JSON from a local clone, and the server never fetches it. A chip shows GitHub's display name when there is one, and the tag otherwise.
 
-Home features the track of the latest attempt, else the unfinished track sharing the most topics with the account, else the first unfinished one. The other tracks follow in the same order. The chosen topics replace Home's audience line, and Settings edits them at `/settings/topics`.
+The five strongest tags start selected before onboarding finishes. Afterwards the saved tags start selected and stay in the list, and candidates fill it up to 30. A saved tag the list no longer offers shows last, under **Saved earlier**. `PUT /api/account/topics` replaces the set under a lock on the account row, so the same body twice leaves the same state. It refuses a tag that is not canonical, such as `golang` or `Not A Tag`, and more than 30 tags with 422, and a guest with 409. An account therefore holds at most 30 tags.
+
+Home features the track of the latest attempt, else the unfinished track sharing the most tags with the account, else the first unfinished one. The other tracks follow in the same order. The chosen topics replace Home's audience line, and Settings edits them at `/settings/topics`.
 
 ## Claiming guest work
 

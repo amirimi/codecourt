@@ -1,21 +1,21 @@
-"""Topics: the curated vocabulary a learner picks from, and the candidates LiCode offers from a GitHub snapshot.
+"""Topics: tags from a person's own repositories, ranked by how many of their recent repositories carry them.
 
-`app/fixtures/topics.yaml` lists every topic with its label, the GitHub languages and repository topics that suggest
-it, and the topics it is close to. Closeness runs both ways, so a topic is close to every topic it lists and to every
-topic that lists it. Tracks name their topics, and loading refuses a name the vocabulary lacks.
-
-Candidates fill three tiers up to the cap. Matched topics come first, ranked by how many repositories hit their
-signals. Topics close to a match come next, ranked by the sum of their matched neighbours' scores, and closeness
-reaches one step only. When nothing matches, the account gets a random batch seeded by its id, so the same account
-always sees the same batch. Relevant topics are never padded with random ones.
+A tag is GitHub's topic format, lowercase letters, digits and hyphens, at most 50 characters. Each repository pushed
+in the last two years yields its tags and its primary language. Each one is lowercased, folded through the alias table
+and dropped when it is a stop word. The alias table is GitHub's (`app/fixtures/topic_aliases.json`) with LiCode's own
+(`app/fixtures/topic_aliases_extra.yaml`) laid over it. A tag scores the number of repositories that carry it, and the
+list is ordered by score, then by the most recent push, then by name. Tags that tracks use fill the list when the
+repositories leave room, and they are all a person without GitHub sees. Tracks name canonical tags too, so Home ranks
+them by overlap with what a person saved.
 """
 
 from __future__ import annotations
 
-import random
+import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Literal
@@ -24,58 +24,37 @@ import yaml
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
-CANDIDATE_CAP = 20
+CANDIDATE_CAP = 30
 PRESELECTED = 5
-KEY = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+WINDOW = timedelta(days=730)
+TAG = re.compile(r"^[a-z0-9][a-z0-9-]{0,49}$")
+NOT_TAG = re.compile(r"[^a-z0-9]+")
 
-TopicGroup = Literal["matched", "close", "other"]
-CandidateSource = Literal["github", "random"]
-GROUP_ORDER: tuple[TopicGroup, ...] = ("matched", "close", "other")
-
-
-class TopicError(RuntimeError):
-    pass
+TopicGroup = Literal["repositories", "licode", "saved"]
+CandidateSource = Literal["github", "licode"]
+GROUP_ORDER: tuple[TopicGroup, ...] = ("repositories", "licode", "saved")
 
 
 @dataclass(frozen=True)
-class Topic:
-    key: str
-    label: str
-    languages: frozenset[str]
-    repository_topics: frozenset[str]
-    related: frozenset[str]
-
-
-@dataclass(frozen=True)
-class Vocabulary:
-    topics: tuple[Topic, ...]
-    closeness: Mapping[str, frozenset[str]]
-
-    def has(self, key: str) -> bool:
-        return key in self.closeness
-
-    def topic(self, key: str) -> Topic:
-        found = next((topic for topic in self.topics if topic.key == key), None)
-        assert found is not None, f"{key} is a topic in the vocabulary."
-        return found
-
-    def neighbours(self, key: str) -> frozenset[str]:
-        assert self.has(key), f"{key} is a topic in the vocabulary."
-        return self.closeness[key]
-
-    def position(self, key: str) -> int:
-        return next(index for index, topic in enumerate(self.topics) if topic.key == key)
+class TagTable:
+    names: Mapping[str, str]
+    aliases: Mapping[str, str]
+    languages: Mapping[str, str]
+    stop_words: frozenset[str]
+    stop_prefixes: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class RepositorySignals:
     language: str | None
     topics: frozenset[str]
+    pushed_at: datetime | None
 
 
 @dataclass(frozen=True)
 class OfferedTopic:
-    topic: Topic
+    tag: str
+    label: str
     group: TopicGroup
 
 
@@ -86,132 +65,141 @@ class Candidates:
     source: CandidateSource
 
 
+def load_tag_table(github: Path, extra: Path) -> TagTable:
+    """GitHub's names and aliases with LiCode's aliases laid over them, each LiCode alias pointing at a canonical tag."""
+    published = json.loads(github.read_text())
+    own = yaml.safe_load(extra.read_text())
+    github_aliases: dict[str, str] = published["aliases"]
+    aliases = dict(github_aliases)
+    for alias, target in own["aliases"].items():
+        aliases[alias] = github_aliases.get(target, target)
+    return TagTable(
+        names=published["names"],
+        aliases=aliases,
+        languages=own["languages"],
+        stop_words=frozenset(own["stop_words"]),
+        stop_prefixes=tuple(own["stop_prefixes"]),
+    )
+
+
+@cache
+def tag_table() -> TagTable:
+    return load_tag_table(FIXTURES / "topic_aliases.json", FIXTURES / "topic_aliases_extra.yaml")
+
+
+def stopped(table: TagTable, tag: str) -> bool:
+    return tag in table.stop_words or any(tag.startswith(prefix) for prefix in table.stop_prefixes)
+
+
+def canonical(table: TagTable, raw: str) -> str | None:
+    """The canonical tag a raw tag stands for, or None when it is not a tag or says nothing about the code."""
+    tag = raw.strip().lower()
+    if not TAG.match(tag):
+        return None
+    tag = table.aliases.get(tag, tag)
+    if stopped(table, tag):
+        return None
+    return tag
+
+
+def language_tag(table: TagTable, language: str) -> str | None:
+    named = table.languages.get(language)
+    if named is not None:
+        return canonical(table, named)
+    return canonical(table, NOT_TAG.sub("-", language.lower()).strip("-"))
+
+
+def is_canonical(table: TagTable, value: str) -> bool:
+    return canonical(table, value) == value
+
+
+def label(table: TagTable, tag: str) -> str:
+    return table.names.get(tag, tag)
+
+
+def pushed(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
 def strings(value: object) -> frozenset[str]:
     if not isinstance(value, list):
         return frozenset()
     return frozenset(item for item in value if isinstance(item, str))
 
 
-def load_topic(entry: dict) -> Topic:
-    key = entry["key"]
-    if not isinstance(key, str) or not KEY.match(key):
-        raise TopicError(f"{key!r} is not a kebab-case key.")
-    label = entry["label"]
-    if not isinstance(label, str) or not label.strip():
-        raise TopicError(f"{key} has no label.")
-    related = strings(entry["related"])
-    if key in related:
-        raise TopicError(f"{key} lists itself as a close topic.")
-    signals = entry["signals"]
-    return Topic(
-        key=key,
-        label=label,
-        languages=strings(signals["languages"]),
-        repository_topics=strings(signals["topics"]),
-        related=related,
-    )
-
-
-def closeness_of(topics: tuple[Topic, ...]) -> dict[str, frozenset[str]]:
-    known = {topic.key for topic in topics}
-    close: dict[str, set[str]] = {topic.key: set() for topic in topics}
-    for topic in topics:
-        for other in sorted(topic.related):
-            if other not in known:
-                raise TopicError(f"{topic.key} is close to {other}, which the vocabulary lacks.")
-            close[topic.key].add(other)
-            close[other].add(topic.key)
-    return {key: frozenset(neighbours) for key, neighbours in close.items()}
-
-
-def load_vocabulary(path: Path) -> Vocabulary:
-    """Every topic in file order, refusing repeated or malformed keys, unknown close topics and a short vocabulary."""
-    topics = tuple(load_topic(entry) for entry in yaml.safe_load(path.read_text())["topics"])
-    seen: set[str] = set()
-    for topic in topics:
-        if topic.key in seen:
-            raise TopicError(f"{topic.key} is listed twice.")
-        seen.add(topic.key)
-    if len(topics) < CANDIDATE_CAP:
-        raise TopicError(f"The vocabulary needs at least {CANDIDATE_CAP} topics for a random batch, not {len(topics)}.")
-    return Vocabulary(topics=topics, closeness=closeness_of(topics))
-
-
-@cache
-def vocabulary() -> Vocabulary:
-    return load_vocabulary(FIXTURES / "topics.yaml")
-
-
 def repository_signals(rows: Sequence[Mapping[str, object]]) -> tuple[RepositorySignals, ...]:
-    """The language and topics of each snapshot repository, as the GitHub sign-in stored them."""
+    """The language, tags and last push of each snapshot repository, as the GitHub sign-in stored them."""
     signals = []
     for row in rows:
         language = row.get("language")
         if not isinstance(language, str):
             language = None
-        signals.append(RepositorySignals(language=language, topics=strings(row.get("topics"))))
+        signals.append(RepositorySignals(language=language, topics=strings(row.get("topics")), pushed_at=pushed(row.get("pushed_at"))))
     return tuple(signals)
 
 
-def hits(topic: Topic, repository: RepositorySignals) -> bool:
-    if repository.language is not None and repository.language in topic.languages:
-        return True
-    return not topic.repository_topics.isdisjoint(repository.topics)
+def repository_tags(table: TagTable, repository: RepositorySignals) -> frozenset[str]:
+    found = {canonical(table, raw) for raw in repository.topics}
+    if repository.language is not None:
+        found.add(language_tag(table, repository.language))
+    return frozenset(tag for tag in found if tag is not None)
 
 
-def match_scores(vocabulary: Vocabulary, repositories: Sequence[RepositorySignals]) -> dict[str, int]:
-    scores = {}
-    for topic in vocabulary.topics:
-        score = sum(1 for repository in repositories if hits(topic, repository))
-        if score > 0:
-            scores[topic.key] = score
-    return scores
-
-
-def ranked(vocabulary: Vocabulary, scores: Mapping[str, int]) -> list[str]:
-    return sorted(scores, key=lambda key: (-scores[key], vocabulary.position(key)))
-
-
-def close_scores(vocabulary: Vocabulary, matched: Mapping[str, int]) -> dict[str, int]:
-    scores = {}
-    for topic in vocabulary.topics:
-        if topic.key in matched:
+def ranked_tags(table: TagTable, repositories: Sequence[RepositorySignals], now: datetime) -> list[str]:
+    """Tags of the repositories pushed within the window, by how many carry them, then latest push, then name."""
+    counts: dict[str, int] = {}
+    latest: dict[str, datetime] = {}
+    for repository in repositories:
+        if repository.pushed_at is None or now - repository.pushed_at > WINDOW:
             continue
-        score = sum(matched.get(neighbour, 0) for neighbour in vocabulary.neighbours(topic.key))
-        if score > 0:
-            scores[topic.key] = score
-    return scores
+        for tag in repository_tags(table, repository):
+            counts[tag] = counts.get(tag, 0) + 1
+            latest[tag] = max(latest.get(tag, repository.pushed_at), repository.pushed_at)
+    return sorted(counts, key=lambda tag: (-counts[tag], -latest[tag].timestamp(), tag))
 
 
-def random_batch(vocabulary: Vocabulary, seed: str) -> tuple[OfferedTopic, ...]:
-    chosen = random.Random(seed).sample(vocabulary.topics, CANDIDATE_CAP)
-    return tuple(OfferedTopic(topic=topic, group="other") for topic in chosen)
+def licode_tags(track_tags: Sequence[Sequence[str]]) -> list[str]:
+    """The tags tracks use, those more tracks use first, then by name."""
+    counts: dict[str, int] = {}
+    for tags in track_tags:
+        for tag in dict.fromkeys(tags):
+            counts[tag] = counts.get(tag, 0) + 1
+    return sorted(counts, key=lambda tag: (-counts[tag], tag))
 
 
-def candidates(vocabulary: Vocabulary, repositories: Sequence[RepositorySignals] | None, seed: str) -> Candidates:
-    """At most `CANDIDATE_CAP` topics for one account: its matches, then topics close to them, else a random batch."""
-    matched = match_scores(vocabulary, repositories or ())
-    if not matched:
-        return Candidates(topics=random_batch(vocabulary, seed), preselected=(), source="random")
-    first = ranked(vocabulary, matched)
-    second = ranked(vocabulary, close_scores(vocabulary, matched))
-    offered = [OfferedTopic(topic=vocabulary.topic(key), group="matched") for key in first]
-    offered += [OfferedTopic(topic=vocabulary.topic(key), group="close") for key in second]
-    return Candidates(topics=tuple(offered[:CANDIDATE_CAP]), preselected=tuple(first[:PRESELECTED]), source="github")
+def offered(table: TagTable, tag: str, group: TopicGroup) -> OfferedTopic:
+    return OfferedTopic(tag=tag, label=label(table, tag), group=group)
 
 
-def keep_chosen(vocabulary: Vocabulary, offered: Candidates, chosen: frozenset[str]) -> tuple[OfferedTopic, ...]:
-    """Every chosen topic, with candidates filling the list up to the cap, grouped as the candidates group them."""
-    assert all(vocabulary.has(key) for key in chosen), "Every chosen topic is in the vocabulary."
+def candidates(
+    table: TagTable, repositories: Sequence[RepositorySignals] | None, track_tags: Sequence[Sequence[str]], now: datetime
+) -> Candidates:
+    """At most `CANDIDATE_CAP` tags for one person: theirs first, then the tags tracks use that theirs lack."""
+    mine = ranked_tags(table, repositories or (), now)
+    listed = [offered(table, tag, "repositories") for tag in mine]
+    listed += [offered(table, tag, "licode") for tag in licode_tags(track_tags) if tag not in mine]
+    source: CandidateSource = "licode"
+    if mine:
+        source = "github"
+    return Candidates(topics=tuple(listed[:CANDIDATE_CAP]), preselected=tuple(mine[:PRESELECTED]), source=source)
+
+
+def keep_chosen(table: TagTable, offer: Candidates, chosen: frozenset[str]) -> tuple[OfferedTopic, ...]:
+    """Every saved tag, with candidates filling the list to the cap. A saved tag the candidates no longer hold comes
+    last, under its own group."""
     room = max(CANDIDATE_CAP - len(chosen), 0)
-    listed = {entry.topic.key for entry in offered.topics}
+    listed = {entry.tag for entry in offer.topics}
     kept = []
-    for entry in offered.topics:
-        if entry.topic.key in chosen:
+    for entry in offer.topics:
+        if entry.tag in chosen:
             kept.append(entry)
         elif room > 0:
             kept.append(entry)
             room -= 1
-    extra = sorted(chosen - listed, key=vocabulary.position)
-    kept += [OfferedTopic(topic=vocabulary.topic(key), group="other") for key in extra]
+    kept += [offered(table, tag, "saved") for tag in sorted(chosen - listed)]
     return tuple(sorted(kept, key=lambda entry: GROUP_ORDER.index(entry.group)))

@@ -31,7 +31,7 @@ Practice and investigation results stay apart. Patterns reads practice against r
 
 ## Onboarding
 
-After a first sign-in, a short wizard asks what to practise, then returns the person where they were. A bar above each step shows **Signed in** as done, then the steps this account sees. An account that signed up with Google is offered GitHub first, with what LiCode reads listed beside the button. The topics step offers at most 20 topics, grouped as **In your repositories**, **Close to them** and **More topics**, with the strongest matches already chosen. Its primary button names the destination, **Back to the case** or **Go to Home**, and is disabled until a topic is chosen. **Skip** leaves every step. Every page of the wizard keeps one headline and one line of text.
+After a first sign-in, a short wizard asks what to practise, then returns the person where they were. A bar above each step shows **Signed in** as done, then the steps this account sees. An account that signed up with Google is offered GitHub first, with what LiCode reads listed beside the button. The topics step offers at most 30 topics. The tags of the person's repositories pushed in the last two years come first, most frequent first, under **In your repositories**. The tags LiCode's tracks use follow under **On LiCode**. The five most frequent start chosen. Its primary button names the destination, **Back to the case** or **Go to Home**, and is disabled until a topic is chosen. **Skip** leaves every step. Every page of the wizard keeps one headline and one line of text.
 
 ## Home
 

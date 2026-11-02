@@ -11,7 +11,7 @@ service:
     signature: 'worker = ModelWorker(prompt)'
   - name: audit
     signature: 'async def write(self, entry: str) -> None:'
-topics: [python, async-cancellation, concurrency, error-handling]
+topics: [python, asyncio, concurrency, error-handling]
 next_step:
   label: Investigate the shield case
   url: /investigate/inference-request-cancellation
