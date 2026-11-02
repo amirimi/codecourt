@@ -152,15 +152,9 @@ function CollapsedHunk({hunk, hunkIndex}: {hunk: HunkData; hunkIndex: number}) {
 
 function renderShikiToken(token: TokenNode, defaultRender: (token: TokenNode, index: number) => ReactNode, index: number) {
   if (token.type !== 'shiki') return defaultRender(token, index)
-  const fontStyle = Number(token.fontStyle ?? 0)
-  const style: CSSProperties = {
-    color: token.color,
-    fontStyle: fontStyle & 1 ? 'italic' : undefined,
-    fontWeight: fontStyle & 2 ? 600 : undefined,
-    textDecoration: fontStyle & 4 ? 'underline' : undefined,
-  }
+  const style: CSSProperties = token.style
   return (
-    <span key={index} style={style}>
+    <span key={index} className="code-token" style={style}>
       {token.children?.map((child, childIndex) => defaultRender(child, childIndex))}
     </span>
   )

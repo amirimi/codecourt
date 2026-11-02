@@ -5,11 +5,19 @@
     <title>LiCode card</title>
     <style>
       :root {
-        --ink: #1f2328;
-        --muted: #656d76;
-        --faint: #8c959f;
-        --rule: #d1d9e0;
-        --canvas: #eaeef2;
+        --ink: #e7e9f3;
+        --muted: #a4aac3;
+        --faint: #8a91b0;
+        --rule: #2b3252;
+        --canvas: #0e1120;
+        --soft: #c6cadc;
+        --band: #11152a;
+        --band-label: #181d33;
+        --add: rgb(46 160 67 / 0.15);
+        --del: rgb(248 81 73 / 0.1);
+        --mark-open: #3a4166;
+        --accent: #8b93ff;
+        --accent-fill: #5b5fe3;
         --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
         --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
         --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
@@ -49,7 +57,7 @@
       }
 
       .wordmark span {
-        color: var(--muted);
+        color: var(--accent);
         font-weight: 400;
       }
 
@@ -80,7 +88,7 @@
 
       .subline {
         margin: 0;
-        color: #3d444d;
+        color: var(--soft);
         font-family: var(--sans);
         font-size: 28px;
         line-height: 1.35;
@@ -92,14 +100,14 @@
         overflow: hidden;
         border: 1px solid var(--rule);
         border-radius: 14px;
-        background: #ffffff;
+        background: var(--band);
       }
 
       .band-label {
         margin: 0;
         padding: 14px 20px;
         border-bottom: 1px solid var(--rule);
-        background: #f6f8fa;
+        background: var(--band-label);
         color: var(--muted);
         font-family: var(--mono);
         font-size: 20px;
@@ -124,11 +132,11 @@
       }
 
       .code .add {
-        background: #e6ffec;
+        background: var(--add);
       }
 
       .code .del {
-        background: #ffebe9;
+        background: var(--del);
       }
 
       .steps {
@@ -145,20 +153,20 @@
       .marks span {
         width: 34px;
         height: 34px;
-        border: 4px solid #bcc5ce;
+        border: 4px solid var(--mark-open);
         border-radius: 50%;
-        background: #ffffff;
+        background: var(--canvas);
       }
 
       .marks span:first-child {
-        border-color: var(--ink);
+        border-color: var(--accent-fill);
       }
 
       .marks i {
         flex: 1;
         height: 4px;
         margin: 0 10px;
-        background: #bcc5ce;
+        background: var(--mark-open);
       }
 
       .steps p {

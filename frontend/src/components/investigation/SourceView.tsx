@@ -9,12 +9,7 @@ interface Props {
 }
 
 function tokenStyle(token: ShikiToken): CSSProperties {
-  const fontStyle = Number(token.fontStyle ?? 0)
-  return {
-    color: token.color,
-    fontStyle: fontStyle & 1 ? 'italic' : undefined,
-    fontWeight: fontStyle & 2 ? 600 : undefined,
-  }
+  return {...token.htmlStyle}
 }
 
 function plainLines(source: string): ShikiToken[][] {
@@ -60,7 +55,7 @@ export function SourceView({source, language, label, firstLine = 1}: Props) {
               <td className="source-line-number">{firstLine + index}</td>
               <td className="source-line">
                 {line.map((token, tokenIndex) => (
-                  <span key={tokenIndex} style={tokenStyle(token)}>
+                  <span key={tokenIndex} className="code-token" style={tokenStyle(token)}>
                     {token.content}
                   </span>
                 ))}

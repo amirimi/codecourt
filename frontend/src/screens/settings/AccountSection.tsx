@@ -1,5 +1,7 @@
 import {useState} from 'react'
-import {Button} from '@primer/react'
+import {Button, SegmentedControl} from '@primer/react'
+import {useTheme} from '../../AppTheme'
+import {THEME_CHOICES, type ThemeChoice} from '../../theme'
 import {AccountMark} from '../../components/account/AccountMark'
 import {SignInDialog} from '../../components/account/SignInDialog'
 import {SignOutDialog} from '../../components/account/SignOutDialog'
@@ -7,18 +9,41 @@ import {useIdentity} from '../../identity/IdentityProvider'
 import {accountLabel} from '../../identity/types'
 import {SettingGroup, SettingRow} from './SettingRow'
 
+const CHOICE_LABELS: Record<ThemeChoice, string> = {system: 'System', light: 'Light', dark: 'Midnight'}
+
+/** System, Light or Midnight for this browser. The choice stays here and never reaches the server. */
+function Appearance() {
+  const {choice, choose} = useTheme()
+  return (
+    <SettingGroup title="Appearance">
+      <SettingRow label="Theme" status="Saved in this browser.">
+        <SegmentedControl aria-label="Theme" size="small">
+          {THEME_CHOICES.map((option) => (
+            <SegmentedControl.Button key={option} selected={choice === option} onClick={() => choose(option)}>
+              {CHOICE_LABELS[option]}
+            </SegmentedControl.Button>
+          ))}
+        </SegmentedControl>
+      </SettingRow>
+    </SettingGroup>
+  )
+}
+
 function GuestAccount() {
   const {me} = useIdentity()
   const [signingIn, setSigningIn] = useState(false)
   let status = 'Sign-in is not available on this server, so your work stays with this browser.'
   if (me.sign_in_available) status = 'Your work stays with this browser until you sign in.'
   return (
-    <SettingGroup title="Profile">
-      <SettingRow label="A guest in this browser." status={status} leading={<AccountMark pictureUrl={null} size={40} />}>
-        {me.sign_in_available && <Button variant="primary" onClick={() => setSigningIn(true)}>Sign in</Button>}
-      </SettingRow>
-      {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
-    </SettingGroup>
+    <>
+      <SettingGroup title="Profile">
+        <SettingRow label="A guest in this browser." status={status} leading={<AccountMark pictureUrl={null} size={40} />}>
+          {me.sign_in_available && <Button variant="primary" onClick={() => setSigningIn(true)}>Sign in</Button>}
+        </SettingRow>
+        {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
+      </SettingGroup>
+      <Appearance />
+    </>
   )
 }
 
@@ -42,6 +67,7 @@ export function AccountSection() {
           <Button onClick={() => setSigningOut('everywhere')}>Sign out everywhere…</Button>
         </SettingRow>
       </SettingGroup>
+      <Appearance />
       {signingOut && <SignOutDialog everywhere={signingOut === 'everywhere'} onClose={() => setSigningOut(null)} />}
     </>
   )

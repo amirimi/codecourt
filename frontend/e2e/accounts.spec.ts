@@ -119,14 +119,14 @@ test('a guest signs in to submit, keeps the prepared answer, a kept check and a 
   await elsewhere.close()
 })
 
-async function inkBackground(page: Page, name: string) {
+async function accentBackground(page: Page, name: string) {
   return page.getByRole('dialog').getByRole('button', {name}).evaluate((button) => {
     const probe = document.createElement('span')
-    probe.style.color = 'var(--strong)'
+    probe.style.color = 'var(--accent-fill)'
     document.body.append(probe)
-    const ink = getComputedStyle(probe).color
+    const accent = getComputedStyle(probe).color
     probe.remove()
-    return getComputedStyle(button).backgroundColor === ink
+    return getComputedStyle(button).backgroundColor === accent
   })
 }
 
@@ -155,7 +155,7 @@ test('the sign-in that guards Submit shows the prepared answer, and returns to S
     await page.getByRole('button', {name: /^Sign in to submit/}).click()
     const dialog = page.getByRole('dialog', {name: 'Sign in to submit'})
     await expect(dialog.locator('.sign-in-answer')).toHaveText('Request changes · Leaning')
-    expect(await inkBackground(page, 'Continue with Google')).toBe(true)
+    expect(await accentBackground(page, 'Continue with Google')).toBe(true)
     await dialogFits(page)
     if (width === 375) break
     await dialog.getByRole('button', {name: 'Cancel'}).click()

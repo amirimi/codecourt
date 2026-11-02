@@ -17,4 +17,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
+  projects: [
+    {name: 'light', use: {colorScheme: 'light'}},
+    {name: 'dark', use: {colorScheme: 'dark'}, testMatch: /(layout|home|tracks|onboarding)\.spec\.ts$/},
+  ],
 })
