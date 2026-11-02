@@ -1,7 +1,6 @@
 import {useState} from 'react'
 import {Button, Dialog, FormControl, TextInput} from '@primer/react'
 import {DownloadIcon} from '@primer/octicons-react'
-import {useNavigate} from 'react-router-dom'
 import {useApi} from '../../api'
 import {Failure, Loading} from '../../components/AsyncState'
 import {useIdentity} from '../../identity/IdentityProvider'
@@ -55,7 +54,6 @@ function DeleteDialog({label, onClose}: {label: string; onClose: () => void}) {
 
 export function DataSection() {
   const {me} = useIdentity()
-  const navigate = useNavigate()
   const [deleting, setDeleting] = useState(false)
   const {data, error, loading} = useApi<SettingsResponse>('/api/settings')
   if (loading) return <Loading label="Opening your data" />
@@ -75,18 +73,15 @@ export function DataSection() {
   return (
     <>
       <SettingGroup title="Your data">
-        <SettingRow label="Export" status="Everything saved for you, as JSON.">
+        <SettingRow label="Export" status={saved}>
           <Button as="a" href="/api/account/export" download leadingVisual={DownloadIcon}>Download my activity</Button>
-        </SettingRow>
-        <SettingRow label="History" status={saved}>
-          <Button onClick={() => navigate('/history')}>Open history</Button>
         </SettingRow>
       </SettingGroup>
       <details className="setting-disclosure">
         <summary>What is shared and what is counted</summary>
         <ul className="limits">
           <li>
-            The export holds every practice call and reason, carry, your stack, and each investigation with its full event
+            The export holds every practice call and reason, carry, your topics, and each investigation with its full event
             log and kept records.
           </li>
           <li>Unsaved edits stay in this browser's local storage until you save or discard them. They are not exported and never run.</li>

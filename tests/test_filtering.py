@@ -1,8 +1,8 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from starlette.datastructures import QueryParams
 
-from app.filtering import ReviewScope, facet_groups, matching_items, stack_filter
+from app.filtering import ReviewScope, facet_groups, matching_items
 
 
 @dataclass
@@ -12,13 +12,12 @@ class Item:
     language: str
     repository: str
     tier: str
-    package_names: list[str] = field(default_factory=list)
 
 
 ITEMS = [
-    Item(["concurrency", "observability"], "Ordering is a contract", "Go", "acme/one", "VERBATIM", ["go/one"]),
-    Item(["concurrency", "resource lifecycle"], "Follow cleanup", "Go", "acme/two", "EXCERPTED", ["go/two"]),
-    Item(["security"], "Trust boundary", "Python", "acme/one", "VERBATIM", ["python-one"]),
+    Item(["concurrency", "observability"], "Ordering is a contract", "Go", "acme/one", "VERBATIM"),
+    Item(["concurrency", "resource lifecycle"], "Follow cleanup", "Go", "acme/two", "EXCERPTED"),
+    Item(["security"], "Trust boundary", "Python", "acme/one", "VERBATIM"),
 ]
 
 
@@ -62,33 +61,10 @@ def test_toggling_a_facet_preserves_the_rest_of_the_shareable_scope():
     )
 
 
-def test_stack_filter_combines_with_facets_and_survives_in_the_url():
-    scope = ReviewScope.from_query(
-        QueryParams("topic=concurrency&stack=1")
-    ).normalized(ITEMS, stack_available=True)
+def test_a_stack_parameter_from_an_old_link_is_ignored():
+    scope = ReviewScope.from_query(QueryParams("topic=concurrency&stack=1")).normalized(ITEMS)
 
-    assert matching_items(ITEMS, scope, stack_packages=["go/two"]) == [ITEMS[1]]
-    assert scope.url("/archive") == "/archive?topic=concurrency&stack=1"
-    assert stack_filter(ITEMS, scope, ["go/two"])["count"] == 1
-    groups = {
-        group["key"]: group
-        for group in facet_groups(ITEMS, scope, stack_packages=["go/two"])
-    }
-    project_counts = {
-        option["value"]: option["count"] for option in groups["project"]["options"]
-    }
-    assert project_counts == {"acme/one": 0, "acme/two": 1}
-    assert scope.toggled("tier", "EXCERPTED").url("/archive") == (
-        "/archive?topic=concurrency&tier=EXCERPTED&stack=1"
-    )
-    assert scope.toggled_stack().url("/archive") == "/archive?topic=concurrency"
+    assert scope.url("/archive") == "/archive?topic=concurrency"
+    assert matching_items(ITEMS, scope) == [item for item in ITEMS if "concurrency" in item.topics]
 
 
-def test_stack_filter_is_discarded_until_a_manifest_exists():
-    scope = ReviewScope.from_query(QueryParams("stack=1")).normalized(
-        ITEMS,
-        stack_available=False,
-    )
-
-    assert scope.stack is False
-    assert matching_items(ITEMS, scope, stack_packages=[]) == ITEMS

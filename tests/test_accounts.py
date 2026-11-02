@@ -16,7 +16,6 @@ FIRST_ITEM = "kubernetes-bounded-event-workers"
 SECOND_ITEM = "django-message-header-parser"
 TENANT = "tenant-profile-cache"
 SUBJECTS = ["alice-subject", "bob-subject", "mallory-subject"]
-MANIFEST = "require google.golang.org/grpc v1.75.0"
 
 
 def forget_people() -> None:
@@ -109,7 +108,6 @@ def test_signing_into_an_existing_account_fills_only_what_it_lacks(no_accounts):
     add_judgment(guest.owner_id, FIRST_ITEM, "request_changes")
     add_judgment(guest.owner_id, SECOND_ITEM, "need_context")
     assert guest.post(f"/api/items/{FIRST_ITEM}/carry", json={"outcome": "looked_nothing"}).status_code == 200
-    assert guest.post("/api/manifest", json={"manifest": MANIFEST}).status_code == 200
     investigation_id, _ = kept_check(guest)
     first_before, second_before = responses(FIRST_ITEM), responses(SECOND_ITEM)
 
@@ -125,7 +123,6 @@ def test_signing_into_an_existing_account_fills_only_what_it_lacks(no_accounts):
         (FIRST_ITEM, "merge"),
     ]
     assert device.get(f"/api/items/{FIRST_ITEM}/carry").json()["carry"]["outcome"] == "found"
-    assert device.get("/api/settings").json()["stack"]["configured"] is True
     assert device.get(f"/api/investigations/{investigation_id}").status_code == 200
     assert responses(FIRST_ITEM) == first_before - 1
     assert responses(SECOND_ITEM) == second_before

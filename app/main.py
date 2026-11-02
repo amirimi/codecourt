@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -36,7 +36,7 @@ from app.db import (
     SessionLocal,
     engine,
 )
-from app.filtering import ReviewScope, facet_groups, matching_items, selected_filters, stack_filter
+from app.filtering import ReviewScope, facet_groups, matching_items, selected_filters
 from app.identity import (
     AUTH_COOKIE_PATH,
     AccountAuth,
@@ -64,7 +64,6 @@ from app.analytics import tracker_tag
 from app.link_preview import card_for_path, head_tags
 from app.practice import tracks
 from app.runtime_routes import router as runtime_router
-from app.manifest import match_dependencies, parse_manifest
 from app.patches import cited_line_keys, excerpt, patch_summary
 from app.payloads import (
     carry_payload,
@@ -238,14 +237,8 @@ def remember_resume(db: Session, owner_id: str, path: str) -> None:
 
 def items_and_scope(db: Session, request: Request, owner_id: str) -> tuple[list[Item], ReviewScope, list[Item]]:
     items = list(db.scalars(select(Item).order_by(Item.sort_order)))
-    owner = the_owner(db, owner_id)
-    stack_available = bool(owner.direct_dependencies)
-    stack_packages = owner.matched_packages
-    scope = ReviewScope.from_query(request.query_params).normalized(
-        items,
-        stack_available=stack_available,
-    )
-    return items, scope, list(matching_items(items, scope, stack_packages))
+    scope = ReviewScope.from_query(request.query_params).normalized(items)
+    return items, scope, list(matching_items(items, scope))
 
 
 def next_unjudged_item(
@@ -365,15 +358,6 @@ def reveal_screen_payload(request: Request, slug: str, db: Database, owner_id: O
     )
     remember_resume(db, owner_id, scope.url(f"/items/{slug}"))
     next_item = next_unjudged_item(db, owner_id, item, scoped_items)
-    browser = the_owner(db, owner_id)
-    completed_items = db.scalar(
-        select(func.count()).select_from(Judgment).where(Judgment.owner_id == owner_id)
-    )
-    show_manifest_prompt = (
-        completed_items >= 2
-        and not browser.direct_dependencies
-        and not browser.manifest_prompt_dismissed
-    )
     return {
         "item": {
             "slug": item.slug,
@@ -406,8 +390,6 @@ def reveal_screen_payload(request: Request, slug: str, db: Database, owner_id: O
         "carry_url": scope.url(f"/items/{slug}/carry"),
         "next_item": item_reference(next_item),
         "next_url": scope.url(f"/items/{next_item.slug}") if next_item else scope.url("/archive"),
-        "show_manifest_prompt": show_manifest_prompt,
-        "completed_items": completed_items,
         "scope": scope_payload(scope, scoped_items),
     }
 
@@ -449,7 +431,6 @@ def carry_screen_payload(request: Request, slug: str, db: Database, owner_id: Ow
 @app.get("/api/archive")
 def archive_screen_payload(request: Request, db: Database, owner_id: OwnerId, zone: LearnerZone):
     all_items, scope, items = items_and_scope(db, request, owner_id)
-    browser = the_owner(db, owner_id)
     judged = judged_item_ids(db, owner_id)
     counts = response_counts(db)
     start_item = next((item for item in items if item.id not in judged), None)
@@ -465,12 +446,7 @@ def archive_screen_payload(request: Request, db: Database, owner_id: OwnerId, zo
         "item_count": len(items),
         "reviewed_count": sum(item.id in judged for item in items),
         "response_count": sum(counts.get(item.id, 0) for item in items),
-        "facets": facet_groups(all_items, scope, stack_packages=browser.matched_packages),
-        "stack_filter": (
-            stack_filter(all_items, scope, browser.matched_packages)
-            if browser.direct_dependencies
-            else None
-        ),
+        "facets": facet_groups(all_items, scope),
         "active_filters": selected_filters(scope),
         "scope": scope_payload(scope, items),
         "start_url": scope.url(f"/items/{start_item.slug}") if start_item else None,
@@ -487,28 +463,10 @@ def patterns_screen_payload(db: Database, owner_id: OwnerId):
     }
 
 
-def stack_payload(db: Session, browser: Owner) -> dict[str, object]:
-    item_count = sum(
-        bool(set(item.package_names).intersection(browser.matched_packages))
-        for item in db.scalars(select(Item).order_by(Item.sort_order))
-    )
-    return {
-        "configured": bool(browser.direct_dependencies),
-        "dependencies": browser.direct_dependencies,
-        "dependency_count": len(browser.direct_dependencies),
-        "matched_packages": browser.matched_packages,
-        "matched_package_count": len(browser.matched_packages),
-        "item_count": item_count,
-        "run_url": "/archive?stack=1",
-    }
-
-
 @app.get("/api/settings")
 def settings_screen_payload(db: Database, owner_id: OwnerId):
-    browser = the_owner(db, owner_id)
     investigations = started_summaries(owner_investigations(db, owner_id))
     return {
-        "stack": stack_payload(db, browser),
         "activity": {
             "practice_calls": len(judged_item_ids(db, owner_id)),
             "investigations": len(investigations),
@@ -535,10 +493,6 @@ class JudgmentPayload(BaseModel):
 
 class CarryPayload(BaseModel):
     outcome: Literal["found", "looked_nothing", "not_now"]
-
-
-class ManifestPayload(BaseModel):
-    manifest: str = Field(min_length=1, max_length=100_000)
 
 
 @app.get("/api/items/{slug}/context/{context_key}")
@@ -656,49 +610,6 @@ def record_carry(
 def item_stats(slug: str, db: Database):
     item = find_item(db, slug)
     return {"item": item.slug, **aggregate_for_item(db, item.id)}
-
-
-@app.post("/api/manifest")
-def save_manifest(payload: ManifestPayload, db: Database, owner_id: OwnerId):
-    dependencies = parse_manifest(payload.manifest)
-    if not dependencies:
-        raise HTTPException(
-            status_code=422,
-            detail="No direct dependencies were found. Paste a go.mod or requirements.txt.",
-        )
-
-    items = list(db.scalars(select(Item).order_by(Item.sort_order)))
-    matched_packages, matching = match_dependencies(items, dependencies)
-    browser = the_owner(db, owner_id)
-    browser.direct_dependencies = dependencies
-    browser.matched_packages = matched_packages
-    browser.manifest_prompt_dismissed = True
-    db.commit()
-    return {
-        "dependency_count": len(dependencies),
-        "matched_package_count": len(matched_packages),
-        "matched_packages": matched_packages,
-        "item_count": len(matching),
-        "run_url": "/archive?stack=1",
-    }
-
-
-@app.post("/api/manifest/dismiss")
-def dismiss_manifest_prompt(db: Database, owner_id: OwnerId):
-    browser = the_owner(db, owner_id)
-    browser.manifest_prompt_dismissed = True
-    db.commit()
-    return {"dismissed": True}
-
-
-@app.delete("/api/manifest")
-def clear_manifest(db: Database, owner_id: OwnerId):
-    browser = the_owner(db, owner_id)
-    browser.direct_dependencies = []
-    browser.matched_packages = []
-    browser.manifest_prompt_dismissed = True
-    db.commit()
-    return {"cleared": True}
 
 
 def frontend_document(db: Session, path: str) -> HTMLResponse:

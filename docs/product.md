@@ -12,17 +12,16 @@ Every screen must leave the engineer more capable at Monday's work within the se
 
 ## Navigation
 
-The header names five places, and each nested route marks exactly one of them.
+The header holds the `li/code` wordmark, which is the only link Home, then three places. Each nested route marks exactly one of them. The account menu holds who is signed in, Settings, Share LiCode and Sign out, so no destination appears twice.
 
 | Section | Routes | What it holds |
 | --- | --- | --- |
-| Home | `/` | For a first visit, what LiCode is and the opening of the next real change. Once there is saved work, unfinished work first with a resume link, then one entry into each activity and the last carry |
+| Home, through the wordmark | `/` | For a first visit, what LiCode is and the opening of the next real change. Once there is saved work, unfinished work first with a resume link, then one entry into each activity and the last carry |
 | Practice | `/archive`, `/items/:slug`, `/items/:slug/carry`, `/tracks/:track`, `/cases/:case` | Historical changes with recorded outcomes, and the practice tracks. A track's cases each have their own address. `/items/:slug/reveal` from older links opens the case page |
 | Investigate | `/investigate`, `/investigate/:case?investigation=<id>&run=<n>` | Authored cases, each with your latest investigation, and the workbench |
 | History | `/history`, `/patterns`, `/checks/:id` | Activity from both paths, patterns, and kept checks |
-| Team | none yet | The header's Team button, and the old `/team` address, say that team comparisons are releasing soon |
 
-Settings opens from the account menu, or from the gear icon for a guest. It has five sections at their own addresses: Account at `/settings`, then `/settings/connections`, `/settings/topics`, `/settings/data` and `/settings/stack`. Account also holds Appearance, where System follows the browser's light or dark setting and Light or Midnight overrides it in this browser. Each section shows one row per setting, and detail such as what LiCode kept from GitHub opens from that row. `/checks` sends a bookmark to History, `/weekly` to Home and `/personal` to Patterns. Any unknown address shows a 404 page with links back into the app.
+Settings opens from the account menu, or from the gear icon for a guest. It is one column with three tabs at their own addresses: Account at `/settings`, Topics at `/settings/topics`, and Data and privacy at `/settings/data`. Account holds Profile, with **Sign out** and a menu for **Sign out everywhere…**, then Sign-in with the Google and GitHub rows, then Appearance. In Appearance, System follows the browser's light or dark setting, and Light or Midnight overrides it in this browser. Each group shows one row per setting, and detail such as what LiCode kept from GitHub opens from that row. `/settings/connections` and `/settings/stack` from older links open Account. `/checks` sends a bookmark to History, `/weekly` to Home and `/personal` to Patterns. Any unknown address shows a 404 page with links back into the app.
 
 `app/activity.py` projects practice judgments, carries, investigations and kept checks into one set of entries. Home, History, Investigate and Patterns all read it, so every page describes the same work in the same words. The projection adds no table.
 
@@ -133,7 +132,7 @@ Carry commands and hit patterns are authored per motif, so several items sharing
 
 `/patterns` sits under History. Its investigation section comes first and reports counts only. Its practice section leads with what you carried and what it found, because that is the only number here that means anything off-site. Clean-diff precision follows, then confidence against the record as a footnote, then the motifs you have met and missed. Every figure is gated. Below five observations a figure shows counts and says the sample is too small, and a motif seen once reads "1 seen · too few to read".
 
-Team comparisons are not released. The header keeps a Team button that says so, and `/team` redirects Home with the same notice. The seeded cohort stays, because its calls start every item's response counts above the five-response threshold. Seeded owners never receive a credential, so nobody can act as one.
+The seeded cohort starts every item's response counts above the five-response threshold. Seeded owners never receive a credential, so nobody can act as one.
 
 ## Archive filters
 
@@ -149,7 +148,7 @@ The starting topic taxonomy is:
 - `testing` covers test design, coverage, determinism, and test infrastructure
 - `observability` covers metrics, logs, traces, and operational signals
 
-The archive combines `topic`, `motif`, `language`, `project` and `tier` query parameters. Once a dependency manifest has been parsed, `stack=1` adds the **Your stack** facet to the same combination. Repeating one parameter is OR, and different facets combine with AND. Facet counts respect every active facet except their own.
+The archive combines `topic`, `motif`, `language`, `project` and `tier` query parameters, and ignores `stack=1` from older links. Repeating one parameter is OR, and different facets combine with AND. Facet counts respect every active facet except their own.
 
 Difficulty may not appear before judgment, so the archive's `tier` is source fidelity, either `VERBATIM` or `EXCERPTED`. The numeric difficulty tier appears only in the outcome.
 
@@ -158,9 +157,3 @@ Difficulty may not appear before judgment, so the archive's `tier` is source fid
 ```
 
 Every case, judgment, outcome, carry, next-item and archive link preserves this query string.
-
-## Your stack
-
-After the second completed item, the outcome offers an optional, dismissible `go.mod` or `requirements.txt` input. Submission returns the matched package names and a **Start a run from your stack →** action in place. It never interrupts or gates a judgment.
-
-LiCode discards the raw manifest. It keeps only normalized direct-dependency names and their matching fixture package names with their owner. Settings' Stack section shows that parsed list behind **View parsed manifest** and can replace or clear it. Clearing it or choosing **Never ask again** keeps the prompt dismissed for that owner.

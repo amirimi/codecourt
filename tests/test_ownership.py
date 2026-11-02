@@ -11,7 +11,6 @@ from tests.support.browser import BASE_URL, Browser, database_url
 ITEM = "django-message-header-parser"
 TENANT = "tenant-profile-cache"
 REASON = "a private reason only alice wrote"
-MANIFEST = "Django==5.2\nrequests==2.32.3"
 SUBJECTS = ["alice-subject", "bob-subject"]
 
 
@@ -28,7 +27,6 @@ def owners():
     bob.sign_in("bob", keep=False)
     judgment_id = alice.judge(ITEM, "request_changes", reason=REASON)
     alice.post(f"/api/items/{ITEM}/carry", json={"outcome": "found"}).raise_for_status()
-    alice.post("/api/manifest", json={"manifest": MANIFEST}).raise_for_status()
     investigation_id = alice.open(TENANT)["investigation"]["id"]
     alice.command(investigation_id, {"kind": "predict", "expectation": "leaks", "confidence": 4, "note": REASON})
     run = alice.run(investigation_id, "two_tenants")["investigation"]["runs"][-1]
@@ -112,12 +110,7 @@ def test_another_owner_reads_its_own_state_on_shared_items(owners):
     assert bob.get(f"/api/items/{ITEM}/reveal").status_code == 409
     assert bob.get(f"/api/items/{ITEM}").json()["judgment"] is None
     assert bob.get(f"/api/items/{ITEM}/carry").status_code == 409
-    assert bob.get("/api/settings").json()["stack"]["configured"] is False
-
-
-def test_another_owner_cannot_change_the_first_owners_preferences(owners):
-    owners["bob"].client.delete("/api/manifest").raise_for_status()
-    assert owners["alice"].get("/api/settings").json()["stack"]["configured"] is True
+    assert bob.get("/api/settings").json()["activity"] == {"practice_calls": 0, "investigations": 0, "kept_checks": 0}
 
 
 def test_shared_views_carry_counts_but_no_private_notes_code_or_investigations(owners):

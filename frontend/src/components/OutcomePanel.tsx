@@ -4,7 +4,6 @@ import {ArrowRightIcon, GitCommitIcon, LinkExternalIcon, SyncIcon} from '@primer
 import {useNavigate} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
 import {recordStep} from '../interactions'
-import {ManifestForm} from './ManifestForm'
 import {ReportCase} from './ReportCase'
 import {ShareIconButton} from './share/ShareIconButton'
 import {challengePage} from './share/shareLink'
@@ -74,12 +73,10 @@ export function OutcomePanel({slug, search, question}: {slug: string; search: st
   const navigate = useNavigate()
   const {data, error, loading} = useApi<RevealResponse>(`/api/items/${slug}/reveal${search}`)
   const [stats, setStats] = useState<Stats | null>(null)
-  const [showManifest, setShowManifest] = useState(false)
 
   useEffect(() => {
     if (!data) return
     setStats(data.stats)
-    setShowManifest(data.show_manifest_prompt)
   }, [data])
 
   useEffect(() => {
@@ -190,10 +187,6 @@ export function OutcomePanel({slug, search, question}: {slug: string; search: st
             )}
           </Stack>
         </details>
-
-        {showManifest && (
-          <ManifestForm context="prompt" submitLabel="Use this stack" onDismissed={() => setShowManifest(false)} />
-        )}
       </Stack>
     </section>
   )

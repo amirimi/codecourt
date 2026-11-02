@@ -41,7 +41,6 @@ class FilterableItem(Protocol):
     language: str
     repository: str
     tier: str
-    package_names: Sequence[str]
 
 
 @dataclass(frozen=True)
@@ -51,7 +50,6 @@ class ReviewScope:
     languages: tuple[str, ...] = ()
     projects: tuple[str, ...] = ()
     tiers: tuple[str, ...] = ()
-    stack: bool = False
 
     @classmethod
     def from_query(cls, query: Any) -> ReviewScope:
@@ -67,12 +65,11 @@ class ReviewScope:
             languages=values("language"),
             projects=values("project"),
             tiers=values("tier"),
-            stack="1" in values("stack"),
         )
 
     @property
     def active(self) -> bool:
-        return self.stack or any(self.selected(key) for key, _ in FACETS)
+        return any(self.selected(key) for key, _ in FACETS)
 
     @property
     def query_string(self) -> str:
@@ -81,8 +78,6 @@ class ReviewScope:
             for key, _ in FACETS
             for value in self.selected(key)
         ]
-        if self.stack:
-            pairs.append(("stack", "1"))
         return urlencode(pairs)
 
     def url(self, path: str) -> str:
@@ -91,11 +86,7 @@ class ReviewScope:
     def selected(self, facet: str) -> tuple[str, ...]:
         return getattr(self, FIELD_BY_FACET[facet])
 
-    def normalized(
-        self,
-        items: Sequence[FilterableItem],
-        stack_available: bool = False,
-    ) -> ReviewScope:
+    def normalized(self, items: Sequence[FilterableItem]) -> ReviewScope:
         allowed = {
             "topic": TOPIC_TAXONOMY,
             "motif": _distinct(item.motif_name for item in items),
@@ -107,7 +98,7 @@ class ReviewScope:
             FIELD_BY_FACET[key]: tuple(value for value in self.selected(key) if value in allowed[key])
             for key, _ in FACETS
         }
-        return ReviewScope(**values, stack=self.stack and stack_available)
+        return ReviewScope(**values)
 
     def toggled(self, facet: str, value: str) -> ReviewScope:
         field = FIELD_BY_FACET[facet]
@@ -118,27 +109,13 @@ class ReviewScope:
             selected.append(value)
         return replace(self, **{field: tuple(selected)})
 
-    def toggled_stack(self) -> ReviewScope:
-        return replace(self, stack=not self.stack)
-
-    def matches(
-        self,
-        item: FilterableItem,
-        ignore: str | None = None,
-        stack_packages: Sequence[str] = (),
-    ) -> bool:
+    def matches(self, item: FilterableItem, ignore: str | None = None) -> bool:
         for facet, _ in FACETS:
             if facet == ignore:
                 continue
             selected = self.selected(facet)
             if selected and not set(selected).intersection(item_values(item, facet)):
                 return False
-        if (
-            self.stack
-            and ignore != "stack"
-            and not set(stack_packages).intersection(item.package_names)
-        ):
-            return False
         return True
 
 
@@ -156,19 +133,14 @@ def item_values(item: FilterableItem, facet: str) -> tuple[str, ...]:
     raise ValueError(f"Unknown facet: {facet}")
 
 
-def matching_items(
-    items: Sequence[FilterableItem],
-    scope: ReviewScope,
-    stack_packages: Sequence[str] = (),
-) -> list[FilterableItem]:
-    return [item for item in items if scope.matches(item, stack_packages=stack_packages)]
+def matching_items(items: Sequence[FilterableItem], scope: ReviewScope) -> list[FilterableItem]:
+    return [item for item in items if scope.matches(item)]
 
 
 def facet_groups(
     items: Sequence[FilterableItem],
     scope: ReviewScope,
     archive_path: str = "/archive",
-    stack_packages: Sequence[str] = (),
 ) -> list[dict[str, object]]:
     values_by_facet = {
         "topic": TOPIC_TAXONOMY,
@@ -182,7 +154,7 @@ def facet_groups(
         options = []
         for value in values_by_facet[key]:
             count = sum(
-                scope.matches(item, ignore=key, stack_packages=stack_packages)
+                scope.matches(item, ignore=key)
                 and value in item_values(item, key)
                 for item in items
             )
@@ -199,23 +171,6 @@ def facet_groups(
     return groups
 
 
-def stack_filter(
-    items: Sequence[FilterableItem],
-    scope: ReviewScope,
-    stack_packages: Sequence[str],
-    archive_path: str = "/archive",
-) -> dict[str, object]:
-    stack_scope = replace(scope, stack=True)
-    count = sum(
-        stack_scope.matches(item, stack_packages=stack_packages) for item in items
-    )
-    return {
-        "count": count,
-        "selected": scope.stack,
-        "href": scope.toggled_stack().url(archive_path),
-    }
-
-
 def selected_filters(scope: ReviewScope) -> list[dict[str, str]]:
     labels = dict(FACETS)
     filters = [
@@ -227,15 +182,6 @@ def selected_filters(scope: ReviewScope) -> list[dict[str, str]]:
         for key, _ in FACETS
         for value in scope.selected(key)
     ]
-    if scope.stack:
-        filters.insert(
-            0,
-            {
-                "facet": "Stack",
-                "value": "Your stack",
-                "href": scope.toggled_stack().url("/archive"),
-            },
-        )
     return filters
 
 

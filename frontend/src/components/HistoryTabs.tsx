@@ -1,14 +1,12 @@
-import {InternalLink} from './InternalLink'
+import {PageTabs, type PageTab} from './PageTabs'
+
+const HISTORY_TABS: readonly PageTab[] = [
+  {to: '/history', label: 'Activity'},
+  {to: '/patterns', label: 'Patterns'},
+]
+
+const PATHS = {activity: '/history', patterns: '/patterns'}
 
 export function HistoryTabs({active}: {active: 'activity' | 'patterns'}) {
-  return (
-    <nav className="history-tabs" aria-label="History views">
-      <InternalLink to="/history" className={active === 'activity' ? 'history-tab on' : 'history-tab'} ariaCurrent={active === 'activity'}>
-        Activity
-      </InternalLink>
-      <InternalLink to="/patterns" className={active === 'patterns' ? 'history-tab on' : 'history-tab'} ariaCurrent={active === 'patterns'}>
-        Patterns
-      </InternalLink>
-    </nav>
-  )
+  return <PageTabs label="History views" tabs={HISTORY_TABS} current={PATHS[active]} />
 }

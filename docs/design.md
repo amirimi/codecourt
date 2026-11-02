@@ -6,7 +6,7 @@ Each screen picks one of two visual registers with a single class, composes its 
 
 1. This is a review tool. Where a choice about reading or reviewing code is ambiguous, do what GitHub does, because familiarity is the feature. The diff, its colours and its controls follow GitHub. The pages around them carry LiCode's own palette and type.
 2. Code is the content and everything else is chrome. Code gets width, density and full attention. Prose gets a readable measure.
-3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and patterns are destinations. Manifest paste and the "why" box are moments.
+3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and patterns are destinations. The onboarding wizard and the "why" box are moments.
 4. Deliver value before asking for input. Reading a case, its context and preparing an answer need nothing, and there is no tour and no modal. Submitting an answer is the one step that asks for sign-in, and the prepared answer survives it. A first sign-in then runs a wizard of at most two steps, GitHub and topics, which the prepared answer also survives and every step of which can be skipped.
 5. Labels name what the user gets, never what the action does to the system.
 6. Reveal the record, never grade it. A historical outcome is no answer key, so agreement and disagreement with it render identically and only the words differ. Outcomes get no colour coding, celebration, marking or animation. Track cases are authored with one defensible answer, so their result says right or wrong in words, in one colour and one layout for both.
@@ -68,7 +68,8 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 | Below 1012px | full width | follows the code |
 
 Below 768px only unified is offered.
-| Carry, Patterns, Settings | `medium` | masthead | one column | none |
+| Carry, Patterns | `medium` | masthead | one column | none |
+| Settings | one column of at most 44rem | the serif headline and a row of monospace tabs | groups of rows divided by hairline rules, with no boxed panels | none |
 
 `PageLayout` accepts only `none`, `condensed` and `normal` for its own padding. Publication pages therefore pass `padding="none"` and take their outer spacing from `register-publication`. Primer's own padding rule owns padding on a `Stack`, so a class on a `Stack` never sets it. A padded surface is a plain element wrapping a `Stack`.
 

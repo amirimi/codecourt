@@ -19,8 +19,8 @@ def gateway():
         yield client
 
 
-def manifest_body(characters: int) -> bytes:
-    return b'{"manifest": "' + b"a" * characters + b'"}'
+def topics_body(characters: int) -> bytes:
+    return b'{"topics": "' + b"a" * characters + b'"}'
 
 
 @pytest.mark.parametrize("path", ["/", "/investigate", "/api/health"])
@@ -37,13 +37,13 @@ def test_the_runner_frame_keeps_only_its_own_policy(gateway):
 
 
 def test_a_body_over_the_limit_is_refused_before_it_reaches_the_app(gateway):
-    oversized = manifest_body(LIMIT_BYTES + 1)
-    assert gateway.post("/api/manifest", content=oversized, headers={"Content-Type": "application/json"}).status_code == 413
+    oversized = topics_body(LIMIT_BYTES + 1)
+    assert gateway.put("/api/account/topics", content=oversized, headers={"Content-Type": "application/json"}).status_code == 413
     chunks = (oversized[index : index + 65_536] for index in range(0, len(oversized), 65_536))
-    assert gateway.post("/api/manifest", content=chunks, headers={"Content-Type": "application/json"}).status_code == 413
+    assert gateway.put("/api/account/topics", content=chunks, headers={"Content-Type": "application/json"}).status_code == 413
 
 
 def test_a_body_under_the_limit_reaches_the_app(gateway):
-    response = gateway.post("/api/manifest", content=manifest_body(200_000), headers={"Content-Type": "application/json"})
+    response = gateway.put("/api/account/topics", content=topics_body(200_000), headers={"Content-Type": "application/json"})
     assert response.status_code == 422
-    assert "manifest" in response.text
+    assert "topics" in response.text
