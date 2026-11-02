@@ -268,7 +268,7 @@ test('the archive stays filterable behind the front door', async ({page}) => {
   await expect(page.getByText(/Scoped run · 2 items in this set/)).toBeVisible()
 })
 
-test('the two registers stay distinct and nothing overflows on mobile', async ({page}) => {
+test('every page shares one ground and nothing overflows on mobile', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 900})
   const publicationPaths = ['/', '/archive', '/investigate', '/history', '/patterns', '/settings']
   const backgrounds: string[] = []
@@ -281,13 +281,13 @@ test('the two registers stay distinct and nothing overflows on mobile', async ({
   }
 
   expect(new Set(backgrounds).size).toBe(1)
-  expect(backgrounds[0]).toBe('rgb(234, 238, 242)')
+  expect(backgrounds[0]).toBe('rgb(247, 242, 244)')
 
   await page.goto('/items/kubernetes-bounded-event-workers')
   const toolBackground = await page
     .locator('[data-component="PageLayout"]')
     .evaluate((element) => getComputedStyle(element).backgroundColor)
-  expect(toolBackground).toBe('rgb(255, 255, 255)')
+  expect(toolBackground).toBe('rgb(247, 242, 244)')
 
   await page.setViewportSize({width: 375, height: 812})
   for (const path of [...publicationPaths, '/items/kubernetes-bounded-event-workers', '/investigate/tenant-profile-cache', '/nowhere']) {

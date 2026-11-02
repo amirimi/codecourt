@@ -30,7 +30,7 @@ from app.payloads import case_introduction
 from app.practice import Case, Track, find_track, track_of, tracks
 
 
-TEMPLATE_VERSION = 2
+TEMPLATE_VERSION = 3
 IMAGE_WIDTH = 2400
 IMAGE_HEIGHT = 1260
 MAX_IMAGE_BYTES = 300_000

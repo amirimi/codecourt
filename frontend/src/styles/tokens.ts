@@ -39,3 +39,26 @@ export function tokensOf(rule: Rule): Map<string, string> {
   }
   return tokens
 }
+
+function channel(value: number) {
+  const scaled = value / 255
+  if (scaled <= 0.04045) return scaled / 12.92
+  return ((scaled + 0.055) / 1.055) ** 2.4
+}
+
+function luminance(hex: string) {
+  const digits = hex.replace('#', '')
+  requireSixDigits(digits, hex)
+  const [red, green, blue] = [0, 2, 4].map((start) => parseInt(digits.slice(start, start + 2), 16))
+  return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+}
+
+function requireSixDigits(digits: string, hex: string) {
+  if (!/^[0-9a-fA-F]{6}$/.test(digits)) throw new Error(`${hex} is not a six-digit hex colour.`)
+}
+
+/** WCAG 2.2 contrast ratio between two six-digit hex colours. */
+export function contrast(first: string, second: string) {
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a)
+  return (lighter + 0.05) / (darker + 0.05)
+}
