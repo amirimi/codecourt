@@ -820,4 +820,5 @@ export interface TopicsResponse {
   selected: string[]
   source: 'github' | 'licode'
   github_connected: boolean
+  dependencies_pending: boolean
 }

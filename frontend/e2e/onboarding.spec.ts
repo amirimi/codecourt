@@ -53,7 +53,9 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   await expect(page.getByText(`From what @${login} pushed in the last two years.`)).toBeVisible()
   await expect(progress(page).getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step')
   const mine = group(page, 'In your repositories')
-  await expect(mine.getByRole('button')).toHaveText(['Python', 'asyncio', 'HTTP', 'Command-line interface', 'Go'])
+  await expect(mine.getByRole('button', {name: 'FastAPI'})).toBeVisible({timeout: 20_000})
+  await expect(mine.getByRole('button')).toHaveText(['Python', 'asyncio', 'HTTP', 'Command-line interface', 'Go', 'FastAPI', 'Pydantic', 'Gin', 'Django'])
+  await expect(chip(page, 'FastAPI')).toHaveAttribute('aria-pressed', 'false')
   for (const name of ['Python', 'asyncio', 'HTTP', 'Command-line interface', 'Go']) {
     await expect(chip(page, name)).toHaveAttribute('aria-pressed', 'true')
   }

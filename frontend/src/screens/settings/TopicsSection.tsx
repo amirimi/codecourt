@@ -6,6 +6,7 @@ import {requestJson, useApi} from '../../api'
 import {Failure, Loading} from '../../components/AsyncState'
 import {SignInDialog} from '../../components/account/SignInDialog'
 import {TopicPicker} from '../../components/topics/TopicPicker'
+import {useFollowPendingRead} from '../../components/topics/useFollowPendingRead'
 import {useIdentity} from '../../identity/IdentityProvider'
 import type {TopicsResponse} from '../../types'
 import {SettingGroup, SettingRow} from './SettingRow'
@@ -97,7 +98,8 @@ export function TopicsSection() {
 }
 
 function AccountTopics() {
-  const {data, error, loading, setData} = useApi<TopicsResponse>('/api/account/topics')
+  const {data, error, loading, setData, refresh} = useApi<TopicsResponse>('/api/account/topics')
+  useFollowPendingRead(data?.dependencies_pending ?? false, refresh)
   if (loading) return <Loading label="Opening your topics" />
   if (error || !data) return <Failure error={error ?? new Error('Your topics are unavailable.')} />
   return <TopicEditor saved={data} onSaved={setData} />

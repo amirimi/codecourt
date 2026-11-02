@@ -10,6 +10,7 @@ from app.topics import (
     TagTable,
     canonical,
     candidates,
+    dependency_topic,
     is_canonical,
     keep_chosen,
     label,
@@ -20,7 +21,17 @@ from app.topics import (
 
 NOW = datetime(2026, 11, 2, tzinfo=timezone.utc)
 TABLE = TagTable(
-    names={"go": "Go", "python": "Python", "cpp": "C++", "machine-learning": "Machine learning"},
+    names={
+        "go": "Go",
+        "python": "Python",
+        "cpp": "C++",
+        "machine-learning": "Machine learning",
+        "fastapi": "FastAPI",
+        "django": "Django",
+        "react": "React",
+        "spring-boot": "Spring Boot",
+        "gin": "Gin",
+    },
     aliases={"golang": "go", "python3": "python", "cplusplus": "cpp", "ml": "machine-learning", "rate-limiter": "rate-limiting"},
     languages={"C++": "cpp"},
     stop_words=frozenset({"oss", "good-first-issue"}),
@@ -29,8 +40,10 @@ TABLE = TagTable(
 TRACKS = (("python", "asyncio", "concurrency"), ("python", "requests", "tls"))
 
 
-def repository(language: str | None, *tags: str, days_ago: int = 10) -> RepositorySignals:
-    return RepositorySignals(language=language, topics=frozenset(tags), pushed_at=NOW - timedelta(days=days_ago))
+def repository(language: str | None, *tags: str, days_ago: int = 10, uses: tuple[str, ...] = ()) -> RepositorySignals:
+    return RepositorySignals(
+        language=language, topics=frozenset(tags), pushed_at=NOW - timedelta(days=days_ago), dependencies=frozenset(uses)
+    )
 
 
 def tags(offered) -> list[str]:
@@ -67,11 +80,16 @@ def test_a_label_is_githubs_display_name_or_else_the_tag():
 
 def test_snapshot_rows_become_signals_with_their_last_push():
     rows = [
-        {"name": "service", "language": "Python", "topics": ["asyncio"], "pushed_at": "2026-10-01T10:00:00Z"},
+        {"name": "service", "language": "Python", "topics": ["asyncio"], "pushed_at": "2026-10-01T10:00:00Z", "dependencies": ["fastapi"]},
         {"name": "notes", "language": None, "topics": "not-a-list", "pushed_at": None},
     ]
     assert repository_signals(rows) == (
-        RepositorySignals(language="Python", topics=frozenset({"asyncio"}), pushed_at=datetime(2026, 10, 1, 10, tzinfo=timezone.utc)),
+        RepositorySignals(
+            language="Python",
+            topics=frozenset({"asyncio"}),
+            pushed_at=datetime(2026, 10, 1, 10, tzinfo=timezone.utc),
+            dependencies=frozenset({"fastapi"}),
+        ),
         RepositorySignals(language=None, topics=frozenset(), pushed_at=None),
     )
 
@@ -157,3 +175,38 @@ def test_the_shipped_table_folds_githubs_aliases_and_licodes_own():
     assert canonical(table, "ratelimit") == "rate-limiting"
     assert canonical(table, "hacktoberfest") is None
     assert label(table, "cpp") == "C++"
+
+
+def test_a_dependency_counts_only_when_it_is_a_featured_topic_trying_shorter_prefixes():
+    assert dependency_topic(TABLE, "fastapi") == "fastapi"
+    assert dependency_topic(TABLE, "spring-boot-starter-web") == "spring-boot"
+    assert dependency_topic(TABLE, "react-dom") == "react"
+    assert dependency_topic(TABLE, "six") is None
+    assert dependency_topic(TABLE, "rate-limiting") is None
+
+
+def scores(offered) -> list[str]:
+    return [entry.tag for entry in offered.topics if entry.group == "repositories"]
+
+
+def test_a_dependency_adds_half_a_point_and_never_more_than_a_tag_from_the_same_repository():
+    snapshot = (
+        repository("Python", "django", uses=("django", "fastapi", "six"), days_ago=5),
+        repository("Go", uses=("gin",), days_ago=30),
+    )
+    offered = candidates(TABLE, snapshot, TRACKS, NOW)
+    assert scores(offered) == ["django", "python", "go", "fastapi", "gin"]
+
+
+def test_two_repositories_depending_on_a_library_match_one_tagged_repository():
+    snapshot = (
+        repository(None, "llm", days_ago=40),
+        repository(None, uses=("fastapi",), days_ago=5),
+        repository(None, uses=("fastapi",), days_ago=6),
+    )
+    assert scores(candidates(TABLE, snapshot, TRACKS, NOW)) == ["fastapi", "llm"]
+
+
+def test_a_dependency_of_a_repository_outside_the_window_counts_for_nothing():
+    snapshot = (repository("Go", uses=("gin",), days_ago=800),)
+    assert scores(candidates(TABLE, snapshot, TRACKS, NOW)) == []

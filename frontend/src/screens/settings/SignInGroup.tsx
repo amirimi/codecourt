@@ -42,7 +42,8 @@ function KeptDialog({github, onClose}: {github: GitHubConnection; onClose: () =>
       <ul className="limits">
         <li>
           LiCode reads your public profile and the 100 public repositories you pushed to most recently. For each it keeps the
-          name, primary language, topics, stars and last push.
+          name, primary language, topics, stars and last push. For those pushed in the last two years, it also keeps the
+          dependencies named by the dependency files at the root.
         </li>
         <li>It asks GitHub for no access, so it never sees private code, and it keeps no GitHub token.</li>
       </ul>

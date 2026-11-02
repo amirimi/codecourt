@@ -2,6 +2,7 @@
 snapshot, refusals, disconnection, export and deletion. Every test removes the accounts it created."""
 
 import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
@@ -202,7 +203,11 @@ def test_no_github_token_is_stored_returned_or_exported(people):
     login = people.name("octo")
     tab = people.browser()
     tab.sign_in_with_github(login, keep=False)
+    deadline = time.monotonic() + 20
+    while tab.get("/api/account/topics").json()["dependencies_pending"] and time.monotonic() < deadline:
+        time.sleep(0.25)
     exported = tab.get("/api/account/export").text
+    assert "fastapi" in exported
     tables = ("accounts", "account_identities", "github_snapshots", "interaction_records")
     stored = "".join(str(query(f"SELECT t::text FROM {table} t")) for table in tables)
     for text in (exported, json.dumps(tab.me), stored):

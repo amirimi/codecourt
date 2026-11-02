@@ -3,14 +3,18 @@ following it, and the account's export and deletion. Every test removes the acco
 
 The controlled GitHub gives every login two Python repositories, one tagged `asyncio` and `http`, and one Go
 repository tagged `cli`, all pushed in the last two years. A GitHub account therefore ranks `python` first, then the
-tags of the most recently pushed repository."""
+tags of the most recently pushed repository. Their root dependency files name `fastapi`, `six` and `pydantic`, `gin`,
+and `django`, which a background read adds at half a point each, except `six`, which is no featured topic."""
 
+import time
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import psycopg
 import pytest
 
 from app.topics import CANDIDATE_CAP
+from app.dependency_reader import Reading, keep_dependencies
 from tests.support.browser import Browser, database_url
 
 
@@ -34,11 +38,21 @@ def google_account(browsers: list[Browser]) -> Browser:
     return browser
 
 
-def github_account(browsers: list[Browser]) -> Browser:
+def github_account(browsers: list[Browser], prefix: str = "octo") -> Browser:
     browser = Browser()
-    browser.sign_in_with_github(f"octo-{uuid4().hex[:10]}", keep=False)
+    browser.sign_in_with_github(f"{prefix}-{uuid4().hex[:10]}", keep=False)
     browsers.append(browser)
     return browser
+
+
+def read_in_full(browser: Browser) -> dict:
+    """The topics once the background dependency read has finished, which takes seconds at most."""
+    deadline = time.monotonic() + 20
+    while True:
+        payload = offered(browser)
+        if not payload["dependencies_pending"] or time.monotonic() > deadline:
+            return payload
+        time.sleep(0.25)
 
 
 def offered(browser: Browser) -> dict:
@@ -87,12 +101,13 @@ def test_a_google_account_without_github_is_offered_the_tags_tracks_use_with_not
 
 
 def test_a_github_account_is_offered_its_own_tags_first_with_the_strongest_selected(browsers):
-    payload = offered(github_account(browsers))
+    payload = read_in_full(github_account(browsers))
     assert payload["source"] == "github"
     assert payload["github_connected"] is True
+    assert payload["dependencies_pending"] is False
     mine = [topic["key"] for topic in payload["topics"] if topic["group"] == "repositories"]
-    assert mine == ["python", "asyncio", "http", "cli", "go"]
-    assert payload["selected"] == mine
+    assert mine == ["python", "asyncio", "http", "cli", "go", "fastapi", "pydantic", "gin", "django"]
+    assert payload["selected"] == mine[:5]
     assert payload["topics"][0] == {"key": "python", "label": "Python", "group": "repositories"}
     assert {"key": "cli", "label": "Command-line interface", "group": "repositories"} in payload["topics"]
     on_licode = [topic["key"] for topic in payload["topics"] if topic["group"] == "licode"]
@@ -189,3 +204,34 @@ def test_the_export_lists_the_topics_and_deleting_the_account_removes_them(brows
     with psycopg.connect(database_url()) as connection:
         left = connection.execute("SELECT count(*) FROM account_topics WHERE account_id = %s", (account_id,)).fetchone()
     assert left == (0,)
+
+
+def test_dependencies_arrive_in_the_background_without_slowing_the_sign_in(browsers):
+    started = time.monotonic()
+    browser = github_account(browsers)
+    assert time.monotonic() - started < 5
+    mine = [topic["key"] for topic in read_in_full(browser)["topics"] if topic["group"] == "repositories"]
+    assert "fastapi" in mine and "gin" in mine
+    assert "six" not in mine
+
+
+def test_a_repository_listing_that_fails_once_is_read_after_a_cool_down(browsers):
+    payload = read_in_full(github_account(browsers, prefix="flaky"))
+    assert payload["dependencies_pending"] is False
+    assert "fastapi" in [topic["key"] for topic in payload["topics"]]
+
+
+def test_a_read_that_finishes_after_a_newer_snapshot_changes_nothing(browsers):
+    browser = github_account(browsers)
+    read_in_full(browser)
+    with psycopg.connect(database_url()) as connection:
+        identity, fetched_at, before = connection.execute(
+            "SELECT i.id, s.fetched_at, s.repositories::text FROM github_snapshots s JOIN account_identities i ON i.id = s.identity_id "
+            "WHERE i.account_id = (SELECT account_id FROM sessions WHERE id = %s)",
+            (browser.owner_id,),
+        ).fetchone()
+    stale = Reading(identity_id=identity, login="octo", fetched_at=fetched_at - timedelta(minutes=1), repositories=("service",))
+    assert keep_dependencies(stale, {"service": frozenset({"cobol"})}, datetime.now(timezone.utc)) is False
+    with psycopg.connect(database_url()) as connection:
+        after = connection.execute("SELECT repositories::text FROM github_snapshots WHERE identity_id = %s", (identity,)).fetchone()[0]
+    assert after == before
