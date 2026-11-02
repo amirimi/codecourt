@@ -1,22 +1,39 @@
+:root {
+  --diff-ground: #ffffff;
+  --diff-ground-muted: #f6f8fa;
+  --diff-text: #1f2328;
+  --diff-gutter-text: #656d76;
+  --diff-border: #d1d9e0;
+  --diff-insert-row: #e6ffec;
+  --diff-insert-gutter: #ccffd8;
+  --diff-insert-word: #abf2bc;
+  --diff-delete-row: #ffebe9;
+  --diff-delete-gutter: #ffd7d5;
+  --diff-delete-word: #ffc1c0;
+  --diff-added: #1a7f37;
+  --diff-removed: #cf222e;
+  --diff-select: #0969da;
+}
+
 .diff-view {
-  --diff-background-color: #ffffff;
-  --diff-text-color: #1f2328;
+  --diff-background-color: var(--diff-ground);
+  --diff-text-color: var(--diff-text);
   --diff-font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
-  --diff-gutter-insert-background-color: #ccffd8;
-  --diff-gutter-insert-text-color: #656d76;
-  --diff-gutter-delete-background-color: #ffd7d5;
-  --diff-gutter-delete-text-color: #656d76;
-  --diff-code-insert-background-color: #e6ffec;
-  --diff-code-insert-text-color: #1f2328;
-  --diff-code-delete-background-color: #ffebe9;
-  --diff-code-delete-text-color: #1f2328;
-  --diff-code-insert-edit-background-color: #abf2bc;
-  --diff-code-insert-edit-text-color: #1f2328;
-  --diff-code-delete-edit-background-color: #ffc1c0;
-  --diff-code-delete-edit-text-color: #1f2328;
-  border: 1px solid var(--borderColor-default, #d1d9e0);
+  --diff-gutter-insert-background-color: var(--diff-insert-gutter);
+  --diff-gutter-insert-text-color: var(--diff-gutter-text);
+  --diff-gutter-delete-background-color: var(--diff-delete-gutter);
+  --diff-gutter-delete-text-color: var(--diff-gutter-text);
+  --diff-code-insert-background-color: var(--diff-insert-row);
+  --diff-code-insert-text-color: var(--diff-text);
+  --diff-code-delete-background-color: var(--diff-delete-row);
+  --diff-code-delete-text-color: var(--diff-text);
+  --diff-code-insert-edit-background-color: var(--diff-insert-word);
+  --diff-code-insert-edit-text-color: var(--diff-text);
+  --diff-code-delete-edit-background-color: var(--diff-delete-word);
+  --diff-code-delete-edit-text-color: var(--diff-text);
+  border: 1px solid var(--diff-border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--diff-ground);
   overflow: clip;
 }
 
@@ -27,8 +44,8 @@
   justify-content: space-between;
   gap: 20px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--borderColor-default, #d1d9e0);
-  background: #fff;
+  border-bottom: 1px solid var(--diff-border);
+  background: var(--diff-ground);
   font-size: 12px;
 }
 
@@ -57,20 +74,20 @@
 
 .diff-total b:first-child,
 .diff-file-tally b:first-child {
-  color: #1a7f37;
+  color: var(--diff-added);
 }
 
 .diff-total b:last-child,
 .diff-file-tally b:last-child {
-  color: #cf222e;
+  color: var(--diff-removed);
 }
 
 .citation-help {
-  color: #656d76;
+  color: var(--diff-gutter-text);
 }
 
 .diff-file + .diff-file {
-  border-top: 24px solid #fff;
+  border-top: 24px solid var(--diff-ground);
 }
 
 .diff-file-header {
@@ -83,8 +100,8 @@
   justify-content: space-between;
   gap: 20px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--borderColor-default, #d1d9e0);
-  background: var(--bgColor-muted, #f6f8fa);
+  border-bottom: 1px solid var(--diff-border);
+  background: var(--diff-ground-muted);
   font-size: 12px;
 }
 
@@ -100,12 +117,12 @@
 .diff-scroll {
   max-width: 100%;
   overflow: auto;
-  background: #fff;
+  background: var(--diff-ground);
   outline: none;
 }
 
 .diff-scroll:focus-visible {
-  box-shadow: inset 0 0 0 2px #0969da;
+  box-shadow: inset 0 0 0 2px var(--focus);
 }
 
 .diff-view .diff {
@@ -129,7 +146,7 @@
   min-width: 44px;
   height: 20px;
   padding: 0;
-  color: #656d76;
+  color: var(--diff-gutter-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -156,14 +173,14 @@
 .line-number-button:focus-visible,
 .line-number-button[aria-pressed='true'],
 .line-number-static.is-cited {
-  color: #0969da;
+  color: var(--diff-select);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .line-number-button:focus-visible {
-  outline: 2px solid #0969da;
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -181,7 +198,7 @@
   content: ' ';
   width: 20px;
   display: inline-block;
-  color: #656d76;
+  color: var(--diff-gutter-text);
   text-align: center;
   user-select: none;
 }
@@ -195,39 +212,39 @@
 }
 
 .diff-view .diff-code-insert.diff-code-selected {
-  background: #e6ffec;
-  box-shadow: inset 3px 0 #0969da;
+  background: var(--diff-insert-row);
+  box-shadow: inset 3px 0 var(--diff-select);
 }
 
 .diff-view .diff-code-delete.diff-code-selected {
-  background: #ffebe9;
-  box-shadow: inset 3px 0 #0969da;
+  background: var(--diff-delete-row);
+  box-shadow: inset 3px 0 var(--diff-select);
 }
 
 .diff-view .diff-code-normal.diff-code-selected {
-  background: #ffffff;
-  box-shadow: inset 3px 0 #0969da;
+  background: var(--diff-ground);
+  box-shadow: inset 3px 0 var(--diff-select);
 }
 
 .diff-view .diff-gutter-insert.diff-gutter-selected {
-  background: #ccffd8;
-  box-shadow: inset 0 2px #0969da, inset 0 -2px #0969da;
+  background: var(--diff-insert-gutter);
+  box-shadow: inset 0 2px var(--diff-select), inset 0 -2px var(--diff-select);
 }
 
 .diff-view .diff-gutter-delete.diff-gutter-selected {
-  background: #ffd7d5;
-  box-shadow: inset 0 2px #0969da, inset 0 -2px #0969da;
+  background: var(--diff-delete-gutter);
+  box-shadow: inset 0 2px var(--diff-select), inset 0 -2px var(--diff-select);
 }
 
 .diff-view .diff-gutter-normal.diff-gutter-selected {
-  background: #ffffff;
-  box-shadow: inset 0 2px #0969da, inset 0 -2px #0969da;
+  background: var(--diff-ground);
+  box-shadow: inset 0 2px var(--diff-select), inset 0 -2px var(--diff-select);
 }
 
 .licode-hunk-header td {
   height: 28px;
-  background: var(--bgColor-muted, #f6f8fa);
-  color: #656d76;
+  background: var(--diff-ground-muted);
+  color: var(--diff-gutter-text);
   font-size: 12px;
   line-height: 28px;
 }
@@ -239,8 +256,8 @@
 
 .licode-context-expander td {
   height: 32px;
-  background: var(--bgColor-muted, #f6f8fa);
-  color: #656d76;
+  background: var(--diff-ground-muted);
+  color: var(--diff-gutter-text);
 }
 
 .licode-context-expander .diff-decoration-gutter {
@@ -268,7 +285,7 @@
 }
 
 .diff-view .diff-split td.diff-gutter + td.diff-code {
-  border-right: 1px solid var(--borderColor-default, #d1d9e0);
+  border-right: 1px solid var(--diff-border);
 }
 
 .diff-view .diff-split .diff-line {
@@ -289,7 +306,7 @@
 
 .diff-view .diff-split .diff-code-omit,
 .diff-view .diff-split .diff-gutter-omit {
-  background: #f6f8fa;
+  background: var(--diff-ground-muted);
   box-shadow: none;
 }
 

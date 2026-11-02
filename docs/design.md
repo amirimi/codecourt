@@ -29,7 +29,9 @@ The ground is a cool neutral and code always sits on pure white. GitHub's diff g
 
 Primer's primary button is green by default. Every primary action here is repainted to ink, because no outcome in this product may be rendered in green or red.
 
-`frontend/src/styles/app.css` carries the tokens from the design package, the two register classes, and the handful of figures Primer has no primitive for. `frontend/src/styles/diff.css` is separate and pins the diff palette.
+`frontend/src/styles/app.css` carries the colour tokens, the two register classes, and the handful of figures Primer has no primitive for. `frontend/src/styles/diff.css` is separate and pins the diff palette in its own tokens.
+
+Every colour has a role-named token in a `:root` block, such as `--ground` for the page background, `--panel` for cards, `--text-muted` for secondary text and `--strong` for the ink fills. No rule outside those blocks names a colour, and `frontend/src/styles/tokens.test.ts` fails the build on one that does.
 
 ## Layout
 
