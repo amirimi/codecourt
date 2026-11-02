@@ -1,10 +1,10 @@
 # Design
 
-Each screen picks one of two visual registers with a single class, composes its layout from Primer's own primitives, and renders any code through one shared diff component. Seven product principles decide everything those three leave open.
+Each screen picks one of two visual registers with a single class, composes its layout from Primer's own primitives, and renders any code through one shared diff component. Colour comes from one of two themes, a light theme and Midnight, picked by the browser. Seven product principles decide everything those four leave open.
 
 ## Principles
 
-1. This is a review tool. Where a choice is ambiguous, do what GitHub does, because familiarity is the feature.
+1. This is a review tool. Where a choice about reading or reviewing code is ambiguous, do what GitHub does, because familiarity is the feature. The diff, its colours and its controls follow GitHub. The pages around them carry LiCode's own palette and type.
 2. Code is the content and everything else is chrome. Code gets width, density and full attention. Prose gets a readable measure.
 3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and patterns are destinations. Manifest paste and the "why" box are moments.
 4. Deliver value before asking for input. Reading a case, its context and preparing an answer need nothing, and there is no tour and no modal. Submitting an answer is the one step that asks for sign-in, and the prepared answer survives it. A first sign-in then runs a wizard of at most two steps, GitHub and topics, which the prepared answer also survives and every step of which can be skipped.
@@ -20,18 +20,32 @@ Progress stays personal. Sharing sends a link and a line of text, never the send
 
 One class on the `PageLayout` root decides which register a screen is in, and nothing else in a screen makes that choice.
 
-- **Tool** (`register-tool`) is white surfaces, GitHub density, unadapted GitHub diff colours, and sans throughout. The case page and anything showing code sit here. Section labels are 12px semibold sentence case in the muted foreground, the way a GitHub sidebar labels Reviewers and Assignees.
-- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space on the `#eaeef2` canvas. Home, carry, patterns, archive, the track page and settings sit here. The case page and a track case, with their results in the rail, stay in the tool register.
+- **Tool** (`register-tool`) is GitHub density, unadapted GitHub diff colours, and sans throughout, with the code and the rail on panels. The case page and anything showing code sit here. Section labels are 12px semibold sentence case in the muted foreground, the way a GitHub sidebar labels Reviewers and Assignees.
+- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space. Home, carry, patterns, archive, the track page, settings and the onboarding wizard sit here. The case page and a track case, with their results in the rail, stay in the tool register.
+
+Both registers share the theme's ground, so moving between them changes type and density without a flash of a different background.
 
 The transition is the judgment. The user works in a familiar review tool, locks a decision, and receives the record in a publication voice.
 
-The ground is a cool neutral and code always sits on pure white. GitHub's diff greens are calibrated against white and turn muddy on a warm paper tone. Where a publication page has to show code, the diff goes inside a white `tool-band` and the page keeps its own tint.
+## Themes
 
-Primer's primary button is green by default. Every primary action here is repainted to ink, because no outcome in this product may be rendered in green or red.
+The browser picks the theme before the first frame. An inline script at the top of `frontend/index.html` reads the stored choice and sets `data-theme` on `<html>`. The stylesheets pick their tokens by that attribute, and `AppTheme` passes the same mode to Primer. A person can override the system in Settings → Account → Appearance with System, Light or Midnight, and the choice stays in their browser.
+
+| Role | Light, Rose quartz | Midnight |
+| --- | --- | --- |
+| Ground, every page and the header | `#f7f2f4` | `#0e1120` |
+| Panel, cards, rail and rows | `#fffdfe` | `#151a2d` |
+| Text | `#2a1f24` | `#e7e9f3` |
+| Accent, links, focus and the current step | `#4f46e5` | `#8b93ff` |
+| Accent fill, primary buttons, chosen topics and progress marks | `#4f46e5` | `#5b5fe3` |
+
+Code sits on its own diff panel with GitHub's light palette in the light theme and GitHub's dark palette in Midnight. Shiki writes both GitHub colours on every token, so a theme switch recolours code without highlighting it again. A light diff never sits on the Midnight ground.
+
+Primer's primary button is green by default. Every primary action here is repainted to the accent fill, because no outcome in this product may be rendered in green or red. A picked answer is a choice, so it keeps the neutral strong fill, and the accent marks only the action that comes next.
 
 `frontend/src/styles/app.css` carries the colour tokens, the two register classes, and the handful of figures Primer has no primitive for. `frontend/src/styles/diff.css` is separate and pins the diff palette in its own tokens.
 
-Every colour has a role-named token in a `:root` block, such as `--ground` for the page background, `--panel` for cards, `--text-muted` for secondary text and `--strong` for the ink fills. No rule outside those blocks names a colour, and `frontend/src/styles/tokens.test.ts` fails the build on one that does.
+Every colour has a role-named token, defined once in `:root` for the light theme and once in `:root[data-theme='dark']` for Midnight. Examples are `--ground` for the page background, `--panel` for cards, `--text-muted` for secondary text, `--strong` for neutral emphasis and `--inverse` for command blocks. No rule outside those blocks names a colour. `frontend/src/styles/tokens.test.ts` fails the build on one that does, on a Midnight block missing a light colour, and on any text pair below 4.5:1 or focus and accent fill below 3:1 in either theme.
 
 ## Layout
 
@@ -60,7 +74,7 @@ Below 768px only unified is offered.
 
 ## Link preview cards
 
-A pasted LiCode link unfurls into a card in the publication register, laid out at 1200×630 and rendered at 2400×1260 so its text stays sharp after a platform recompresses it. It has the canvas, the `li/code` wordmark, the headline in the serif, and the opening lines of the change on a white band. A case card asks the case's question and a track card shows its title with empty step marks. Every other page shows the site card, "Your agent writes fast. Your judgment decides what ships." No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `li/` in white on an ink tile, readable at 16px on light and dark tabs.
+A pasted LiCode link unfurls into a card in the publication register, laid out at 1200×630 and rendered at 2400×1260 so its text stays sharp after a platform recompresses it. It is drawn in Midnight, with the `li/code` wordmark, the headline in the serif, and the opening lines of the change on a dark code band in GitHub's dark diff colours. A case card asks the case's question and a track card shows its title with empty step marks. Every other page shows the site card, "Your agent writes fast. Your judgment decides what ships." No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `li/` in white on an ink tile, readable at 16px on light and dark tabs.
 
 ## One diff renderer
 
