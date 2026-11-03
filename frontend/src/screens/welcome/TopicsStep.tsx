@@ -6,6 +6,7 @@ import {useNavigate} from 'react-router-dom'
 import {trackEvent} from '../../analytics'
 import {requestJson, useApi} from '../../api'
 import {TopicPicker} from '../../components/topics/TopicPicker'
+import {useFollowPendingRead} from '../../components/topics/useFollowPendingRead'
 import {ME_KEY} from '../../identity/IdentityProvider'
 import type {Account} from '../../identity/types'
 import {destinationLabel, welcomePath, type WelcomeStep} from '../../identity/welcome'
@@ -109,7 +110,8 @@ function TopicChoice({payload, account, steps, next}: Props & {payload: TopicsRe
 
 /** Choose topics from the list LiCode offers this account, then return to the page sign-in started from. */
 export function TopicsStep({account, steps, next}: Props) {
-  const {data, error, loading} = useApi<TopicsResponse>('/api/account/topics')
+  const {data, error, loading, refresh} = useApi<TopicsResponse>('/api/account/topics')
+  useFollowPendingRead(data?.dependencies_pending ?? false, refresh)
   useDocumentTitle(titled('Choose topics'))
   if (loading || error || !data) {
     let body = <Spinner size="medium" srText="Finding your topics" />

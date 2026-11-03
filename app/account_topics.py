@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.accounts import github_identity
 from app.db import Account, AccountTag, Owner
+from app.dependency_reader import reading_pending
 from app.identity import now_utc
 from app.practice import tracks
 from app.topics import RepositorySignals, candidates, keep_chosen, label, repository_signals, tag_table
@@ -35,6 +36,13 @@ def snapshot_signals(db: Session, account_id: str) -> tuple[RepositorySignals, .
     if identity is None or identity.snapshot is None:
         return None
     return repository_signals(identity.snapshot.repositories)
+
+
+def dependencies_pending(db: Session, account_id: str) -> bool:
+    identity = github_identity(db, account_id)
+    if identity is None or identity.snapshot is None:
+        return False
+    return reading_pending(identity.snapshot.fetched_at, identity.snapshot.dependencies_read_at, now_utc())
 
 
 def track_tags() -> list[tuple[str, ...]]:
@@ -72,4 +80,5 @@ def topics_payload(db: Session, account: Account) -> dict[str, object]:
         "selected": selected,
         "source": offer.source,
         "github_connected": github_identity(db, account.id) is not None,
+        "dependencies_pending": dependencies_pending(db, account.id),
     }

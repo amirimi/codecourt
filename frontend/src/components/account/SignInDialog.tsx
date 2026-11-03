@@ -95,7 +95,7 @@ export function SignInDialog({answer, onClose}: Props) {
       <Text as="p" className="body-muted">
         From Google, LiCode keeps your name, your email and the address of your profile photo.
         {me.github_available &&
-          ' From GitHub, it keeps your login and photo and reads which languages and topics your public repositories use. It never asks for private code.'}
+          ' From GitHub, it keeps your login and photo and reads which languages, topics and dependencies your public repositories use. It never asks for private code.'}
       </Text>
       <p className="form-status" role="status">{status}</p>
     </Dialog>

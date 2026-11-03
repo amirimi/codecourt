@@ -172,6 +172,7 @@ class GitHubSnapshot(Base):
     public_repos: Mapped[int] = mapped_column(Integer, nullable=False)
     repositories: Mapped[list[dict[str, object]]] = mapped_column(JSON, nullable=False)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    dependencies_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     identity: Mapped[AccountIdentity] = relationship(back_populates="snapshot")
 

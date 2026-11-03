@@ -1,9 +1,11 @@
 """A controlled GitHub for tests. Never part of a production deployment.
 
-It speaks GitHub's OAuth web flow with PKCE and answers `/user` and `/user/repos` for the token it issued. The
+It speaks GitHub's OAuth web flow with PKCE and answers `/user`, `/user/repos`, and the root listing and files of each
+repository for the token it issued. The
 browser meets its authorize page at its public base, and LiCode's server reaches its token and API endpoints at an
-internal base. A test person is named by login. A login starting `repos-down-` gets a failing repository list, and
-one starting `user-down-` gets a failing user, so tests can prove how LiCode handles each.
+internal base. A test person is named by login. A login starting `repos-down-` gets a failing repository list, one
+starting `user-down-` gets a failing user, and one starting `flaky-` gets a 502 for the first listing of each
+repository, so tests can prove how LiCode handles each.
 
     uvicorn tests.support.github_provider:app --host 0.0.0.0 --port 9500
 """
@@ -22,7 +24,7 @@ from urllib.parse import urlencode
 
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
+from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from starlette.routing import Route
 
 
@@ -146,6 +148,43 @@ def repositories(login: str) -> list[dict[str, object]]:
     ]
 
 
+FILES: dict[str, dict[str, str]] = {
+    "service": {
+        "pyproject.toml": '[project]\nname = "service"\ndependencies = ["fastapi>=0.110", "six", "pydantic"]\n',
+        "uv.lock": 'version = 1\n[[package]]\nname = "starlette"\n',
+        "README.md": "# service\n",
+    },
+    "cli": {"go.mod": "module example.com/cli\nrequire (\n\tgithub.com/gin-gonic/gin v1.9.1\n\tgolang.org/x/sync v0.7.0 // indirect\n)\n"},
+    "scripts": {"requirements.txt": "django==5.0\n"},
+}
+LISTED: set[tuple[str, str]] = set()
+
+
+def contents(request: Request) -> JSONResponse | PlainTextResponse:
+    """A repository's root listing, or one root file as raw text."""
+    login = bearer_login(request)
+    if login is None:
+        return JSONResponse({"message": "Bad credentials"}, status_code=401)
+    owner = request.path_params["owner"]
+    name = request.path_params["name"]
+    files = FILES.get(name)
+    if owner != login or files is None:
+        return JSONResponse({"message": "Not Found"}, status_code=404)
+    path = request.path_params.get("path")
+    if path is None:
+        if login.startswith("flaky-") and (login, name) not in LISTED:
+            LISTED.add((login, name))
+            return JSONResponse({"message": "Server Error"}, status_code=502)
+        listing = [{"name": file, "path": file, "type": "file", "size": len(text)} for file, text in files.items()]
+        listing.append({"name": "src", "path": "src", "type": "dir", "size": 0})
+        return JSONResponse(listing)
+    if path not in files:
+        return JSONResponse({"message": "Not Found"}, status_code=404)
+    if request.headers.get("accept") != "application/vnd.github.raw":
+        return JSONResponse({"message": "LiCode must ask for the raw file."}, status_code=415)
+    return PlainTextResponse(files[path])
+
+
 def user(request: Request) -> JSONResponse:
     login = bearer_login(request)
     if login is None:
@@ -191,5 +230,7 @@ app = Starlette(
         Route("/login/oauth/access_token", access_token, methods=["POST"]),
         Route("/user", user),
         Route("/user/repos", user_repos),
+        Route("/repos/{owner}/{name}/contents", contents),
+        Route("/repos/{owner}/{name}/contents/{path}", contents),
     ]
 )

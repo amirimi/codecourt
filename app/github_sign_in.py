@@ -44,6 +44,8 @@ from app.auth import (
 )
 from app.config import CONFIG, GitHub
 from app.db import SessionLocal
+from app.dependency_reader import Reading, recent_names, start_reading
+from app.github_requests import ONE_ATTEMPT, github_get
 from app.identity import HOME_PATH, SESSION_COOKIE, Auth, CurrentAuth, Database, adopt, authenticate, now_utc
 
 
@@ -183,7 +185,7 @@ def parse_repositories(payload: object) -> list[dict[str, object]]:
 
 
 async def read_user(client: StarletteOAuth2App, token: dict) -> GitHubUser:
-    response = await client.get("user", token=token, headers=API_HEADERS)
+    response = await github_get(lambda: client.get("user", token=token, headers=API_HEADERS), ONE_ATTEMPT, None)
     response.raise_for_status()
     return parse_user(response.json())
 
@@ -191,11 +193,15 @@ async def read_user(client: StarletteOAuth2App, token: dict) -> GitHubUser:
 async def read_repositories(client: StarletteOAuth2App, token: dict) -> list[dict[str, object]] | None:
     """The 100 owned repositories pushed most recently, or None when GitHub fails, so the old snapshot stays."""
     try:
-        response = await client.get(
-            "user/repos",
-            token=token,
-            headers=API_HEADERS,
-            params={"type": "owner", "sort": "pushed", "per_page": REPOSITORIES_PER_PAGE},
+        response = await github_get(
+            lambda: client.get(
+                "user/repos",
+                token=token,
+                headers=API_HEADERS,
+                params={"type": "owner", "sort": "pushed", "per_page": REPOSITORIES_PER_PAGE},
+            ),
+            ONE_ATTEMPT,
+            None,
         )
         response.raise_for_status()
         return parse_repositories(response.json())
@@ -209,6 +215,24 @@ def keep_snapshot(db: Session, user: GitHubUser, repositories: list[dict[str, ob
     identity = find_identity(db, user.identity())
     assert identity is not None, "The GitHub identity exists once its sign-in or connection committed."
     save_snapshot(db, identity.id, user.public_repos, repositories, now_utc())
+
+
+def reading_for(user: GitHubUser) -> Reading | None:
+    """The dependency read for the snapshot this callback just stored, or None when it stored none."""
+    with SessionLocal() as db:
+        identity = find_identity(db, user.identity())
+        if identity is None or identity.snapshot is None:
+            return None
+        names = recent_names(identity.snapshot.repositories, now_utc())
+        return Reading(identity_id=identity.id, login=user.login, fetched_at=identity.snapshot.fetched_at, repositories=names)
+
+
+async def read_dependencies_later(github: GitHub, token: dict, user: GitHubUser) -> None:
+    """Start reading dependency files in the background. The person never waits for it."""
+    reading = await run_in_threadpool(reading_for, user)
+    if reading is None or not reading.repositories:
+        return
+    start_reading(github, str(token["access_token"]), reading)
 
 
 def finish_github_sign_in(
@@ -306,7 +330,7 @@ async def connect(request: Request, payload: ConnectPayload, auth: CurrentAuth) 
 
 @router.get("/auth/github/callback")
 async def callback(request: Request) -> RedirectResponse:
-    client, _ = configured()
+    client, github = configured()
     pending = pending_flow(request)
     if pending is None:
         return finish(request, {"status": "failed"}, HOME_PATH)
@@ -322,6 +346,8 @@ async def callback(request: Request) -> RedirectResponse:
     session_token = request.cookies.get(SESSION_COOKIE)
     if pending["flow"] == "connect":
         connected = await run_in_threadpool(finish_connect, session_token, str(pending["account_id"]), user, repositories)
+        if connected == "connected" and repositories is not None:
+            await read_dependencies_later(github, token, user)
         return finish(request, connect_outcome(connected, user), return_to)
     signed_in, guest = await run_in_threadpool(
         finish_github_sign_in,
@@ -333,6 +359,8 @@ async def callback(request: Request) -> RedirectResponse:
     )
     adopt(request, signed_in.auth)
     keep_guest_cookie(request, guest, signed_in)
+    if repositories is not None:
+        await read_dependencies_later(github, token, user)
     return finish(
         request,
         {"status": "signed_in", "email": signed_in.email, "claim": claim_payload(signed_in.claim)},

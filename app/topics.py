@@ -2,7 +2,8 @@
 
 A tag is GitHub's topic format, lowercase letters, digits and hyphens, at most 50 characters. Each repository pushed
 in the last two years yields its tags and its primary language. Each one is lowercased, folded through the alias table
-and dropped when it is a stop word. The alias table is GitHub's (`app/fixtures/topic_aliases.json`) with LiCode's own
+and dropped when it is a stop word. A direct dependency the snapshot recorded counts too, at half a point, when it
+names one of GitHub's featured topics, and a repository gives a topic at most one point. The alias table is GitHub's (`app/fixtures/topic_aliases.json`) with LiCode's own
 (`app/fixtures/topic_aliases_extra.yaml`) laid over it. A tag scores the number of repositories that carry it, and the
 list is ordered by score, then by the most recent push, then by name. Tags that tracks use fill the list when the
 repositories leave room, and they are all a person without GitHub sees. Tracks name canonical tags too, so Home ranks
@@ -27,6 +28,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 CANDIDATE_CAP = 30
 PRESELECTED = 5
 WINDOW = timedelta(days=730)
+DEPENDENCY_WEIGHT = 0.5
 TAG = re.compile(r"^[a-z0-9][a-z0-9-]{0,49}$")
 NOT_TAG = re.compile(r"[^a-z0-9]+")
 
@@ -49,6 +51,7 @@ class RepositorySignals:
     language: str | None
     topics: frozenset[str]
     pushed_at: datetime | None
+    dependencies: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -139,7 +142,14 @@ def repository_signals(rows: Sequence[Mapping[str, object]]) -> tuple[Repository
         language = row.get("language")
         if not isinstance(language, str):
             language = None
-        signals.append(RepositorySignals(language=language, topics=strings(row.get("topics")), pushed_at=pushed(row.get("pushed_at"))))
+        signals.append(
+            RepositorySignals(
+                language=language,
+                topics=strings(row.get("topics")),
+                pushed_at=pushed(row.get("pushed_at")),
+                dependencies=strings(row.get("dependencies")),
+            )
+        )
     return tuple(signals)
 
 
@@ -150,15 +160,34 @@ def repository_tags(table: TagTable, repository: RepositorySignals) -> frozenset
     return frozenset(tag for tag in found if tag is not None)
 
 
+def dependency_topic(table: TagTable, name: str) -> str | None:
+    """The featured topic a dependency names, trying shorter prefixes at each hyphen, or None for a utility package."""
+    parts = name.split("-")
+    for end in range(len(parts), 0, -1):
+        tag = canonical(table, "-".join(parts[:end]))
+        if tag is not None and tag in table.names:
+            return tag
+    return None
+
+
+def repository_scores(table: TagTable, repository: RepositorySignals) -> dict[str, float]:
+    """One point for each tag the repository carries, and half a point for each further topic its dependencies name."""
+    own = repository_tags(table, repository)
+    used = {dependency_topic(table, name) for name in repository.dependencies}
+    scores = {tag: 1.0 for tag in own}
+    scores.update({tag: DEPENDENCY_WEIGHT for tag in used if tag is not None and tag not in own})
+    return scores
+
+
 def ranked_tags(table: TagTable, repositories: Sequence[RepositorySignals], now: datetime) -> list[str]:
-    """Tags of the repositories pushed within the window, by how many carry them, then latest push, then name."""
-    counts: dict[str, int] = {}
+    """Tags of the repositories pushed within the window, by score, then latest push, then name."""
+    counts: dict[str, float] = {}
     latest: dict[str, datetime] = {}
     for repository in repositories:
         if repository.pushed_at is None or now - repository.pushed_at > WINDOW:
             continue
-        for tag in repository_tags(table, repository):
-            counts[tag] = counts.get(tag, 0) + 1
+        for tag, score in repository_scores(table, repository).items():
+            counts[tag] = counts.get(tag, 0.0) + score
             latest[tag] = max(latest.get(tag, repository.pushed_at), repository.pushed_at)
     return sorted(counts, key=lambda tag: (-counts[tag], -latest[tag].timestamp(), tag))
 
