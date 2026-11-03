@@ -3388,6 +3388,77 @@ body .track-answer {
   padding-top: 6px;
 }
 
+.topic-more summary {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.topic-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.topic-more-chevron {
+  transition: transform 140ms ease;
+}
+
+.topic-more[open] .topic-more-chevron {
+  transform: rotate(90deg);
+}
+
+.topic-more summary:hover {
+  color: var(--text);
+}
+
+.topic-more summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.topic-add {
+  justify-self: start;
+  justify-content: center;
+  width: 48px;
+  padding: 0;
+  border-style: dashed;
+  border-color: var(--text-faint);
+  background: transparent;
+  color: var(--text-soft);
+}
+
+.topic-add:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.topic-chips-trailing {
+  display: flex;
+}
+
+.topic-add-form {
+  display: grid;
+  gap: 6px;
+  width: min(16rem, 100%);
+}
+
+.topic-add-problem {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 13px;
+}
+
+.topic-add-suggestion {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
 .settings-topics-actions {
   display: flex;
   gap: 12px;
@@ -3451,7 +3522,8 @@ body .track-answer {
   }
 
   .welcome-progress-step::before,
-  .topic-chip {
+  .topic-chip,
+  .topic-more-chevron {
     transition: none;
   }
 }

@@ -804,7 +804,7 @@ export interface CaseResponse {
   progress: TrackProgress
 }
 
-export type TopicGroup = 'repositories' | 'licode' | 'saved'
+export type TopicGroup = 'repositories' | 'licode' | 'more' | 'added'
 
 export interface TopicLabel {
   key: string
@@ -814,6 +814,12 @@ export interface TopicLabel {
 export interface OfferedTopic extends TopicLabel {
   group: TopicGroup
 }
+
+export interface ResolvedTopic extends TopicLabel {
+  suggestion: TopicLabel | null
+}
+
+export type AddAnswer = {kind: 'added'} | {kind: 'refused'; message: string} | {kind: 'suggested'; suggestion: TopicLabel}
 
 export interface TopicsResponse {
   topics: OfferedTopic[]

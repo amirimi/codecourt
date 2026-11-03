@@ -21,6 +21,7 @@ import httpx2
 RETRYABLE_STATUSES = frozenset({500, 502, 503, 504})
 RATE_LIMITED_STATUSES = frozenset({403, 429})
 JITTER_SECONDS = 0.25
+API_HEADERS = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
 
 Send = Callable[[], Awaitable[httpx2.Response]]
 Sleep = Callable[[float], Awaitable[None]]
@@ -30,6 +31,10 @@ Jitter = Callable[[], float]
 
 class OutOfTime(Exception):
     """A cool-down would end after the caller's deadline."""
+
+
+class RateLimited(Exception):
+    """GitHub kept refusing after the policy ran out."""
 
 
 @dataclass(frozen=True)
@@ -59,6 +64,13 @@ def wait_before_next(response: httpx2.Response | None, cool_down: float) -> floa
     if response.status_code in RATE_LIMITED_STATUSES:
         return retry_after(response)
     return None
+
+
+def refuse_if_limited(response: httpx2.Response) -> httpx2.Response:
+    """The response itself, unless GitHub is still refusing for its rate limit once the policy has run out."""
+    if response.status_code in RATE_LIMITED_STATUSES:
+        raise RateLimited()
+    return response
 
 
 def jitter() -> float:

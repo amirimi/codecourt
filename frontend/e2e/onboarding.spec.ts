@@ -54,9 +54,11 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   await expect(progress(page).getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step')
   const mine = group(page, 'In your repositories')
   await expect(mine.getByRole('button', {name: 'FastAPI'})).toBeVisible({timeout: 20_000})
-  await expect(mine.getByRole('button')).toHaveText(['Python', 'asyncio', 'HTTP', 'Command-line interface', 'Go', 'FastAPI', 'Pydantic', 'Gin', 'Django'])
+  await expect(mine.locator('.topic-chip[aria-pressed]')).toHaveText(['Python', 'Go', 'HTTP', 'Command-line interface', 'asyncio', 'FastAPI', 'Django', 'Gin', 'Pydantic'])
+  await expect(mine.getByRole('button', {name: 'Add a topic'})).toBeVisible()
+  await expect(page.getByText('open-source-contributions')).toHaveCount(0)
   await expect(chip(page, 'FastAPI')).toHaveAttribute('aria-pressed', 'false')
-  for (const name of ['Python', 'asyncio', 'HTTP', 'Command-line interface', 'Go']) {
+  for (const name of ['Python', 'Go', 'HTTP', 'Command-line interface', 'asyncio']) {
     await expect(chip(page, name)).toHaveAttribute('aria-pressed', 'true')
   }
   await expect(group(page, 'On LiCode').getByRole('button', {name: 'Authentication'})).toHaveAttribute('aria-pressed', 'false')
@@ -114,7 +116,7 @@ test('without GitHub the topics step offers the tags tracks use with none chosen
 
   await expect(page).toHaveURL(/\/welcome\/topics$/)
   await expect(page.getByText('Pick the ones you work with. Home leads with them.')).toBeVisible()
-  await expect(page.getByRole('group', {name: 'On LiCode'}).getByRole('button')).toHaveCount(8)
+  await expect(page.getByRole('group', {name: 'On LiCode'}).locator('.topic-chip[aria-pressed]')).toHaveCount(8)
   await expect(page.locator('.topic-chip[aria-pressed="true"]')).toHaveCount(0)
   await expect(actions(page).getByRole('button', {name: 'Go to Home'})).toBeDisabled()
   await actions(page).getByRole('button', {name: 'Back'}).click()
@@ -158,6 +160,36 @@ test('Settings edits the topics Home leads with, and shows the save as done', as
   await expect(page.getByLabel('Your topics', {exact: true})).toHaveText(first)
 })
 
+test('a typed topic joins the list chosen, a typo offers the tag it most likely meant, and the save keeps both', async ({page}) => {
+  const subject = person('typed')
+  await page.goto('/settings/topics')
+  await signIn(page, subject, 'plain')
+  await expect(page).toHaveURL(/\/settings\/topics$/)
+  const field = page.getByRole('textbox', {name: 'Topic to add'})
+  await page.getByRole('button', {name: 'Add a topic'}).click()
+  await field.fill('golang')
+  await field.press('Enter')
+  const added = group(page, 'Added by you')
+  await expect(added.getByRole('button', {name: 'Go'})).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('button', {name: 'Add a topic'}).click()
+  await field.fill('Not A Tag')
+  await field.press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('Use letters, digits and hyphens, such as machine-learning.')
+  await field.fill('kubernetez')
+  await page.getByRole('button', {name: 'Add this topic'}).click()
+  await expect(page.getByRole('status').filter({hasText: 'Did you mean'})).toHaveText('Did you mean Kubernetes?')
+  await shot(page, 'settings-topics-suggestion')
+  await page.getByRole('button', {name: 'Kubernetes'}).click()
+  await expect(field).toHaveCount(0)
+  await expect(added.getByRole('button', {name: 'Kubernetes'})).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('button', {name: 'Save topics'}).click()
+  await expect(page.getByRole('button', {name: 'Saved'})).toBeDisabled()
+  await page.reload()
+  await expect(group(page, 'Added by you').locator('.topic-chip[aria-pressed="true"]')).toHaveText(['Go', 'Kubernetes'])
+})
+
 for (const width of [375, 320]) {
   test(`at ${width}px both steps fit, and the actions stay in reach above the topics`, async ({page}) => {
     const subject = person('phone')
@@ -168,7 +200,7 @@ for (const width of [375, 320]) {
     await expect(actions(page).getByRole('button', {name: 'Connect GitHub'})).toBeInViewport()
     await shot(page, `welcome-github-${width}`)
     await actions(page).getByRole('button', {name: 'Skip'}).click()
-    await expect(page.getByRole('group', {name: 'On LiCode'}).getByRole('button')).toHaveCount(8)
+    await expect(page.getByRole('group', {name: 'On LiCode'}).locator('.topic-chip[aria-pressed]')).toHaveCount(8)
     await noSidewaysScroll(page)
     await expect(actions(page).getByRole('button', {name: 'Go to Home'})).toBeInViewport()
     await shot(page, `welcome-topics-${width}`)

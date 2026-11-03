@@ -2,9 +2,12 @@
 following it, and the account's export and deletion. Every test removes the accounts it created.
 
 The controlled GitHub gives every login two Python repositories, one tagged `asyncio` and `http`, and one Go
-repository tagged `cli`, all pushed in the last two years. A GitHub account therefore ranks `python` first, then the
-tags of the most recently pushed repository. Their root dependency files name `fastapi`, `six` and `pydantic`, `gin`,
-and `django`, which a background read adds at half a point each, except `six`, which is no featured topic."""
+repository tagged `cli` and `open-source-contributions`, all pushed in the last two years. Their root dependency files
+name `fastapi`, `six` and `pydantic`, `gin`, and `django`, which a background read adds at half a point each, except
+`six`, which is no featured topic. The same read counts each tag through the controlled search, which puts `python`,
+`go` and `fastapi` at 100,000 repositories or more, `open-source-contributions` below the floor at 57, and the rest in
+between. A GitHub account therefore ranks `python` first, drops `open-source-contributions`, and weighs the rest by
+their counts."""
 
 import time
 from datetime import datetime, timedelta, timezone
@@ -13,7 +16,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from app.topics import CANDIDATE_CAP
+from app.topics import CANDIDATE_CAP, SAVE_CAP
 from app.dependency_reader import Reading, keep_dependencies
 from tests.support.browser import Browser, database_url
 
@@ -106,8 +109,10 @@ def test_a_github_account_is_offered_its_own_tags_first_with_the_strongest_selec
     assert payload["github_connected"] is True
     assert payload["dependencies_pending"] is False
     mine = [topic["key"] for topic in payload["topics"] if topic["group"] == "repositories"]
-    assert mine == ["python", "asyncio", "http", "cli", "go", "fastapi", "pydantic", "gin", "django"]
+    assert mine == ["python", "go", "http", "cli", "asyncio", "fastapi", "django", "gin", "pydantic"]
     assert payload["selected"] == mine[:5]
+    assert "open-source-contributions" not in keys(payload)
+    assert [topic["key"] for topic in payload["topics"] if topic["group"] == "more"] == []
     assert payload["topics"][0] == {"key": "python", "label": "Python", "group": "repositories"}
     assert {"key": "cli", "label": "Command-line interface", "group": "repositories"} in payload["topics"]
     on_licode = [topic["key"] for topic in payload["topics"] if topic["group"] == "licode"]
@@ -146,9 +151,10 @@ def test_an_alias_or_a_malformed_tag_is_refused_and_nothing_is_saved(browsers):
     assert stored_topics(browser) == []
 
 
-def test_more_topics_than_the_list_can_show_are_refused(browsers):
+def test_saving_accepts_up_to_a_hundred_topics_and_refuses_more(browsers):
     browser = google_account(browsers)
-    choose(browser, [f"tag-{index}" for index in range(CANDIDATE_CAP + 1)], expected=422)
+    choose(browser, [f"tag-{index}" for index in range(SAVE_CAP + 1)], expected=422)
+    assert len(choose(browser, [f"tag-{index}" for index in range(SAVE_CAP)])["selected"]) == SAVE_CAP
 
 
 def test_a_guest_can_neither_read_nor_save_topics():
@@ -166,8 +172,59 @@ def test_a_chosen_topic_outside_the_candidates_stays_listed_and_selected(browser
     choose(browser, ["php", "go"])
     payload = offered(browser)
     assert payload["selected"] == ["go", "php"]
-    assert payload["topics"][-1] == {"key": "php", "label": "PHP", "group": "saved"}
-    assert len(payload["topics"]) <= CANDIDATE_CAP
+    assert payload["topics"][-1] == {"key": "php", "label": "PHP", "group": "added"}
+    assert len([topic for topic in payload["topics"] if topic["group"] == "repositories"]) <= CANDIDATE_CAP
+
+
+def resolve(browser: Browser, text: str, expected: int = 200) -> dict:
+    response = browser.post("/api/account/topics/resolve", json={"text": text})
+    assert response.status_code == expected, response.text
+    return response.json()
+
+
+def test_a_typed_topic_folds_into_its_tag_and_text_that_is_no_topic_is_refused(browsers):
+    browser = google_account(browsers)
+    assert resolve(browser, " Golang ") == {"key": "go", "label": "Go", "suggestion": None}
+    assert "letters, digits and hyphens" in resolve(browser, "Not A Tag", expected=422)["detail"]
+    assert "names no technology" in resolve(browser, "hacktoberfest", expected=422)["detail"]
+    assert stored_topics(browser) == []
+
+
+def test_a_typo_suggests_the_known_tag_it_most_likely_meant(browsers):
+    browser = google_account(browsers)
+    assert resolve(browser, "kubernetez") == {
+        "key": "kubernetez",
+        "label": "kubernetez",
+        "suggestion": {"key": "kubernetes", "label": "Kubernetes"},
+    }
+
+
+def test_a_typed_niche_topic_is_saved_even_below_the_floor(browsers):
+    browser = github_account(browsers)
+    read_in_full(browser)
+    choose(browser, ["open-source-contributions", "python"])
+    payload = offered(browser)
+    assert payload["selected"] == ["open-source-contributions", "python"]
+    assert {"key": "open-source-contributions", "label": "open-source-contributions", "group": "added"} in payload["topics"]
+
+
+def test_a_guest_cannot_resolve_a_typed_topic():
+    guest = Browser()
+    try:
+        assert guest.post("/api/account/topics/resolve", json={"text": "go"}).status_code == 409
+    finally:
+        guest.forget()
+
+
+def test_counts_are_shared_by_topic_and_never_reach_an_export(browsers):
+    browser = github_account(browsers)
+    read_in_full(browser)
+    with psycopg.connect(database_url()) as connection:
+        rows = dict(connection.execute("SELECT tag, repositories FROM topic_counts WHERE tag IN ('python', 'open-source-contributions')").fetchall())
+    assert rows == {"python": 998_532, "open-source-contributions": 57}
+    exported = browser.get("/api/account/export")
+    assert exported.status_code == 200, exported.text
+    assert "998532" not in exported.text and "topic_counts" not in exported.text
 
 
 def test_home_features_the_track_that_shares_the_most_topics_and_shows_them(browsers):

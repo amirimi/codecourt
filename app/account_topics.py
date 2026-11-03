@@ -1,4 +1,4 @@
-"""The tags an account saved, the list it is offered to choose from, and the end of its onboarding.
+"""The tags an account saved, the list it is offered to choose from, a topic it types, and the end of its onboarding.
 
 Saving replaces the whole set under a lock on the account row and marks onboarding finished the first time, so the
 same set sent twice leaves the same state. Before onboarding ends, the strongest tags from the GitHub snapshot start
@@ -17,7 +17,9 @@ from app.db import Account, AccountTag, Owner
 from app.dependency_reader import reading_pending
 from app.identity import now_utc
 from app.practice import tracks
-from app.topics import RepositorySignals, candidates, keep_chosen, label, repository_signals, tag_table
+from app.topic_counts import counted_tags, stored_counts
+from app.topics import RepositorySignals, candidates, keep_chosen, label, repository_signals, tag_points, tag_table
+from app.typed_topics import Refused, Resolved, known_tags, resolve
 
 
 def chosen_tags(db: Session, account_id: str) -> frozenset[str]:
@@ -68,7 +70,8 @@ def save_tags(db: Session, account_id: str, tags: frozenset[str], now: datetime)
 def topics_payload(db: Session, account: Account) -> dict[str, object]:
     """The list the wizard and Settings show, what starts selected, and where the list came from."""
     table = tag_table()
-    offer = candidates(table, snapshot_signals(db, account.id), track_tags(), now_utc())
+    points = tag_points(table, snapshot_signals(db, account.id) or (), now_utc())
+    offer = candidates(table, points, track_tags(), stored_counts(db, frozenset(points.points)))
     listed = offer.topics
     selected = list(offer.preselected)
     if account.onboarded_at is not None:
@@ -82,3 +85,8 @@ def topics_payload(db: Session, account: Account) -> dict[str, object]:
         "github_connected": github_identity(db, account.id) is not None,
         "dependencies_pending": dependencies_pending(db, account.id),
     }
+
+
+def typed_topic(db: Session, text: str) -> Resolved | Refused:
+    table = tag_table()
+    return resolve(table, known_tags(table, counted_tags(db)), text)

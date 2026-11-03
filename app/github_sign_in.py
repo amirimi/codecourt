@@ -45,7 +45,7 @@ from app.auth import (
 from app.config import CONFIG, GitHub
 from app.db import SessionLocal
 from app.dependency_reader import Reading, recent_names, start_reading
-from app.github_requests import ONE_ATTEMPT, github_get
+from app.github_requests import API_HEADERS, ONE_ATTEMPT, github_get
 from app.identity import HOME_PATH, SESSION_COOKIE, Auth, CurrentAuth, Database, adopt, authenticate, now_utc
 
 
@@ -55,7 +55,6 @@ CLIENT_NAME = "github"
 PENDING_KEY = "licode_github_pending"
 API_TIMEOUT_SECONDS = 10
 REPOSITORIES_PER_PAGE = 100
-API_HEADERS = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
 Flow = Literal["sign_in", "connect"]
 
 
