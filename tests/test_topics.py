@@ -1,22 +1,32 @@
-"""Topics from repository tags: normalising tags through aliases and stop words, the two-year window, ranking by how
-many repositories carry a tag, and filling the list with the tags tracks use."""
+"""Topics from repository tags: normalising tags through aliases and stop words, the two-year window, points that
+age with a repository's last push and scale with how common a topic is on GitHub, the floor below which a tag is never
+suggested, the main list and the collapsed rest, and filling the list with the tags tracks use."""
 
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta, timezone
+
+import pytest
 
 from app.topics import (
     CANDIDATE_CAP,
     PRESELECTED,
+    Candidates,
     RepositorySignals,
     TagTable,
     canonical,
     candidates,
+    counting_order,
     dependency_topic,
     is_canonical,
     keep_chosen,
     label,
     language_tag,
+    recency,
     repository_signals,
+    tag_points,
     tag_table,
+    weight,
+    weighted,
 )
 
 NOW = datetime(2026, 11, 2, tzinfo=timezone.utc)
@@ -48,6 +58,18 @@ def repository(language: str | None, *tags: str, days_ago: int = 10, uses: tuple
 
 def tags(offered) -> list[str]:
     return [entry.tag for entry in offered]
+
+
+def offer(snapshot: Sequence[RepositorySignals], counts: Mapping[str, int] | None = None) -> Candidates:
+    """The candidates for a snapshot. Without `counts`, every tag counts as a mainstream topic of full weight."""
+    points = tag_points(TABLE, snapshot, NOW)
+    if counts is None:
+        counts = {tag: 1_000_000 for tag in points.points}
+    return candidates(TABLE, points, TRACKS, counts)
+
+
+def group(offered: Candidates, name: str) -> list[str]:
+    return [entry.tag for entry in offered.topics if entry.group == name]
 
 
 def test_a_tag_is_lowercased_folded_through_its_alias_and_dropped_when_it_says_nothing():
@@ -94,20 +116,20 @@ def test_snapshot_rows_become_signals_with_their_last_push():
     )
 
 
-def test_tags_rank_by_how_many_repositories_carry_them_then_by_the_latest_push():
+def test_tags_rank_by_their_points_then_by_the_latest_push_then_by_name():
     snapshot = (
         repository("Python", "llm", days_ago=5),
         repository("Go", "golang", "rate-limiter", days_ago=20),
         repository("Python", "llm", "ml", days_ago=40),
     )
-    offered = candidates(TABLE, snapshot, TRACKS, NOW)
+    offered = offer(snapshot)
     mine = [entry.tag for entry in offered.topics if entry.group == "repositories"]
     assert mine == ["llm", "python", "go", "rate-limiting", "machine-learning"]
     assert offered.source == "github"
 
 
 def test_one_repository_carrying_a_tag_twice_counts_once():
-    offered = candidates(TABLE, (repository("Python", "python", "python3"), repository("Go", days_ago=30)), TRACKS, NOW)
+    offered = offer((repository("Python", "python", "python3"), repository("Go", days_ago=30)))
     assert tags(offered.topics)[:2] == ["python", "go"]
 
 
@@ -117,19 +139,18 @@ def test_a_repository_pushed_more_than_two_years_ago_or_never_counts_for_nothing
         repository("Python", days_ago=729),
         RepositorySignals(language="Rust", topics=frozenset(), pushed_at=None),
     )
-    mine = [entry.tag for entry in candidates(TABLE, snapshot, TRACKS, NOW).topics if entry.group == "repositories"]
-    assert mine == ["python"]
+    assert group(offer(snapshot), "repositories") == ["python"]
 
 
 def test_the_strongest_five_start_selected():
     snapshot = tuple(repository(None, *[f"tag-{index}" for index in range(count)]) for count in range(1, 9))
-    offered = candidates(TABLE, snapshot, TRACKS, NOW)
+    offered = offer(snapshot)
     assert len(offered.preselected) == PRESELECTED
     assert offered.preselected == tuple(tags(offered.topics)[:PRESELECTED])
 
 
 def test_tags_that_tracks_use_fill_the_list_and_never_repeat_a_repository_tag():
-    offered = candidates(TABLE, (repository("Python", "llm"),), TRACKS, NOW)
+    offered = offer((repository("Python", "llm"),))
     assert [(entry.tag, entry.group) for entry in offered.topics] == [
         ("llm", "repositories"),
         ("python", "repositories"),
@@ -141,31 +162,26 @@ def test_tags_that_tracks_use_fill_the_list_and_never_repeat_a_repository_tag():
 
 
 def test_without_a_snapshot_only_the_tags_tracks_use_are_offered_and_none_start_selected():
-    offered = candidates(TABLE, None, TRACKS, NOW)
+    offered = offer(())
     assert tags(offered.topics) == ["python", "asyncio", "concurrency", "requests", "tls"]
     assert {entry.group for entry in offered.topics} == {"licode"}
     assert offered.preselected == ()
     assert offered.source == "licode"
 
 
-def test_the_list_never_holds_more_than_the_cap():
-    snapshot = (repository(None, *[f"tag-{index}" for index in range(CANDIDATE_CAP + 10)]),)
-    assert len(candidates(TABLE, snapshot, TRACKS, NOW).topics) == CANDIDATE_CAP
+def test_the_main_list_holds_the_cap_and_the_rest_wait_under_more_with_no_room_for_licode():
+    names = [f"tag-{index:02}" for index in range(CANDIDATE_CAP + 10)]
+    offered = offer((repository(None, *names),))
+    assert group(offered, "repositories") == names[:CANDIDATE_CAP]
+    assert group(offered, "more") == names[CANDIDATE_CAP:]
+    assert group(offered, "licode") == []
 
 
-def test_saved_tags_stay_in_the_list_and_those_no_longer_offered_come_last():
-    offered = candidates(TABLE, (repository("Python", "llm"),), TRACKS, NOW)
-    kept = keep_chosen(TABLE, offered, frozenset({"llm", "kubernetes"}))
-    assert [(entry.tag, entry.group) for entry in kept][-1] == ("kubernetes", "saved")
-    assert ("llm", "repositories") in [(entry.tag, entry.group) for entry in kept]
-
-
-def test_saved_tags_take_their_places_before_candidates_fill_the_rest():
-    snapshot = (repository(None, *[f"tag-{index}" for index in range(CANDIDATE_CAP)]),)
-    chosen = frozenset({"kubernetes", "terraform"})
-    kept = keep_chosen(TABLE, candidates(TABLE, snapshot, TRACKS, NOW), chosen)
-    assert len(kept) == CANDIDATE_CAP
-    assert chosen <= set(tags(kept))
+def test_saved_tags_keep_their_groups_and_those_no_longer_offered_come_last_under_added():
+    names = [f"tag-{index:02}" for index in range(CANDIDATE_CAP + 2)]
+    kept = keep_chosen(TABLE, offer((repository(None, *names),)), frozenset({"tag-31", "kubernetes"}))
+    assert [(entry.tag, entry.group) for entry in kept][-3:] == [("tag-30", "more"), ("tag-31", "more"), ("kubernetes", "added")]
+    assert len(kept) == len(names) + 1
 
 
 def test_the_shipped_table_folds_githubs_aliases_and_licodes_own():
@@ -194,19 +210,94 @@ def test_a_dependency_adds_half_a_point_and_never_more_than_a_tag_from_the_same_
         repository("Python", "django", uses=("django", "fastapi", "six"), days_ago=5),
         repository("Go", uses=("gin",), days_ago=30),
     )
-    offered = candidates(TABLE, snapshot, TRACKS, NOW)
+    offered = offer(snapshot)
     assert scores(offered) == ["django", "python", "go", "fastapi", "gin"]
 
 
-def test_two_repositories_depending_on_a_library_match_one_tagged_repository():
+def test_two_recent_repositories_depending_on_a_library_outrank_one_older_tagged_repository():
     snapshot = (
         repository(None, "llm", days_ago=40),
         repository(None, uses=("fastapi",), days_ago=5),
         repository(None, uses=("fastapi",), days_ago=6),
     )
-    assert scores(candidates(TABLE, snapshot, TRACKS, NOW)) == ["fastapi", "llm"]
+    assert scores(offer(snapshot)) == ["fastapi", "llm"]
 
 
 def test_a_dependency_of_a_repository_outside_the_window_counts_for_nothing():
     snapshot = (repository("Go", uses=("gin",), days_ago=800),)
-    assert scores(candidates(TABLE, snapshot, TRACKS, NOW)) == []
+    assert scores(offer(snapshot)) == []
+
+
+def test_a_topic_weighs_from_half_at_the_floor_to_full_at_a_hundred_thousand_repositories():
+    assert weight(1_000) == 0.5
+    assert weight(1_554) == pytest.approx(0.55, abs=0.005)
+    assert weight(4_507) == pytest.approx(0.66, abs=0.005)
+    assert weight(22_658) == pytest.approx(0.84, abs=0.005)
+    assert weight(100_000) == 1.0
+    assert weight(998_532) == 1.0
+
+
+def test_a_repository_counts_in_full_today_and_three_quarters_at_the_edge_of_the_window():
+    assert recency(NOW, NOW) == 1.0
+    assert recency(NOW - timedelta(days=365), NOW) == pytest.approx(0.875)
+    assert recency(NOW - timedelta(days=730), NOW) == pytest.approx(0.75)
+    assert recency(NOW + timedelta(days=3), NOW) == 1.0
+
+
+def test_each_tag_of_a_repository_pushed_today_adds_its_weight():
+    points = tag_points(TABLE, (repository(None, "python", "rate-limiting", "llm-gateway", days_ago=0),), NOW)
+    scores = weighted(points, {"python": 998_532, "rate-limiting": 4_507, "llm-gateway": 1_554})
+    assert scores == pytest.approx({"python": 1.0, "rate-limiting": 0.66, "llm-gateway": 0.55}, abs=0.005)
+
+
+def test_a_dependency_adds_half_its_topics_weight():
+    points = tag_points(TABLE, (repository(None, uses=("django",), days_ago=0),), NOW)
+    assert weighted(points, {"django": 22_658}) == pytest.approx({"django": 0.42}, abs=0.005)
+
+
+def test_a_year_old_push_gives_its_tags_seven_eighths():
+    points = tag_points(TABLE, (repository("Python", days_ago=365),), NOW)
+    assert weighted(points, {"python": 998_532}) == pytest.approx({"python": 0.875})
+
+
+def test_a_repository_tag_counted_below_the_floor_is_never_suggested():
+    offered = offer((repository(None, "python", "open-source-contributions"),), {"python": 998_532, "open-source-contributions": 57})
+    assert "open-source-contributions" not in tags(offered.topics)
+
+
+def test_an_uncounted_repository_tag_waits_under_more_at_half_weight_and_never_starts_selected():
+    snapshot = (
+        repository(None, "python", "llm", "fresh-tool"),
+        repository(None, "fresh-tool", "llm"),
+        repository(None, "llm"),
+    )
+    offered = offer(snapshot, {"python": 998_532, "llm": 171_299})
+    assert group(offered, "repositories") == ["llm", "python"]
+    assert group(offered, "more") == ["fresh-tool"]
+    assert offered.preselected == ("llm", "python")
+
+
+def test_counted_tags_beyond_the_main_list_and_uncounted_ones_share_more_by_weighted_points():
+    names = [f"tag-{index:02}" for index in range(CANDIDATE_CAP + 1)]
+    snapshot = (repository(None, *names), repository(None, "uncounted"), repository(None, "uncounted"), repository(None, "uncounted"))
+    offered = offer(snapshot, {name: 1_000_000 for name in names})
+    assert group(offered, "more") == ["uncounted", "tag-30"]
+
+
+def test_with_nothing_counted_licode_fills_the_main_list_and_nothing_starts_selected():
+    offered = offer((repository("Python", "llm"),), {})
+    assert group(offered, "repositories") == []
+    assert group(offered, "more") == ["llm", "python"]
+    assert group(offered, "licode") == ["asyncio", "concurrency", "requests", "tls"]
+    assert offered.preselected == ()
+    assert offered.source == "github"
+
+
+def test_a_track_tag_below_the_floor_is_still_offered_on_licode():
+    offered = offer((repository(None, "tls"),), {"tls": 400})
+    assert "tls" in group(offered, "licode")
+
+
+def test_counting_takes_the_highest_points_first_before_any_popularity():
+    snapshot = (repository("Python", "llm"), repository("Python", days_ago=300), repository(None, uses=("django",)))
+    assert counting_order(tag_points(TABLE, snapshot, NOW)) == ["python", "llm", "django"]

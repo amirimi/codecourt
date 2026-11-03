@@ -7,6 +7,7 @@ import {trackEvent} from '../../analytics'
 import {requestJson, useApi} from '../../api'
 import {TopicPicker} from '../../components/topics/TopicPicker'
 import {useFollowPendingRead} from '../../components/topics/useFollowPendingRead'
+import {useTopicChoice} from '../../components/topics/useTopicChoice'
 import {ME_KEY} from '../../identity/IdentityProvider'
 import type {Account} from '../../identity/types'
 import {destinationLabel, welcomePath, type WelcomeStep} from '../../identity/welcome'
@@ -32,19 +33,10 @@ function ledeFor(payload: TopicsResponse, account: Account) {
 function TopicChoice({payload, account, steps, next}: Props & {payload: TopicsResponse}) {
   const client = useQueryClient()
   const navigate = useNavigate()
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(payload.selected))
+  const {selected, toggle, add, withAdded} = useTopicChoice(payload.selected)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
-
-  function toggle(key: string) {
-    const changed = new Set(selected)
-    if (changed.has(key)) {
-      changed.delete(key)
-    } else {
-      changed.add(key)
-    }
-    setSelected(changed)
-  }
+  const offered = withAdded(payload.topics)
 
   async function finish(action: Finish) {
     let topics = [...selected]
@@ -103,7 +95,7 @@ function TopicChoice({payload, account, steps, next}: Props & {payload: TopicsRe
         </>
       }
     >
-      <TopicPicker topics={payload.topics} selected={selected} onToggle={toggle} />
+      <TopicPicker topics={offered} selected={selected} onToggle={toggle} onAdd={add} />
     </WelcomeFrame>
   )
 }

@@ -7,6 +7,7 @@ import {Failure, Loading} from '../../components/AsyncState'
 import {SignInDialog} from '../../components/account/SignInDialog'
 import {TopicPicker} from '../../components/topics/TopicPicker'
 import {useFollowPendingRead} from '../../components/topics/useFollowPendingRead'
+import {useTopicChoice} from '../../components/topics/useTopicChoice'
 import {useIdentity} from '../../identity/IdentityProvider'
 import type {TopicsResponse} from '../../types'
 import {SettingGroup, SettingRow} from './SettingRow'
@@ -30,20 +31,15 @@ function GuestTopics() {
 
 function TopicEditor({saved, onSaved}: {saved: TopicsResponse; onSaved: (next: TopicsResponse) => void}) {
   const client = useQueryClient()
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(saved.selected))
+  const {selected, toggle: choose, add, withAdded, reset} = useTopicChoice(saved.selected)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [justSaved, setJustSaved] = useState(false)
   const unchanged = sameTopics(selected, saved.selected)
+  const offered = withAdded(saved.topics)
 
   function toggle(key: string) {
-    const changed = new Set(selected)
-    if (changed.has(key)) {
-      changed.delete(key)
-    } else {
-      changed.add(key)
-    }
-    setSelected(changed)
+    choose(key)
     setJustSaved(false)
   }
 
@@ -56,7 +52,7 @@ function TopicEditor({saved, onSaved}: {saved: TopicsResponse; onSaved: (next: T
         body: JSON.stringify({topics: [...selected]}),
       })
       onSaved(next)
-      setSelected(new Set(next.selected))
+      reset()
       setJustSaved(true)
       await client.invalidateQueries({queryKey: ['owner']})
     } catch (caught) {
@@ -78,7 +74,15 @@ function TopicEditor({saved, onSaved}: {saved: TopicsResponse; onSaved: (next: T
     <section className="setting-group" aria-labelledby="topics-title">
       <h2 className="setting-group-title" id="topics-title">Your topics</h2>
       <div className="settings-topics">
-        <TopicPicker topics={saved.topics} selected={selected} onToggle={toggle} />
+        <TopicPicker
+          topics={offered}
+          selected={selected}
+          onToggle={toggle}
+          onAdd={async (text, asTyped) => {
+            setJustSaved(false)
+            return add(text, asTyped)
+          }}
+        />
       </div>
       <div className="settings-topics-actions">
         <p className="form-status" role="status">{status}</p>

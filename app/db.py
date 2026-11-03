@@ -130,6 +130,17 @@ class AccountTag(Base):
     account: Mapped[Account] = relationship(back_populates="tags")
 
 
+class TopicCount(Base):
+    """How many public repositories on GitHub carry one topic, as repository search last answered. Every account shares
+    it, and it describes no person."""
+
+    __tablename__ = "topic_counts"
+
+    tag: Mapped[str] = mapped_column(String(50), primary_key=True)
+    repositories: Mapped[int] = mapped_column(Integer, nullable=False)
+    counted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class AccountIdentity(Base):
     """One provider's issuer and subject for an account. A provider's identity reaches exactly one account."""
 

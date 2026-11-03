@@ -1,11 +1,11 @@
 """A controlled GitHub for tests. Never part of a production deployment.
 
-It speaks GitHub's OAuth web flow with PKCE and answers `/user`, `/user/repos`, and the root listing and files of each
-repository for the token it issued. The
-browser meets its authorize page at its public base, and LiCode's server reaches its token and API endpoints at an
-internal base. A test person is named by login. A login starting `repos-down-` gets a failing repository list, one
-starting `user-down-` gets a failing user, and one starting `flaky-` gets a 502 for the first listing of each
-repository, so tests can prove how LiCode handles each.
+It speaks GitHub's OAuth web flow with PKCE and answers `/user`, `/user/repos`, the root listing and files of each
+repository, and repository search by topic for the token it issued. The browser meets its authorize page at its
+public base, and LiCode's server reaches its token and API endpoints at an internal base. A test person is named by
+login. A login starting `repos-down-` gets a failing repository list, one starting `user-down-` gets a failing user,
+and one starting `flaky-` gets a 502 for the first listing of each repository, so tests can prove how LiCode handles
+each. Search answers a fixed count for each topic.
 
     uvicorn tests.support.github_provider:app --host 0.0.0.0 --port 9500
 """
@@ -141,7 +141,7 @@ def repositories(login: str) -> list[dict[str, object]]:
 
     return [
         repository("service", "Python", ["asyncio", "http"], "2026-10-01T10:00:00Z"),
-        repository("cli", "Go", ["cli"], "2026-09-20T10:00:00Z"),
+        repository("cli", "Go", ["cli", "open-source-contributions"], "2026-09-20T10:00:00Z"),
         repository("scripts", "Python", [], "2026-08-01T10:00:00Z"),
         repository("forked-lib", "Rust", ["parser"], "2026-07-01T10:00:00Z", fork=True),
         repository("old-site", "JavaScript", ["website"], "2020-01-01T10:00:00Z", archived=True),
@@ -183,6 +183,33 @@ def contents(request: Request) -> JSONResponse | PlainTextResponse:
     if request.headers.get("accept") != "application/vnd.github.raw":
         return JSONResponse({"message": "LiCode must ask for the raw file."}, status_code=415)
     return PlainTextResponse(files[path])
+
+
+TOPIC_COUNTS = {
+    "python": 998_532,
+    "go": 100_440,
+    "http": 48_000,
+    "cli": 25_000,
+    "asyncio": 8_026,
+    "fastapi": 120_157,
+    "django": 90_000,
+    "gin": 9_000,
+    "pydantic": 3_000,
+    "open-source-contributions": 57,
+}
+TOPIC = re.compile(r"^topic:([a-z0-9][a-z0-9-]{0,49})$")
+
+
+def search_repositories(request: Request) -> JSONResponse:
+    """The number of public repositories carrying one topic, with no items, as LiCode asks for it."""
+    login = bearer_login(request)
+    if login is None:
+        return JSONResponse({"message": "Bad credentials"}, status_code=401)
+    match = TOPIC.match(request.query_params.get("q", ""))
+    if match is None or request.query_params.get("per_page") != "1":
+        return JSONResponse({"message": "LiCode must ask for one topic and one result."}, status_code=422)
+    total = TOPIC_COUNTS.get(match.group(1), 2_000)
+    return JSONResponse({"total_count": total, "incomplete_results": False, "items": []})
 
 
 def user(request: Request) -> JSONResponse:
@@ -232,5 +259,6 @@ app = Starlette(
         Route("/user/repos", user_repos),
         Route("/repos/{owner}/{name}/contents", contents),
         Route("/repos/{owner}/{name}/contents/{path}", contents),
+        Route("/search/repositories", search_repositories),
     ]
 )

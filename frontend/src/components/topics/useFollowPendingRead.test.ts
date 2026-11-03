@@ -13,7 +13,7 @@ describe('following a dependency read still in progress', () => {
     expect(refresh).toHaveBeenCalledTimes(3)
   })
 
-  it('stops after twenty seconds even if the read never finishes', () => {
+  it('stops after sixty seconds even if the read never finishes', () => {
     const refresh = vi.fn()
     renderHook(() => useFollowPendingRead(true, refresh))
     vi.advanceTimersByTime(FOLLOW_INTERVAL_MS * (FOLLOW_LIMIT + 5))
