@@ -265,32 +265,37 @@ def test_a_repository_tag_counted_below_the_floor_is_never_suggested():
     assert "open-source-contributions" not in tags(offered.topics)
 
 
-def test_an_uncounted_repository_tag_waits_under_more_at_half_weight_and_never_starts_selected():
-    snapshot = (
-        repository(None, "python", "llm", "fresh-tool"),
-        repository(None, "fresh-tool", "llm"),
-        repository(None, "llm"),
-    )
-    offered = offer(snapshot, {"python": 998_532, "llm": 171_299})
-    assert group(offered, "repositories") == ["llm", "python"]
-    assert group(offered, "more") == ["fresh-tool"]
-    assert offered.preselected == ("llm", "python")
+def test_with_equal_points_a_mainstream_tag_outranks_an_uncounted_one_and_a_tag_below_the_floor_leaves():
+    snapshot = (repository(None, "fresh-tool", "python", "open-source-contributions"),)
+    offered = offer(snapshot, {"python": 998_532, "open-source-contributions": 57})
+    assert group(offered, "repositories") == ["python", "fresh-tool"]
+    assert offered.preselected == ("python", "fresh-tool")
 
 
-def test_counted_tags_beyond_the_main_list_and_uncounted_ones_share_more_by_weighted_points():
+def test_an_uncounted_tag_with_more_weighted_points_takes_a_main_place_from_a_counted_one():
     names = [f"tag-{index:02}" for index in range(CANDIDATE_CAP + 1)]
     snapshot = (repository(None, *names), repository(None, "uncounted"), repository(None, "uncounted"), repository(None, "uncounted"))
     offered = offer(snapshot, {name: 1_000_000 for name in names})
-    assert group(offered, "more") == ["uncounted", "tag-30"]
+    assert group(offered, "repositories") == ["uncounted", *names[: CANDIDATE_CAP - 1]]
+    assert group(offered, "more") == names[CANDIDATE_CAP - 1 :]
 
 
-def test_with_nothing_counted_licode_fills_the_main_list_and_nothing_starts_selected():
-    offered = offer((repository("Python", "llm"),), {})
-    assert group(offered, "repositories") == []
-    assert group(offered, "more") == ["llm", "python"]
+def test_with_nothing_counted_the_list_runs_in_points_order_and_the_strongest_start_selected():
+    offered = offer((repository("Python", "llm"), repository("Python", days_ago=300)), {})
+    assert group(offered, "repositories") == ["python", "llm"]
+    assert group(offered, "more") == []
     assert group(offered, "licode") == ["asyncio", "concurrency", "requests", "tls"]
-    assert offered.preselected == ()
+    assert offered.preselected == ("python", "llm")
     assert offered.source == "github"
+
+
+def test_with_nothing_counted_the_strongest_fill_the_main_list_and_the_rest_wait_under_more():
+    names = [f"tag-{index:02}" for index in range(CANDIDATE_CAP + 10)]
+    offered = offer((repository(None, *names),), {})
+    assert group(offered, "repositories") == names[:CANDIDATE_CAP]
+    assert group(offered, "more") == names[CANDIDATE_CAP:]
+    assert group(offered, "licode") == []
+    assert offered.preselected == tuple(names[:PRESELECTED])
 
 
 def test_a_track_tag_below_the_floor_is_still_offered_on_licode():

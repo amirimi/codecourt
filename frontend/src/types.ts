@@ -819,11 +819,12 @@ export interface ResolvedTopic extends TopicLabel {
   suggestion: TopicLabel | null
 }
 
-export type AddAnswer = {kind: 'added'} | {kind: 'refused'; message: string} | {kind: 'suggested'; suggestion: TopicLabel}
+export type AddAnswer = {kind: 'added'; topic: TopicLabel} | {kind: 'refused'; message: string} | {kind: 'suggested'; suggestion: TopicLabel}
 
 export interface TopicsResponse {
   topics: OfferedTopic[]
   selected: string[]
+  save_cap: number
   source: 'github' | 'licode'
   github_connected: boolean
   dependencies_pending: boolean

@@ -3384,6 +3384,16 @@ body .track-answer {
   background: var(--accent-fill-hover);
 }
 
+.topic-chip[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.topic-chip[aria-disabled='true']:hover {
+  border-color: var(--rule);
+  color: var(--text);
+}
+
 .settings-topics {
   padding-top: 6px;
 }

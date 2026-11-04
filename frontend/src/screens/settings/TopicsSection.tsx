@@ -8,7 +8,7 @@ import {SignInDialog} from '../../components/account/SignInDialog'
 import {TopicPicker} from '../../components/topics/TopicPicker'
 import {useFollowPendingRead} from '../../components/topics/useFollowPendingRead'
 import {useTopicChoice} from '../../components/topics/useTopicChoice'
-import {useIdentity} from '../../identity/IdentityProvider'
+import {ME_KEY, useIdentity} from '../../identity/IdentityProvider'
 import type {TopicsResponse} from '../../types'
 import {SettingGroup, SettingRow} from './SettingRow'
 
@@ -29,13 +29,20 @@ function GuestTopics() {
   )
 }
 
-function TopicEditor({saved, onSaved}: {saved: TopicsResponse; onSaved: (next: TopicsResponse) => void}) {
+interface EditorProps {
+  saved: TopicsResponse
+  onboarded: boolean
+  onSaved: (next: TopicsResponse) => void
+}
+
+function TopicEditor({saved, onboarded, onSaved}: EditorProps) {
   const client = useQueryClient()
   const {selected, toggle: choose, add, withAdded, reset} = useTopicChoice(saved.selected)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [justSaved, setJustSaved] = useState(false)
   const unchanged = sameTopics(selected, saved.selected)
+  const nothingToSave = unchanged && (onboarded || selected.size === 0)
   const offered = withAdded(saved.topics)
 
   function toggle(key: string) {
@@ -54,6 +61,7 @@ function TopicEditor({saved, onSaved}: {saved: TopicsResponse; onSaved: (next: T
       onSaved(next)
       reset()
       setJustSaved(true)
+      await client.invalidateQueries({queryKey: ME_KEY})
       await client.invalidateQueries({queryKey: ['owner']})
     } catch (caught) {
       let message = 'Your topics were not saved.'
@@ -71,12 +79,12 @@ function TopicEditor({saved, onSaved}: {saved: TopicsResponse; onSaved: (next: T
     saveLabel = 'Saved'
   }
   return (
-    <section className="setting-group" aria-labelledby="topics-title">
-      <h2 className="setting-group-title" id="topics-title">Your topics</h2>
+    <section className="setting-group" aria-label="Topics">
       <div className="settings-topics">
         <TopicPicker
           topics={offered}
           selected={selected}
+          saveCap={saved.save_cap}
           onToggle={toggle}
           onAdd={async (text, asTyped) => {
             setJustSaved(false)
@@ -86,7 +94,7 @@ function TopicEditor({saved, onSaved}: {saved: TopicsResponse; onSaved: (next: T
       </div>
       <div className="settings-topics-actions">
         <p className="form-status" role="status">{status}</p>
-        <Button variant="primary" leadingVisual={saveVisual} onClick={() => void save()} disabled={busy || unchanged}>
+        <Button variant="primary" leadingVisual={saveVisual} onClick={() => void save()} disabled={busy || nothingToSave}>
           {saveLabel}
         </Button>
       </div>
@@ -98,13 +106,13 @@ function TopicEditor({saved, onSaved}: {saved: TopicsResponse; onSaved: (next: T
 export function TopicsSection() {
   const {me} = useIdentity()
   if (me.account === null) return <GuestTopics />
-  return <AccountTopics />
+  return <AccountTopics onboarded={me.account.onboarded} />
 }
 
-function AccountTopics() {
+function AccountTopics({onboarded}: {onboarded: boolean}) {
   const {data, error, loading, setData, refresh} = useApi<TopicsResponse>('/api/account/topics')
   useFollowPendingRead(data?.dependencies_pending ?? false, refresh)
   if (loading) return <Loading label="Opening your topics" />
   if (error || !data) return <Failure error={error ?? new Error('Your topics are unavailable.')} />
-  return <TopicEditor saved={data} onSaved={setData} />
+  return <TopicEditor saved={data} onboarded={onboarded} onSaved={setData} />
 }

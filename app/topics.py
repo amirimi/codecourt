@@ -10,10 +10,9 @@ names one of GitHub's featured topics, and a repository gives a topic at most on
 Every point is multiplied by its repository's recency, from 1.0 for a push today to 0.75 at the edge of the window.
 A tag's points are then multiplied by its weight, which grows with the number of public repositories carrying it. A
 tag counted below `FLOOR` is never suggested, and a tag not counted yet weighs `UNCOUNTED_WEIGHT`. The `CANDIDATE_CAP`
-strongest counted tags form the main list, ordered by weighted points, then by the most recent push, then by name. The
-rest of a person's tags follow under `more`. Tags that tracks use fill the main list when it has room, and they are
-all a person without GitHub sees. Tracks name canonical tags too, so Home ranks them by overlap with what a person
-saved.
+strongest tags form the main list, ordered by weighted points, then by the most recent push, then by name. The rest of
+a person's tags follow under `more`. Tags that tracks use fill the main list when it has room, and they are all a
+person without GitHub sees. Tracks name canonical tags too, so Home ranks them by overlap with what a person saved.
 """
 
 from __future__ import annotations
@@ -272,11 +271,11 @@ def offered(table: TagTable, tag: str, group: TopicGroup) -> OfferedTopic:
 def candidates(
     table: TagTable, points: TagPoints, track_tags: Sequence[Sequence[str]], counts: Mapping[str, int]
 ) -> Candidates:
-    """The strongest counted tags up to the cap, the tags tracks use while the main list has room, then the rest."""
+    """The strongest tags up to the cap, the tags tracks use while the main list has room, then the rest."""
     scores = weighted(points, counts)
     ranked = strongest(scores, points.latest)
-    main = [tag for tag in ranked if tag in counts][:CANDIDATE_CAP]
-    rest = [tag for tag in ranked if tag not in main]
+    main = ranked[:CANDIDATE_CAP]
+    rest = ranked[CANDIDATE_CAP:]
     room = CANDIDATE_CAP - len(main)
     licode = [tag for tag in licode_tags(track_tags) if tag not in scores][:room]
     listed = [offered(table, tag, "repositories") for tag in main]

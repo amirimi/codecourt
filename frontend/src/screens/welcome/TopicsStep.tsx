@@ -77,9 +77,7 @@ function TopicChoice({payload, account, steps, next}: Props & {payload: TopicsRe
           )}
           <p className="form-status" role="status">{status}</p>
           <div className="welcome-actions-end">
-            <span className="mono welcome-count" aria-live="polite">
-              {selected.size} selected
-            </span>
+            <span className="mono welcome-count">{selected.size} selected</span>
             <Button variant="invisible" onClick={() => void finish('skip')} disabled={busy}>
               Skip
             </Button>
@@ -95,7 +93,7 @@ function TopicChoice({payload, account, steps, next}: Props & {payload: TopicsRe
         </>
       }
     >
-      <TopicPicker topics={offered} selected={selected} onToggle={toggle} onAdd={add} />
+      <TopicPicker topics={offered} selected={selected} saveCap={payload.save_cap} onToggle={toggle} onAdd={add} />
     </WelcomeFrame>
   )
 }
