@@ -1,20 +1,16 @@
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 import {Button} from '@primer/react'
-import {CheckIcon} from '@primer/octicons-react'
 import {useQueryClient} from '@tanstack/react-query'
 import {requestJson, useApi} from '../../api'
 import {Failure, Loading} from '../../components/AsyncState'
 import {SignInDialog} from '../../components/account/SignInDialog'
 import {TopicPicker} from '../../components/topics/TopicPicker'
 import {useFollowPendingRead} from '../../components/topics/useFollowPendingRead'
+import {useSaveLatest} from '../../components/topics/useSaveLatest'
 import {useTopicChoice} from '../../components/topics/useTopicChoice'
 import {ME_KEY, useIdentity} from '../../identity/IdentityProvider'
 import type {TopicsResponse} from '../../types'
 import {SettingGroup, SettingRow} from './SettingRow'
-
-function sameTopics(first: ReadonlySet<string>, second: readonly string[]) {
-  return first.size === second.length && second.every((key) => first.has(key))
-}
 
 function GuestTopics() {
   const {me} = useIdentity()
@@ -37,72 +33,40 @@ interface EditorProps {
 
 function TopicEditor({saved, onboarded, onSaved}: EditorProps) {
   const client = useQueryClient()
-  const {selected, toggle: choose, add, withAdded, reset} = useTopicChoice(saved.selected)
-  const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState('')
-  const [justSaved, setJustSaved] = useState(false)
-  const unchanged = sameTopics(selected, saved.selected)
-  const nothingToSave = unchanged && (onboarded || selected.size === 0)
-  const offered = withAdded(saved.topics)
+  const {selected, chosen, offered, toggle, hold, add} = useTopicChoice(saved.selected, saved.topics)
+  const {save, retry, failed} = useSaveLatest(async (topics: string[]) => {
+    const body = JSON.stringify({topics})
+    onSaved(await requestJson<TopicsResponse>('/api/account/topics', {method: 'PUT', keepalive: true, body}))
+    if (!onboarded) void client.invalidateQueries({queryKey: ME_KEY})
+    void client.invalidateQueries({queryKey: ['owner']})
+  })
 
-  function toggle(key: string) {
-    choose(key)
-    setJustSaved(false)
-  }
+  useEffect(() => {
+    if (chosen !== null) save([...chosen])
+  }, [chosen])
 
-  async function save() {
-    setBusy(true)
-    setStatus('')
-    try {
-      const next = await requestJson<TopicsResponse>('/api/account/topics', {
-        method: 'PUT',
-        body: JSON.stringify({topics: [...selected]}),
-      })
-      onSaved(next)
-      reset()
-      setJustSaved(true)
-      await client.invalidateQueries({queryKey: ME_KEY})
-      await client.invalidateQueries({queryKey: ['owner']})
-    } catch (caught) {
-      let message = 'Your topics were not saved.'
-      if (caught instanceof Error) message = caught.message
-      setStatus(message)
-    } finally {
-      setBusy(false)
-    }
-  }
+  useEffect(() => {
+    if (!onboarded && !saved.dependencies_pending && selected.size > 0) hold()
+  }, [onboarded, saved.dependencies_pending, selected.size])
 
-  let saveVisual
-  let saveLabel = 'Save topics'
-  if (justSaved && unchanged) {
-    saveVisual = CheckIcon
-    saveLabel = 'Saved'
-  }
   return (
     <section className="setting-group" aria-label="Topics">
       <div className="settings-topics">
-        <TopicPicker
-          topics={offered}
-          selected={selected}
-          saveCap={saved.save_cap}
-          onToggle={toggle}
-          onAdd={async (text, asTyped) => {
-            setJustSaved(false)
-            return add(text, asTyped)
-          }}
-        />
-      </div>
-      <div className="settings-topics-actions">
-        <p className="form-status" role="status">{status}</p>
-        <Button variant="primary" leadingVisual={saveVisual} onClick={() => void save()} disabled={busy || nothingToSave}>
-          {saveLabel}
-        </Button>
+        <TopicPicker topics={offered} selected={selected} saveCap={saved.save_cap} onToggle={toggle} onAdd={add} />
+        {failed && (
+          <p className="settings-topics-failed" role="alert">
+            Your topics were not saved.{' '}
+            <button type="button" className="link-button" onClick={retry}>
+              Try again
+            </button>
+          </p>
+        )}
       </div>
     </section>
   )
 }
 
-/** The topics Home leads with, editable with the same picker the onboarding wizard uses. */
+/** The topics Home leads with, editable with the same picker the onboarding wizard uses. Each change saves itself. */
 export function TopicsSection() {
   const {me} = useIdentity()
   if (me.account === null) return <GuestTopics />

@@ -33,10 +33,9 @@ function ledeFor(payload: TopicsResponse, account: Account) {
 function TopicChoice({payload, account, steps, next}: Props & {payload: TopicsResponse}) {
   const client = useQueryClient()
   const navigate = useNavigate()
-  const {selected, toggle, add, withAdded} = useTopicChoice(payload.selected)
+  const {selected, offered, toggle, add} = useTopicChoice(payload.selected, payload.topics)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
-  const offered = withAdded(payload.topics)
 
   async function finish(action: Finish) {
     let topics = [...selected]

@@ -3469,16 +3469,14 @@ body .track-answer {
   font-size: 13px;
 }
 
-.settings-topics-actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.settings-topics-actions .form-status {
-  flex: 1;
-  margin: 0;
+.settings-topics-failed {
+  position: sticky;
+  bottom: 0;
+  margin: 16px 0 0;
+  padding: 10px 0;
+  background: var(--ground);
+  color: var(--danger-text);
+  font-size: 13px;
 }
 
 .your-topics {

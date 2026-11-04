@@ -1,4 +1,4 @@
-import type {Page} from '@playwright/test'
+import type {Page, Route} from '@playwright/test'
 import {chooseInDialog, expect, person, signIn, test, throughGitHub, throughProvider} from './support'
 
 const CASE = '/cases/shield-keeps-worker'
@@ -11,6 +11,10 @@ const chip = (page: Page, name: string) => page.locator('.topic-groups').getByRo
 const group = (page: Page, name: string) => page.getByRole('group', {name})
 const row = (page: Page) => group(page, 'Your topics')
 const chips = '.topic-chip[aria-pressed]'
+const TOPICS = '**/api/account/topics'
+const isSave = (method: string, url: string) => method === 'PUT' && url.endsWith('/api/account/topics')
+const saved = (page: Page) => page.waitForResponse((response) => isSave(response.request().method(), response.url()) && response.ok())
+const onboarded = async (page: Page) => (await (await page.request.get('/api/me')).json()).account.onboarded
 
 async function shot(page: Page, name: string) {
   if (!SHOTS) return
@@ -141,10 +145,14 @@ test('without GitHub the topics step offers the tags tracks use with none chosen
   await expect(page.getByLabel('Your topics', {exact: true})).toHaveText(pick)
 })
 
-test('leaving the wizard part way brings it back at the next sign-in', async ({page}) => {
+test('leaving the wizard part way brings it back at the next sign-in, even after pressing a chip', async ({page}) => {
   const subject = person('later')
   await signInFromHomeWithGoogle(page, subject)
   await expect(page).toHaveURL(/\/welcome\/github$/)
+  await actions(page).getByRole('button', {name: 'Skip'}).click()
+  await expect(page).toHaveURL(/\/welcome\/topics$/)
+  await page.locator(chips).first().click()
+  await expect(row(page).locator(chips)).toHaveCount(1)
   await page.goto('/archive')
   await page.getByRole('button', {name: `Account: ${subject}@example.test`}).click()
   await page.getByRole('menuitem', {name: 'Sign out'}).click()
@@ -153,26 +161,66 @@ test('leaving the wizard part way brings it back at the next sign-in', async ({p
   await expect(page).toHaveURL(/\/welcome\/github$/)
 })
 
-test('Settings edits the topics Home leads with, and shows the save as done', async ({page}) => {
+test('Settings saves each change as it happens, the row keeps its order until a reload, and Home follows', async ({page}) => {
   const subject = person('settings')
   await page.goto('/settings/topics')
   await signIn(page, subject, 'plain')
   await expect(page).toHaveURL(/\/settings\/topics$/)
-  const save = page.getByRole('button', {name: 'Save topics'})
-  await expect(save).toBeDisabled()
+  await expect(page.getByRole('button', {name: 'Save topics'})).toHaveCount(0)
   await expect(page.getByRole('heading', {name: 'Your topics'})).toHaveCount(0)
-  const first = (await page.locator(chips).first().textContent()) ?? ''
-  await chip(page, first).click()
-  await save.click()
-  await expect(page.getByRole('button', {name: 'Saved'})).toBeDisabled()
+  await expect(page.locator(chips).first()).toBeVisible()
+  const offered = await page.locator(chips).allTextContents()
+  const first = offered[0]
+  const last = offered[offered.length - 1]
+
+  await Promise.all([saved(page), chip(page, last).click()])
+  await Promise.all([saved(page), chip(page, first).click()])
+  await expect(row(page).locator(chips)).toHaveText([last, first])
   await page.reload()
-  await expect(row(page).locator(chips)).toHaveText([first])
+  await expect(row(page).locator(chips)).toHaveText([first, last])
   await expect(group(page, 'On LiCode').getByRole('button', {name: first, exact: true})).toHaveCount(0)
-  await page.goto('/')
+
+  await chip(page, last).click()
+  await page.locator('header a').first().click()
+  await expect(page).toHaveURL(/\/$/)
   await expect(page.getByLabel('Your topics', {exact: true})).toHaveText(first)
+
+  await page.goto('/settings/topics')
+  await Promise.all([saved(page), chip(page, first).click()])
+  await page.reload()
+  await expect(group(page, 'On LiCode').locator(chips).first()).toBeVisible()
+  await expect(row(page).locator(chips)).toHaveCount(0)
+  await page.goto('/')
+  await expect(page.getByLabel('Your topics', {exact: true})).toHaveCount(0)
 })
 
-test('an account that left the wizard can keep the preselection from Settings, and Home then leads with it', async ({page}) => {
+test('a failed save leaves the chips in place and says so, and Try again sends the latest set', async ({page}) => {
+  const subject = person('failed')
+  await page.goto('/settings/topics')
+  await signIn(page, subject, 'plain')
+  await expect(page.locator(chips).first()).toBeVisible()
+  const refuse = (route: Route) => {
+    if (route.request().method() === 'PUT') return route.fulfill({status: 500, json: {detail: 'refused'}})
+    return route.fallback()
+  }
+  await page.route(TOPICS, refuse)
+  const [first, second] = await page.locator(chips).allTextContents()
+  await chip(page, first).click()
+  await expect(page.getByRole('alert')).toHaveText('Your topics were not saved. Try again')
+  await expect(row(page).locator(chips)).toHaveText([first])
+  await chip(page, second).click()
+  await expect(row(page).locator(chips)).toHaveText([first, second])
+  await expect(page.getByRole('alert')).toBeVisible()
+  await shot(page, 'settings-topics-failed')
+
+  await page.unroute(TOPICS, refuse)
+  await Promise.all([saved(page), page.getByRole('button', {name: 'Try again'}).click()])
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.reload()
+  await expect(row(page).locator(chips)).toHaveCount(2)
+})
+
+test('an account that left the wizard keeps its preselection on opening Settings, and Home then leads with it', async ({page}) => {
   const login = person('octo')
   await page.goto('/')
   await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
@@ -181,13 +229,30 @@ test('an account that left the wizard can keep the preselection from Settings, a
   await expect(page).toHaveURL(/\/welcome\/topics$/)
   await page.goto('/settings/topics')
   await expect(row(page).locator(chips)).toHaveText(['Python', 'Go', 'HTTP', 'Command-line interface', 'asyncio'], {timeout: 20_000})
-  await page.getByRole('button', {name: 'Save topics'}).click()
-  await expect(page.getByRole('button', {name: 'Saved'})).toBeDisabled()
+  await expect.poll(() => onboarded(page), {timeout: 20_000}).toBe(true)
   await page.goto('/')
   await expect(page.getByLabel('Your topics', {exact: true})).toHaveText('asyncio · Command-line interface · Go · HTTP +1')
 })
 
-test('a typed topic lands in the row, a typo offers the tag it most likely meant, the save keeps both, and removing one leaves it under Added by you', async ({page}) => {
+test('an account with nothing selected saves nothing on opening Settings, and its first press finishes onboarding', async ({page}) => {
+  const subject = person('empty')
+  let saves = 0
+  page.on('request', (request) => {
+    if (isSave(request.method(), request.url())) saves += 1
+  })
+  await signInFromHomeWithGoogle(page, subject)
+  await expect(page).toHaveURL(/\/welcome\/github$/)
+  await page.goto('/settings/topics')
+  await expect(group(page, 'On LiCode').locator(chips)).toHaveCount(8)
+  await expect(row(page).locator(chips)).toHaveCount(0)
+  await page.waitForLoadState('networkidle')
+  expect(saves).toBe(0)
+  expect(await onboarded(page)).toBe(false)
+  await Promise.all([saved(page), group(page, 'On LiCode').locator(chips).first().click()])
+  expect(await onboarded(page)).toBe(true)
+})
+
+test('a typed topic lands in the row and saves, a typo offers the tag it most likely meant, and a removed one stays until a reload', async ({page}) => {
   const subject = person('typed')
   await page.goto('/settings/topics')
   await signIn(page, subject, 'plain')
@@ -195,7 +260,7 @@ test('a typed topic lands in the row, a typo offers the tag it most likely meant
   const field = page.getByRole('textbox', {name: 'Topic to add'})
   await page.getByRole('button', {name: 'Add a topic'}).click()
   await field.fill('golang')
-  await field.press('Enter')
+  await Promise.all([saved(page), field.press('Enter')])
   await expect(row(page).locator(chips)).toHaveText(['Go'])
   await expect(page.getByRole('button', {name: 'Add a topic'})).toBeFocused()
   await expect(group(page, 'Added by you')).toHaveCount(0)
@@ -208,18 +273,22 @@ test('a typed topic lands in the row, a typo offers the tag it most likely meant
   await page.getByRole('button', {name: 'Add this topic'}).click()
   await expect(page.getByRole('status').filter({hasText: 'Did you mean'})).toHaveText('Did you mean Kubernetes?')
   await shot(page, 'settings-topics-suggestion')
-  await page.getByRole('button', {name: 'Kubernetes'}).click()
+  await Promise.all([saved(page), page.getByRole('button', {name: 'Kubernetes'}).click()])
   await expect(field).toHaveCount(0)
   await expect(row(page).locator(chips)).toHaveText(['Go', 'Kubernetes'])
 
-  await page.getByRole('button', {name: 'Save topics'}).click()
-  await expect(page.getByRole('button', {name: 'Saved'})).toBeDisabled()
   await page.reload()
   await expect(row(page).locator(chips)).toHaveText(['Go', 'Kubernetes'])
   await expect(group(page, 'Added by you')).toHaveCount(0)
-  await chip(page, 'Go').click()
+  await Promise.all([saved(page), chip(page, 'Go').click()])
   await expect(group(page, 'Added by you').locator(chips)).toHaveText(['Go'])
-  await expect(group(page, 'Added by you').getByRole('button', {name: 'Go'})).toHaveAttribute('aria-pressed', 'false')
+  await expect(chip(page, 'Go')).toHaveAttribute('aria-pressed', 'false')
+  await Promise.all([saved(page), chip(page, 'Go').click()])
+  await expect(row(page).locator(chips)).toHaveText(['Kubernetes', 'Go'])
+  await Promise.all([saved(page), chip(page, 'Go').click()])
+  await page.reload()
+  await expect(row(page).locator(chips)).toHaveText(['Kubernetes'])
+  await expect(group(page, 'Added by you')).toHaveCount(0)
 })
 
 for (const width of [375, 320]) {
