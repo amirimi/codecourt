@@ -23,11 +23,19 @@ describe('choosing topics on a page', () => {
     expect([...result.current.selected]).toEqual(['go', 'python', 'llm'])
   })
 
+  it('keeps what the server selected first, then new choices in the order they were made', () => {
+    const {result} = renderHook(() => useTopicChoice(['go', 'python']))
+    act(() => result.current.toggle('llm'))
+    act(() => result.current.toggle('go'))
+    act(() => result.current.toggle('go'))
+    expect([...result.current.selected]).toEqual(['python', 'llm', 'go'])
+  })
+
   it('keeps a typed topic chosen under Added by you, once, unless the list already offers it', async () => {
     sent.mockResolvedValue({key: 'php', label: 'PHP', suggestion: null})
     const {result} = renderHook(() => useTopicChoice([]))
     await act(async () => {
-      expect(await result.current.add('PHP', false)).toEqual({kind: 'added'})
+      expect(await result.current.add('PHP', false)).toEqual({kind: 'added', topic: {key: 'php', label: 'PHP'}})
     })
     await act(async () => {
       await result.current.add('php', false)
@@ -53,7 +61,7 @@ describe('choosing topics on a page', () => {
     })
     expect(result.current.selected.size).toBe(0)
     await act(async () => {
-      expect(await result.current.add('kubernetez', true)).toEqual({kind: 'added'})
+      expect(await result.current.add('kubernetez', true)).toEqual({kind: 'added', topic: {key: 'kubernetez', label: 'kubernetez'}})
     })
     expect(result.current.selected.has('kubernetez')).toBe(true)
   })

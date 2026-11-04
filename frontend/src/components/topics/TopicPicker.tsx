@@ -1,9 +1,11 @@
-import {useState, type FormEvent, type KeyboardEvent, type ReactNode} from 'react'
+import {useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
 import {TextInput} from '@primer/react'
 import {CheckIcon, ChevronRightIcon, PlusIcon} from '@primer/octicons-react'
 import type {AddAnswer, OfferedTopic, TopicGroup, TopicLabel} from '../../types'
 
+const ROW_LABEL = 'Your topics'
 const OPEN_GROUPS: TopicGroup[] = ['repositories', 'licode']
+const TRAILING_CLASS = 'topic-chips-trailing'
 
 const GROUP_LABELS: Record<TopicGroup, string> = {
   repositories: 'In your repositories',
@@ -13,20 +15,36 @@ const GROUP_LABELS: Record<TopicGroup, string> = {
 }
 
 type Add = (text: string, asTyped: boolean) => Promise<AddAnswer>
+type Press = (event: MouseEvent<HTMLButtonElement>, topic: TopicLabel) => void
 
 interface Props {
   topics: OfferedTopic[]
   selected: ReadonlySet<string>
+  saveCap: number
   onToggle: (key: string) => void
   onAdd: Add
 }
 
-function TopicChip({topic, chosen, onToggle}: {topic: OfferedTopic; chosen: boolean; onToggle: (key: string) => void}) {
+interface ChipProps {
+  topic: TopicLabel
+  chosen: boolean
+  limit?: string
+  onPress: Press
+}
+
+function TopicChip({topic, chosen, limit, onPress}: ChipProps) {
   let mark = <PlusIcon size={12} />
   if (chosen) mark = <CheckIcon size={12} />
   return (
     <li>
-      <button type="button" className="topic-chip" aria-pressed={chosen} onClick={() => onToggle(topic.key)}>
+      <button
+        type="button"
+        className="topic-chip"
+        aria-pressed={chosen}
+        aria-disabled={limit !== undefined}
+        title={limit}
+        onClick={(event) => onPress(event, topic)}
+      >
         <span className="topic-chip-mark" aria-hidden="true">
           {mark}
         </span>
@@ -37,19 +55,20 @@ function TopicChip({topic, chosen, onToggle}: {topic: OfferedTopic; chosen: bool
 }
 
 interface ChipsProps {
-  topics: OfferedTopic[]
-  selected: ReadonlySet<string>
-  onToggle: (key: string) => void
+  topics: readonly TopicLabel[]
+  chosen: boolean
+  limit?: string
+  onPress: Press
   trailing?: ReactNode
 }
 
-function Chips({topics, selected, onToggle, trailing}: ChipsProps) {
+function Chips({topics, chosen, limit, onPress, trailing}: ChipsProps) {
   return (
     <ul className="topic-chips">
       {topics.map((topic) => (
-        <TopicChip key={topic.key} topic={topic} chosen={selected.has(topic.key)} onToggle={onToggle} />
+        <TopicChip key={topic.key} topic={topic} chosen={chosen} limit={limit} onPress={onPress} />
       ))}
-      {trailing && <li className="topic-chips-trailing">{trailing}</li>}
+      {trailing && <li className={TRAILING_CLASS}>{trailing}</li>}
     </ul>
   )
 }
@@ -76,17 +95,38 @@ function Group({group, topics, labelled, children}: GroupProps) {
 }
 
 /**
+ * Moves focus off a chip that is about to leave its list: to the chip that takes its place, to the previous chip when
+ * it was last, or to the control for typing a topic when the list is about to empty.
+ */
+function focusAfterLeaving(pressed: HTMLElement) {
+  const item = pressed.closest('li')
+  let target = item?.nextElementSibling ?? null
+  if (target === null || target.classList.contains(TRAILING_CLASS)) target = item?.previousElementSibling ?? null
+  if (target === null) target = pressed.closest('.topic-groups')?.querySelector(`.${TRAILING_CLASS}`) ?? null
+  target?.querySelector<HTMLElement>('button, input')?.focus()
+}
+
+/**
  * A field behind an icon button for a topic the lists do not offer. The parent folds the text into a topic. When it
  * answers with a suggestion, pressing it adds the suggested topic, and sending the same text again keeps the text.
  */
-function AddTopic({onAdd}: {onAdd: Add}) {
+function AddTopic({limit, onAdd}: {limit?: string; onAdd: Add}) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [problem, setProblem] = useState('')
   const [suggestion, setSuggestion] = useState<TopicLabel | null>(null)
   const [busy, setBusy] = useState(false)
+  const chip = useRef<HTMLButtonElement>(null)
+  const returning = useRef(false)
+
+  useEffect(() => {
+    if (open || !returning.current) return
+    returning.current = false
+    chip.current?.focus()
+  }, [open])
 
   function close() {
+    returning.current = true
     setOpen(false)
     setText('')
     setProblem('')
@@ -133,9 +173,19 @@ function AddTopic({onAdd}: {onAdd: Add}) {
     if (event.key === 'Escape') close()
   }
 
-  if (!open) {
+  if (!open || limit !== undefined) {
     return (
-      <button type="button" className="topic-chip topic-add" aria-label="Add a topic" title="Add a topic" onClick={() => setOpen(true)}>
+      <button
+        ref={chip}
+        type="button"
+        className="topic-chip topic-add"
+        aria-label="Add a topic"
+        aria-disabled={limit !== undefined}
+        title={limit ?? 'Add a topic'}
+        onClick={() => {
+          if (limit === undefined) setOpen(true)
+        }}
+      >
         <PlusIcon size={14} />
       </button>
     )
@@ -171,39 +221,66 @@ function AddTopic({onAdd}: {onAdd: Add}) {
 }
 
 /**
- * Topics as toggles. The main topics and LiCode's own stay open, and the chip for typing a topic ends the first of
- * them. The rest of a person's repository tags wait behind a collapsed line, and topics added by hand come last.
+ * Topics as toggles. A chosen topic sits in the row at the top, which ends in the chip for typing one, and leaves its
+ * group until it is removed. The main topics and LiCode's own stay open, the rest of a person's repository tags wait
+ * behind a collapsed line, and topics added by hand come last. Every change is named in a status line for screen
+ * readers. Chips that would pass the saving limit stay focusable, because focus can land on one, and do nothing.
  */
-export function TopicPicker({topics, selected, onToggle, onAdd}: Props) {
-  const of = (group: TopicGroup) => topics.filter((topic) => topic.group === group)
-  const more = of('more')
-  const [moreOpen] = useState(() => more.some((topic) => selected.has(topic.key)))
-  const host = OPEN_GROUPS.find((group) => of(group).length > 0)
-  const adding = <AddTopic onAdd={onAdd} />
+export function TopicPicker({topics, selected, saveCap, onToggle, onAdd}: Props) {
+  const [announced, setAnnounced] = useState('')
+  const labels = new Map(topics.map((topic) => [topic.key, topic.label]))
+  const row = [...selected].map((key) => ({key, label: labels.get(key) ?? key}))
+  const unchosen = (group: TopicGroup) => topics.filter((topic) => topic.group === group && !selected.has(topic.key))
+  const more = unchosen('more')
+  let limit: string | undefined
+  if (selected.size >= saveCap) limit = `You can save up to ${saveCap} topics`
+
+  const press: Press = (event, topic) => {
+    const leaving = selected.has(topic.key)
+    if (!leaving && limit !== undefined) return
+    focusAfterLeaving(event.currentTarget)
+    onToggle(topic.key)
+    if (leaving) {
+      setAnnounced(`${topic.label} removed from your topics`)
+    } else {
+      setAnnounced(`${topic.label} added to your topics`)
+    }
+  }
+
+  const add: Add = async (text, asTyped) => {
+    const answer = await onAdd(text, asTyped)
+    if (answer.kind === 'added') setAnnounced(`${answer.topic.label} added to your topics`)
+    return answer
+  }
+
   return (
     <div className="topic-groups">
-      {OPEN_GROUPS.map((group) => {
-        let trailing: ReactNode = null
-        if (group === host) trailing = adding
-        return (
-          <Group key={group} group={group} topics={of(group)} labelled>
-            <Chips topics={of(group)} selected={selected} onToggle={onToggle} trailing={trailing} />
-          </Group>
-        )
-      })}
+      <p className="visually-hidden" role="status">
+        {announced}
+      </p>
+      <div role="group" aria-label={ROW_LABEL} className="topic-group">
+        <p className="topic-group-label" aria-hidden="true">
+          {ROW_LABEL}
+        </p>
+        <Chips topics={row} chosen onPress={press} trailing={<AddTopic limit={limit} onAdd={add} />} />
+      </div>
+      {OPEN_GROUPS.map((group) => (
+        <Group key={group} group={group} topics={unchosen(group)} labelled>
+          <Chips topics={unchosen(group)} chosen={false} limit={limit} onPress={press} />
+        </Group>
+      ))}
       <Group group="more" topics={more} labelled={false}>
-        <details className="topic-more" open={moreOpen}>
+        <details className="topic-more">
           <summary>
             <ChevronRightIcon size={14} className="topic-more-chevron" />
             {more.length} more from your repositories
           </summary>
-          <Chips topics={more} selected={selected} onToggle={onToggle} />
+          <Chips topics={more} chosen={false} limit={limit} onPress={press} />
         </details>
       </Group>
-      <Group group="added" topics={of('added')} labelled>
-        <Chips topics={of('added')} selected={selected} onToggle={onToggle} />
+      <Group group="added" topics={unchosen('added')} labelled>
+        <Chips topics={unchosen('added')} chosen={false} limit={limit} onPress={press} />
       </Group>
-      {host === undefined && adding}
     </div>
   )
 }

@@ -18,7 +18,7 @@ from app.dependency_reader import reading_pending
 from app.identity import now_utc
 from app.practice import tracks
 from app.topic_counts import counted_tags, stored_counts
-from app.topics import RepositorySignals, candidates, keep_chosen, label, repository_signals, tag_points, tag_table
+from app.topics import SAVE_CAP, RepositorySignals, candidates, keep_chosen, label, repository_signals, tag_points, tag_table
 from app.typed_topics import Refused, Resolved, known_tags, resolve
 
 
@@ -68,7 +68,7 @@ def save_tags(db: Session, account_id: str, tags: frozenset[str], now: datetime)
 
 
 def topics_payload(db: Session, account: Account) -> dict[str, object]:
-    """The list the wizard and Settings show, what starts selected, and where the list came from."""
+    """The list the wizard and Settings show, what starts selected, how many can be saved, and where the list came from."""
     table = tag_table()
     points = tag_points(table, snapshot_signals(db, account.id) or (), now_utc())
     offer = candidates(table, points, track_tags(), stored_counts(db, frozenset(points.points)))
@@ -81,6 +81,7 @@ def topics_payload(db: Session, account: Account) -> dict[str, object]:
     return {
         "topics": [{"key": entry.tag, "label": entry.label, "group": entry.group} for entry in listed],
         "selected": selected,
+        "save_cap": SAVE_CAP,
         "source": offer.source,
         "github_connected": github_identity(db, account.id) is not None,
         "dependencies_pending": dependencies_pending(db, account.id),

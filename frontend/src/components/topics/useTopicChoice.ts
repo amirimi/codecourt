@@ -5,8 +5,9 @@ import type {AddAnswer, OfferedTopic, ResolvedTopic, TopicLabel} from '../../typ
 const REFUSED = 'That topic could not be added.'
 
 /**
- * The topics a person has chosen on the page, and the ones they typed in. Until the person changes anything, the
- * choice follows what the server selects, so topics a background read ranks later can still start selected. The
+ * The topics a person has chosen on the page, in order, and the ones they typed in. What the server selected comes
+ * first, then new choices as they were made. Until the person changes anything, the choice follows what the server
+ * selects, so topics a background read ranks later can still start selected. The
  * server folds a typed topic into its canonical tag. A typo comes back with the known tag it most likely meant, and
  * nothing is added until the person takes that or sends the same text again with `asTyped`. A kept topic starts
  * chosen and joins the list under "Added by you" unless a group already offers it.
@@ -43,8 +44,9 @@ export function useTopicChoice(initial: readonly string[]) {
       return {kind: 'refused', message: REFUSED}
     }
     if (topic.suggestion !== null && !asTyped) return {kind: 'suggested', suggestion: topic.suggestion}
-    keep({key: topic.key, label: topic.label})
-    return {kind: 'added'}
+    const typed = {key: topic.key, label: topic.label}
+    keep(typed)
+    return {kind: 'added', topic: typed}
   }
 
   function withAdded(listed: readonly OfferedTopic[]): OfferedTopic[] {

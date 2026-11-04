@@ -101,6 +101,7 @@ def test_a_google_account_without_github_is_offered_the_tags_tracks_use_with_not
     assert keys(payload) == ["python", "asyncio", "authentication", "concurrency", "error-handling", "http-client", "requests", "tls"]
     assert {topic["group"] for topic in payload["topics"]} == {"licode"}
     assert payload["selected"] == []
+    assert payload["save_cap"] == SAVE_CAP
 
 
 def test_a_github_account_is_offered_its_own_tags_first_with_the_strongest_selected(browsers):
