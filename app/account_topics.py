@@ -33,20 +33,6 @@ def owner_tags(db: Session, owner_id: str) -> frozenset[str]:
     )
 
 
-def snapshot_signals(db: Session, account_id: str) -> tuple[RepositorySignals, ...] | None:
-    identity = github_identity(db, account_id)
-    if identity is None or identity.snapshot is None:
-        return None
-    return repository_signals(identity.snapshot.repositories)
-
-
-def dependencies_pending(db: Session, account_id: str) -> bool:
-    identity = github_identity(db, account_id)
-    if identity is None or identity.snapshot is None:
-        return False
-    return reading_pending(identity.snapshot.fetched_at, identity.snapshot.dependencies_read_at, now_utc())
-
-
 def track_tags() -> list[tuple[str, ...]]:
     return [track.topics for track in tracks()]
 
@@ -68,9 +54,19 @@ def save_tags(db: Session, account_id: str, tags: frozenset[str], now: datetime)
 
 
 def topics_payload(db: Session, account: Account) -> dict[str, object]:
-    """The list the wizard and Settings show, what starts selected, how many can be saved, and where the list came from."""
+    """The list the wizard and Settings show, what starts selected, how many can be saved, and where the list came from.
+
+    The list and `dependencies_pending` come from one read of the snapshot. The background read writes the names and
+    marks the snapshot read in one commit, so a page told the read has finished always holds what it found.
+    """
     table = tag_table()
-    points = tag_points(table, snapshot_signals(db, account.id) or (), now_utc())
+    identity = github_identity(db, account.id)
+    signals: tuple[RepositorySignals, ...] = ()
+    pending = False
+    if identity is not None and identity.snapshot is not None:
+        signals = repository_signals(identity.snapshot.repositories)
+        pending = reading_pending(identity.snapshot.fetched_at, identity.snapshot.dependencies_read_at, now_utc())
+    points = tag_points(table, signals, now_utc())
     offer = candidates(table, points, track_tags(), stored_counts(db, frozenset(points.points)))
     listed = offer.topics
     selected = list(offer.preselected)
@@ -83,8 +79,8 @@ def topics_payload(db: Session, account: Account) -> dict[str, object]:
         "selected": selected,
         "save_cap": SAVE_CAP,
         "source": offer.source,
-        "github_connected": github_identity(db, account.id) is not None,
-        "dependencies_pending": dependencies_pending(db, account.id),
+        "github_connected": identity is not None,
+        "dependencies_pending": pending,
     }
 
 
