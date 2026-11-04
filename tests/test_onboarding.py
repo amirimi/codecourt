@@ -9,6 +9,8 @@ name `fastapi`, `six` and `pydantic`, `gin`, and `django`, which a background re
 between. A GitHub account therefore ranks `python` first, drops `open-source-contributions`, and weighs the rest by
 their counts."""
 
+import gc
+import json
 import time
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -16,6 +18,8 @@ from uuid import uuid4
 import psycopg
 import pytest
 
+from app import account_topics
+from app.db import Account, SessionLocal
 from app.topics import CANDIDATE_CAP, SAVE_CAP
 from app.dependency_reader import Reading, keep_dependencies
 from tests.support.browser import Browser, database_url
@@ -293,3 +297,29 @@ def test_a_read_that_finishes_after_a_newer_snapshot_changes_nothing(browsers):
     with psycopg.connect(database_url()) as connection:
         after = connection.execute("SELECT repositories::text FROM github_snapshots WHERE identity_id = %s", (identity,)).fetchone()[0]
     assert after == before
+
+
+def test_a_read_finishing_while_the_topics_are_answered_never_reports_finished_with_the_old_list(browsers, monkeypatch):
+    browser = github_account(browsers)
+    read_in_full(browser)
+    unread = json.dumps([{"name": "service", "language": "Python", "topics": [], "pushed_at": datetime.now(timezone.utc).isoformat()}])
+    with psycopg.connect(database_url()) as connection:
+        account_id, identity, fetched_at = connection.execute(
+            "SELECT i.account_id, i.id, s.fetched_at FROM github_snapshots s JOIN account_identities i ON i.id = s.identity_id "
+            "WHERE i.account_id = (SELECT account_id FROM sessions WHERE id = %s)",
+            (browser.owner_id,),
+        ).fetchone()
+        connection.execute("UPDATE github_snapshots SET repositories = %s, dependencies_read_at = NULL WHERE identity_id = %s", (unread, identity))
+    reading = Reading(identity_id=identity, login="octo", fetched_at=fetched_at, repositories=("service",))
+    counts = account_topics.stored_counts
+
+    def finish_the_read_then_count(db, tags):
+        assert keep_dependencies(reading, {"service": frozenset({"fastapi"})}, datetime.now(timezone.utc)) is True
+        gc.collect()
+        return counts(db, tags)
+
+    monkeypatch.setattr(account_topics, "stored_counts", finish_the_read_then_count)
+    with SessionLocal() as db:
+        payload = account_topics.topics_payload(db, db.get(Account, account_id))
+    assert "fastapi" not in keys(payload)
+    assert payload["dependencies_pending"] is True
