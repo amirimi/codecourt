@@ -15,6 +15,7 @@ from app.filtering import TOPIC_TAXONOMY
 from app.patches import validate_paths
 from app.payloads import ORDINALS
 from app.review import DECISIONS
+from app.topics import TagTable, is_canonical, tag_table
 
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "items.yaml"
@@ -103,6 +104,7 @@ def validate_items(items: list[dict], motif_keys: set[str]) -> None:
     if not 0.3 <= clean_share <= 0.5:
         raise RuntimeError("Roughly 40% of fixture items must be clean counterparts.")
 
+    table = tag_table()
     for item in items:
         validate_changed_files(item)
         validate_findings(item)
@@ -115,6 +117,7 @@ def validate_items(items: list[dict], motif_keys: set[str]) -> None:
         unknown_topics = set(topics) - set(TOPIC_TAXONOMY)
         if unknown_topics:
             raise RuntimeError(f"{item['slug']} has unknown topics: {sorted(unknown_topics)}.")
+        validate_tags(item, table)
         if item["tier"] not in {"VERBATIM", "EXCERPTED"}:
             raise RuntimeError(f"Invalid tier on {item['slug']}.")
         if item["difficulty_tier"] not in {1, 2, 3}:
@@ -128,6 +131,16 @@ def validate_items(items: list[dict], motif_keys: set[str]) -> None:
         for link in ("commit_url", "outcome_url"):
             if not item[link].startswith("https://"):
                 raise RuntimeError(f"{item['slug']} has an invalid {link}.")
+
+
+def validate_tags(item: dict, table: TagTable) -> None:
+    """An item's tags are what suggestions match, so each must be a tag a person can hold."""
+    tags = item["tags"]
+    if not tags or len(tags) != len(set(tags)):
+        raise RuntimeError(f"{item['slug']} must have one or more unique tags.")
+    refused = [tag for tag in tags if not is_canonical(table, tag)]
+    if refused:
+        raise RuntimeError(f"{item['slug']} has tags that are not canonical: {refused}.")
 
 
 def validate_introduction(slug: str, introduction: dict) -> None:

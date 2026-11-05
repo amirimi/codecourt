@@ -20,6 +20,7 @@ The backend splits by responsibility.
 | `app/payloads.py` | Response shapes, including the outcome's reasoning diagnosis |
 | `app/stats.py` | Every aggregate, from item response counts to personal patterns |
 | `app/filtering.py` | The archive's facet scope |
+| `app/suggestions.py` | How well a challenge matches a person's chosen and GitHub-found tags |
 | `app/patches.py` | Git patch assembly and validation |
 | `app/identity.py` | Credentials, their expiry and revocation, and the owner dependency every private route uses |
 | `app/auth.py` | `/api/me`, sign-in with the OpenID provider, sign-out, export and deletion |

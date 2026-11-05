@@ -24,7 +24,7 @@ motifs:
 
 ## The featured change and introductions
 
-Exactly one item sets `featured: true`. Home opens with the first lines of its code while the visitor has not judged it. Choose it for how approachable it is. Never choose it by outcome. Seeding refuses a fixture with no featured item or with more than one.
+Exactly one item sets `featured: true`. Home opens with the first lines of its code while the visitor has not judged it, unless another item scores higher against their profile, as [accounts](accounts.md) describes. It also wins a tie at the highest score. Choose it for how approachable it is. Never choose it by outcome. Seeding refuses a fixture with no featured item or with more than one.
 
 An item's optional `introduction` is how Home, the archive and the review page present it. It has four fields.
 
@@ -61,7 +61,7 @@ An authored case is allowed for teaching a language rule a track builds on, and 
 
 ## Items
 
-One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `version_context`, `title`, `purpose`, `language`, `topics`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`, and optionally an `introduction`. Context cards are code, described [below](#context-cards). The example below shows the fields that drive findings and the outcome's diagnosis.
+One item is one block under `items`. A full item carries `id`, `slug`, `sort_order`, `repository`, `version_context`, `title`, `purpose`, `language`, `topics`, `tags`, `tier`, `difficulty_tier`, `classification`, `outcome`, `explanation`, `commit_url`, `provenance_label`, `outcome_url`, `outcome_link_label`, `comparison_note`, `featured`, `context_cards` and `files`, and optionally an `introduction`. Context cards are code, described [below](#context-cards). The example below shows the fields that drive findings and the outcome's diagnosis.
 
 ```yaml
 items:
@@ -156,6 +156,7 @@ Each `diff` is a standard unified-diff body of hunk headers plus lines prefixed 
 - Every item's `id`, `slug` and `sort_order` are unique across the corpus.
 - `classification` is `defect`, `clean`, `rejected` or `unresolved`, `tier` is `VERBATIM` or `EXCERPTED`, and `difficulty_tier` is 1, 2 or 3.
 - Every item names a motif that exists and uses one or more known topics.
+- Every item carries one or more unique `tags`, each a canonical tag such as `go`, never an alias such as `golang`. Suggestions match them against a person's profile, and **On LiCode** offers them. `topics` stays LiCode's own vocabulary for the archive filter and the case introduction.
 - Every item shows one to three uniquely keyed code cards. Each card's excerpt file exists and is not blank, and its `lines_url` ends in exactly the lines it shows. A card with any other field, such as prose `content`, is refused.
 - Every item carries between one and six findings with unique keys, and a non-empty `silence`.
 - `diagnosis` has a non-empty `held` and `missed` for every decision, and its `finding` is one the item carries.

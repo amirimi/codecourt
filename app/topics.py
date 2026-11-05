@@ -11,8 +11,8 @@ Every point is multiplied by its repository's recency, from 1.0 for a push today
 A tag's points are then multiplied by its weight, which grows with the number of public repositories carrying it. A
 tag counted below `FLOOR` is never suggested, and a tag not counted yet weighs `UNCOUNTED_WEIGHT`. The `CANDIDATE_CAP`
 strongest tags form the main list, ordered by weighted points, then by the most recent push, then by name. The rest of
-a person's tags follow under `more`. Tags that tracks use fill the main list when it has room, and they are all a
-person without GitHub sees. Tracks name canonical tags too, so Home ranks them by overlap with what a person saved.
+a person's tags follow under `more`. Tags that tracks and practice items use fill the main list when it has room, and
+they are all a person without GitHub sees, so that person can choose any tag a challenge matches.
 """
 
 from __future__ import annotations
@@ -255,10 +255,10 @@ def weighted(points: TagPoints, counts: Mapping[str, int]) -> dict[str, float]:
     return scores
 
 
-def licode_tags(track_tags: Sequence[Sequence[str]]) -> list[str]:
-    """The tags tracks use, those more tracks use first, then by name."""
+def licode_tags(catalog: Sequence[Sequence[str]]) -> list[str]:
+    """The tags LiCode's tracks and items use, those more of them use first, then by name."""
     counts: dict[str, int] = {}
-    for tags in track_tags:
+    for tags in catalog:
         for tag in dict.fromkeys(tags):
             counts[tag] = counts.get(tag, 0) + 1
     return sorted(counts, key=lambda tag: (-counts[tag], tag))
@@ -269,15 +269,15 @@ def offered(table: TagTable, tag: str, group: TopicGroup) -> OfferedTopic:
 
 
 def candidates(
-    table: TagTable, points: TagPoints, track_tags: Sequence[Sequence[str]], counts: Mapping[str, int]
+    table: TagTable, points: TagPoints, catalog: Sequence[Sequence[str]], counts: Mapping[str, int]
 ) -> Candidates:
-    """The strongest tags up to the cap, the tags tracks use while the main list has room, then the rest."""
+    """The strongest tags up to the cap, the tags LiCode's catalog uses while the main list has room, then the rest."""
     scores = weighted(points, counts)
     ranked = strongest(scores, points.latest)
     main = ranked[:CANDIDATE_CAP]
     rest = ranked[CANDIDATE_CAP:]
     room = CANDIDATE_CAP - len(main)
-    licode = [tag for tag in licode_tags(track_tags) if tag not in scores][:room]
+    licode = [tag for tag in licode_tags(catalog) if tag not in scores][:room]
     listed = [offered(table, tag, "repositories") for tag in main]
     listed += [offered(table, tag, "licode") for tag in licode]
     listed += [offered(table, tag, "more") for tag in rest]

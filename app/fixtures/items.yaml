@@ -87,6 +87,7 @@ items:
   topics:
   - performance
   - API contracts and compatibility
+  tags: [python, django, http, performance]
   tier: EXCERPTED
   difficulty_tier: 2
   classification: defect
@@ -206,6 +207,7 @@ items:
   topics:
   - concurrency
   - observability
+  tags: [go, kubernetes, concurrency, observability]
   tier: EXCERPTED
   difficulty_tier: 3
   classification: defect
@@ -355,6 +357,7 @@ items:
   topics:
   - concurrency
   - resource lifecycle
+  tags: [go, grpc, concurrency, locking]
   tier: EXCERPTED
   difficulty_tier: 2
   classification: clean
@@ -479,6 +482,7 @@ items:
   topics:
   - concurrency
   - observability
+  tags: [go, prometheus, monitoring, observability, concurrency]
   tier: EXCERPTED
   difficulty_tier: 1
   classification: clean
@@ -603,6 +607,7 @@ items:
   - data and transactions
   - API contracts and compatibility
   - performance
+  tags: [python, django, caching, http, performance]
   tier: EXCERPTED
   difficulty_tier: 1
   classification: rejected

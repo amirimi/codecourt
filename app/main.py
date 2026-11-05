@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
+from app.account_topics import owner_profile
 from app.auth import router as auth_router
 from app.case_payloads import all_track_summaries, home_tracks
 from app.case_reports import report_on, report_payload
@@ -77,6 +78,7 @@ from app.payloads import (
 )
 from app.review import CARRY_OUTCOME_LABELS, CONFIDENCE_LABELS
 from app.seed import seed_fixture
+from app.suggestions import best_match
 from app.stats import (
     aggregate_for_item,
     judged_item_ids,
@@ -249,6 +251,9 @@ def next_unjudged_item(
 ) -> Item | None:
     judged = judged_item_ids(db, owner_id)
     remaining = [item for item in candidates if item.id not in judged]
+    match = best_match(remaining, owner_profile(db, owner_id))
+    if match is not None:
+        return match
     return next((item for item in remaining if item.sort_order > current.sort_order), None) or (
         remaining[0] if remaining else None
     )
@@ -264,7 +269,7 @@ def related_cases(motif_key: str) -> list[dict[str, str]]:
 
 
 def specimen_payload(item: Item) -> dict[str, object]:
-    """The opening of the featured change, exactly as its case page shows it before a call."""
+    """The lines around a change's first edit, as its case page shows them before a call."""
     return {
         "slug": item.slug,
         "introduction": case_introduction(item),
@@ -296,7 +301,10 @@ def home_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
     judged = judged_item_ids(db, owner_id)
     counts = response_counts(db)
     unjudged = [item for item in items if item.id not in judged]
-    waiting_item = next((item for item in unjudged if item.featured), None) or next(iter(unjudged), None)
+    profile = owner_profile(db, owner_id)
+    waiting_item = (
+        best_match(unjudged, profile) or next((item for item in unjudged if item.featured), None) or next(iter(unjudged), None)
+    )
     carry = latest_carry(db, owner_id)
     loaded = owner_investigations(db, owner_id)
     investigations = started_summaries(loaded)
@@ -324,7 +332,7 @@ def home_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
         "kept_count": sum(len(summary["kept"]) for summary in investigations),
         "investigation_count": len(investigations),
         "last_carry": carry_payload(carry),
-        **home_tracks(db, owner_id, zone, now_utc()),
+        **home_tracks(db, owner_id, profile, zone, now_utc()),
     }
 
 
