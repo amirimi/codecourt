@@ -7,6 +7,7 @@ from unidiff import PatchSet
 
 CitedLineKey = tuple[str, str, int]
 EXCERPT_LINES = 12
+SPECIMEN_LEAD_LINES = 3
 
 
 def git_patch(files: Sequence[dict[str, str]]) -> str:
@@ -66,13 +67,19 @@ def validate_paths(files: Sequence[dict[str, str]]) -> None:
 
 
 def excerpt(files: Sequence[dict[str, str]], max_lines: int = EXCERPT_LINES) -> dict[str, str | int]:
-    """The opening lines of a change's first hunk, re-headed so they form a valid one-file patch."""
+    """The first hunk from just before its first edit, re-headed so the lines form a valid one-file patch."""
     first = files[0]
     hunk = parse_patch([first])[0][0]
-    lines = [line for line in hunk if line.line_type in ("+", "-", " ")][:max_lines]
+    whole = [line for line in hunk if line.line_type in ("+", "-", " ")]
+    first_edit = next(index for index, line in enumerate(whole) if line.is_added or line.is_removed)
+    start = max(first_edit - SPECIMEN_LEAD_LINES, 0)
+    skipped = whole[:start]
+    lines = whole[start : start + max_lines]
+    source_start = hunk.source_start + sum(1 for line in skipped if not line.is_added)
+    target_start = hunk.target_start + sum(1 for line in skipped if not line.is_removed)
     source_count = sum(1 for line in lines if not line.is_added)
     target_count = sum(1 for line in lines if not line.is_removed)
-    header = f"@@ -{hunk.source_start},{source_count} +{hunk.target_start},{target_count} @@"
+    header = f"@@ -{source_start},{source_count} +{target_start},{target_count} @@"
     if hunk.section_header:
         header = f"{header} {hunk.section_header}"
     body = "\n".join((header, *(str(line).rstrip("\n") for line in lines)))

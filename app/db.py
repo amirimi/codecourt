@@ -56,6 +56,7 @@ class Item(Base):
     purpose: Mapped[str] = mapped_column(Text, nullable=False)
     language: Mapped[str] = mapped_column(String(20), nullable=False)
     topics: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    tags: Mapped[list[str]] = mapped_column(JSON, nullable=False, server_default="[]")
     tier: Mapped[str] = mapped_column(String(20), nullable=False)
     difficulty_tier: Mapped[int] = mapped_column(Integer, nullable=False)
     classification: Mapped[str] = mapped_column(String(20), nullable=False)

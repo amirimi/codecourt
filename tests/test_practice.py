@@ -183,7 +183,7 @@ def test_a_track_whose_cases_disagree_on_their_codebase_is_refused(tmp_path, fie
 
 def test_every_track_names_its_topics_from_the_vocabulary():
     assert find_track(TRACK).topics == ("python", "asyncio", "concurrency", "error-handling")
-    assert find_track(REQUESTS).topics == ("python", "requests", "http-client", "authentication", "tls")
+    assert find_track(REQUESTS).topics == ("python", "requests", "http", "http-client", "authentication", "tls")
 
 
 def test_a_track_that_names_an_alias_is_refused_with_its_canonical_tag(tmp_path):
