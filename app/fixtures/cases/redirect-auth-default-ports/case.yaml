@@ -7,7 +7,6 @@ lesson: Normalise what a URL can spell two ways before comparing it, and only wi
 area: Redirects
 situation: "The redirect rules from the previous case shipped. This follow-up treats a port written as the scheme's default, such as `:443` on `https`, the same as no port at all."
 question: Would you approve this follow-up to the redirect rules?
-hint: "Work out `default_port` for an `http` URL, then try a redirect that changes the scheme."
 files:
   - {path: requests/sessions.py, before: sessions.before.py, after: sessions.after.py}
   - {path: requests/utils.py, before: utils.before.py, after: utils.after.py}
@@ -15,29 +14,49 @@ views:
   - {key: caller, label: Caller, path: requests/sessions.py, file: rebuild_auth.py}
   - {key: requirements, label: Requirements, path: notes/requirements.md, file: requirements.md}
   - {key: tests, label: Tests, path: tests/test_requests.py, file: tests.py}
-answers:
-  - key: sound
-    label: Approve. A written default port and no port now compare equal, and only when the scheme stays the same.
-    correct: true
-    result: Right. Same origin now keeps its credentials.
-    explanation: "`default_port` is the scheme's default and `None`, so `:443` and no port on `https` count as one origin and Authorization stays. The check runs only when `changed_scheme` is false, so a downgrade from `https` to `http` still falls through to the last line and strips."
-    cites:
-      - {path: requests/sessions.py, side: new, text: "default_port = (DEFAULT_PORTS.get(old_parsed.scheme, None), None)"}
-      - {path: requests/sessions.py, side: new, text: "if (not changed_scheme and old_parsed.port in default_port"}
-  - key: wrong-scheme-port
-    label: Request changes. http://example.com:443 to http://example.com now keeps Authorization.
-    correct: false
-    result: Not quite. That one still strips.
-    explanation: "`default_port` comes from the old scheme, so for `http` it is 80 or `None`. Port 443 isn't in it, the check is skipped, and the last line sees a port change and strips."
-    cites:
-      - {path: requests/sessions.py, side: new, text: "default_port = (DEFAULT_PORTS.get(old_parsed.scheme, None), None)"}
-  - key: downgrade-leaks
-    label: Request changes. A downgrade from https://example.com:443 to http://example.com:80 now keeps Authorization.
-    correct: false
-    result: Not quite. A scheme change skips the new check.
-    explanation: "The new block runs only when `changed_scheme` is false. A downgrade changes the scheme, so it falls through to `return changed_port or changed_scheme`, which strips."
-    cites:
-      - {path: requests/sessions.py, side: new, text: "return changed_port or changed_scheme"}
+directions:
+- key: carry
+  label: Carry the follow-up
+  detail: Treat a written default port as no port, within one scheme.
+  echo: You carried what shipped in 2.20.1, and `should_strip_auth` keeps this block on main today.
+- key: narrow
+  label: Special-case `:443` on https only
+  detail: Leave `:80` on http comparing as a new port.
+  echo: The project normalised the defaults of both schemes at once, through `DEFAULT_PORTS`.
+- key: keep
+  label: Keep the 2.20.0 rules
+  detail: Accept the dropped header on default-port redirects.
+  echo: Issue 4850's reporter got a 401 on a same-origin redirect, and the 2.20.0 rules kept doing that until 2.20.1 shipped
+    this.
+- key: hold
+  label: Hold, or take another approach
+  detail: Neither settles my concern.
+  echo: The project merged this the day it opened, and released it ten days later.
+unwind:
+- date: '2018-10-29'
+  tab: The follow-up merges
+  title: Default ports stop counting as a change.
+  text: Pull request 4851 opens and merges on the day issue 4850 is reported.
+  cites:
+  - path: requests/sessions.py
+    side: new
+    text: default_port = (DEFAULT_PORTS.get(old_parsed.scheme, None), None)
+  sources:
+  - label: Read pull request 4851
+    url: https://github.com/psf/requests/pull/4851
+    file: pull-4851.md
+    quote: 'Our recent changes around auth stripping to handle downgrade attacks in #4718 broke compatibility for cases like
+      http://example.com:80 -> http://example.com. This will allow the use of "default" ports and no port interchangeably.'
+- date: '2018-11-08'
+  tab: 2.20.1 ships it
+  title: Requests 2.20.1 ships the fix.
+  text: Ten days after the merge, the follow-up reaches a release.
+  aside: The block is unchanged on main today, apart from formatting and type hints.
+  sources:
+  - label: Read the release notes
+    url: https://github.com/psf/requests/blob/main/HISTORY.md#2201-2018-11-08
+    file: HISTORY.md
+    quote: Fixed bug with unintended Authorization header stripping for redirects using default ports (http/80, https/443).
 provenance:
   kind: adapted
   source_label: psf/requests pull request 4851
@@ -45,13 +64,9 @@ provenance:
   note: "Cut from `requests/sessions.py` and `requests/utils.py` at the PR's base and head. Only `should_strip_auth`, its import and `DEFAULT_PORTS` are shown."
 record:
   outcome: merged
-  summary: "Merged on 2018-10-29 and released in Requests 2.20.1 on 2018-11-08, fixing the regression reported in issue 4850. The logic is unchanged on main today, apart from formatting and type hints."
   base: 857e9b7ac20c3accf4cc328f594aecb8b6a644a6
   reviewed: ea9436a5d6a5934a906e91202349aabf9af75d15
   checked_through: 2026-09-21
-  evidence:
-    - {label: psf/requests pull request 4851, url: "https://github.com/psf/requests/pull/4851"}
-    - {label: "Issue 4850: the regression it fixes", url: "https://github.com/psf/requests/issues/4850"}
   review_notes:
     - {date: 2018-10-29, summary: "nateprewitt opens it to address issue 4850 and asks sigmavirus24 for a second look.", url: "https://github.com/psf/requests/pull/4851"}
   later:

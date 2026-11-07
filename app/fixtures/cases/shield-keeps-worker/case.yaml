@@ -7,7 +7,6 @@ lesson: A shielded task survives its caller's cancellation.
 area: Cancellation
 situation: Generation is expensive, so this change keeps the worker going if the request that started it is cancelled.
 question: The client disconnects after the worker starts. What does this change do?
-hint: "Ask what `asyncio.shield` protects, and from which cancellation."
 files:
   - path: service/inference.py
     before: inference.before.py
@@ -21,29 +20,38 @@ views:
     label: Requirement
     path: service/REQUIREMENTS.md
     file: requirement.md
-answers:
-  - key: keeps-running
-    label: Request changes. The worker keeps running after its request is cancelled.
-    correct: true
-    result: Good catch. That worker would keep running.
-    explanation: "`asyncio.shield` stops the request's cancellation from reaching the task. `run_request` raises `CancelledError` while the worker it alone created carries on with nobody waiting, which breaks C1."
-    cites:
-      - {path: service/inference.py, side: new, text: "return await asyncio.shield(task)"}
-  - key: worker-cancelled
-    label: Approve. Cancelling the request still cancels the worker.
-    correct: false
-    result: Not quite. The shield absorbs that cancellation.
-    explanation: "Before this change, cancelling `run_request` also cancelled the task it awaited. With the shield, only the outer `await` is cancelled, so the worker runs to completion."
-    cites:
-      - {path: service/inference.py, side: old, text: "return await task"}
-      - {path: service/inference.py, side: new, text: "return await asyncio.shield(task)"}
-  - key: audit-lost
-    label: Request changes. The cancellation is no longer recorded in the audit.
-    correct: false
-    result: Not quite. The audit line still runs.
-    explanation: "The `except` branch still catches `CancelledError` when the request is cancelled, so `request cancelled` is still appended. The change is to the worker, which the shield keeps alive."
-    cites:
-      - {path: service/inference.py, side: new, text: "audit.append(\"request cancelled\")"}
+directions:
+- key: carry
+  label: Carry the shield
+  detail: Keep the worker going after its request is cancelled.
+  echo: The worker then runs on with nobody waiting for it, which breaks C1.
+- key: narrow
+  label: Shield it, but give it an owner
+  detail: Let another component hold the worker and cancel it later.
+  echo: Once another component holds the worker, the request no longer owns it alone, and C1 stops asking the request to cancel
+    it.
+- key: keep
+  label: Keep cancelling the worker
+  detail: Let a cancelled request cancel its worker too.
+  echo: That is the code before this change. It meets C1, and generation stops with the request.
+- key: hold
+  label: Hold, or take another approach
+  detail: Neither settles my concern.
+  echo: The shield as written leaves the worker with no owner at all, so another approach has to give it one or cancel it.
+unwind:
+- title: The worker outlives its request.
+  text: '`asyncio.shield` stops the request''s cancellation from reaching the task. `run_request` raises `CancelledError`
+    while the worker it alone created carries on with nobody waiting, which breaks C1.'
+  cites:
+  - path: service/inference.py
+    side: new
+    text: return await asyncio.shield(task)
+  sources:
+  - label: asyncio.shield in the Python documentation
+    url: https://docs.python.org/3/library/asyncio-task.html#asyncio.shield
+    file: asyncio-shield.txt
+    quote: From the point of view of something(), the cancellation did not happen. Although its caller is still cancelled,
+      so the “await” expression still raises a CancelledError.
 provenance:
   kind: authored
   note: Built to exercise one cancellation path, and it reconstructs no incident. The same code opens the shield investigation.

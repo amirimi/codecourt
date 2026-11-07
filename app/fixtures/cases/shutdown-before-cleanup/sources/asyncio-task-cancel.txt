@@ -1,0 +1,6 @@
+cancel(msg=None)¶
+Request the Task to be cancelled.
+If the Task is already done or cancelled, return False,
+otherwise, return True.
+The method arranges for a CancelledError exception to be thrown
+into the wrapped coroutine on the next cycle of the event loop.

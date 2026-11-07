@@ -7,36 +7,64 @@ lesson: Pick credentials by the host the connection actually goes to, never by t
 area: Credentials
 situation: "Requests reads `.netrc` to find credentials for the host a request goes to. This change picks that host from the parsed URL instead of splitting `netloc` by hand."
 question: Would you approve this change to how `.netrc` credentials are found?
-hint: "Ask what `netloc` can hold besides the host and the port."
 files:
   - {path: src/requests/utils.py, before: utils.before.py, after: utils.after.py}
 views:
   - {key: caller, label: Caller, path: src/requests/sessions.py, file: sessions.py}
   - {key: auth, label: prepare_auth, path: src/requests/models.py, file: models.py}
   - {key: url, label: urlparse, path: urlparse-session.py, file: urlparse-session.py}
-answers:
-  - key: follows-host
-    label: Approve. The lookup now uses the host the request is actually sent to.
-    correct: true
-    result: Right. The credentials now follow the real host.
-    explanation: "Everything before the first colon of `netloc` includes the userinfo, so for `http://example.com:@evil.com/` the old code looked up `example.com` while urllib3 connects to `evil.com`. `prepare_request` hands those `.netrc` credentials to `prepare_auth`, so they went to `evil.com`. `.hostname` is the host the connection uses."
-    cites:
-      - {path: src/requests/utils.py, side: old, text: "host = ri.netloc.split(splitstr)[0]"}
-      - {path: src/requests/utils.py, side: new, text: "host = ri.hostname"}
-  - key: ports-collide
-    label: Request changes. .hostname drops the port, so entries for different ports collide.
-    correct: false
-    result: Not quite. The old code dropped the port too.
-    explanation: "`.netrc` names hosts and has no ports, so splitting `netloc` at the first colon already threw the port away. What it also threw away, wrongly, was everything after a colon in the userinfo."
-    cites:
-      - {path: src/requests/utils.py, side: old, text: "host = ri.netloc.split(splitstr)[0]"}
-  - key: userinfo-lost
-    label: Request changes. A URL carrying its own credentials now loses them.
-    correct: false
-    result: Not quite. The URL's own credentials are untouched.
-    explanation: "`get_netrc_auth` only decides which `.netrc` entry to look up. `prepare_auth` reads the URL's userinfo separately, and only when no other credentials were given."
-    cites:
-      - {path: src/requests/utils.py, side: new, text: "host = ri.hostname"}
+directions:
+- key: carry
+  label: Carry the proposed change
+  detail: Look up `.netrc` by the parsed hostname.
+  echo: You carried what shipped in Requests 2.32.4 as the fix for CVE-2024-47081.
+- key: narrow
+  label: Fix only the userinfo case
+  detail: Strip credentials from `netloc` and keep splitting it by hand.
+  echo: The project took `.hostname` instead, which leaves no splitting of `netloc` to get wrong.
+- key: keep
+  label: Keep the original lookup
+  detail: Splitting `netloc` has worked for years.
+  echo: The original split is the leak the advisory for CVE-2024-47081 describes.
+- key: hold
+  label: Hold for a regression test
+  detail: Merge once a test shows the leak and its fix.
+  echo: The fix merged from a private advisory, and a test for the leak followed the next day.
+unwind:
+- date: '2025-06-04'
+  tab: The fix merges
+  title: The lookup moves to the hostname.
+  text: Pull request 6965 applies the patch prepared in a private security advisory, and merges within the hour it opens.
+  cites:
+  - path: src/requests/utils.py
+    side: new
+    text: host = ri.hostname
+  sources:
+  - label: Read pull request 6965
+    url: https://github.com/psf/requests/pull/6965
+    file: pull-6965.md
+    quote: Applies the patch generated from the GHSA which we couldn't merge as no one on the team had sufficient permissions.
+- date: '2025-06-09'
+  tab: The advisory goes public
+  title: The leak gets a CVE.
+  text: Advisory GHSA-9hjg-9r4m-mvj7 publishes the leak as CVE-2024-47081. For older releases it names `trust_env=False` on
+    the session as the workaround.
+  sources:
+  - label: Read the advisory
+    url: https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7
+    file: advisory-GHSA-9hjg-9r4m-mvj7.md
+    quote: Due to a URL parsing issue, Requests releases prior to 2.32.4 may leak .netrc credentials to third parties for
+      specific maliciously-crafted URLs.
+- date: '2025-06-10'
+  tab: 2.32.4 ships it
+  title: Requests 2.32.4 ships the fix.
+  text: The release notes list it under Security, and the lookup still uses `.hostname` today.
+  sources:
+  - label: Read the release notes
+    url: https://github.com/psf/requests/blob/main/HISTORY.md#2324-2025-06-10
+    file: HISTORY.md
+    quote: CVE-2024-47081 Fixed an issue where a maliciously crafted URL and trusted environment will retrieve credentials
+      for the wrong hostname/machine from a netrc file.
 provenance:
   kind: adapted
   source_label: psf/requests pull request 6965
@@ -44,14 +72,9 @@ provenance:
   note: "Cut from `src/requests/utils.py` at the base commit. The search for the `.netrc` file is folded into `find_netrc_file()`, and the App Engine fallback is left out. The lines that choose the host are exactly as reviewed."
 record:
   outcome: merged
-  summary: "Merged on 2025-06-04 and released in Requests 2.32.4 as the fix for CVE-2024-47081. Regression tests followed the next day, and the lookup still uses `.hostname` today."
   base: 7341690e842a23cf18ded0abd9229765fa88c4e2
   reviewed: 57acb7c26d809cf864ec439b8bcd6364702022d5
   checked_through: 2026-09-21
-  evidence:
-    - {label: psf/requests pull request 6965, url: "https://github.com/psf/requests/pull/6965"}
-    - {label: "Advisory GHSA-9hjg-9r4m-mvj7", url: "https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7"}
-    - {label: "Disclosure on Full Disclosure, 2025-06-03", url: "https://seclists.org/fulldisclosure/2025/Jun/2"}
   review_notes:
     - {date: 2025-06-04, summary: "Approved by sigmavirus24. The PR applied the patch prepared in the private advisory.", url: "https://github.com/psf/requests/pull/6965"}
   later:

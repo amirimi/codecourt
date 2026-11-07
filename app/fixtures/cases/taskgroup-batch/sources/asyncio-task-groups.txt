@@ -1,0 +1,3 @@
+The first time any of the tasks belonging to the group fails
+with an exception other than asyncio.CancelledError,
+the remaining tasks in the group are cancelled.

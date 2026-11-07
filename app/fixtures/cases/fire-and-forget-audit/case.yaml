@@ -7,7 +7,6 @@ lesson: A task nothing refers to can be collected before it finishes.
 area: Cancellation
 situation: The audit write adds a database round trip to every answer. This change starts the write and returns without waiting for it.
 question: "The answer now returns before `audit.write` completes. Is that safe?"
-hint: Ask what still holds the task that writes the entry once `run_request` returns.
 files:
   - path: service/inference.py
     before: inference.before.py
@@ -21,28 +20,42 @@ views:
     label: Requirement
     path: service/REQUIREMENTS.md
     file: requirement.md
-answers:
-  - key: loop-keeps-it
-    label: Approve. The event loop keeps the write task alive until it finishes.
-    correct: false
-    result: Not quite. The loop holds tasks only weakly.
-    explanation: "The asyncio documentation says to save a reference to the result of `create_task`, because a task referenced nowhere else may be collected before it is done. Here the result is discarded on the spot."
-    cites:
-      - {path: service/inference.py, side: new, text: "asyncio.create_task(audit.write(\"answered\"))"}
-  - key: unowned-write
-    label: Request changes. Nothing holds the write task, so the entry can vanish.
-    correct: true
-    result: Good catch. That entry could disappear.
-    explanation: "The event loop keeps only a weak reference to a task. With the result of `create_task` thrown away, a garbage collection between awaits can drop the write mid-flight, and C2 loses its entry with no error anywhere."
-    cites:
-      - {path: service/inference.py, side: new, text: "asyncio.create_task(audit.write(\"answered\"))"}
-  - key: waits-twice
-    label: Request changes. The answer now waits on the audit log twice.
-    correct: false
-    result: Not quite. Nothing waits for the write now.
-    explanation: "The change removed the `await`, so the answer returns at once. That speed is the point of the change. The risk is that the write task has no owner."
-    cites:
-      - {path: service/inference.py, side: old, text: "await audit.write(\"answered\")"}
+directions:
+- key: carry
+  label: Carry the proposed change
+  detail: Start the audit write and return at once.
+  echo: marimo ran bare `create_task` calls like this one until pull request 9261 gave each task an owner.
+- key: narrow
+  label: Return at once, hold the task
+  detail: Keep the speed, and keep each write task in a set until it ends.
+  echo: That is what marimo did in pull request 9261, with a done callback that discards each finished task.
+- key: keep
+  label: Keep awaiting the write
+  detail: Accept the round trip on every answer.
+  echo: Awaiting keeps every entry, and the answer keeps paying the round trip this change set out to remove.
+- key: hold
+  label: Hold, or take another approach
+  detail: Neither settles my concern.
+  echo: marimo also turned on the `RUF006` lint rule, so a bare `create_task` can't come back.
+unwind:
+- date: '2026-04-20'
+  title: marimo holds on to its tasks.
+  text: Pull request 9261 keeps each background task in a module-level set until a done callback discards it. It also turns
+    on the `RUF006` lint rule, which flags a `create_task` whose result is thrown away.
+  cites:
+  - path: service/inference.py
+    side: new
+    text: asyncio.create_task(audit.write("answered"))
+  sources:
+  - label: Read pull request 9261
+    url: https://github.com/marimo-team/marimo/pull/9261
+    file: pull-9261.md
+    quote: This PR also enables `RUF006` to ensure that this does not happen again.
+  - label: Read the asyncio documentation
+    url: https://docs.python.org/3/library/asyncio-task.html#asyncio.create_task
+    file: asyncio-create-task.txt
+    quote: Save a reference to the result of this function, to avoid a task disappearing mid-execution. The event loop only
+      keeps weak references to tasks.
 provenance:
   kind: adapted
   source_label: marimo-team/marimo pull request 9261
@@ -50,12 +63,8 @@ provenance:
   note: "marimo's server started several fire-and-forget tasks with a bare `asyncio.create_task`. That pull request kept each task in a module-level set until a done callback discarded it. This case moves the bare call into the service's audit write and leaves out the websocket code."
 record:
   outcome: merged
-  summary: "Merged on 2026-04-20. marimo also enabled the `RUF006` lint rule so a bare `create_task` can't come back, and the module-level task sets are still in place."
   base: 504aa244ed6207eb5f3bef265fa56b10a820d5f4
   reviewed: a7caf3339475bafc82dd8717a3c1116b95a160b3
   checked_through: 2026-10-09
-  evidence:
-    - {label: marimo-team/marimo pull request 9261, url: "https://github.com/marimo-team/marimo/pull/9261"}
-    - {label: "asyncio.create_task in the Python documentation", url: "https://docs.python.org/3/library/asyncio-task.html#asyncio.create_task"}
   later:
     - {date: 2026-10-09, summary: "marimo/_server/api/endpoints/ws_endpoint.py on main still holds its _background_tasks set.", url: "https://github.com/marimo-team/marimo/blob/main/marimo/_server/api/endpoints/ws_endpoint.py"}
