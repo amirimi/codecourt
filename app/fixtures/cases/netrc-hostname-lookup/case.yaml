@@ -45,6 +45,7 @@ unwind:
     file: pull-6965.md
     quote: Applies the patch generated from the GHSA which we couldn't merge as no one on the team had sufficient permissions.
 - date: '2025-06-09'
+  scene: event-2
   tab: The advisory goes public
   title: The leak gets a CVE.
   text: Advisory GHSA-9hjg-9r4m-mvj7 publishes the leak as CVE-2024-47081. For older releases it names `trust_env=False` on
@@ -65,6 +66,129 @@ unwind:
     file: HISTORY.md
     quote: CVE-2024-47081 Fixed an issue where a maliciously crafted URL and trusted environment will retrieve credentials
       for the wrong hostname/machine from a netrc file.
+illustration:
+  file: illustration.svg
+  label: A request URL is parsed, a host is picked from it, and that host is looked up in the netrc file.
+  scenes:
+  - key: before
+    label: 'Before: split netloc'
+    when: before_call
+    hide:
+    - host-new
+    steps:
+    - title: The session asks for netrc credentials
+      text: prepare_request passes the request URL to get_netrc_auth when no auth is set.
+      cite:
+        view: caller
+        text: auth = get_netrc_auth(request.url)
+      lit:
+      - session
+      - lookup
+      - w1
+      warn: []
+    - title: The URL is parsed
+      text: get_netrc_auth parses the URL into its parts.
+      cite:
+        path: src/requests/utils.py
+        side: old
+        text: ri = urlparse(url)
+      lit:
+      - lookup
+      - parse
+      - w2
+      warn: []
+    - title: The host is cut out of netloc by hand
+      text: The old code splits netloc on a colon and keeps the first piece as the host.
+      cite:
+        path: src/requests/utils.py
+        side: old
+        text: host = ri.netloc.split(splitstr)[0]
+      lit:
+      - parse
+      - host-old
+      - w3
+      warn: []
+    - title: That host goes to the netrc lookup
+      text: The split piece is handed to authenticators.
+      cite:
+        path: src/requests/utils.py
+        side: old
+        text: _netrc = netrc(netrc_path).authenticators(host)
+      lit:
+      - host-old
+      - netrc
+      - w5
+      warn: []
+  - key: after
+    label: 'After: use hostname'
+    when: before_call
+    hide:
+    - host-old
+    steps:
+    - title: The session asks for netrc credentials
+      text: 'The caller is unchanged: it passes the request URL to get_netrc_auth.'
+      cite:
+        view: caller
+        text: auth = get_netrc_auth(request.url)
+      lit:
+      - session
+      - lookup
+      - w1
+      warn: []
+    - title: The URL is parsed
+      text: get_netrc_auth still parses the URL first.
+      cite:
+        path: src/requests/utils.py
+        side: new
+        text: ri = urlparse(url)
+      lit:
+      - lookup
+      - parse
+      - w2
+      warn: []
+    - title: The host comes from the parsed result
+      text: The new code reads hostname from the parsed URL instead of splitting netloc.
+      cite:
+        path: src/requests/utils.py
+        side: new
+        text: host = ri.hostname
+      lit:
+      - parse
+      - host-new
+      - w4
+      warn: []
+    - title: That host goes to the netrc lookup
+      text: The parsed hostname is handed to authenticators.
+      cite:
+        path: src/requests/utils.py
+        side: new
+        text: _netrc = netrc(netrc_path).authenticators(host)
+      lit:
+      - host-new
+      - netrc
+      - w6
+      warn: []
+  - key: event-2
+    label: 'Event 2: the old lookup'
+    when: after_call
+    hide:
+    - host-new
+    steps:
+    - title: The hand-split host feeds the lookup
+      text: For crafted URLs, the piece cut from netloc is not the host the request goes to, so credentials for another machine
+        come back.
+      cite:
+        path: src/requests/utils.py
+        side: old
+        text: host = ri.netloc.split(splitstr)[0]
+      lit:
+      - parse
+      - host-old
+      - netrc
+      - w3
+      - w5
+      warn:
+      - host-old
 provenance:
   kind: adapted
   source_label: psf/requests pull request 6965
