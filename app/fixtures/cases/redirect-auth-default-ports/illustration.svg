@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 404">
+  <title>A redirect reaches should_strip_auth, which compares ports and schemes before Authorization is kept or deleted</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="rebuild" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">rebuild_auth</text>
+    <text class="detail" x="60" y="47">runs on each redirect</text>
+  </g>
+  <g id="should" class="node">
+    <rect x="48" y="92" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="114">should_strip_auth</text>
+    <text class="detail" x="60" y="131">given the old and new URL</text>
+  </g>
+  <g id="oldp" class="node">
+    <rect x="8" y="176" width="164" height="52" rx="6"/>
+    <text class="label" x="20" y="198">old_parsed</text>
+    <text class="detail" x="20" y="215">URL before redirect</text>
+  </g>
+  <g id="newp" class="node">
+    <rect x="188" y="176" width="164" height="52" rx="6"/>
+    <text class="label" x="200" y="198">new_parsed</text>
+    <text class="detail" x="200" y="215">URL after redirect</text>
+  </g>
+  <g id="rule-old" class="node">
+    <rect x="48" y="260" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="282">Port and scheme compare</text>
+    <text class="detail" x="60" y="299">any difference counts</text>
+  </g>
+  <g id="rule-new" class="node">
+    <rect x="48" y="260" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="282">DEFAULT_PORTS</text>
+    <text class="detail" x="60" y="299">a default port equals none</text>
+  </g>
+  <g id="del" class="node">
+    <rect x="48" y="344" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="366">del headers['Authorization']</text>
+    <text class="detail" x="60" y="383">runs when it returns True</text>
+  </g>
+  <path id="w1" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="w2" class="wire" d="M180,144 L90,172" marker-end="url(#arrow)"/>
+  <path id="w3" class="wire" d="M180,144 L270,172" marker-end="url(#arrow)"/>
+  <path id="w4" class="wire" d="M90,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w5" class="wire" d="M270,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w6" class="wire" d="M90,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w7" class="wire" d="M270,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w8" class="wire" d="M180,312 L180,340" marker-end="url(#arrow)"/>
+  <path id="w9" class="wire" d="M180,312 L180,340" marker-end="url(#arrow)"/>
+</svg>

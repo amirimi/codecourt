@@ -57,6 +57,93 @@ unwind:
     url: https://github.com/psf/requests/blob/main/HISTORY.md#2201-2018-11-08
     file: HISTORY.md
     quote: Fixed bug with unintended Authorization header stripping for redirects using default ports (http/80, https/443).
+illustration:
+  file: illustration.svg
+  label: A redirect reaches should_strip_auth, which compares ports and schemes before Authorization is kept or deleted
+  scenes:
+  - key: before
+    label: Before the change
+    when: before_call
+    hide:
+    - rule-new
+    steps:
+    - title: A redirect asks should_strip_auth
+      text: When the request carries Authorization, rebuild_auth passes the old and new URLs to should_strip_auth.
+      cite:
+        view: caller
+        text: 'if ''Authorization'' in headers and self.should_strip_auth(response.request.url, url):'
+      lit:
+      - rebuild
+      - w1
+      - should
+      warn: []
+    - title: Any port or scheme difference counts
+      text: The old return compares the parsed ports and the parsed schemes. A written :443 reads as 443, an omitted port
+        as None.
+      cite:
+        path: requests/sessions.py
+        side: old
+        text: return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
+      lit:
+      - should
+      - w2
+      - w3
+      - oldp
+      - newp
+      - w4
+      - w5
+      - rule-old
+      warn: []
+    - title: A True result deletes the header
+      text: When should_strip_auth returns True, rebuild_auth deletes Authorization from the headers.
+      cite:
+        view: caller
+        text: del headers['Authorization']
+      lit:
+      - rule-old
+      - w8
+      - del
+      warn: []
+  - key: after
+    label: After the change
+    when: before_call
+    hide:
+    - rule-old
+    steps:
+    - title: A table names each scheme's default port
+      text: The new code looks up the old scheme's default port and pairs it with None.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: default_port = (DEFAULT_PORTS.get(old_parsed.scheme, None), None)
+      lit:
+      - should
+      - rule-new
+      warn: []
+    - title: Two default ports within one scheme match
+      text: With the scheme unchanged and both ports in that pair, the new branch returns False.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: if (not changed_scheme and old_parsed.port in default_port
+      lit:
+      - oldp
+      - newp
+      - w6
+      - w7
+      - rule-new
+      warn: []
+    - title: Other redirects still compare as before
+      text: Past that branch, the result is still a port change or a scheme change. True leads to the deletion.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: return changed_port or changed_scheme
+      lit:
+      - rule-new
+      - w9
+      - del
+      warn: []
 provenance:
   kind: adapted
   source_label: psf/requests pull request 4851
