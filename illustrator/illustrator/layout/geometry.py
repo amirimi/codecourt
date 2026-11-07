@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from illustrator.domain.guardians import cut_by
 from illustrator.domain.plan import Part, Plan, Text
 
 
@@ -110,5 +111,9 @@ def fit_failures(plan: Plan, centred: bool) -> tuple[str, ...]:
             continue
         for where, text, char in (("label", part.label, LABEL_CHAR), ("detail", part.detail, DETAIL_CHAR), ("after-call detail", part.after_call_detail, DETAIL_CHAR)):
             if text is not None and len(text.words) > room(box.width, char):
-                failures.append(f"fit: the {where} of {part.id} needs {len(text.words)} characters, and its slot holds {room(box.width, char)}")
+                holds = room(box.width, char)
+                failures.append(
+                    f"fit: the {where} of {part.id}, '{text.words}', needs {len(text.words)} characters, and its slot holds {holds}. "
+                    f"Cut it by {cut_by(text.words, holds)} or more"
+                )
     return tuple(failures)

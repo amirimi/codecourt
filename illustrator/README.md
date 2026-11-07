@@ -71,8 +71,8 @@ The first real runs, on 7 November 2026, drafted all eight cases. Seven were dra
 | Measure | Value |
 | --- | --- |
 | Seconds a drawn case | 26 to 84, median 55 |
-| Tokens a case, outside the cached prefix | 4,600 to 21,800 input and 3,700 to 9,500 output |
-| OpenRouter spend | $1.51 for 14 case runs, every retry included, about $0.11 a run |
+| Tokens a case, outside the cached prefix | 4,600 to 26,200 input and 3,700 to 9,500 output |
+| OpenRouter spend | $1.90 for 17 case runs, every retry included, about $0.11 a run |
 
 Replies are cached under `~/.cache/licode-illustrator`, so rerunning an unchanged case costs nothing and returns the same draft.
 

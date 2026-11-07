@@ -19,8 +19,9 @@ def test_the_shared_context_plan_passes_every_guardian(shared_plan):
         (lambda plan: plan.model_copy(update={"wires": tuple(Wire(id=f"w{index}", source="r1", target="r2") for index in range(19))}), "19 wires, past the cap of 18"),
         (lambda plan: plan.model_copy(update={"scenes": (plan.scenes[0].model_copy(update={"steps": plan.scenes[0].steps * 3}),) + plan.scenes[1:]}), "9 steps in the scene before"),
         (lambda plan: plan.model_copy(update={"scenes": plan.scenes + (plan.scenes[2].model_copy(update={"key": "again"}),)}), "4 scenes, past the cap of 3"),
-        (lambda plan: plan.model_copy(update={"parts": (plan.parts[0].model_copy(update={"label": Text(words="x" * 29, code=False)}),) + plan.parts[1:]}), "label of r1 runs 29 characters"),
-        (lambda plan: plan.model_copy(update={"parts": (plan.parts[0].model_copy(update={"detail": Text(words="x" * 37, code=False)}),) + plan.parts[1:]}), "detail of r1 runs 37 characters"),
+        (lambda plan: plan.model_copy(update={"parts": (plan.parts[0].model_copy(update={"label": Text(words="x" * 29, code=False)}),) + plan.parts[1:]}), f"label of r1, '{'x' * 29}', runs 29 characters, past the cap of 28. Cut it by 4 or more"),
+        (lambda plan: plan.model_copy(update={"parts": (plan.parts[0].model_copy(update={"detail": Text(words="x" * 37, code=False)}),) + plan.parts[1:]}), f"detail of r1, '{'x' * 37}', runs 37 characters"),
+        (lambda plan: plan.model_copy(update={"scenes": (plan.scenes[0].model_copy(update={"label": "y" * 33}),) + plan.scenes[1:]}), f"the label of the scene before, '{'y' * 33}', runs 33 characters, past the cap of 32. Cut it by 4 or more"),
     ],
 )
 def test_a_plan_one_step_past_a_cap_is_refused_and_the_cap_is_named(shared_plan, change, message):

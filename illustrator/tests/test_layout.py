@@ -44,4 +44,4 @@ def test_the_timeline_layout_draws_its_recorded_plan_as_its_golden_file():
 def test_text_too_wide_for_its_slot_is_refused(shared_plan):
     first = shared_plan.parts[0].model_copy(update={"detail": shared_plan.parts[0].detail.model_copy(update={"words": "x" * 30})})
     plan = shared_plan.model_copy(update={"parts": (first,) + shared_plan.parts[1:]})
-    assert any("fit: the detail of r1 needs 30 characters" in failure for failure in fits(plan))
+    assert any(f"fit: the detail of r1, '{'x' * 30}', needs 30 characters, and its slot holds" in failure and "Cut it by" in failure for failure in fits(plan))

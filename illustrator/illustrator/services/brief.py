@@ -44,8 +44,8 @@ The plan:
   steps do not add up. Only an after-call step marks anything failing.
 
 The guardians, hard caps the plan must stay within. A text one character past its cap or past the room of its box
-is refused like any other breach. Count the characters of every label, detail and title, and aim three under each
-limit:
+is refused like any other breach. Count the characters of every label, detail and title, and aim {margin} characters
+under each limit:
 {guardians}
 
 The text that fits a box at the fixed type size:
@@ -101,7 +101,7 @@ def room_lines() -> str:
 
 
 def plan_system(rulebook: Rulebook) -> str:
-    return PLAN_INSTRUCTIONS.format(guardians=guardian_lines(), room=room_lines(), after=AFTER) + rulebook.text
+    return PLAN_INSTRUCTIONS.format(guardians=guardian_lines(), room=room_lines(), after=AFTER, margin=guardians.CUT_MARGIN) + rulebook.text
 
 
 def review_system(rulebook: Rulebook) -> str:
