@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 272">
+  <title>Shutdown cancels requests, then closes the pool, while each request writes an audit entry through that pool</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <path class="wire" d="M90,44 L90,264"/>
+  <path class="wire" d="M270,44 L270,264"/>
+  <g id="lane-shut" class="node">
+    <rect x="8" y="8" width="164" height="36" rx="6"/>
+    <text class="label" x="20" y="30">Shutdown</text>
+  </g>
+  <g id="lane-req" class="node">
+    <rect x="188" y="8" width="164" height="36" rx="6"/>
+    <text class="label" x="200" y="30">run_request</text>
+  </g>
+  <g id="cancel" class="node">
+    <rect x="8" y="76" width="164" height="36" rx="6"/>
+    <text class="label" x="20" y="98">request.cancel()</text>
+  </g>
+  <g id="gather" class="node">
+    <rect x="8" y="144" width="164" height="52" rx="6"/>
+    <text class="label" x="20" y="166">gather</text>
+  </g>
+  <g id="write" class="node">
+    <rect x="188" y="144" width="164" height="52" rx="6"/>
+    <text class="label" x="200" y="166">audit.write</text>
+    <text id="write-after" class="detail after-call" x="200" y="181">needs pool connection</text>
+  </g>
+  <g id="pool-close" class="node">
+    <rect x="8" y="228" width="164" height="36" rx="6"/>
+    <text class="label" x="20" y="250">pool.close</text>
+  </g>
+  <path id="w-cg" class="wire" d="M90,112 L90,140" marker-end="url(#arrow)"/>
+  <path id="w-gc" class="wire" d="M90,196 L90,224" marker-end="url(#arrow)"/>
+  <path id="w-cw" class="wire" d="M90,112 L270,140" marker-end="url(#arrow)"/>
+  <path id="w-cc" class="wire" d="M90,112 L90,224" marker-end="url(#arrow)"/>
+</svg>
