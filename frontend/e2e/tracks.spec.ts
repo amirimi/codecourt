@@ -109,7 +109,7 @@ test('a learner starts the track, keeps a call on each case, leaves, returns and
   await expect(page.getByRole('button', {name: 'Try again'})).toHaveCount(0)
   await shot(page, 'exercise-unwind')
 
-  await unwind(page).getByRole('button', {name: /^Show service\/inference\.py:\d+ in the change$/}).click()
+  await unwind(page).getByRole('list', {name: 'Lines this rests on'}).getByRole('button', {name: /^Show service\/inference\.py:\d+ in the change$/}).click()
   await expect(page.locator('tr.is-flashing')).toHaveCount(1)
 
   const me = await (await page.request.get('/api/me')).json()
