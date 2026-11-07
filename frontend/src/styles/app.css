@@ -3043,6 +3043,193 @@ hr.rule {
   font-weight: 700;
 }
 
+/*
+ * The illustration. A drawing names only its classes, and the page colours them from the theme, so one drawing reads in
+ * both themes. A part waits faintly until a step lights it. A failing part takes the flash colours, which say where to
+ * look and never whether a call was right.
+ */
+
+.track-work {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .track-work--illustrated {
+    grid-template-columns: minmax(0, 1.45fr) minmax(18rem, 1fr);
+    align-items: start;
+  }
+}
+
+.illustration {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--panel-muted);
+}
+
+.unwind-aside .illustration {
+  background: var(--panel);
+}
+
+.illustration-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.illustration-scene {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.illustration-tag,
+.illustration-count {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.illustration-drawing svg {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.illustration-drawing .node {
+  opacity: 0.5;
+  transition: opacity 200ms ease-out;
+}
+
+.illustration-drawing .node rect {
+  fill: var(--panel);
+  stroke: var(--rule);
+  stroke-width: 1.2;
+  transition: fill 200ms ease-out, stroke 200ms ease-out;
+}
+
+.illustration-drawing .node.is-lit,
+.illustration-drawing .node.is-warn {
+  opacity: 1;
+}
+
+.illustration-drawing .node.is-lit rect {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+
+.illustration-drawing .node.is-warn rect {
+  fill: var(--flash-fill);
+  stroke: var(--flash-line);
+  stroke-width: 2;
+}
+
+.illustration-drawing .label {
+  fill: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.illustration-drawing .detail {
+  fill: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.illustration-drawing .detail.is-lit,
+.illustration-drawing .detail.is-warn {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+.illustration-drawing .wire {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1.4;
+  transition: stroke 200ms ease-out;
+}
+
+.illustration-drawing .wire.is-lit {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+
+.illustration-drawing .wire-head {
+  fill: var(--text-faint);
+}
+
+.illustration-drawing .is-hidden {
+  display: none;
+}
+
+.illustration-drawing .after-call:not(.is-lit, .is-warn) {
+  visibility: hidden;
+}
+
+.illustration-trace {
+  display: grid;
+  gap: 4px;
+  min-height: 7.5rem;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+
+.illustration-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.illustration-text {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.illustration-trace .citation-link {
+  justify-self: start;
+  font-size: 12px;
+}
+
+.illustration-transport {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.illustration code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+.unwind-card[data-scene='true'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .illustration-drawing .node,
+  .illustration-drawing .node rect,
+  .illustration-drawing .wire {
+    transition: none;
+  }
+}
+
 @media (max-width: 1100px) {
   .track-directions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3050,7 +3237,8 @@ hr.rule {
 }
 
 @media (max-width: 760px) {
-  .unwind-card {
+  .unwind-card,
+  .unwind-card[data-scene='true'] {
     grid-template-columns: minmax(0, 1fr);
   }
 

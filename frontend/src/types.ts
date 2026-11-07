@@ -736,6 +736,7 @@ export interface TrackCase {
   language: string
   introduction: CaseIntroduction
   directions: TrackDirection[]
+  illustration: TrackIllustration | null
   views: TrackView[]
   patch: string
   file_count: number
@@ -753,6 +754,27 @@ export interface TrackDirection {
 
 export type UnwindCite = ({kind: 'diff'} & CitedLine) | {kind: 'view'; view: string; line: number}
 
+export interface IllustrationStep {
+  title: string
+  text: string
+  cite: UnwindCite
+  lit: string[]
+  warn: string[]
+}
+
+export interface IllustrationScene {
+  key: string
+  label: string
+  hide: string[]
+  steps: IllustrationStep[]
+}
+
+export interface TrackIllustration {
+  label: string
+  svg: string
+  scenes: IllustrationScene[]
+}
+
 export interface UnwindSource {
   label: string
   url: string
@@ -767,11 +789,13 @@ export interface UnwindEvent {
   aside: string | null
   cites: UnwindCite[]
   sources: UnwindSource[]
+  scene: IllustrationScene | null
 }
 
 export interface TrackUnwind {
   heading: string
   checked_through: string | null
+  illustration: string | null
   events: UnwindEvent[]
 }
 

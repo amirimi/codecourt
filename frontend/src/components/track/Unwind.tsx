@@ -5,8 +5,10 @@ import {useNavigate} from 'react-router-dom'
 import {ShareButton} from '../share/ShareButton'
 import {trackPage} from '../share/shareLink'
 import {CaseSource} from './CaseSource'
+import {Illustration} from './Illustration'
 import {InlineCode} from './InlineCode'
 import {TrackProgressLine} from './TrackProgress'
+import {citeKey, citeName, citeText} from './cite'
 import type {Track, TrackAttempt, TrackCase, TrackProgress, UnwindCite, UnwindEvent} from '../../types'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -26,38 +28,6 @@ interface Props {
 export function eventDate(iso: string) {
   const [year, month, day] = iso.split('-').map(Number)
   return `${day} ${MONTHS[month - 1]} ${year}`
-}
-
-function citeText(cite: UnwindCite, trackCase: TrackCase) {
-  switch (cite.kind) {
-    case 'diff':
-      if (cite.side === 'old') return `${cite.path}:${cite.line} before`
-      return `${cite.path}:${cite.line}`
-    case 'view':
-      return `${viewLabel(cite.view, trackCase)} line ${cite.line}`
-  }
-}
-
-function citeName(cite: UnwindCite, trackCase: TrackCase) {
-  switch (cite.kind) {
-    case 'diff':
-      return `Show ${citeText(cite, trackCase)} in the change`
-    case 'view':
-      return `Show line ${cite.line} of ${viewLabel(cite.view, trackCase)}`
-  }
-}
-
-function viewLabel(key: string, trackCase: TrackCase) {
-  return trackCase.views.find((view) => view.key === key)?.label ?? key
-}
-
-function citeKey(cite: UnwindCite) {
-  switch (cite.kind) {
-    case 'diff':
-      return `${cite.path}-${cite.side}-${cite.line}`
-    case 'view':
-      return `${cite.view}-${cite.line}`
-  }
 }
 
 function NextAction({track, progress}: {track: Track; progress: TrackProgress}) {
@@ -139,6 +109,20 @@ function Story({event, place, trackCase, onShowCite}: {event: UnwindEvent; place
   )
 }
 
+function SceneOf({event, drawing, trackCase, onShowCite}: {event: UnwindEvent; drawing: string | null; trackCase: TrackCase; onShowCite: (cite: UnwindCite) => void}) {
+  if (!event.scene || !drawing) return null
+  return (
+    <Illustration
+      key={event.scene.key}
+      label={trackCase.illustration?.label ?? event.scene.label}
+      svg={drawing}
+      scenes={[event.scene]}
+      trackCase={trackCase}
+      onShowCite={onShowCite}
+    />
+  )
+}
+
 function Ending({attempt}: {attempt: TrackAttempt}) {
   return (
     <>
@@ -175,15 +159,16 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
         {unwind.heading}
       </h2>
       {several && <Timeline events={unwind.events} current={event} onEvent={onEvent} />}
-      <article className="unwind-card" aria-labelledby="unwind-title">
+      <article className="unwind-card" data-scene={shown.scene !== null} aria-labelledby="unwind-title">
         <Story event={shown} place={place} trackCase={trackCase} onShowCite={onShowCite} />
-        {(shown.aside || last) && (
+        {(shown.aside || shown.scene || last) && (
           <aside className="unwind-aside">
             {shown.aside && (
               <p>
                 <InlineCode text={shown.aside} />
               </p>
             )}
+            <SceneOf event={shown} drawing={unwind.illustration} trackCase={trackCase} onShowCite={onShowCite} />
             {last && <Ending attempt={attempt} />}
           </aside>
         )}

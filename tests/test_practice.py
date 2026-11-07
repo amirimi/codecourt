@@ -355,3 +355,59 @@ def test_an_unknown_outcome_is_refused(tmp_path):
     rewrite_case(root, "fire-and-forget-audit", lambda document: document["record"].update(outcome="shipped"))
     with pytest.raises(PracticeError, match="records outcome"):
         load_practice(root)
+
+
+def test_only_the_shared_context_case_is_illustrated_and_its_certificate_scene_waits_for_the_call():
+    illustrated = {case.key: case.illustration for case in cases() if case.illustration is not None}
+    assert list(illustrated) == ["shared-ssl-context"]
+    illustration = illustrated["shared-ssl-context"]
+    assert [(scene.key, scene.when) for scene in illustration.scenes] == [
+        ("before", "before_call"),
+        ("after", "before_call"),
+        ("certificate", "after_call"),
+    ]
+    assert all(1 <= len(scene.steps) <= 6 for scene in illustration.scenes)
+    assert all(not step.warn for scene in illustration.scenes if scene.when == "before_call" for step in scene.steps)
+    case = next(case for case in cases() if case.key == "shared-ssl-context")
+    assert [event.scene for event in case.unwind] == [None, None, "certificate", None]
+    assert "client.pem" not in illustration.drawing.before_call
+
+
+def scenes_of(document: dict) -> list[dict]:
+    return document["illustration"]["scenes"]
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda document: scenes_of(document)[0]["steps"][0].update(lit=["nowhere"]), "no part nowhere"),
+        (lambda document: scenes_of(document)[1].update(hide=["nowhere"]), "no part nowhere"),
+        (lambda document: scenes_of(document)[0]["steps"][0].update(warn=["server"]), "marks a part failing before the call"),
+        (lambda document: scenes_of(document)[0]["steps"][0].update(lit=["r1-cert"]), "after-call part r1-cert"),
+        (lambda document: scenes_of(document)[0].update(steps=scenes_of(document)[0]["steps"] * 3), "one to six steps"),
+        (lambda document: scenes_of(document)[0]["steps"][0].pop("cite"), "cite"),
+        (lambda document: scenes_of(document)[0]["steps"][0].update(title="x" * 61), "title runs past 60"),
+        (lambda document: scenes_of(document)[0]["steps"][0].update(text="x" * 241), "text runs past 240"),
+        (lambda document: scenes_of(document)[1].update(key="before"), "repeats a scene key"),
+        (lambda document: scenes_of(document)[2].update(when="later"), "before_call or after_call"),
+        (lambda document: document["illustration"].update(scenes=scenes_of(document)[2:]), "before-call scene"),
+        (lambda document: document["unwind"][2].pop("scene"), "no event shows"),
+        (lambda document: document["unwind"][3].update(scene="certificate"), "more than one event"),
+        (lambda document: document["unwind"][2].update(scene="before"), "no after-call scene before"),
+        (lambda document: document["illustration"].update(file="missing.svg"), "no drawing"),
+    ],
+)
+def test_an_illustration_that_breaks_a_rule_is_refused(tmp_path, change, message):
+    refused(tmp_path, "shared-ssl-context", change, message)
+
+
+def test_a_drawing_with_a_script_is_refused(tmp_path):
+    root = copy_corpus(tmp_path)
+    path = root / "cases" / "shared-ssl-context" / "illustration.svg"
+    path.write_text(path.read_text().replace("</svg>", "<script>alert(1)</script></svg>"))
+    with pytest.raises(PracticeError, match="element script"):
+        load_practice(root)
+
+
+def test_an_event_scene_in_a_case_with_no_illustration_is_refused(tmp_path):
+    refused(tmp_path, "redirect-auth-root-uri", lambda document: document["unwind"][0].update(scene="certificate"), "no illustration")

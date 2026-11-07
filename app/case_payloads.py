@@ -14,7 +14,7 @@ from app.case_reports import report_on, report_payload
 from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
 from app.patches import patch_summary
-from app.practice import Case, Citation, DiffCitation, Event, Track, ViewCitation, track_of, tracks
+from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Track, ViewCitation, track_of, tracks
 from app.suggestions import Profile, by_shared_topics
 
 
@@ -130,7 +130,34 @@ def citation_payload(cite: Citation) -> dict[str, object]:
             assert_never(cite)
 
 
-def event_payload(event: Event) -> dict[str, object]:
+def scene_payload(scene: Scene) -> dict[str, object]:
+    return {
+        "key": scene.key,
+        "label": scene.label,
+        "hide": list(scene.hide),
+        "steps": [
+            {
+                "title": step.title,
+                "text": step.text,
+                "cite": citation_payload(step.cite),
+                "lit": list(step.lit),
+                "warn": list(step.warn),
+            }
+            for step in scene.steps
+        ],
+    }
+
+
+def event_scene_payload(event: Event, illustration: Illustration | None) -> dict[str, object] | None:
+    if event.scene is None:
+        return None
+    assert illustration is not None, "An event shows a scene only in an illustrated case."
+    scene = illustration.scene(event.scene)
+    assert scene is not None, "An event's scene is one its illustration draws."
+    return scene_payload(scene)
+
+
+def event_payload(event: Event, illustration: Illustration | None) -> dict[str, object]:
     return {
         "date": event.date,
         "tab": event.tab,
@@ -139,7 +166,25 @@ def event_payload(event: Event) -> dict[str, object]:
         "aside": event.aside,
         "cites": [citation_payload(cite) for cite in event.cites],
         "sources": [{"label": source.label, "url": source.url, "quote": source.quote} for source in event.sources],
+        "scene": event_scene_payload(event, illustration),
     }
+
+
+def illustration_payload(illustration: Illustration | None) -> dict[str, object] | None:
+    """The drawing as the page may show it before a call: no after-call part, and only the before-call scenes."""
+    if illustration is None:
+        return None
+    return {
+        "label": illustration.label,
+        "svg": illustration.drawing.before_call,
+        "scenes": [scene_payload(scene) for scene in illustration.before_call],
+    }
+
+
+def full_drawing(illustration: Illustration | None) -> str | None:
+    if illustration is None:
+        return None
+    return illustration.drawing.full
 
 
 def unwind_payload(case: Case) -> dict[str, object]:
@@ -153,7 +198,8 @@ def unwind_payload(case: Case) -> dict[str, object]:
     return {
         "heading": heading,
         "checked_through": checked_through,
-        "events": [event_payload(event) for event in case.unwind],
+        "illustration": full_drawing(case.illustration),
+        "events": [event_payload(event, case.illustration) for event in case.unwind],
     }
 
 
@@ -217,6 +263,7 @@ def case_payload(track: Track, case: Case) -> dict[str, object]:
             {"key": view.key, "label": view.label, "path": view.path, "language": view.language, "source": view.source}
             for view in case.views
         ],
+        "illustration": illustration_payload(case.illustration),
         **patch_summary(case.files),
     }
 

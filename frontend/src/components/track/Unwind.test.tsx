@@ -65,11 +65,25 @@ describe('Unwind', () => {
     expect(document.querySelectorAll('blockquote')[1]).toHaveTextContent('Once a client certificate has been passed')
   })
 
+  it('draws an event’s after-call scene beside its story, with the failing parts marked', () => {
+    unwind(1)
+    const figure = screen.getByRole('figure', {name: 'How a request reaches its context'})
+    expect(figure).toHaveTextContent('Scene certificate')
+    expect(figure.querySelector('[data-part="ctx"]')).toHaveClass('is-warn')
+    expect(figure.querySelector('[data-part="ctx-cert"]')).not.toHaveClass('is-hidden')
+  })
+
+  it('draws nothing for an event with no scene', () => {
+    unwind(0)
+    expect(screen.queryByRole('figure')).toBeNull()
+  })
+
   it('returns a citation to the code it names', () => {
     const props = unwind(1)
-    fireEvent.click(screen.getByRole('button', {name: 'Show line 17 of urllib3'}))
+    const story = within(document.querySelector<HTMLElement>('.unwind-story')!)
+    fireEvent.click(story.getByRole('button', {name: 'Show line 17 of urllib3'}))
     expect(props.onShowCite).toHaveBeenCalledWith({kind: 'view', view: 'urllib3', line: 17})
-    fireEvent.click(screen.getByRole('button', {name: 'Show src/requests/adapters.py:25 in the change'}))
+    fireEvent.click(story.getByRole('button', {name: 'Show src/requests/adapters.py:25 in the change'}))
     expect(props.onShowCite).toHaveBeenCalledWith({kind: 'diff', path: 'src/requests/adapters.py', side: 'new', line: 25})
   })
 

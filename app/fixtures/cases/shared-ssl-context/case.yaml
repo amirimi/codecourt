@@ -59,6 +59,7 @@ unwind:
     quote: Fixed bug breaking the ability to specify custom SSLContexts in sub-classes of HTTPAdapter.
 - date: '2024-05-29'
   tab: A certificate crosses over
+  scene: certificate
   title: Client certificates change the picture.
   text: Issue 6726 reports sessions with different client certificates colliding under concurrency. A maintainer confirms
     it that day and drafts a patch that skips the shared context when certificates are present. It never ships. In February
@@ -94,6 +95,145 @@ unwind:
     quote: The SSLContext caching feature originally introduced in 2.32.0 has created a new class of issues in Requests that
       have had negative impact across a number of use cases. The Requests team has decided to revert this feature as long
       term maintenance of it is proving to be unsustainable in its current iteration.
+illustration:
+  file: illustration.svg
+  label: How a verify=True request reaches its TLS context, from the Requests adapter through urllib3 to the server
+  scenes:
+  - key: before
+    label: Before the change
+    when: before_call
+    hide:
+    - ctx-shared
+    steps:
+    - title: Each request asks for a verified connection.
+      text: With `verify=True`, the adapter sets `cert_reqs` and passes no context of its own.
+      cite:
+        path: src/requests/adapters.py
+        side: old
+        text: pool_kwargs["cert_reqs"] = cert_reqs
+      lit:
+      - r1
+      - r2
+      - w-r1
+      - w-r2
+      - adapter
+    - title: urllib3 builds a context for the connection.
+      text: Given no context, urllib3 makes one for the connection and loads the CA bundle into it.
+      cite:
+        view: urllib3
+        text: context.load_verify_locations(ca_certs, ca_cert_dir, ca_cert_data)
+      lit:
+      - adapter
+      - w-adapter
+      - urllib3
+      - w-context
+      - ctx-own
+    - title: The server is verified against that bundle.
+      text: Every new connection pays for loading the bundle again, which is the cost this change sets out to remove.
+      cite:
+        path: src/requests/adapters.py
+        side: old
+        text: cert_reqs = "CERT_REQUIRED"
+      lit:
+      - ctx-own
+      - w-server
+      - server
+  - key: after
+    label: After the change
+    when: before_call
+    hide:
+    - ctx-own
+    steps:
+    - title: Importing Requests builds one context.
+      text: '`_preloaded_ssl_context` is created once, when the module loads.'
+      cite:
+        path: src/requests/adapters.py
+        side: new
+        text: _preloaded_ssl_context = create_urllib3_context()
+      lit:
+      - ctx-shared
+    - title: The CA bundle loads into it once.
+      text: Every later connection reuses what this one call loaded.
+      cite:
+        path: src/requests/adapters.py
+        side: new
+        text: _preloaded_ssl_context.load_verify_locations(
+      lit:
+      - ctx-shared
+    - title: Every `verify=True` request is handed that context.
+      text: The adapter puts the same context into each request's `pool_kwargs`.
+      cite:
+        path: src/requests/adapters.py
+        side: new
+        text: pool_kwargs["ssl_context"] = _preloaded_ssl_context
+      lit:
+      - r1
+      - r2
+      - w-r1
+      - w-r2
+      - adapter
+      - w-adapter
+      - urllib3
+    - title: urllib3 uses the context it is given.
+      text: With a context in hand, urllib3 loads no bundle, and the server is verified against the one loaded at import.
+      cite:
+        view: urllib3
+        text: context = ssl_context
+      lit:
+      - urllib3
+      - w-context
+      - ctx-shared
+      - w-server
+      - server
+  - key: certificate
+    label: With a client certificate
+    when: after_call
+    hide:
+    - ctx-own
+    steps:
+    - title: Request 1 passes a client certificate.
+      text: Its `cert=` reaches the adapter, which puts `cert_file` into the same `pool_kwargs` as the shared context.
+      cite:
+        path: src/requests/adapters.py
+        side: new
+        text: 'if client_cert is not None:'
+      lit:
+      - r1
+      - r1-cert
+      - w-r1
+      - adapter
+    - title: urllib3 loads it into the context it was given.
+      text: '`load_cert_chain` runs on `_preloaded_ssl_context`, the one context every `verify=True` request shares.'
+      cite:
+        view: urllib3
+        text: context.load_cert_chain(certfile, keyfile)
+      lit:
+      - adapter
+      - w-adapter
+      - urllib3
+      - w-context
+      warn:
+      - ctx-shared
+      - ctx-cert
+    - title: Request 2 presents a certificate it never passed.
+      text: Its connection is handed the same context, so the server is shown Request 1's certificate.
+      cite:
+        path: src/requests/adapters.py
+        side: new
+        text: pool_kwargs["ssl_context"] = _preloaded_ssl_context
+      lit:
+      - r2
+      - w-r2
+      - adapter
+      - w-adapter
+      - urllib3
+      - w-context
+      - w-server
+      warn:
+      - ctx-shared
+      - ctx-cert
+      - server
+      - server-cert
 provenance:
   kind: adapted
   source_label: psf/requests pull request 6667
