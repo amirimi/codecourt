@@ -14,7 +14,8 @@ FIRST = CASES[0]
 
 
 def a_direction(case_key: str, index: int = 0) -> str:
-    return find_track(TRACK).case(case_key).directions[index].key
+    case = next(case for track in tracks() for case in track.cases if case.key == case_key)
+    return case.directions[index].key
 
 
 def rows_of(owner_id: str) -> list[tuple]:
