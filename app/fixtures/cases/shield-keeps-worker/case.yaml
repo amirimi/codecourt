@@ -40,6 +40,7 @@ directions:
   echo: The shield as written leaves the worker with no owner at all, so another approach has to give it one or cancel it.
 unwind:
 - title: The worker outlives its request.
+  scene: unwind-one
   text: '`asyncio.shield` stops the request''s cancellation from reaching the task. `run_request` raises `CancelledError`
     while the worker it alone created carries on with nobody waiting, which breaks C1.'
   cites:
@@ -52,6 +53,99 @@ unwind:
     file: asyncio-shield.txt
     quote: From the point of view of something(), the cancellation did not happen. Although its caller is still cancelled,
       so the “await” expression still raises a CancelledError.
+illustration:
+  file: illustration.svg
+  label: Request awaits a worker task, directly before the change and through asyncio.shield after it
+  scenes:
+  - key: before
+    label: 'Before: await the task'
+    when: before_call
+    hide: []
+    steps:
+    - title: The request creates the worker task
+      text: run_request starts worker.generate() as its own task.
+      cite:
+        path: service/inference.py
+        side: old
+        text: task = asyncio.create_task(worker.generate())
+      lit:
+      - request
+      - worker
+      - w3
+      warn: []
+    - title: The request awaits the task directly
+      text: The request waits on the task itself, with nothing between them.
+      cite:
+        path: service/inference.py
+        side: old
+        text: return await task
+      lit:
+      - request
+      - await
+      - worker
+      - w2
+      - w3
+      warn: []
+  - key: after
+    label: 'After: await through shield'
+    when: before_call
+    hide: []
+    steps:
+    - title: The handler runs the request under a timeout
+      text: generate wraps run_request in asyncio.timeout.
+      cite:
+        view: caller
+        text: return await run_request(worker, audit)
+      lit:
+      - handler
+      - request
+      - w1
+      warn: []
+    - title: The await now goes through asyncio.shield
+      text: The request awaits asyncio.shield(task) instead of the task itself.
+      cite:
+        path: service/inference.py
+        side: new
+        text: return await asyncio.shield(task)
+      lit:
+      - request
+      - await
+      - worker
+      - w2
+      - w3
+      warn: []
+  - key: unwind-one
+    label: 'Event 1: worker outlives request'
+    when: after_call
+    hide: []
+    steps:
+    - title: The cancelled request still raises
+      text: The await raises CancelledError in run_request, which then re-raises.
+      cite:
+        path: service/inference.py
+        side: new
+        text: 'except asyncio.CancelledError:'
+      lit:
+      - request
+      - await
+      - request-after
+      warn:
+      - request
+      - request-after
+    - title: The worker task carries on
+      text: The shield kept the cancellation from the task, so it runs on with nobody waiting.
+      cite:
+        path: service/inference.py
+        side: new
+        text: return await asyncio.shield(task)
+      lit:
+      - await
+      - worker
+      - w3
+      - worker-after
+      warn:
+      - worker
+      - worker-after
 provenance:
   kind: authored
   note: Built to exercise one cancellation path, and it reconstructs no incident. The same code opens the shield investigation.
