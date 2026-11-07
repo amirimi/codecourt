@@ -8,13 +8,13 @@
   <g id="r1" class="node">
     <rect x="8" y="8" width="164" height="64" rx="6"/>
     <text class="label" x="20" y="30">Request 1</text>
-    <text class="detail" x="20" y="47">requests.get(url)</text>
+    <text class="detail" x="20" y="47">verify is True</text>
     <text id="r1-cert" class="detail after-call" x="20" y="62">cert=client.pem</text>
   </g>
   <g id="r2" class="node">
     <rect x="188" y="8" width="164" height="64" rx="6"/>
     <text class="label" x="200" y="30">Request 2</text>
-    <text class="detail" x="200" y="47">requests.get(url)</text>
+    <text class="detail" x="200" y="47">verify is True</text>
   </g>
   <path id="w-r1" class="wire" d="M90,72 L150,104" marker-end="url(#arrow)"/>
   <path id="w-r2" class="wire" d="M270,72 L210,104" marker-end="url(#arrow)"/>
