@@ -16,6 +16,7 @@ QUERIES = Path(__file__).parent.parent / "docs" / "case-reports.sql"
 ITEM = "kubernetes-bounded-event-workers"
 TRACK = "cancel-cleanly"
 CASE = find_track(TRACK).cases[0].key
+OTHER_CASE = find_track(TRACK).cases[1].key
 
 
 def signed_in() -> Browser:
@@ -37,13 +38,12 @@ def people():
     delete_owners(*owners)
 
 
-def attempt(browser: Browser, client_id: str | None = None) -> dict:
+def attempt(browser: Browser, client_id: str | None = None, case_key: str = CASE) -> dict:
     response = browser.post(
-        f"/api/cases/{CASE}/attempts",
+        f"/api/cases/{case_key}/attempts",
         json={
             "attempt_id": client_id or str(uuid4()),
-            "answer": find_track(TRACK).case(CASE).correct_answer.key,
-            "hint_open": False,
+            "direction": find_track(TRACK).case(case_key).directions[0].key,
             "opened_views": [],
             "elapsed_ms": 9_000,
         },
@@ -86,10 +86,17 @@ def test_a_track_report_follows_its_attempt_into_every_payload(people):
 
     report(alice, {"attempt_id": first["id"], "reason": "too_much_context"})
 
-    latest = alice.get(f"/api/cases/{CASE}").json()["latest"]
-    assert latest["report"] == {"reason": "too_much_context", "note": None}
+    kept = alice.get(f"/api/cases/{CASE}").json()["attempt"]
+    assert kept["report"] == {"reason": "too_much_context", "note": None}
     assert attempt(alice, client_id)["report"] == {"reason": "too_much_context", "note": None}
-    assert attempt(alice)["report"] is None
+    assert attempt(alice, case_key=OTHER_CASE)["report"] is None
+
+
+def test_a_track_report_cannot_say_more_than_one_answer_holds(people):
+    alice = people()
+    kept = attempt(alice)
+    report(alice, {"attempt_id": kept["id"], "reason": "several_answers"}, expected=422)
+    assert stored(alice.owner_id) == []
 
 
 @pytest.mark.parametrize(
@@ -141,20 +148,19 @@ def test_past_the_owner_cap_a_new_report_is_refused_and_a_kept_one_still_changes
         for number in range(MAX_REPORTS_PER_OWNER - 1):
             attempt_id = str(uuid4())
             connection.execute(
-                "INSERT INTO case_attempts (id, session_id, client_id, case_key, number, answer_key, correct, "
-                "hint_open, opened_views, elapsed_ms, created_at) "
-                "VALUES (%s, %s, %s, %s, %s, 'filler', false, false, '[]', 0, now())",
-                (attempt_id, alice.owner_id, str(uuid4()), f"filler-{number}", 1),
+                "INSERT INTO case_attempts (id, session_id, client_id, case_key, direction_key, opened_views, "
+                "elapsed_ms, created_at) VALUES (%s, %s, %s, %s, 'filler', '[]', 0, now())",
+                (attempt_id, alice.owner_id, str(uuid4()), f"filler-{number}"),
             )
             connection.execute(
                 "INSERT INTO case_reports (id, session_id, attempt_id, reason, created_at, updated_at) "
                 "VALUES (%s, %s, %s, 'record_wrong', now(), now())",
                 (str(uuid4()), alice.owner_id, attempt_id),
             )
-    fresh = attempt(alice)["id"]
+    fresh = attempt(alice, case_key=OTHER_CASE)["id"]
 
     report(alice, {"attempt_id": fresh, "reason": "record_wrong"}, expected=429)
-    report(alice, {"attempt_id": kept, "reason": "several_answers"})
+    report(alice, {"attempt_id": kept, "reason": "too_much_context"})
 
     assert len(stored(alice.owner_id)) == MAX_REPORTS_PER_OWNER
 

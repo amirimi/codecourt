@@ -155,14 +155,16 @@ def test_no_item_card_reveals_its_outcome_explanation_or_motif():
                 assert withheld not in text, item.slug
 
 
-def test_no_case_card_reveals_an_answer_result_or_lesson():
+def test_no_case_card_reveals_an_echo_its_unwind_or_its_lesson():
     for track in tracks():
         for case in track.cases:
             text = card_text(card(f"/cases/{case.key}"))
-            assert case.correct_answer.label not in text
-            for answer in case.answers:
-                assert answer.result not in text
-                assert answer.explanation not in text
+            for direction in case.directions:
+                assert direction.echo not in text
+            for event in case.unwind:
+                assert event.title not in text
+                assert event.text not in text
+            assert case.lesson not in text
             assert case.provenance.note not in text
 
 
@@ -296,5 +298,6 @@ def test_no_page_title_reveals_an_outcome_or_an_answer():
         for track in tracks():
             for case in track.cases:
                 title = page_title(card_for_path(db, f"/cases/{case.key}"))
-                assert all(answer.result not in title for answer in case.answers)
+                assert all(direction.echo not in title for direction in case.directions)
+                assert all(event.title not in title for event in case.unwind)
         assert "abc123" not in page_title(card_for_path(db, "/checks/abc123"))

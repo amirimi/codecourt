@@ -4,7 +4,7 @@ import {chooseInDialog, expect, person, signIn, test, throughGitHub, throughProv
 const CASE = '/cases/shield-keeps-worker'
 const SHOTS = process.env.LICODE_SHOTS
 
-const rail = (page: Page) => page.getByRole('complementary', {name: 'Answer this case'})
+const call = (page: Page) => page.getByRole('region', {name: 'Where would you take it?'})
 const progress = (page: Page) => page.getByRole('list', {name: 'Setup'})
 const actions = (page: Page) => page.locator('.welcome-actions')
 const chip = (page: Page, name: string) => page.locator('.topic-groups').getByRole('button', {name, exact: true})
@@ -38,9 +38,9 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   const login = person('octo')
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto(CASE)
-  await expect(rail(page).getByRole('button', {name: /^Sign in to submit/})).toBeVisible()
+  await expect(call(page).getByRole('button', {name: 'Sign in to keep my call'})).toBeVisible()
   await page.keyboard.press('2')
-  await rail(page).getByRole('button', {name: /^Sign in to submit/}).click()
+  await call(page).getByRole('button', {name: 'Sign in to keep my call'}).click()
   await chooseInDialog(page, 'plain')
   await throughProvider(page, subject)
 
@@ -83,7 +83,7 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   await actions(page).getByRole('button', {name: 'Back to the case'}).click()
 
   await expect(page).toHaveURL(new RegExp(`${CASE}$`))
-  await expect(rail(page).getByRole('button', {name: /^Submit answer/})).toBeFocused()
+  await expect(call(page).getByRole('button', {name: 'Keep my call'})).toBeFocused()
   await page.goto('/')
   await expect(page.getByLabel('Your topics', {exact: true})).toHaveText('asyncio · Command-line interface · HTTP · Python')
   await expect(page.getByText('For engineers who approve code, including code an AI wrote')).toHaveCount(0)

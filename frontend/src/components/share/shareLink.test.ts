@@ -30,10 +30,10 @@ describe('the shared page', () => {
     expect(page.text).toContain('… I made my call on LiCode. Make yours.')
   })
 
-  it('announces a finished track and adds the score only when asked', () => {
-    const page = trackPage('/tracks/cancel-cleanly', 'Cancel cleanly', 5, 'Python', 4)
-    expect(postText(page, false)).toBe('I finished the Cancel cleanly track on LiCode, 5 cases in Python.')
-    expect(postText(page, true)).toBe('I finished the Cancel cleanly track on LiCode, 5 cases in Python. 4 of 5 right first time.')
+  it('announces a finished track with no score', () => {
+    const page = trackPage('/tracks/cancel-cleanly', 'Cancel cleanly', 5, 'Python')
+    expect(postText(page)).toBe('I finished the Cancel cleanly track on LiCode, 5 cases in Python.')
+    expect(page).not.toHaveProperty('score')
   })
 })
 
@@ -47,21 +47,21 @@ describe('shared addresses', () => {
   })
 
   it('open LinkedIn with the encoded address only', () => {
-    const url = new URL(destinationUrl(ORIGIN, page, 'linkedin', false))
+    const url = new URL(destinationUrl(ORIGIN, page, 'linkedin'))
     expect(url.origin + url.pathname).toBe('https://www.linkedin.com/sharing/share-offsite/')
     expect(url.searchParams.get('url')).toBe(sharedUrl(ORIGIN, page, 'linkedin'))
     expect([...url.searchParams.keys()]).toEqual(['url'])
   })
 
   it('open X with the encoded text and address', () => {
-    const url = new URL(destinationUrl(ORIGIN, page, 'x', false))
+    const url = new URL(destinationUrl(ORIGIN, page, 'x'))
     expect(url.origin + url.pathname).toBe('https://x.com/intent/post')
     expect(url.searchParams.get('text')).toBe(page.text)
     expect(url.searchParams.get('url')).toBe(sharedUrl(ORIGIN, page, 'x'))
   })
 
   it('put a finished track under the track campaign', () => {
-    const track = trackPage('/tracks/cancel-cleanly', 'Cancel cleanly', 5, 'Python', 5)
+    const track = trackPage('/tracks/cancel-cleanly', 'Cancel cleanly', 5, 'Python')
     expect(new URL(sharedUrl(ORIGIN, track, 'native')).searchParams.get('utm_campaign')).toBe('track')
   })
 })

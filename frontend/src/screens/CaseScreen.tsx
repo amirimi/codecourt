@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {Stack} from '@primer/react'
 import {useParams} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
@@ -11,24 +11,30 @@ import {ViewTabs} from '../components/ViewTabs'
 import {SignInDialog} from '../components/account/SignInDialog'
 import {SourceView} from '../components/investigation/SourceView'
 import {InlineCode} from '../components/track/InlineCode'
-import {ChosenAnswer, TrackAnswer} from '../components/track/TrackAnswer'
-import {TrackResult} from '../components/track/TrackResult'
+import {ChosenDirection, KeptCall, TrackCall} from '../components/track/TrackCall'
+import {Unwind} from '../components/track/Unwind'
 import {useDiffLayout} from '../diffLayout'
 import {useSubmitFocus} from '../focus'
 import {typingInto} from '../keys'
 import {useIdentity} from '../identity/IdentityProvider'
 import {trackEvent} from '../analytics'
 import {recordStep} from '../interactions'
-import {jumpTo, lineAnchor} from '../jump'
+import {jumpTo, lineAnchor, viewLineAnchor} from '../jump'
+import {swap, topsOf, unwindStart} from '../motion'
 import {clearPreparedTrack, loadPreparedTrack, savePreparedTrack} from '../practice/preparedAnswer'
-import type {CaseResponse, CitedLine, TrackAttempt, TrackProgress} from '../types'
+import type {CaseResponse, CitedLine, TrackAttempt, TrackProgress, UnwindCite, UnwindEvent} from '../types'
 import {titled, useDocumentTitle} from '../pageTitle'
 
 const CHANGE_VIEW = 'change'
 
 interface Pending {
   id: string
-  answer: string
+  direction: string
+}
+
+interface PendingSwap {
+  before: Map<HTMLElement, number>
+  callTop: number
 }
 
 function stateOf(progress: TrackProgress, caseKey: string) {
@@ -40,6 +46,39 @@ function errorMessage(caught: unknown, fallback: string) {
   return fallback
 }
 
+function diffLines(event: UnwindEvent | undefined): CitedLine[] {
+  if (!event) return []
+  return event.cites.flatMap((cite) => {
+    switch (cite.kind) {
+      case 'diff':
+        return [{path: cite.path, side: cite.side, line: cite.line}]
+      case 'view':
+        return []
+    }
+  })
+}
+
+function viewLines(event: UnwindEvent | undefined, view: string): number[] {
+  if (!event) return []
+  return event.cites.flatMap((cite) => {
+    switch (cite.kind) {
+      case 'diff':
+        return []
+      case 'view':
+        if (cite.view !== view) return []
+        return [cite.line]
+    }
+  })
+}
+
+function present(elements: Array<HTMLElement | null>) {
+  return elements.filter((element): element is HTMLElement => element !== null)
+}
+
+/**
+ * A track case: the change and its context, then the call under them. Keeping the call swaps Unwind into the code's
+ * place and moves the code below it, in one motion. A finished case opens in that order with no motion.
+ */
 export function CaseScreen() {
   const {caseKey = ''} = useParams()
   const {me} = useIdentity()
@@ -54,17 +93,22 @@ export function CaseScreen() {
   const restoredFor = useRef<string | null>(null)
   const pending = useRef<Pending | null>(null)
   const seenFor = useRef<string | null>(null)
+  const swapping = useRef<PendingSwap | null>(null)
+  const introRef = useRef<HTMLDivElement>(null)
+  const codeRef = useRef<HTMLDivElement>(null)
+  const callRef = useRef<HTMLDivElement>(null)
+  const unwindRef = useRef<HTMLDivElement>(null)
   const [chosen, setChosen] = useState<string | null>(null)
-  const [hintOpen, setHintOpen] = useState(false)
+  const [note, setNote] = useState('')
   const [openedViews, setOpenedViews] = useState<string[]>([])
   const [view, setView] = useState(CHANGE_VIEW)
-  const [retrying, setRetrying] = useState(false)
+  const [event, setEvent] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [signingIn, setSigningIn] = useState(false)
   const [status, setStatus] = useState('')
   const [arriving, setArriving] = useState<string | null>(null)
-  const latest = data?.latest ?? null
-  const answering = latest === null || retrying
+  const attempt = data?.attempt ?? null
+  const answering = attempt === null
   const [focusSubmit, setFocusSubmit] = useSubmitFocus(guest, chosen !== null)
 
   useEffect(() => {
@@ -72,11 +116,12 @@ export function CaseScreen() {
     restoredFor.current = null
     pending.current = null
     seenFor.current = null
+    swapping.current = null
     setChosen(null)
-    setHintOpen(false)
+    setNote('')
     setOpenedViews([])
     setView(CHANGE_VIEW)
-    setRetrying(false)
+    setEvent(0)
     setStatus('')
     setArriving(null)
     setFocusSubmit(false)
@@ -86,55 +131,61 @@ export function CaseScreen() {
     if (!data || restoredFor.current === caseKey) return
     restoredFor.current = caseKey
     recordStep('track_case_opened', caseKey, {track: trackKey})
-    if (data.latest) {
+    if (data.attempt) {
       clearPreparedTrack(caseKey)
       return
     }
     const prepared = loadPreparedTrack(caseKey)
     if (!prepared) return
     startedAt.current = performance.now() - prepared.elapsedMs
-    setChosen(prepared.answer)
-    setHintOpen(prepared.hintOpen)
+    setChosen(prepared.direction)
+    setNote(prepared.note)
     setOpenedViews(prepared.openedViews)
-    setFocusSubmit(prepared.answer !== null)
+    setFocusSubmit(prepared.direction !== null)
   }, [data, caseKey])
 
   useEffect(() => {
     if (!data || !answering || restoredFor.current !== caseKey) return
     savePreparedTrack(caseKey, {
-      answer: chosen,
-      hintOpen,
+      direction: chosen,
+      note,
       openedViews,
       elapsedMs: Math.round(performance.now() - startedAt.current),
     })
-  }, [chosen, hintOpen, openedViews])
+  }, [chosen, note, openedViews])
 
   useEffect(() => {
-    if (!data || !latest || latest.id === null || latest.seen || retrying) return
-    if (seenFor.current === latest.id) return
-    const attemptId = latest.id
+    if (!data || !attempt || attempt.seen) return
+    if (seenFor.current === attempt.id) return
+    const attemptId = attempt.id
     seenFor.current = attemptId
     const wasDone = stateOf(data.progress, caseKey) === 'done'
     requestJson<{progress: TrackProgress}>(`/api/attempts/${attemptId}/seen`, {method: 'POST'})
       .then((response) => {
-        setData({...data, latest: {...latest, seen: true}, progress: response.progress})
+        setData({...data, attempt: {...attempt, seen: true}, progress: response.progress})
         if (!wasDone) setArriving(caseKey)
         if (response.progress.finished && !data.progress.finished) trackEvent({name: 'track-finished', track: trackKey})
       })
       .catch(() => {
         seenFor.current = null
       })
-  }, [data, latest, retrying])
+  }, [data, attempt])
+
+  useLayoutEffect(() => {
+    const due = swapping.current
+    if (!due || !attempt) return
+    swapping.current = null
+    window.scrollTo({top: 0, behavior: 'instant'})
+    const code = codeRef.current
+    const entering = unwindRef.current
+    if (code && entering) swap(due.before, {code, entering, enteringFrom: unwindStart(due.callTop)})
+    document.getElementById('unwind-heading')?.focus({preventScroll: true})
+  }, [attempt?.id])
 
   function choose(key: string) {
     if (chosen === key) return
     setChosen(key)
     recordStep('track_answer_chosen', caseKey, {track: trackKey, answer: key})
-  }
-
-  function openHint() {
-    setHintOpen(true)
-    recordStep('track_hint_opened', caseKey, {track: trackKey})
   }
 
   function openView(key: string) {
@@ -144,26 +195,31 @@ export function CaseScreen() {
     recordStep('track_view_opened', caseKey, {track: trackKey, view: key})
   }
 
-  function showLine(line: CitedLine) {
-    jumpTo(setView, CHANGE_VIEW, lineAnchor(line.path, line.side, line.line), true)
+  function showCite(cite: UnwindCite) {
+    switch (cite.kind) {
+      case 'diff':
+        jumpTo(setView, CHANGE_VIEW, lineAnchor(cite.path, cite.side, cite.line), true)
+        return
+      case 'view':
+        jumpTo(setView, cite.view, viewLineAnchor(cite.view, cite.line), true)
+        return
+    }
   }
 
-  function retry() {
-    startedAt.current = performance.now()
-    pending.current = null
-    setRetrying(true)
-    setChosen(null)
-    setHintOpen(false)
-    setOpenedViews([])
-    setArriving(null)
-    setStatus('')
-  }
-
-  function submissionId(answer: string) {
-    if (pending.current?.answer === answer) return pending.current.id
-    const next = {id: crypto.randomUUID(), answer}
+  function submissionId(direction: string) {
+    if (pending.current?.direction === direction) return pending.current.id
+    const next = {id: crypto.randomUUID(), direction}
     pending.current = next
     return next.id
+  }
+
+  function measureBeforeSwap() {
+    const header = introRef.current?.closest<HTMLElement>('.workspace-header') ?? null
+    const call = callRef.current
+    swapping.current = {
+      before: topsOf(present([header, codeRef.current, call])),
+      callTop: call?.getBoundingClientRect().top ?? 0,
+    }
   }
 
   async function submit() {
@@ -174,14 +230,14 @@ export function CaseScreen() {
       return
     }
     setSubmitting(true)
-    setStatus('Submitting your answer…')
+    setStatus('Keeping your call…')
     try {
       const response = await requestJson<{attempt: TrackAttempt}>(`/api/cases/${caseKey}/attempts`, {
         method: 'POST',
         body: JSON.stringify({
           attempt_id: submissionId(chosen),
-          answer: chosen,
-          hint_open: hintOpen,
+          direction: chosen,
+          note: note.trim() || null,
           opened_views: openedViews,
           elapsed_ms: Math.round(performance.now() - startedAt.current),
         }),
@@ -189,29 +245,30 @@ export function CaseScreen() {
       pending.current = null
       clearPreparedTrack(caseKey)
       setStatus('')
-      setRetrying(false)
-      setData({...data, latest: response.attempt})
+      measureBeforeSwap()
+      setEvent(0)
+      setData({...data, attempt: response.attempt})
       trackEvent({name: 'answer', kind: 'track'})
     } catch (caught) {
-      setStatus(errorMessage(caught, 'Your answer could not be submitted. Try again.'))
+      setStatus(errorMessage(caught, 'Your call could not be kept. Try again.'))
     } finally {
       setSubmitting(false)
     }
   }
 
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
+    function onKeyDown(keyEvent: KeyboardEvent) {
       if (!data || !answering) return
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault()
+      if (keyEvent.key === 'Enter' && (keyEvent.ctrlKey || keyEvent.metaKey)) {
+        keyEvent.preventDefault()
         void submit()
         return
       }
-      if (event.altKey || event.ctrlKey || event.metaKey || typingInto(event.target)) return
-      const answer = data.case.answers[Number(event.key) - 1]
-      if (!answer) return
-      event.preventDefault()
-      choose(answer.key)
+      if (keyEvent.altKey || keyEvent.ctrlKey || keyEvent.metaKey || typingInto(keyEvent.target)) return
+      const direction = data.case.directions[Number(keyEvent.key) - 1]
+      if (!direction) return
+      keyEvent.preventDefault()
+      choose(direction.key)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -220,8 +277,90 @@ export function CaseScreen() {
   if (loading) return <Loading label="Loading the case" />
   if (error || !data) return <Failure error={error ?? new Error('This case is unavailable.')} />
   const {track, case: trackCase, progress} = data
-  let citedLines: CitedLine[] = []
-  if (!answering && latest) citedLines = latest.cites
+  const shown = attempt?.unwind.events[event]
+
+  const code = (
+    <div key="code" ref={codeRef} className="track-code">
+      <ViewTabs
+        label="Change and context"
+        idPrefix="track"
+        active={view}
+        onChange={openView}
+        shortcuts
+        tabs={[
+          {
+            key: CHANGE_VIEW,
+            label: 'Change',
+            content: (
+              <DiffView
+                patch={trackCase.patch}
+                language={trackCase.language}
+                repository={trackCase.repository}
+                additions={trackCase.additions}
+                deletions={trackCase.deletions}
+                fileCount={trackCase.file_count}
+                locked
+                selectedLines={diffLines(shown)}
+                diffLayout={diffLayout}
+              />
+            ),
+          },
+          ...trackCase.views.map((source) => ({
+            key: source.key,
+            label: source.label,
+            content: (
+              <SourceView
+                source={source.source}
+                language={source.language}
+                label={source.path}
+                anchor={(line) => viewLineAnchor(source.key, line)}
+                marked={viewLines(shown, source.key)}
+              />
+            ),
+          })),
+        ]}
+      />
+    </div>
+  )
+  const call = (
+    <div key="call" ref={callRef} className="track-call-slot">
+      {answering && (
+        <TrackCall
+          trackCase={trackCase}
+          total={progress.total}
+          chosen={chosen}
+          note={note}
+          guest={guest}
+          submitting={submitting}
+          focusSubmit={focusSubmit}
+          status={status}
+          onChoose={choose}
+          onNote={setNote}
+          onSubmit={() => void submit()}
+        />
+      )}
+      {attempt && <KeptCall trackCase={trackCase} attempt={attempt} />}
+    </div>
+  )
+  let blocks = [code, call]
+  if (attempt) {
+    blocks = [
+      call,
+      <div key="unwind" ref={unwindRef} className="track-unwind-slot">
+        <Unwind
+          track={track}
+          trackCase={trackCase}
+          attempt={attempt}
+          progress={progress}
+          arriving={arriving}
+          event={event}
+          onEvent={setEvent}
+          onShowCite={showCite}
+        />
+      </div>,
+      code,
+    ]
+  }
 
   return (
     <ReviewWorkspace
@@ -229,89 +368,33 @@ export function CaseScreen() {
       railLabel="Answer this case"
       className="track-workspace"
       header={
-        <Stack gap="condensed">
-          <p className="track-breadcrumb">
-            <InternalLink to={track.url}>{track.title}</InternalLink>
-          </p>
-          <CaseIntro
-            introduction={trackCase.introduction}
-            level="h1"
-            ask={
-              <h2 className="track-question" id="track-question">
-                <InlineCode text={trackCase.question} />
-              </h2>
-            }
-          />
-        </Stack>
+        <div ref={introRef}>
+          <Stack gap="condensed">
+            <p className="track-breadcrumb">
+              <InternalLink to={track.url}>{track.title}</InternalLink>
+            </p>
+            <CaseIntro
+              introduction={trackCase.introduction}
+              level="h1"
+              ask={
+                <h2 className="track-question" id="track-question">
+                  <InlineCode text={trackCase.question} />
+                </h2>
+              }
+            />
+          </Stack>
+        </div>
       }
       code={
-        <ViewTabs
-          label="Change and context"
-          idPrefix="track"
-          active={view}
-          onChange={openView}
-          shortcuts
-          tabs={[
-            {
-              key: CHANGE_VIEW,
-              label: 'Change',
-              content: (
-                <DiffView
-                  patch={trackCase.patch}
-                  language={trackCase.language}
-                  repository={trackCase.repository}
-                  additions={trackCase.additions}
-                  deletions={trackCase.deletions}
-                  fileCount={trackCase.file_count}
-                  locked
-                  selectedLines={citedLines}
-                  diffLayout={diffLayout}
-                />
-              ),
-            },
-            ...trackCase.views.map((source) => ({
-              key: source.key,
-              label: source.label,
-              content: <SourceView source={source.source} language={source.language} label={source.path} />,
-            })),
-          ]}
-        />
-      }
-      rail={
-        <>
-          {answering && (
-            <TrackAnswer
-              trackCase={trackCase}
-              total={progress.total}
-              chosen={chosen}
-              hintOpen={hintOpen}
-              guest={guest}
-              submitting={submitting}
-              focusSubmit={focusSubmit}
-              status={status}
-              onChoose={choose}
-              onOpenHint={openHint}
-              onSubmit={() => void submit()}
-            />
-          )}
-          {!answering && latest && (
-            <TrackResult
-              track={track}
-              trackCase={trackCase}
-              attempt={latest}
-              progress={progress}
-              arriving={arriving}
-              onRetry={retry}
-              onShowLine={showLine}
-            />
-          )}
+        <div className="track-column">
+          {blocks}
           {signingIn && (
             <SignInDialog
-              answer={<ChosenAnswer trackCase={trackCase} chosen={chosen} />}
+              answer={<ChosenDirection trackCase={trackCase} chosen={chosen} />}
               onClose={() => setSigningIn(false)}
             />
           )}
-        </>
+        </div>
       }
     />
   )

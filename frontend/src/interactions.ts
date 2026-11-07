@@ -13,7 +13,6 @@ export type StepKind =
   | 'one_tap_dismissed'
   | 'track_case_opened'
   | 'track_view_opened'
-  | 'track_hint_opened'
   | 'track_answer_chosen'
 
 const VISIT_KEY = 'licode.visit-recorded'

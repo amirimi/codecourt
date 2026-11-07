@@ -13,6 +13,12 @@ const reasons: Array<{value: ReportReason; label: string}> = [
   {value: 'other', label: 'Something else'},
 ]
 
+/** A track case offers ungraded directions, so its report cannot say more than one answer holds. */
+function reasonsFor(target: ReportTarget) {
+  if ('attempt_id' in target) return reasons.filter((reason) => reason.value !== 'several_answers')
+  return reasons
+}
+
 function ready(reason: ReportReason | null, note: string) {
   if (reason === null) return false
   if (reason === 'other') return note.trim() !== ''
@@ -69,7 +75,7 @@ function ReportDialog({
     >
       <RadioGroup name="report-reason" onChange={(value) => setReason(reasons.find((option) => option.value === value)?.value ?? null)}>
         <RadioGroup.Label visuallyHidden>Reason</RadioGroup.Label>
-        {reasons.map((option) => (
+        {reasonsFor(target).map((option) => (
           <FormControl key={option.value}>
             <Radio value={option.value} checked={reason === option.value} />
             <FormControl.Label>{option.label}</FormControl.Label>

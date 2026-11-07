@@ -2,7 +2,7 @@ import {Button} from '@primer/react'
 import {ArrowRightIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {InternalLink} from '../InternalLink'
-import {TrackProgressLine, resultLabel} from './TrackProgress'
+import {TrackProgressLine} from './TrackProgress'
 import type {OtherTrack, TrackSummary} from '../../types'
 
 type Emphasis = 'primary' | 'quiet'
@@ -26,7 +26,7 @@ function NextAction({summary, emphasis}: {summary: TrackSummary; emphasis: Empha
   if (!label || !next) {
     return (
       <p className="track-entry-done">
-        Completed · {resultLabel(summary.progress)} · <InternalLink to={summary.url}>Review a case</InternalLink>
+        Completed · <InternalLink to={summary.url}>Review a case</InternalLink>
       </p>
     )
   }

@@ -96,7 +96,33 @@ test('every practice outcome keeps the code width and puts its secondary actions
   }
 })
 
-test('every track case asks its question above the code and keeps it through the result', async ({page}) => {
+function overflowIn(page: Page, selector: string) {
+  return page.locator(selector).evaluate((box) => {
+    const right = box.getBoundingClientRect().right
+    return [...box.querySelectorAll('*')]
+      .filter((element) => element.getClientRects().length > 0)
+      .filter((element) => element.getBoundingClientRect().right > right + 1)
+      .map((element) => element.className || element.tagName)
+  })
+}
+
+async function keptCorner(page: Page) {
+  return page.locator('.track-kept .result-actions').evaluate((element) => {
+    const column = element.closest('.workspace-code')!.getBoundingClientRect()
+    const boxes = [...element.querySelectorAll('button, a')]
+      .filter((control) => control.getClientRects().length > 0)
+      .map((control) => control.getBoundingClientRect())
+    const top = Math.min(...boxes.map((box) => box.top))
+    return {
+      count: boxes.length,
+      oneRow: boxes.every((box) => Math.abs(box.top - top) <= 2),
+      inside: boxes.every((box) => box.left >= column.left - 1 && box.right <= column.right + 1),
+      targets: boxes.every((box) => box.width >= 24 && box.height >= 24),
+    }
+  })
+}
+
+test('every track case asks its question above the code and reads its call back above Unwind', async ({page}) => {
   test.setTimeout(180_000)
   await asReviewer(page)
   for (const path of await trackCasePaths(page)) {
@@ -106,30 +132,32 @@ test('every track case asks its question above the code and keeps it through the
     await page.goto(path.url)
     const header = page.locator('.workspace-header')
     await expect(header.locator('.track-question'), path.url).toHaveText(question)
-    await expect(page.locator('.workspace-rail .track-question')).toHaveCount(0)
-    await expect(page.getByRole('group', {name: question})).toBeVisible()
-    expect(await page.locator('.workspace-header').innerText(), path.url).not.toContain('`')
-    expect(await page.locator('.workspace-rail').innerText(), path.url).not.toContain('`')
+    await expect(page.locator('.workspace-rail')).toHaveCount(0)
+    await expect(page.getByRole('group', {name: 'Where would you take it?'})).toBeVisible()
+    expect(await header.innerText(), path.url).not.toContain('`')
+    expect(await page.locator('.track-call').innerText(), path.url).not.toContain('`')
+    expect(await overflowIn(page, '.track-call'), path.url).toEqual([])
     const before = await codeWidth(page)
 
     await page.keyboard.press('1')
-    await page.getByRole('button', {name: 'Submit answer'}).click()
-    await expect(page.locator('.track-verdict')).toBeVisible()
+    await page.getByRole('button', {name: 'Keep my call'}).click()
+    await expect(page.getByRole('heading', {level: 2, name: /Merged|What this code does/})).toBeVisible()
     await expect(header.locator('.track-question')).toHaveText(question)
     expect(await codeWidth(page), path.url).toBe(before)
-    expect(await railOverflow(page), path.url).toEqual([])
-    const corner = page.locator('.track-result .result-heading')
-    await expect(corner.getByRole('button', {name: 'Try again'})).toBeVisible()
-    await expect(corner.getByRole('button', {name: 'Share this case'})).toBeVisible()
-    await expect(corner.getByRole('button', {name: 'Report this case'})).toBeVisible()
+    expect(await overflowIn(page, '.unwind'), path.url).toEqual([])
+    expect(await page.locator('.unwind').innerText(), path.url).not.toContain('`')
+    const kept = page.getByRole('region', {name: 'Your call'})
+    await expect(kept.getByRole('button', {name: 'Share this case'})).toBeVisible()
+    await expect(kept.getByRole('button', {name: 'Report this case'})).toBeVisible()
 
     await page.setViewportSize({width: 375, height: 812})
     await page.reload()
-    await expect(page.locator('.track-verdict')).toBeVisible()
+    await expect(page.locator('.unwind-heading')).toBeVisible()
     const questionBox = await header.locator('.track-question').boundingBox()
-    const codeBox = await page.locator('.workspace-code').boundingBox()
-    expect(questionBox && codeBox && questionBox.y < codeBox.y, path.url).toBe(true)
-    expect(await cornerOnOneRow(page), path.url).toEqual({count: 3, oneRow: true, inside: true, targets: true})
+    const unwindBox = await page.locator('.unwind').boundingBox()
+    const codeBox = await page.locator('.track-code').boundingBox()
+    expect(questionBox && unwindBox && codeBox && questionBox.y < unwindBox.y && unwindBox.y < codeBox.y, path.url).toBe(true)
+    expect(await keptCorner(page), path.url).toEqual({count: 2, oneRow: true, inside: true, targets: true})
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path.url).toBeLessThanOrEqual(375)
   }
 })
@@ -146,13 +174,13 @@ async function inflated(page: Page, pattern: string, change: (body: Record<strin
   })
 }
 
-test('longer questions, answers and outcomes than today still fit at both widths', async ({page}) => {
+test('longer questions, directions and outcomes than today still fit at both widths', async ({page}) => {
   await asReviewer(page)
   const [trackCase] = await trackCasePaths(page)
   await inflated(page, `**${trackCase.api}`, (body) => {
-    const current = body.case as {question: string; answers: Array<{label: string}>}
+    const current = body.case as {question: string; directions: Array<{label: string; detail: string}>}
     current.question = LONG_QUESTION
-    for (const answer of current.answers) answer.label = `${answer.label} It also keeps ${LONG_CODE} on every hop.`
+    for (const direction of current.directions) direction.detail = `${direction.detail} It also keeps ${LONG_CODE} on every hop.`
   })
   const [slug] = await practicePaths(page)
   await inflated(page, `**/api/items/${slug}/reveal*`, (body) => {
@@ -165,7 +193,7 @@ test('longer questions, answers and outcomes than today still fit at both widths
     await page.setViewportSize({width, height})
     await page.goto(trackCase.url)
     await expect(page.locator('.workspace-header .track-question')).toContainText('A later case may ask')
-    expect(await railOverflow(page)).toEqual([])
+    expect(await overflowIn(page, '.track-call')).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 
     await page.goto(`/items/${slug}`)

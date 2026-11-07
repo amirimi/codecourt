@@ -1,5 +1,5 @@
-"""Case and track routes. Reading is open to guests. Submitting and acknowledging need an account, as practice judgments
-do. A case is addressed by its key alone, and its track comes from the fixtures."""
+"""Case and track routes. Reading is open to guests. Keeping a call and acknowledging need an account, as practice
+judgments do. A case is addressed by its key alone, and its track comes from the fixtures."""
 
 from __future__ import annotations
 
@@ -11,15 +11,16 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 
-from app.case_reports import attempt_report
+from app.case_reports import report_on
 from app.db import Owner
 from app.identity import AccountAuth, Database, OwnerId, now_utc
 from app.case_payloads import attempt_payload, case_screen_payload, case_url, progress_payload, track_payload
-from app.case_progress import AttemptConflict, Submission, acknowledge, find_attempt, parse_zone, progress, submit
+from app.case_progress import AttemptConflict, CallAlreadyKept, Submission, acknowledge, find_attempt, parse_zone, progress, submit
 from app.practice import Case, Track, find_case, find_track, track_of
 
 
 router = APIRouter(prefix="/api")
+MAX_NOTE = 280
 
 
 def learner_zone(timezone: Annotated[str | None, Header(alias="X-LiCode-Timezone", max_length=64)] = None) -> ZoneInfo:
@@ -33,8 +34,8 @@ class AttemptBody(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     attempt_id: UUID
-    answer: str = Field(max_length=80)
-    hint_open: bool
+    direction: str = Field(max_length=80)
+    note: str | None = Field(default=None, max_length=MAX_NOTE)
     opened_views: list[str] = Field(max_length=8)
     elapsed_ms: int = Field(ge=0, le=3_600_000)
 
@@ -53,17 +54,23 @@ def the_case(case_key: str) -> Case:
     return case
 
 
+def cleaned_note(note: str | None) -> str | None:
+    if note is None or not note.strip():
+        return None
+    return note.strip()
+
+
 def submission_of(case: Case, body: AttemptBody) -> Submission:
-    answer = case.answer(body.answer)
-    if answer is None:
-        raise HTTPException(status_code=422, detail="Unknown answer")
+    direction = case.direction(body.direction)
+    if direction is None:
+        raise HTTPException(status_code=422, detail="Unknown direction")
     opened = tuple(dict.fromkeys(body.opened_views))
     if not all(case.has_view(key) for key in opened):
         raise HTTPException(status_code=422, detail="Unknown view")
     return Submission(
         client_id=str(body.attempt_id),
-        answer=answer,
-        hint_open=body.hint_open,
+        direction=direction,
+        note=cleaned_note(body.note),
         opened_views=opened,
         elapsed_ms=body.elapsed_ms,
     )
@@ -71,6 +78,10 @@ def submission_of(case: Case, body: AttemptBody) -> Submission:
 
 def reused_id() -> HTTPException:
     return HTTPException(status_code=409, detail="This submission was already recorded for another case.")
+
+
+def second_call() -> HTTPException:
+    return HTTPException(status_code=409, detail="You already kept a call on this case.")
 
 
 @router.get("/tracks/{track_key}")
@@ -92,7 +103,7 @@ def case_screen(case_key: str, db: Database, owner_id: OwnerId, zone: LearnerZon
 
 @router.post("/cases/{case_key}/attempts")
 def create_attempt(case_key: str, body: AttemptBody, db: Database, auth: AccountAuth) -> dict[str, object]:
-    """Record an answer and return its result. The same `attempt_id` always returns the attempt it first made."""
+    """Keep the learner's call and return its Unwind. The same `attempt_id` always returns the call it first kept."""
     case = the_case(case_key)
     submission = submission_of(case, body)
     try:
@@ -101,15 +112,18 @@ def create_attempt(case_key: str, body: AttemptBody, db: Database, auth: Account
     except AttemptConflict as conflict:
         db.rollback()
         raise reused_id() from conflict
+    except CallAlreadyKept as kept:
+        db.rollback()
+        raise second_call() from kept
     except IntegrityError as clash:
         db.rollback()
         raise reused_id() from clash
-    return {"attempt": attempt_payload(case, attempt, attempt_report(db, attempt))}
+    return {"attempt": attempt_payload(case, attempt, report_on(db, attempt))}
 
 
 @router.post("/attempts/{attempt_id}/seen")
 def attempt_seen(attempt_id: str, db: Database, auth: AccountAuth, zone: LearnerZone) -> dict[str, object]:
-    """The page showed this attempt's feedback. The first report completes the case and counts the day."""
+    """The page showed this call's Unwind. The first report completes the case and counts the day."""
     attempt = find_attempt(db, auth.owner_id, attempt_id)
     if attempt is None:
         raise HTTPException(status_code=404, detail="Attempt not found")

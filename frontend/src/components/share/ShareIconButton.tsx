@@ -9,7 +9,7 @@ import type {SharePage} from './shareLink'
  * on a phone, and turns into a check while a copy is confirmed.
  */
 export function ShareIconButton({page, label}: {page: SharePage; label: string}) {
-  const {copy, status, fallback} = useShareCopy(page, false)
+  const {copy, status, fallback} = useShareCopy(page)
   const [dismissed, setDismissed] = useState<string | null>(null)
   let icon = ShareIcon
   if (status) icon = CheckIcon
@@ -17,7 +17,7 @@ export function ShareIconButton({page, label}: {page: SharePage; label: string})
   return (
     <>
       {nativeShareAvailable() && (
-        <IconButton size="small" variant="invisible" icon={icon} aria-label={label} onClick={() => void shareNatively(page, false)} />
+        <IconButton size="small" variant="invisible" icon={icon} aria-label={label} onClick={() => void shareNatively(page)} />
       )}
       {!nativeShareAvailable() && (
         <ActionMenu>
@@ -25,7 +25,7 @@ export function ShareIconButton({page, label}: {page: SharePage; label: string})
             <IconButton size="small" variant="invisible" icon={icon} aria-label={label} data-copied={status !== ''} className="share-icon" />
           </ActionMenu.Anchor>
           <ActionMenu.Overlay>
-            <ShareOptions page={page} label={label} withScore={false} onCopy={(kind) => void copy(kind)} />
+            <ShareOptions page={page} label={label} onCopy={(kind) => void copy(kind)} />
           </ActionMenu.Overlay>
         </ActionMenu>
       )}

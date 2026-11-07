@@ -1,0 +1,82 @@
+import {fireEvent, render, screen} from '@testing-library/react'
+import {MemoryRouter} from 'react-router-dom'
+import {describe, expect, it, vi} from 'vitest'
+import {KeptCall, TrackCall} from './TrackCall'
+import {anAttempt, aTrackCase} from './trackFixtures'
+
+vi.mock('@primer/react', () => import('../../test/primerMock'))
+
+function call(overrides: Partial<Parameters<typeof TrackCall>[0]> = {}) {
+  const props = {
+    trackCase: aTrackCase(),
+    total: 4,
+    chosen: null,
+    note: '',
+    guest: false,
+    submitting: false,
+    focusSubmit: false,
+    status: '',
+    onChoose: vi.fn(),
+    onNote: vi.fn(),
+    onSubmit: vi.fn(),
+    ...overrides,
+  }
+  render(<TrackCall {...props} />)
+  return props
+}
+
+describe('the call under the code', () => {
+  it('offers four directions, each with its detail, and keeps nothing until one is chosen', () => {
+    const props = call()
+    const radios = screen.getAllByRole('radio')
+    expect(radios).toHaveLength(4)
+    expect(screen.getByRole('radio', {name: /Limit who shares a context/})).toHaveAccessibleName(
+      'Limit who shares a context Reuse it for some callers, not all.',
+    )
+    expect(screen.getByRole('button', {name: 'Keep my call'})).toBeDisabled()
+    fireEvent.click(screen.getByRole('radio', {name: /Limit who shares a context/}))
+    expect(props.onChoose).toHaveBeenCalledWith('narrow')
+  })
+
+  it('takes an optional note of up to 280 characters', () => {
+    const props = call({chosen: 'narrow'})
+    const note = screen.getByRole('textbox', {name: 'Your condition or concern (optional)'})
+    expect(note).toHaveAttribute('maxlength', '280')
+    fireEvent.change(note, {target: {value: 'Only without certificates'}})
+    expect(props.onNote).toHaveBeenCalledWith('Only without certificates')
+    expect(screen.getByRole('button', {name: 'Keep my call'})).toBeEnabled()
+  })
+
+  it('asks a guest to sign in to keep the call', () => {
+    call({guest: true, chosen: 'carry'})
+    expect(screen.getByRole('button', {name: 'Sign in to keep my call'})).toBeEnabled()
+  })
+
+  it('names no answer as right and shows no hint', () => {
+    call()
+    expect(screen.queryByText(/hint|correct|right answer/i)).toBeNull()
+  })
+})
+
+describe('the kept call', () => {
+  it('reads back in one line with the note in quotes', () => {
+    render(
+      <MemoryRouter>
+        <KeptCall trackCase={aTrackCase()} attempt={anAttempt({note: 'Only without certificates'})} />
+      </MemoryRouter>,
+    )
+    const line = screen.getByRole('region', {name: 'Your call'})
+    expect(line).toHaveTextContent('Limit who shares a context')
+    expect(line).toHaveTextContent('“Only without certificates”')
+    expect(screen.getByRole('button', {name: 'Report this case'})).toBeInTheDocument()
+  })
+
+  it('leaves the quotes out when there is no note', () => {
+    render(
+      <MemoryRouter>
+        <KeptCall trackCase={aTrackCase()} attempt={anAttempt({note: null})} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('region', {name: 'Your call'})).not.toHaveTextContent('“')
+  })
+})

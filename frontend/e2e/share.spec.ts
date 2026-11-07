@@ -25,7 +25,7 @@ async function finishTrack(page: Page) {
     const view = await (await page.request.get(`/api/cases/${step.key}`)).json()
     const submitted = await page.request.post(`/api/cases/${step.key}/attempts`, {
       headers,
-      data: {attempt_id: crypto.randomUUID(), answer: view.case.answers[0].key, hint_open: false, opened_views: [], elapsed_ms: 1000},
+      data: {attempt_id: crypto.randomUUID(), direction: view.case.directions[0].key, opened_views: [], elapsed_ms: 1000},
     })
     const attempt = (await submitted.json()).attempt
     await page.request.post(`/api/attempts/${attempt.id}/seen`, {headers})
@@ -86,7 +86,7 @@ test('a phone hands the challenge to the system share sheet', async ({page}) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
 
-test('a finished track is shared without the score unless the learner adds it', async ({page}) => {
+test('a finished track is shared with no score to add', async ({page}) => {
   await withoutNativeShare(page)
   await asReviewer(page)
   await finishTrack(page)
@@ -101,11 +101,8 @@ test('a finished track is shared without the score unless the learner adds it', 
   expect(plain.searchParams.get('text')).toBe('I finished the Cancel cleanly track on LiCode, 5 cases in Python.')
   expect(new URL(plain.searchParams.get('url')!).pathname).toBe(`/tracks/${TRACK}`)
   await page.keyboard.press('Escape')
-
-  await page.getByRole('checkbox', {name: 'Include my first-try score'}).check()
-  await share.click()
-  const scored = new URL((await menu.getByRole('menuitem', {name: 'Post on X'}).getAttribute('href'))!)
-  expect(scored.searchParams.get('text')).toMatch(/^I finished the Cancel cleanly track on LiCode, 5 cases in Python\. \d of 5 right first time\.$/)
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  await expect(page.getByText(/first time|first try/)).toHaveCount(0)
 })
 
 const SITE_POST = "Don't rubber-stamp AI slop. Take your review judgment back on real changes from prominent open-source projects."

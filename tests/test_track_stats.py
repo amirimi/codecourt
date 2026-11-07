@@ -27,12 +27,8 @@ def queries() -> dict[str, str]:
     return {block.split("\n", 1)[0].strip(): block.split("\n", 1)[1] for block in blocks}
 
 
-def correct_key(case_key: str) -> str:
-    return find_track(TRACK).case(case_key).correct_answer.key
-
-
-def wrong_key(case_key: str) -> str:
-    return next(answer.key for answer in find_track(TRACK).case(case_key).answers if not answer.correct)
+def direction(case_key: str, index: int = 0) -> str:
+    return find_track(TRACK).case(case_key).directions[index].key
 
 
 def step(browser: Browser, kind: str, case_key: str, **detail) -> None:
@@ -40,16 +36,10 @@ def step(browser: Browser, kind: str, case_key: str, **detail) -> None:
     assert response.status_code == 204, response.text
 
 
-def answer(browser: Browser, case_key: str, key: str, hint_open: bool = False, views: list[str] | None = None) -> None:
+def keep(browser: Browser, case_key: str, key: str, views: list[str] | None = None) -> None:
     response = browser.post(
         f"/api/cases/{case_key}/attempts",
-        json={
-            "attempt_id": str(uuid4()),
-            "answer": key,
-            "hint_open": hint_open,
-            "opened_views": views or [],
-            "elapsed_ms": 10_000,
-        },
+        json={"attempt_id": str(uuid4()), "direction": key, "opened_views": views or [], "elapsed_ms": 10_000},
     )
     assert response.status_code == 200, response.text
     seen = browser.post(f"/api/attempts/{response.json()['attempt']['id']}/seen")
@@ -64,21 +54,19 @@ def signed_in() -> Browser:
 
 @pytest.fixture
 def learners():
-    retrier = signed_in()
+    explorer = signed_in()
     finisher = signed_in()
     leaver = Browser()
-    for browser in (retrier, finisher, leaver):
+    for browser in (explorer, finisher, leaver):
         step(browser, "track_case_opened", FIRST)
-    step(retrier, "track_view_opened", FIRST, view="caller")
-    step(retrier, "track_hint_opened", FIRST)
-    step(retrier, "track_answer_chosen", FIRST, answer=wrong_key(FIRST))
-    answer(retrier, FIRST, wrong_key(FIRST), hint_open=True, views=["caller"])
-    answer(retrier, FIRST, correct_key(FIRST))
-    answer(retrier, CASES[1], correct_key(CASES[1]))
+    step(explorer, "track_view_opened", FIRST, view="caller")
+    step(explorer, "track_answer_chosen", FIRST, answer=direction(FIRST, 1))
+    keep(explorer, FIRST, direction(FIRST, 1), views=["caller"])
+    keep(explorer, CASES[1], direction(CASES[1]))
     for case_key in CASES:
-        answer(finisher, case_key, correct_key(case_key))
-    step(leaver, "track_answer_chosen", FIRST, answer=correct_key(FIRST))
-    owners = [retrier.owner_id, finisher.owner_id, leaver.owner_id]
+        keep(finisher, case_key, direction(case_key))
+    step(leaver, "track_answer_chosen", FIRST, answer=direction(FIRST))
+    owners = [explorer.owner_id, finisher.owner_id, leaver.owner_id]
     yield owners
     delete_owners(*owners)
 
@@ -106,19 +94,23 @@ def row(rows: list[tuple], *key) -> tuple:
 
 def test_every_figure_matches_what_the_learners_did(learners):
     results = run(learners)
-    assert row(results["case_funnel"], FIRST) == (FIRST, 3, 2, 3, 2)
-    assert row(results["first_try_correct"], FIRST)[1:3] == (2, 1)
-    assert row(results["answer_distribution"], FIRST, wrong_key(FIRST))[2:] == (False, 1, 0)
-    assert row(results["answer_distribution"], FIRST, correct_key(FIRST))[2:] == (True, 1, 1)
-    assert row(results["retries"], FIRST)[1:3] == (1, 1)
-    assert row(results["retries"], CASES[1])[1:3] == (0, 0)
-    assert row(results["hint_usage"], FIRST)[1:] == (1, 1, 0)
+    assert set(results) == {
+        "case_funnel",
+        "direction_distribution",
+        "context_opened",
+        "time_to_call",
+        "left_at",
+        "track_summary",
+        "dropoff_by_position",
+        "investigation_activity",
+    }
+    assert row(results["case_funnel"], FIRST) == (FIRST, 3, 2, 2)
+    assert row(results["direction_distribution"], FIRST, direction(FIRST, 1))[2] == 1
+    assert row(results["direction_distribution"], FIRST, direction(FIRST))[2] == 1
     assert row(results["context_opened"], FIRST, "caller")[2] == 1
-    assert row(results["time_to_first_attempt"], FIRST)[1] == 2
-    assert results["left_at"] == [(FIRST, "chose an answer", 1)]
-    summary = row(results["track_summary"], TRACK)
-    assert summary[1:3] == (3, 1)
-    assert summary[3] == {"5": 1}
+    assert row(results["time_to_call"], FIRST)[1] == 2
+    assert results["left_at"] == [(FIRST, "chose a direction", 1)]
+    assert row(results["track_summary"], TRACK)[1:] == (3, 1)
     completed = [entry[3] for entry in results["dropoff_by_position"] if entry[0] == TRACK]
     assert completed == [2, 2, 1, 1, 1]
 

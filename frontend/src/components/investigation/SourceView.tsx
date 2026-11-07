@@ -6,6 +6,8 @@ interface Props {
   language: string
   label: string
   firstLine?: number
+  anchor?: (line: number) => string
+  marked?: number[]
 }
 
 function tokenStyle(token: ShikiToken): CSSProperties {
@@ -16,12 +18,17 @@ function plainLines(source: string): ShikiToken[][] {
   return source.replace(/\n$/, '').split('\n').map((line) => [{content: line}])
 }
 
+function citedClass(marked: number[], line: number) {
+  if (marked.includes(line)) return 'is-cited'
+  return undefined
+}
+
 function highlighted(language: string) {
   const lowered = language.toLowerCase()
   return lowered === 'python' || lowered === 'go'
 }
 
-export function SourceView({source, language, label, firstLine = 1}: Props) {
+export function SourceView({source, language, label, firstLine = 1, anchor, marked = []}: Props) {
   const [lines, setLines] = useState<ShikiToken[][]>(() => plainLines(source))
 
   useEffect(() => {
@@ -51,7 +58,7 @@ export function SourceView({source, language, label, firstLine = 1}: Props) {
       <table>
         <tbody>
           {lines.map((line, index) => (
-            <tr key={index}>
+            <tr key={index} id={anchor?.(firstLine + index)} className={citedClass(marked, firstLine + index)}>
               <td className="source-line-number">{firstLine + index}</td>
               <td className="source-line">
                 {line.map((token, tokenIndex) => (

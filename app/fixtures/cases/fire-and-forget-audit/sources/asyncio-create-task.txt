@@ -1,0 +1,27 @@
+asyncio.create_task(coro, *, name=None, context=None, eager_start=None, **kwargs)¶
+Wrap the coro coroutine into a Task
+and schedule its execution. Return the Task object.
+The full function signature is largely the same as that of the
+Task constructor (or factory) - all of the keyword arguments to
+this function are passed through to that interface.
+An optional keyword-only context argument allows specifying a
+custom contextvars.Context for the coro to run in.
+The current context copy is created when no context is provided.
+An optional keyword-only eager_start argument allows specifying
+if the task should execute eagerly during the call to create_task,
+or be scheduled later. If eager_start is not passed the mode set
+by loop.set_task_factory() will be used.
+The task is executed in the loop returned by get_running_loop(),
+RuntimeError is raised if there is no running loop in
+current thread.
+Note
+asyncio.TaskGroup.create_task() is a new alternative
+leveraging structural concurrency; it allows for waiting
+for a group of related tasks with strong safety guarantees.
+Important
+Save a reference to the result of this function, to avoid
+a task disappearing mid-execution. The event loop only keeps
+weak references to tasks. A task that isn’t referenced elsewhere
+may get garbage collected at any time, even before it’s done.
+For reliable “fire-and-forget” background tasks, gather them in
+a collection:

@@ -3,14 +3,16 @@
  * only after the next render. Focus moves with it, and a cited line flashes so the eye lands on it.
  */
 
+import {reducedMotion} from './motion'
+
 const FLASH_MS = 1_500
 
 export function lineAnchor(path: string, side: 'old' | 'new', line: number) {
   return `line-${side}-${line}-${path.replace(/[^A-Za-z0-9]/g, '-')}`
 }
 
-function reducedMotion() {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+export function viewLineAnchor(view: string, line: number) {
+  return `view-${view.replace(/[^A-Za-z0-9]/g, '-')}-line-${line}`
 }
 
 function movedOn(origin: Element | null) {

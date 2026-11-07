@@ -691,7 +691,6 @@ export interface TrackProgress {
   total: number
   completed: number
   finished: boolean
-  first_try_correct: number
   streak: number
   next: {key: string; position: number; title: string; url: string} | null
   steps: TrackStep[]
@@ -733,11 +732,10 @@ export interface TrackCase {
   topic: string
   situation: string
   question: string
-  hint: string
   repository: string
   language: string
   introduction: CaseIntroduction
-  answers: Array<{key: string; label: string}>
+  directions: TrackDirection[]
   views: TrackView[]
   patch: string
   file_count: number
@@ -747,20 +745,46 @@ export interface TrackCase {
 
 export type ProvenanceKind = 'adapted' | 'authored'
 
+export interface TrackDirection {
+  key: string
+  label: string
+  detail: string
+}
+
+export type UnwindCite = ({kind: 'diff'} & CitedLine) | {kind: 'view'; view: string; line: number}
+
+export interface UnwindSource {
+  label: string
+  url: string
+  quote: string
+}
+
+export interface UnwindEvent {
+  date: string | null
+  tab: string | null
+  title: string
+  text: string
+  aside: string | null
+  cites: UnwindCite[]
+  sources: UnwindSource[]
+}
+
+export interface TrackUnwind {
+  heading: string
+  checked_through: string | null
+  events: UnwindEvent[]
+}
+
 export interface TrackAttempt {
-  id: string | null
-  number: number | null
+  id: string
   seen: boolean
-  answer: string
-  answer_label: string
-  correct: boolean
-  result: string
-  explanation: string
-  cites: CitedLine[]
-  correct_answer: string
+  direction: string
+  direction_label: string
+  note: string | null
+  echo: string
+  unwind: TrackUnwind
   provenance: {kind: ProvenanceKind; label: string; note: string; link_label: string; link_url: string}
   lesson: string
-  record: TrackRecord | null
   report: CaseReport | null
 }
 
@@ -773,22 +797,6 @@ export interface CaseReport {
 
 export type ReportTarget = {judgment_id: string} | {attempt_id: string}
 
-export type OutcomeKind =
-  | 'merged'
-  | 'merged_then_fixed'
-  | 'merged_then_reverted'
-  | 'closed_by_maintainer'
-  | 'superseded'
-  | 'abandoned'
-
-export interface TrackRecord {
-  outcome: OutcomeKind
-  outcome_label: string
-  summary: string
-  evidence: Array<{label: string; url: string}>
-  checked_through: string
-}
-
 export interface OtherTrack {
   key: string
   title: string
@@ -800,7 +808,7 @@ export interface OtherTrack {
 export interface CaseResponse {
   track: Track
   case: TrackCase
-  latest: TrackAttempt | null
+  attempt: TrackAttempt | null
   progress: TrackProgress
 }
 

@@ -11,6 +11,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import Base
@@ -348,7 +349,9 @@ def test_track_attempts_become_case_attempts_and_case_addresses_drop_their_track
                 {"owner": GUEST, "at": NOW},
             )
 
-        assert migrate(engine) == head_revision()
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0012_case_attempts")
+            connection.commit()
 
         with engine.begin() as connection:
             assert connection.execute(text("SELECT id, case_key FROM case_attempts")).all() == [("kept", "shield-keeps-worker")]
@@ -357,7 +360,6 @@ def test_track_attempts_become_case_attempts_and_case_addresses_drop_their_track
             assert connection.execute(text("SELECT attempt_id FROM case_reports")).scalars().all() == ["kept"]
             stored = dict(connection.execute(text("SELECT id, resume_path FROM sessions")).tuples().all())
             assert stored == {GUEST: "/cases/shield-keeps-worker?from=home", COHORT: "/tracks/cancel-cleanly"}
-        assert differences(engine, Base.metadata) == []
 
         with engine.connect() as connection:
             command.downgrade(alembic_config(connection), "0011_drop_shortcut_hint")
@@ -407,3 +409,61 @@ def test_saved_topics_move_to_their_tags_and_the_old_table_keeps_its_rows():
             kept = connection.execute(text("SELECT count(*) FROM account_topics WHERE account_id = :id"), {"id": account})
             assert [row[0] for row in tags] == ["asyncio", "http-client", "python"]
             assert kept.scalar_one() == 3
+
+
+def test_case_attempts_become_one_ungraded_call_per_case_and_the_graded_ones_leave():
+    owner = "77777777-7777-4777-8777-777777777777"
+    with scratch_database() as engine:
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0018_item_tags")
+            connection.commit()
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO sessions (id, created_at, last_seen_at, resume_path) VALUES (:id, now(), now(), '/')"),
+                {"id": owner},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO case_attempts (id, session_id, client_id, case_key, number, answer_key, correct, "
+                    "hint_open, opened_views, elapsed_ms, created_at) "
+                    "VALUES ('graded', :owner, 'client', 'shield-keeps-worker', 1, 'keeps-running', true, false, "
+                    "'[]', 0, now())"
+                ),
+                {"owner": owner},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO case_reports (id, session_id, attempt_id, reason, created_at, updated_at) "
+                    "VALUES ('report', :owner, 'graded', 'several_answers', now(), now())"
+                ),
+                {"owner": owner},
+            )
+
+        assert migrate(engine) == head_revision()
+
+        with engine.begin() as connection:
+            assert connection.execute(text("SELECT count(*) FROM case_attempts")).scalar_one() == 0
+            assert connection.execute(text("SELECT count(*) FROM case_reports")).scalar_one() == 0
+            columns = {column["name"] for column in inspect(connection).get_columns("case_attempts")}
+            assert {"number", "correct", "hint_open", "answer_key"}.isdisjoint(columns)
+            assert {"direction_key", "note"} <= columns
+        assert differences(engine, Base.metadata) == []
+
+        insert = text(
+            "INSERT INTO case_attempts (id, session_id, client_id, case_key, direction_key, opened_views, elapsed_ms, "
+            "created_at) VALUES (:id, :owner, :client, 'shield-keeps-worker', 'carry', '[]', 0, now())"
+        )
+        with engine.begin() as connection:
+            connection.execute(insert, {"id": "first", "owner": owner, "client": "one"})
+        with pytest.raises(IntegrityError):
+            with engine.begin() as connection:
+                connection.execute(insert, {"id": "second", "owner": owner, "client": "two"})
+
+        with engine.connect() as connection:
+            command.downgrade(alembic_config(connection), "0018_item_tags")
+            connection.commit()
+        with engine.begin() as connection:
+            columns = {column["name"] for column in inspect(connection).get_columns("case_attempts")}
+            assert {"number", "correct", "hint_open", "answer_key"} <= columns
+            assert {"direction_key", "note"}.isdisjoint(columns)
+            assert connection.execute(text("SELECT count(*) FROM case_attempts")).scalar_one() == 0

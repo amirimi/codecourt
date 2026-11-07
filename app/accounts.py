@@ -500,10 +500,8 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
         "case_attempts": [
             {
                 "case": attempt.case_key,
-                "number": attempt.number,
-                "answer": attempt.answer_key,
-                "correct": attempt.correct,
-                "hint_open": attempt.hint_open,
+                "direction": attempt.direction_key,
+                "note": attempt.note,
                 "opened_views": attempt.opened_views,
                 "elapsed_ms": attempt.elapsed_ms,
                 "created_at": iso(attempt.created_at),
@@ -514,7 +512,7 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
             for attempt in db.scalars(
                 select(CaseAttempt)
                 .where(CaseAttempt.owner_id == owner.id)
-                .order_by(CaseAttempt.created_at, CaseAttempt.number)
+                .order_by(CaseAttempt.created_at)
             )
         ],
         "interactions": [

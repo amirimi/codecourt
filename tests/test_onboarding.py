@@ -257,8 +257,8 @@ def test_home_features_the_track_that_shares_the_most_topics_and_shows_them(brow
 def test_the_latest_attempt_still_decides_the_featured_track(browsers):
     browser = google_account(browsers)
     choose(browser, ["asyncio"])
-    answer = browser.get(f"/api/cases/{REQUESTS_CASE}").json()["case"]["answers"][0]["key"]
-    attempt = {"attempt_id": str(uuid4()), "answer": answer, "hint_open": False, "opened_views": [], "elapsed_ms": 9_000}
+    direction = browser.get(f"/api/cases/{REQUESTS_CASE}").json()["case"]["directions"][0]["key"]
+    attempt = {"attempt_id": str(uuid4()), "direction": direction, "opened_views": [], "elapsed_ms": 9_000}
     assert browser.post(f"/api/cases/{REQUESTS_CASE}/attempts", json=attempt).status_code == 200
     assert home(browser)["track"]["key"] == REQUESTS_TRACK
 

@@ -7,7 +7,6 @@ lesson: Cancelling a task and that task finishing are separate steps.
 area: Cancellation
 situation: Shutdown sometimes waits on slow requests. This change cancels them and closes the connection pool straight away.
 question: Shutdown cancels three requests that are mid-generation. What happens to their audit entries?
-hint: "Ask what each request still has to do after `cancel()`, and what it needs to do it."
 files:
   - path: service/server.py
     before: server.before.py
@@ -25,29 +24,42 @@ views:
     label: Requirement
     path: service/REQUIREMENTS.md
     file: requirement.md
-answers:
-  - key: cancel-stops
-    label: Approve. cancel() stops each request before the pool closes.
-    correct: false
-    result: Not quite. cancel() only asks.
-    explanation: "A cancelled task stops at its next `await`, once the event loop runs it again. `close` reaches `pool.close()` before any of the requests has had that turn."
-    cites:
-      - {path: service/server.py, side: new, text: "request.cancel()"}
-  - key: entries-lost
-    label: Request changes. The requests' cleanup runs after the pool closes, so their entries fail.
-    correct: true
-    result: Good catch. Those entries would be lost.
-    explanation: "`cancel()` only schedules a `CancelledError`. Each request still runs its `except` branch, which writes `request cancelled` through the pool. Without the `gather`, the pool starts closing first, and each write that asks it for a connection fails, which breaks C5."
-    cites:
-      - {path: service/server.py, side: old, text: "await asyncio.gather(*self.requests, return_exceptions=True)"}
-      - {path: service/server.py, side: new, text: "await self.pool.close()"}
-  - key: waits-forever
-    label: Request changes. Shutdown now waits forever for the requests.
-    correct: false
-    result: Not quite. It no longer waits at all.
-    explanation: "The removed `gather` was the only wait. Shutdown is quick now, and the requests' cleanup pays for it."
-    cites:
-      - {path: service/server.py, side: old, text: "await asyncio.gather(*self.requests, return_exceptions=True)"}
+directions:
+- key: carry
+  label: Carry the faster shutdown
+  detail: Cancel the requests and close the pool straight away.
+  echo: Each request's cleanup then writes through a pool that is already closing, so its entry fails and C5 breaks.
+- key: narrow
+  label: Wait for cleanup, with a time limit
+  detail: Keep the wait, and bound how long shutdown gives it.
+  echo: Waiting for the cancelled requests before closing keeps C5, and a time limit bounds the slow case.
+- key: keep
+  label: Keep waiting for the requests
+  detail: Accept the slower shutdown.
+  echo: That is the code before this change, where `gather` lets every cleanup finish before the pool closes.
+- key: hold
+  label: Hold, or take another approach
+  detail: Neither settles my concern.
+  echo: '`cancel()` only schedules the `CancelledError`, so another approach still has to let each cleanup run before the
+    pool closes.'
+unwind:
+- title: The pool closes before the cleanup runs.
+  text: '`cancel()` only schedules a `CancelledError`. Each request still runs its `except` branch, which writes `request
+    cancelled` through the pool. Without the `gather`, the pool starts closing first, and each write that asks it for a connection
+    fails, which breaks C5.'
+  cites:
+  - path: service/server.py
+    side: old
+    text: await asyncio.gather(*self.requests, return_exceptions=True)
+  - path: service/server.py
+    side: new
+    text: await self.pool.close()
+  sources:
+  - label: Task.cancel in the Python documentation
+    url: https://docs.python.org/3/library/asyncio-task.html#asyncio.Task.cancel
+    file: asyncio-task-cancel.txt
+    quote: The method arranges for a CancelledError exception to be thrown into the wrapped coroutine on the next cycle of
+      the event loop.
 provenance:
   kind: authored
   note: Built to close the track on shutdown order, and it reconstructs no incident.

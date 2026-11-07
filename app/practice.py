@@ -1,9 +1,13 @@
 """Practice: every case LiCode teaches with, and the tracks that put them in order.
 
 Cases live in `app/fixtures/cases/`, one folder each, and are loaded and validated once before anything is served.
-Each case holds the code before and after one change, a question with three answers of which exactly one is correct,
-and where the case came from. Every answer opens with a review verdict, so choosing one reads as a review. The diff is
-built here from the two versions, so authors never write hunks by hand.
+Each case holds the code before and after one change, a question, four ungraded directions the learner can take it,
+and where the case came from. The diff is built here from the two versions, so authors never write hunks by hand.
+
+After the learner keeps a call, the case unwinds. A case adapted from a real change unwinds through dated events
+from its history, and a case written for LiCode through one undated event saying what its code does. Every event
+quotes its sources, and each quote is checked against the source text saved in the case's `sources/` folder, so the
+page shows only words the source holds. A direction's echo compares it with what happened, and nothing grades it.
 
 A track in `app/fixtures/tracks/` lists case keys in order, all from one repository, and names its topics as
 canonical tags, the same tags a person's repositories yield. `app/fixtures/practice.yaml`
@@ -11,9 +15,8 @@ lists the tracks in the order Practice shows them, and every case belongs to exa
 address, so a case keeps its address and its records whichever track holds it.
 
 A case adapted from a real change also carries its historical record: the revisions it was cut from, what became of
-the change, and when the history was last checked. The record is kept apart from the answer key, because what
-happened to a change never decides whether the code was sound. Only its outcome, summary and evidence links are ever
-served, and only after an answer.
+the change, and when the history was last checked. Only its outcome and that date are ever served, and only after a
+call.
 """
 
 from __future__ import annotations
@@ -21,19 +24,48 @@ from __future__ import annotations
 import difflib
 import re
 from dataclasses import dataclass
+from datetime import date
 from functools import cache
 from pathlib import Path
 from typing import Literal, assert_never
 
 import yaml
 
+from app.case_sources import quote_problem
 from app.patches import cited_line_keys, validate_paths
 from app.topics import TagTable, canonical, is_canonical, load_tag_table
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
-ANSWERS_PER_CASE = 3
-VERDICTS = ("Approve. ", "Request changes. ", "Need more context. ")
+SOURCES = "sources"
+DIRECTIONS_PER_CASE = 4
+MAX_DIRECTION_LABEL = 40
+MAX_DIRECTION_DETAIL = 90
+MAX_ECHO = 200
+MAX_TAB = 32
+MAX_EVENT_TITLE = 60
+MAX_EVENT_TEXT = 600
+MAX_ASIDE = 300
+MAX_SOURCE_LABEL = 60
+CASE_FIELDS = frozenset(
+    {
+        "key",
+        "repository",
+        "language",
+        "title",
+        "topic",
+        "lesson",
+        "area",
+        "situation",
+        "question",
+        "files",
+        "views",
+        "directions",
+        "unwind",
+        "provenance",
+        "record",
+    }
+)
 PULL_REQUEST = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 
 ProvenanceKind = Literal["adapted", "authored"]
@@ -62,20 +94,53 @@ class PracticeError(RuntimeError):
 
 
 @dataclass(frozen=True)
-class Citation:
+class DiffCitation:
+    """One line on one side of the change, numbered as that version numbers it."""
+
     path: str
     side: Side
     line: int
 
 
 @dataclass(frozen=True)
-class Answer:
+class ViewCitation:
+    """One line of a context view, numbered from the view's first line."""
+
+    view: str
+    line: int
+
+
+Citation = DiffCitation | ViewCitation
+
+
+@dataclass(frozen=True)
+class Direction:
     key: str
     label: str
-    correct: bool
-    result: str
-    explanation: str
+    detail: str
+    echo: str
+
+
+@dataclass(frozen=True)
+class Source:
+    """A link and the verbatim words it is quoted for."""
+
+    label: str
+    url: str
+    quote: str
+
+
+@dataclass(frozen=True)
+class Event:
+    """One step of a case's Unwind. An adapted case's events are dated history, and an authored case's one is not."""
+
+    date: str | None
+    tab: str | None
+    title: str
+    text: str
+    aside: str | None
     cites: tuple[Citation, ...]
+    sources: tuple[Source, ...]
 
 
 @dataclass(frozen=True)
@@ -106,12 +171,6 @@ class Provenance:
 
 
 @dataclass(frozen=True)
-class Link:
-    label: str
-    url: str
-
-
-@dataclass(frozen=True)
 class Note:
     """One dated fact from the history, such as a review comment or a later commit. Kept for authors, never served."""
 
@@ -123,8 +182,6 @@ class Note:
 @dataclass(frozen=True)
 class Record:
     outcome: OutcomeKind
-    summary: str
-    evidence: tuple[Link, ...]
     base: str
     reviewed: str
     checked_through: str
@@ -161,19 +218,15 @@ class Case:
     area: str
     situation: str
     question: str
-    hint: str
     files: tuple[dict[str, str], ...]
     views: tuple[View, ...]
-    answers: tuple[Answer, ...]
+    directions: tuple[Direction, ...]
+    unwind: tuple[Event, ...]
     provenance: Provenance
     record: Record | None
 
-    @property
-    def correct_answer(self) -> Answer:
-        return next(answer for answer in self.answers if answer.correct)
-
-    def answer(self, key: str) -> Answer | None:
-        return next((answer for answer in self.answers if answer.key == key), None)
+    def direction(self, key: str) -> Direction | None:
+        return next((direction for direction in self.directions if direction.key == key), None)
 
     def has_view(self, key: str) -> bool:
         return any(view.key == key for view in self.views)
@@ -213,6 +266,16 @@ class Track:
         positions = [index for index, case in enumerate(self.cases, start=1) if case.key == key]
         assert len(positions) == 1, f"{key} is a case of {self.key}."
         return positions[0]
+
+
+@dataclass(frozen=True)
+class CaseText:
+    """Every line a citation may name: each changed file's two versions, the lines the diff shows, and each code view.
+    A prose view, such as a requirements note, renders without line numbers, so nothing cites into it."""
+
+    versions: dict[tuple[str, Side], list[str]]
+    shown: set[tuple[str, str, int]]
+    views: dict[str, list[str]]
 
 
 def language_of(path: str) -> str:
@@ -265,23 +328,36 @@ def parse_side(value: str, where: str) -> Side:
             raise PracticeError(f"{where} names side {value!r}, which is neither old nor new.")
 
 
-def resolve_citation(
-    cite: dict[str, str],
-    versions: dict[tuple[str, Side], list[str]],
-    shown: set[tuple[str, str, int]],
-    where: str,
-) -> Citation:
+def line_of(lines: list[str], text: str, where: str) -> int:
+    matches = [number for number, line in enumerate(lines, start=1) if line.strip() == text]
+    if len(matches) != 1:
+        raise PracticeError(f"{where} cites text {text!r}, found {len(matches)} times instead of once.")
+    return matches[0]
+
+
+def diff_citation(cite: dict[str, str], text: CaseText, where: str) -> DiffCitation:
     side = parse_side(cite["side"], where)
-    lines = versions.get((cite["path"], side))
+    lines = text.versions.get((cite["path"], side))
     if lines is None:
         raise PracticeError(f"{where} cites {cite['path']}, which the change does not touch.")
-    matches = [number for number, line in enumerate(lines, start=1) if line.strip() == cite["text"]]
-    if len(matches) != 1:
-        raise PracticeError(f"{where} cites text {cite['text']!r}, found {len(matches)} times instead of once.")
-    citation = Citation(path=cite["path"], side=side, line=matches[0])
-    if (citation.path, citation.side, citation.line) not in shown:
+    citation = DiffCitation(path=cite["path"], side=side, line=line_of(lines, cite["text"], where))
+    if (citation.path, citation.side, citation.line) not in text.shown:
         raise PracticeError(f"{where} cites a line the diff does not show.")
     return citation
+
+
+def view_citation(cite: dict[str, str], text: CaseText, where: str) -> ViewCitation:
+    lines = text.views.get(cite["view"])
+    if lines is None:
+        raise PracticeError(f"{where} cites a line of {cite['view']}, but the case has no code view {cite['view']}.")
+    return ViewCitation(view=cite["view"], line=line_of(lines, cite["text"], where))
+
+
+def resolve_citation(cite: dict[str, str], text: CaseText, where: str) -> Citation:
+    """A line named by its exact text, which must appear exactly once in the version or view it names."""
+    if "view" in cite:
+        return view_citation(cite, text, where)
+    return diff_citation(cite, text, where)
 
 
 def parse_provenance(document: dict[str, str], where: str) -> Provenance:
@@ -332,15 +408,8 @@ def parse_record(document: dict | None, where: str) -> Record | None:
     """A real change's history. A case written for LiCode has none."""
     if document is None:
         return None
-    evidence = tuple(
-        Link(label=link["label"], url=https_link(link["url"], where)) for link in document["evidence"]
-    )
-    if not evidence:
-        raise PracticeError(f"{where} records an outcome with no evidence.")
     return Record(
         outcome=parse_outcome(document.get("outcome"), where),
-        summary=document["summary"],
-        evidence=evidence,
         base=commit(document.get("base"), "base", where),
         reviewed=commit(document.get("reviewed"), "reviewed", where),
         checked_through=str(document["checked_through"]),
@@ -349,30 +418,118 @@ def parse_record(document: dict | None, where: str) -> Record | None:
     )
 
 
-def load_answers(document: dict, versions: dict[tuple[str, Side], list[str]], shown: set, key: str) -> tuple[Answer, ...]:
-    answers = tuple(
-        Answer(
-            key=answer["key"],
-            label=answer["label"],
-            correct=answer["correct"],
-            result=answer["result"],
-            explanation=answer["explanation"],
-            cites=tuple(resolve_citation(cite, versions, shown, f"{key}/{answer['key']}") for cite in answer["cites"]),
+def bounded(document: dict, field: str, limit: int, where: str) -> str:
+    value = document.get(field)
+    if not isinstance(value, str) or not value.strip():
+        raise PracticeError(f"{where} has no {field}.")
+    if len(value) > limit:
+        raise PracticeError(f"{where} {field} runs past {limit} characters.")
+    return value
+
+
+def optional_bounded(document: dict, field: str, limit: int, where: str) -> str | None:
+    if document.get(field) is None:
+        return None
+    return bounded(document, field, limit, where)
+
+
+def load_directions(document: dict, key: str) -> tuple[Direction, ...]:
+    directions = tuple(
+        Direction(
+            key=bounded(entry, "key", 80, f"{key} direction"),
+            label=bounded(entry, "label", MAX_DIRECTION_LABEL, f"{key}/{entry.get('key')}"),
+            detail=bounded(entry, "detail", MAX_DIRECTION_DETAIL, f"{key}/{entry.get('key')}"),
+            echo=bounded(entry, "echo", MAX_ECHO, f"{key}/{entry.get('key')}"),
         )
-        for answer in document["answers"]
+        for entry in document.get("directions", [])
     )
-    if len(answers) != ANSWERS_PER_CASE:
-        raise PracticeError(f"{key} must offer {ANSWERS_PER_CASE} answers.")
-    if sum(answer.correct for answer in answers) != 1:
-        raise PracticeError(f"{key} must have exactly one correct answer.")
-    if len({answer.key for answer in answers}) != len(answers):
-        raise PracticeError(f"{key} repeats an answer key.")
-    if any(not answer.cites for answer in answers):
-        raise PracticeError(f"{key} must anchor every explanation in at least one line.")
-    for answer in answers:
-        if not answer.label.startswith(VERDICTS):
-            raise PracticeError(f"{key}/{answer.key} must open with a review verdict, such as Approve. or Request changes.")
-    return answers
+    if len(directions) != DIRECTIONS_PER_CASE:
+        raise PracticeError(f"{key} must offer four directions.")
+    if len({direction.key for direction in directions}) != len(directions):
+        raise PracticeError(f"{key} repeats a direction key.")
+    return directions
+
+
+def saved_source(directory: Path, name: str, where: str) -> str:
+    path = directory / SOURCES / name
+    if Path(name).name != name or not path.is_file():
+        raise PracticeError(f"{where} names {name}, which has no saved source in {SOURCES}/.")
+    return path.read_text()
+
+
+def load_source(document: dict, directory: Path, where: str) -> Source:
+    quote = document["quote"]
+    url = https_link(document["url"], where)
+    match quote_problem(quote, saved_source(directory, document["file"], where)):
+        case None:
+            pass
+        case "too_long":
+            raise PracticeError(f"{where} quotes text that runs past 320 characters.")
+        case "too_many_sentences":
+            raise PracticeError(f"{where} quotes more than two sentences.")
+        case "not_in_source":
+            raise PracticeError(f"{where} quotes {quote!r}, which is not found in its saved source.")
+        case _ as unreachable:
+            assert_never(unreachable)
+    return Source(label=bounded(document, "label", MAX_SOURCE_LABEL, where), url=url, quote=quote)
+
+
+def event_date(document: dict, kind: ProvenanceKind, where: str) -> str | None:
+    value = document.get("date")
+    match kind:
+        case "adapted":
+            if value is None:
+                raise PracticeError(f"{where} must be dated, because it records history.")
+            return date.fromisoformat(str(value)).isoformat()
+        case "authored":
+            if value is not None:
+                raise PracticeError(f"{where} must be undated, because the case reconstructs no history.")
+            return None
+        case _:
+            assert_never(kind)
+
+
+def load_event(document: dict, directory: Path, text: CaseText, kind: ProvenanceKind, several: bool, where: str) -> Event:
+    sources = tuple(load_source(source, directory, f"{where} source") for source in document.get("sources", []))
+    if not sources:
+        raise PracticeError(f"{where} needs at least one source.")
+    tab = optional_bounded(document, "tab", MAX_TAB, where)
+    if several and tab is None:
+        raise PracticeError(f"{where} has no tab.")
+    return Event(
+        date=event_date(document, kind, where),
+        tab=tab,
+        title=bounded(document, "title", MAX_EVENT_TITLE, where),
+        text=bounded(document, "text", MAX_EVENT_TEXT, where),
+        aside=optional_bounded(document, "aside", MAX_ASIDE, where),
+        cites=tuple(resolve_citation(cite, text, where) for cite in document.get("cites", [])),
+        sources=sources,
+    )
+
+
+def load_unwind(document: dict, directory: Path, text: CaseText, kind: ProvenanceKind, key: str) -> tuple[Event, ...]:
+    entries = document.get("unwind", [])
+    if not entries:
+        raise PracticeError(f"{key} must unwind through at least one event.")
+    if kind == "authored" and len(entries) != 1:
+        raise PracticeError(f"{key} is written for LiCode, so it unwinds through exactly one event.")
+    several = len(entries) > 1
+    events = tuple(
+        load_event(entry, directory, text, kind, several, f"{key} event {index}")
+        for index, entry in enumerate(entries, start=1)
+    )
+    dates = [event.date for event in events if event.date is not None]
+    if dates != sorted(dates):
+        raise PracticeError(f"{key} must list its events in date order.")
+    return events
+
+
+def case_text(directory: Path, document: dict, files: tuple[dict[str, str], ...], views: tuple[View, ...]) -> CaseText:
+    return CaseText(
+        versions=version_lines(directory, document["files"]),
+        shown=cited_line_keys(files),
+        views={view.key: view.source.splitlines() for view in views if view.language != "markdown"},
+    )
 
 
 def load_case(directory: Path) -> Case:
@@ -380,6 +537,9 @@ def load_case(directory: Path) -> Case:
     key = document["key"]
     if key != directory.name:
         raise PracticeError(f"{directory.name} holds a case named {key}.")
+    unknown = sorted(set(document) - CASE_FIELDS)
+    if unknown:
+        raise PracticeError(f"{key} has an unknown field {unknown[0]}.")
     files = changed_files(directory, document["files"])
     views = tuple(
         View(
@@ -393,7 +553,6 @@ def load_case(directory: Path) -> Case:
     )
     if len({view.key for view in views}) != len(views):
         raise PracticeError(f"{key} repeats a view key.")
-    shown = cited_line_keys(files)
     provenance = parse_provenance(document["provenance"], key)
     record = parse_record(document.get("record"), key)
     if (provenance.kind == "adapted") != (record is not None):
@@ -408,10 +567,10 @@ def load_case(directory: Path) -> Case:
         area=document["area"],
         situation=document["situation"],
         question=document["question"],
-        hint=document["hint"],
         files=files,
         views=views,
-        answers=load_answers(document, version_lines(directory, document["files"]), shown, key),
+        directions=load_directions(document, key),
+        unwind=load_unwind(document, directory, case_text(directory, document, files, views), provenance.kind, key),
         provenance=provenance,
         record=record,
     )
