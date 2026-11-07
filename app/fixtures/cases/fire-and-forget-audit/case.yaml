@@ -39,6 +39,7 @@ directions:
   echo: marimo also turned on the `RUF006` lint rule, so a bare `create_task` can't come back.
 unwind:
 - date: '2026-04-20'
+  scene: unwind-reference
   title: marimo holds on to its tasks.
   text: Pull request 9261 keeps each background task in a module-level set until a done callback discards it. It also turns
     on the `RUF006` lint rule, which flags a `create_task` whose result is thrown away.
@@ -56,6 +57,139 @@ unwind:
     file: asyncio-create-task.txt
     quote: Save a reference to the result of this function, to avoid a task disappearing mid-execution. The event loop only
       keeps weak references to tasks.
+illustration:
+  file: illustration.svg
+  label: The answer path reaches audit.write by await before the change and by create_task after it
+  scenes:
+  - key: before
+    label: 'Before: the write is awaited'
+    when: before_call
+    hide:
+    - create-task
+    steps:
+    - title: The handler awaits the audit write
+      text: The answer path waits here until audit.write returns, and only then goes on to return the answer.
+      cite:
+        path: service/inference.py
+        side: old
+        text: await audit.write("answered")
+      lit:
+      - await-write
+      - w-await
+      - write
+      warn: []
+    - title: The write takes a pooled connection
+      text: audit.write opens a connection from the pool.
+      cite:
+        view: audit
+        text: 'async with self.pool.connection() as connection:'
+      lit:
+      - write
+      - w-pool
+      - pool
+      warn: []
+    - title: The entry is inserted
+      text: The connection runs the INSERT that records the entry.
+      cite:
+        view: audit
+        text: await connection.execute("INSERT INTO audit (entry) VALUES ($1)", entry)
+      lit:
+      - pool
+      - w-exec
+      - execute
+      warn: []
+  - key: after
+    label: 'After: the write is a task'
+    when: before_call
+    hide:
+    - await-write
+    steps:
+    - title: The handler schedules the write as a task
+      text: create_task schedules audit.write and returns at once, so the answer goes back without waiting for it.
+      cite:
+        path: service/inference.py
+        side: new
+        text: asyncio.create_task(audit.write("answered"))
+      lit:
+      - create-task
+      - w-task
+      - write
+      warn: []
+    - title: The write still takes a pooled connection
+      text: The scheduled audit.write opens a connection from the pool as before.
+      cite:
+        view: audit
+        text: 'async with self.pool.connection() as connection:'
+      lit:
+      - write
+      - w-pool
+      - pool
+      warn: []
+    - title: The entry is inserted by the task
+      text: The INSERT is the same statement. It now runs in the scheduled task.
+      cite:
+        view: audit
+        text: await connection.execute("INSERT INTO audit (entry) VALUES ($1)", entry)
+      lit:
+      - pool
+      - w-exec
+      - execute
+      warn: []
+  - key: unwind-reference
+    label: 'Event 1: the task is not held'
+    when: after_call
+    hide:
+    - await-write
+    steps:
+    - title: The task result is thrown away
+      text: The Task that create_task returns is not stored anywhere. The event loop keeps only a weak reference to it.
+      cite:
+        path: service/inference.py
+        side: new
+        text: asyncio.create_task(audit.write("answered"))
+      lit:
+      - create-task
+      - w-task
+      - write
+      - create-task-after
+      - write-after
+      warn:
+      - create-task
+      - write
+      - create-task-after
+      - write-after
+    - title: The handler returns with the task unreferenced
+      text: The handler returns the answer. Nothing else refers to the write task, so it may be collected before it is done.
+      cite:
+        path: service/inference.py
+        side: new
+        text: return answer
+      lit:
+      - create-task
+      - w-task
+      - write
+      - create-task-after
+      - write-after
+      warn:
+      - create-task
+      - write
+      - create-task-after
+      - write-after
+    - title: The INSERT may never run to its end
+      text: The INSERT is the write's last action. A task that disappears mid-execution may stop before reaching it.
+      cite:
+        view: audit
+        text: await connection.execute("INSERT INTO audit (entry) VALUES ($1)", entry)
+      lit:
+      - write
+      - w-pool
+      - pool
+      - w-exec
+      - execute
+      - write-after
+      warn:
+      - write
+      - write-after
 provenance:
   kind: adapted
   source_label: marimo-team/marimo pull request 9261
