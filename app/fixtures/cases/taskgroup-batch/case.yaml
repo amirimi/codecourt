@@ -39,6 +39,7 @@ directions:
   echo: The diff already moves the handler to `except* ModelError`, which matches a `ModelError` inside the group.
 unwind:
 - title: A failure now stops the batch.
+  scene: failure
   text: '`gather` raised the first error and left the other workers running. A `TaskGroup` cancels its remaining tasks and
     waits for them before it raises, which is what C4 asks for. The handler''s `except*` still catches the `ModelError`.'
   cites:
@@ -54,6 +55,122 @@ unwind:
     file: asyncio-task-groups.txt
     quote: The first time any of the tasks belonging to the group fails with an exception other than asyncio.CancelledError,
       the remaining tasks in the group are cancelled.
+illustration:
+  file: illustration.svg
+  label: A batch of workers run by run_batch, with gather before the change and a TaskGroup after it
+  scenes:
+  - key: before
+    label: 'Before: gather'
+    when: before_call
+    hide:
+    - group
+    steps:
+    - title: gather runs one worker per request
+      text: run_batch hands every worker to asyncio.gather and awaits the results.
+      cite:
+        path: service/batch.py
+        side: old
+        text: return await asyncio.gather(*(run_request(worker, audit) for worker in workers))
+      lit:
+      - batch
+      - gather
+      - w1
+      - w2
+      - b-g
+      - g-w1
+      - g-w2
+      warn: []
+    - title: The handler catches ModelError
+      text: answer_all awaits run_batch inside a plain except for ModelError.
+      cite:
+        path: service/handler.py
+        side: old
+        text: 'except ModelError as error:'
+      lit:
+      - handler
+      - batch
+      - h-b
+      warn: []
+  - key: after
+    label: 'After: TaskGroup'
+    when: before_call
+    hide:
+    - gather
+    steps:
+    - title: run_batch opens a TaskGroup
+      text: The batch now runs inside an async with block on a TaskGroup.
+      cite:
+        path: service/batch.py
+        side: new
+        text: 'async with asyncio.TaskGroup() as group:'
+      lit:
+      - batch
+      - group
+      - b-t
+      warn: []
+    - title: Each worker becomes a task in the group
+      text: create_task puts one run_request task per worker into the group.
+      cite:
+        path: service/batch.py
+        side: new
+        text: tasks = [group.create_task(run_request(worker, audit)) for worker in workers]
+      lit:
+      - group
+      - w1
+      - w2
+      - t-w1
+      - t-w2
+      warn: []
+    - title: The handler uses except*
+      text: answer_all catches ModelError with except* and keeps the first exception of the group.
+      cite:
+        path: service/handler.py
+        side: new
+        text: 'except* ModelError as group:'
+      lit:
+      - handler
+      - batch
+      - h-b
+      warn: []
+  - key: failure
+    label: 'After the call: one worker fails'
+    when: after_call
+    hide:
+    - gather
+    steps:
+    - title: One task in the group fails
+      text: The first worker raises ModelError while the second is still generating.
+      cite:
+        path: service/batch.py
+        side: new
+        text: tasks = [group.create_task(run_request(worker, audit)) for worker in workers]
+      lit:
+      - group
+      - w1
+      - w2
+      - t-w1
+      - t-w2
+      - w1-after
+      - w2-after
+      warn:
+      - w1
+      - w1-after
+    - title: The group handles the other worker
+      text: The group cancels the remaining task and waits for it, then raises to the handler's except*.
+      cite:
+        path: service/handler.py
+        side: new
+        text: 'except* ModelError as group:'
+      lit:
+      - handler
+      - batch
+      - group
+      - w2
+      - h-b
+      - b-t
+      - t-w2
+      - w2-after
+      warn: []
 provenance:
   kind: authored
   note: Built to show a sound change in the same service, and it reconstructs no incident.
