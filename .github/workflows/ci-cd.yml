@@ -48,6 +48,11 @@ jobs:
       - name: Python tests
         run: docker compose -f compose.yaml -f compose.test.yaml exec -T app python -m pytest
 
+      - name: Illustrator tests
+        run: |
+          python3 -m pip install --user --quiet uv==0.13.6
+          uv run --project illustrator --frozen pytest -q illustrator/tests
+
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: 22

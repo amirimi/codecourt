@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 256">
+  <title>How shutdown cancels its requests and closes the pool, lane by lane</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <path class="wire" d="M60,44 L60,248"/>
+  <path class="wire" d="M180,44 L180,248"/>
+  <path class="wire" d="M300,44 L300,248"/>
+  <g id="server" class="node">
+    <rect x="8" y="8" width="104" height="36" rx="6"/>
+    <text class="label" x="20" y="30">close</text>
+  </g>
+  <g id="request" class="node">
+    <rect x="128" y="8" width="104" height="36" rx="6"/>
+    <text class="label" x="140" y="30">run_request</text>
+  </g>
+  <g id="pool" class="node">
+    <rect x="248" y="8" width="104" height="36" rx="6"/>
+    <text class="label" x="260" y="30">self.pool</text>
+  </g>
+  <g id="cancel" class="node">
+    <rect x="8" y="76" width="104" height="36" rx="6"/>
+    <text class="label" x="20" y="98">cancel()</text>
+  </g>
+  <g id="gather" class="node">
+    <rect x="8" y="144" width="104" height="36" rx="6"/>
+    <text class="label" x="20" y="166">gather</text>
+  </g>
+  <g id="cleanup" class="node">
+    <rect x="128" y="144" width="104" height="36" rx="6"/>
+    <text class="label" x="140" y="166">audit.write</text>
+  </g>
+  <g id="closing" class="node">
+    <rect x="248" y="212" width="104" height="36" rx="6"/>
+    <text class="label" x="260" y="234">close()</text>
+  </g>
+  <path id="w-cancel" class="wire" d="M60,112 L180,140" marker-end="url(#arrow)"/>
+  <path id="w-close" class="wire" d="M60,180 L300,208" marker-end="url(#arrow)"/>
+</svg>
