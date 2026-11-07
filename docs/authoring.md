@@ -233,7 +233,7 @@ The app cannot reach GitHub or any other site when it starts, so save the source
 
 ### Illustration
 
-A case may carry an illustration the curator draws for it, and a case without one reads complete. The curator draws one SVG, names its parts, then writes the scenes that step through it. The page shows the before-call scenes beside the code, and each after-call scene inside the one Unwind event that names it as its `scene`.
+A case may carry an illustration the curator draws for it, and a case without one reads complete. The rules of thumb for what a drawing shows are in [Illustrating a case](illustrating.md). The [illustrator](../illustrator/README.md) drafts drawings with the model under those rules and opens a pull request for review. The curator draws one SVG, names its parts, then writes the scenes that step through it. The page shows the before-call scenes beside the code, and each after-call scene inside the one Unwind event that names it as its `scene`.
 
 ```yaml
 illustration:

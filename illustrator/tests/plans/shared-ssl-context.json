@@ -1,0 +1,369 @@
+{
+  "layout": "flow",
+  "label": "How a verify=True request reaches its TLS context, from the Requests adapter through urllib3 to the server",
+  "parts": [
+    {
+      "id": "r1",
+      "label": {
+        "words": "Request 1",
+        "code": false
+      },
+      "detail": {
+        "words": "verify is True",
+        "code": true
+      },
+      "after_call_detail": {
+        "words": "cert=client.pem",
+        "code": false
+      }
+    },
+    {
+      "id": "r2",
+      "label": {
+        "words": "Request 2",
+        "code": false
+      },
+      "detail": {
+        "words": "verify is True",
+        "code": true
+      },
+      "after_call_detail": null
+    },
+    {
+      "id": "adapter",
+      "label": {
+        "words": "requests/adapters.py",
+        "code": false
+      },
+      "detail": {
+        "words": "_urllib3_request_context",
+        "code": true
+      },
+      "after_call_detail": null
+    },
+    {
+      "id": "urllib3",
+      "label": {
+        "words": "urllib3",
+        "code": false
+      },
+      "detail": {
+        "words": "ssl_wrap_socket",
+        "code": true
+      },
+      "after_call_detail": null
+    },
+    {
+      "id": "ctx-own",
+      "label": {
+        "words": "A new SSLContext",
+        "code": false
+      },
+      "detail": {
+        "words": "one per connection",
+        "code": false
+      },
+      "after_call_detail": null
+    },
+    {
+      "id": "ctx-shared",
+      "label": {
+        "words": "_preloaded_ssl_context",
+        "code": true
+      },
+      "detail": {
+        "words": "one per process, loaded once",
+        "code": false
+      },
+      "after_call_detail": {
+        "words": "now holds client.pem",
+        "code": false
+      }
+    },
+    {
+      "id": "server",
+      "label": {
+        "words": "HTTPS server",
+        "code": false
+      },
+      "detail": {
+        "words": "verified against the CA bundle",
+        "code": false
+      },
+      "after_call_detail": {
+        "words": "is shown client.pem",
+        "code": false
+      }
+    }
+  ],
+  "rows": [
+    {
+      "slots": [
+        [
+          "r1"
+        ],
+        [
+          "r2"
+        ]
+      ]
+    },
+    {
+      "slots": [
+        [
+          "adapter"
+        ]
+      ]
+    },
+    {
+      "slots": [
+        [
+          "urllib3"
+        ]
+      ]
+    },
+    {
+      "slots": [
+        [
+          "ctx-own",
+          "ctx-shared"
+        ]
+      ]
+    },
+    {
+      "slots": [
+        [
+          "server"
+        ]
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-r1",
+      "source": "r1",
+      "target": "adapter"
+    },
+    {
+      "id": "w-r2",
+      "source": "r2",
+      "target": "adapter"
+    },
+    {
+      "id": "w-adapter",
+      "source": "adapter",
+      "target": "urllib3"
+    },
+    {
+      "id": "w-context",
+      "source": "urllib3",
+      "target": "ctx-shared"
+    },
+    {
+      "id": "w-server",
+      "source": "ctx-shared",
+      "target": "server"
+    }
+  ],
+  "scenes": [
+    {
+      "key": "before",
+      "label": "Before the change",
+      "when": "before_call",
+      "event": null,
+      "steps": [
+        {
+          "title": "Each request asks for a verified connection.",
+          "text": "With `verify=True`, the adapter sets `cert_reqs` and passes no context of its own.",
+          "cite": {
+            "path": "src/requests/adapters.py",
+            "side": "old",
+            "view": null,
+            "text": "pool_kwargs[\"cert_reqs\"] = cert_reqs"
+          },
+          "lit": [
+            "r1",
+            "r2",
+            "w-r1",
+            "w-r2",
+            "adapter"
+          ],
+          "warn": []
+        },
+        {
+          "title": "urllib3 builds a context for the connection.",
+          "text": "Given no context, urllib3 makes one for the connection and loads the CA bundle into it.",
+          "cite": {
+            "path": null,
+            "side": null,
+            "view": "urllib3",
+            "text": "context.load_verify_locations(ca_certs, ca_cert_dir, ca_cert_data)"
+          },
+          "lit": [
+            "adapter",
+            "w-adapter",
+            "urllib3",
+            "w-context",
+            "ctx-own"
+          ],
+          "warn": []
+        },
+        {
+          "title": "The server is verified against that bundle.",
+          "text": "Every new connection pays for loading the bundle again, which is the cost this change sets out to remove.",
+          "cite": {
+            "path": "src/requests/adapters.py",
+            "side": "old",
+            "view": null,
+            "text": "cert_reqs = \"CERT_REQUIRED\""
+          },
+          "lit": [
+            "ctx-own",
+            "w-server",
+            "server"
+          ],
+          "warn": []
+        }
+      ]
+    },
+    {
+      "key": "after",
+      "label": "After the change",
+      "when": "before_call",
+      "event": null,
+      "steps": [
+        {
+          "title": "Importing Requests builds one context.",
+          "text": "`_preloaded_ssl_context` is created once, when the module loads.",
+          "cite": {
+            "path": "src/requests/adapters.py",
+            "side": "new",
+            "view": null,
+            "text": "_preloaded_ssl_context = create_urllib3_context()"
+          },
+          "lit": [
+            "ctx-shared"
+          ],
+          "warn": []
+        },
+        {
+          "title": "The CA bundle loads into it once.",
+          "text": "Every later connection reuses what this one call loaded.",
+          "cite": {
+            "path": "src/requests/adapters.py",
+            "side": "new",
+            "view": null,
+            "text": "_preloaded_ssl_context.load_verify_locations("
+          },
+          "lit": [
+            "ctx-shared"
+          ],
+          "warn": []
+        },
+        {
+          "title": "Every `verify=True` request is handed that context.",
+          "text": "The adapter puts the same context into each request's `pool_kwargs`.",
+          "cite": {
+            "path": "src/requests/adapters.py",
+            "side": "new",
+            "view": null,
+            "text": "pool_kwargs[\"ssl_context\"] = _preloaded_ssl_context"
+          },
+          "lit": [
+            "r1",
+            "r2",
+            "w-r1",
+            "w-r2",
+            "adapter",
+            "w-adapter",
+            "urllib3"
+          ],
+          "warn": []
+        },
+        {
+          "title": "urllib3 uses the context it is given.",
+          "text": "With a context in hand, urllib3 loads no bundle, and the server is verified against the one loaded at import.",
+          "cite": {
+            "path": null,
+            "side": null,
+            "view": "urllib3",
+            "text": "context = ssl_context"
+          },
+          "lit": [
+            "urllib3",
+            "w-context",
+            "ctx-shared",
+            "w-server",
+            "server"
+          ],
+          "warn": []
+        }
+      ]
+    },
+    {
+      "key": "certificate",
+      "label": "With a client certificate",
+      "when": "after_call",
+      "event": 3,
+      "steps": [
+        {
+          "title": "Request 1 passes a client certificate.",
+          "text": "Its `cert=` reaches the adapter, which puts `cert_file` into the same `pool_kwargs` as the shared context.",
+          "cite": {
+            "path": "src/requests/adapters.py",
+            "side": "new",
+            "view": null,
+            "text": "if client_cert is not None:"
+          },
+          "lit": [
+            "r1",
+            "w-r1",
+            "adapter"
+          ],
+          "warn": []
+        },
+        {
+          "title": "urllib3 loads it into the context it was given.",
+          "text": "`load_cert_chain` runs on `_preloaded_ssl_context`, the one context every `verify=True` request shares.",
+          "cite": {
+            "path": null,
+            "side": null,
+            "view": "urllib3",
+            "text": "context.load_cert_chain(certfile, keyfile)"
+          },
+          "lit": [
+            "adapter",
+            "w-adapter",
+            "urllib3",
+            "w-context"
+          ],
+          "warn": [
+            "ctx-shared"
+          ]
+        },
+        {
+          "title": "Request 2 presents a certificate it never passed.",
+          "text": "Its connection is handed the same context, so the server is shown Request 1's certificate.",
+          "cite": {
+            "path": "src/requests/adapters.py",
+            "side": "new",
+            "view": null,
+            "text": "pool_kwargs[\"ssl_context\"] = _preloaded_ssl_context"
+          },
+          "lit": [
+            "r2",
+            "w-r2",
+            "adapter",
+            "w-adapter",
+            "urllib3",
+            "w-context",
+            "w-server"
+          ],
+          "warn": [
+            "ctx-shared",
+            "server"
+          ]
+        }
+      ]
+    }
+  ]
+}

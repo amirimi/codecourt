@@ -1,0 +1,252 @@
+{
+  "layout": "timeline",
+  "label": "How shutdown cancels its requests and closes the pool, lane by lane",
+  "parts": [
+    {
+      "id": "server",
+      "label": {
+        "words": "close",
+        "code": true
+      },
+      "detail": null,
+      "after_call_detail": null
+    },
+    {
+      "id": "request",
+      "label": {
+        "words": "run_request",
+        "code": true
+      },
+      "detail": null,
+      "after_call_detail": null
+    },
+    {
+      "id": "pool",
+      "label": {
+        "words": "self.pool",
+        "code": true
+      },
+      "detail": null,
+      "after_call_detail": null
+    },
+    {
+      "id": "cancel",
+      "label": {
+        "words": "cancel()",
+        "code": true
+      },
+      "detail": null,
+      "after_call_detail": null
+    },
+    {
+      "id": "gather",
+      "label": {
+        "words": "gather",
+        "code": true
+      },
+      "detail": null,
+      "after_call_detail": null
+    },
+    {
+      "id": "cleanup",
+      "label": {
+        "words": "audit.write",
+        "code": true
+      },
+      "detail": null,
+      "after_call_detail": null
+    },
+    {
+      "id": "closing",
+      "label": {
+        "words": "close()",
+        "code": true
+      },
+      "detail": null,
+      "after_call_detail": null
+    }
+  ],
+  "rows": [
+    {
+      "slots": [
+        [
+          "server"
+        ],
+        [
+          "request"
+        ],
+        [
+          "pool"
+        ]
+      ]
+    },
+    {
+      "slots": [
+        [
+          "cancel"
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "slots": [
+        [
+          "gather"
+        ],
+        [
+          "cleanup"
+        ],
+        []
+      ]
+    },
+    {
+      "slots": [
+        [],
+        [],
+        [
+          "closing"
+        ]
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-cancel",
+      "source": "cancel",
+      "target": "cleanup"
+    },
+    {
+      "id": "w-close",
+      "source": "gather",
+      "target": "closing"
+    }
+  ],
+  "scenes": [
+    {
+      "key": "before",
+      "label": "Before the change",
+      "when": "before_call",
+      "event": null,
+      "steps": [
+        {
+          "title": "Shutdown cancels each request.",
+          "text": "`close` calls `cancel()` on every request it holds.",
+          "cite": {
+            "path": "service/server.py",
+            "side": "old",
+            "view": null,
+            "text": "request.cancel()"
+          },
+          "lit": [
+            "server",
+            "cancel",
+            "w-cancel",
+            "request"
+          ],
+          "warn": []
+        },
+        {
+          "title": "The request writes its cleanup entry.",
+          "text": "Its `except` branch writes `request cancelled` through the audit log.",
+          "cite": {
+            "path": null,
+            "side": null,
+            "view": "request",
+            "text": "await audit.write(\"request cancelled\")"
+          },
+          "lit": [
+            "request",
+            "cleanup"
+          ],
+          "warn": []
+        },
+        {
+          "title": "`gather` waits before the pool closes.",
+          "text": "The pool closes only once every request has finished.",
+          "cite": {
+            "path": "service/server.py",
+            "side": "old",
+            "view": null,
+            "text": "await asyncio.gather(*self.requests, return_exceptions=True)"
+          },
+          "lit": [
+            "server",
+            "gather",
+            "w-close",
+            "closing",
+            "pool"
+          ],
+          "warn": []
+        }
+      ]
+    },
+    {
+      "key": "after",
+      "label": "After the change",
+      "when": "before_call",
+      "event": null,
+      "steps": [
+        {
+          "title": "Shutdown cancels each request.",
+          "text": "`close` calls `cancel()` on every request it holds.",
+          "cite": {
+            "path": "service/server.py",
+            "side": "new",
+            "view": null,
+            "text": "request.cancel()"
+          },
+          "lit": [
+            "server",
+            "cancel",
+            "w-cancel",
+            "request"
+          ],
+          "warn": []
+        },
+        {
+          "title": "The pool starts closing straight away.",
+          "text": "Nothing waits for the requests between the two calls.",
+          "cite": {
+            "path": "service/server.py",
+            "side": "new",
+            "view": null,
+            "text": "await self.pool.close()"
+          },
+          "lit": [
+            "server",
+            "closing",
+            "pool"
+          ],
+          "warn": []
+        }
+      ]
+    },
+    {
+      "key": "cleanup",
+      "label": "The cleanup after the call",
+      "when": "after_call",
+      "event": 1,
+      "steps": [
+        {
+          "title": "The cleanup asks the pool for a connection.",
+          "text": "The write needs a connection from a pool that is already closing.",
+          "cite": {
+            "path": null,
+            "side": null,
+            "view": "audit",
+            "text": "async with self.pool.connection() as connection:"
+          },
+          "lit": [
+            "request",
+            "cleanup"
+          ],
+          "warn": [
+            "closing",
+            "pool"
+          ]
+        }
+      ]
+    }
+  ]
+}
