@@ -25,8 +25,8 @@ def pick(store: CaseStore, forge: Forge) -> tuple[str, ...]:
     return tuple(key for key in store.practice_order() if not store.read_case(key).illustrated and key not in waiting)
 
 
-def branch_for(today: date) -> str:
-    return f"{BRANCH_PREFIX}{today.isoformat()}"
+def branch_for(today: date, first: str) -> str:
+    return f"{BRANCH_PREFIX}{today.isoformat()}-{first}"
 
 
 def draft(keys: tuple[str, ...], store: CaseStore, planner: Planner, reviewer: Reviewer, records: Records, clock: Callable[[], float]) -> tuple[Outcome, ...]:
@@ -55,21 +55,28 @@ def drawn_and_changed(store: CaseStore, forge: Forge, records: Records) -> tuple
     return tuple(ready[:CASES_PER_PULL])
 
 
-def deliver(store: CaseStore, forge: Forge, check: FixtureCheck, records: Records) -> str:
-    """Check the fixtures as LiCode does, commit each drawn case on its own, and open one pull request."""
+def deliver(store: CaseStore, forge: Forge, check: FixtureCheck, records: Records, today: date) -> str:
+    """Check the fixtures as LiCode does, then commit up to three drawn cases, each on its own, on a branch of their own
+    from the latest main, and open one pull request. The working tree returns to the branch it started on, holding the
+    drafts still to deliver."""
     ready = drawn_and_changed(store, forge, records)
     if not ready:
         return "Nothing to deliver: no drawn case has changes in the working tree."
     passed, output = check.run()
     if not passed:
         return f"The fixture check refused the drafts, so nothing was committed.\n{output}"
-    branch = forge.current_branch()
-    for record in ready:
-        key = record.outcome.case
-        forge.commit_case(key, f"illustrate({key}): draft the drawing\n\nDrafted by the illustrator under rulebook version {record.rulebook}.")
-    forge.push(branch)
-    keys = ", ".join(record.outcome.case for record in ready)
-    return forge.open_pull(branch, f"Illustrations: {keys}", pull_body(ready))
+    started = forge.current_branch()
+    branch = branch_for(today, ready[0].outcome.case)
+    forge.start_branch(branch)
+    try:
+        for record in ready:
+            key = record.outcome.case
+            forge.commit_case(key, f"illustrate({key}): draft the drawing\n\nDrafted by the illustrator under rulebook version {record.rulebook}.")
+        forge.push(branch)
+        keys = ", ".join(record.outcome.case for record in ready)
+        return forge.open_pull(branch, f"Illustrations: {keys}", pull_body(ready))
+    finally:
+        forge.switch_to(started)
 
 
 def edits(outcome: Drawn, svg_on_main: str, case_on_main: str | None) -> tuple[str, ...]:

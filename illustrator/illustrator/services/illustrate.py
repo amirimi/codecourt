@@ -15,7 +15,7 @@ from illustrator.domain.guardians import guard, guard_drawing
 from illustrator.domain.outcome import Drawn, Dropped, Outcome, OutOfTime, Stage, Timing, Undrawn
 from illustrator.domain.plan import Plan
 from illustrator.domain.protocols import Planner, Reviewer, Usage
-from illustrator.domain.review import Finding, ReviewAnswers, refusals, verify
+from illustrator.domain.review import Finding, refusals, verify
 from illustrator.domain.rulebook import Rulebook
 from illustrator.layout.draw import draw, fits
 from illustrator.services.brief import plan_brief, review_brief
@@ -26,7 +26,8 @@ MAX_ATTEMPTS = 2
 
 @dataclass
 class Run:
-    """The state of one case while it runs: its deadline, its attempts so far, and what each stage took."""
+    """The state of one case while it runs: its deadline, its attempts so far, what each stage took, and why the first
+    attempt went back."""
 
     case: Case
     rulebook: Rulebook
@@ -35,6 +36,7 @@ class Run:
     deadline: Deadline
     timings: list[Timing]
     attempt: int = 0
+    sent_back: tuple[str, ...] = ()
 
     def record(self, stage: Stage, usage: Usage) -> None:
         self.timings.append(
@@ -42,18 +44,26 @@ class Run:
         )
 
     def out_of_time(self, stage: Stage, silent: bool) -> OutOfTime:
-        return OutOfTime(case=self.case.key, stage=stage, silent=silent, timings=tuple(self.timings))
+        return OutOfTime(case=self.case.key, stage=stage, silent=silent, timings=tuple(self.timings), sent_back=self.sent_back)
 
     def dropped(self, reasons: tuple[str, ...]) -> Dropped:
-        return Dropped(case=self.case.key, reasons=reasons, timings=tuple(self.timings))
+        return Dropped(case=self.case.key, reasons=reasons, timings=tuple(self.timings), sent_back=self.sent_back)
+
+    def undrawn(self, rule: str, reason: str) -> Undrawn:
+        return Undrawn(case=self.case.key, rule=rule, reason=reason, timings=tuple(self.timings), sent_back=self.sent_back)
+
+    def drawn(self, plan: Plan, findings: tuple[Finding, ...], svg: str) -> Drawn:
+        return Drawn(case=self.case.key, plan=plan, findings=findings, svg=svg, timings=tuple(self.timings), sent_back=self.sent_back)
 
 
 class Retry(Exception):
-    """The plan failed a guardian, a check or the review, and these are the reasons to send back."""
+    """The attempt failed a guardian, a check or the review, and these are the reasons to send back with the refused
+    plan, or with no plan when the reply held none."""
 
-    def __init__(self, reasons: tuple[str, ...]) -> None:
+    def __init__(self, reasons: tuple[str, ...], plan: Plan | None) -> None:
         super().__init__("; ".join(reasons))
         self.reasons = reasons
+        self.plan = plan
 
 
 class Stop(Exception):
@@ -64,12 +74,12 @@ class Stop(Exception):
         self.outcome = outcome
 
 
-def ask_for_plan(run: Run, feedback: tuple[str, ...]) -> Plan:
+def ask_for_plan(run: Run, feedback: tuple[str, ...], previous: Plan | None) -> Plan:
     seconds = run.deadline.allow(PLAN_SECONDS)
     if seconds <= 0:
         raise Stop(run.out_of_time("plan", silent=False))
     try:
-        reply = run.planner.plan(plan_brief(run.case, run.rulebook, feedback), seconds)
+        reply = run.planner.plan(plan_brief(run.case, run.rulebook, feedback, previous), seconds)
     except ModelTimedOut as timed_out:
         raise Stop(run.out_of_time("plan", silent=False)) from timed_out
     except ModelSilent as silent:
@@ -77,14 +87,14 @@ def ask_for_plan(run: Run, feedback: tuple[str, ...]) -> Plan:
     except ModelRefused as refused:
         raise Stop(run.dropped((f"the model declined to plan: {refused}",))) from refused
     except ModelOutputInvalid as invalid:
-        raise Retry((f"output: {invalid}",)) from invalid
+        raise Retry((f"output: {invalid}",), None) from invalid
     run.record("plan", reply.usage)
     answer = reply.answer
     if answer.kind == "undrawn" and answer.undrawn is not None:
-        raise Stop(Undrawn(case=run.case.key, rule=answer.undrawn.rule, reason=answer.undrawn.reason, timings=tuple(run.timings)))
+        raise Stop(run.undrawn(answer.undrawn.rule, answer.undrawn.reason))
     if answer.kind == "plan" and answer.plan is not None:
         return answer.plan
-    raise Retry((f"output: kind {answer.kind} came without its {answer.kind}",))
+    raise Retry((f"output: kind {answer.kind} came without its {answer.kind}",), None)
 
 
 def plan_failures(plan: Plan, case: Case) -> tuple[str, ...]:
@@ -95,24 +105,18 @@ def plan_failures(plan: Plan, case: Case) -> tuple[str, ...]:
     return check(plan, case) + fits(plan)
 
 
-def review_findings(answers: ReviewAnswers, plan: Plan, case: Case) -> tuple[tuple[Finding, ...], tuple[str, ...]]:
-    """The verified findings, and every rule the review answered no, which sends the plan back."""
-    findings = verify(answers, plan, case)
-    return findings, refusals(findings)
-
-
-def finished(case: Case, plan: Plan, findings: tuple[Finding, ...], timings: tuple[Timing, ...]) -> Drawn | Dropped:
+def drawing(run: Run, plan: Plan, findings: tuple[Finding, ...]) -> Drawn | Dropped:
     svg = draw(plan)
     breaches = guard_drawing(svg)
     if breaches:
-        return Dropped(case=case.key, reasons=breaches, timings=timings)
-    return Drawn(case=case.key, plan=plan, findings=findings, svg=svg, timings=timings)
+        return run.dropped(breaches)
+    return run.drawn(plan, findings, svg)
 
 
 def check_plan(run: Run, plan: Plan) -> None:
     failures = plan_failures(plan, run.case)
     if failures:
-        raise Retry(failures)
+        raise Retry(failures, plan)
 
 
 def ask_for_review(run: Run, plan: Plan) -> tuple[Finding, ...]:
@@ -130,27 +134,29 @@ def ask_for_review(run: Run, plan: Plan) -> tuple[Finding, ...]:
     except ModelOutputInvalid as invalid:
         raise Stop(run.dropped((f"the review's output: {invalid}",))) from invalid
     run.record("review", reply.usage)
-    findings, noes = review_findings(reply.answers, plan, run.case)
+    findings = verify(reply.answers, plan, run.case)
+    noes = refusals(findings)
     if noes:
-        raise Retry(noes)
+        raise Retry(noes, plan)
     return findings
 
 
-def attempt(run: Run, feedback: tuple[str, ...]) -> Outcome:
-    plan = ask_for_plan(run, feedback)
+def attempt(run: Run, feedback: tuple[str, ...], previous: Plan | None) -> Outcome:
+    plan = ask_for_plan(run, feedback, previous)
     check_plan(run, plan)
     findings = ask_for_review(run, plan)
-    return finished(run.case, plan, findings, tuple(run.timings))
+    return drawing(run, plan, findings)
 
 
 def illustrate(case: Case, rulebook: Rulebook, planner: Planner, reviewer: Reviewer, clock: Callable[[], float]) -> Outcome:
     """Draw one case, or say why it stays undrawn, why it was dropped, or which stage ran out of time."""
     run = Run(case=case, rulebook=rulebook, planner=planner, reviewer=reviewer, deadline=Deadline.start(clock), timings=[])
     feedback: tuple[str, ...] = ()
+    previous: Plan | None = None
     while True:
         run.attempt += 1
         try:
-            return attempt(run, feedback)
+            return attempt(run, feedback, previous)
         except Stop as stop:
             return stop.outcome
         except Retry as retry:
@@ -158,4 +164,6 @@ def illustrate(case: Case, rulebook: Rulebook, planner: Planner, reviewer: Revie
                 return run.dropped(retry.reasons)
             if not run.deadline.can_retry():
                 return run.dropped(retry.reasons + ("no time left for a retry",))
+            run.sent_back = retry.reasons
             feedback = retry.reasons
+            previous = retry.plan

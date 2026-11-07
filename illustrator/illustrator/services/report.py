@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from illustrator.domain.outcome import Drawn, Dropped, OutOfTime, Outcome, Record, Undrawn
+from illustrator.domain.outcome import Drawn, Dropped, OutOfTime, Outcome, Record, Timing, Undrawn
 from illustrator.domain.review import Finding
 
 
@@ -59,8 +59,15 @@ def status_line(record: Record) -> str:
             return f"{outcome.case}: out of time, the {outcome.stage} stage {cause}"
 
 
+def timing_line(timing: Timing) -> str:
+    return f"    {timing.stage} attempt {timing.attempt}: {timing.seconds:.1f} s, {timing.input_tokens:,} in, {timing.output_tokens:,} out"
+
+
 def stage_lines(record: Record) -> tuple[str, ...]:
-    return tuple(
-        f"    {timing.stage} attempt {timing.attempt}: {timing.seconds:.1f} s, {timing.input_tokens:,} in, {timing.output_tokens:,} out"
-        for timing in record.outcome.timings
-    )
+    """Each stage's seconds and tokens in order, with the reasons the first attempt went back between the attempts."""
+    outcome = record.outcome
+    first = [timing_line(timing) for timing in outcome.timings if timing.attempt == 1]
+    later = [timing_line(timing) for timing in outcome.timings if timing.attempt > 1]
+    if not outcome.sent_back:
+        return tuple(first + later)
+    return tuple(first + [f"    sent back: {'; '.join(outcome.sent_back)}"] + later)

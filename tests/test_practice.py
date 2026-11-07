@@ -357,17 +357,24 @@ def test_an_unknown_outcome_is_refused(tmp_path):
         load_practice(root)
 
 
-def test_only_the_shared_context_case_is_illustrated_and_its_certificate_scene_waits_for_the_call():
-    illustrated = {case.key: case.illustration for case in cases() if case.illustration is not None}
-    assert list(illustrated) == ["shared-ssl-context"]
-    illustration = illustrated["shared-ssl-context"]
+def test_every_drawing_marks_nothing_failing_before_the_call_and_keeps_its_scenes_short():
+    illustrated = [case.illustration for case in cases() if case.illustration is not None]
+    assert illustrated
+    for illustration in illustrated:
+        assert [scene.when for scene in illustration.scenes][:2] == ["before_call", "before_call"]
+        assert sum(scene.when == "after_call" for scene in illustration.scenes) <= 1
+        assert all(1 <= len(scene.steps) <= 6 for scene in illustration.scenes)
+        assert all(not step.warn for scene in illustration.scenes if scene.when == "before_call" for step in scene.steps)
+
+
+def test_the_shared_context_certificate_scene_waits_for_the_call():
+    illustration = next(case.illustration for case in cases() if case.key == "shared-ssl-context")
+    assert illustration is not None
     assert [(scene.key, scene.when) for scene in illustration.scenes] == [
         ("before", "before_call"),
         ("after", "before_call"),
         ("certificate", "after_call"),
     ]
-    assert all(1 <= len(scene.steps) <= 6 for scene in illustration.scenes)
-    assert all(not step.warn for scene in illustration.scenes if scene.when == "before_call" for step in scene.steps)
     case = next(case for case in cases() if case.key == "shared-ssl-context")
     assert [event.scene for event in case.unwind] == [None, None, "certificate", None]
     assert "client.pem" not in illustration.drawing.before_call
@@ -409,5 +416,12 @@ def test_a_drawing_with_a_script_is_refused(tmp_path):
         load_practice(root)
 
 
+def scene_without_a_drawing(document: dict) -> None:
+    document.pop("illustration", None)
+    for event in document["unwind"]:
+        event.pop("scene", None)
+    document["unwind"][0]["scene"] = "certificate"
+
+
 def test_an_event_scene_in_a_case_with_no_illustration_is_refused(tmp_path):
-    refused(tmp_path, "redirect-auth-root-uri", lambda document: document["unwind"][0].update(scene="certificate"), "no illustration")
+    refused(tmp_path, "redirect-auth-root-uri", scene_without_a_drawing, "no illustration")

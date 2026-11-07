@@ -13,6 +13,7 @@ class PlanBrief(Frozen):
     system: str
     case: str
     feedback: tuple[str, ...]
+    previous: str | None
 
 
 class ReviewBrief(Frozen):

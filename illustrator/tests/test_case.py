@@ -8,7 +8,7 @@ def test_every_case_on_main_reads_with_its_events_and_sources(repository):
         case = repository.read_case(key)
         assert case.files and case.events
         assert all(source.saved for event in case.events for source in event.sources)
-    assert [key for key in keys if repository.read_case(key).illustrated] == ["shared-ssl-context"]
+    assert repository.read_case("shared-ssl-context").illustrated
 
 
 def test_a_citation_resolves_only_to_a_line_shown_exactly_once(repository):

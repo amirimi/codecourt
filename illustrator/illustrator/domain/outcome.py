@@ -29,6 +29,7 @@ class Drawn(Frozen):
     findings: tuple[Finding, ...]
     svg: str
     timings: tuple[Timing, ...]
+    sent_back: tuple[str, ...] = Field(description="Why the first attempt went back for a retry, or empty.")
 
 
 class Undrawn(Frozen):
@@ -37,6 +38,7 @@ class Undrawn(Frozen):
     rule: str
     reason: str
     timings: tuple[Timing, ...]
+    sent_back: tuple[str, ...] = Field(description="Why the first attempt went back for a retry, or empty.")
 
 
 class Dropped(Frozen):
@@ -44,6 +46,7 @@ class Dropped(Frozen):
     case: str
     reasons: tuple[str, ...]
     timings: tuple[Timing, ...]
+    sent_back: tuple[str, ...] = Field(description="Why the first attempt went back for a retry, or empty.")
 
 
 class OutOfTime(Frozen):
@@ -52,6 +55,7 @@ class OutOfTime(Frozen):
     stage: Stage
     silent: bool
     timings: tuple[Timing, ...]
+    sent_back: tuple[str, ...] = Field(description="Why the first attempt went back for a retry, or empty.")
 
 
 Outcome = Annotated[Drawn | Undrawn | Dropped | OutOfTime, Field(discriminator="kind")]

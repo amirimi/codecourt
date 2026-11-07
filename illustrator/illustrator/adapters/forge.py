@@ -55,12 +55,13 @@ class Forge:
     def current_branch(self) -> str:
         return self.run("git", "rev-parse", "--abbrev-ref", "HEAD").strip()
 
+    def start_branch(self, branch: str) -> None:
+        """A new branch from the latest main. Uncommitted drafts of other cases stay in the working tree."""
+        self.fetch_main()
+        self.run("git", "switch", "-c", branch, "origin/main")
+
     def switch_to(self, branch: str) -> None:
-        existing = self.run("git", "branch", "--list", branch).strip()
-        if existing:
-            self.run("git", "switch", branch)
-            return
-        self.run("git", "switch", "-c", branch, "main")
+        self.run("git", "switch", branch)
 
     def changed_cases(self) -> tuple[str, ...]:
         lines = self.run("git", "status", "--porcelain", "--untracked-files=all", "app/fixtures/cases").splitlines()
