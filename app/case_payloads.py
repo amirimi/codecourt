@@ -1,20 +1,20 @@
-"""Response shapes for cases and tracks. Before an attempt exists, nothing here names which answer is correct."""
+"""Response shapes for cases and tracks. Before a call is kept, nothing here carries an echo, Unwind or the lesson."""
 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Literal, assert_never
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.account_topics import owner_tags, tag_labels
-from app.case_reports import attempt_report, report_payload
-from app.case_progress import Progress, Unsaved, latest_attempt, progress
+from app.case_reports import report_on, report_payload
+from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
 from app.patches import patch_summary
-from app.practice import Case, Citation, Record, Track, track_of, tracks
+from app.practice import Case, Citation, DiffCitation, Event, Track, ViewCitation, track_of, tracks
 from app.suggestions import Profile, by_shared_topics
 
 
@@ -46,7 +46,6 @@ def progress_payload(track: Track, summary: Progress) -> dict[str, object]:
         "total": summary.total,
         "completed": len(summary.completed),
         "finished": summary.finished,
-        "first_try_correct": summary.first_try_correct,
         "streak": summary.streak,
         "next": next_case,
         "steps": [
@@ -122,31 +121,54 @@ def all_track_summaries(db: Session, owner_id: str, zone: ZoneInfo, now: datetim
 
 
 def citation_payload(cite: Citation) -> dict[str, object]:
-    return {"path": cite.path, "side": cite.side, "line": cite.line}
+    match cite:
+        case DiffCitation():
+            return {"kind": "diff", "path": cite.path, "side": cite.side, "line": cite.line}
+        case ViewCitation():
+            return {"kind": "view", "view": cite.view, "line": cite.line}
+        case _:
+            assert_never(cite)
 
 
-def attempt_payload(case: Case, attempt: CaseAttempt | Unsaved, report: CaseReport | None) -> dict[str, object]:
-    """The result of one attempt, the first place the answer key, explanation, lesson, record and provenance appear."""
-    answer = case.answer(attempt.answer_key)
-    assert answer is not None, "A stored attempt names one of its case's answers."
-    attempt_id = None
-    number = None
-    seen = False
-    if isinstance(attempt, CaseAttempt):
-        attempt_id = attempt.id
-        number = attempt.number
-        seen = attempt.seen_at is not None
+def event_payload(event: Event) -> dict[str, object]:
     return {
-        "id": attempt_id,
-        "number": number,
-        "seen": seen,
-        "answer": answer.key,
-        "answer_label": answer.label,
-        "correct": answer.correct,
-        "result": answer.result,
-        "explanation": answer.explanation,
-        "cites": [citation_payload(cite) for cite in answer.cites],
-        "correct_answer": case.correct_answer.key,
+        "date": event.date,
+        "tab": event.tab,
+        "title": event.title,
+        "text": event.text,
+        "aside": event.aside,
+        "cites": [citation_payload(cite) for cite in event.cites],
+        "sources": [{"label": source.label, "url": source.url, "quote": source.quote} for source in event.sources],
+    }
+
+
+def unwind_payload(case: Case) -> dict[str, object]:
+    """What became of the change, or what its code does when the case reconstructs no history. Served only after a
+    call. Hashes and review notes stay with the author."""
+    heading = "What this code does"
+    checked_through = None
+    if case.record is not None:
+        heading = case.record.outcome_label
+        checked_through = case.record.checked_through
+    return {
+        "heading": heading,
+        "checked_through": checked_through,
+        "events": [event_payload(event) for event in case.unwind],
+    }
+
+
+def attempt_payload(case: Case, attempt: CaseAttempt, report: CaseReport | None) -> dict[str, object]:
+    """The kept call, the first place its echo, Unwind, lesson and provenance appear."""
+    direction = case.direction(attempt.direction_key)
+    assert direction is not None, "A stored call names one of its case's directions."
+    return {
+        "id": attempt.id,
+        "seen": attempt.seen_at is not None,
+        "direction": direction.key,
+        "direction_label": direction.label,
+        "note": attempt.note,
+        "echo": direction.echo,
+        "unwind": unwind_payload(case),
         "provenance": {
             "kind": case.provenance.kind,
             "label": case.provenance.label,
@@ -155,21 +177,7 @@ def attempt_payload(case: Case, attempt: CaseAttempt | Unsaved, report: CaseRepo
             "link_url": case.provenance.link_url,
         },
         "lesson": case.lesson,
-        "record": record_payload(case.record),
         "report": report_payload(report),
-    }
-
-
-def record_payload(record: Record | None) -> dict[str, object] | None:
-    """What became of the real change, served only inside an attempt. Hashes and review notes stay with the author."""
-    if record is None:
-        return None
-    return {
-        "outcome": record.outcome,
-        "outcome_label": record.outcome_label,
-        "summary": record.summary,
-        "evidence": [{"label": link.label, "url": link.url} for link in record.evidence],
-        "checked_through": record.checked_through,
     }
 
 
@@ -200,10 +208,11 @@ def case_payload(track: Track, case: Case) -> dict[str, object]:
         "topic": case.topic,
         "situation": case.situation,
         "question": case.question,
-        "hint": case.hint,
         "repository": case.repository,
         "language": case.language,
-        "answers": [{"key": answer.key, "label": answer.label} for answer in case.answers],
+        "directions": [
+            {"key": direction.key, "label": direction.label, "detail": direction.detail} for direction in case.directions
+        ],
         "views": [
             {"key": view.key, "label": view.label, "path": view.path, "language": view.language, "source": view.source}
             for view in case.views
@@ -214,13 +223,13 @@ def case_payload(track: Track, case: Case) -> dict[str, object]:
 
 def case_screen_payload(db: Session, owner_id: str, case: Case, zone: ZoneInfo, now: datetime) -> dict[str, object]:
     track = track_of(case)
-    latest = latest_attempt(db, owner_id, case.key)
-    latest_payload = None
-    if latest is not None:
-        latest_payload = attempt_payload(case, latest, attempt_report(db, latest))
+    kept = kept_call(db, owner_id, case.key)
+    kept_payload = None
+    if kept is not None:
+        kept_payload = attempt_payload(case, kept, report_on(db, kept))
     return {
         "track": track_payload(track),
         "case": case_payload(track, case),
-        "latest": latest_payload,
+        "attempt": kept_payload,
         "progress": progress_payload(track, progress(db, owner_id, track, zone, now, case.key)),
     }

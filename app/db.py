@@ -373,17 +373,16 @@ class InteractionRecord(Base):
 
 
 class CaseAttempt(Base):
-    """One submitted answer to a case. `number` 1 is the first attempt and is never replaced.
+    """The one call a learner keeps on a case: the direction they took and an optional note. Nothing grades it.
 
     The page names each submission with `client_id`, so a repeated request returns the stored attempt. `seen_at` and
-    `local_date` are stamped once, when the page reports that the feedback was shown. A case is complete once any of
-    its attempts has been seen.
+    `local_date` are stamped once, when the page reports that Unwind was shown, and that completes the case.
     """
 
     __tablename__ = "case_attempts"
     __table_args__ = (
         UniqueConstraint("session_id", "client_id", name="one_attempt_per_submission"),
-        UniqueConstraint("session_id", "case_key", "number", name="one_attempt_per_position"),
+        UniqueConstraint("session_id", "case_key", name="one_call_per_case"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -395,10 +394,8 @@ class CaseAttempt(Base):
     )
     client_id: Mapped[str] = mapped_column(String(36), nullable=False)
     case_key: Mapped[str] = mapped_column(String(80), nullable=False)
-    number: Mapped[int] = mapped_column(Integer, nullable=False)
-    answer_key: Mapped[str] = mapped_column(String(80), nullable=False)
-    correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    hint_open: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    direction_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    note: Mapped[str | None] = mapped_column(String(280))
     opened_views: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     elapsed_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

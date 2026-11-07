@@ -1,9 +1,8 @@
-"""The rules for case attempts and track progress, applied in one place so every route counts the same way.
+"""The rules for case calls and track progress, applied in one place so every route counts the same way.
 
-A submission becomes a numbered attempt, idempotent on the page's id for it. Seeing the feedback stamps the attempt
-once with the learner's local date, and that is what completes a case and counts a streak day. Completion is
-distinct cases with a seen attempt, so a retry adds an attempt and never a completion. The track result reads only
-first attempts.
+A learner keeps one call per case, idempotent on the page's id for it, and a second call on the same case is refused.
+Seeing Unwind stamps the call once with the learner's local date, and that is what completes a case and counts a
+streak day. Calls are ungraded, so a track reports completion and never a score.
 """
 
 from __future__ import annotations
@@ -17,10 +16,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import CaseAttempt
-from app.practice import Answer, Case, Track
+from app.practice import Case, Direction, Track
 
 
-MAX_ATTEMPTS_PER_CASE = 20
 UTC = ZoneInfo("UTC")
 
 
@@ -28,29 +26,23 @@ class AttemptConflict(RuntimeError):
     """The page reused one submission id for a different case."""
 
 
+class CallAlreadyKept(RuntimeError):
+    """The learner already kept a call on this case, and a case takes one."""
+
+
 @dataclass(frozen=True)
 class Submission:
     client_id: str
-    answer: Answer
-    hint_open: bool
+    direction: Direction
+    note: str | None
     opened_views: tuple[str, ...]
     elapsed_ms: int
-
-
-@dataclass(frozen=True)
-class Unsaved:
-    """A result past the attempt cap: shown to the learner and stored nowhere."""
-
-    case_key: str
-    answer_key: str
-    correct: bool
 
 
 @dataclass(frozen=True)
 class Progress:
     total: int
     completed: frozenset[str]
-    first_try_correct: int
     streak: int
     next_case: Case | None
 
@@ -107,30 +99,23 @@ def by_client_id(db: Session, owner_id: str, client_id: str) -> CaseAttempt | No
     return db.scalar(select(CaseAttempt).where(CaseAttempt.owner_id == owner_id, CaseAttempt.client_id == client_id))
 
 
-def submit(db: Session, owner_id: str, case: Case, submission: Submission, now: datetime) -> CaseAttempt | Unsaved:
-    """Record one attempt, or return the one this submission already made. The caller commits."""
+def submit(db: Session, owner_id: str, case: Case, submission: Submission, now: datetime) -> CaseAttempt:
+    """Keep the learner's call on a case, or return the one this submission already kept. The caller commits."""
     lock_case(db, owner_id, case.key)
     existing = by_client_id(db, owner_id, submission.client_id)
     if existing is not None:
         if existing.case_key != case.key:
             raise AttemptConflict(submission.client_id)
         return existing
-    held = db.scalar(
-        select(func.count())
-        .select_from(CaseAttempt)
-        .where(CaseAttempt.owner_id == owner_id, CaseAttempt.case_key == case.key)
-    ) or 0
-    if held >= MAX_ATTEMPTS_PER_CASE:
-        return Unsaved(case_key=case.key, answer_key=submission.answer.key, correct=submission.answer.correct)
+    if kept_call(db, owner_id, case.key) is not None:
+        raise CallAlreadyKept(case.key)
     attempt = CaseAttempt(
         id=str(uuid4()),
         owner_id=owner_id,
         client_id=submission.client_id,
         case_key=case.key,
-        number=held + 1,
-        answer_key=submission.answer.key,
-        correct=submission.answer.correct,
-        hint_open=submission.hint_open,
+        direction_key=submission.direction.key,
+        note=submission.note,
         opened_views=list(submission.opened_views),
         elapsed_ms=submission.elapsed_ms,
         created_at=now,
@@ -153,13 +138,8 @@ def acknowledge(attempt: CaseAttempt, zone: ZoneInfo, now: datetime) -> None:
     attempt.timezone = zone.key
 
 
-def latest_attempt(db: Session, owner_id: str, case_key: str) -> CaseAttempt | None:
-    return db.scalar(
-        select(CaseAttempt)
-        .where(CaseAttempt.owner_id == owner_id, CaseAttempt.case_key == case_key)
-        .order_by(CaseAttempt.number.desc())
-        .limit(1)
-    )
+def kept_call(db: Session, owner_id: str, case_key: str) -> CaseAttempt | None:
+    return db.scalar(select(CaseAttempt).where(CaseAttempt.owner_id == owner_id, CaseAttempt.case_key == case_key))
 
 
 def active_days(db: Session, owner_id: str) -> set[date]:
@@ -178,7 +158,6 @@ def progress(db: Session, owner_id: str, track: Track, zone: ZoneInfo, now: date
     return Progress(
         total=len(track.cases),
         completed=completed,
-        first_try_correct=sum(attempt.number == 1 and attempt.correct for attempt in attempts),
         streak=streak_length(active_days(db, owner_id), local_date(now, zone)),
         next_case=next_case(track, completed, current),
     )

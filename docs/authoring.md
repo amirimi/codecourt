@@ -177,7 +177,7 @@ A track file gives the `key`, `title`, a one-line `destination`, a two-sentence 
 
 A track names at least one topic as a canonical tag, the same tags people's repositories yield, such as `python`, `asyncio` or `http-client`. Home leads with the unfinished track that shares the most tags with the learner, and a person without GitHub picks from the tags tracks use. Startup refuses a tag that is not in GitHub's topic format, a stop word, or an alias, and names the canonical form, so `golang` fails with a message naming `go`. Prefer the tag people already use on GitHub for a subject, because only matching tags connect a track to a person.
 
-Each case folder holds `case.yaml` and plain source files. The author writes the code before and after the change, and the server builds the diff. The example shows one of the case's three answers.
+Each case folder holds `case.yaml`, plain source files and a `sources/` folder. The author writes the code before and after the change, and the server builds the diff. The learner reads the change, chooses one of four directions and keeps the call, and the case then unwinds. The example shows one direction and one event.
 
 ```yaml
 key: shield-keeps-worker
@@ -189,19 +189,25 @@ lesson: A shielded task survives its caller's cancellation.
 area: Cancellation
 situation: Generation is expensive, so this change keeps the worker going if the request that started it is cancelled.
 question: The client disconnects after the worker starts. What does this change do?
-hint: "Ask what `asyncio.shield` protects, and from which cancellation."
 files:
   - {path: service/inference.py, before: inference.before.py, after: inference.after.py}
 views:
   - {key: caller, label: Caller, path: service/handler.py, file: handler.py}
-answers:
-  - key: keeps-running
-    label: Request changes. The worker keeps running after its request is cancelled.
-    correct: true
-    result: Good catch. That worker would keep running.
-    explanation: "`asyncio.shield` stops the request's cancellation from reaching the task."
+directions:
+  - key: carry
+    label: Carry the shield
+    detail: Keep the worker going after its request is cancelled.
+    echo: The worker then runs on with nobody waiting for it, which breaks C1.
+unwind:
+  - title: The worker outlives its request.
+    text: "`asyncio.shield` stops the request's cancellation from reaching the task."
     cites:
       - {path: service/inference.py, side: new, text: "return await asyncio.shield(task)"}
+    sources:
+      - label: asyncio.shield in the Python documentation
+        url: https://docs.python.org/3/library/asyncio-task.html#asyncio.shield
+        file: asyncio-shield.txt
+        quote: From the point of view of something(), the cancellation did not happen.
 provenance:
   kind: authored
   note: Built to exercise one cancellation path, and it reconstructs no incident.
@@ -209,34 +215,47 @@ provenance:
   reference_url: https://docs.python.org/3/library/asyncio-task.html#asyncio.shield
 ```
 
-Every answer's `label` opens with a review verdict, `Approve.`, `Request changes.` or `Need more context.`, so choosing an answer reads as a review. `topic` names the case on the track page before an answer. `lesson` is the habit the result offers once the learner has answered, and `area` labels the case where Practice introduces it.
+### Directions
 
-Backticks in `question`, `hint`, `explanation`, `lesson`, `note` and a record's `summary` render as code. A citation names a line by its exact text on one side of the change, so line numbers never drift when the code is edited.
+A case offers exactly four directions, and none is graded. They usually run: carry the change as proposed, a narrower version of it, keep the original behaviour, and hold for something else. A `label` names the direction in at most 40 characters and a `detail` adds one line in at most 90. Neither may name the failure, because the page shows failing paths only after the call. The `echo`, at most 200 characters, compares the direction with what happened, or with what the code does for a case written for LiCode. Only a kept call sees it. Keys 1 to 4 choose in the order the directions are listed.
 
-`provenance.kind` is `adapted` or `authored`. An adaptation gives `source_label`, `source_url` and a `note` saying what the original did and what the case simplified. `source_url` is the GitHub pull request, and the result links to its changed files. Link a change you have read, and never claim an incident, an outcome or an author the source does not show. An authored case gives `reference_label` and `reference_url` for the documentation it rests on.
+### Unwind
 
-An adapted case also carries a `record` of what became of the real change, and an authored case carries none. The result shows its outcome, summary and evidence links under **What happened in** the case's repository, after the answer's own explanation. The record never decides which answer is correct.
+`unwind` lists the events the case unwinds through after the call. An adapted case lists one or more events from its history, each with a `date`, in date order. A case written for LiCode lists exactly one undated event that says what its code does. When there is more than one event, each needs a `tab` of at most 32 characters for the row of dated tabs. A `title` holds at most 60 characters, a `text` at most 600 and an optional `aside` at most 300. The last event is followed on the page by the chosen direction's echo and the lesson.
+
+`cites` names the lines an event rests on. A diff citation names a `path` and `side`, and its text must appear exactly once on that side and inside the diff. A view citation names a `view` key instead, and its text must appear exactly once in that view. A prose view, such as a requirements note, renders without line numbers, so a citation names only a code view. Citations name a line by its exact text, so line numbers never drift when the code is edited.
+
+### Sources
+
+Every event quotes one or more sources. A source gives a `label` of at most 60 characters, an HTTPS `url`, the `file` it was saved to, and a `quote` of at most two sentences and 320 characters. The page shows the quote right after its link, so a reader who never clicks still reads the source's words.
+
+The app cannot reach GitHub or any other site when it starts, so save the source's text under the case's `sources/` folder when you write the quote. Keep a contiguous excerpt of the issue body, comment, release notes or documentation page, exactly as published, and name the file after its source, such as `issue-6726.md` or `HISTORY.md`. Startup reduces markdown links to their words, reads reStructuredText's double backticks as single ones, collapses whitespace on both sides, and refuses a quote its file does not contain. A quote may span the source's line breaks. Copy curly quotes and apostrophes as the source prints them.
+
+`topic` names the case on the track page before an answer. `lesson` is the habit the last event offers once the learner has kept a call, and `area` labels the case where Practice introduces it.
+
+Backticks in `question`, a direction's `label`, `detail` and `echo`, an event's `text` and `aside`, a quote, `lesson` and `note` render as code.
+
+`provenance.kind` is `adapted` or `authored`. An adaptation gives `source_label`, `source_url` and a `note` saying what the original did and what the case simplified. `source_url` is the GitHub pull request, and **About this case** links to its changed files. Link a change you have read, and never claim an incident, an outcome or an author the source does not show. An authored case gives `reference_label` and `reference_url` for the documentation it rests on.
+
+An adapted case also carries a `record` of what became of the real change, and an authored case carries none. Unwind names its outcome as its heading and shows the date the history was last checked.
 
 ```yaml
 record:
   outcome: merged_then_fixed
-  summary: "Merged on 2018-09-14 and released in Requests 2.20.0. Issue 4850 reported the regression, and 2.20.1 fixed it."
   base: dd754d13de250a6af8a68a6a83a8b4419fd429c6
   reviewed: 857e9b7ac20c3accf4cc328f594aecb8b6a644a6
   checked_through: 2026-09-21
-  evidence:
-    - {label: psf/requests pull request 4718, url: "https://github.com/psf/requests/pull/4718"}
   review_notes:
     - {date: 2018-06-29, summary: "A reviewer asks to keep the same-host upgrade.", url: "https://github.com/psf/requests/pull/4718#discussion_r199226444"}
   later:
     - {date: 2018-10-29, summary: "The follow-up fix lands.", url: "https://github.com/psf/requests/commit/ea9436a5d6a5934a906e91202349aabf9af75d15"}
 ```
 
-`outcome` is `merged`, `merged_then_fixed`, `merged_then_reverted`, `closed_by_maintainer`, `superseded` or `abandoned`. `base` is the commit the change applied to and `reviewed` is the revision the case shows, each as 40 hex characters, so anyone can rebuild the excerpt. `checked_through` is the date the history was last read. `review_notes` and `later` are for authors and stay out of the page. Every evidence link needs a label and an HTTPS URL.
+`outcome` is `merged`, `merged_then_fixed`, `merged_then_reverted`, `closed_by_maintainer`, `superseded` or `abandoned`. `base` is the commit the change applied to and `reviewed` is the revision the case shows, each as 40 hex characters, so anyone can rebuild the excerpt. `checked_through` is the date the history was last read. `review_notes` and `later` are for authors and stay out of the page, and they are where an author gathers the history before writing its events.
 
-When a case's explanation claims a behaviour, add `evidence/check.py` to its folder. Its `run(case)` executes the case's own before and after files and asserts what the explanation says. `tests/test_track_evidence.py` runs every script and fails if a listed case lacks one.
+When a case's Unwind claims a behaviour of its code, add `evidence/check.py` to its folder. Its `run(case)` executes the case's own before and after files and asserts what Unwind says. `tests/test_track_evidence.py` runs every script and fails if a listed case lacks one.
 
-The app loads every case and track when it starts and refuses to start unless each case has exactly three answers with unique keys and exactly one correct, every answer opens with a review verdict and cites at least one line, every citation's text appears exactly once on its side and inside the diff, every changed file differs between its two versions, and every link uses HTTPS. It also refuses a case folder that no track or two tracks list, a track file `practice.yaml` leaves out, and a track whose cases name two repositories or two languages.
+The app loads every case and track when it starts and refuses to start unless each case offers exactly four directions with unique keys, each within its limits and with an echo. Every event must have a source, every quote must appear in its saved source, and every citation's text must appear exactly once where it points. An adapted case's events must be dated and in date order, an authored case must have exactly one undated event, and every link must use HTTPS. Startup also refuses a field it does not know, such as a leftover `hint` or `answers`, a changed file that is the same in both versions, a case folder that no track or two tracks list, a track file `practice.yaml` leaves out, and a track whose cases name two repositories or two languages.
 
 After adding a track or adding or reordering cases, update the `members` list in `track_summary` and the `positions` list in `dropoff_by_position` in `docs/track-stats.sql`. A test fails until they list every track and case in order.
 

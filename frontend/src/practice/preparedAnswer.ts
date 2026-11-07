@@ -104,31 +104,31 @@ export function clearPreparedCall(investigationId: string) {
   remove(callKey(investigationId))
 }
 
-export interface PreparedTrackAnswer {
-  answer: string | null
-  hintOpen: boolean
+export interface PreparedTrackCall {
+  direction: string | null
+  note: string
   openedViews: string[]
   elapsedMs: number
 }
 
 const trackKey = (caseKey: string) => `licode.prepared-track.${caseKey}`
 
-export function loadPreparedTrack(caseKey: string): PreparedTrackAnswer | null {
+export function loadPreparedTrack(caseKey: string): PreparedTrackCall | null {
   const value = read(trackKey(caseKey))
   if (typeof value !== 'object' || value === null) return null
   const prepared = value as Record<string, unknown>
-  if (prepared.answer !== null && typeof prepared.answer !== 'string') return null
-  if (typeof prepared.hintOpen !== 'boolean' || typeof prepared.elapsedMs !== 'number') return null
+  if (prepared.direction !== null && typeof prepared.direction !== 'string') return null
+  if (typeof prepared.note !== 'string' || typeof prepared.elapsedMs !== 'number') return null
   if (!Array.isArray(prepared.openedViews) || !prepared.openedViews.every((key) => typeof key === 'string')) return null
   return {
-    answer: prepared.answer,
-    hintOpen: prepared.hintOpen,
+    direction: prepared.direction,
+    note: prepared.note,
     openedViews: prepared.openedViews,
     elapsedMs: prepared.elapsedMs,
   }
 }
 
-export function savePreparedTrack(caseKey: string, prepared: PreparedTrackAnswer) {
+export function savePreparedTrack(caseKey: string, prepared: PreparedTrackCall) {
   write(trackKey(caseKey), prepared)
 }
 

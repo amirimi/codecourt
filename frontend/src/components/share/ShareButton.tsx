@@ -1,5 +1,4 @@
-import {useState} from 'react'
-import {ActionMenu, Button, Checkbox, FormControl, Stack} from '@primer/react'
+import {ActionMenu, Button, Stack} from '@primer/react'
 import {ShareIcon} from '@primer/octicons-react'
 import {CopyFallback, ShareOptions, nativeShareAvailable, shareNatively, useShareCopy} from './ShareOptions'
 import type {SharePage} from './shareLink'
@@ -18,14 +17,13 @@ interface Props {
  * leaves LiCode until the learner picks a destination, and no third-party script is loaded.
  */
 export function ShareButton({page, label, text, look}: Props) {
-  const [withScore, setWithScore] = useState(false)
-  const {copy, status, fallback} = useShareCopy(page, withScore)
+  const {copy, status, fallback} = useShareCopy(page)
 
   return (
     <Stack gap="condensed" className="share">
       <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
         {nativeShareAvailable() && (
-          <Button variant={look} leadingVisual={ShareIcon} aria-label={label} onClick={() => void shareNatively(page, withScore)}>
+          <Button variant={look} leadingVisual={ShareIcon} aria-label={label} onClick={() => void shareNatively(page)}>
             {text}
           </Button>
         )}
@@ -35,7 +33,7 @@ export function ShareButton({page, label, text, look}: Props) {
               {text}
             </ActionMenu.Button>
             <ActionMenu.Overlay>
-              <ShareOptions page={page} label={label} withScore={withScore} onCopy={(kind) => void copy(kind)} />
+              <ShareOptions page={page} label={label} onCopy={(kind) => void copy(kind)} />
             </ActionMenu.Overlay>
           </ActionMenu>
         )}
@@ -43,12 +41,6 @@ export function ShareButton({page, label, text, look}: Props) {
           {status}
         </span>
       </Stack>
-      {page.score !== null && (
-        <FormControl>
-          <Checkbox checked={withScore} onChange={(event) => setWithScore(event.target.checked)} />
-          <FormControl.Label>Include my first-try score</FormControl.Label>
-        </FormControl>
-      )}
       <CopyFallback value={fallback} />
     </Stack>
   )

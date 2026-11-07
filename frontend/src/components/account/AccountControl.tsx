@@ -30,7 +30,7 @@ export function AccountControl() {
   }
   function shareSite() {
     if (nativeShareAvailable()) {
-      void shareNatively(sitePage(), false)
+      void shareNatively(sitePage())
       return
     }
     setSharing(true)

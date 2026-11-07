@@ -9,10 +9,6 @@ export function streakLabel(days: number) {
   return `${days}-day streak`
 }
 
-export function resultLabel(progress: TrackProgress) {
-  return `${progress.first_try_correct} out of ${progress.total} correct first time`
-}
-
 interface Props {
   progress: TrackProgress
   arriving: string | null

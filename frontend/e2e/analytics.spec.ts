@@ -105,14 +105,14 @@ test('finishing a track records it once', async ({page}) => {
     const view = await (await page.request.get(`/api/cases/${step.key}`)).json()
     const submitted = await page.request.post(`/api/cases/${step.key}/attempts`, {
       headers,
-      data: {attempt_id: crypto.randomUUID(), answer: view.case.answers[0].key, hint_open: false, opened_views: [], elapsed_ms: 1000},
+      data: {attempt_id: crypto.randomUUID(), direction: view.case.directions[0].key, opened_views: [], elapsed_ms: 1000},
     })
     await page.request.post(`/api/attempts/${(await submitted.json()).attempt.id}/seen`, {headers})
   }
   await page.goto(`/cases/${steps[steps.length - 1].key}`)
-  await expect(page.getByRole('button', {name: /^Submit answer/})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Keep my call'})).toBeVisible()
   await page.keyboard.press('1')
-  await page.getByRole('button', {name: /^Submit answer/}).click()
+  await page.getByRole('button', {name: 'Keep my call'}).click()
   await expect(page.getByText('Track complete.')).toBeVisible()
   expect(await named(page, 'track-finished')).toEqual([expect.objectContaining({data: {track: 'cancel-cleanly'}})])
   expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'track'}})])

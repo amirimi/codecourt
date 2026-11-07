@@ -16,7 +16,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.case_progress import Unsaved
 from app.db import CaseAttempt, CaseReport, Judgment
 from app.identity import AccountAuth, Database, now_utc
 
@@ -45,6 +44,8 @@ class ReportBody(BaseModel):
             raise ValueError("A report names exactly one of judgment_id and attempt_id.")
         if self.reason == "other" and cleaned(self.note) is None:
             raise ValueError("A report for another reason needs a note.")
+        if self.attempt_id is not None and self.reason == "several_answers":
+            raise ValueError("A track case offers ungraded directions, so no report on it says more than one answer holds.")
         return self
 
 
@@ -84,13 +85,6 @@ def report_on(db: Session, submission: Judgment | CaseAttempt) -> CaseReport | N
     if isinstance(submission, Judgment):
         return db.scalar(select(CaseReport).where(CaseReport.judgment_id == submission.id))
     return db.scalar(select(CaseReport).where(CaseReport.attempt_id == submission.id))
-
-
-def attempt_report(db: Session, attempt: CaseAttempt | Unsaved) -> CaseReport | None:
-    """An attempt past the per-case cap is stored nowhere, so nothing can report on it."""
-    if isinstance(attempt, Unsaved):
-        return None
-    return report_on(db, attempt)
 
 
 def held_reports(db: Session, owner_id: str) -> int:

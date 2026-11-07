@@ -17,10 +17,10 @@ export function nativeShareAvailable() {
 }
 
 /** Hand the post to the system share sheet. Closing the sheet without sharing is not an error. */
-export async function shareNatively(page: SharePage, withScore: boolean) {
+export async function shareNatively(page: SharePage) {
   trackEvent({name: 'share', kind: page.kind, destination: 'native'})
   try {
-    await navigator.share({title: page.title, text: postText(page, withScore), url: sharedUrl(origin(), page, 'native')})
+    await navigator.share({title: page.title, text: postText(page), url: sharedUrl(origin(), page, 'native')})
   } catch {
     return
   }
@@ -33,7 +33,7 @@ function copiedMessage(copied: Copied) {
 }
 
 /** Copying, its brief confirmation, and the selectable text shown when the browser refuses the clipboard. */
-export function useShareCopy(page: SharePage, withScore: boolean) {
+export function useShareCopy(page: SharePage) {
   const [copied, setCopied] = useState<Copied>(null)
   const [fallback, setFallback] = useState<string | null>(null)
 
@@ -49,7 +49,7 @@ export function useShareCopy(page: SharePage, withScore: boolean) {
     trackEvent({name: 'share', kind: page.kind, destination})
     const url = sharedUrl(origin(), page, 'copy')
     let value = url
-    if (kind === 'post') value = `${postText(page, withScore)} ${url}`
+    if (kind === 'post') value = `${postText(page)} ${url}`
     try {
       await navigator.clipboard.writeText(value)
       setFallback(null)
@@ -63,16 +63,15 @@ export function useShareCopy(page: SharePage, withScore: boolean) {
 }
 
 /** The four destinations, shared by every share menu and dialog so they always offer the same choices. */
-export function ShareOptions({page, label, withScore, onCopy}: {
+export function ShareOptions({page, label, onCopy}: {
   page: SharePage
   label: string
-  withScore: boolean
   onCopy: (kind: 'link' | 'post') => void
 }) {
   return (
     <ActionList aria-label={label}>
       <ActionList.LinkItem
-        href={destinationUrl(origin(), page, 'linkedin', withScore)}
+        href={destinationUrl(origin(), page, 'linkedin')}
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackEvent({name: 'share', kind: page.kind, destination: 'linkedin'})}
@@ -80,7 +79,7 @@ export function ShareOptions({page, label, withScore, onCopy}: {
         Post on LinkedIn
       </ActionList.LinkItem>
       <ActionList.LinkItem
-        href={destinationUrl(origin(), page, 'x', withScore)}
+        href={destinationUrl(origin(), page, 'x')}
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackEvent({name: 'share', kind: page.kind, destination: 'x'})}

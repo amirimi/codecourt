@@ -2310,6 +2310,11 @@ hr.rule {
   grid-template-columns: minmax(0, 1fr) minmax(20rem, var(--rail-width));
 }
 
+.workspace-body--single,
+.workspace--split .workspace-body--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .workspace-code {
   min-width: 0;
 }
@@ -2558,12 +2563,6 @@ hr.rule {
   background: var(--panel);
 }
 
-.track-finished-result {
-  margin: -8px 0 0;
-  color: var(--text-soft);
-  font-family: var(--serif);
-  font-size: 19px;
-}
 
 .track-service {
   display: grid;
@@ -2698,108 +2697,25 @@ hr.rule {
   line-height: 1.45;
 }
 
-.track-answers {
-  display: grid;
-  gap: 8px;
-}
 
-body .track-answer {
-  height: auto;
-  min-height: 40px;
-  padding-block: 9px;
-}
 
-body .track-answer {
-  width: 100%;
-  min-width: 0;
-}
 
-.track-answer [data-component='buttonContent'] {
-  flex: 1 1 auto;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
 
-.track-answer [data-component='text'] {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: left;
-  white-space: normal;
-  line-height: 1.45;
-}
 
-.track-hint-button {
-  justify-self: start;
-  color: var(--text-muted);
-  font-size: 13px;
-  text-decoration: underline;
-  text-decoration-color: var(--rule);
-  text-underline-offset: 3px;
-}
 
-.track-hint {
-  margin: 0;
-  padding: 10px 12px;
-  border-left: 2px solid var(--strong);
-  border-radius: 0 6px 6px 0;
-  background: var(--panel-muted);
-  font-size: 13px;
-  line-height: 1.55;
-}
 
-.track-result {
-  display: grid;
-  gap: 12px;
-  padding: 18px 18px 16px;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  background: var(--panel);
-}
 
-.track-result-answer,
-.track-correct {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
 
-.track-verdict {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 23px;
-  line-height: 1.28;
-  letter-spacing: -0.01em;
-  animation: track-verdict-in 220ms ease-out both;
-}
 
-@keyframes track-verdict-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 
-.track-explanation {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-}
 
 .case-intro-situation code,
 .sign-in-answer code,
-.track-answer code,
-.track-result-answer code,
-.track-explanation code,
 .track-question code,
-.track-hint code,
 .track-source code,
-.track-correct code {
+.track-direction code,
+.track-kept code,
+.unwind code {
   padding: 1px 4px;
   border-radius: 4px;
   background: var(--panel-muted);
@@ -2828,6 +2744,337 @@ body .track-answer {
   font-size: 14px;
 }
 
+/*
+ * The call sits under the code, and Unwind takes the code's place once the call is kept. The call line and Unwind
+ * stack above the code only while the swap runs, on the page's own ground, so the code slides beneath them.
+ */
+
+.track-column {
+  display: grid;
+  gap: 28px;
+}
+
+.track-code {
+  min-width: 0;
+}
+
+.track-column.is-swapping > .track-code {
+  position: relative;
+  z-index: 1;
+}
+
+.track-column.is-swapping > .track-call-slot,
+.track-column.is-swapping > .track-unwind-slot {
+  position: relative;
+  z-index: 2;
+  background: var(--ground);
+}
+
+.track-unwind-slot + .track-code {
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.track-call form {
+  display: grid;
+  gap: 12px;
+}
+
+.track-call-title,
+.unwind-heading {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.track-call-title {
+  font-size: clamp(22px, 2.4vw, 26px);
+}
+
+.track-directions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.track-direction {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.track-direction:has(input:checked) {
+  border-color: var(--strong);
+  background: var(--panel-muted);
+}
+
+.track-direction:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.track-direction input {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.track-direction-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.track-direction-label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.track-direction-detail {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.track-call-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.track-call-row .track-call-note {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.track-kept {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.track-kept-line {
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.track-kept .result-actions {
+  margin: -6px 0 0;
+}
+
+.track-kept-note {
+  color: var(--text-muted);
+}
+
+.unwind {
+  display: grid;
+  gap: 14px;
+}
+
+.unwind > .rail-heading {
+  margin-bottom: -10px;
+}
+
+.unwind-heading {
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.15;
+}
+
+.unwind-heading:focus {
+  outline: none;
+}
+
+.unwind-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 8px;
+}
+
+.unwind-tab {
+  display: grid;
+  gap: 4px;
+  padding: 10px 8px 0 0;
+  border: 0;
+  border-top: 2px solid var(--rule);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.unwind-tab[aria-current='step'] {
+  border-top-color: var(--strong);
+  color: var(--text);
+}
+
+.unwind-tab small {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.unwind-tab b {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.unwind-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.unwind-card:not(:has(.unwind-aside)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.unwind-story,
+.unwind-aside {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 22px 24px;
+  overflow-wrap: anywhere;
+}
+
+.unwind-aside {
+  border-left: 1px solid var(--rule);
+  background: var(--panel-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.unwind-aside p {
+  margin: 0;
+}
+
+.unwind-when {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.unwind-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.unwind-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.unwind-source {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.unwind-quote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--strong);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.unwind-echo {
+  color: var(--text-muted);
+}
+
+.unwind-lesson {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+
+.unwind-controls {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.unwind-controls > :only-child {
+  margin-left: auto;
+}
+
+.unwind-checked {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.source-view tr.is-cited .source-line {
+  box-shadow: inset 3px 0 var(--diff-select);
+}
+
+.source-view tr.is-cited .source-line-number {
+  color: var(--diff-select);
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  .track-directions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .unwind-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .unwind-aside {
+    border-top: 1px solid var(--rule);
+    border-left: 0;
+  }
+
+  .track-call-row {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .track-directions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .unwind-story,
+  .unwind-aside {
+    padding: 18px;
+  }
+}
+
 .track-source {
   display: grid;
   gap: 6px;
@@ -2847,8 +3094,7 @@ body .track-answer {
 
 @media (prefers-reduced-motion: reduce) {
   .track-step.is-arriving .track-step-mark,
-  .track-step.is-arriving:not(:first-child)::before,
-  .track-verdict {
+  .track-step.is-arriving:not(:first-child)::before {
     animation: none;
   }
 }
@@ -2911,49 +3157,11 @@ body .track-answer {
   line-height: 1.55;
 }
 
-.track-lesson {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-}
 
-.track-lesson code,
-.track-record code {
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: var(--panel-muted);
-  font-family: var(--mono);
-  font-size: 0.88em;
-}
 
-.track-record {
-  display: grid;
-  gap: 6px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
-}
 
-.track-record-outcome {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 18px;
-}
 
-.track-record-evidence {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  font-size: 13px;
-  list-style: none;
-}
 
-.track-record-checked {
-  margin: 0;
-  color: var(--text-faint);
-  font-family: var(--mono);
-  font-size: 11px;
-}
 
 .track-entry-others {
   margin: 0;

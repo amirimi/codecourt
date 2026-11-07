@@ -8,7 +8,7 @@ import {PublicationLayout} from '../components/PageShell'
 import {ShareButton} from '../components/share/ShareButton'
 import {trackPage} from '../components/share/shareLink'
 import {ServiceFigure} from '../components/track/ServiceFigure'
-import {TrackProgressLine, resultLabel} from '../components/track/TrackProgress'
+import {TrackProgressLine} from '../components/track/TrackProgress'
 import type {Track, TrackProgress, TrackResponse, TrackStep} from '../types'
 import {titled, useDocumentTitle} from '../pageTitle'
 
@@ -65,7 +65,6 @@ function Finished({track, progress}: {track: Track; progress: TrackProgress}) {
       <h2 className="display display-large" id="track-finished-heading">
         Track complete.
       </h2>
-      <p className="track-finished-result">{resultLabel(progress)}.</p>
       <Stack direction="horizontal" gap="normal" align="center" wrap="wrap">
         <Button variant="primary" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(track.next_step.url)}>
           {track.next_step.label}
@@ -73,7 +72,7 @@ function Finished({track, progress}: {track: Track; progress: TrackProgress}) {
         <span className="note">{track.next_step.note}</span>
       </Stack>
       <ShareButton
-        page={trackPage(track.url, track.title, progress.total, track.language, progress.first_try_correct)}
+        page={trackPage(track.url, track.title, progress.total, track.language)}
         label="Share this track"
         text="Share"
         look="default"

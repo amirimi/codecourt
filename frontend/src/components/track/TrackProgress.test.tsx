@@ -8,7 +8,6 @@ function progress(states: TrackStepState[], streak: number): TrackProgress {
     total: states.length,
     completed: states.filter((state) => state === 'done').length,
     finished: states.every((state) => state === 'done'),
-    first_try_correct: 0,
     streak,
     next: null,
     steps: states.map((state, index) => ({

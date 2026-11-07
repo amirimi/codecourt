@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from app.patches import cited_line_keys
-from app.practice import FIXTURES, PracticeError, cases, find_track, load_practice, tracks
+from app.practice import FIXTURES, DiffCitation, PracticeError, ViewCitation, cases, find_track, load_practice, tracks
 
 
 TRACK = "cancel-cleanly"
@@ -34,33 +34,46 @@ def test_every_case_names_the_repository_and_language_of_its_track():
         assert {(case.repository, case.language) for case in track.cases} == {(track.repository, track.language)}
 
 
-def test_every_case_has_three_answers_and_exactly_one_is_correct():
+def test_every_case_offers_four_directions_each_with_an_echo():
     for case in cases():
-        assert len(case.answers) == 3
-        assert sum(answer.correct for answer in case.answers) == 1
+        assert len(case.directions) == 4
+        assert len({direction.key for direction in case.directions}) == 4
+        for direction in case.directions:
+            assert direction.label and direction.detail and direction.echo
 
 
-def test_every_answer_opens_with_a_review_verdict():
+def test_an_adapted_case_unwinds_through_dated_events_and_an_authored_case_through_one():
     for case in cases():
-        for answer in case.answers:
-            assert answer.label.startswith(("Approve. ", "Request changes. ", "Need more context. "))
+        assert case.unwind
+        assert all(event.sources for event in case.unwind)
+        match case.provenance.kind:
+            case "adapted":
+                dates = [event.date for event in case.unwind]
+                assert all(day is not None for day in dates)
+                assert dates == sorted(dates)
+            case "authored":
+                assert len(case.unwind) == 1
+                assert case.unwind[0].date is None
 
 
-@pytest.mark.parametrize("key", [TRACK, REQUESTS])
-def test_the_answer_key_is_not_always_the_same_position_or_decision(key):
-    track_cases = find_track(key).cases
-    positions = {next(index for index, answer in enumerate(case.answers) if answer.correct) for case in track_cases}
-    assert len(positions) > 1
-    assert any(case.correct_answer.label.startswith("Approve") for case in track_cases)
-
-
-def test_every_citation_names_a_line_the_diff_shows():
+def test_every_diff_citation_names_a_line_the_diff_shows_and_every_view_citation_a_line_of_its_view():
     for case in cases():
         shown = cited_line_keys(case.files)
-        for answer in case.answers:
-            assert answer.cites
-            for cite in answer.cites:
-                assert (cite.path, cite.side, cite.line) in shown
+        views = {view.key: view.source.splitlines() for view in case.views}
+        for event in case.unwind:
+            for cite in event.cites:
+                match cite:
+                    case DiffCitation():
+                        assert (cite.path, cite.side, cite.line) in shown
+                    case ViewCitation():
+                        assert 1 <= cite.line <= len(views[cite.view])
+
+
+def test_no_case_carries_a_hint_or_an_answer_key():
+    for case in cases():
+        document = yaml.safe_load((FIXTURES / "cases" / case.key / "case.yaml").read_text())
+        assert "hint" not in document
+        assert "answers" not in document
 
 
 def test_adaptations_link_their_source_and_authored_cases_link_a_reference():
@@ -83,8 +96,7 @@ def test_the_requests_track_adapts_four_real_changes_and_records_what_became_of_
     assert outcomes == ["merged", "merged_then_fixed", "merged", "merged_then_reverted"]
     for case in track.cases:
         assert case.provenance.kind == "adapted"
-        assert case.record.evidence
-        assert all(link.url.startswith("https://") for link in case.record.evidence)
+        assert all(source.url.startswith("https://") for event in case.unwind for source in event.sources)
         assert case.topic and case.lesson and case.area
 
 
@@ -122,34 +134,83 @@ def test_the_copied_corpus_loads_as_the_fixtures_do(tmp_path):
     assert [track.key for track in load_practice(root)] == [track.key for track in tracks()]
 
 
-def test_a_case_with_two_correct_answers_is_refused(tmp_path):
+def refused(tmp_path: Path, key: str, change, message: str) -> None:
     root = copy_corpus(tmp_path)
-
-    def two_correct(document):
-        document["answers"][1]["correct"] = True
-        document["answers"][2]["correct"] = True
-
-    rewrite_case(root, "taskgroup-batch", two_correct)
-    with pytest.raises(PracticeError, match="exactly one correct answer"):
+    rewrite_case(root, key, change)
+    with pytest.raises(PracticeError, match=message):
         load_practice(root)
 
 
-def test_an_answer_without_a_review_verdict_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
-    rewrite_case(root, "shield-keeps-worker", lambda document: document["answers"][0].update(label="Maybe. It keeps running."))
-    with pytest.raises(PracticeError, match="review verdict"):
-        load_practice(root)
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda document: document["directions"].pop(), "four directions"),
+        (lambda document: document["directions"][1].update(key=document["directions"][0]["key"]), "repeats a direction key"),
+        (lambda document: document["directions"][2].pop("echo"), "echo"),
+        (lambda document: document["directions"][0].update(label="x" * 41), "label runs past 40"),
+        (lambda document: document["directions"][0].update(detail="x" * 91), "detail runs past 90"),
+        (lambda document: document["directions"][0].update(echo="x" * 201), "echo runs past 200"),
+    ],
+)
+def test_a_case_whose_directions_break_a_rule_is_refused(tmp_path, change, message):
+    refused(tmp_path, "taskgroup-batch", change, message)
 
 
-def test_a_citation_of_text_the_diff_does_not_hold_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+@pytest.mark.parametrize("field", ["hint", "answers"])
+def test_a_case_that_keeps_a_retired_field_is_refused(tmp_path, field):
+    refused(tmp_path, "shield-keeps-worker", lambda document: document.update({field: "left behind"}), f"unknown field {field}")
 
-    def stray(document):
-        document["answers"][0]["cites"] = [{"path": "service/inference.py", "side": "new", "text": "nowhere()"}]
 
-    rewrite_case(root, "shield-keeps-worker", stray)
-    with pytest.raises(PracticeError, match="cites text"):
-        load_practice(root)
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda document: document.update(unwind=[]), "at least one event"),
+        (lambda document: document["unwind"][0].pop("date"), "dated"),
+        (lambda document: document["unwind"].reverse(), "in date order"),
+        (lambda document: document["unwind"][0].update(sources=[]), "at least one source"),
+        (lambda document: document["unwind"][0].pop("tab"), "tab"),
+        (lambda document: document["unwind"][0].update(title="x" * 61), "title runs past 60"),
+        (lambda document: document["unwind"][0].update(text="x" * 601), "text runs past 600"),
+        (lambda document: document["unwind"][0].update(aside="x" * 301), "aside runs past 300"),
+    ],
+)
+def test_an_adapted_case_whose_events_break_a_rule_is_refused(tmp_path, change, message):
+    refused(tmp_path, "shared-ssl-context", change, message)
+
+
+def test_an_authored_case_with_two_events_or_a_dated_event_is_refused(tmp_path):
+    def two(document):
+        document["unwind"].append(dict(document["unwind"][0]))
+
+    refused(tmp_path / "two", "taskgroup-batch", two, "exactly one event")
+    refused(tmp_path / "dated", "taskgroup-batch", lambda document: document["unwind"][0].update(date="2024-01-01"), "undated")
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda source: source.update(url="http://example.com/"), "not https"),
+        (lambda source: source.update(file="missing.txt"), "no saved source"),
+        (lambda source: source.update(quote="Nothing in the release notes says this."), "not found in its saved source"),
+        (lambda source: source.update(quote="One. Two. Three."), "more than two sentences"),
+        (lambda source: source.update(quote="x" * 321), "runs past 320"),
+    ],
+)
+def test_a_source_that_breaks_a_rule_is_refused(tmp_path, change, message):
+    refused(tmp_path, "shared-ssl-context", lambda document: change(document["unwind"][0]["sources"][0]), message)
+
+
+@pytest.mark.parametrize(
+    ("cite", "message"),
+    [
+        ({"path": "src/requests/adapters.py", "side": "new", "text": "nowhere()"}, "cites text"),
+        ({"view": "urllib3", "text": "nowhere()"}, "cites text"),
+        ({"view": "secrets", "text": "anything"}, "no code view secrets"),
+        ({"view": "requirement", "text": "# Client certificates"}, "no code view requirement"),
+    ],
+)
+def test_a_citation_of_text_the_case_does_not_hold_is_refused(tmp_path, cite, message):
+    refused(tmp_path, "shared-ssl-context", lambda document: document["unwind"][0].update(cites=[cite]), message)
 
 
 def test_a_case_no_track_lists_is_refused(tmp_path):

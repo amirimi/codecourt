@@ -4,12 +4,12 @@ import {postText, type SharePage} from './shareLink'
 
 /** The share options where a menu can't hold them, such as inside the account menu. */
 export function ShareDialog({page, title, onClose}: {page: SharePage; title: string; onClose: () => void}) {
-  const {copy, status, fallback} = useShareCopy(page, false)
+  const {copy, status, fallback} = useShareCopy(page)
   return (
     <Dialog title={title} onClose={onClose}>
       <Stack gap="normal">
-        <blockquote className="share-post">{postText(page, false)}</blockquote>
-        <ShareOptions page={page} label={title} withScore={false} onCopy={(kind) => void copy(kind)} />
+        <blockquote className="share-post">{postText(page)}</blockquote>
+        <ShareOptions page={page} label={title} onCopy={(kind) => void copy(kind)} />
         <span className="share-status" role="status">
           {status}
         </span>

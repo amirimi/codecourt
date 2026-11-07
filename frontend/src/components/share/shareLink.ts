@@ -1,6 +1,6 @@
 /**
  * What a share sends: a LiCode address, tagged for attribution, and a line of text. A challenge quotes the case's
- * question and never an answer. A finished track names the track, and the score appears only when the learner asks.
+ * question and never an answer. A finished track names the track and how many cases it holds, and never a score.
  * Sharing LiCode itself sends the homepage with the site's pitch.
  */
 
@@ -12,7 +12,6 @@ export interface SharePage {
   path: string
   title: string
   text: string
-  score: string | null
 }
 
 export const X_POST_LIMIT = 280
@@ -30,25 +29,23 @@ function fitted(question: string) {
 
 export function challengePage(path: string, question: string): SharePage {
   const plain = question.replaceAll('`', '')
-  return {kind: 'challenge', path, title: plain, text: `${fitted(plain)}${CHALLENGE_TAIL}`, score: null}
+  return {kind: 'challenge', path, title: plain, text: `${fitted(plain)}${CHALLENGE_TAIL}`}
 }
 
-export function trackPage(path: string, title: string, cases: number, language: string, firstTryCorrect: number): SharePage {
+export function trackPage(path: string, title: string, cases: number, language: string): SharePage {
   return {
     kind: 'track',
     path,
     title: `${title} on LiCode`,
     text: `I finished the ${title} track on LiCode, ${cases} cases in ${language}.`,
-    score: `${firstTryCorrect} of ${cases} right first time.`,
   }
 }
 
 export function sitePage(): SharePage {
-  return {kind: 'site', path: '/', title: 'LiCode', text: SITE_POST, score: null}
+  return {kind: 'site', path: '/', title: 'LiCode', text: SITE_POST}
 }
 
-export function postText(page: SharePage, withScore: boolean) {
-  if (withScore && page.score !== null) return `${page.text} ${page.score}`
+export function postText(page: SharePage) {
   return page.text
 }
 
@@ -60,7 +57,7 @@ export function sharedUrl(origin: string, page: SharePage, destination: Destinat
   return url.toString()
 }
 
-export function destinationUrl(origin: string, page: SharePage, destination: 'linkedin' | 'x', withScore: boolean) {
+export function destinationUrl(origin: string, page: SharePage, destination: 'linkedin' | 'x') {
   const shared = sharedUrl(origin, page, destination)
   switch (destination) {
     case 'linkedin': {
@@ -70,7 +67,7 @@ export function destinationUrl(origin: string, page: SharePage, destination: 'li
     }
     case 'x': {
       const url = new URL('https://x.com/intent/post')
-      url.searchParams.set('text', postText(page, withScore))
+      url.searchParams.set('text', postText(page))
       url.searchParams.set('url', shared)
       return url.toString()
     }
