@@ -9,6 +9,10 @@ from its history, and a case written for LiCode through one undated event saying
 quotes its sources, and each quote is checked against the source text saved in the case's `sources/` folder, so the
 page shows only words the source holds. A direction's echo compares it with what happened, and nothing grades it.
 
+A case may also carry an illustration the curator drew: one SVG and the scenes that step through it. Before-call
+scenes show the code before and after the change and mark nothing as failing. An after-call scene, such as the path a
+client certificate takes, belongs to exactly one Unwind event. Every step cites the line it depicts.
+
 A track in `app/fixtures/tracks/` lists case keys in order, all from one repository, and names its topics as
 canonical tags, the same tags a person's repositories yield. `app/fixtures/practice.yaml`
 lists the tracks in the order Practice shows them, and every case belongs to exactly one track. A case's key is its
@@ -32,6 +36,7 @@ from typing import Literal, assert_never
 import yaml
 
 from app.case_sources import quote_problem
+from app.illustration import Drawing, DrawingError, load_drawing
 from app.patches import cited_line_keys, validate_paths
 from app.topics import TagTable, canonical, is_canonical, load_tag_table
 
@@ -47,6 +52,11 @@ MAX_EVENT_TITLE = 60
 MAX_EVENT_TEXT = 600
 MAX_ASIDE = 300
 MAX_SOURCE_LABEL = 60
+MAX_STEPS = 6
+MAX_STEP_TITLE = 60
+MAX_STEP_TEXT = 240
+MAX_SCENE_LABEL = 32
+MAX_ILLUSTRATION_LABEL = 120
 CASE_FIELDS = frozenset(
     {
         "key",
@@ -62,6 +72,7 @@ CASE_FIELDS = frozenset(
         "views",
         "directions",
         "unwind",
+        "illustration",
         "provenance",
         "record",
     }
@@ -69,6 +80,7 @@ CASE_FIELDS = frozenset(
 PULL_REQUEST = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 
 ProvenanceKind = Literal["adapted", "authored"]
+SceneWhen = Literal["before_call", "after_call"]
 Side = Literal["old", "new"]
 OutcomeKind = Literal[
     "merged",
@@ -141,6 +153,41 @@ class Event:
     aside: str | None
     cites: tuple[Citation, ...]
     sources: tuple[Source, ...]
+    scene: str | None
+
+
+@dataclass(frozen=True)
+class Step:
+    """One numbered step of a scene: what it says, the line it depicts, and the parts it lights or marks failing."""
+
+    title: str
+    text: str
+    cite: Citation
+    lit: tuple[str, ...]
+    warn: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Scene:
+    key: str
+    label: str
+    when: SceneWhen
+    hide: tuple[str, ...]
+    steps: tuple[Step, ...]
+
+
+@dataclass(frozen=True)
+class Illustration:
+    label: str
+    drawing: Drawing
+    scenes: tuple[Scene, ...]
+
+    def scene(self, key: str) -> Scene | None:
+        return next((scene for scene in self.scenes if scene.key == key), None)
+
+    @property
+    def before_call(self) -> tuple[Scene, ...]:
+        return tuple(scene for scene in self.scenes if scene.when == "before_call")
 
 
 @dataclass(frozen=True)
@@ -222,6 +269,7 @@ class Case:
     views: tuple[View, ...]
     directions: tuple[Direction, ...]
     unwind: tuple[Event, ...]
+    illustration: Illustration | None
     provenance: Provenance
     record: Record | None
 
@@ -489,7 +537,19 @@ def event_date(document: dict, kind: ProvenanceKind, where: str) -> str | None:
             assert_never(kind)
 
 
-def load_event(document: dict, directory: Path, text: CaseText, kind: ProvenanceKind, several: bool, where: str) -> Event:
+def event_scene(document: dict, illustration: Illustration | None, where: str) -> str | None:
+    key = document.get("scene")
+    if key is None:
+        return None
+    if illustration is None:
+        raise PracticeError(f"{where} shows the scene {key}, but the case has no illustration.")
+    scene = illustration.scene(key)
+    if scene is None or scene.when != "after_call":
+        raise PracticeError(f"{where} shows {key}, but the illustration has no after-call scene {key}.")
+    return key
+
+
+def load_event(document: dict, directory: Path, text: CaseText, case: CaseShape, several: bool, where: str) -> Event:
     sources = tuple(load_source(source, directory, f"{where} source") for source in document.get("sources", []))
     if not sources:
         raise PracticeError(f"{where} needs at least one source.")
@@ -497,31 +557,142 @@ def load_event(document: dict, directory: Path, text: CaseText, kind: Provenance
     if several and tab is None:
         raise PracticeError(f"{where} has no tab.")
     return Event(
-        date=event_date(document, kind, where),
+        date=event_date(document, case.kind, where),
         tab=tab,
         title=bounded(document, "title", MAX_EVENT_TITLE, where),
         text=bounded(document, "text", MAX_EVENT_TEXT, where),
         aside=optional_bounded(document, "aside", MAX_ASIDE, where),
         cites=tuple(resolve_citation(cite, text, where) for cite in document.get("cites", [])),
         sources=sources,
+        scene=event_scene(document, case.illustration, where),
     )
 
 
-def load_unwind(document: dict, directory: Path, text: CaseText, kind: ProvenanceKind, key: str) -> tuple[Event, ...]:
+@dataclass(frozen=True)
+class CaseShape:
+    """What an event is checked against: whether the case records history, and the scenes its drawing offers."""
+
+    kind: ProvenanceKind
+    illustration: Illustration | None
+
+
+def load_unwind(document: dict, directory: Path, text: CaseText, case: CaseShape, key: str) -> tuple[Event, ...]:
     entries = document.get("unwind", [])
     if not entries:
         raise PracticeError(f"{key} must unwind through at least one event.")
-    if kind == "authored" and len(entries) != 1:
+    if case.kind == "authored" and len(entries) != 1:
         raise PracticeError(f"{key} is written for LiCode, so it unwinds through exactly one event.")
     several = len(entries) > 1
     events = tuple(
-        load_event(entry, directory, text, kind, several, f"{key} event {index}")
+        load_event(entry, directory, text, case, several, f"{key} event {index}")
         for index, entry in enumerate(entries, start=1)
     )
     dates = [event.date for event in events if event.date is not None]
     if dates != sorted(dates):
         raise PracticeError(f"{key} must list its events in date order.")
+    check_scene_use(case.illustration, events, key)
     return events
+
+
+def check_scene_use(illustration: Illustration | None, events: tuple[Event, ...], key: str) -> None:
+    """Every after-call scene belongs to exactly one event, so the page shows each failing path once."""
+    if illustration is None:
+        return
+    for scene in illustration.scenes:
+        if scene.when == "before_call":
+            continue
+        showing = [event for event in events if event.scene == scene.key]
+        if not showing:
+            raise PracticeError(f"{key} draws the after-call scene {scene.key}, but no event shows it.")
+        if len(showing) > 1:
+            raise PracticeError(f"{key} shows the scene {scene.key} in more than one event.")
+
+
+def parse_when(value: object, where: str) -> SceneWhen:
+    match value:
+        case "before_call":
+            return "before_call"
+        case "after_call":
+            return "after_call"
+        case _:
+            raise PracticeError(f"{where} has when {value!r}. Use before_call or after_call.")
+
+
+def named_parts(document: dict, field: str, drawing: Drawing, where: str) -> tuple[str, ...]:
+    parts = tuple(document.get(field, []))
+    missing = [part for part in parts if part not in drawing.parts]
+    if missing:
+        raise PracticeError(f"{where} has no part {missing[0]} in its drawing.")
+    return parts
+
+
+def check_before_call(scene: Scene, drawing: Drawing, where: str) -> None:
+    """A before-call scene marks nothing failing and touches no part the drawing shows only after the call."""
+    if scene.when == "after_call":
+        return
+    if any(step.warn for step in scene.steps):
+        raise PracticeError(f"{where} marks a part failing before the call.")
+    named = set(scene.hide).union(*(step.lit for step in scene.steps))
+    hidden = sorted(named & drawing.after_call_parts)
+    if hidden:
+        raise PracticeError(f"{where} names the after-call part {hidden[0]}, which the drawing shows only after the call.")
+
+
+def load_step(document: dict, drawing: Drawing, text: CaseText, where: str) -> Step:
+    if "cite" not in document:
+        raise PracticeError(f"{where} has no cite.")
+    return Step(
+        title=bounded(document, "title", MAX_STEP_TITLE, where),
+        text=bounded(document, "text", MAX_STEP_TEXT, where),
+        cite=resolve_citation(document["cite"], text, where),
+        lit=named_parts(document, "lit", drawing, where),
+        warn=named_parts(document, "warn", drawing, where),
+    )
+
+
+def load_scene(document: dict, drawing: Drawing, text: CaseText, where: str) -> Scene:
+    entries = document.get("steps", [])
+    if not 1 <= len(entries) <= MAX_STEPS:
+        raise PracticeError(f"{where} must hold one to six steps.")
+    scene = Scene(
+        key=bounded(document, "key", 40, where),
+        label=bounded(document, "label", MAX_SCENE_LABEL, where),
+        when=parse_when(document.get("when"), where),
+        hide=named_parts(document, "hide", drawing, where),
+        steps=tuple(load_step(entry, drawing, text, f"{where} step {index}") for index, entry in enumerate(entries, start=1)),
+    )
+    check_before_call(scene, drawing, where)
+    return scene
+
+
+def load_drawing_file(directory: Path, name: str, key: str) -> Drawing:
+    path = directory / name
+    if Path(name).name != name or not path.is_file():
+        raise PracticeError(f"{key} names {name}, which has no drawing in its folder.")
+    try:
+        return load_drawing(path.read_text())
+    except DrawingError as error:
+        raise PracticeError(f"{key} drawing {error}") from error
+
+
+def load_illustration(document: dict | None, directory: Path, text: CaseText, key: str) -> Illustration | None:
+    """A case's drawing and its scenes, or None for a case the curator has not drawn."""
+    if document is None:
+        return None
+    drawing = load_drawing_file(directory, document["file"], key)
+    scenes = tuple(
+        load_scene(entry, drawing, text, f"{key} scene {entry.get('key')}") for entry in document.get("scenes", [])
+    )
+    if len({scene.key for scene in scenes}) != len(scenes):
+        raise PracticeError(f"{key} repeats a scene key.")
+    illustration = Illustration(
+        label=bounded(document, "label", MAX_ILLUSTRATION_LABEL, f"{key} illustration"),
+        drawing=drawing,
+        scenes=scenes,
+    )
+    if not illustration.before_call:
+        raise PracticeError(f"{key} draws no before-call scene, so its illustration would be empty before the call.")
+    return illustration
 
 
 def case_text(directory: Path, document: dict, files: tuple[dict[str, str], ...], views: tuple[View, ...]) -> CaseText:
@@ -557,6 +728,8 @@ def load_case(directory: Path) -> Case:
     record = parse_record(document.get("record"), key)
     if (provenance.kind == "adapted") != (record is not None):
         raise PracticeError(f"{key} must carry a history record exactly when it adapts a real change.")
+    text = case_text(directory, document, files, views)
+    illustration = load_illustration(document.get("illustration"), directory, text, key)
     return Case(
         key=key,
         repository=document["repository"],
@@ -570,7 +743,8 @@ def load_case(directory: Path) -> Case:
         files=files,
         views=views,
         directions=load_directions(document, key),
-        unwind=load_unwind(document, directory, case_text(directory, document, files, views), provenance.kind, key),
+        unwind=load_unwind(document, directory, text, CaseShape(kind=provenance.kind, illustration=illustration), key),
+        illustration=illustration,
         provenance=provenance,
         record=record,
     )

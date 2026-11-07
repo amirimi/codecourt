@@ -79,6 +79,21 @@ export function Radio(props: Props) {
   return <input type="radio" {...own(props)} readOnly />
 }
 
+export const SegmentedControl = Object.assign(
+  (props: Props) => (
+    <div role="group" aria-label={props['aria-label'] as string}>
+      {props.children}
+    </div>
+  ),
+  {
+    Button: (props: Props) => (
+      <button type="button" aria-pressed={Boolean(props.selected)} onClick={props.onClick as () => void}>
+        {props.children}
+      </button>
+    ),
+  },
+)
+
 export function VisuallyHidden(props: Props) {
   return <span {...own(props)} />
 }

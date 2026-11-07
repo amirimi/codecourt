@@ -32,6 +32,7 @@ The backend splits by responsibility.
 | `app/analytics.py` | The Umami tracker tag, written into every page when analytics is configured |
 | `app/practice.py` | Cases and tracks: the loader and its validation, the order Practice lists them in, and the diffs built from each case's two versions |
 | `app/case_sources.py` | The check that every quote Unwind shows appears in the source text the author saved |
+| `app/illustration.py` | The allowlist a curator's SVG must pass, and its copy without after-call parts for before the call |
 | `app/case_progress.py` | One call per case, idempotent submission, acknowledgement, completion and streak days |
 | `app/case_payloads.py`, `app/case_routes.py` | Case and track response shapes, which withhold echoes and Unwind until a call is kept, and their routes |
 | `app/check_script.py` | Composing the one script a run executes and an export hands over |
@@ -58,7 +59,7 @@ The pre-judgment item payload carries the diff, context and findings. Classifica
 
 Fixture hunk bodies are wrapped as standard multi-file git patches and validated with `unidiff` before they reach the client.
 
-A track case's payload carries the diff, context, question and the four directions. Each direction's echo, the case's Unwind with its quotes, the lesson and the provenance exist only in an attempt's response, which requires a kept call.
+A track case's payload carries the diff, context, question, the four directions and, when drawn, the illustration without its after-call parts and with only its before-call scenes. Each direction's echo, the case's Unwind with its quotes and after-call scenes, the whole drawing, the lesson and the provenance exist only in an attempt's response, which requires a kept call.
 
 ## What the tests cover
 

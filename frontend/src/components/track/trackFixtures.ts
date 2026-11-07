@@ -1,6 +1,39 @@
-import type {Track, TrackAttempt, TrackCase, TrackProgress, TrackUnwind} from '../../types'
+import type {IllustrationScene, Track, TrackAttempt, TrackCase, TrackIllustration, TrackProgress, TrackUnwind} from '../../types'
 
 /** Small, realistic track data for component tests, shaped like the case payloads the server sends. */
+
+export const DRAWING =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><title>Two parts</title>' +
+  '<defs><marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">' +
+  '<path class="wire-head" d="M0,0 L6,3 L0,6 z"/></marker></defs>' +
+  '<g id="r1" class="node"><rect x="0" y="0" width="40" height="20"/><text class="label" x="2" y="12">Request 1</text></g>' +
+  '<path id="w-r1" class="wire" d="M20,20 L20,40" marker-end="url(#arrow)"/>' +
+  '<g id="ctx" class="node"><rect x="0" y="40" width="40" height="20"/><text class="label" x="2" y="52">Context</text>' +
+  '<text id="ctx-cert" class="detail" x="2" y="58">holds client.pem</text></g></svg>'
+
+function litAt(index: number) {
+  if (index === 0) return ['r1']
+  return ['r1', 'w-r1', 'ctx']
+}
+
+export function aScene(key: string, steps: number): IllustrationScene {
+  return {
+    key,
+    label: `Scene ${key}`,
+    hide: ['ctx-cert'],
+    steps: Array.from({length: steps}, (_, index) => ({
+      title: `Step ${index + 1} of ${key}`,
+      text: `What step ${index + 1} shows.`,
+      cite: {kind: 'diff', path: 'src/requests/adapters.py', side: 'new', line: 25 + index},
+      lit: litAt(index),
+      warn: [],
+    })),
+  }
+}
+
+export function anIllustration(): TrackIllustration {
+  return {label: 'How a request reaches its context', svg: DRAWING, scenes: [aScene('before', 2), aScene('after', 3)]}
+}
 
 export function aTrack(): Track {
   return {
@@ -46,6 +79,7 @@ export function aTrackCase(): TrackCase {
       {key: 'hold', label: 'Hold, or take another approach', detail: 'Neither settles my concern.'},
     ],
     views: [{key: 'urllib3', label: 'urllib3', path: 'urllib3/util/ssl_.py', language: 'python', source: 'pass\n'}],
+    illustration: anIllustration(),
     patch: '',
     file_count: 1,
     additions: 28,
@@ -68,6 +102,7 @@ function adaptedUnwind(): TrackUnwind {
   return {
     heading: 'Merged, then reverted',
     checked_through: '2026-09-21',
+    illustration: DRAWING,
     events: [
       {
         date: '2024-05-20',
@@ -76,6 +111,7 @@ function adaptedUnwind(): TrackUnwind {
         text: 'Requests 2.32.0 ships the shared context.',
         aside: null,
         cites: [],
+        scene: null,
         sources: [
           {
             label: 'Read the release notes',
@@ -90,6 +126,7 @@ function adaptedUnwind(): TrackUnwind {
         title: 'Client certificates change the picture.',
         text: 'Issue 6726 reports sessions colliding.',
         aside: 'Requests passes only `cert_file` in `pool_kwargs`.',
+        scene: {...aScene('certificate', 2), hide: [], steps: aScene('certificate', 2).steps.map((step) => ({...step, warn: ['ctx', 'ctx-cert']}))},
         cites: [
           {kind: 'diff', path: 'src/requests/adapters.py', side: 'new', line: 25},
           {kind: 'view', view: 'urllib3', line: 17},
@@ -111,6 +148,7 @@ export function authoredUnwind(): TrackUnwind {
   return {
     heading: 'What this code does',
     checked_through: null,
+    illustration: null,
     events: [
       {
         date: null,
@@ -118,6 +156,7 @@ export function authoredUnwind(): TrackUnwind {
         title: 'The worker outlives its request.',
         text: '`asyncio.shield` stops the cancellation.',
         aside: null,
+        scene: null,
         cites: [{kind: 'diff', path: 'service/inference.py', side: 'new', line: 7}],
         sources: [{label: 'asyncio.shield in the Python documentation', url: 'https://docs.python.org/3/', quote: 'From the point of view of something(), the cancellation did not happen.'}],
       },

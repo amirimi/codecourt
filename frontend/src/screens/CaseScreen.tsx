@@ -11,6 +11,7 @@ import {ViewTabs} from '../components/ViewTabs'
 import {SignInDialog} from '../components/account/SignInDialog'
 import {SourceView} from '../components/investigation/SourceView'
 import {InlineCode} from '../components/track/InlineCode'
+import {Illustration} from '../components/track/Illustration'
 import {ChosenDirection, KeptCall, TrackCall} from '../components/track/TrackCall'
 import {Unwind} from '../components/track/Unwind'
 import {useDiffLayout} from '../diffLayout'
@@ -279,47 +280,60 @@ export function CaseScreen() {
   const {track, case: trackCase, progress} = data
   const shown = attempt?.unwind.events[event]
 
+  let work = 'track-work'
+  if (trackCase.illustration) work = `${work} track-work--illustrated`
   const code = (
     <div key="code" ref={codeRef} className="track-code">
-      <ViewTabs
-        label="Change and context"
-        idPrefix="track"
-        active={view}
-        onChange={openView}
-        shortcuts
-        tabs={[
-          {
-            key: CHANGE_VIEW,
-            label: 'Change',
-            content: (
-              <DiffView
-                patch={trackCase.patch}
-                language={trackCase.language}
-                repository={trackCase.repository}
-                additions={trackCase.additions}
-                deletions={trackCase.deletions}
-                fileCount={trackCase.file_count}
-                locked
-                selectedLines={diffLines(shown)}
-                diffLayout={diffLayout}
-              />
-            ),
-          },
-          ...trackCase.views.map((source) => ({
-            key: source.key,
-            label: source.label,
-            content: (
-              <SourceView
-                source={source.source}
-                language={source.language}
-                label={source.path}
-                anchor={(line) => viewLineAnchor(source.key, line)}
-                marked={viewLines(shown, source.key)}
-              />
-            ),
-          })),
-        ]}
-      />
+      <div className={work}>
+        <ViewTabs
+          label="Change and context"
+          idPrefix="track"
+          active={view}
+          onChange={openView}
+          shortcuts
+          tabs={[
+            {
+              key: CHANGE_VIEW,
+              label: 'Change',
+              content: (
+                <DiffView
+                  patch={trackCase.patch}
+                  language={trackCase.language}
+                  repository={trackCase.repository}
+                  additions={trackCase.additions}
+                  deletions={trackCase.deletions}
+                  fileCount={trackCase.file_count}
+                  locked
+                  selectedLines={diffLines(shown)}
+                  diffLayout={diffLayout}
+                />
+              ),
+            },
+            ...trackCase.views.map((source) => ({
+              key: source.key,
+              label: source.label,
+              content: (
+                <SourceView
+                  source={source.source}
+                  language={source.language}
+                  label={source.path}
+                  anchor={(line) => viewLineAnchor(source.key, line)}
+                  marked={viewLines(shown, source.key)}
+                />
+              ),
+            })),
+          ]}
+        />
+        {trackCase.illustration && (
+          <Illustration
+            label={trackCase.illustration.label}
+            svg={trackCase.illustration.svg}
+            scenes={trackCase.illustration.scenes}
+            trackCase={trackCase}
+            onShowCite={showCite}
+          />
+        )}
+      </div>
     </div>
   )
   const call = (

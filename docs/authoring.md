@@ -231,6 +231,32 @@ Every event quotes one or more sources. A source gives a `label` of at most 60 c
 
 The app cannot reach GitHub or any other site when it starts, so save the source's text under the case's `sources/` folder when you write the quote. Keep a contiguous excerpt of the issue body, comment, release notes or documentation page, exactly as published, and name the file after its source, such as `issue-6726.md` or `HISTORY.md`. Startup reduces markdown links to their words, reads reStructuredText's double backticks as single ones, collapses whitespace on both sides, and refuses a quote its file does not contain. A quote may span the source's line breaks. Copy curly quotes and apostrophes as the source prints them.
 
+### Illustration
+
+A case may carry an illustration the curator draws for it, and a case without one reads complete. The curator draws one SVG, names its parts, then writes the scenes that step through it. The page shows the before-call scenes beside the code, and each after-call scene inside the one Unwind event that names it as its `scene`.
+
+```yaml
+illustration:
+  file: illustration.svg
+  label: How a verify=True request reaches its TLS context, from the Requests adapter through urllib3 to the server
+  scenes:
+    - key: after
+      label: After the change
+      when: before_call
+      hide: [ctx-own]
+      steps:
+        - title: Every `verify=True` request is handed that context.
+          text: The adapter puts the same context into each request's `pool_kwargs`.
+          cite: {path: src/requests/adapters.py, side: new, text: "pool_kwargs[\"ssl_context\"] = _preloaded_ssl_context"}
+          lit: [r1, r2, w-r1, w-r2, adapter]
+```
+
+Draw only shapes, text, groups and arrow markers, and give each part the page lights an `id`. Allowed elements are `svg`, `g`, `rect`, `line`, `path`, `polyline`, `polygon`, `circle`, `ellipse`, `text`, `tspan`, `title`, `desc`, `defs` and `marker`. Allowed attributes are geometry, ids, `class`, `transform`, `viewBox`, `text-anchor`, `dominant-baseline`, `marker-end`, `role` and `aria-*`. A drawing names no colour and no font. A part's class is `node`, `label`, `detail`, `wire` or `wire-head`, and the page colours each in both themes. Startup refuses anything else, including `style`, `fill`, links, scripts and a DOCTYPE, and refuses a drawing past 24 KB.
+
+Class a part `after-call` when it would hint at the failure, such as a label naming a client certificate. The page shows the drawing without those parts before the call, and after it each one stays out of sight until a step lights it or marks it failing. A before-call scene may not light or hide them, and no before-call step may mark a part failing.
+
+`when` is `before_call` or `after_call`, and a case needs at least one before-call scene. A scene's `label` is at most 32 characters, its `hide` lists the parts it leaves out, and it holds one to six steps. A step's `title` is at most 60 characters and its `text` at most 240. Its `lit` and `warn` list the parts it lights and marks failing, and say its whole state, because steps are not cumulative. Every step cites one line, as an event does. Each after-call scene belongs to exactly one event.
+
 `topic` names the case on the track page before an answer. `lesson` is the habit the last event offers once the learner has kept a call, and `area` labels the case where Practice introduces it.
 
 Backticks in `question`, a direction's `label`, `detail` and `echo`, an event's `text` and `aside`, a quote, `lesson` and `note` render as code.
@@ -255,7 +281,7 @@ record:
 
 When a case's Unwind claims a behaviour of its code, add `evidence/check.py` to its folder. Its `run(case)` executes the case's own before and after files and asserts what Unwind says. `tests/test_track_evidence.py` runs every script and fails if a listed case lacks one.
 
-The app loads every case and track when it starts and refuses to start unless each case offers exactly four directions with unique keys, each within its limits and with an echo. Every event must have a source, every quote must appear in its saved source, and every citation's text must appear exactly once where it points. An adapted case's events must be dated and in date order, an authored case must have exactly one undated event, and every link must use HTTPS. Startup also refuses a field it does not know, such as a leftover `hint` or `answers`, a changed file that is the same in both versions, a case folder that no track or two tracks list, a track file `practice.yaml` leaves out, and a track whose cases name two repositories or two languages.
+The app loads every case and track when it starts and refuses to start unless each case offers exactly four directions with unique keys, each within its limits and with an echo. Every event must have a source, every quote must appear in its saved source, and every citation's text must appear exactly once where it points. An adapted case's events must be dated and in date order, an authored case must have exactly one undated event, and every link must use HTTPS. Startup also refuses a field it does not know, such as a leftover `hint` or `answers`, a changed file that is the same in both versions, a case folder that no track or two tracks list, a track file `practice.yaml` leaves out, a track whose cases name two repositories or two languages, and an illustration that breaks a rule under [Illustration](#illustration).
 
 After adding a track or adding or reordering cases, update the `members` list in `track_summary` and the `positions` list in `dropoff_by_position` in `docs/track-stats.sql`. A test fails until they list every track and case in order.
 

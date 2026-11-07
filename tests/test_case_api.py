@@ -102,6 +102,42 @@ def test_nothing_from_after_the_call_reaches_the_page_before_it(learner, case_ke
             assert source.url not in text
     assert case.lesson not in text
     assert case.provenance.note not in text
+    if case.illustration is not None:
+        for scene in case.illustration.scenes:
+            if scene.when == "after_call":
+                assert scene.label not in text
+                assert all(step.title not in text for step in scene.steps)
+        assert "after-call" not in text
+
+
+def test_the_illustration_before_the_call_offers_only_its_before_call_scenes_and_parts(learner):
+    payload = learner.get("/api/cases/shared-ssl-context").json()
+    illustration = payload["case"]["illustration"]
+    assert illustration["label"].startswith("How a verify=True request reaches its TLS context")
+    assert illustration["svg"].startswith("<svg")
+    assert "client.pem" not in json.dumps(payload)
+    assert [scene["key"] for scene in illustration["scenes"]] == ["before", "after"]
+    assert illustration["scenes"][0]["hide"] == ["ctx-shared"]
+    handed = illustration["scenes"][1]["steps"][2]
+    assert handed["title"] == "Every `verify=True` request is handed that context."
+    assert handed["cite"] == {"kind": "diff", "path": "src/requests/adapters.py", "side": "new", "line": 25}
+    assert handed["warn"] == []
+    assert learner.get(f"/api/cases/{FIRST}").json()["case"]["illustration"] is None
+
+
+def test_the_certificate_scene_arrives_with_its_event_after_the_call(learner):
+    attempt = submit(learner, "shared-ssl-context", "carry")["attempt"]
+    unwind = attempt["unwind"]
+    assert "client.pem" in unwind["illustration"]
+    scenes = [event["scene"] for event in unwind["events"]]
+    assert [scene and scene["key"] for scene in scenes] == [None, None, "certificate", None]
+    certificate = scenes[2]
+    assert certificate["label"] == "With a client certificate"
+    assert certificate["steps"][1]["cite"] == {"kind": "view", "view": "urllib3", "line": 17}
+    assert certificate["steps"][2]["warn"] == ["ctx-shared", "ctx-cert", "server", "server-cert"]
+    authored = submit(learner, FIRST, a_direction(FIRST))["attempt"]
+    assert authored["unwind"]["illustration"] is None
+    assert authored["unwind"]["events"][0]["scene"] is None
 
 
 def test_keeping_a_call_returns_the_echo_the_unwind_and_the_note(learner):
