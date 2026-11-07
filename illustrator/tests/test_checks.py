@@ -26,6 +26,8 @@ def test_the_shared_context_plan_passes_every_check(repository, shared_plan):
     [
         (lambda plan: first_part(plan, detail=Text(words="requests.load_cert_chain()", code=True)), "R2: the detail of r1"),
         (lambda plan: step_of(plan, 0, 0, warn=("server",)), "R6: step 1 of before marks"),
+        (lambda plan: step_of(plan, 2, 0, title=plan.scenes[1].steps[0].text[:20]), "R6: the after-call step title"),
+        (lambda plan: plan.model_copy(update={"scenes": plan.scenes[:2] + (plan.scenes[2].model_copy(update={"label": plan.scenes[0].label}),)}), "R6: the after-call scene label"),
         (lambda plan: step_of(plan, 1, 0, cite=Cite(path="src/requests/adapters.py", side="new", view=None, text="nowhere()")), "R7: step 1 of after cites 'nowhere()'"),
         (lambda plan: step_of(plan, 1, 0, lit=(), warn=()), "R7: step 1 of after lights nothing"),
         (lambda plan: step_of(plan, 0, 1, lit=("ctx-own", "ctx-shared")), "R5: the scene before must touch exactly one"),

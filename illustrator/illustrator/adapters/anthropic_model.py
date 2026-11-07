@@ -1,6 +1,7 @@
-"""The plan and the review on `claude-sonnet-5-5`, streamed so the time guardian can stop a stage that runs long or
-falls silent. The rulebook and instructions sit in a cached system prefix, structured output holds each reply to its
-schema, and a declined request falls back server-side to the model Anthropic recommends."""
+"""The plan and the review on Claude Sonnet 5.5 through OpenRouter's Anthropic Messages endpoint, streamed so the time
+guardian can stop a stage that runs long or falls silent. The rulebook and instructions sit in a cached system prefix,
+and structured output holds each reply to its schema. OpenRouter takes no server-side fallback, so a declined request
+ends the case."""
 
 from __future__ import annotations
 
@@ -21,22 +22,32 @@ from illustrator.domain.protocols import PlanBrief, PlanReply, ReviewBrief, Revi
 from illustrator.domain.review import ReviewAnswers
 
 
-MODEL = "claude-sonnet-5-5"
+BASE_URL = "https://openrouter.ai/api"
+MODEL = "anthropic/claude-sonnet-5.5"
 EFFORT = "medium"
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
 CONNECT_SECONDS = 5.0
 TRANSIENT_STATUS = 500
 
 Answer = TypeVar("Answer", bound=BaseModel)
 
 
+def openrouter_client(key: str) -> anthropic.Anthropic:
+    """A client that authenticates with the OpenRouter key alone, so no Anthropic key in the shell is ever sent."""
+    return anthropic.Anthropic(base_url=BASE_URL, auth_token=key, api_key=None)
+
+
 def feedback_text(feedback: tuple[str, ...]) -> str:
     reasons = "\n".join(f"- {reason}" for reason in feedback)
-    return f"<feedback>\nThe previous plan was refused for these reasons. Fix every one.\n{reasons}\n</feedback>"
+    return (
+        "<feedback>\nThe previous plan was refused for these reasons. Fix every one, and change nothing the reasons "
+        f"do not touch.\n{reasons}\n</feedback>"
+    )
 
 
 def plan_content(brief: PlanBrief) -> list[dict[str, str]]:
     content = [{"type": "text", "text": brief.case}]
+    if brief.previous is not None:
+        content.append({"type": "text", "text": f"<previous_plan>\n{brief.previous}\n</previous_plan>"})
     if brief.feedback:
         content.append({"type": "text", "text": feedback_text(brief.feedback)})
     return content
@@ -72,8 +83,6 @@ class Streamer:
                 messages=[{"role": "user", "content": content}],
                 output_config={"effort": EFFORT},
                 output_format=output,
-                betas=[FALLBACK_BETA],
-                fallbacks="default",
             ) as stream:
                 for _event in stream:
                     if self.clock() - started > seconds:

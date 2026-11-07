@@ -14,7 +14,8 @@ FIRST = CASES[0]
 
 
 def a_direction(case_key: str, index: int = 0) -> str:
-    return find_track(TRACK).case(case_key).directions[index].key
+    case = next(case for track in tracks() for case in track.cases if case.key == case_key)
+    return case.directions[index].key
 
 
 def rows_of(owner_id: str) -> list[tuple]:
@@ -122,7 +123,6 @@ def test_the_illustration_before_the_call_offers_only_its_before_call_scenes_and
     assert handed["title"] == "Every `verify=True` request is handed that context."
     assert handed["cite"] == {"kind": "diff", "path": "src/requests/adapters.py", "side": "new", "line": 25}
     assert handed["warn"] == []
-    assert learner.get(f"/api/cases/{FIRST}").json()["case"]["illustration"] is None
 
 
 def test_the_certificate_scene_arrives_with_its_event_after_the_call(learner):
@@ -135,9 +135,14 @@ def test_the_certificate_scene_arrives_with_its_event_after_the_call(learner):
     assert certificate["label"] == "With a client certificate"
     assert certificate["steps"][1]["cite"] == {"kind": "view", "view": "urllib3", "line": 17}
     assert certificate["steps"][2]["warn"] == ["ctx-shared", "ctx-cert", "server", "server-cert"]
-    authored = submit(learner, FIRST, a_direction(FIRST))["attempt"]
-    assert authored["unwind"]["illustration"] is None
-    assert authored["unwind"]["events"][0]["scene"] is None
+
+
+@pytest.mark.parametrize("case_key", [case.key for track in tracks() for case in track.cases if case.illustration is None])
+def test_a_case_without_a_drawing_sends_none_before_or_after_the_call(learner, case_key):
+    assert learner.get(f"/api/cases/{case_key}").json()["case"]["illustration"] is None
+    unwind = submit(learner, case_key, a_direction(case_key))["attempt"]["unwind"]
+    assert unwind["illustration"] is None
+    assert all(event["scene"] is None for event in unwind["events"])
 
 
 def test_keeping_a_call_returns_the_echo_the_unwind_and_the_note(learner):

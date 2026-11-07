@@ -14,7 +14,7 @@ def removed(written: str, original: str) -> str:
 
 @pytest.mark.parametrize("key", ["netrc-hostname-lookup", "redirect-auth-root-uri", "fire-and-forget-audit", "taskgroup-batch"])
 def test_writing_a_case_changes_only_the_block_and_the_scene_line(repository, key):
-    original = repository.case_yaml(key)
+    original = unillustrated(repository.case_yaml(key))
     plan = recorded_plan("shared-ssl-context")
     scenes = tuple(scene.model_copy(update={"event": 1}) if scene.when == "after_call" else scene for scene in plan.scenes)
     plan = plan.model_copy(update={"scenes": scenes})

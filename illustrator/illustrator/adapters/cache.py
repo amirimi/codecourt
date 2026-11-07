@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from illustrator.domain.outcome import Record
-from illustrator.services.ports import Pending
 
 
 @dataclass(frozen=True)
@@ -70,27 +69,3 @@ class RunRecords:
         if not folder.is_dir():
             return ()
         return tuple(Record.model_validate_json(path.read_text()) for path in sorted(folder.glob("*.json")))
-
-
-@dataclass(frozen=True)
-class PendingCases:
-    """The cases waiting on a batch, one file each, removed once the case moves on."""
-
-    folder: Path
-
-    def path(self, case: str) -> Path:
-        return self.folder / "batch" / f"{case}.json"
-
-    def save(self, pending: Pending) -> None:
-        path = self.path(pending.case)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(pending.model_dump_json(indent=2))
-
-    def drop(self, case: str) -> None:
-        self.path(case).unlink(missing_ok=True)
-
-    def all(self) -> tuple[Pending, ...]:
-        folder = self.folder / "batch"
-        if not folder.is_dir():
-            return ()
-        return tuple(Pending.model_validate_json(path.read_text()) for path in sorted(folder.glob("*.json")))

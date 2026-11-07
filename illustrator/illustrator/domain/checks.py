@@ -81,6 +81,36 @@ def check_nothing_fails_early(plan: Plan) -> tuple[str, ...]:
     )
 
 
+def before_call_text(plan: Plan, case: Case) -> str:
+    """Everything the page shows before the call: the case, the code, and the drawing's before-call words."""
+    texts = [plan.label, case.title, case.situation, case.question]
+    texts += [f"{direction.label}\n{direction.detail}" for direction in case.directions]
+    texts += [changed.diff for changed in case.files]
+    texts += ["\n".join(view.lines) for view in case.views]
+    texts += [part.label.words for part in plan.parts]
+    texts += [part.detail.words for part in plan.parts if part.detail is not None]
+    for scene in plan.scenes:
+        if scene.when == "before_call":
+            texts.append(scene.label)
+            texts += [f"{step.title}\n{step.text}" for step in scene.steps]
+    return "\n".join(texts)
+
+
+def check_after_call_words_stay_hidden(plan: Plan, case: Case) -> tuple[str, ...]:
+    """R6: an after-call scene's label and step titles appear nowhere before the call, as LiCode's page requires."""
+    shown = before_call_text(plan, case)
+    failures: list[str] = []
+    for scene in plan.scenes:
+        if scene.when != "after_call":
+            continue
+        if scene.label in shown:
+            failures.append(f"R6: the after-call scene label '{scene.label}' also appears before the call. Give it words the learner has not seen.")
+        for number, step in enumerate(scene.steps, start=1):
+            if step.title in shown:
+                failures.append(f"R6: the after-call step title '{step.title}' of step {number} also appears before the call. Give it words the learner has not seen.")
+    return tuple(failures)
+
+
 def check_one_line_per_step(plan: Plan, case: Case) -> tuple[str, ...]:
     """R7: every step cites one line a learner can read, and lights or marks something."""
     failures: list[str] = []
@@ -158,6 +188,7 @@ def check(plan: Plan, case: Case) -> tuple[str, ...]:
         + check_real_names(plan, case)
         + check_two_before_call_scenes(plan)
         + check_nothing_fails_early(plan)
+        + check_after_call_words_stay_hidden(plan, case)
         + check_one_line_per_step(plan, case)
         + check_events(plan, case)
     )

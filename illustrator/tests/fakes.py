@@ -1,14 +1,12 @@
-"""Stand-ins for the repository, git and GitHub, the fixture check, the records and the batch API."""
+"""Stand-ins for the repository, git and GitHub, the fixture check and the records."""
 
 from dataclasses import dataclass, field
-
-import yaml
 
 from illustrator.adapters.repository import Repository
 from illustrator.domain.case import Case
 from illustrator.domain.outcome import Record
 from illustrator.domain.rulebook import Rulebook
-from illustrator.services.ports import BatchItem, BatchResult, ClosedPull, Pending
+from illustrator.services.ports import ClosedPull
 
 
 @dataclass
@@ -39,17 +37,22 @@ class Store:
 
 @dataclass
 class FakeForge:
-    branch: str = "illustrator/2026-11-07"
+    branch: str = "main"
     open_cases: frozenset[str] = frozenset()
     changed: tuple[str, ...] = ()
     closed: tuple[ClosedPull, ...] = ()
     on_main: dict[str, str] = field(default_factory=dict)
     commits: list[str] = field(default_factory=list)
     pushed: list[str] = field(default_factory=list)
+    started: list[str] = field(default_factory=list)
     pulls: list[tuple[str, str]] = field(default_factory=list)
 
     def current_branch(self) -> str:
         return self.branch
+
+    def start_branch(self, branch: str) -> None:
+        self.started.append(branch)
+        self.branch = branch
 
     def switch_to(self, branch: str) -> None:
         self.branch = branch
@@ -102,43 +105,20 @@ class MemoryRecords:
         return tuple(self.kept.values())
 
 
-@dataclass
-class MemoryPending:
-    kept: dict[str, Pending] = field(default_factory=dict)
-
-    def save(self, pending: Pending) -> None:
-        self.kept[pending.case] = pending
-
-    def drop(self, case: str) -> None:
-        self.kept.pop(case, None)
-
-    def all(self) -> tuple[Pending, ...]:
-        return tuple(self.kept.values())
-
-
-@dataclass
-class FakeBatcher:
-    replies: dict[str, str] = field(default_factory=dict)
-    submitted: list[tuple[BatchItem, ...]] = field(default_factory=list)
-    ended: bool = True
-
-    def submit(self, items: tuple[BatchItem, ...]) -> str:
-        self.submitted.append(items)
-        return f"batch-{len(self.submitted)}"
-
-    def collect(self, batch: str) -> dict[str, BatchResult] | None:
-        if not self.ended:
-            return None
-        return {key: BatchResult(text=text, problem=None, input_tokens=1_000, output_tokens=500) for key, text in self.replies.items()}
-
-
 def unillustrated(text: str) -> str:
-    """case.yaml as it was before its drawing: no illustration block and no scene line."""
-    document = yaml.safe_load(text)
-    document.pop("illustration", None)
-    for event in document["unwind"]:
-        event.pop("scene", None)
-    return yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120)
+    """case.yaml as it was before its drawing, byte for byte: no illustration block and no scene line."""
+    kept: list[str] = []
+    inside = False
+    for line in text.splitlines(keepends=True):
+        if line.startswith("illustration:"):
+            inside = True
+            continue
+        if inside and line.strip() and not line.startswith(" "):
+            inside = False
+        if inside or line.startswith("  scene: "):
+            continue
+        kept.append(line)
+    return "".join(kept)
 
 
 @dataclass

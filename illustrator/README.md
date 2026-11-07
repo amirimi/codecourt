@@ -4,8 +4,8 @@ The illustrator drafts the drawing for a LiCode case that has none. The model pl
 
 A case goes through these steps, all inside 120 seconds:
 
-1. **Brief.** The illustrator reads the case folder: the code before and after the change, the context views, the directions, the Unwind events and their saved sources. It adds the rulebook.
-2. **Plan.** `claude-sonnet-5-5` returns a structured plan of boxes, wires, scenes and steps, each step citing one line. It may instead leave the case undrawn and name the rule that stops it.
+1. **Brief.** The illustrator reads the case folder: the change's diff, the context views, the directions, the Unwind events and their saved sources. It adds the rulebook.
+2. **Plan.** Claude Sonnet 5.5, through OpenRouter, returns a structured plan of boxes, wires, scenes and steps, each step citing one line. It may instead leave the case undrawn and name the rule that stops it.
 3. **Guard and check.** Code refuses a plan past any guardian, then any plan that breaks a rule code can check. A refused plan goes back once with its reasons.
 4. **Review.** A second request, which never sees the plan request's prompt, grades the rules that need judgement and cites its evidence. Code checks every citation. A `no` sends the plan back once, and an `unsure` goes to the top of the pull request.
 5. **Draw and write.** Code lays the plan out as a flow or a timeline and writes `illustration.svg` and the `illustration` block into the case folder, leaving every other line of `case.yaml` alone.
@@ -14,16 +14,16 @@ The illustrator never imports LiCode. It reads and writes the case files, and Li
 
 ## Set up
 
-You need [uv](https://docs.astral.sh/uv/), a LiCode checkout with its local stack running, the GitHub CLI signed in as you, and an Anthropic API key in your shell.
+You need [uv](https://docs.astral.sh/uv/), a LiCode checkout with its local stack running, the GitHub CLI signed in as you, and an OpenRouter key in your shell.
 
 ```sh
 cd licode
 docker compose up --build --wait
-export ANTHROPIC_API_KEY=...
+export OPEN_ROUTER_API_KEY=...
 uv run --project illustrator python -m illustrator pick
 ```
 
-The key stays in your shell. It never enters the repository, the server or CI.
+The key stays in your shell. It never enters the repository, the server or CI. The illustrator sends it to OpenRouter as a bearer token and never sends an Anthropic key.
 
 ## Commands
 
@@ -32,11 +32,10 @@ Run every command from inside the checkout.
 | Command | Does |
 | --- | --- |
 | `pick` | Lists the cases with no drawing and no open illustrator pull request, in Practice order |
-| `draft <case>...` | Drafts each named case into the working tree on a branch `illustrator/<date>` |
+| `draft <case>...` | Drafts each named case into the working tree |
 | `draft --all` | Drafts every case `pick` lists |
-| `draft --all --batch` | Sends every plan and review through the Batches API at half the price. Each run collects the batches that have ended and sends each case's next stage. Run it again until every case is drawn, undrawn or dropped |
-| `deliver` | Runs LiCode's fixture check in the app container, commits each drawn case on its own and opens one pull request with at most three cases |
-| `status` | Lists every run with its tokens and seconds per stage, and says whether each drawing from a closed pull request was kept, edited or dropped |
+| `deliver` | Runs LiCode's fixture check in the app container, then commits up to three drawn cases, one commit each, on a branch `illustrator/<date>-<first case>` from the latest main, opens one pull request, and returns to your branch. Run it again for the next three |
+| `status` | Lists every run with its tokens and seconds per stage, why a first attempt went back, and says whether each drawing from a closed pull request was kept, edited or dropped |
 
 A typical run draws three cases, delivers them, and later reads the verdicts:
 
@@ -63,18 +62,19 @@ Code enforces these on every plan, whatever the rules of thumb say:
 | Drawing | 24 KB |
 | Time | 120 seconds a case. The plan gets at most 45 seconds and 8,000 output tokens, and the review 25 seconds and 3,000. A stream silent for 15 seconds is cancelled, and a retry starts only when 70 seconds remain |
 
-A batched case keeps every cap except the 120 seconds, because the Batches API decides when its requests run.
-
 ## Cost
 
-Both requests run on `claude-sonnet-5-5` at effort `medium`, with the rulebook and instructions in a cached prompt prefix. A case's brief carries its code and its saved sources, which are cut at 4,000 characters each. The estimate below is about $0.17 a case, before caching or batching:
+Both requests run on `anthropic/claude-sonnet-5.5` at effort `medium`, with the rulebook and instructions in a cached prompt prefix. A case's brief carries its diff, its views and its saved sources, which are cut at 4,000 characters each.
 
-| Request | Input tokens | Output tokens |
-| --- | --- | --- |
-| Plan | 15,000 to 30,000 | about 4,000 |
-| Review | about 25,000 | about 2,000 |
+The first real runs, on 7 November 2026, drafted all eight cases. Seven were drawn, and one was dropped by the review:
 
-Replies are cached under `~/.cache/licode-illustrator`, so rerunning an unchanged case costs nothing. The first real run measures each stage's time and tokens, and `status` reports them. Record the measured median and slowest times here after the first run.
+| Measure | Value |
+| --- | --- |
+| Seconds a drawn case | 26 to 84, median 55 |
+| Tokens a case, outside the cached prefix | 4,600 to 26,200 input and 3,700 to 9,500 output |
+| OpenRouter spend | $1.90 for 17 case runs, every retry included, about $0.11 a run |
+
+Replies are cached under `~/.cache/licode-illustrator`, so rerunning an unchanged case costs nothing and returns the same draft.
 
 ## Reviewing a drawing
 

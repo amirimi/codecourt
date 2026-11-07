@@ -8,6 +8,7 @@ from illustrator.domain.case import Case, ChangedFile, Event, View
 from illustrator.domain.protocols import PlanBrief, ReviewBrief
 from illustrator.domain.review import REVIEWED_RULES
 from illustrator.domain.rulebook import Rulebook
+from illustrator.domain.scenes import AFTER
 from illustrator.domain.plan import Plan
 from illustrator.layout.geometry import DETAIL_CHAR, LABEL_CHAR, room, slot_width
 
@@ -33,6 +34,8 @@ The plan:
   the lanes, one per task or component, and every later row a moment, with one slot per lane and an empty slot where
   a lane does nothing at that moment. A flow has no empty slot.
 - wires join two boxes, from source to target.
+- ids are lowercase letters, digits and hyphens, and no id ends with "{after}", which the page keeps for after-call
+  details.
 - scenes: exactly two before the call, keyed "before" and "after", for the code before and after the change, and at
   most one after the call, naming by position, counting from 1, the Unwind event that tells the failure.
 - steps: each makes one claim about one cited line. Cite a line of the diff with its path and side, old or new, or a
@@ -40,7 +43,9 @@ The plan:
   exactly once where it points. Each step lists every part and wire it lights and every part it marks failing, because
   steps do not add up. Only an after-call step marks anything failing.
 
-The guardians, hard caps the plan must stay within:
+The guardians, hard caps the plan must stay within. A text one character past its cap or past the room of its box
+is refused like any other breach. Count the characters of every label, detail and title, and aim {margin} characters
+under each limit:
 {guardians}
 
 The text that fits a box at the fixed type size:
@@ -96,7 +101,7 @@ def room_lines() -> str:
 
 
 def plan_system(rulebook: Rulebook) -> str:
-    return PLAN_INSTRUCTIONS.format(guardians=guardian_lines(), room=room_lines()) + rulebook.text
+    return PLAN_INSTRUCTIONS.format(guardians=guardian_lines(), room=room_lines(), after=AFTER, margin=guardians.CUT_MARGIN) + rulebook.text
 
 
 def review_system(rulebook: Rulebook) -> str:
@@ -108,10 +113,8 @@ def numbered(lines: tuple[str, ...]) -> str:
 
 
 def changed_text(changed: ChangedFile) -> str:
-    return (
-        f'<change path="{changed.path}">\n<diff>\n{changed.diff}</diff>\n'
-        f"<old>\n{numbered(changed.old)}\n</old>\n<new>\n{numbered(changed.new)}\n</new>\n</change>"
-    )
+    """The diff alone, because its lines are the only lines of a changed file the learner sees, names and cites."""
+    return f'<change path="{changed.path}">\n<diff>\n{changed.diff}</diff>\n</change>'
 
 
 def view_text(view: View) -> str:
@@ -158,8 +161,12 @@ def case_text(case: Case) -> str:
     return "\n".join(parts)
 
 
-def plan_brief(case: Case, rulebook: Rulebook, feedback: tuple[str, ...]) -> PlanBrief:
-    return PlanBrief(system=plan_system(rulebook), case=case_text(case), feedback=feedback)
+def plan_brief(case: Case, rulebook: Rulebook, feedback: tuple[str, ...], previous: Plan | None) -> PlanBrief:
+    """The case, and on a retry the refused plan with its reasons, so the model mends that plan in place of a new one."""
+    shown = None
+    if previous is not None:
+        shown = previous.model_dump_json(indent=2)
+    return PlanBrief(system=plan_system(rulebook), case=case_text(case), feedback=feedback, previous=shown)
 
 
 def review_brief(case: Case, rulebook: Rulebook, plan: Plan) -> ReviewBrief:

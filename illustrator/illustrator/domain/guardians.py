@@ -20,6 +20,7 @@ MAX_STEP_TEXT = 160
 MAX_SCENE_LABEL = 32
 MAX_DRAWING_LABEL = 120
 MAX_DRAWING_BYTES = 24_000
+CUT_MARGIN = 3
 
 
 def over(count: int, cap: int, what: str) -> tuple[str, ...]:
@@ -28,10 +29,21 @@ def over(count: int, cap: int, what: str) -> tuple[str, ...]:
     return (f"guardian: {count} {what}, past the cap of {cap}",)
 
 
-def text_over(text: Text | None, cap: int, where: str) -> tuple[str, ...]:
-    if text is None or len(text.words) <= cap:
+def cut_by(words: str, limit: int) -> int:
+    """How many characters to cut so the text lands a margin under its limit, since the model miscounts."""
+    return len(words) - limit + CUT_MARGIN
+
+
+def words_over(words: str, cap: int, where: str) -> tuple[str, ...]:
+    if len(words) <= cap:
         return ()
-    return (f"guardian: {where} runs {len(text.words)} characters, past the cap of {cap}",)
+    return (f"guardian: {where}, '{words}', runs {len(words)} characters, past the cap of {cap}. Cut it by {cut_by(words, cap)} or more",)
+
+
+def text_over(text: Text | None, cap: int, where: str) -> tuple[str, ...]:
+    if text is None:
+        return ()
+    return words_over(text.words, cap, where)
 
 
 def guard_parts(plan: Plan) -> tuple[str, ...]:
@@ -50,23 +62,19 @@ def guard_scenes(plan: Plan) -> tuple[str, ...]:
     boxes = {part.id for part in plan.parts}
     for scene in plan.scenes:
         breaches += over(len(scene.steps), MAX_STEPS_PER_SCENE, f"steps in the scene {scene.key}")
-        if len(scene.label) > MAX_SCENE_LABEL:
-            breaches += (f"guardian: the label of the scene {scene.key} runs past {MAX_SCENE_LABEL} characters",)
+        breaches += words_over(scene.label, MAX_SCENE_LABEL, f"the label of the scene {scene.key}")
         for number, step in enumerate(scene.steps, start=1):
             touched = boxes & (set(step.lit) | set(step.warn))
             breaches += over(len(touched), MAX_BOXES_PER_STEP, f"boxes in step {number} of {scene.key}")
-            if len(step.title) > MAX_STEP_TITLE:
-                breaches += (f"guardian: the title of step {number} of {scene.key} runs past {MAX_STEP_TITLE} characters",)
-            if len(step.text) > MAX_STEP_TEXT:
-                breaches += (f"guardian: the text of step {number} of {scene.key} runs past {MAX_STEP_TEXT} characters",)
+            breaches += words_over(step.title, MAX_STEP_TITLE, f"the title of step {number} of {scene.key}")
+            breaches += words_over(step.text, MAX_STEP_TEXT, f"the text of step {number} of {scene.key}")
     return breaches
 
 
 def guard(plan: Plan) -> tuple[str, ...]:
     """Every cap the plan passes, each named, or nothing when the plan stays within them all."""
     breaches = guard_parts(plan) + guard_scenes(plan)
-    if len(plan.label) > MAX_DRAWING_LABEL:
-        breaches += (f"guardian: the drawing's label runs past {MAX_DRAWING_LABEL} characters",)
+    breaches += words_over(plan.label, MAX_DRAWING_LABEL, "the drawing's label")
     return breaches
 
 

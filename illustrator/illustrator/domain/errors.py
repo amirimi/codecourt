@@ -10,7 +10,7 @@ class ModelSilent(Exception):
 
 
 class ModelRefused(Exception):
-    """The model declined the request, and no fallback model took it."""
+    """The model declined the request."""
 
 
 class ModelOutputInvalid(Exception):

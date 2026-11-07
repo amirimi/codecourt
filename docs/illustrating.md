@@ -1,6 +1,6 @@
 # Illustrating a case
 
-Rulebook version: 1
+Rulebook version: 2
 
 These are the rules of thumb for drawing a case's illustration. The owner follows them when drawing by hand, and the illustrator gives them to the model and enforces them, as [`illustrator/README.md`](../illustrator/README.md) describes. A drawing shows what the code does, so a learner can follow the change before making a call. It never shows how the call should go.
 
@@ -10,7 +10,7 @@ The examples come from the `shared-ssl-context` drawing and from the design prev
 
 ## R1. Draw what the code does, never a verdict.
 
-No part, scene or step says right, wrong, safe, broken, bug or fix. The directions are ungraded, so the drawing describes behaviour and leaves the judgement to the learner.
+No part, scene or step says right, wrong, safe, broken, bug or fix, even where a source uses the word. The directions are ungraded, so the drawing describes behaviour and leaves the judgement to the learner.
 
 - **Why:** a drawing that grades the change answers the question the learner is about to decide.
 - **Good:** "urllib3 loads it into the context it was given."
@@ -73,7 +73,7 @@ Each step cites one line the case shows and says only what that line does. Each 
 
 ## R8. The after-call scene follows its Unwind event.
 
-Draw at most one after-call scene, for the Unwind event that tells the failure. It follows the event's order and marks failing only the parts the event's sources support. It never replays a direction as if it worked.
+Draw at most one after-call scene, for the Unwind event that tells the failure. It follows the event's order and marks failing only the parts the event's sources support. It names the input that fails only as the sources name it. An example in a code view shows what a value holds, and it shows a failure only when a source says that input fails. The scene never replays a direction as if it worked.
 
 - **Why:** the preview replayed the scoped direction as a success that never shipped.
 - **Good:** the certificate scene for the 29 May 2024 event, ending when the server sees a certificate it was never given.

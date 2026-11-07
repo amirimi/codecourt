@@ -57,3 +57,12 @@ def test_the_fixture_check_runs_licodes_own_check_in_the_app_container():
     assert DockerFixtureCheck(Path("."), runner).run() == (True, "The fixtures load: 9 cases in 2 tracks.")
     assert runner.calls[0][0] == ["docker", "compose", "exec", "-T", "app", "python", "-m", "app.check_fixtures"]
     assert DockerFixtureCheck(Path("."), Runner({"docker compose": "FAIL"})).run()[0] is False
+
+
+def test_a_pull_branch_starts_from_the_latest_main():
+    runner = Runner()
+    Forge(Path("."), runner).start_branch("illustrator/2026-11-07-netrc-hostname-lookup")
+    assert [arguments for arguments, _ in runner.calls] == [
+        ["git", "fetch", "-q", "origin", "main"],
+        ["git", "switch", "-c", "illustrator/2026-11-07-netrc-hostname-lookup", "origin/main"],
+    ]

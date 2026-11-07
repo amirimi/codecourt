@@ -5,7 +5,7 @@ import anthropic
 import httpx2
 import pytest
 
-from illustrator.adapters.anthropic_model import AnthropicPlanner, AnthropicReviewer, Streamer
+from illustrator.adapters.anthropic_model import AnthropicPlanner, AnthropicReviewer, Streamer, openrouter_client
 from illustrator.adapters.cache import ResponseCache
 from illustrator.domain.errors import ModelOutputInvalid, ModelRefused, ModelSilent, ModelTimedOut
 from illustrator.domain.plan import PlanAnswer
@@ -81,21 +81,23 @@ def answer() -> PlanAnswer:
     return PlanAnswer(kind="plan", plan=recorded_plan("shared-ssl-context"), undrawn=None)
 
 
-BRIEF = PlanBrief(system="rules", case="<case/>", feedback=("R4: too wide",))
+BRIEF = PlanBrief(system="rules", case="<case/>", feedback=("R4: too wide",), previous='{"layout": "flow"}')
 
 
-def test_the_plan_request_is_sonnet_at_medium_effort_with_fallbacks_a_cached_prefix_and_its_caps(tmp_path):
+def test_the_plan_request_is_sonnet_at_medium_effort_with_a_cached_prefix_and_its_caps(tmp_path):
     clock = Clock()
     model, client = planner(tmp_path, FakeStream(clock=clock, message=message(answer())))
     reply = model.plan(BRIEF, 45.0)
     request = client.requests[0]
-    assert request["model"] == "claude-sonnet-5-5"
+    assert request["model"] == "anthropic/claude-sonnet-5.5"
     assert request["max_tokens"] == 8_000
     assert request["output_config"] == {"effort": "medium"}
     assert request["output_format"] is PlanAnswer
-    assert (request["betas"], request["fallbacks"]) == (["server-side-fallback-2026-07-01"], "default")
+    assert "betas" not in request and "fallbacks" not in request
     assert request["system"] == [{"type": "text", "text": "rules", "cache_control": {"type": "ephemeral"}}]
-    assert "R4: too wide" in request["messages"][0]["content"][1]["text"]
+    blocks = [block["text"] for block in request["messages"][0]["content"]]
+    assert blocks[:2] == ["<case/>", '<previous_plan>\n{"layout": "flow"}\n</previous_plan>']
+    assert "R4: too wide" in blocks[2] and "change nothing the reasons do not touch" in blocks[2]
     timeout = client.options[0]["timeout"]
     assert (timeout.read, timeout.connect, client.options[0]["max_retries"]) == (15.0, 5.0, 0)
     assert (reply.usage.input_tokens, reply.usage.output_tokens, reply.usage.seconds) == (21_000, 3_400, 3.0)
@@ -151,3 +153,10 @@ def test_the_review_request_carries_the_case_and_the_plan_and_its_own_cap(tmp_pa
     assert request["max_tokens"] == 3_000
     assert request["output_format"] is ReviewAnswers
     assert [block["text"] for block in request["messages"][0]["content"]] == ["<case/>", '<plan>\n{"layout": "flow"}\n</plan>']
+
+
+def test_the_client_sends_only_the_openrouter_key_even_beside_an_anthropic_key(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-not-for-openrouter")
+    client = openrouter_client("sk-or-owner")
+    assert str(client.base_url).rstrip("/") == "https://openrouter.ai/api"
+    assert client.auth_headers == {"Authorization": "Bearer sk-or-owner"}

@@ -3,10 +3,12 @@ from dataclasses import dataclass, field
 import pytest
 
 from illustrator.domain.errors import ModelOutputInvalid, ModelSilent, ModelTimedOut
+from illustrator.domain.outcome import Record
 from illustrator.domain.plan import PlanAnswer, Text, Undrawn
 from illustrator.domain.protocols import PlanBrief, PlanReply, ReviewBrief, ReviewReply, Usage
 from illustrator.domain.review import REVIEWED_RULES, ReviewAnswers, ReviewCite, RuleAnswer, says_a_measure
 from illustrator.services.illustrate import illustrate
+from illustrator.services.report import stage_lines
 from tests.conftest import recorded_plan
 
 
@@ -96,6 +98,9 @@ def test_a_guardian_breach_is_sent_back_once_with_the_cap_named(repository):
     outcome = run(repository, model)
     assert outcome.kind == "drawn"
     assert any("guardian: the label of r1" in reason for reason in model.plan_briefs[1].feedback)
+    assert outcome.sent_back == model.plan_briefs[1].feedback
+    assert model.plan_briefs[0].previous is None
+    assert model.plan_briefs[1].previous == overdetailed().plan.model_dump_json(indent=2)
 
 
 def test_a_second_breach_drops_the_case_with_its_reasons(repository):
@@ -111,6 +116,10 @@ def test_a_review_no_sends_the_plan_back_and_a_second_no_drops_it(repository):
     assert outcome.kind == "dropped"
     assert outcome.reasons == ("R4: Every request shares it.",)
     assert model.plan_briefs[1].feedback == ("R4: Every request shares it.",)
+    assert outcome.sent_back == ("R4: Every request shares it.",)
+    lines = stage_lines(Record(rulebook=2, outcome=outcome))
+    assert [line.split(":")[0].strip() for line in lines] == ["plan attempt 1", "review attempt 1", "sent back", "plan attempt 2", "review attempt 2"]
+    assert lines[2] == "    sent back: R4: Every request shares it."
 
 
 def test_an_unsure_finding_keeps_the_draft(repository):
@@ -146,6 +155,7 @@ def test_the_review_gets_only_what_is_left_of_the_case(repository):
     outcome = run(repository, model)
     assert outcome.kind == "drawn"
     assert model.allowed == [45.0, 45.0, 24.0]
+    assert model.plan_briefs[1].previous is None
 
 
 def test_a_review_past_the_deadline_is_out_of_time(repository):
