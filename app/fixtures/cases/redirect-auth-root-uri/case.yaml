@@ -42,6 +42,7 @@ unwind:
     file: HISTORY.md
     quote: Requests removes Authorization header from requests redirected from https to http on the same hostname. (CVE-2018-18074)
 - date: '2018-10-29'
+  scene: explicit-port
   tab: A same-origin redirect breaks
   title: An explicit :443 counts as a new origin.
   text: Issue 4850 reports a request to `https://example.com:443/foo` redirected to the same host without a port. `urlparse`
@@ -64,6 +65,168 @@ unwind:
     url: https://github.com/psf/requests/blob/main/HISTORY.md#2201-2018-11-08
     file: HISTORY.md
     quote: Fixed bug with unintended Authorization header stripping for redirects using default ports (http/80, https/443).
+illustration:
+  file: illustration.svg
+  label: How a redirect decides whether Authorization is kept, before and after the change
+  scenes:
+  - key: before
+    label: 'Before: host change only'
+    when: before_call
+    hide: []
+    steps:
+    - title: Each redirect rebuilds auth
+      text: The redirect loop calls rebuild_auth on the copied request before sending it on.
+      cite:
+        view: caller
+        text: self.rebuild_auth(prepared_request, resp)
+      lit:
+      - resolve-redirects
+      - rebuild-auth
+      - w-redirect
+      warn: []
+    - title: Only requests carrying Authorization matter
+      text: The old code looks at the redirect only when the headers hold Authorization.
+      cite:
+        path: requests/sessions.py
+        side: old
+        text: 'if ''Authorization'' in headers:'
+      lit:
+      - rebuild-auth
+      warn: []
+    - title: The only test is the hostname
+      text: Old and new hostnames are compared, and nothing else about the URLs.
+      cite:
+        path: requests/sessions.py
+        side: old
+        text: 'if (original_parsed.hostname != redirect_parsed.hostname):'
+      lit:
+      - rebuild-auth
+      - host-check
+      warn: []
+    - title: A host change drops the header
+      text: When the hostnames differ, the header is deleted.
+      cite:
+        path: requests/sessions.py
+        side: old
+        text: del headers['Authorization']
+      lit:
+      - host-check
+      - del-header
+      warn: []
+  - key: after
+    label: 'After: scheme, host and port'
+    when: before_call
+    hide: []
+    steps:
+    - title: rebuild_auth asks the new helper
+      text: The header is deleted only if should_strip_auth answers yes for the old and new URLs.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: 'if ''Authorization'' in headers and self.should_strip_auth(response.request.url, url):'
+      lit:
+      - rebuild-auth
+      - should-strip
+      - w-helper
+      warn: []
+    - title: A host change still strips
+      text: Different hostnames return True straight away.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: 'if old_parsed.hostname != new_parsed.hostname:'
+      lit:
+      - should-strip
+      - host-check
+      - w-host
+      warn: []
+    - title: 'One exception: http to https'
+      text: On the same host, http on port 80 or none to https on 443 or none returns False.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: if (old_parsed.scheme == 'http' and old_parsed.port in (80, None)
+      lit:
+      - host-check
+      - upgrade
+      - w-upgrade
+      warn: []
+    - title: Otherwise port and scheme must match
+      text: The last line returns True when the port or the scheme differs.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
+      lit:
+      - upgrade
+      - port-check
+      - w-port
+      warn: []
+    - title: A True answer deletes the header
+      text: The same delete as before now runs on the helper's answer.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: del headers['Authorization']
+      lit:
+      - port-check
+      - del-header
+      - w-del
+      warn: []
+  - key: explicit-port
+    label: 'Event 2: explicit :443'
+    when: after_call
+    hide: []
+    steps:
+    - title: The helper is asked about the redirect
+      text: The issue's redirect keeps scheme and host and drops the written :443, and the helper receives both URLs.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: 'if ''Authorization'' in headers and self.should_strip_auth(response.request.url, url):'
+      lit:
+      - rebuild-auth
+      - should-strip
+      - w-helper
+      warn: []
+    - title: The host check does not stop it
+      text: The hostnames are the same, so the helper moves past the first test.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: 'if old_parsed.hostname != new_parsed.hostname:'
+      lit:
+      - should-strip
+      - host-check
+      - w-host
+      warn: []
+    - title: 443 and None compare unequal
+      text: A written :443 parses as 443 and a missing port as None, so the final comparison is True.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
+      lit:
+      - port-check
+      - port-check-after
+      warn:
+      - port-check
+      - port-check-after
+    - title: Authorization is deleted
+      text: The issue reports the header stripped on a same-host redirect, ending in a 401.
+      cite:
+        path: requests/sessions.py
+        side: new
+        text: del headers['Authorization']
+      lit:
+      - port-check
+      - del-header
+      - w-del
+      - port-check-after
+      - del-header-after
+      warn:
+      - del-header
+      - del-header-after
 provenance:
   kind: adapted
   source_label: psf/requests pull request 4718

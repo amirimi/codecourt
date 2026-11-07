@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 604">
+  <title>How a redirect decides whether Authorization is kept, before and after the change</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="resolve-redirects" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">resolve_redirects</text>
+    <text class="detail" x="60" y="47">follows each redirect target</text>
+  </g>
+  <g id="rebuild-auth" class="node">
+    <rect x="48" y="92" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="114">rebuild_auth</text>
+    <text class="detail" x="60" y="131">runs on each redirected request</text>
+  </g>
+  <g id="should-strip" class="node">
+    <rect x="48" y="176" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="198">should_strip_auth</text>
+    <text class="detail" x="60" y="215">new helper in the change</text>
+  </g>
+  <g id="host-check" class="node">
+    <rect x="48" y="260" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="282">hostname</text>
+    <text class="detail" x="60" y="299">old and new host compared</text>
+  </g>
+  <g id="upgrade" class="node">
+    <rect x="48" y="344" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="366">new_parsed.scheme == 'https'</text>
+    <text class="detail" x="60" y="383">http to https on default ports</text>
+  </g>
+  <g id="port-check" class="node">
+    <rect x="48" y="428" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="450">new_parsed.port</text>
+    <text class="detail" x="60" y="467">port and scheme compared</text>
+    <text id="port-check-after" class="detail after-call" x="60" y="482">explicit 443 against None differs</text>
+  </g>
+  <g id="del-header" class="node">
+    <rect x="48" y="528" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="550">del headers['Authorization']</text>
+    <text class="detail" x="60" y="567">drops the header</text>
+    <text id="del-header-after" class="detail after-call" x="60" y="582">header gone on the same origin</text>
+  </g>
+  <path id="w-redirect" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="w-helper" class="wire" d="M180,144 L180,172" marker-end="url(#arrow)"/>
+  <path id="w-host" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w-upgrade" class="wire" d="M180,312 L180,340" marker-end="url(#arrow)"/>
+  <path id="w-port" class="wire" d="M180,396 L180,424" marker-end="url(#arrow)"/>
+  <path id="w-del" class="wire" d="M180,496 L180,524" marker-end="url(#arrow)"/>
+</svg>
