@@ -98,7 +98,6 @@ export function Illustration({label, svg, scenes, trackCase, onShowCite}: Props)
     <figure className="illustration" aria-label={label}>
       <div className="illustration-head">
         <SceneChoice scenes={scenes} current={scene.key} onChoose={chooseScene} />
-        <span className="illustration-tag">Illustration, not a live run</span>
       </div>
       <div
         ref={holder}
