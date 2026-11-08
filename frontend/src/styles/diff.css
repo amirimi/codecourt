@@ -12,7 +12,7 @@
   --diff-delete-word: #ffc1c0;
   --diff-added: #1a7f37;
   --diff-removed: #cf222e;
-  --diff-select: #0969da;
+  --diff-select: #0f766e;
 }
 
 :root[data-theme='dark'] {
@@ -29,7 +29,7 @@
   --diff-delete-word: rgb(248 81 73 / 0.4);
   --diff-added: #3fb950;
   --diff-removed: #f85149;
-  --diff-select: #58a6ff;
+  --diff-select: #2dd4bf;
 }
 
 .code-token {

@@ -14,6 +14,7 @@ interface Props {
   scenes: IllustrationScene[]
   trackCase: TrackCase
   onShowCite: (cite: UnwindCite) => void
+  onStep?: (cite: UnwindCite) => void
 }
 
 function plain(text: string) {
@@ -43,7 +44,7 @@ function SceneChoice({scenes, current, onChoose}: {scenes: IllustrationScene[]; 
  * depicts and cites the line it rests on. It moves only when the learner steps or presses Replay, and Replay stops at
  * the last step.
  */
-export function Illustration({label, svg, scenes, trackCase, onShowCite}: Props) {
+export function Illustration({label, svg, scenes, trackCase, onShowCite, onStep}: Props) {
   const prefix = `drawing-${useId().replace(/[^A-Za-z0-9]/g, '')}`
   const holder = useRef<HTMLDivElement>(null)
   const drawing = useRef<Element | null>(null)
@@ -63,6 +64,10 @@ export function Illustration({label, svg, scenes, trackCase, onShowCite}: Props)
   useLayoutEffect(() => {
     if (drawing.current) showStep(drawing.current, scene, step)
   }, [scene, step, svg])
+
+  useEffect(() => {
+    onStep?.(shown.cite)
+  }, [shown])
 
   useEffect(() => {
     if (!playing) return
@@ -99,20 +104,23 @@ export function Illustration({label, svg, scenes, trackCase, onShowCite}: Props)
       <div className="illustration-head">
         <SceneChoice scenes={scenes} current={scene.key} onChoose={chooseScene} />
       </div>
-      <div
-        ref={holder}
-        className="illustration-drawing"
-        role="img"
-        aria-label={`${label}. Step ${step + 1} of ${total}: ${plain(shown.title)}`}
-      />
       <figcaption className="illustration-trace" aria-live="polite">
-        <p className="illustration-title">
-          <InlineCode text={shown.title} />
-        </p>
-        <p className="illustration-text">
-          <InlineCode text={shown.text} />
-        </p>
-        <Citation cite={shown.cite} trackCase={trackCase} onShow={onShowCite} />
+        {scene.steps.map((each, index) => (
+          <div
+            key={`${scene.key}-${index}`}
+            className="illustration-caption"
+            data-current={index === step}
+            aria-hidden={index === step ? undefined : true}
+          >
+            <p className="illustration-title">
+              <InlineCode text={each.title} />
+            </p>
+            <p className="illustration-text">
+              <InlineCode text={each.text} />
+            </p>
+            <Citation cite={each.cite} trackCase={trackCase} onShow={onShowCite} />
+          </div>
+        ))}
       </figcaption>
       <div className="illustration-transport">
         <Button size="small" onClick={replay}>
@@ -135,6 +143,12 @@ export function Illustration({label, svg, scenes, trackCase, onShowCite}: Props)
         </ol>
         <IconButton size="small" icon={ChevronRightIcon} aria-label="Next step" disabled={step === total - 1} onClick={() => go(step + 1)} />
       </div>
+      <div
+        ref={holder}
+        className="illustration-drawing"
+        role="img"
+        aria-label={`${label}. Step ${step + 1} of ${total}: ${plain(shown.title)}`}
+      />
     </figure>
   )
 }

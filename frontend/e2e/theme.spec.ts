@@ -1,9 +1,9 @@
 import type {Page} from '@playwright/test'
 import {expect, test} from './support'
 
-const LIGHT_GROUND = 'rgb(247, 242, 244)'
-const DARK_GROUND = 'rgb(14, 17, 32)'
-const DARK_PANEL = 'rgb(21, 26, 45)'
+const LIGHT_GROUND = 'rgb(241, 233, 237)'
+const DARK_GROUND = 'rgb(8, 10, 20)'
+const DARK_PANEL = 'rgb(24, 29, 51)'
 const CASE = '/cases/shield-keeps-worker'
 const KEYWORD_LIGHT = 'rgb(215, 58, 73)'
 const KEYWORD_DARK = 'rgb(249, 117, 131)'
