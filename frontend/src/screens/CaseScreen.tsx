@@ -13,6 +13,7 @@ import {SourceView} from '../components/investigation/SourceView'
 import {Illustration} from '../components/track/Illustration'
 import {ChosenDirection, KeptCall, TrackCall} from '../components/track/TrackCall'
 import {Unwind} from '../components/track/Unwind'
+import {CHANGE_ICON, viewIcon} from '../components/track/pictographs'
 import {useDiffLayout} from '../diffLayout'
 import {useBelowView} from '../dock'
 import {useSubmitFocus} from '../focus'
@@ -297,6 +298,7 @@ export function CaseScreen() {
             {
               key: CHANGE_VIEW,
               label: 'Change',
+              icon: CHANGE_ICON,
               content: (
                 <DiffView
                   patch={trackCase.patch}
@@ -314,6 +316,7 @@ export function CaseScreen() {
             ...trackCase.views.map((source) => ({
               key: source.key,
               label: source.label,
+              icon: viewIcon(source),
               content: (
                 <SourceView
                   source={source.source}

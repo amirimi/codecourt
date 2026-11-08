@@ -959,6 +959,9 @@ hr.rule {
 }
 
 .code-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 9px 12px;
   border: 1px solid transparent;
   border-radius: 6px 6px 0 0;
@@ -2470,17 +2473,6 @@ hr.rule {
   color: var(--text);
 }
 
-.track-streak::before {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin: 0 7px 2px 0;
-  border-radius: 50%;
-  background: var(--text-faint);
-  vertical-align: middle;
-}
-
 /* The track as Home and Practice introduce it, on Home's column lines */
 
 .track-entry {
@@ -2697,7 +2689,6 @@ hr.rule {
 
 .case-intro-situation code,
 .sign-in-answer code,
-.track-call-chosen code,
 .track-source code,
 .track-direction code,
 .track-kept code,
@@ -2865,10 +2856,10 @@ hr.rule {
 }
 
 .track-call[data-docked='true'] form {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'dirs dirs keep'
-    'chosen note note';
+    'dirs keep'
+    'note note';
   gap: 8px 12px;
   align-items: center;
 }
@@ -2904,15 +2895,6 @@ hr.rule {
 
 .track-call[data-docked='true'][data-chosen='false'] .track-call-note {
   display: none;
-}
-
-.track-call-chosen {
-  grid-area: chosen;
-  min-width: 0;
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.45;
 }
 
 .track-call[data-docked='true'] .form-status {
@@ -2960,8 +2942,7 @@ hr.rule {
   }
 
   .track-call[data-docked='true'] .track-directions,
-  .track-call[data-docked='true'] .track-call-row,
-  .track-call[data-docked='true'] .track-call-chosen {
+  .track-call[data-docked='true'] .track-call-row {
     display: none;
   }
 
@@ -3135,8 +3116,9 @@ hr.rule {
 }
 
 .unwind-lesson {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--rule);
 }
@@ -4054,4 +4036,116 @@ hr.rule {
   .topic-more-chevron {
     transition: none;
   }
+}
+
+/*
+ * Pictographs. A glyph sits before the words it repeats, and a pictograph stands for its words. Both take the colour
+ * of the text around them, a shade quieter.
+ */
+
+.glyph,
+.pictograph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--text-muted);
+  vertical-align: -2px;
+}
+
+.glyph {
+  margin-right: 6px;
+}
+
+.unwind-heading .glyph svg {
+  width: 0.72em;
+  height: 0.72em;
+}
+
+.unwind-heading .glyph {
+  margin-right: 10px;
+  vertical-align: 0;
+}
+
+.unwind-tab small .glyph {
+  margin: 0 0 0 8px;
+}
+
+.unwind-source {
+  display: inline-flex;
+  align-items: center;
+}
+
+.unwind-lesson .pictograph {
+  margin-top: 2px;
+}
+
+.unwind-lesson p {
+  margin: 0;
+}
+
+.track-count,
+.track-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.case-intro-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+
+.case-intro-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.case-intro-fact svg {
+  color: var(--text-muted);
+}
+
+.illustration-steps,
+.track-call-count {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.illustration-steps {
+  gap: 2px;
+}
+
+.illustration-step {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.illustration-step::before,
+.track-call-mark {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--text-faint);
+  border-radius: 50%;
+}
+
+.illustration-step[aria-current='step']::before,
+.track-call-mark[aria-current='step'] {
+  border-color: var(--strong);
+  background: var(--strong);
+}
+
+.track-call-count {
+  gap: 6px;
+  min-height: 18px;
 }

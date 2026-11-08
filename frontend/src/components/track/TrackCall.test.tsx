@@ -46,6 +46,12 @@ describe('the call under the code', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Choose a direction first.')
   })
 
+  it('marks each direction with the pictograph of its kind of move and its count as marks', () => {
+    call()
+    expect(document.querySelectorAll('.track-direction .glyph')).toHaveLength(4)
+    expect(screen.getByRole('list', {name: 'Case 1 of 4'})).toBeInTheDocument()
+  })
+
   it('focuses Keep my call once a restored call is due', () => {
     call({chosen: 'narrow', focusSubmit: true})
     expect(screen.getByRole('button', {name: 'Keep my call'})).toHaveFocus()
@@ -57,11 +63,12 @@ describe('the call under the code', () => {
     expect(props.onSubmit).toHaveBeenCalled()
   })
 
-  it('shows only labels while docked, and the chosen detail with the note once a direction is chosen', () => {
+  it('shows only labels while docked, each detail as its tooltip, and the note once a direction is chosen', () => {
     call({docked: true, chosen: 'narrow'})
     const section = screen.getByRole('region', {name: 'Make your call'})
     expect(section).toHaveAttribute('data-docked', 'true')
-    expect(screen.getByText('Reuse it for some callers, not all.', {selector: '.track-call-chosen'})).toBeInTheDocument()
+    expect(screen.getByRole('textbox', {name: 'Your condition or concern (optional)'})).toBeInTheDocument()
+    expect(screen.getByText('Limit who shares a context').closest('label')).toHaveAttribute('title', 'Reuse it for some callers, not all.')
   })
 
   it('offers a phone reader a way down to the directions while docked', () => {

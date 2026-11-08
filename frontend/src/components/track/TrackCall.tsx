@@ -1,6 +1,7 @@
 import {useRef, useState} from 'react'
 import {Button, TextInput} from '@primer/react'
 import {InlineCode} from './InlineCode'
+import {Glyph, directionIcon} from './pictographs'
 import {useFocusWhen} from '../../focus'
 import {ReportCase} from '../ReportCase'
 import {ShareIconButton} from '../share/ShareIconButton'
@@ -49,7 +50,6 @@ export function TrackCall(props: Props) {
   const submitRef = useFocusWhen<HTMLButtonElement>(focusSubmit)
   const directionsRef = useRef<HTMLFieldSetElement>(null)
   const [missing, setMissing] = useState(false)
-  const picked = trackCase.directions.find((direction) => direction.key === chosen)
   let said = status
   if (missing && chosen === null) said = CHOOSE_FIRST
   return (
@@ -65,12 +65,19 @@ export function TrackCall(props: Props) {
           props.onSubmit()
         }}
       >
-        <p className="rail-heading track-call-count">
-          Case {trackCase.position} of {total}
-        </p>
+        <ol className="track-call-count" aria-label={`Case ${trackCase.position} of ${total}`}>
+          {Array.from({length: total}, (_, index) => (
+            <li key={index} className="track-call-mark" aria-current={index + 1 === trackCase.position ? 'step' : undefined} />
+          ))}
+        </ol>
         <fieldset ref={directionsRef} className="track-directions" aria-label="Directions" disabled={submitting}>
           {trackCase.directions.map((direction, index) => (
-            <label key={direction.key} className="track-direction" data-chosen={chosen === direction.key}>
+            <label
+              key={direction.key}
+              className="track-direction"
+              data-chosen={chosen === direction.key}
+              title={docked ? direction.detail.replaceAll('`', '') : undefined}
+            >
               <input
                 type="radio"
                 name="direction"
@@ -83,6 +90,7 @@ export function TrackCall(props: Props) {
               </span>
               <span className="track-direction-text">
                 <span className="track-direction-label">
+                  <Glyph icon={directionIcon(direction.key)} />
                   <InlineCode text={direction.label} />
                 </span>{' '}
                 <span className="track-direction-detail">
@@ -92,11 +100,6 @@ export function TrackCall(props: Props) {
             </label>
           ))}
         </fieldset>
-        {docked && picked && (
-          <p className="track-call-chosen" aria-hidden="true">
-            <InlineCode text={picked.detail} />
-          </p>
-        )}
         <div className="track-call-row">
           <TextInput
             className="track-call-note"

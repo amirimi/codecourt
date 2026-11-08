@@ -1,6 +1,6 @@
 import {Fragment} from 'react'
 import {Button} from '@primer/react'
-import {ArrowLeftIcon, ArrowRightIcon} from '@primer/octicons-react'
+import {ArrowLeftIcon, ArrowRightIcon, LightBulbIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {ShareButton} from '../share/ShareButton'
 import {trackPage} from '../share/shareLink'
@@ -8,7 +8,9 @@ import {CaseSource} from './CaseSource'
 import {Illustration} from './Illustration'
 import {InlineCode} from './InlineCode'
 import {TrackProgressLine} from './TrackProgress'
-import {citeKey, citeName, citeText} from './cite'
+import {Citation} from './Citation'
+import {citeKey} from './cite'
+import {Glyph, Pictograph, outcomeIcon, sourceIcon} from './pictographs'
 import type {Track, TrackAttempt, TrackCase, TrackProgress, UnwindCite, UnwindEvent} from '../../types'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -63,7 +65,10 @@ function Timeline({events, current, onEvent}: {events: UnwindEvent[]; current: n
           aria-current={currentStep(index, current)}
           onClick={() => onEvent(index)}
         >
-          <small>{event.date && eventDate(event.date)}</small>
+          <small>
+            {event.date && eventDate(event.date)}
+            {event.sources[0] && <Glyph icon={sourceIcon(event.sources[0].kind)} />}
+          </small>
           <b>{event.tab}</b>
         </button>
       ))}
@@ -88,9 +93,7 @@ function Story({event, place, trackCase, onShowCite}: {event: UnwindEvent; place
         <ul className="track-cites" aria-label="Lines this rests on">
           {event.cites.map((cite) => (
             <li key={citeKey(cite)}>
-              <button type="button" className="link-button citation-link" aria-label={citeName(cite, trackCase)} onClick={() => onShowCite(cite)}>
-                {citeText(cite, trackCase)}
-              </button>
+              <Citation cite={cite} trackCase={trackCase} onShow={onShowCite} />
             </li>
           ))}
         </ul>
@@ -98,7 +101,8 @@ function Story({event, place, trackCase, onShowCite}: {event: UnwindEvent; place
       {event.sources.map((source) => (
         <Fragment key={source.url}>
           <a className="unwind-source" href={source.url} target="_blank" rel="noreferrer">
-            {source.label} ↗
+            <Glyph icon={sourceIcon(source.kind)} />
+            {source.label}
           </a>
           <blockquote className="unwind-quote">
             <InlineCode text={source.quote} />
@@ -130,7 +134,7 @@ function Ending({attempt}: {attempt: TrackAttempt}) {
         <InlineCode text={attempt.echo} />
       </p>
       <div className="unwind-lesson">
-        <p className="rail-heading">Worth keeping</p>
+        <Pictograph icon={LightBulbIcon} label="Worth keeping" />
         <p>
           <InlineCode text={attempt.lesson} />
         </p>
@@ -156,6 +160,7 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
     <section className="unwind" aria-labelledby="unwind-heading">
       <p className="rail-heading">Unwind</p>
       <h2 className="unwind-heading" id="unwind-heading" tabIndex={-1}>
+        <Glyph icon={outcomeIcon(unwind.outcome)} />
         {unwind.heading}
       </h2>
       {several && <Timeline events={unwind.events} current={event} onEvent={onEvent} />}

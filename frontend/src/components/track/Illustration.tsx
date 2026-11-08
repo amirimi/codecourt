@@ -3,7 +3,7 @@ import {Button, IconButton, SegmentedControl} from '@primer/react'
 import {ChevronLeftIcon, ChevronRightIcon} from '@primer/octicons-react'
 import {mountDrawing, showStep} from '../../drawing'
 import {InlineCode} from './InlineCode'
-import {citeName, citeText} from './cite'
+import {Citation} from './Citation'
 import type {IllustrationScene, TrackCase, UnwindCite} from '../../types'
 
 export const STEP_MS = 2_400
@@ -106,24 +106,33 @@ export function Illustration({label, svg, scenes, trackCase, onShowCite}: Props)
         aria-label={`${label}. Step ${step + 1} of ${total}: ${plain(shown.title)}`}
       />
       <figcaption className="illustration-trace" aria-live="polite">
-        <p className="illustration-count">
-          Step {step + 1} of {total}
-        </p>
         <p className="illustration-title">
           <InlineCode text={shown.title} />
         </p>
         <p className="illustration-text">
           <InlineCode text={shown.text} />
         </p>
-        <button type="button" className="link-button citation-link" aria-label={citeName(shown.cite, trackCase)} onClick={() => onShowCite(shown.cite)}>
-          {citeText(shown.cite, trackCase)}
-        </button>
+        <Citation cite={shown.cite} trackCase={trackCase} onShow={onShowCite} />
       </figcaption>
       <div className="illustration-transport">
         <Button size="small" onClick={replay}>
           {replayLabel(playing)}
         </Button>
         <IconButton size="small" icon={ChevronLeftIcon} aria-label="Previous step" disabled={step === 0} onClick={() => go(step - 1)} />
+        <ol className="illustration-steps" aria-label={`Step ${step + 1} of ${total}`}>
+          {scene.steps.map((_, index) => (
+            <li key={`${scene.key}-${index}`}>
+              <button
+                type="button"
+                className="illustration-step"
+                aria-label={`Step ${index + 1}`}
+                aria-current={index === step ? 'step' : undefined}
+                title={`Step ${index + 1}`}
+                onClick={() => go(index)}
+              />
+            </li>
+          ))}
+        </ol>
         <IconButton size="small" icon={ChevronRightIcon} aria-label="Next step" disabled={step === total - 1} onClick={() => go(step + 1)} />
       </div>
     </figure>

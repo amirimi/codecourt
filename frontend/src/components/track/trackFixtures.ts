@@ -100,6 +100,7 @@ export function aProgress(): TrackProgress {
 function adaptedUnwind(): TrackUnwind {
   return {
     heading: 'Merged, then reverted',
+    outcome: 'merged_then_reverted',
     checked_through: '2026-09-21',
     illustration: DRAWING,
     events: [
@@ -113,9 +114,10 @@ function adaptedUnwind(): TrackUnwind {
         scene: null,
         sources: [
           {
-            label: 'Read the release notes',
+            label: 'Release notes',
             url: 'https://github.com/psf/requests/blob/main/HISTORY.md#2320-2024-05-20',
             quote: '`verify=True` now reuses a global SSLContext.',
+            kind: 'release_notes',
           },
         ],
       },
@@ -131,11 +133,12 @@ function adaptedUnwind(): TrackUnwind {
           {kind: 'view', view: 'urllib3', line: 17},
         ],
         sources: [
-          {label: 'Read issue 6726', url: 'https://github.com/psf/requests/issues/6726', quote: 'urllib3 will load the cert into the SSL context.'},
+          {label: 'Issue 6726', url: 'https://github.com/psf/requests/issues/6726', quote: 'urllib3 will load the cert into the SSL context.', kind: 'issue'},
           {
-            label: 'Read the February 2025 report',
+            label: 'February 2025 report',
             url: 'https://github.com/psf/requests/issues/6726#issuecomment-2630592379',
             quote: 'Once a client certificate has been passed, it keeps being used in subsequent calls.',
+            kind: 'issue',
           },
         ],
       },
@@ -146,6 +149,7 @@ function adaptedUnwind(): TrackUnwind {
 export function authoredUnwind(): TrackUnwind {
   return {
     heading: 'What this code does',
+    outcome: 'authored',
     checked_through: null,
     illustration: null,
     events: [
@@ -157,7 +161,14 @@ export function authoredUnwind(): TrackUnwind {
         aside: null,
         scene: null,
         cites: [{kind: 'diff', path: 'service/inference.py', side: 'new', line: 7}],
-        sources: [{label: 'asyncio.shield in the Python documentation', url: 'https://docs.python.org/3/', quote: 'From the point of view of something(), the cancellation did not happen.'}],
+        sources: [
+          {
+            label: 'asyncio.shield in the Python documentation',
+            url: 'https://docs.python.org/3/',
+            quote: 'From the point of view of something(), the cancellation did not happen.',
+            kind: 'documentation',
+          },
+        ],
       },
     ],
   }

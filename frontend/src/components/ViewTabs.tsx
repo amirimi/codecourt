@@ -1,4 +1,5 @@
 import {useEffect, useRef, type KeyboardEvent, type ReactNode} from 'react'
+import type {Icon} from '@primer/octicons-react'
 import {typingInto} from '../keys'
 
 export interface ViewTab {
@@ -6,6 +7,7 @@ export interface ViewTab {
   label: string
   content: ReactNode
   opened?: boolean
+  icon?: Icon
 }
 
 interface Props {
@@ -73,6 +75,7 @@ export function ViewTabs({tabs, active, onChange, label, idPrefix, context, shor
               onKeyDown={(event) => onTabKeyDown(event, index)}
               aria-label={tabName(tab)}
             >
+              {tab.icon && <tab.icon size={16} aria-hidden="true" />}
               {tab.label}
               {tab.opened && <span className="code-tab-dot" aria-hidden="true" />}
             </button>

@@ -156,14 +156,16 @@ def test_keeping_a_call_returns_the_echo_the_unwind_and_the_note(learner):
     assert attempt["lesson"] == case.lesson
     unwind = attempt["unwind"]
     assert unwind["heading"] == "Merged, then reverted"
+    assert unwind["outcome"] == "merged_then_reverted"
     assert unwind["checked_through"] == case.record.checked_through
     assert [event["date"] for event in unwind["events"]] == ["2024-05-20", "2024-05-24", "2024-05-29", "2025-08-18"]
     crossing = unwind["events"][2]
     assert crossing["tab"] == "A certificate crosses over"
     assert crossing["sources"][0] == {
-        "label": "Read issue 6726",
+        "label": "Issue 6726",
         "url": "https://github.com/psf/requests/issues/6726",
         "quote": case.unwind[2].sources[0].quote,
+        "kind": "issue",
     }
     assert {"kind": "view", "view": "urllib3", "line": 17} in crossing["cites"]
     assert any(cite["kind"] == "diff" and cite["side"] == "new" for cite in crossing["cites"])

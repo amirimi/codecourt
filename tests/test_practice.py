@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from app.patches import cited_line_keys
-from app.practice import FIXTURES, DiffCitation, PracticeError, ViewCitation, cases, find_track, load_practice, sentence_count, tracks
+from app.practice import FIXTURES, DiffCitation, PracticeError, ViewCitation, cases, find_track, load_practice, sentence_count, source_kind, tracks
 
 
 TRACK = "cancel-cleanly"
@@ -154,6 +154,7 @@ THREE_SENTENCES = "One sentence. Two sentences. Three sentences."
         (lambda document: document["directions"][0].update(detail="x" * 91), "detail runs past 90"),
         (lambda document: document["directions"][0].update(echo="x" * 201), "echo runs past 200"),
         (lambda document: document["directions"][0].update(echo=THREE_SENTENCES), "echo runs past two sentences"),
+        (lambda document: document["directions"][0].update(key="ship"), "carry, narrow, keep or hold"),
     ],
 )
 def test_a_case_whose_directions_break_a_rule_is_refused(tmp_path, change, message):
@@ -170,6 +171,26 @@ def test_a_case_whose_directions_break_a_rule_is_refused(tmp_path, change, messa
 )
 def test_a_case_whose_prose_runs_long_is_refused(tmp_path, change, message):
     refused(tmp_path, "taskgroup-batch", change, message)
+
+
+@pytest.mark.parametrize(
+    ("url", "kind"),
+    [
+        ("https://github.com/psf/requests/issues/6726", "issue"),
+        ("https://github.com/psf/requests/issues/6726#issuecomment-2630592379", "issue"),
+        ("https://github.com/psf/requests/pull/4851", "pull_request"),
+        ("https://github.com/psf/requests/blob/main/HISTORY.md#2201-2018-11-08", "release_notes"),
+        ("https://github.com/aio-libs/aiohttp-sse/releases/tag/v2.2.0", "release_notes"),
+        ("https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7", "advisory"),
+        ("https://docs.python.org/3/library/asyncio-task.html#asyncio.shield", "documentation"),
+    ],
+)
+def test_a_source_kind_comes_from_its_url(url, kind):
+    assert source_kind(url) == kind
+
+
+def test_a_source_label_that_starts_with_read_is_refused(tmp_path):
+    refused(tmp_path, "shared-ssl-context", lambda document: document["unwind"][0]["sources"][0].update(label="Read the notes"), "starts with Read")
 
 
 @pytest.mark.parametrize(

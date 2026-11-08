@@ -1,3 +1,5 @@
+import {CheckIcon, FlameIcon} from '@primer/octicons-react'
+import {Pictograph} from './pictographs'
 import type {TrackProgress, TrackStepState} from '../../types'
 
 export function completedLabel(progress: TrackProgress) {
@@ -55,8 +57,18 @@ export function TrackProgressLine({progress, arriving, size = 'large'}: Props) {
         ))}
       </ol>
       <p className="track-tally">
-        <span className="track-count">{count}</span>
-        {streak && <span className="track-streak">{streak}</span>}
+        <span className="track-count">
+          <Pictograph icon={CheckIcon} label={count} />
+          <span aria-hidden="true">
+            {progress.completed}/{progress.total}
+          </span>
+        </span>
+        {streak && (
+          <span className="track-streak">
+            <Pictograph icon={FlameIcon} label={streak} />
+            <span aria-hidden="true">{progress.streak}</span>
+          </span>
+        )}
       </p>
     </div>
   )

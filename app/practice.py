@@ -137,6 +137,26 @@ class Direction:
     echo: str
 
 
+SourceKind = Literal["issue", "pull_request", "release_notes", "advisory", "documentation"]
+DIRECTION_KEYS = ("carry", "narrow", "keep", "hold")
+GITHUB_KINDS: tuple[tuple[str, SourceKind], ...] = (
+    ("/issues/", "issue"),
+    ("/pull/", "pull_request"),
+    ("/security/advisories/", "advisory"),
+    ("/blob/", "release_notes"),
+    ("/releases/", "release_notes"),
+)
+
+
+def source_kind(url: str) -> SourceKind:
+    """What a source is, read from its URL, so the page can show its pictograph."""
+    if url.startswith("https://github.com/"):
+        for marker, kind in GITHUB_KINDS:
+            if marker in url:
+                return kind
+    return "documentation"
+
+
 @dataclass(frozen=True)
 class Source:
     """A link and the verbatim words it is quoted for."""
@@ -144,6 +164,10 @@ class Source:
     label: str
     url: str
     quote: str
+
+    @property
+    def kind(self) -> SourceKind:
+        return source_kind(self.url)
 
 
 @dataclass(frozen=True)
@@ -518,6 +542,9 @@ def load_directions(document: dict, key: str) -> tuple[Direction, ...]:
         raise PracticeError(f"{key} must offer four directions.")
     if len({direction.key for direction in directions}) != len(directions):
         raise PracticeError(f"{key} repeats a direction key.")
+    for direction in directions:
+        if direction.key not in DIRECTION_KEYS:
+            raise PracticeError(f"{key} direction {direction.key} must be carry, narrow, keep or hold.")
     return directions
 
 
@@ -542,7 +569,10 @@ def load_source(document: dict, directory: Path, where: str) -> Source:
             raise PracticeError(f"{where} quotes {quote!r}, which is not found in its saved source.")
         case _ as unreachable:
             assert_never(unreachable)
-    return Source(label=bounded(document, "label", MAX_SOURCE_LABEL, where), url=url, quote=quote)
+    label = bounded(document, "label", MAX_SOURCE_LABEL, where)
+    if label.split()[0] == "Read":
+        raise PracticeError(f"{where} source label {label!r} starts with Read, which its pictograph already says.")
+    return Source(label=label, url=url, quote=quote)
 
 
 def event_date(document: dict, kind: ProvenanceKind, where: str) -> str | None:

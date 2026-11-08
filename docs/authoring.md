@@ -220,7 +220,7 @@ A track case asks no question in words, because its title, code, drawing and dir
 
 ### Directions
 
-A case offers exactly four directions, and none is graded. They usually run: carry the change as proposed, a narrower version of it, keep the original behaviour, and hold for something else. A `label` names the direction in at most 40 characters and a `detail` adds one line in at most 90. Neither may name the failure, because the page shows failing paths only after the call. The `echo`, at most 200 characters, compares the direction with what happened, or with what the code does for a case written for LiCode. Only a kept call sees it. Keys 1 to 4 choose in the order the directions are listed.
+A case offers exactly four directions, and none is graded. Their keys are always `carry`, `narrow`, `keep` and `hold`, for carrying the change as proposed, a narrower version of it, keeping the original behaviour, and holding for something else. Each key names the direction's pictograph, so startup refuses any other. A `label` names the direction in at most 40 characters and a `detail` adds one line in at most 90. Neither may name the failure, because the page shows failing paths only after the call. The `echo`, at most 200 characters, compares the direction with what happened, or with what the code does for a case written for LiCode. Only a kept call sees it. Keys 1 to 4 choose in the order the directions are listed.
 
 ### Unwind
 
@@ -230,7 +230,7 @@ A case offers exactly four directions, and none is graded. They usually run: car
 
 ### Sources
 
-Every event quotes one or more sources. A source gives a `label` of at most 60 characters, an HTTPS `url`, the `file` it was saved to, and a `quote` of at most two sentences and 320 characters. The page shows the quote right after its link, so a reader who never clicks still reads the source's words.
+Every event quotes one or more sources. A source gives a `label` of at most 60 characters, such as "Issue 6726" or "Release notes", an HTTPS `url`, the `file` it was saved to, and a `quote` of at most two sentences and 320 characters. The page shows the quote right after its link, so a reader who never clicks still reads the source's words. The link's pictograph comes from its URL, as an issue, a pull request, release notes, an advisory or documentation, so a label never starts with "Read", and startup refuses one that does.
 
 The app cannot reach GitHub or any other site when it starts, so save the source's text under the case's `sources/` folder when you write the quote. Keep a contiguous excerpt of the issue body, comment, release notes or documentation page, exactly as published, and name the file after its source, such as `issue-6726.md` or `HISTORY.md`. Startup reduces markdown links to their words, reads reStructuredText's double backticks as single ones, collapses whitespace on both sides, and refuses a quote its file does not contain. A quote may span the source's line breaks. Copy curly quotes and apostrophes as the source prints them.
 

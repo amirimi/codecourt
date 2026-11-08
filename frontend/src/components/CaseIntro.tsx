@@ -1,3 +1,4 @@
+import {CodeIcon, FileDiffIcon, FileIcon, TagIcon, type Icon} from '@primer/octicons-react'
 import {InternalLink} from './InternalLink'
 import {InlineCode} from './track/InlineCode'
 import type {CaseIntroduction} from '../types'
@@ -17,6 +18,24 @@ export function factsLine(introduction: CaseIntroduction) {
     count(introduction.file_count, 'One file', 'files'),
     count(introduction.changed_lines, '1 changed line', 'changed lines'),
   ].join(' · ')
+}
+
+type FactEntry = [Icon, string, string]
+
+/** The facts as pictographs and short values, each with its words in a tooltip. */
+function facts(introduction: CaseIntroduction): FactEntry[] {
+  const files = count(introduction.file_count, 'One file', 'files')
+  const lines = count(introduction.changed_lines, '1 changed line', 'changed lines')
+  return [
+    [CodeIcon, introduction.language, introduction.language],
+    [TagIcon, introduction.area, introduction.area],
+    [FileIcon, String(introduction.file_count), files],
+    [FileDiffIcon, String(introduction.changed_lines), lines],
+  ]
+}
+
+function Fact({icon: Shown}: {icon: Icon}) {
+  return <Shown size={14} />
 }
 
 function projectLine(introduction: CaseIntroduction) {
@@ -45,7 +64,15 @@ export function CaseIntro({introduction, level, to}: Props) {
       <p className="case-intro-situation">
         <InlineCode text={introduction.situation} />
       </p>
-      <p className="case-intro-facts">{factsLine(introduction)}</p>
+      <p className="case-intro-facts">
+        <span className="visually-hidden">{factsLine(introduction)}</span>
+        {facts(introduction).map(([icon, value, label]) => (
+          <span key={label} className="case-intro-fact" title={label} aria-hidden="true">
+            <Fact icon={icon} />
+            {value}
+          </span>
+        ))}
+      </p>
       {introduction.background && (
         <p className="case-intro-background">Useful background: {introduction.background}</p>
       )}
