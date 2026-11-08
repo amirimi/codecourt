@@ -78,7 +78,6 @@ class Case(Frozen):
     key: str
     title: str
     situation: str
-    question: str
     directions: tuple[Direction, ...]
     files: tuple[ChangedFile, ...]
     views: tuple[View, ...]

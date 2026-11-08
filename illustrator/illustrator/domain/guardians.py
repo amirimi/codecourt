@@ -3,6 +3,8 @@ sees each cap in the plan's schema, and code checks them again before any rule c
 
 from __future__ import annotations
 
+import re
+
 from illustrator.domain.plan import Plan, Text
 
 
@@ -17,6 +19,9 @@ MAX_LABEL = 28
 MAX_DETAIL = 36
 MAX_STEP_TITLE = 60
 MAX_STEP_TEXT = 160
+MAX_STEP_SENTENCES = 2
+INLINE_CODE = re.compile(r"`[^`]*`")
+SENTENCE_END = re.compile(r"[.?!](?=\s+[A-Z`])")
 MAX_SCENE_LABEL = 32
 MAX_DRAWING_LABEL = 120
 MAX_DRAWING_BYTES = 24_000
@@ -38,6 +43,19 @@ def words_over(words: str, cap: int, where: str) -> tuple[str, ...]:
     if len(words) <= cap:
         return ()
     return (f"guardian: {where}, '{words}', runs {len(words)} characters, past the cap of {cap}. Cut it by {cut_by(words, cap)} or more",)
+
+
+def sentences(text: str) -> int:
+    """Sentences as LiCode's fixture check counts them: a stop before a space and a capital or a backtick, outside
+    inline code."""
+    return len(SENTENCE_END.findall(INLINE_CODE.sub("code", text.strip()))) + 1
+
+
+def sentences_over(text: str, cap: int, where: str) -> tuple[str, ...]:
+    count = sentences(text)
+    if count <= cap:
+        return ()
+    return (f"guardian: {where} runs {count} sentences, past the cap of {cap}. Join or drop sentences",)
 
 
 def text_over(text: Text | None, cap: int, where: str) -> tuple[str, ...]:
@@ -68,6 +86,7 @@ def guard_scenes(plan: Plan) -> tuple[str, ...]:
             breaches += over(len(touched), MAX_BOXES_PER_STEP, f"boxes in step {number} of {scene.key}")
             breaches += words_over(step.title, MAX_STEP_TITLE, f"the title of step {number} of {scene.key}")
             breaches += words_over(step.text, MAX_STEP_TEXT, f"the text of step {number} of {scene.key}")
+            breaches += sentences_over(step.text, MAX_STEP_SENTENCES, f"the text of step {number} of {scene.key}")
     return breaches
 
 

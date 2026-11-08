@@ -6,7 +6,6 @@ topic: Shutdown order
 lesson: Cancelling a task and that task finishing are separate steps.
 area: Cancellation
 situation: Shutdown sometimes waits on slow requests. This change cancels them and closes the connection pool straight away.
-question: Shutdown cancels three requests that are mid-generation. What happens to their audit entries?
 files:
   - path: service/server.py
     before: server.before.py
@@ -45,9 +44,7 @@ directions:
 unwind:
 - title: The pool closes before the cleanup runs.
   scene: unwind-pool
-  text: '`cancel()` only schedules a `CancelledError`. Each request still runs its `except` branch, which writes `request
-    cancelled` through the pool. Without the `gather`, the pool starts closing first, and each write that asks it for a connection
-    fails, which breaks C5.'
+  text: "`cancel()` only schedules a `CancelledError`, so each request still writes `request cancelled` through the pool in its `except` branch. Without the `gather`, the pool closes first and each of those writes fails, which breaks C5."
   cites:
   - path: service/server.py
     side: old

@@ -88,7 +88,6 @@ class Repository:
             key=key,
             title=document["title"],
             situation=document["situation"],
-            question=document["question"],
             directions=tuple(Direction(label=entry["label"], detail=entry["detail"]) for entry in document["directions"]),
             files=tuple(
                 changed_file(entry["path"], (folder / entry["before"]).read_text(), (folder / entry["after"]).read_text())

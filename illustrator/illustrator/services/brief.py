@@ -82,7 +82,10 @@ def guardian_lines() -> str:
         f"- at most {guardians.MAX_STEPS_PER_SCENE} steps in a scene and {guardians.MAX_STEPS} in the drawing",
         f"- at most {guardians.MAX_BOXES_PER_STEP} boxes lit or failing in one step",
         f"- a label at most {guardians.MAX_LABEL} characters, a detail at most {guardians.MAX_DETAIL}",
-        f"- a step title at most {guardians.MAX_STEP_TITLE} characters and its text at most {guardians.MAX_STEP_TEXT}",
+        (
+            f"- a step title at most {guardians.MAX_STEP_TITLE} characters, and its text at most {guardians.MAX_STEP_TEXT} characters"
+            f" in {guardians.MAX_STEP_SENTENCES} sentences"
+        ),
         f"- a scene label at most {guardians.MAX_SCENE_LABEL} characters, the drawing's label at most {guardians.MAX_DRAWING_LABEL}",
         "- a flow at most 7 rows of 3 slots, and a timeline at most 4 lanes and 8 moments",
     )
@@ -149,7 +152,6 @@ def case_text(case: Case) -> str:
         f'<case key="{case.key}">',
         f"<title>{case.title}</title>",
         f"<situation>{case.situation}</situation>",
-        f"<question>{case.question}</question>",
         f"<directions>\n{directions}\n</directions>",
         *(changed_text(changed) for changed in case.files),
         *(view_text(view) for view in case.views),

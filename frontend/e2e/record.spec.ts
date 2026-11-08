@@ -58,10 +58,6 @@ async function cornerOnOneRow(page: Page) {
   })
 }
 
-function plain(text: string) {
-  return text.replaceAll('`', '')
-}
-
 test('every practice outcome keeps the code width and puts its secondary actions in the corner', async ({page}) => {
   test.setTimeout(120_000)
   await asReviewer(page)
@@ -122,27 +118,33 @@ async function keptCorner(page: Page) {
   })
 }
 
-test('every track case asks its question above the code and reads its call back above Unwind', async ({page}) => {
+test('every track case docks its call on the first screen and reads it back above Unwind', async ({page}) => {
   test.setTimeout(180_000)
   await asReviewer(page)
   for (const path of await trackCasePaths(page)) {
-    const {case: trackCase} = await json<{case: {question: string}}>(page, path.api)
-    const question = plain(trackCase.question)
     await page.setViewportSize({width: 1280, height: 800})
     await page.goto(path.url)
     const header = page.locator('.workspace-header')
-    await expect(header.locator('.track-question'), path.url).toHaveText(question)
+    const call = page.getByRole('region', {name: 'Make your call'})
+    await expect(call, path.url).toHaveAttribute('data-docked', 'true')
+    await expect(call.getByRole('button', {name: 'Keep my call'})).toBeInViewport()
+    expect((await call.boundingBox())?.height ?? 0, path.url).toBeLessThanOrEqual(120)
     await expect(page.locator('.workspace-rail')).toHaveCount(0)
-    await expect(page.getByRole('group', {name: 'Where would you take it?'})).toBeVisible()
+    expect(await header.innerText(), path.url).not.toContain('?')
     expect(await header.innerText(), path.url).not.toContain('`')
-    expect(await page.locator('.track-call').innerText(), path.url).not.toContain('`')
+    expect(await call.innerText(), path.url).not.toContain('`')
+
+    await page.keyboard.press('1')
+    expect((await call.boundingBox())?.height ?? 0, path.url).toBeLessThanOrEqual(180)
+    await page.locator('.track-code-end').scrollIntoViewIfNeeded()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await expect(call, path.url).toHaveAttribute('data-docked', 'false')
+    await expect(call.locator('.track-direction-detail').first()).toBeVisible()
     expect(await overflowIn(page, '.track-call'), path.url).toEqual([])
     const before = await codeWidth(page)
 
-    await page.keyboard.press('1')
-    await page.getByRole('button', {name: 'Keep my call'}).click()
+    await call.getByRole('button', {name: 'Keep my call'}).click()
     await expect(page.getByRole('heading', {level: 2, name: /Merged|What this code does/})).toBeVisible()
-    await expect(header.locator('.track-question')).toHaveText(question)
     expect(await codeWidth(page), path.url).toBe(before)
     expect(await overflowIn(page, '.unwind'), path.url).toEqual([])
     expect(await page.locator('.unwind').innerText(), path.url).not.toContain('`')
@@ -153,17 +155,45 @@ test('every track case asks its question above the code and reads its call back 
     await page.setViewportSize({width: 375, height: 812})
     await page.reload()
     await expect(page.locator('.unwind-heading')).toBeVisible()
-    const questionBox = await header.locator('.track-question').boundingBox()
+    const keptBox = await kept.boundingBox()
     const unwindBox = await page.locator('.unwind').boundingBox()
     const codeBox = await page.locator('.track-code').boundingBox()
-    expect(questionBox && unwindBox && codeBox && questionBox.y < unwindBox.y && unwindBox.y < codeBox.y, path.url).toBe(true)
+    expect(keptBox && unwindBox && codeBox && keptBox.y < unwindBox.y && unwindBox.y < codeBox.y, path.url).toBe(true)
     expect(await keptCorner(page), path.url).toEqual({count: 2, oneRow: true, inside: true, targets: true})
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path.url).toBeLessThanOrEqual(375)
   }
 })
 
+test('on a phone the docked call offers a way down to the directions', async ({page}) => {
+  await asReviewer(page)
+  const [trackCase] = await trackCasePaths(page)
+  await page.setViewportSize({width: 375, height: 812})
+  await page.goto(trackCase.url)
+  const call = page.getByRole('region', {name: 'Make your call'})
+  await expect(call).toHaveAttribute('data-docked', 'true')
+  expect((await call.boundingBox())?.height ?? 0).toBeLessThanOrEqual(64)
+  await call.getByRole('button', {name: 'Choose a direction'}).click()
+  await expect(call).toHaveAttribute('data-docked', 'false')
+  await expect(call.getByRole('radio').first()).toBeInViewport()
+})
+
+test('pressing Keep my call with no direction points to the directions', async ({page}) => {
+  await asReviewer(page)
+  const [trackCase] = await trackCasePaths(page)
+  let posted = false
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/attempts')) posted = true
+  })
+  await page.goto(trackCase.url)
+  const call = page.getByRole('region', {name: 'Make your call'})
+  await call.getByRole('button', {name: 'Keep my call'}).click()
+  await expect(call.getByRole('radio').first()).toBeFocused()
+  await expect(call.getByRole('status')).toHaveText('Choose a direction first.')
+  expect(posted).toBe(false)
+})
+
 const LONG_CODE = '`requests.sessions.SessionRedirectMixin.rebuild_auth_for_every_redirect_hop()`'
-const LONG_QUESTION = `A later case may ask a much longer question than today's, naming ${LONG_CODE} and several conditions about which server sees which header after two redirects and a proxy. Would you approve it?`
+const LONG_TITLE = `A later case may carry a much longer title naming ${LONG_CODE}`
 
 async function inflated(page: Page, pattern: string, change: (body: Record<string, unknown>) => void) {
   await page.route(pattern, async (route) => {
@@ -174,12 +204,15 @@ async function inflated(page: Page, pattern: string, change: (body: Record<strin
   })
 }
 
-test('longer questions, directions and outcomes than today still fit at both widths', async ({page}) => {
+test('longer titles, directions and outcomes than today still fit at both widths', async ({page}) => {
   await asReviewer(page)
   const [trackCase] = await trackCasePaths(page)
   await inflated(page, `**${trackCase.api}`, (body) => {
-    const current = body.case as {question: string; directions: Array<{label: string; detail: string}>}
-    current.question = LONG_QUESTION
+    const current = body.case as {
+      introduction: {heading: string}
+      directions: Array<{label: string; detail: string}>
+    }
+    current.introduction.heading = LONG_TITLE
     for (const direction of current.directions) direction.detail = `${direction.detail} It also keeps ${LONG_CODE} on every hop.`
   })
   const [slug] = await practicePaths(page)
@@ -192,7 +225,7 @@ test('longer questions, directions and outcomes than today still fit at both wid
   for (const [width, height] of [[1280, 800], [375, 812]]) {
     await page.setViewportSize({width, height})
     await page.goto(trackCase.url)
-    await expect(page.locator('.workspace-header .track-question')).toContainText('A later case may ask')
+    await expect(page.locator('.workspace-header')).toContainText('A later case may carry')
     expect(await overflowIn(page, '.track-call')).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 

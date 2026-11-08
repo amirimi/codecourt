@@ -5,8 +5,7 @@ title: Treat a cancelled worker as an empty answer
 topic: A cancelled worker's answer
 lesson: Catching cancellation without re-raising hides it from the caller.
 area: Cancellation
-situation: A cancelled worker used to surface as an exception in the stream. This change turns it into a missing answer that the stream skips.
-question: "At shutdown the server cancels every `stream` task. What happens next?"
+situation: "A cancelled worker used to raise in the stream. This change turns it into a missing answer that the stream skips."
 files:
   - path: service/inference.py
     before: inference.before.py

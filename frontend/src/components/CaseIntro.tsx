@@ -1,4 +1,3 @@
-import type {ReactNode} from 'react'
 import {InternalLink} from './InternalLink'
 import {InlineCode} from './track/InlineCode'
 import type {CaseIntroduction} from '../types'
@@ -29,14 +28,13 @@ interface Props {
   introduction: CaseIntroduction
   level: Level
   to?: string
-  ask?: ReactNode
 }
 
 /**
  * How Home, the archive and the review page introduce a case. It leads with the decision the reader makes and a
  * neutral situation, and never says anything about the recorded outcome.
  */
-export function CaseIntro({introduction, level, to, ask}: Props) {
+export function CaseIntro({introduction, level, to}: Props) {
   const Heading = level
   let heading = <>{introduction.heading}</>
   if (to) heading = <InternalLink to={to}>{introduction.heading}</InternalLink>
@@ -47,7 +45,6 @@ export function CaseIntro({introduction, level, to, ask}: Props) {
       <p className="case-intro-situation">
         <InlineCode text={introduction.situation} />
       </p>
-      {ask}
       <p className="case-intro-facts">{factsLine(introduction)}</p>
       {introduction.background && (
         <p className="case-intro-background">Useful background: {introduction.background}</p>

@@ -5,8 +5,7 @@ title: Strip Authorization header whenever root URL changes
 topic: Redirects
 lesson: Two spellings of one origin must compare equal, or a security fix turns into a compatibility break.
 area: Redirects
-situation: "Requests used to drop Authorization on a redirect only when the hostname changed, so an `https` to `http` redirect on the same host sent credentials in the clear. This change compares scheme, host and port, with one exception the review asked for."
-question: Would you approve these rules for keeping Authorization across a redirect?
+situation: "Requests dropped Authorization on a redirect only when the host changed. This change compares scheme, host and port."
 files:
   - {path: requests/sessions.py, before: sessions.before.py, after: sessions.after.py}
 views:

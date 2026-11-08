@@ -29,6 +29,13 @@ def test_a_plan_one_step_past_a_cap_is_refused_and_the_cap_is_named(shared_plan,
     assert any(message in breach for breach in breaches), breaches
 
 
+def test_a_step_text_past_two_sentences_is_refused(shared_plan):
+    scene = shared_plan.scenes[0]
+    step = scene.steps[0].model_copy(update={"text": "It opens. It reads `ssl.create_default_context()`. It returns."})
+    plan = shared_plan.model_copy(update={"scenes": (scene.model_copy(update={"steps": (step,) + scene.steps[1:]}),) + shared_plan.scenes[1:]})
+    assert any("the text of step 1 of before runs 3 sentences, past the cap of 2" in breach for breach in guard(plan))
+
+
 def test_a_step_that_lights_more_than_eight_boxes_is_refused(shared_plan):
     many = boxes(9)
     step = shared_plan.scenes[0].steps[0].model_copy(update={"lit": tuple(part.id for part in many)})

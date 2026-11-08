@@ -5,8 +5,7 @@ title: Avoid reloading root certificates to improve concurrent performance
 topic: TLS client certificates
 lesson: A context shared across a whole process must never be handed to code that changes it.
 area: TLS
-situation: "Loading the CA bundle for every verified connection is slow under concurrency. This change loads it once into a module-level SSLContext and hands that context to every `verify=True` request."
-question: Would you approve this change to how verified connections are set up?
+situation: "Loading the CA bundle for each connection is slow under concurrency. This change loads it once and shares the context."
 files:
   - {path: src/requests/adapters.py, before: adapters.before.py, after: adapters.after.py}
 views:
@@ -61,9 +60,7 @@ unwind:
   tab: A certificate crosses over
   scene: certificate
   title: Client certificates change the picture.
-  text: Issue 6726 reports sessions with different client certificates colliding under concurrency. A maintainer confirms
-    it that day and drafts a patch that skips the shared context when certificates are present. It never ships. In February
-    2025, reports show the bug needs no concurrency at all.
+  text: "Issue 6726 reports sessions with different client certificates colliding under concurrency, and a maintainer drafts a patch that never ships. In February 2025, reports show the bug needs no concurrency at all."
   aside: Requests passes only `cert_file` in `pool_kwargs`. urllib3's `ssl_wrap_socket` then loads it into whatever context
     it was given, and here every `verify=True` request is given the same one.
   cites:

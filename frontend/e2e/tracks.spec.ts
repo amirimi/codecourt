@@ -5,7 +5,7 @@ const SHOTS = process.env.LICODE_SHOTS
 const TRACK = '/tracks/cancel-cleanly'
 const CASES = ['shield-keeps-worker', 'fire-and-forget-audit', 'swallowed-cancellation', 'taskgroup-batch', 'shutdown-before-cleanup']
 
-const call = (page: Page) => page.getByRole('region', {name: 'Where would you take it?'})
+const call = (page: Page) => page.getByRole('region', {name: 'Make your call'})
 const kept = (page: Page) => page.getByRole('region', {name: 'Your call'})
 const unwind = (page: Page) => page.locator('.unwind')
 const trackEntry = (page: Page) => page.getByRole('region', {name: 'Cancel cleanly'})
@@ -23,6 +23,11 @@ async function noSidewaysScroll(page: Page) {
 }
 
 async function choose(page: Page, key: string) {
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    const reveal = call(page).getByRole('button', {name: 'Choose a direction'})
+    await expect(reveal).toBeVisible()
+    await reveal.click()
+  }
   await expect(call(page).getByRole('button', {name: /^Keep my call|^Sign in to keep my call/})).toBeVisible()
   await page.keyboard.press(key)
 }
@@ -174,10 +179,14 @@ test('a learner starts the track, keeps a call on each case, leaves, returns and
 })
 
 test('keeping a call swaps Unwind into the code’s place in one motion and lands at the top', async ({page}) => {
-  await page.setViewportSize({width: 1440, height: 900})
+  await page.setViewportSize({width: 1440, height: 640})
   await asReviewer(page)
   await page.goto('/cases/shared-ssl-context')
-  await call(page).scrollIntoViewIfNeeded()
+  await expect(page.locator('.track-code .illustration')).toBeVisible()
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await expect(call(page)).toHaveAttribute('data-docked', 'false', {timeout: 500})
+  }).toPass()
   await page.evaluate(() => {
     const moved: string[] = []
     const original = Element.prototype.animate

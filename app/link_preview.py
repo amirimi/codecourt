@@ -139,20 +139,20 @@ def track_card(track: Track) -> Card:
 
 
 def case_card(case: Case) -> Card:
-    question = plain(case.question)
+    title = plain(case.title)
     track = track_of(case)
     position = track.position(case.key)
     return Card(
         kind="case",
         key=case.key,
-        title=question,
+        title=title,
         description=f"Case {position} of {len(track.cases)} in {track.title}. Make the call on LiCode.",
-        headline=question,
+        headline=title,
         subline=f"{track.title} · case {position} of {len(track.cases)}",
         code=opening_lines(case.files),
         code_label=case.files[0]["path"],
         steps=0,
-        image_alt=f"LiCode case: {question}",
+        image_alt=f"LiCode case: {title}",
     )
 
 

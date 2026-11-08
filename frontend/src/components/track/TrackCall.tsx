@@ -1,3 +1,4 @@
+import {useRef, useState} from 'react'
 import {Button, TextInput} from '@primer/react'
 import {InlineCode} from './InlineCode'
 import {useFocusWhen} from '../../focus'
@@ -17,10 +18,14 @@ interface Props {
   submitting: boolean
   focusSubmit: boolean
   status: string
+  docked: boolean
   onChoose: (key: string) => void
   onNote: (note: string) => void
   onSubmit: () => void
+  onReveal: () => void
 }
+
+const CHOOSE_FIRST = 'Choose a direction first.'
 
 function keepLabel(guest: boolean) {
   if (guest) return 'Sign in to keep my call'
@@ -35,36 +40,47 @@ export function ChosenDirection({trackCase, chosen}: Pick<Props, 'trackCase' | '
 }
 
 /**
- * The call under the code: four ungraded directions on keys 1 to 4, an optional note, and Keep my call. Nothing here
- * says which direction is sound, because none is graded.
+ * The call under the code: four ungraded directions on keys 1 to 4, an optional note, and Keep my call. While the
+ * reader is still above it, it docks at the bottom of the screen with the labels only, and a chosen direction's detail
+ * opens beneath them. Nothing here says which direction is sound, because none is graded.
  */
 export function TrackCall(props: Props) {
-  const {trackCase, total, chosen, note, guest, submitting, focusSubmit, status, onChoose, onNote, onSubmit} = props
+  const {trackCase, total, chosen, note, guest, submitting, focusSubmit, status, docked} = props
   const submitRef = useFocusWhen<HTMLButtonElement>(focusSubmit)
+  const directionsRef = useRef<HTMLFieldSetElement>(null)
+  const [missing, setMissing] = useState(false)
+  const picked = trackCase.directions.find((direction) => direction.key === chosen)
+  let said = status
+  if (missing && chosen === null) said = CHOOSE_FIRST
   return (
-    <section className="track-call" aria-labelledby="track-call-title">
+    <section className="track-call" aria-label="Make your call" data-docked={docked} data-chosen={chosen !== null}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          onSubmit()
+          if (chosen === null) {
+            setMissing(true)
+            directionsRef.current?.querySelector<HTMLInputElement>('input')?.focus()
+            return
+          }
+          props.onSubmit()
         }}
       >
-        <p className="rail-heading">
+        <p className="rail-heading track-call-count">
           Case {trackCase.position} of {total}
         </p>
-        <h2 className="track-call-title" id="track-call-title">
-          Where would you take it?
-        </h2>
-        <fieldset className="track-directions" aria-labelledby="track-call-title" disabled={submitting}>
-          {trackCase.directions.map((direction) => (
+        <fieldset ref={directionsRef} className="track-directions" aria-label="Directions" disabled={submitting}>
+          {trackCase.directions.map((direction, index) => (
             <label key={direction.key} className="track-direction" data-chosen={chosen === direction.key}>
               <input
                 type="radio"
                 name="direction"
                 value={direction.key}
                 checked={chosen === direction.key}
-                onChange={() => onChoose(direction.key)}
+                onChange={() => props.onChoose(direction.key)}
               />
+              <span className="track-direction-key" aria-hidden="true">
+                {index + 1}
+              </span>
               <span className="track-direction-text">
                 <span className="track-direction-label">
                   <InlineCode text={direction.label} />
@@ -76,6 +92,11 @@ export function TrackCall(props: Props) {
             </label>
           ))}
         </fieldset>
+        {docked && picked && (
+          <p className="track-call-chosen" aria-hidden="true">
+            <InlineCode text={picked.detail} />
+          </p>
+        )}
         <div className="track-call-row">
           <TextInput
             className="track-call-note"
@@ -83,15 +104,20 @@ export function TrackCall(props: Props) {
             placeholder="What would need to hold true? (optional)"
             maxLength={NOTE_LIMIT}
             value={note}
-            onChange={(event) => onNote(event.target.value)}
+            onChange={(event) => props.onNote(event.target.value)}
             block
           />
-          <Button ref={submitRef} type="submit" variant="primary" loading={submitting} disabled={chosen === null}>
+          <Button ref={submitRef} type="submit" variant="primary" loading={submitting}>
             {keepLabel(guest)}
           </Button>
         </div>
+        {docked && chosen === null && (
+          <Button className="track-call-reveal" variant="primary" onClick={props.onReveal}>
+            Choose a direction
+          </Button>
+        )}
         <p className="form-status" role="status">
-          {status}
+          {said}
         </p>
       </form>
     </section>
@@ -110,7 +136,7 @@ export function KeptCall({trackCase, attempt}: {trackCase: TrackCase; attempt: T
         {attempt.note && <span className="track-kept-note"> “{attempt.note}”</span>}
       </p>
       <div className="result-actions">
-        <ShareIconButton page={challengePage(`/cases/${trackCase.key}`, trackCase.question)} label="Share this case" />
+        <ShareIconButton page={challengePage(`/cases/${trackCase.key}`, trackCase.title)} label="Share this case" />
         <ReportCase key={attempt.id} target={{attempt_id: attempt.id}} initial={attempt.report} />
       </div>
     </section>

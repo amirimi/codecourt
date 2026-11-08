@@ -5,8 +5,7 @@ title: Run a batch in a TaskGroup instead of gather
 topic: Failures in a batch
 lesson: A TaskGroup cancels and awaits the siblings of a failed task.
 area: Cancellation
-situation: A batch answers several prompts at once. This change replaces `asyncio.gather` with a `TaskGroup` and updates the handler that catches its errors.
-question: "One worker raises `ModelError` while the others are still generating. What does this change do?"
+situation: "A batch answers several prompts at once. This change swaps `asyncio.gather` for a `TaskGroup` and updates its handler."
 files:
   - path: service/batch.py
     before: batch.before.py
@@ -40,8 +39,7 @@ directions:
 unwind:
 - title: A failure now stops the batch.
   scene: failure
-  text: '`gather` raised the first error and left the other workers running. A `TaskGroup` cancels its remaining tasks and
-    waits for them before it raises, which is what C4 asks for. The handler''s `except*` still catches the `ModelError`.'
+  text: "`gather` raised the first error and left the other workers running. A `TaskGroup` cancels and awaits the rest before it raises, as C4 asks, and the `except*` handler still catches the `ModelError`."
   cites:
   - path: service/batch.py
     side: new

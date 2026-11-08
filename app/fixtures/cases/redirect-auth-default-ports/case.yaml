@@ -5,8 +5,7 @@ title: Proper handling for default ports in auth stripping
 topic: Default ports
 lesson: Normalise what a URL can spell two ways before comparing it, and only within the comparison that needs it.
 area: Redirects
-situation: "The redirect rules from the previous case shipped. This follow-up treats a port written as the scheme's default, such as `:443` on `https`, the same as no port at all."
-question: Would you approve this follow-up to the redirect rules?
+situation: "The previous case's redirect rules shipped. This follow-up treats a default port, such as `:443` on `https`, as no port."
 files:
   - {path: requests/sessions.py, before: sessions.before.py, after: sessions.after.py}
   - {path: requests/utils.py, before: utils.before.py, after: utils.after.py}

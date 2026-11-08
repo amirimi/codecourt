@@ -5,8 +5,7 @@ title: Only use hostname to do netrc lookup instead of netloc
 topic: .netrc lookup
 lesson: Pick credentials by the host the connection actually goes to, never by text cut from the URL.
 area: Credentials
-situation: "Requests reads `.netrc` to find credentials for the host a request goes to. This change picks that host from the parsed URL instead of splitting `netloc` by hand."
-question: Would you approve this change to how `.netrc` credentials are found?
+situation: "Requests reads `.netrc` for the host a request goes to. This change takes that host from the parsed URL."
 files:
   - {path: src/requests/utils.py, before: utils.before.py, after: utils.after.py}
 views:

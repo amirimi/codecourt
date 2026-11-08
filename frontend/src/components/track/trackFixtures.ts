@@ -56,7 +56,6 @@ export function aTrackCase(): TrackCase {
     title: 'Avoid reloading root certificates',
     topic: 'TLS client certificates',
     situation: 'Loading the CA bundle is slow.',
-    question: 'Would you approve this change?',
     repository: 'psf/requests',
     language: 'Python',
     introduction: {

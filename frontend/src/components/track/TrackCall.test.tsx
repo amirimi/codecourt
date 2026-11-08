@@ -16,9 +16,11 @@ function call(overrides: Partial<Parameters<typeof TrackCall>[0]> = {}) {
     submitting: false,
     focusSubmit: false,
     status: '',
+    docked: false,
     onChoose: vi.fn(),
     onNote: vi.fn(),
     onSubmit: vi.fn(),
+    onReveal: vi.fn(),
     ...overrides,
   }
   render(<TrackCall {...props} />)
@@ -26,6 +28,53 @@ function call(overrides: Partial<Parameters<typeof TrackCall>[0]> = {}) {
 }
 
 describe('the call under the code', () => {
+  it('asks no question in words, so the directions carry the call', () => {
+    call()
+    expect(screen.getByRole('region', {name: 'Make your call'})).toBeInTheDocument()
+    expect(screen.getByRole('group', {name: 'Directions'})).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByText(/\?/)).toBeNull()
+  })
+
+  it('keeps a live button that points to the directions when none is chosen', () => {
+    const props = call()
+    const keep = screen.getByRole('button', {name: 'Keep my call'})
+    expect(keep).toBeEnabled()
+    fireEvent.click(keep)
+    expect(props.onSubmit).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('radio')[0]).toHaveFocus()
+    expect(screen.getByRole('status')).toHaveTextContent('Choose a direction first.')
+  })
+
+  it('focuses Keep my call once a restored call is due', () => {
+    call({chosen: 'narrow', focusSubmit: true})
+    expect(screen.getByRole('button', {name: 'Keep my call'})).toHaveFocus()
+  })
+
+  it('keeps the chosen direction when the button is pressed', () => {
+    const props = call({chosen: 'narrow'})
+    fireEvent.click(screen.getByRole('button', {name: 'Keep my call'}))
+    expect(props.onSubmit).toHaveBeenCalled()
+  })
+
+  it('shows only labels while docked, and the chosen detail with the note once a direction is chosen', () => {
+    call({docked: true, chosen: 'narrow'})
+    const section = screen.getByRole('region', {name: 'Make your call'})
+    expect(section).toHaveAttribute('data-docked', 'true')
+    expect(screen.getByText('Reuse it for some callers, not all.', {selector: '.track-call-chosen'})).toBeInTheDocument()
+  })
+
+  it('offers a phone reader a way down to the directions while docked', () => {
+    const props = call({docked: true})
+    fireEvent.click(screen.getByRole('button', {name: 'Choose a direction'}))
+    expect(props.onReveal).toHaveBeenCalled()
+  })
+
+  it('drops the way down once a direction is chosen, so Keep my call takes its place', () => {
+    call({docked: true, chosen: 'narrow'})
+    expect(screen.queryByRole('button', {name: 'Choose a direction'})).toBeNull()
+  })
+
   it('offers four directions, each with its detail, and keeps nothing until one is chosen', () => {
     const props = call()
     const radios = screen.getAllByRole('radio')
@@ -33,7 +82,6 @@ describe('the call under the code', () => {
     expect(screen.getByRole('radio', {name: /Limit who shares a context/})).toHaveAccessibleName(
       'Limit who shares a context Reuse it for some callers, not all.',
     )
-    expect(screen.getByRole('button', {name: 'Keep my call'})).toBeDisabled()
     fireEvent.click(screen.getByRole('radio', {name: /Limit who shares a context/}))
     expect(props.onChoose).toHaveBeenCalledWith('narrow')
   })
