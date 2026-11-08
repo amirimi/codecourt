@@ -1,4 +1,5 @@
-import {CodeIcon, FileDiffIcon, FileIcon, TagIcon, type Icon} from '@primer/octicons-react'
+import {BookIcon, CodeIcon, FileDiffIcon, FileIcon, TagIcon, type Icon} from '@primer/octicons-react'
+import {Detail} from './Detail'
 import {InternalLink} from './InternalLink'
 import {InlineCode} from './track/InlineCode'
 import type {CaseIntroduction} from '../types'
@@ -73,11 +74,15 @@ export function CaseIntro({introduction, level, to}: Props) {
           </span>
         ))}
       </p>
-      {introduction.background && (
-        <p className="case-intro-background">Useful background: {introduction.background}</p>
-      )}
-      {introduction.question && (
-        <p className="case-intro-original">Original title: {introduction.original_title}</p>
+      {(introduction.background || introduction.question) && (
+        <Detail icon={BookIcon} label="Background">
+          {introduction.background && (
+            <p className="case-intro-background">Useful background: {introduction.background}</p>
+          )}
+          {introduction.question && (
+            <p className="case-intro-original">Original title: {introduction.original_title}</p>
+          )}
+        </Detail>
       )}
     </div>
   )
