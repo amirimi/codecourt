@@ -32,6 +32,7 @@ directions:
   echo: No test tried an explicit default port against none, and that pair is what broke after the release.
 unwind:
 - date: '2018-10-18'
+  kind: released
   tab: The fix ships
   title: The new rules reach 2.20.0.
   text: Pull request 4718 merges on 14 September 2018, and Requests 2.20.0 ships it as the fix for CVE-2018-18074.
@@ -41,6 +42,7 @@ unwind:
     file: HISTORY.md
     quote: Requests removes Authorization header from requests redirected from https to http on the same hostname. (CVE-2018-18074)
 - date: '2018-10-29'
+  kind: broke
   scene: explicit-port
   tab: A same-origin redirect breaks
   title: An explicit :443 counts as a new origin.
@@ -56,6 +58,7 @@ unwind:
     file: issue-4850.md
     quote: The authorization header is stripped and causing eventually 401 error.
 - date: '2018-11-08'
+  kind: released
   tab: 2.20.1 fixes it
   title: Default ports compare equal.
   text: Pull request 4851 treats a written default port and no port as the same origin, and Requests 2.20.1 ships it.

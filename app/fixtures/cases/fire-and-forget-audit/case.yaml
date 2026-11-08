@@ -38,6 +38,7 @@ directions:
   echo: marimo also turned on the `RUF006` lint rule, so a bare `create_task` can't come back.
 unwind:
 - date: '2026-04-20'
+  kind: merged
   scene: unwind-reference
   title: marimo holds on to its tasks.
   text: Pull request 9261 keeps each background task in a module-level set until a done callback discards it. It also turns

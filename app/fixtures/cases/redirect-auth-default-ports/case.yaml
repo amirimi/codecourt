@@ -33,6 +33,7 @@ directions:
   echo: The project merged this the day it opened, and released it ten days later.
 unwind:
 - date: '2018-10-29'
+  kind: merged
   tab: The follow-up merges
   title: Default ports stop counting as a change.
   text: Pull request 4851 opens and merges on the day issue 4850 is reported.
@@ -47,6 +48,7 @@ unwind:
     quote: 'Our recent changes around auth stripping to handle downgrade attacks in #4718 broke compatibility for cases like
       http://example.com:80 -> http://example.com. This will allow the use of "default" ports and no port interchangeably.'
 - date: '2018-11-08'
+  kind: released
   tab: 2.20.1 ships it
   title: Requests 2.20.1 ships the fix.
   text: Ten days after the merge, the follow-up reaches a release.
