@@ -47,6 +47,8 @@ test('a first visit states what LiCode is, shows a real change with its question
   await page.getByRole('button', {name: 'Review this change'}).click()
   await expect(page).toHaveURL(/\/items\/django-message-header-parser$/)
   await expect(page.getByRole('heading', {level: 1, name: 'Should Django parse header parameters with the standard library?'})).toBeVisible()
+  await expect(page.getByText('Original title: Replace copied header parsing with email.message.Message')).toBeHidden()
+  await page.getByText('Background', {exact: true}).click()
   await expect(page.getByText('Original title: Replace copied header parsing with email.message.Message')).toBeVisible()
 })
 

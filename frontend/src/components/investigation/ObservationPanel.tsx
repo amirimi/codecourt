@@ -1,6 +1,7 @@
 import {forwardRef} from 'react'
 import {Button, Stack} from '@primer/react'
-import {BookmarkIcon} from '@primer/octicons-react'
+import {BookmarkIcon, InfoIcon} from '@primer/octicons-react'
+import {Detail} from '../Detail'
 import {InternalLink} from '../InternalLink'
 import {canKeep, lowerFirst, observedNothing, provenanceLabel, statusLabels, versionsSentence} from '../../investigation/describe'
 import {ObservationTable} from './ObservationTable'
@@ -52,8 +53,7 @@ function expectationLine(prediction: PredictionRecord | null, run: Investigation
 function Provenance({run}: {run: InvestigationRun}) {
   const {execution} = run
   return (
-    <details className="provenance-details">
-      <summary>Details</summary>
+    <Detail icon={InfoIcon} label="Details">
       <dl className="facts">
         <dt>Observed</dt>
         <dd>{execution.label}</dd>
@@ -95,7 +95,7 @@ function Provenance({run}: {run: InvestigationRun}) {
           {run.outcome.stderr && <pre className="stderr">{run.outcome.stderr}</pre>}
         </>
       )}
-    </details>
+    </Detail>
   )
 }
 

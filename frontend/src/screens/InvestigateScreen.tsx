@@ -1,5 +1,6 @@
 import {Button, PageLayout, Stack} from '@primer/react'
-import {ArrowRightIcon} from '@primer/octicons-react'
+import {ArrowRightIcon, InfoIcon} from '@primer/octicons-react'
+import {Detail} from '../components/Detail'
 import {useNavigate} from 'react-router-dom'
 import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
@@ -74,10 +75,12 @@ export function InvestigateScreen() {
               <CaseCard key={entry.key} entry={entry} />
             ))}
           </ul>
-          <p className="note">
-            Only these authored cases run today. Importing your own repository, running arbitrary code and writing your own
-            checks are proposals, not features.
-          </p>
+          <Detail icon={InfoIcon} label="Scope">
+            <p className="note">
+              Only these authored cases run today. Importing your own repository, running arbitrary code and writing your
+              own checks are proposals, not features.
+            </p>
+          </Detail>
         </Stack>
       </PageLayout.Content>
     </PublicationLayout>

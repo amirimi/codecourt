@@ -1,6 +1,8 @@
 import {useEffect, useRef, type KeyboardEvent} from 'react'
 import {Button, Stack} from '@primer/react'
 import {KeybindingHint} from '@primer/react/experimental'
+import {QuestionIcon} from '@primer/octicons-react'
+import {Detail} from '../Detail'
 
 interface Props {
   value: string
@@ -53,16 +55,18 @@ export function SourceEditor({value, error, saving, onChange, onClose, onDiscard
         value={value}
         spellCheck={false}
         aria-label="Edit the reviewed function"
-        aria-describedby="source-editor-help source-editor-error"
+        aria-describedby="source-editor-error"
         rows={Math.max(9, value.split('\n').length + 1)}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
       />
       <div className="source-editor-foot">
-        <p className="note" id="source-editor-help">
-          The draft stays in this browser until you save or discard it. Saving makes a new snapshot, and runs on the
-          old one stay as earlier evidence. Only a small subset of Python runs here.
-        </p>
+        <Detail icon={QuestionIcon} label="Help">
+          <p className="note">
+            The draft stays in this browser until you save or discard it. Saving makes a new snapshot, and runs on the
+            old one stay as earlier evidence. Only a small subset of Python runs here.
+          </p>
+        </Detail>
         <Stack direction="horizontal" gap="condensed" wrap="wrap">
           <Button size="small" variant="primary" loading={saving} onClick={onSave}>
             Save snapshot <KeybindingHint keys="Mod+Enter" />

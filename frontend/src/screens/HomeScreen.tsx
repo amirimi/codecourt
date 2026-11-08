@@ -53,7 +53,6 @@ function SpecimenFigure({specimen}: {specimen: Specimen}) {
           diffLayout={SPECIMEN_LAYOUT}
         />
       </div>
-      <p className="note">The outcome stays hidden until you submit.</p>
     </figure>
   )
 }

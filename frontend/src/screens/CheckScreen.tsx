@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {Button, PageHeader, PageLayout, Stack} from '@primer/react'
-import {ArrowLeftIcon, DownloadIcon, SyncIcon} from '@primer/octicons-react'
+import {ArrowLeftIcon, DownloadIcon, KeyIcon, SyncIcon} from '@primer/octicons-react'
+import {Detail} from '../components/Detail'
 import {useNavigate, useParams} from 'react-router-dom'
 import {currentOwner, requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
@@ -244,8 +245,7 @@ export function CheckScreen() {
             </Stack>
           </div>
 
-          <details className="provenance-details">
-            <summary>Identities</summary>
+          <Detail icon={KeyIcon} label="Identities">
             <dl className="facts">
               <dt>Snapshot</dt>
               <dd className="mono">{record.snapshot.identity}</dd>
@@ -261,7 +261,7 @@ export function CheckScreen() {
               <dt>Observed</dt>
               <dd>{check.execution.label}</dd>
             </dl>
-          </details>
+          </Detail>
 
 
         </Stack>

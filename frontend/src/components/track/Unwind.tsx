@@ -156,6 +156,7 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
         <Glyph icon={outcomeIcon(unwind.outcome)} />
         {unwind.heading}
       </h2>
+      <CaseSource provenance={attempt.provenance} checkedThrough={unwind.checked_through} />
       {several && <Timeline events={unwind.events} current={event} onEvent={onEvent} />}
       {several && (
         <div className="unwind-controls">
@@ -199,8 +200,6 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
           </>
         )}
       </div>
-      {unwind.checked_through && <p className="unwind-checked">History checked through {unwind.checked_through}.</p>}
-      <CaseSource provenance={attempt.provenance} />
     </section>
   )
 }

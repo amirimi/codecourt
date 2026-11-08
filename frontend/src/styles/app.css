@@ -1461,15 +1461,6 @@ hr.rule {
   margin: 0;
 }
 
-.provenance-details summary {
-  color: var(--text-muted);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.provenance-details[open] summary {
-  margin-bottom: 8px;
-}
 
 .facts {
   display: grid;
@@ -3388,8 +3379,6 @@ hr.rule {
 .track-source {
   display: grid;
   gap: 6px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
 }
 
 .track-source-kind {
@@ -4263,4 +4252,59 @@ hr.rule {
   height: 7px;
   border-radius: 50%;
   background: var(--code);
+}
+
+/*
+ * On-demand detail. Reference text waits behind a quiet one-word button and opens in place, pushing only what follows
+ * it down.
+ */
+
+.detail {
+  min-width: 0;
+}
+
+.detail-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.detail-summary::-webkit-details-marker {
+  display: none;
+}
+
+.detail-summary:hover {
+  color: var(--text);
+}
+
+.detail-summary:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.detail-chevron {
+  transition: transform 120ms ease;
+}
+
+.detail[open] .detail-chevron {
+  transform: rotate(180deg);
+}
+
+.detail-body {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  max-width: 72ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-chevron {
+    transition: none;
+  }
 }
