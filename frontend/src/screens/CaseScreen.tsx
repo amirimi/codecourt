@@ -10,11 +10,11 @@ import {ReviewWorkspace} from '../components/ReviewWorkspace'
 import {ViewTabs} from '../components/ViewTabs'
 import {SignInDialog} from '../components/account/SignInDialog'
 import {SourceView} from '../components/investigation/SourceView'
-import {InlineCode} from '../components/track/InlineCode'
 import {Illustration} from '../components/track/Illustration'
 import {ChosenDirection, KeptCall, TrackCall} from '../components/track/TrackCall'
 import {Unwind} from '../components/track/Unwind'
 import {useDiffLayout} from '../diffLayout'
+import {useBelowView} from '../dock'
 import {useSubmitFocus} from '../focus'
 import {typingInto} from '../keys'
 import {useIdentity} from '../identity/IdentityProvider'
@@ -88,7 +88,7 @@ export function CaseScreen() {
   const {data, error, loading, setData} = useApi<CaseResponse>(`/api/cases/${caseKey}`)
   const trackKey = data?.track.key ?? ''
   let title: string | null = null
-  if (data) title = titled(data.case.question)
+  if (data) title = titled(data.case.title)
   useDocumentTitle(title)
   const startedAt = useRef(performance.now())
   const restoredFor = useRef<string | null>(null)
@@ -99,6 +99,7 @@ export function CaseScreen() {
   const codeRef = useRef<HTMLDivElement>(null)
   const callRef = useRef<HTMLDivElement>(null)
   const unwindRef = useRef<HTMLDivElement>(null)
+  const codeEndRef = useRef<HTMLDivElement>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [openedViews, setOpenedViews] = useState<string[]>([])
@@ -111,6 +112,7 @@ export function CaseScreen() {
   const attempt = data?.attempt ?? null
   const answering = attempt === null
   const [focusSubmit, setFocusSubmit] = useSubmitFocus(guest, chosen !== null)
+  const docked = useBelowView(codeEndRef, answering && data !== null)
 
   useEffect(() => {
     startedAt.current = performance.now()
@@ -334,10 +336,11 @@ export function CaseScreen() {
           />
         )}
       </div>
+      <div ref={codeEndRef} className="track-code-end" />
     </div>
   )
   const call = (
-    <div key="call" ref={callRef} className="track-call-slot">
+    <div key="call" ref={callRef} className="track-call-slot" data-docking={answering}>
       {answering && (
         <TrackCall
           trackCase={trackCase}
@@ -348,9 +351,11 @@ export function CaseScreen() {
           submitting={submitting}
           focusSubmit={focusSubmit}
           status={status}
+          docked={docked}
           onChoose={choose}
           onNote={setNote}
           onSubmit={() => void submit()}
+          onReveal={() => codeEndRef.current?.scrollIntoView({block: 'start'})}
         />
       )}
       {attempt && <KeptCall trackCase={trackCase} attempt={attempt} />}
@@ -387,15 +392,7 @@ export function CaseScreen() {
             <p className="track-breadcrumb">
               <InternalLink to={track.url}>{track.title}</InternalLink>
             </p>
-            <CaseIntro
-              introduction={trackCase.introduction}
-              level="h1"
-              ask={
-                <h2 className="track-question" id="track-question">
-                  <InlineCode text={trackCase.question} />
-                </h2>
-              }
-            />
+            <CaseIntro introduction={trackCase.introduction} level="h1" />
           </Stack>
         </div>
       }

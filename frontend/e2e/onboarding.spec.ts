@@ -4,7 +4,7 @@ import {chooseInDialog, expect, person, signIn, test, throughGitHub, throughProv
 const CASE = '/cases/shield-keeps-worker'
 const SHOTS = process.env.LICODE_SHOTS
 
-const call = (page: Page) => page.getByRole('region', {name: 'Where would you take it?'})
+const call = (page: Page) => page.getByRole('region', {name: 'Make your call'})
 const progress = (page: Page) => page.getByRole('list', {name: 'Setup'})
 const actions = (page: Page) => page.locator('.welcome-actions')
 const chip = (page: Page, name: string) => page.locator('.topic-groups').getByRole('button', {name, exact: true})

@@ -731,7 +731,6 @@ export interface TrackCase {
   title: string
   topic: string
   situation: string
-  question: string
   repository: string
   language: string
   introduction: CaseIntroduction

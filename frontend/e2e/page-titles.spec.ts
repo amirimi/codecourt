@@ -14,7 +14,7 @@ test('the tab names each page as the app moves between them', async ({page}) => 
   await page.goto('/investigate/inference-request-cancellation')
   await expect(page).toHaveTitle('When the request is cancelled after its worker starts, is the worker cancelled too? · LiCode')
   await page.goto('/cases/fire-and-forget-audit')
-  await expect(page).toHaveTitle('The answer now returns before audit.write completes. Is that safe? · LiCode')
+  await expect(page).toHaveTitle('Return the answer before the audit write finishes · LiCode')
   await page.getByRole('link', {name: 'Cancel cleanly'}).first().click()
   await expect(page).toHaveTitle('Cancel cleanly · LiCode')
   await nav(page).getByRole('link', {name: 'History'}).click()
