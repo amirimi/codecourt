@@ -48,7 +48,7 @@ unwind:
   text: Issue 458 reports that a loop calling `wait()` ignores its own cancellation, because the library suppresses every
     `CancelledError` while it waits.
   sources:
-  - label: Read issue 458
+  - label: Issue 458
     url: https://github.com/aio-libs/aiohttp-sse/issues/458
     file: issue-458.md
     quote: No library should be swallowing CancelledError exceptions unconditionally like that, it will just break other people's
@@ -63,7 +63,7 @@ unwind:
     side: new
     text: 'with suppress(asyncio.CancelledError):'
   sources:
-  - label: Read the 2.2.0 release notes
+  - label: 2.2.0 release notes
     url: https://github.com/aio-libs/aiohttp-sse/blob/master/CHANGES.rst
     file: CHANGES.rst
     quote: Fixed (on Python 3.11+) `EventSourceResponse.wait()` swallowing user cancellation.

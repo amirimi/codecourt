@@ -39,7 +39,7 @@ unwind:
     side: new
     text: host = ri.hostname
   sources:
-  - label: Read pull request 6965
+  - label: Pull request 6965
     url: https://github.com/psf/requests/pull/6965
     file: pull-6965.md
     quote: Applies the patch generated from the GHSA which we couldn't merge as no one on the team had sufficient permissions.
@@ -50,7 +50,7 @@ unwind:
   text: Advisory GHSA-9hjg-9r4m-mvj7 publishes the leak as CVE-2024-47081. For older releases it names `trust_env=False` on
     the session as the workaround.
   sources:
-  - label: Read the advisory
+  - label: Advisory
     url: https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7
     file: advisory-GHSA-9hjg-9r4m-mvj7.md
     quote: Due to a URL parsing issue, Requests releases prior to 2.32.4 may leak .netrc credentials to third parties for
@@ -60,7 +60,7 @@ unwind:
   title: Requests 2.32.4 ships the fix.
   text: The release notes list it under Security, and the lookup still uses `.hostname` today.
   sources:
-  - label: Read the release notes
+  - label: Release notes
     url: https://github.com/psf/requests/blob/main/HISTORY.md#2324-2025-06-10
     file: HISTORY.md
     quote: CVE-2024-47081 Fixed an issue where a maliciously crafted URL and trusted environment will retrieve credentials

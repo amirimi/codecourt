@@ -47,11 +47,11 @@ unwind:
     side: new
     text: asyncio.create_task(audit.write("answered"))
   sources:
-  - label: Read pull request 9261
+  - label: Pull request 9261
     url: https://github.com/marimo-team/marimo/pull/9261
     file: pull-9261.md
     quote: This PR also enables `RUF006` to ensure that this does not happen again.
-  - label: Read the asyncio documentation
+  - label: asyncio documentation
     url: https://docs.python.org/3/library/asyncio-task.html#asyncio.create_task
     file: asyncio-create-task.txt
     quote: Save a reference to the result of this function, to avoid a task disappearing mid-execution. The event loop only

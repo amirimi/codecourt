@@ -36,7 +36,7 @@ unwind:
   title: The new rules reach 2.20.0.
   text: Pull request 4718 merges on 14 September 2018, and Requests 2.20.0 ships it as the fix for CVE-2018-18074.
   sources:
-  - label: Read the release notes
+  - label: Release notes
     url: https://github.com/psf/requests/blob/main/HISTORY.md#2200-2018-10-18
     file: HISTORY.md
     quote: Requests removes Authorization header from requests redirected from https to http on the same hostname. (CVE-2018-18074)
@@ -51,7 +51,7 @@ unwind:
     side: new
     text: return old_parsed.port != new_parsed.port or old_parsed.scheme != new_parsed.scheme
   sources:
-  - label: Read issue 4850
+  - label: Issue 4850
     url: https://github.com/psf/requests/issues/4850
     file: issue-4850.md
     quote: The authorization header is stripped and causing eventually 401 error.
@@ -60,7 +60,7 @@ unwind:
   title: Default ports compare equal.
   text: Pull request 4851 treats a written default port and no port as the same origin, and Requests 2.20.1 ships it.
   sources:
-  - label: Read the release notes
+  - label: Release notes
     url: https://github.com/psf/requests/blob/main/HISTORY.md#2201-2018-11-08
     file: HISTORY.md
     quote: Fixed bug with unintended Authorization header stripping for redirects using default ports (http/80, https/443).

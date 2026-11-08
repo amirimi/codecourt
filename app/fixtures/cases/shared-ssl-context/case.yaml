@@ -40,7 +40,7 @@ unwind:
     side: new
     text: _preloaded_ssl_context = create_urllib3_context()
   sources:
-  - label: Read the release notes
+  - label: Release notes
     url: https://github.com/psf/requests/blob/main/HISTORY.md#2320-2024-05-20
     file: HISTORY.md
     quote: '`verify=True` now reuses a global SSLContext which should improve request time variance between first and subsequent
@@ -52,7 +52,7 @@ unwind:
   text: Pull request 6716 skips the shared context when the pool manager has its own, and 2.32.3 ships that on 29 May.
   aside: 2.32.3 also fixes Requests failing to run on Python built without the `ssl` module.
   sources:
-  - label: Read the release notes
+  - label: Release notes
     url: https://github.com/psf/requests/blob/main/HISTORY.md#2323-2024-05-29
     file: HISTORY.md
     quote: Fixed bug breaking the ability to specify custom SSLContexts in sub-classes of HTTPAdapter.
@@ -70,12 +70,12 @@ unwind:
   - view: urllib3
     text: context.load_cert_chain(certfile, keyfile)
   sources:
-  - label: Read issue 6726
+  - label: Issue 6726
     url: https://github.com/psf/requests/issues/6726
     file: issue-6726.md
     quote: When client certs are in use, urllib3 will load the cert into the SSL context, which, with concurrent requests,
       will cause the shared SSL context to get modified while it's in use.
-  - label: Read the February 2025 report
+  - label: February 2025 report
     url: https://github.com/psf/requests/issues/6726#issuecomment-2630592379
     file: issue-6726-comment-2630592379.md
     quote: Once a client certificate has been passed, it keeps being used in subsequent calls. Possibly in totally unrelated
@@ -86,7 +86,7 @@ unwind:
   text: Pull request 6767 merges on 13 June 2025, and Requests 2.32.5 ships it.
   aside: The repeated loading came back. The handling of `verify` pointing at a directory stayed.
   sources:
-  - label: Read the release notes
+  - label: Release notes
     url: https://github.com/psf/requests/blob/main/HISTORY.md#2325-2025-08-18
     file: HISTORY.md
     quote: The SSLContext caching feature originally introduced in 2.32.0 has created a new class of issues in Requests that
