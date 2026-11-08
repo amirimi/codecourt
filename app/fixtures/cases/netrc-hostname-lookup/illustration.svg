@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 340">
+  <title>A request URL is parsed, a host is picked from it, and that host is looked up in the netrc file.</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="session" class="node">
+    <rect x="48" y="8" width="264" height="36" rx="6"/>
+    <text class="label" x="60" y="30">prepare_request</text>
+  </g>
+  <g id="lookup" class="node">
+    <rect x="48" y="76" width="264" height="36" rx="6"/>
+    <text class="label" x="60" y="98">get_netrc_auth</text>
+  </g>
+  <g id="parse" class="node">
+    <rect x="48" y="144" width="264" height="36" rx="6"/>
+    <text class="label" x="60" y="166">urlparse</text>
+  </g>
+  <g id="host-old" class="node">
+    <rect x="48" y="212" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="234">ri.netloc</text>
+    <text class="detail" x="60" y="251">split by hand</text>
+  </g>
+  <g id="host-new" class="node">
+    <rect x="48" y="212" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="234">ri.hostname</text>
+    <text class="detail" x="60" y="251">parsed host</text>
+  </g>
+  <g id="netrc" class="node">
+    <rect x="48" y="296" width="264" height="36" rx="6"/>
+    <text class="label" x="60" y="318">authenticators(host)</text>
+  </g>
+  <path id="w1" class="wire" d="M180,44 L180,72" marker-end="url(#arrow)"/>
+  <path id="w2" class="wire" d="M180,112 L180,140" marker-end="url(#arrow)"/>
+  <path id="w3" class="wire" d="M180,180 L180,208" marker-end="url(#arrow)"/>
+  <path id="w4" class="wire" d="M180,180 L180,208" marker-end="url(#arrow)"/>
+  <path id="w5" class="wire" d="M180,264 L180,292" marker-end="url(#arrow)"/>
+  <path id="w6" class="wire" d="M180,264 L180,292" marker-end="url(#arrow)"/>
+</svg>
