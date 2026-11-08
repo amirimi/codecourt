@@ -16,9 +16,9 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('the illustration', () => {
-  it('names itself an illustration and opens on the first scene’s first step', () => {
+  it('opens on the first scene’s first step with no caption', () => {
     drawn()
-    expect(screen.getByText('Illustration, not a live run')).toBeInTheDocument()
+    expect(screen.queryByText(/Illustration/)).toBeNull()
     expect(screen.getByRole('button', {name: 'Scene before'})).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('Step 1 of 2')).toBeInTheDocument()
     expect(screen.getByRole('img', {name: 'How a request reaches its context. Step 1 of 2: Step 1 of before'})).toBeInTheDocument()

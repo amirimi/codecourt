@@ -220,7 +220,7 @@ test('the shared context case draws its path before the call and its certificate
   await asReviewer(page)
   await page.goto('/cases/shared-ssl-context')
   const before = page.locator('.track-code').getByRole('figure', {name: DRAWING})
-  await expect(before).toContainText('Illustration, not a live run')
+  await expect(before).toBeVisible()
   const tabs = await page.getByRole('tablist', {name: 'Change and context'}).boundingBox()
   const drawn = await before.boundingBox()
   expect(tabs && drawn && drawn.x > tabs.x + tabs.width - 1).toBe(true)
