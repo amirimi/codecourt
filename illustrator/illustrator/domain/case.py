@@ -8,6 +8,8 @@ import difflib
 import re
 from typing import Literal
 
+from pydantic import Field
+
 from illustrator.domain.frozen import Frozen
 from illustrator.domain.plan import Cite
 
@@ -81,6 +83,7 @@ class Case(Frozen):
     files: tuple[ChangedFile, ...]
     views: tuple[View, ...]
     events: tuple[Event, ...]
+    provenance: str = Field(description="How the case adapts the change its Unwind sources describe.")
     illustrated: bool
 
     def file(self, path: str) -> ChangedFile | None:

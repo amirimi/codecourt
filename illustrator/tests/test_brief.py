@@ -41,3 +41,11 @@ def test_the_brief_shows_only_the_changed_lines_the_learner_sees(repository):
     text = case_text(case)
     assert "host = ri.netloc.split(splitstr)[0]" in text
     assert "return (_netrc[login_i], _netrc[2])" not in text
+
+
+def test_both_requests_read_how_the_case_adapts_its_sources(repository):
+    case = repository.read_case("swallowed-cancellation")
+    assert case.provenance.startswith("aiohttp-sse wrapped the wait on its ping task")
+    text = case_text(case)
+    assert f"<provenance>\n{case.provenance}\n</provenance>\n<unwind>" in text
+    assert text in review_brief(case, repository.rulebook(), recorded_plan("shared-ssl-context")).case

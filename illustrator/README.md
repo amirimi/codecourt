@@ -4,7 +4,7 @@ The illustrator drafts the drawing for a LiCode case that has none. The model pl
 
 A case goes through these steps, all inside 120 seconds:
 
-1. **Brief.** The illustrator reads the case folder: the change's diff, the context views, the directions, the Unwind events and their saved sources. It adds the rulebook.
+1. **Brief.** The illustrator reads the case folder: the change's diff, the context views, the directions, the provenance note on how the case adapts its sources, the Unwind events and their saved sources. It adds the rulebook.
 2. **Plan.** Claude Sonnet 5.5, through OpenRouter, returns a structured plan of boxes, wires, scenes and steps, each step citing one line. It may instead leave the case undrawn and name the rule that stops it.
 3. **Guard and check.** Code refuses a plan past any guardian, then any plan that breaks a rule code can check. A refused plan goes back once with its reasons.
 4. **Review.** A second request, which never sees the plan request's prompt, grades the rules that need judgement and cites its evidence. Code checks every citation. A `no` sends the plan back once, and an `unsure` goes to the top of the pull request.

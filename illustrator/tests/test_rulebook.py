@@ -7,7 +7,7 @@ from illustrator.domain.rulebook import RulebookError, parse_rulebook
 
 def test_the_rulebook_holds_twelve_rules_each_with_every_part(repository):
     rulebook = repository.rulebook()
-    assert rulebook.version == 2
+    assert rulebook.version == 3
     assert [rule.id for rule in rulebook.rules] == [f"R{number}" for number in range(1, 13)]
     for rule in rulebook.rules:
         assert rule.statement and rule.meaning and rule.why and rule.good and rule.bad and rule.enforced_by

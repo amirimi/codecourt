@@ -117,7 +117,7 @@ def test_a_review_no_sends_the_plan_back_and_a_second_no_drops_it(repository):
     assert outcome.reasons == ("R4: Every request shares it.",)
     assert model.plan_briefs[1].feedback == ("R4: Every request shares it.",)
     assert outcome.sent_back == ("R4: Every request shares it.",)
-    lines = stage_lines(Record(rulebook=2, outcome=outcome))
+    lines = stage_lines(Record(rulebook=3, outcome=outcome))
     assert [line.split(":")[0].strip() for line in lines] == ["plan attempt 1", "review attempt 1", "sent back", "plan attempt 2", "review attempt 2"]
     assert lines[2] == "    sent back: R4: Every request shares it."
 
