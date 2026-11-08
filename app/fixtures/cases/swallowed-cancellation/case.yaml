@@ -42,6 +42,7 @@ directions:
   echo: Issue 458 called swallowing `CancelledError` unconditionally a break in other people's applications.
 unwind:
 - date: '2024-02-04'
+  kind: broke
   scene: unwind-1
   tab: A loop can't be stopped
   title: A cancelled loop keeps running.
@@ -54,6 +55,7 @@ unwind:
     quote: No library should be swallowing CancelledError exceptions unconditionally like that, it will just break other people's
       applications.
 - date: '2024-02-29'
+  kind: released
   tab: 2.2.0 ships the fix
   title: The wait re-raises its own cancellation.
   text: Pull request 459 merges on 8 February 2024 with a regression test. `wait()` now re-raises when the current task is

@@ -10,7 +10,7 @@ import {InlineCode} from './InlineCode'
 import {TrackProgressLine} from './TrackProgress'
 import {Citation} from './Citation'
 import {citeKey} from './cite'
-import {Glyph, Pictograph, outcomeIcon, sourceIcon} from './pictographs'
+import {Glyph, Pictograph, eventIcon, outcomeIcon, sourceIcon} from './pictographs'
 import type {Track, TrackAttempt, TrackCase, TrackProgress, UnwindCite, UnwindEvent} from '../../types'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -67,7 +67,7 @@ function Timeline({events, current, onEvent}: {events: UnwindEvent[]; current: n
         >
           <small>
             {event.date && eventDate(event.date)}
-            {event.sources[0] && <Glyph icon={sourceIcon(event.sources[0].kind)} />}
+            {event.kind && <Glyph icon={eventIcon(event.kind)} />}
           </small>
           <b>{event.tab}</b>
         </button>
@@ -76,15 +76,10 @@ function Timeline({events, current, onEvent}: {events: UnwindEvent[]; current: n
   )
 }
 
-function Story({event, place, trackCase, onShowCite}: {event: UnwindEvent; place: string | null; trackCase: TrackCase; onShowCite: (cite: UnwindCite) => void}) {
+function Story({event, dated, trackCase, onShowCite}: {event: UnwindEvent; dated: boolean; trackCase: TrackCase; onShowCite: (cite: UnwindCite) => void}) {
   return (
     <div className="unwind-story">
-      {event.date && (
-        <p className="unwind-when">
-          {eventDate(event.date)}
-          {place}
-        </p>
-      )}
+      {dated && event.date && <p className="unwind-when">{eventDate(event.date)}</p>}
       <h3 className="unwind-title">{event.title}</h3>
       <p className="unwind-text">
         <InlineCode text={event.text} />
@@ -154,8 +149,6 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
   const several = count > 1
   const shown = unwind.events[event]
   const last = event === count - 1
-  let place: string | null = null
-  if (several) place = ` · ${event + 1} of ${count}`
   return (
     <section className="unwind" aria-labelledby="unwind-heading">
       <p className="rail-heading">Unwind</p>
@@ -165,7 +158,7 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
       </h2>
       {several && <Timeline events={unwind.events} current={event} onEvent={onEvent} />}
       <article className="unwind-card" data-scene={shown.scene !== null} aria-labelledby="unwind-title">
-        <Story event={shown} place={place} trackCase={trackCase} onShowCite={onShowCite} />
+        <Story event={shown} dated={!several} trackCase={trackCase} onShowCite={onShowCite} />
         {(shown.aside || shown.scene || last) && (
           <aside className="unwind-aside">
             {shown.aside && (

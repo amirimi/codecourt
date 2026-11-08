@@ -31,6 +31,7 @@ directions:
   echo: The project shipped first and reverted about 15 months later.
 unwind:
 - date: '2024-05-20'
+  kind: released
   tab: The change ships
   title: Reuse enters the default path.
   text: Requests 2.32.0 ships the shared context.
@@ -47,6 +48,7 @@ unwind:
       requests. It should also minimize certificate load time on Windows systems when using a Python version built with OpenSSL
       3.x.'
 - date: '2024-05-24'
+  kind: broke
   tab: Adapters break first
   title: Custom contexts stop working.
   text: Pull request 6716 skips the shared context when the pool manager has its own, and 2.32.3 ships that on 29 May.
@@ -57,6 +59,7 @@ unwind:
     file: HISTORY.md
     quote: Fixed bug breaking the ability to specify custom SSLContexts in sub-classes of HTTPAdapter.
 - date: '2024-05-29'
+  kind: broke
   tab: A certificate crosses over
   scene: certificate
   title: Client certificates change the picture.
@@ -81,6 +84,7 @@ unwind:
     quote: Once a client certificate has been passed, it keeps being used in subsequent calls. Possibly in totally unrelated
       code and libraries.
 - date: '2025-08-18'
+  kind: reverted
   tab: The reuse is reverted
   title: The reuse is reverted.
   text: Pull request 6767 merges on 13 June 2025, and Requests 2.32.5 ships it.

@@ -31,6 +31,7 @@ directions:
   echo: The fix merged from a private advisory, and a test for the leak followed the next day.
 unwind:
 - date: '2025-06-04'
+  kind: merged
   tab: The fix merges
   title: The lookup moves to the hostname.
   text: Pull request 6965 applies the patch prepared in a private security advisory, and merges within the hour it opens.
@@ -44,6 +45,7 @@ unwind:
     file: pull-6965.md
     quote: Applies the patch generated from the GHSA which we couldn't merge as no one on the team had sufficient permissions.
 - date: '2025-06-09'
+  kind: disclosed
   scene: event-2
   tab: The advisory goes public
   title: The leak gets a CVE.
@@ -56,6 +58,7 @@ unwind:
     quote: Due to a URL parsing issue, Requests releases prior to 2.32.4 may leak .netrc credentials to third parties for
       specific maliciously-crafted URLs.
 - date: '2025-06-10'
+  kind: released
   tab: 2.32.4 ships it
   title: Requests 2.32.4 ships the fix.
   text: The release notes list it under Security, and the lookup still uses `.hostname` today.

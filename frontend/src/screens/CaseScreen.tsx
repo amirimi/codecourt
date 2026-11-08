@@ -316,7 +316,7 @@ export function CaseScreen() {
             ...trackCase.views.map((source) => ({
               key: source.key,
               label: source.label,
-              icon: viewIcon(source),
+              icon: viewIcon(source.kind),
               content: (
                 <SourceView
                   source={source.source}

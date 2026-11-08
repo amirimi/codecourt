@@ -50,6 +50,13 @@ describe('Unwind', () => {
     expect(screen.queryByRole('img', {name: 'Worth keeping'})).toBeNull()
   })
 
+  it('marks each tab with what happened and repeats no date above the event', () => {
+    unwind(1)
+    const tabs = screen.getByRole('navigation', {name: 'Unwind events'})
+    expect(tabs.querySelectorAll('.glyph')).toHaveLength(2)
+    expect(document.querySelector('.unwind-when')).toBeNull()
+  })
+
   it('follows every source link with the words it is quoted for', () => {
     unwind(1)
     const links = screen.getAllByRole('link', {name: /^(Issue 6726|February 2025 report)$/})

@@ -1,4 +1,5 @@
 import {
+  AlertIcon,
   ArrowSwitchIcon,
   BeakerIcon,
   BookIcon,
@@ -14,13 +15,15 @@ import {
   HourglassIcon,
   type Icon,
   IssueOpenedIcon,
+  PackageIcon,
   ShieldIcon,
   SkipIcon,
   TagIcon,
+  TerminalIcon,
   ToolsIcon,
   UndoIcon,
 } from '@primer/octicons-react'
-import type {SourceKind, TrackView, UnwindCite, UnwindOutcome} from '../../types'
+import type {EventKind, SourceKind, TrackView, UnwindCite, UnwindOutcome, ViewKind} from '../../types'
 
 /**
  * The page's pictographs, each chosen from data the case already has. One pictograph means one thing everywhere, so
@@ -79,11 +82,36 @@ export function outcomeIcon(outcome: UnwindOutcome): Icon {
 
 export const CHANGE_ICON = FileDiffIcon
 
-/** A context view's pictograph: a checklist for prose, a beaker for tests, and a code file for anything else. */
-export function viewIcon(view: Pick<TrackView, 'language' | 'path'>): Icon {
-  if (view.language === 'markdown') return ChecklistIcon
-  if (/(^|\/)tests?[/_.]|_test\.|\.test\./.test(view.path)) return BeakerIcon
-  return FileCodeIcon
+/** A context view's pictograph, from the kind the server read off its path and first line. */
+export function viewIcon(kind: ViewKind): Icon {
+  switch (kind) {
+    case 'code':
+      return FileCodeIcon
+    case 'library':
+      return PackageIcon
+    case 'session':
+      return TerminalIcon
+    case 'prose':
+      return ChecklistIcon
+    case 'tests':
+      return BeakerIcon
+  }
+}
+
+/** What happened on a dated event, shown on its tab. A tag means a release here and on a release-notes link. */
+export function eventIcon(kind: EventKind): Icon {
+  switch (kind) {
+    case 'merged':
+      return GitMergeIcon
+    case 'released':
+      return TagIcon
+    case 'broke':
+      return AlertIcon
+    case 'disclosed':
+      return ShieldIcon
+    case 'reverted':
+      return UndoIcon
+  }
 }
 
 export function citeIcon(cite: UnwindCite, views: TrackView[]): Icon {
@@ -93,7 +121,7 @@ export function citeIcon(cite: UnwindCite, views: TrackView[]): Icon {
     case 'view': {
       const view = views.find((candidate) => candidate.key === cite.view)
       if (!view) return FileCodeIcon
-      return viewIcon(view)
+      return viewIcon(view.kind)
     }
   }
 }
