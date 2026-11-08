@@ -44,6 +44,7 @@ directions:
     pool closes.'
 unwind:
 - title: The pool closes before the cleanup runs.
+  scene: unwind-pool
   text: '`cancel()` only schedules a `CancelledError`. Each request still runs its `except` branch, which writes `request
     cancelled` through the pool. Without the `gather`, the pool starts closing first, and each write that asks it for a connection
     fails, which breaks C5.'
@@ -60,6 +61,135 @@ unwind:
     file: asyncio-task-cancel.txt
     quote: The method arranges for a CancelledError exception to be thrown into the wrapped coroutine on the next cycle of
       the event loop.
+illustration:
+  file: illustration.svg
+  label: Shutdown cancels requests, then closes the pool, while each request writes an audit entry through that pool
+  scenes:
+  - key: before
+    label: 'Before: wait, then close'
+    when: before_call
+    hide: []
+    steps:
+    - title: Shutdown cancels each request
+      text: close() calls cancel() on every request it holds.
+      cite:
+        path: service/server.py
+        side: old
+        text: request.cancel()
+      lit:
+      - lane-shut
+      - cancel
+      warn: []
+    - title: A cancelled request writes its audit entry
+      text: The except branch writes the entry before it re-raises.
+      cite:
+        view: request
+        text: await audit.write("request cancelled")
+      lit:
+      - lane-req
+      - write
+      - cancel
+      - w-cw
+      warn: []
+    - title: Shutdown gathers the requests
+      text: gather waits until every request has finished.
+      cite:
+        path: service/server.py
+        side: old
+        text: await asyncio.gather(*self.requests, return_exceptions=True)
+      lit:
+      - gather
+      - cancel
+      - w-cg
+      warn: []
+    - title: The pool closes after the wait
+      text: pool.close runs once gather returns.
+      cite:
+        path: service/server.py
+        side: old
+        text: await self.pool.close()
+      lit:
+      - pool-close
+      - gather
+      - w-gc
+      warn: []
+  - key: after
+    label: 'After: close right away'
+    when: before_call
+    hide: []
+    steps:
+    - title: Shutdown cancels each request
+      text: close() still calls cancel() on every request it holds.
+      cite:
+        path: service/server.py
+        side: new
+        text: request.cancel()
+      lit:
+      - lane-shut
+      - cancel
+      warn: []
+    - title: A cancelled request writes its audit entry
+      text: The except branch is unchanged and writes the entry before it re-raises.
+      cite:
+        view: request
+        text: await audit.write("request cancelled")
+      lit:
+      - lane-req
+      - write
+      - cancel
+      - w-cw
+      warn: []
+    - title: The pool closes straight after cancel
+      text: With gather removed, pool.close follows the cancel calls directly.
+      cite:
+        path: service/server.py
+        side: new
+        text: await self.pool.close()
+      lit:
+      - pool-close
+      - cancel
+      - w-cc
+      warn: []
+  - key: unwind-pool
+    label: 'Unwind: pool closes first'
+    when: after_call
+    hide: []
+    steps:
+    - title: cancel() only schedules the error
+      text: The CancelledError arrives on a later cycle of the event loop.
+      cite:
+        path: service/server.py
+        side: new
+        text: request.cancel()
+      lit:
+      - lane-shut
+      - cancel
+      - w-cw
+      warn: []
+    - title: The pool starts closing
+      text: With no gather, pool.close starts before the except branches run.
+      cite:
+        path: service/server.py
+        side: new
+        text: await self.pool.close()
+      lit:
+      - pool-close
+      - cancel
+      - w-cc
+      warn: []
+    - title: The audit write asks the pool for a connection
+      text: Each cleanup write requests a connection from the pool that is closing.
+      cite:
+        view: audit
+        text: 'async with self.pool.connection() as connection:'
+      lit:
+      - write
+      - pool-close
+      - lane-req
+      - write-after
+      warn:
+      - write
+      - write-after
 provenance:
   kind: authored
   note: Built to close the track on shutdown order, and it reconstructs no incident.
