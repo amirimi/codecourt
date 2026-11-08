@@ -165,7 +165,9 @@ def event_payload(event: Event, illustration: Illustration | None) -> dict[str, 
         "text": event.text,
         "aside": event.aside,
         "cites": [citation_payload(cite) for cite in event.cites],
-        "sources": [{"label": source.label, "url": source.url, "quote": source.quote} for source in event.sources],
+        "sources": [
+            {"label": source.label, "url": source.url, "quote": source.quote, "kind": source.kind} for source in event.sources
+        ],
         "scene": event_scene_payload(event, illustration),
     }
 
@@ -191,12 +193,15 @@ def unwind_payload(case: Case) -> dict[str, object]:
     """What became of the change, or what its code does when the case reconstructs no history. Served only after a
     call. Hashes and review notes stay with the author."""
     heading = "What this code does"
+    outcome = "authored"
     checked_through = None
     if case.record is not None:
         heading = case.record.outcome_label
+        outcome = case.record.outcome
         checked_through = case.record.checked_through
     return {
         "heading": heading,
+        "outcome": outcome,
         "checked_through": checked_through,
         "illustration": full_drawing(case.illustration),
         "events": [event_payload(event, case.illustration) for event in case.unwind],

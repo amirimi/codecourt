@@ -47,12 +47,12 @@ describe('Unwind', () => {
     fireEvent.click(tabs[1])
     expect(props.onEvent).toHaveBeenCalledWith(1)
     expect(screen.getByRole('button', {name: 'Earlier'})).toBeDisabled()
-    expect(screen.queryByText('Worth keeping')).toBeNull()
+    expect(screen.queryByRole('img', {name: 'Worth keeping'})).toBeNull()
   })
 
   it('follows every source link with the words it is quoted for', () => {
     unwind(1)
-    const links = screen.getAllByRole('link', {name: /^Read /})
+    const links = screen.getAllByRole('link', {name: /^(Issue 6726|February 2025 report)$/})
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       'https://github.com/psf/requests/issues/6726',
       'https://github.com/psf/requests/issues/6726#issuecomment-2630592379',
@@ -90,7 +90,7 @@ describe('Unwind', () => {
   it('ends on how the call compares, the lesson and the next case', () => {
     unwind(1)
     expect(screen.getByText('A maintainer drafted a version of this on 29 May 2024, and it never shipped.')).toBeInTheDocument()
-    expect(screen.getByText('Worth keeping')).toBeInTheDocument()
+    expect(screen.getByRole('img', {name: 'Worth keeping'})).toBeInTheDocument()
     expect(screen.getByRole('button', {name: 'Next: case 2'})).toBeInTheDocument()
     expect(screen.queryByRole('button', {name: 'What happened next'})).toBeNull()
     expect(screen.getByText('History checked through 2026-09-21.')).toBeInTheDocument()
@@ -101,7 +101,7 @@ describe('Unwind', () => {
     expect(screen.getByRole('heading', {level: 2, name: 'What this code does'})).toBeInTheDocument()
     expect(screen.queryByRole('navigation', {name: 'Unwind events'})).toBeNull()
     expect(screen.queryByRole('button', {name: 'Earlier'})).toBeNull()
-    expect(screen.getByText('Worth keeping')).toBeInTheDocument()
+    expect(screen.getByRole('img', {name: 'Worth keeping'})).toBeInTheDocument()
     expect(screen.queryByText(/History checked through/)).toBeNull()
   })
 })

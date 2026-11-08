@@ -774,10 +774,22 @@ export interface TrackIllustration {
   scenes: IllustrationScene[]
 }
 
+export type SourceKind = 'issue' | 'pull_request' | 'release_notes' | 'advisory' | 'documentation'
+
+export type UnwindOutcome =
+  | 'merged'
+  | 'merged_then_fixed'
+  | 'merged_then_reverted'
+  | 'closed_by_maintainer'
+  | 'superseded'
+  | 'abandoned'
+  | 'authored'
+
 export interface UnwindSource {
   label: string
   url: string
   quote: string
+  kind: SourceKind
 }
 
 export interface UnwindEvent {
@@ -793,6 +805,7 @@ export interface UnwindEvent {
 
 export interface TrackUnwind {
   heading: string
+  outcome: UnwindOutcome
   checked_through: string | null
   illustration: string | null
   events: UnwindEvent[]

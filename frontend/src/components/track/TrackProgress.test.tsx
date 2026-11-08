@@ -34,8 +34,8 @@ describe('track progress', () => {
 
   it('shows the count, the streak and each step state without any guilt line', () => {
     render(<TrackProgressLine progress={progress(['done', 'done', 'next', 'open', 'open'], 2)} arriving={null} />)
-    expect(screen.getByText('2/5 completed')).toBeInTheDocument()
-    expect(screen.getByText('2-day streak')).toBeInTheDocument()
+    expect(screen.getByRole('img', {name: '2/5 completed'})).toHaveAttribute('title', '2/5 completed')
+    expect(screen.getByRole('img', {name: '2-day streak'})).toBeInTheDocument()
     expect(screen.getByRole('list', {name: 'Track progress, 2/5 completed'})).toBeInTheDocument()
     expect(screen.getAllByRole('listitem').map((item) => item.getAttribute('data-state'))).toEqual([
       'done',

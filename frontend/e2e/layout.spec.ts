@@ -152,9 +152,9 @@ test('section labels read at AA contrast, and tool labels are sentence case', as
   await asReviewer(page)
   for (const path of ['/items/kubernetes-bounded-event-workers', '/cases/netrc-hostname-lookup', '/tracks/cancel-cleanly']) {
     await page.goto(path)
-    await expect(page.locator('.rail-heading, .eyebrow').first()).toBeVisible()
+    await expect(page.locator('.rail-heading, .eyebrow, .track-call').first()).toBeVisible()
     expect(await weakLabels(page)).toEqual([])
-    expect(await labelStyles(page)).toEqual(['none 600 12px'])
+    expect((await labelStyles(page)).filter((style) => style !== 'none 600 12px')).toEqual([])
   }
 
   await page.goto('/items/kubernetes-bounded-event-workers')

@@ -2,7 +2,22 @@ import type {TrackCase, UnwindCite} from '../../types'
 
 /** How a citation reads on the page, as a link to the line it names in the change or in a context view. */
 
+function fileName(path: string) {
+  return path.slice(path.lastIndexOf('/') + 1)
+}
+
+/** The short form beside a citation's pictograph: the file or view and the line. */
 export function citeText(cite: UnwindCite, trackCase: TrackCase) {
+  switch (cite.kind) {
+    case 'diff':
+      if (cite.side === 'old') return `${fileName(cite.path)}:${cite.line} before`
+      return `${fileName(cite.path)}:${cite.line}`
+    case 'view':
+      return `${viewLabel(cite.view, trackCase)}:${cite.line}`
+  }
+}
+
+function fullText(cite: UnwindCite, trackCase: TrackCase) {
   switch (cite.kind) {
     case 'diff':
       if (cite.side === 'old') return `${cite.path}:${cite.line} before`
@@ -15,7 +30,7 @@ export function citeText(cite: UnwindCite, trackCase: TrackCase) {
 export function citeName(cite: UnwindCite, trackCase: TrackCase) {
   switch (cite.kind) {
     case 'diff':
-      return `Show ${citeText(cite, trackCase)} in the change`
+      return `Show ${fullText(cite, trackCase)} in the change`
     case 'view':
       return `Show line ${cite.line} of ${viewLabel(cite.view, trackCase)}`
   }
