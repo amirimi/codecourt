@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 336">
+  <title>Request awaits a worker task, directly before the change and through asyncio.shield after it</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="handler" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">generate</text>
+    <text class="detail" x="60" y="47">asyncio.timeout(deadline_seconds)</text>
+  </g>
+  <g id="request" class="node">
+    <rect x="48" y="92" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="114">run_request</text>
+    <text class="detail" x="60" y="131">audit list</text>
+    <text id="request-after" class="detail after-call" x="60" y="146">raises CancelledError</text>
+  </g>
+  <g id="await" class="node">
+    <rect x="48" y="192" width="264" height="36" rx="6"/>
+    <text class="label" x="60" y="214">await task</text>
+  </g>
+  <g id="worker" class="node">
+    <rect x="48" y="260" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="282">worker.generate()</text>
+    <text class="detail" x="60" y="299">task from create_task</text>
+    <text id="worker-after" class="detail after-call" x="60" y="314">keeps running, nobody waiting</text>
+  </g>
+  <path id="w1" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="w2" class="wire" d="M180,160 L180,188" marker-end="url(#arrow)"/>
+  <path id="w3" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
+</svg>

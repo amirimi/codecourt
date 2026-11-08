@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 336">
+  <title>A batch of workers run by run_batch, with gather before the change and a TaskGroup after it</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="handler" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">answer_all</text>
+    <text class="detail" x="60" y="47">calls run_batch</text>
+  </g>
+  <g id="batch" class="node">
+    <rect x="48" y="92" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="114">run_batch</text>
+    <text class="detail" x="60" y="131">runs one worker per prompt</text>
+  </g>
+  <g id="gather" class="node">
+    <rect x="48" y="176" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="198">asyncio.gather</text>
+    <text class="detail" x="60" y="215">runs the workers</text>
+  </g>
+  <g id="group" class="node">
+    <rect x="48" y="176" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="198">asyncio.TaskGroup</text>
+    <text class="detail" x="60" y="215">runs the workers</text>
+  </g>
+  <g id="w1" class="node">
+    <rect x="8" y="260" width="164" height="68" rx="6"/>
+    <text class="label" x="20" y="282">run_request</text>
+    <text class="detail" x="20" y="299">first worker</text>
+    <text id="w1-after" class="detail after-call" x="20" y="314">raises ModelError</text>
+  </g>
+  <g id="w2" class="node">
+    <rect x="188" y="260" width="164" height="68" rx="6"/>
+    <text class="label" x="200" y="282">run_request</text>
+    <text class="detail" x="200" y="299">second worker</text>
+    <text id="w2-after" class="detail after-call" x="200" y="314">still generating</text>
+  </g>
+  <path id="h-b" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="b-g" class="wire" d="M180,144 L180,172" marker-end="url(#arrow)"/>
+  <path id="b-t" class="wire" d="M180,144 L180,172" marker-end="url(#arrow)"/>
+  <path id="g-w1" class="wire" d="M180,228 L90,256" marker-end="url(#arrow)"/>
+  <path id="g-w2" class="wire" d="M180,228 L270,256" marker-end="url(#arrow)"/>
+  <path id="t-w1" class="wire" d="M180,228 L90,256" marker-end="url(#arrow)"/>
+  <path id="t-w2" class="wire" d="M180,228 L270,256" marker-end="url(#arrow)"/>
+</svg>
