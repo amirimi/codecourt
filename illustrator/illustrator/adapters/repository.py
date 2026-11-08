@@ -96,6 +96,7 @@ class Repository:
             ),
             views=tuple(view_of(folder, entry) for entry in document["views"]),
             events=tuple(event_of(folder, index, entry) for index, entry in enumerate(document["unwind"], start=1)),
+            provenance=document["provenance"]["note"],
             illustrated="illustration" in document,
         )
 

@@ -143,7 +143,7 @@ def event_text(event: Event) -> str:
 
 
 def case_text(case: Case) -> str:
-    """The case folder as the model reads it: what the learner sees, then the Unwind it sees only after the call."""
+    """The case folder as the model reads it: what the learner sees, then how the case adapts its sources and the Unwind it sees only after the call."""
     directions = "\n".join(f"- {direction.label}: {direction.detail}" for direction in case.directions)
     parts = [
         f'<case key="{case.key}">',
@@ -153,6 +153,7 @@ def case_text(case: Case) -> str:
         f"<directions>\n{directions}\n</directions>",
         *(changed_text(changed) for changed in case.files),
         *(view_text(view) for view in case.views),
+        f"<provenance>\n{case.provenance}\n</provenance>",
         "<unwind>",
         *(event_text(event) for event in case.events),
         "</unwind>",

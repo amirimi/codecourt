@@ -1,6 +1,6 @@
 # Illustrating a case
 
-Rulebook version: 2
+Rulebook version: 3
 
 These are the rules of thumb for drawing a case's illustration. The owner follows them when drawing by hand, and the illustrator gives them to the model and enforces them, as [`illustrator/README.md`](../illustrator/README.md) describes. A drawing shows what the code does, so a learner can follow the change before making a call. It never shows how the call should go.
 
@@ -73,9 +73,9 @@ Each step cites one line the case shows and says only what that line does. Each 
 
 ## R8. The after-call scene follows its Unwind event.
 
-Draw at most one after-call scene, for the Unwind event that tells the failure. It follows the event's order and marks failing only the parts the event's sources support. It names the input that fails only as the sources name it. An example in a code view shows what a value holds, and it shows a failure only when a source says that input fails. The scene never replays a direction as if it worked.
+Draw at most one after-call scene, for the Unwind event that tells the failure. It follows the event's order and marks failing only the parts the event's sources support. It names the input that fails only as the sources name it. An example in a code view shows what a value holds, and it shows a failure only when a source says that input fails. The scene never replays a direction as if it worked. When the case's provenance note says the case keeps the mechanism its sources describe in another codebase, the sources support that mechanism and the effect they report in the case's code, and the scene names only what the note says the case kept.
 
-- **Why:** the preview replayed the scoped direction as a success that never shipped.
+- **Why:** the preview replayed the scoped direction as a success that never shipped. An adapted case moves a library's bug into a service, and without the note the review refused every scene of it.
 - **Good:** the certificate scene for the 29 May 2024 event, ending when the server sees a certificate it was never given.
 - **Bad:** a scene showing the maintainer's draft patch fixing the leak.
 - **Enforced by:** review
