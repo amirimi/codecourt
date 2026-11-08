@@ -113,8 +113,8 @@ async function labelStyles(page: Page) {
   return [...new Set(styles)]
 }
 
-async function weakLabels(page: Page) {
-  return page.locator('.rail-heading, .eyebrow').evaluateAll((labels) => {
+async function weakText(page: Page, selector = '.rail-heading, .eyebrow') {
+  return page.locator(selector).evaluateAll((labels) => {
     function channels(color: string) {
       return (color.match(/[\d.]+/g) ?? []).map(Number)
     }
@@ -147,19 +147,63 @@ async function weakLabels(page: Page) {
 test('section labels read at AA contrast, and tool labels are sentence case', async ({page}) => {
   await page.goto('/')
   await expect(page.locator('.eyebrow').first()).toBeVisible()
-  expect(await weakLabels(page)).toEqual([])
+  expect(await weakText(page)).toEqual([])
 
   await asReviewer(page)
   for (const path of ['/items/kubernetes-bounded-event-workers', '/cases/netrc-hostname-lookup', '/tracks/cancel-cleanly']) {
     await page.goto(path)
     await expect(page.locator('.rail-heading, .eyebrow, .track-call').first()).toBeVisible()
-    expect(await weakLabels(page)).toEqual([])
+    expect(await weakText(page)).toEqual([])
     expect((await labelStyles(page)).filter((style) => style !== 'none 600 12px')).toEqual([])
   }
 
   await page.goto('/items/kubernetes-bounded-event-workers')
   await answer(page)
-  expect(await weakLabels(page)).toEqual([])
+  expect(await weakText(page)).toEqual([])
+})
+
+async function roleOf(page: Page, selector: string) {
+  return page.locator(selector).first().evaluate((element) => {
+    const root = getComputedStyle(document.documentElement)
+    const probe = document.createElement('span')
+    document.body.append(probe)
+    const resolved: Record<string, string> = {}
+    for (const role of ['--code', '--time', '--accent']) {
+      probe.style.color = root.getPropertyValue(role)
+      resolved[getComputedStyle(probe).color] = role
+    }
+    probe.remove()
+    return resolved[getComputedStyle(element).color] ?? getComputedStyle(element).color
+  })
+}
+
+test('colour names a role: teal points at code, amber marks history, indigo stays for action', async ({page}) => {
+  await page.setViewportSize({width: 1440, height: 900})
+  await asReviewer(page)
+  await page.goto('/cases/shared-ssl-context')
+  await expect(page.locator('.track-code .illustration')).toBeVisible()
+  expect(await roleOf(page, '.track-breadcrumb a')).toBe('--time')
+  expect(await roleOf(page, '.illustration .citation-link')).toBe('--code')
+  const lit = page.locator('.illustration-drawing .node.is-lit rect').first()
+  expect(await lit.evaluate((rect) => getComputedStyle(rect).stroke)).toBe(
+    await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.color = getComputedStyle(document.documentElement).getPropertyValue('--code')
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    }),
+  )
+  await page.keyboard.press('1')
+  const keep = page.getByRole('region', {name: 'Make your call'}).getByRole('button', {name: 'Keep my call'})
+  await keep.click()
+  await expect(page.locator('#unwind-heading')).toBeFocused()
+  expect(await roleOf(page, '.unwind-tab small')).toBe('--time')
+  expect(await roleOf(page, '.unwind-heading .glyph')).toBe('--time')
+  await page.locator('.unwind-tab').nth(2).click()
+  expect(await roleOf(page, '.unwind .citation-link')).toBe('--code')
+  expect(await weakText(page, '.citation-link, .unwind-tab small, .track-breadcrumb a')).toEqual([])
 })
 
 test('on a wide screen the header keeps one row with the links, the gear and the account button in order', async ({page}) => {

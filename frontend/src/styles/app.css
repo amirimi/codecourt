@@ -10,6 +10,8 @@
   --text-muted: #6b5a62;
   --text-faint: #75636b;
   --rule: #e6dade;
+  --code: #0f766e;
+  --time: #b45309;
   --dock-shadow: rgb(42 31 36 / 0.14);
   --call-ground: color-mix(in srgb, var(--accent) 6%, var(--panel));
   --call-border: color-mix(in srgb, var(--accent) 30%, var(--rule));
@@ -56,6 +58,8 @@
   --text-muted: #a4aac3;
   --text-faint: #8a91b0;
   --rule: #2b3252;
+  --code: #2dd4bf;
+  --time: #f0b35a;
   --dock-shadow: rgb(0 0 0 / 0.55);
   --call-ground: color-mix(in srgb, var(--accent) 9%, var(--panel));
   --call-border: color-mix(in srgb, var(--accent) 35%, var(--rule));
@@ -2116,6 +2120,7 @@ hr.rule {
 
 .citation-link {
   overflow: hidden;
+  color: var(--code);
   font-family: var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3027,11 +3032,12 @@ hr.rule {
 }
 
 .unwind-tab[aria-current='step'] {
-  border-top-color: var(--strong);
+  border-top-color: var(--time);
   color: var(--text);
 }
 
 .unwind-tab small {
+  color: var(--time);
   font-family: var(--mono);
   font-size: 11px;
   text-transform: uppercase;
@@ -3078,7 +3084,7 @@ hr.rule {
 
 .unwind-when {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--time);
   font-family: var(--mono);
   font-size: 11px;
   text-transform: uppercase;
@@ -3106,7 +3112,7 @@ hr.rule {
 .unwind-quote {
   margin: 0;
   padding-left: 12px;
-  border-left: 2px solid var(--strong);
+  border-left: 2px solid var(--time);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -3230,7 +3236,8 @@ hr.rule {
 }
 
 .illustration-drawing .node.is-lit rect {
-  stroke: var(--accent);
+  fill: color-mix(in srgb, var(--code) 8%, var(--panel));
+  stroke: var(--code);
   stroke-width: 1.8;
 }
 
@@ -3267,7 +3274,7 @@ hr.rule {
 }
 
 .illustration-drawing .wire.is-lit {
-  stroke: var(--accent);
+  stroke: var(--code);
   stroke-width: 1.8;
 }
 
@@ -4148,4 +4155,23 @@ hr.rule {
 .track-call-count {
   gap: 6px;
   min-height: 18px;
+}
+
+/*
+ * Colour roles. Indigo asks for an action, teal points at code, and amber marks history. Each role is one token, and
+ * a pictograph takes its role's colour.
+ */
+
+.track-breadcrumb a {
+  color: var(--time);
+}
+
+.citation-link .glyph,
+.unwind-tab small .glyph {
+  color: inherit;
+}
+
+.unwind-heading .glyph,
+.unwind-source .glyph {
+  color: var(--time);
 }
