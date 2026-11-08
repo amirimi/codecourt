@@ -11,6 +11,8 @@
   --text-faint: #75636b;
   --rule: #e6dade;
   --dock-shadow: rgb(42 31 36 / 0.14);
+  --call-ground: color-mix(in srgb, var(--accent) 6%, var(--panel));
+  --call-border: color-mix(in srgb, var(--accent) 30%, var(--rule));
   --rule-soft: #f0e8eb;
   --rule-ground: #e6dade;
   --strong: #2a1f24;
@@ -55,6 +57,8 @@
   --text-faint: #8a91b0;
   --rule: #2b3252;
   --dock-shadow: rgb(0 0 0 / 0.55);
+  --call-ground: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  --call-border: color-mix(in srgb, var(--accent) 35%, var(--rule));
   --rule-soft: #232945;
   --rule-ground: #232945;
   --strong: #e7e9f3;
@@ -2845,14 +2849,19 @@ hr.rule {
   position: sticky;
   bottom: 0;
   z-index: 1;
-  background: var(--ground);
+}
+
+.track-call {
+  padding: 16px;
+  border: 1px solid var(--call-border);
+  border-radius: 12px;
+  background: var(--call-ground);
 }
 
 .track-call[data-docked='true'] {
-  padding: 12px 0 10px;
-  border-top: 1px solid var(--rule);
-  background: var(--ground);
-  box-shadow: 0 -12px 24px -12px var(--dock-shadow);
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 10px 28px var(--dock-shadow);
 }
 
 .track-call[data-docked='true'] form {
