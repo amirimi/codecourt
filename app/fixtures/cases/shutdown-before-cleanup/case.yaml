@@ -116,7 +116,8 @@ illustration:
   - key: after
     label: 'After: close right away'
     when: before_call
-    hide: []
+    hide:
+    - gather
     steps:
     - title: Shutdown cancels each request
       text: close() still calls cancel() on every request it holds.
@@ -153,7 +154,8 @@ illustration:
   - key: unwind-pool
     label: 'Unwind: pool closes first'
     when: after_call
-    hide: []
+    hide:
+    - gather
     steps:
     - title: cancel() only schedules the error
       text: The CancelledError arrives on a later cycle of the event loop.
