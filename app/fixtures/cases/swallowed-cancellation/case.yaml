@@ -43,6 +43,7 @@ directions:
   echo: Issue 458 called swallowing `CancelledError` unconditionally a break in other people's applications.
 unwind:
 - date: '2024-02-04'
+  scene: unwind-1
   tab: A loop can't be stopped
   title: A cancelled loop keeps running.
   text: Issue 458 reports that a loop calling `wait()` ignores its own cancellation, because the library suppresses every
@@ -67,11 +68,144 @@ unwind:
     url: https://github.com/aio-libs/aiohttp-sse/blob/master/CHANGES.rst
     file: CHANGES.rst
     quote: Fixed (on Python 3.11+) `EventSourceResponse.wait()` swallowing user cancellation.
+illustration:
+  file: illustration.svg
+  label: Shutdown cancel passing from shut_down through stream and run_request to the worker task
+  scenes:
+  - key: before
+    label: 'Before: the error is re-raised'
+    when: before_call
+    hide: []
+    steps:
+    - title: Shutdown cancels each stream task
+      text: shut_down calls cancel on every stream task it holds.
+      cite:
+        view: server
+        text: stream.cancel()
+      lit:
+      - server
+      - stream
+      - w-server-stream
+      warn: []
+    - title: run_request waits on the worker task
+      text: The request awaits the task that runs worker.generate().
+      cite:
+        path: service/inference.py
+        side: old
+        text: answer = await task
+      lit:
+      - run-request
+      - task
+      - w-run-task
+      warn: []
+    - title: The cancelled wait is caught
+      text: An except clause catches CancelledError raised from the wait.
+      cite:
+        path: service/inference.py
+        side: old
+        text: 'except asyncio.CancelledError:'
+      lit:
+      - run-request
+      - audit
+      - w-run-audit
+      warn: []
+    - title: The error is raised again
+      text: After the audit write, run_request raises the error to its caller.
+      cite:
+        path: service/inference.py
+        side: old
+        text: raise
+      lit:
+      - run-request
+      - stream
+      - w-stream-run
+      warn: []
+  - key: after
+    label: 'After: the cancel is suppressed'
+    when: before_call
+    hide: []
+    steps:
+    - title: The wait is wrapped in suppress
+      text: suppress(asyncio.CancelledError) absorbs a cancellation raised during the wait.
+      cite:
+        path: service/inference.py
+        side: new
+        text: 'with suppress(asyncio.CancelledError):'
+      lit:
+      - run-request
+      - task
+      - w-run-task
+      warn: []
+    - title: run_request returns None
+      text: With no answer, it writes the audit entry and returns None.
+      cite:
+        path: service/inference.py
+        side: new
+        text: return None
+      lit:
+      - run-request
+      - audit
+      - w-run-audit
+      - stream
+      - w-stream-run
+      warn: []
+    - title: stream skips a None answer
+      text: The caller sends only answers that are not None.
+      cite:
+        view: caller
+        text: 'if answer is not None:'
+      lit:
+      - stream
+      warn: []
+  - key: unwind-1
+    label: Cancelled loop keeps running
+    when: after_call
+    hide: []
+    steps:
+    - title: The cancel reaches the stream task
+      text: Shutdown cancels the stream task that is waiting inside run_request.
+      cite:
+        view: server
+        text: stream.cancel()
+      lit:
+      - server
+      - stream
+      - w-server-stream
+      - stream-after
+      warn: []
+    - title: The suppressed error leaves no trace
+      text: suppress absorbs the CancelledError, so run_request returns instead of raising.
+      cite:
+        path: service/inference.py
+        side: new
+        text: 'with suppress(asyncio.CancelledError):'
+      lit:
+      - run-request
+      - task
+      - w-run-task
+      - run-request-after
+      warn:
+      - run-request
+      - run-request-after
+    - title: The loop goes on
+      text: stream sees None, sends nothing and checks session.open again.
+      cite:
+        view: caller
+        text: 'while session.open:'
+      lit:
+      - stream
+      - w-stream-run
+      - run-request
+      - stream-after
+      - run-request-after
+      warn:
+      - stream
+      - stream-after
 provenance:
   kind: adapted
   source_label: aio-libs/aiohttp-sse pull request 459
   source_url: https://github.com/aio-libs/aiohttp-sse/pull/459
-  note: "aiohttp-sse wrapped the wait on its ping task in `suppress(asyncio.CancelledError)`, so a loop that called `wait()` could not be stopped. That pull request re-raises when the current task is being cancelled. This case keeps the `suppress` and moves it into the service's request path, without the server-sent events code."
+  note: "aiohttp-sse wrapped the wait on its ping task in `suppress(asyncio.CancelledError)`, so a loop that called `wait()` could not be stopped. That pull request re-raises when the current task is being cancelled. This case keeps the `suppress`, the loop that calls it and the cancel from outside, moved into the service's request path and stream handler, without the server-sent events code."
 record:
   outcome: merged
   base: 86e103cfc885e274cf60207d970bd2e0a9009459
