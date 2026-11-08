@@ -77,7 +77,7 @@ export function aTrackCase(): TrackCase {
       {key: 'keep', label: 'Keep the original behavior', detail: 'Accept repeated setup for now.'},
       {key: 'hold', label: 'Hold, or take another approach', detail: 'Neither settles my concern.'},
     ],
-    views: [{key: 'urllib3', label: 'urllib3', path: 'urllib3/util/ssl_.py', language: 'python', source: 'pass\n'}],
+    views: [{key: 'urllib3', label: 'urllib3', path: 'urllib3/util/ssl_.py', language: 'python', source: 'pass\n', kind: 'library'}],
     illustration: anIllustration(),
     patch: '',
     file_count: 1,
@@ -106,6 +106,7 @@ function adaptedUnwind(): TrackUnwind {
     events: [
       {
         date: '2024-05-20',
+        kind: 'released',
         tab: 'The change ships',
         title: 'Reuse enters the default path.',
         text: 'Requests 2.32.0 ships the shared context.',
@@ -123,6 +124,7 @@ function adaptedUnwind(): TrackUnwind {
       },
       {
         date: '2024-05-29',
+        kind: 'broke',
         tab: 'A certificate crosses over',
         title: 'Client certificates change the picture.',
         text: 'Issue 6726 reports sessions colliding.',
@@ -155,6 +157,7 @@ export function authoredUnwind(): TrackUnwind {
     events: [
       {
         date: null,
+        kind: null,
         tab: null,
         title: 'The worker outlives its request.',
         text: '`asyncio.shield` stops the cancellation.',

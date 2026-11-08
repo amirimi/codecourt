@@ -170,11 +170,45 @@ class Source:
         return source_kind(self.url)
 
 
+EventKind = Literal["merged", "released", "broke", "disclosed", "reverted"]
+EVENT_KINDS: tuple[EventKind, ...] = ("merged", "released", "broke", "disclosed", "reverted")
+ViewKind = Literal["code", "library", "session", "prose", "tests"]
+TEST_PATH = re.compile(r"(^|/)tests?[/_.]|_test\.|\.test\.")
+SESSION_PROMPT = ">>> "
+
+
+def package_of(path: str) -> str | None:
+    """The top-level package a path sits in, past a leading `src/`, or None for a file at the root."""
+    parts = path.split("/")
+    if parts[0] == "src" and len(parts) > 1:
+        parts = parts[1:]
+    if len(parts) == 1:
+        return None
+    return parts[0]
+
+
+def view_kind(path: str, language: str, source: str, changed: tuple[str, ...]) -> ViewKind:
+    """What a context view holds, so the page can show its pictograph: prose, tests, an interpreter session, code
+    from a library the change does not touch, or the project's own code."""
+    if language == "markdown":
+        return "prose"
+    if TEST_PATH.search(path):
+        return "tests"
+    if source.startswith(SESSION_PROMPT):
+        return "session"
+    package = package_of(path)
+    if package is not None and package not in {package_of(each) for each in changed}:
+        return "library"
+    return "code"
+
+
 @dataclass(frozen=True)
 class Event:
-    """One step of a case's Unwind. An adapted case's events are dated history, and an authored case's one is not."""
+    """One step of a case's Unwind. An adapted case's events are dated history, each naming what happened, and an
+    authored case's one is not."""
 
     date: str | None
+    kind: EventKind | None
     tab: str | None
     title: str
     text: str
@@ -225,6 +259,7 @@ class View:
     path: str
     language: str
     source: str
+    kind: ViewKind
 
 
 @dataclass(frozen=True)
@@ -609,8 +644,10 @@ def load_event(document: dict, directory: Path, text: CaseText, case: CaseShape,
     tab = optional_bounded(document, "tab", MAX_TAB, where)
     if several and tab is None:
         raise PracticeError(f"{where} has no tab.")
+    date = event_date(document, case.kind, where)
     return Event(
-        date=event_date(document, case.kind, where),
+        date=date,
+        kind=event_kind(document, date, where),
         tab=tab,
         title=bounded(document, "title", MAX_EVENT_TITLE, where),
         text=prose(document, "text", MAX_EVENT_TEXT, where),
@@ -619,6 +656,21 @@ def load_event(document: dict, directory: Path, text: CaseText, case: CaseShape,
         sources=sources,
         scene=event_scene(document, case.illustration, where),
     )
+
+
+def event_kind(document: dict, date: str | None, where: str) -> EventKind | None:
+    """A dated event names what happened. An undated one explains code and names nothing."""
+    value = document.get("kind")
+    if date is None:
+        if value is not None:
+            raise PracticeError(f"{where} is undated, so it names no kind.")
+        return None
+    if value is None:
+        raise PracticeError(f"{where} is dated but names no kind.")
+    for kind in EVENT_KINDS:
+        if value == kind:
+            return kind
+    raise PracticeError(f"{where} names kind {value!r}. Use merged, released, broke, disclosed or reverted.")
 
 
 @dataclass(frozen=True)
@@ -756,6 +808,19 @@ def case_text(directory: Path, document: dict, files: tuple[dict[str, str], ...]
     )
 
 
+def load_view(view: dict, directory: Path, changed: tuple[str, ...]) -> View:
+    language = language_of(view["path"])
+    source = (directory / view["file"]).read_text()
+    return View(
+        key=view["key"],
+        label=view["label"],
+        path=view["path"],
+        language=language,
+        source=source,
+        kind=view_kind(view["path"], language, source, changed),
+    )
+
+
 def load_case(directory: Path) -> Case:
     document = yaml.safe_load((directory / "case.yaml").read_text())
     key = document["key"]
@@ -765,16 +830,8 @@ def load_case(directory: Path) -> Case:
     if unknown:
         raise PracticeError(f"{key} has an unknown field {unknown[0]}.")
     files = changed_files(directory, document["files"])
-    views = tuple(
-        View(
-            key=view["key"],
-            label=view["label"],
-            path=view["path"],
-            language=language_of(view["path"]),
-            source=(directory / view["file"]).read_text(),
-        )
-        for view in document["views"]
-    )
+    changed = tuple(entry["path"] for entry in files)
+    views = tuple(load_view(view, directory, changed) for view in document["views"])
     if len({view.key for view in views}) != len(views):
         raise PracticeError(f"{key} repeats a view key.")
     provenance = parse_provenance(document["provenance"], key)

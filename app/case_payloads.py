@@ -160,6 +160,7 @@ def event_scene_payload(event: Event, illustration: Illustration | None) -> dict
 def event_payload(event: Event, illustration: Illustration | None) -> dict[str, object]:
     return {
         "date": event.date,
+        "kind": event.kind,
         "tab": event.tab,
         "title": event.title,
         "text": event.text,
@@ -264,7 +265,14 @@ def case_payload(track: Track, case: Case) -> dict[str, object]:
             {"key": direction.key, "label": direction.label, "detail": direction.detail} for direction in case.directions
         ],
         "views": [
-            {"key": view.key, "label": view.label, "path": view.path, "language": view.language, "source": view.source}
+            {
+                "key": view.key,
+                "label": view.label,
+                "path": view.path,
+                "language": view.language,
+                "source": view.source,
+                "kind": view.kind,
+            }
             for view in case.views
         ],
         "illustration": illustration_payload(case.illustration),

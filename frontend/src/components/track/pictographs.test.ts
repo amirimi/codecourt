@@ -1,12 +1,31 @@
-import {BeakerIcon, ChecklistIcon, FileCodeIcon, GitMergeIcon, HourglassIcon} from '@primer/octicons-react'
+import {
+  AlertIcon,
+  BeakerIcon,
+  ChecklistIcon,
+  FileCodeIcon,
+  GitMergeIcon,
+  HourglassIcon,
+  PackageIcon,
+  TagIcon,
+  TerminalIcon,
+  UndoIcon,
+} from '@primer/octicons-react'
 import {describe, expect, it} from 'vitest'
-import {directionIcon, viewIcon} from './pictographs'
+import {directionIcon, eventIcon, viewIcon} from './pictographs'
 
 describe('pictographs', () => {
-  it('picks a view’s pictograph from its language and path', () => {
-    expect(viewIcon({language: 'markdown', path: 'notes/requirements.md'})).toBe(ChecklistIcon)
-    expect(viewIcon({language: 'python', path: 'tests/test_requests.py'})).toBe(BeakerIcon)
-    expect(viewIcon({language: 'python', path: 'requests/sessions.py'})).toBe(FileCodeIcon)
+  it('gives each view kind its own pictograph, so a caller and a library never look alike', () => {
+    expect(viewIcon('prose')).toBe(ChecklistIcon)
+    expect(viewIcon('tests')).toBe(BeakerIcon)
+    expect(viewIcon('code')).toBe(FileCodeIcon)
+    expect(viewIcon('library')).toBe(PackageIcon)
+    expect(viewIcon('session')).toBe(TerminalIcon)
+  })
+
+  it('names what happened on each kind of event', () => {
+    expect(eventIcon('released')).toBe(TagIcon)
+    expect(eventIcon('broke')).toBe(AlertIcon)
+    expect(eventIcon('reverted')).toBe(UndoIcon)
   })
 
   it('names each kind of move and refuses a key startup never allows', () => {

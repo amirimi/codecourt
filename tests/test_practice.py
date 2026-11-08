@@ -189,6 +189,39 @@ def test_a_source_kind_comes_from_its_url(url, kind):
     assert source_kind(url) == kind
 
 
+@pytest.mark.parametrize(
+    ("case_key", "view_key", "kind"),
+    [
+        ("shared-ssl-context", "urllib3", "library"),
+        ("shared-ssl-context", "caller", "code"),
+        ("shared-ssl-context", "requirement", "prose"),
+        ("netrc-hostname-lookup", "url", "session"),
+        ("redirect-auth-root-uri", "tests", "tests"),
+        ("shutdown-before-cleanup", "audit", "code"),
+    ],
+)
+def test_a_view_kind_comes_from_its_path_and_first_line(case_key, view_key, kind):
+    found = next(case for case in cases() if case.key == case_key)
+    assert next(view for view in found.views if view.key == view_key).kind == kind
+
+
+def test_every_dated_event_names_what_happened():
+    dated = [event for case in cases() for event in case.unwind if event.date is not None]
+    assert dated
+    assert all(event.kind in ("merged", "released", "broke", "disclosed", "reverted") for event in dated)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda document: document["unwind"][0].pop("kind"), "kind"),
+        (lambda document: document["unwind"][0].update(kind="happened"), "merged, released, broke, disclosed or reverted"),
+    ],
+)
+def test_a_dated_event_without_a_known_kind_is_refused(tmp_path, change, message):
+    refused(tmp_path, "shared-ssl-context", change, message)
+
+
 def test_a_source_label_that_starts_with_read_is_refused(tmp_path):
     refused(tmp_path, "shared-ssl-context", lambda document: document["unwind"][0]["sources"][0].update(label="Read the notes"), "starts with Read")
 

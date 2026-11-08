@@ -717,12 +717,15 @@ export interface TrackResponse {
   progress: TrackProgress
 }
 
+export type ViewKind = 'code' | 'library' | 'session' | 'prose' | 'tests'
+
 export interface TrackView {
   key: string
   label: string
   path: string
   language: string
   source: string
+  kind: ViewKind
 }
 
 export interface TrackCase {
@@ -792,8 +795,11 @@ export interface UnwindSource {
   kind: SourceKind
 }
 
+export type EventKind = 'merged' | 'released' | 'broke' | 'disclosed' | 'reverted'
+
 export interface UnwindEvent {
   date: string | null
+  kind: EventKind | null
   tab: string | null
   title: string
   text: string
