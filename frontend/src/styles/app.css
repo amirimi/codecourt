@@ -3136,8 +3136,9 @@ hr.rule {
   flex-wrap: wrap;
 }
 
-.unwind-controls > :only-child {
-  margin-left: auto;
+.unwind-next {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .unwind-checked {
