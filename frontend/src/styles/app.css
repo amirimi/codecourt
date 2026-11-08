@@ -1,17 +1,17 @@
 :root {
   color-scheme: light;
 
-  --ground: #f7f2f4;
-  --panel: #fffdfe;
-  --panel-muted: #fbf6f8;
+  --ground: #f1e9ed;
+  --panel: #ffffff;
+  --panel-muted: #faf6f8;
   --field: #fffdfe;
   --text: #2a1f24;
   --text-soft: #4a3d43;
   --text-muted: #6b5a62;
-  --text-faint: #75636b;
+  --text-faint: #6f5d66;
   --rule: #e6dade;
   --code: #0f766e;
-  --time: #b45309;
+  --time: #9a4507;
   --dock-shadow: rgb(42 31 36 / 0.14);
   --call-ground: color-mix(in srgb, var(--accent) 6%, var(--panel));
   --call-border: color-mix(in srgb, var(--accent) 30%, var(--rule));
@@ -49,9 +49,9 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --ground: #0e1120;
-  --panel: #151a2d;
-  --panel-muted: #1b2137;
+  --ground: #080a14;
+  --panel: #181d33;
+  --panel-muted: #1d2340;
   --field: #12172a;
   --text: #e7e9f3;
   --text-soft: #c6cadc;
@@ -67,7 +67,7 @@
   --rule-ground: #232945;
   --strong: #e7e9f3;
   --strong-hover: #ffffff;
-  --on-strong: #0e1120;
+  --on-strong: #080a14;
   --inverse: #232945;
   --on-inverse: #e7e9f3;
   --on-inverse-soft: #c6cadc;
@@ -3292,15 +3292,23 @@ hr.rule {
 
 .illustration-trace {
   display: grid;
-  gap: 4px;
-  min-height: 7.5rem;
-  align-content: start;
   overflow-wrap: anywhere;
+}
+
+.illustration-caption {
+  display: grid;
+  grid-area: 1 / 1;
+  gap: 4px;
+  align-content: start;
+}
+
+.illustration-caption[data-current='false'] {
+  visibility: hidden;
 }
 
 .illustration-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -3308,7 +3316,7 @@ hr.rule {
 .illustration-text {
   margin: 0;
   color: var(--text-soft);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -4055,8 +4063,14 @@ hr.rule {
   display: inline-flex;
   flex: none;
   align-items: center;
+  height: 1lh;
   color: var(--text-muted);
-  vertical-align: -2px;
+  vertical-align: top;
+}
+
+.glyph svg,
+.pictograph svg {
+  display: block;
 }
 
 .glyph {
@@ -4070,11 +4084,15 @@ hr.rule {
 
 .unwind-heading .glyph {
   margin-right: 10px;
-  vertical-align: 0;
 }
 
 .unwind-tab small .glyph {
-  margin: 0 0 0 8px;
+  margin: 0 0 0 6px;
+}
+
+.unwind-tab small .glyph svg {
+  width: 13px;
+  height: 13px;
 }
 
 .unwind-source {
@@ -4174,4 +4192,74 @@ hr.rule {
 .unwind-heading .glyph,
 .unwind-source .glyph {
   color: var(--time);
+}
+
+/*
+ * The track case header reads in one place: the title and situation on the left at reading size, and the project and
+ * facts as a quiet column on the right edge, so the eye starts at the title and the facts wait until wanted.
+ */
+
+@media (min-width: 768px) {
+  .track-workspace .case-intro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'heading project'
+      'situation facts';
+    column-gap: 48px;
+    row-gap: 10px;
+    align-items: start;
+  }
+
+  .track-workspace .case-intro-heading {
+    grid-area: heading;
+  }
+
+  .track-workspace .case-intro-situation {
+    grid-area: situation;
+  }
+
+  .track-workspace .case-intro-project {
+    grid-area: project;
+    justify-self: end;
+    padding-top: 8px;
+  }
+
+  .track-workspace .case-intro-facts {
+    grid-area: facts;
+    justify-content: flex-end;
+    padding-top: 4px;
+  }
+}
+
+.track-workspace .case-intro-heading--h1 {
+  font-size: clamp(24px, 2.2vw, 30px);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.track-workspace .case-intro-situation {
+  max-width: 62ch;
+  color: var(--text-soft);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.track-workspace .case-intro-facts,
+.track-workspace .case-intro-project {
+  color: var(--text-muted);
+}
+
+.track-workspace .track-breadcrumb {
+  margin-bottom: 6px;
+}
+
+.track-workspace .workspace-header {
+  padding: 8px 0 24px;
+}
+
+.code-tab-mark {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--code);
 }

@@ -214,6 +214,23 @@ test('keeping a call swaps Unwind into the code’s place in one motion and land
 
 const DRAWING = /^How a verify=True request reaches its TLS context/
 
+test('the drawing reads first, then points at its line in the code', async ({page}) => {
+  await page.setViewportSize({width: 1440, height: 900})
+  await asReviewer(page)
+  await page.goto('/cases/redirect-auth-root-uri')
+  const drawing = page.locator('.track-code .illustration')
+  const caption = drawing.locator('.illustration-caption[data-current="true"]')
+  await expect(caption).toBeInViewport({ratio: 1})
+  const captionBox = await caption.boundingBox()
+  const boxesBox = await drawing.locator('.illustration-drawing').boundingBox()
+  expect(captionBox && boxesBox && captionBox.y < boxesBox.y).toBe(true)
+  await expect(page.getByRole('tab', {name: /Caller/}).locator('.code-tab-mark')).toBeVisible()
+  await drawing.getByRole('button', {name: 'Next step'}).click()
+  await drawing.getByRole('button', {name: 'Next step'}).click()
+  await expect(page.locator('.diff-gutter-selected').first()).toBeAttached()
+  await expect(page.getByRole('tab', {name: /Caller/}).locator('.code-tab-mark')).toHaveCount(0)
+})
+
 test('the shared context case draws its path before the call and its certificate path only after it', async ({page}) => {
   test.setTimeout(60_000)
   await page.setViewportSize({width: 1440, height: 900})

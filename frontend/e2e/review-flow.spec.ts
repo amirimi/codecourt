@@ -272,13 +272,13 @@ test('every page shares one ground and nothing overflows on mobile', async ({pag
   }
 
   expect(new Set(backgrounds).size).toBe(1)
-  expect(backgrounds[0]).toBe('rgb(247, 242, 244)')
+  expect(backgrounds[0]).toBe('rgb(241, 233, 237)')
 
   await page.goto('/items/kubernetes-bounded-event-workers')
   const toolBackground = await page
     .locator('[data-component="PageLayout"]')
     .evaluate((element) => getComputedStyle(element).backgroundColor)
-  expect(toolBackground).toBe('rgb(247, 242, 244)')
+  expect(toolBackground).toBe('rgb(241, 233, 237)')
 
   await page.setViewportSize({width: 375, height: 812})
   for (const path of [...publicationPaths, '/items/kubernetes-bounded-event-workers', '/investigate/tenant-profile-cache', '/nowhere']) {

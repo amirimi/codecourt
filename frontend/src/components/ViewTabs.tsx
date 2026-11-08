@@ -8,6 +8,7 @@ export interface ViewTab {
   content: ReactNode
   opened?: boolean
   icon?: Icon
+  marked?: boolean
 }
 
 interface Props {
@@ -78,6 +79,7 @@ export function ViewTabs({tabs, active, onChange, label, idPrefix, context, shor
               {tab.icon && <tab.icon size={16} aria-hidden="true" />}
               {tab.label}
               {tab.opened && <span className="code-tab-dot" aria-hidden="true" />}
+              {tab.marked && <span className="code-tab-mark" title="The current step cites this tab" aria-hidden="true" />}
             </button>
           ))}
         </div>

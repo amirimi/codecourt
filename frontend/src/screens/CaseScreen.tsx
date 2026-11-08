@@ -48,9 +48,18 @@ function errorMessage(caught: unknown, fallback: string) {
   return fallback
 }
 
-function diffLines(event: UnwindEvent | undefined): CitedLine[] {
-  if (!event) return []
-  return event.cites.flatMap((cite) => {
+function stepCites(cite: UnwindCite | null): UnwindCite[] {
+  if (!cite) return []
+  return [cite]
+}
+
+function citedView(cite: UnwindCite | null) {
+  if (cite?.kind === 'view') return cite.view
+  return null
+}
+
+function diffLines(cites: UnwindCite[]): CitedLine[] {
+  return cites.flatMap((cite) => {
     switch (cite.kind) {
       case 'diff':
         return [{path: cite.path, side: cite.side, line: cite.line}]
@@ -60,9 +69,8 @@ function diffLines(event: UnwindEvent | undefined): CitedLine[] {
   })
 }
 
-function viewLines(event: UnwindEvent | undefined, view: string): number[] {
-  if (!event) return []
-  return event.cites.flatMap((cite) => {
+function viewLines(cites: UnwindCite[], view: string): number[] {
+  return cites.flatMap((cite) => {
     switch (cite.kind) {
       case 'diff':
         return []
@@ -106,6 +114,7 @@ export function CaseScreen() {
   const [openedViews, setOpenedViews] = useState<string[]>([])
   const [view, setView] = useState(CHANGE_VIEW)
   const [event, setEvent] = useState(0)
+  const [stepCite, setStepCite] = useState<UnwindCite | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [signingIn, setSigningIn] = useState(false)
   const [status, setStatus] = useState('')
@@ -126,6 +135,7 @@ export function CaseScreen() {
     setOpenedViews([])
     setView(CHANGE_VIEW)
     setEvent(0)
+    setStepCite(null)
     setStatus('')
     setArriving(null)
     setFocusSubmit(false)
@@ -282,6 +292,8 @@ export function CaseScreen() {
   if (error || !data) return <Failure error={error ?? new Error('This case is unavailable.')} />
   const {track, case: trackCase, progress} = data
   const shown = attempt?.unwind.events[event]
+  const cited = [...(shown?.cites ?? []), ...stepCites(stepCite)]
+  const stepView = citedView(stepCite)
 
   let work = 'track-work'
   if (trackCase.illustration) work = `${work} track-work--illustrated`
@@ -308,7 +320,7 @@ export function CaseScreen() {
                   deletions={trackCase.deletions}
                   fileCount={trackCase.file_count}
                   locked
-                  selectedLines={diffLines(shown)}
+                  selectedLines={diffLines(cited)}
                   diffLayout={diffLayout}
                 />
               ),
@@ -317,13 +329,14 @@ export function CaseScreen() {
               key: source.key,
               label: source.label,
               icon: viewIcon(source.kind),
+              marked: stepView === source.key && view !== source.key,
               content: (
                 <SourceView
                   source={source.source}
                   language={source.language}
                   label={source.path}
                   anchor={(line) => viewLineAnchor(source.key, line)}
-                  marked={viewLines(shown, source.key)}
+                  marked={viewLines(cited, source.key)}
                 />
               ),
             })),
@@ -336,6 +349,7 @@ export function CaseScreen() {
             scenes={trackCase.illustration.scenes}
             trackCase={trackCase}
             onShowCite={showCite}
+            onStep={setStepCite}
           />
         )}
       </div>
