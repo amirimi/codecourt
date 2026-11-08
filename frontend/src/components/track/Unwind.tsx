@@ -157,6 +157,18 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
         {unwind.heading}
       </h2>
       {several && <Timeline events={unwind.events} current={event} onEvent={onEvent} />}
+      {several && (
+        <div className="unwind-controls">
+          <Button leadingVisual={ArrowLeftIcon} disabled={event === 0} onClick={() => onEvent(event - 1)}>
+            Earlier
+          </Button>
+          {!last && (
+            <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => onEvent(event + 1)}>
+              What happened next
+            </Button>
+          )}
+        </div>
+      )}
       <article className="unwind-card" data-scene={shown.scene !== null} aria-labelledby="unwind-title">
         <Story event={shown} dated={!several} trackCase={trackCase} onShowCite={onShowCite} />
         {(shown.aside || shown.scene || last) && (
@@ -171,19 +183,11 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
           </aside>
         )}
       </article>
-      <div className="unwind-controls">
-        {several && (
-          <Button leadingVisual={ArrowLeftIcon} disabled={event === 0} onClick={() => onEvent(event - 1)}>
-            Earlier
-          </Button>
-        )}
-        {!last && (
-          <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => onEvent(event + 1)}>
-            What happened next
-          </Button>
-        )}
-        {last && <NextAction track={track} progress={progress} />}
-      </div>
+      {last && (
+        <div className="unwind-next">
+          <NextAction track={track} progress={progress} />
+        </div>
+      )}
       <div className="track-result-progress">
         <TrackProgressLine progress={progress} arriving={arriving} size="small" />
         {progress.finished && (

@@ -94,6 +94,23 @@ describe('Unwind', () => {
     expect(props.onShowCite).toHaveBeenCalledWith({kind: 'diff', path: 'src/requests/adapters.py', side: 'new', line: 25})
   })
 
+  it('keeps Earlier and What happened next above the card, so they stay put whatever the story holds', () => {
+    unwind(0)
+    const card = screen.getByRole('article')
+    const next = screen.getByRole('button', {name: 'What happened next'})
+    const earlier = screen.getByRole('button', {name: 'Earlier'})
+    for (const control of [next, earlier]) {
+      expect(control.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
+
+  it('offers the next case only after the card, once the ending has been read', () => {
+    unwind(1)
+    const card = screen.getByRole('article')
+    expect(card.compareDocumentPosition(screen.getByRole('button', {name: 'Next: case 2'})) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', {name: 'Earlier'}).compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('ends on how the call compares, the lesson and the next case', () => {
     unwind(1)
     expect(screen.getByText('A maintainer drafted a version of this on 29 May 2024, and it never shipped.')).toBeInTheDocument()
