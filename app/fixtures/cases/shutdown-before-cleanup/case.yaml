@@ -45,9 +45,7 @@ directions:
 unwind:
 - title: The pool closes before the cleanup runs.
   scene: unwind-pool
-  text: '`cancel()` only schedules a `CancelledError`. Each request still runs its `except` branch, which writes `request
-    cancelled` through the pool. Without the `gather`, the pool starts closing first, and each write that asks it for a connection
-    fails, which breaks C5.'
+  text: "`cancel()` only schedules a `CancelledError`, so each request still writes `request cancelled` through the pool in its `except` branch. Without the `gather`, the pool closes first and each of those writes fails, which breaks C5."
   cites:
   - path: service/server.py
     side: old

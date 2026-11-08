@@ -5,7 +5,7 @@ title: Return the answer before the audit write finishes
 topic: A background audit write
 lesson: A task nothing refers to can be collected before it finishes.
 area: Cancellation
-situation: The audit write adds a database round trip to every answer. This change starts the write and returns without waiting for it.
+situation: "The audit write adds a database round trip to every answer. This change starts the write without waiting for it."
 question: "The answer now returns before `audit.write` completes. Is that safe?"
 files:
   - path: service/inference.py
