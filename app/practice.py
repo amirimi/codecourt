@@ -1,7 +1,7 @@
 """Practice: every case LiCode teaches with, and the tracks that put them in order.
 
 Cases live in `app/fixtures/cases/`, one folder each, and are loaded and validated once before anything is served.
-Each case holds the code before and after one change, a question, four ungraded directions the learner can take it,
+Each case holds the code before and after one change, four ungraded directions the learner can take it,
 and where the case came from. The diff is built here from the two versions, so authors never write hunks by hand.
 
 After the learner keeps a call, the case unwinds. A case adapted from a real change unwinds through dated events
@@ -49,12 +49,17 @@ MAX_DIRECTION_DETAIL = 90
 MAX_ECHO = 200
 MAX_TAB = 32
 MAX_EVENT_TITLE = 60
-MAX_EVENT_TEXT = 600
-MAX_ASIDE = 300
+MAX_EVENT_TEXT = 320
+MAX_ASIDE = 240
 MAX_SOURCE_LABEL = 60
 MAX_STEPS = 6
 MAX_STEP_TITLE = 60
-MAX_STEP_TEXT = 240
+MAX_STEP_TEXT = 160
+MAX_SITUATION = 120
+MAX_LESSON = 200
+MAX_SENTENCES = 2
+INLINE_CODE = re.compile(r"`[^`]*`")
+SENTENCE_END = re.compile(r"[.?!](?=\s+[A-Z`])")
 MAX_SCENE_LABEL = 32
 MAX_ILLUSTRATION_LABEL = 120
 CASE_FIELDS = frozenset(
@@ -67,7 +72,6 @@ CASE_FIELDS = frozenset(
         "lesson",
         "area",
         "situation",
-        "question",
         "files",
         "views",
         "directions",
@@ -264,7 +268,6 @@ class Case:
     lesson: str
     area: str
     situation: str
-    question: str
     files: tuple[dict[str, str], ...]
     views: tuple[View, ...]
     directions: tuple[Direction, ...]
@@ -475,6 +478,26 @@ def bounded(document: dict, field: str, limit: int, where: str) -> str:
     return value
 
 
+def sentence_count(text: str) -> int:
+    """Sentences end at a full stop, question mark or exclamation mark followed by a space and a capital or a backtick,
+    outside inline code."""
+    return len(SENTENCE_END.findall(INLINE_CODE.sub("code", text.strip()))) + 1
+
+
+def prose(document: dict, field: str, limit: int, where: str) -> str:
+    """Prose beside the code: at most two sentences and the field's characters."""
+    value = bounded(document, field, limit, where)
+    if sentence_count(value) > MAX_SENTENCES:
+        raise PracticeError(f"{where} {field} runs past two sentences.")
+    return value
+
+
+def optional_prose(document: dict, field: str, limit: int, where: str) -> str | None:
+    if document.get(field) is None:
+        return None
+    return prose(document, field, limit, where)
+
+
 def optional_bounded(document: dict, field: str, limit: int, where: str) -> str | None:
     if document.get(field) is None:
         return None
@@ -487,7 +510,7 @@ def load_directions(document: dict, key: str) -> tuple[Direction, ...]:
             key=bounded(entry, "key", 80, f"{key} direction"),
             label=bounded(entry, "label", MAX_DIRECTION_LABEL, f"{key}/{entry.get('key')}"),
             detail=bounded(entry, "detail", MAX_DIRECTION_DETAIL, f"{key}/{entry.get('key')}"),
-            echo=bounded(entry, "echo", MAX_ECHO, f"{key}/{entry.get('key')}"),
+            echo=prose(entry, "echo", MAX_ECHO, f"{key}/{entry.get('key')}"),
         )
         for entry in document.get("directions", [])
     )
@@ -560,8 +583,8 @@ def load_event(document: dict, directory: Path, text: CaseText, case: CaseShape,
         date=event_date(document, case.kind, where),
         tab=tab,
         title=bounded(document, "title", MAX_EVENT_TITLE, where),
-        text=bounded(document, "text", MAX_EVENT_TEXT, where),
-        aside=optional_bounded(document, "aside", MAX_ASIDE, where),
+        text=prose(document, "text", MAX_EVENT_TEXT, where),
+        aside=optional_prose(document, "aside", MAX_ASIDE, where),
         cites=tuple(resolve_citation(cite, text, where) for cite in document.get("cites", [])),
         sources=sources,
         scene=event_scene(document, case.illustration, where),
@@ -643,7 +666,7 @@ def load_step(document: dict, drawing: Drawing, text: CaseText, where: str) -> S
         raise PracticeError(f"{where} has no cite.")
     return Step(
         title=bounded(document, "title", MAX_STEP_TITLE, where),
-        text=bounded(document, "text", MAX_STEP_TEXT, where),
+        text=prose(document, "text", MAX_STEP_TEXT, where),
         cite=resolve_citation(document["cite"], text, where),
         lit=named_parts(document, "lit", drawing, where),
         warn=named_parts(document, "warn", drawing, where),
@@ -736,10 +759,9 @@ def load_case(directory: Path) -> Case:
         language=document["language"],
         title=document["title"],
         topic=document["topic"],
-        lesson=document["lesson"],
+        lesson=prose(document, "lesson", MAX_LESSON, key),
         area=document["area"],
-        situation=document["situation"],
-        question=document["question"],
+        situation=prose(document, "situation", MAX_SITUATION, key),
         files=files,
         views=views,
         directions=load_directions(document, key),

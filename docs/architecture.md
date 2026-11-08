@@ -60,7 +60,7 @@ The pre-judgment item payload carries the diff, context and findings. Classifica
 
 Fixture hunk bodies are wrapped as standard multi-file git patches and validated with `unidiff` before they reach the client.
 
-A track case's payload carries the diff, context, question, the four directions and, when drawn, the illustration without its after-call parts and with only its before-call scenes. Each direction's echo, the case's Unwind with its quotes and after-call scenes, the whole drawing, the lesson and the provenance exist only in an attempt's response, which requires a kept call.
+A track case's payload carries the diff, context, the four directions and, when drawn, the illustration without its after-call parts and with only its before-call scenes. Each direction's echo, the case's Unwind with its quotes and after-call scenes, the whole drawing, the lesson and the provenance exist only in an attempt's response, which requires a kept call.
 
 ## What the tests cover
 

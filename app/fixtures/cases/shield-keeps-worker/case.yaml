@@ -6,7 +6,6 @@ topic: Shielding the worker
 lesson: A shielded task survives its caller's cancellation.
 area: Cancellation
 situation: Generation is expensive, so this change keeps the worker going if the request that started it is cancelled.
-question: The client disconnects after the worker starts. What does this change do?
 files:
   - path: service/inference.py
     before: inference.before.py

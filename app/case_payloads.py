@@ -253,7 +253,6 @@ def case_payload(track: Track, case: Case) -> dict[str, object]:
         "title": case.title,
         "topic": case.topic,
         "situation": case.situation,
-        "question": case.question,
         "repository": case.repository,
         "language": case.language,
         "directions": [

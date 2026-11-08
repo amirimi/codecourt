@@ -6,7 +6,6 @@ topic: Redirects
 lesson: Two spellings of one origin must compare equal, or a security fix turns into a compatibility break.
 area: Redirects
 situation: "Requests dropped Authorization on a redirect only when the host changed. This change compares scheme, host and port."
-question: Would you approve these rules for keeping Authorization across a redirect?
 files:
   - {path: requests/sessions.py, before: sessions.before.py, after: sessions.after.py}
 views:

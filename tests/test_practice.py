@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 from app.patches import cited_line_keys
-from app.practice import FIXTURES, DiffCitation, PracticeError, ViewCitation, cases, find_track, load_practice, tracks
+from app.practice import FIXTURES, DiffCitation, PracticeError, ViewCitation, cases, find_track, load_practice, sentence_count, tracks
 
 
 TRACK = "cancel-cleanly"
@@ -141,6 +141,9 @@ def refused(tmp_path: Path, key: str, change, message: str) -> None:
         load_practice(root)
 
 
+THREE_SENTENCES = "One sentence. Two sentences. Three sentences."
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
@@ -150,13 +153,39 @@ def refused(tmp_path: Path, key: str, change, message: str) -> None:
         (lambda document: document["directions"][0].update(label="x" * 41), "label runs past 40"),
         (lambda document: document["directions"][0].update(detail="x" * 91), "detail runs past 90"),
         (lambda document: document["directions"][0].update(echo="x" * 201), "echo runs past 200"),
+        (lambda document: document["directions"][0].update(echo=THREE_SENTENCES), "echo runs past two sentences"),
     ],
 )
 def test_a_case_whose_directions_break_a_rule_is_refused(tmp_path, change, message):
     refused(tmp_path, "taskgroup-batch", change, message)
 
 
-@pytest.mark.parametrize("field", ["hint", "answers"])
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda document: document.update(situation="x" * 121), "situation runs past 120"),
+        (lambda document: document.update(situation=THREE_SENTENCES), "situation runs past two sentences"),
+        (lambda document: document.update(lesson=THREE_SENTENCES), "lesson runs past two sentences"),
+    ],
+)
+def test_a_case_whose_prose_runs_long_is_refused(tmp_path, change, message):
+    refused(tmp_path, "taskgroup-batch", change, message)
+
+
+@pytest.mark.parametrize(
+    ("text", "count"),
+    [
+        ("One. Two.", 2),
+        ("It calls `asyncio.gather()`. Then it closes.", 2),
+        ("Version 2.20.1 shipped. It fixed `e.g. this`.", 2),
+        ("Is it shared? Yes. It is.", 3),
+    ],
+)
+def test_sentences_end_at_a_stop_before_a_capital_outside_inline_code(text, count):
+    assert sentence_count(text) == count
+
+
+@pytest.mark.parametrize("field", ["hint", "answers", "question"])
 def test_a_case_that_keeps_a_retired_field_is_refused(tmp_path, field):
     refused(tmp_path, "shield-keeps-worker", lambda document: document.update({field: "left behind"}), f"unknown field {field}")
 
@@ -170,8 +199,10 @@ def test_a_case_that_keeps_a_retired_field_is_refused(tmp_path, field):
         (lambda document: document["unwind"][0].update(sources=[]), "at least one source"),
         (lambda document: document["unwind"][0].pop("tab"), "tab"),
         (lambda document: document["unwind"][0].update(title="x" * 61), "title runs past 60"),
-        (lambda document: document["unwind"][0].update(text="x" * 601), "text runs past 600"),
-        (lambda document: document["unwind"][0].update(aside="x" * 301), "aside runs past 300"),
+        (lambda document: document["unwind"][0].update(text="x" * 321), "text runs past 320"),
+        (lambda document: document["unwind"][0].update(text=THREE_SENTENCES), "text runs past two sentences"),
+        (lambda document: document["unwind"][0].update(aside="x" * 241), "aside runs past 240"),
+        (lambda document: document["unwind"][0].update(aside=THREE_SENTENCES), "aside runs past two sentences"),
     ],
 )
 def test_an_adapted_case_whose_events_break_a_rule_is_refused(tmp_path, change, message):
@@ -394,7 +425,8 @@ def scenes_of(document: dict) -> list[dict]:
         (lambda document: scenes_of(document)[0].update(steps=scenes_of(document)[0]["steps"] * 3), "one to six steps"),
         (lambda document: scenes_of(document)[0]["steps"][0].pop("cite"), "cite"),
         (lambda document: scenes_of(document)[0]["steps"][0].update(title="x" * 61), "title runs past 60"),
-        (lambda document: scenes_of(document)[0]["steps"][0].update(text="x" * 241), "text runs past 240"),
+        (lambda document: scenes_of(document)[0]["steps"][0].update(text="x" * 161), "text runs past 160"),
+        (lambda document: scenes_of(document)[0]["steps"][0].update(text=THREE_SENTENCES), "text runs past two sentences"),
         (lambda document: scenes_of(document)[1].update(key="before"), "repeats a scene key"),
         (lambda document: scenes_of(document)[2].update(when="later"), "before_call or after_call"),
         (lambda document: document["illustration"].update(scenes=scenes_of(document)[2:]), "before-call scene"),

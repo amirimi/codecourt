@@ -83,7 +83,7 @@ def check_nothing_fails_early(plan: Plan) -> tuple[str, ...]:
 
 def before_call_text(plan: Plan, case: Case) -> str:
     """Everything the page shows before the call: the case, the code, and the drawing's before-call words."""
-    texts = [plan.label, case.title, case.situation, case.question]
+    texts = [plan.label, case.title, case.situation]
     texts += [f"{direction.label}\n{direction.detail}" for direction in case.directions]
     texts += [changed.diff for changed in case.files]
     texts += ["\n".join(view.lines) for view in case.views]

@@ -103,10 +103,10 @@ def test_a_track_card_carries_its_title_and_destination():
     assert (found.kind, found.title, found.description) == ("track", TRACK.title, TRACK.destination)
 
 
-def test_a_case_card_asks_its_question_without_backticks():
+def test_a_case_card_names_its_title_without_backticks():
     found = card(f"/cases/{TRACK_CASE.key}")
     assert found.kind == "case"
-    assert found.title == TRACK_CASE.question.replace("`", "")
+    assert found.title == TRACK_CASE.title.replace("`", "")
     assert found.description == f"Case 1 of {len(TRACK.cases)} in {TRACK.title}. Make the call on LiCode."
 
 
@@ -280,7 +280,7 @@ def test_a_page_answers_a_head_request(path):
         ("/archive", "LiCode: don't rubber-stamp AI slop"),
         (f"/items/{FIRST_ITEM}", "Should Django parse header parameters with the standard library? · LiCode"),
         (f"/tracks/{TRACK.key}", f"{TRACK.title} · LiCode"),
-        (f"/cases/{TRACK_CASE.key}", f"{TRACK_CASE.question.replace('`', '')} · LiCode"),
+        (f"/cases/{TRACK_CASE.key}", f"{TRACK_CASE.title.replace('`', '')} · LiCode"),
         (f"/investigate/{INVESTIGATION.key}", f"{INVESTIGATION.question} · LiCode"),
     ],
 )

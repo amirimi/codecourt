@@ -58,7 +58,7 @@ Code enforces these on every plan, whatever the rules of thumb say:
 | Steps | 6 in a scene and 15 in the drawing |
 | Boxes one step lights or marks failing | 8 |
 | Label, detail | 28 and 36 characters, and no more than the slot holds at the fixed type size |
-| Step title, step text | 60 and 160 characters |
+| Step title, step text | 60 and 160 characters, and the text in two sentences at most |
 | Drawing | 24 KB |
 | Time | 120 seconds a case. The plan gets at most 45 seconds and 8,000 output tokens, and the review 25 seconds and 3,000. A stream silent for 15 seconds is cancelled, and a retry starts only when 70 seconds remain |
 

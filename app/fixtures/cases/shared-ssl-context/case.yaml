@@ -6,7 +6,6 @@ topic: TLS client certificates
 lesson: A context shared across a whole process must never be handed to code that changes it.
 area: TLS
 situation: "Loading the CA bundle for each connection is slow under concurrency. This change loads it once and shares the context."
-question: Would you approve this change to how verified connections are set up?
 files:
   - {path: src/requests/adapters.py, before: adapters.before.py, after: adapters.after.py}
 views:

@@ -188,7 +188,6 @@ topic: Shielding the worker
 lesson: A shielded task survives its caller's cancellation.
 area: Cancellation
 situation: Generation is expensive, so this change keeps the worker going if the request that started it is cancelled.
-question: The client disconnects after the worker starts. What does this change do?
 files:
   - {path: service/inference.py, before: inference.before.py, after: inference.after.py}
 views:
@@ -215,13 +214,17 @@ provenance:
   reference_url: https://docs.python.org/3/library/asyncio-task.html#asyncio.shield
 ```
 
+### Prose
+
+A track case asks no question in words, because its title, code, drawing and directions carry the decision. Every piece of prose beside the code holds at most two sentences, and startup refuses a third. That covers the `situation` in at most 120 characters, the `lesson` in at most 200, each `echo`, an event's `text` and `aside`, and a step's `text`. A sentence ends at a full stop, question mark or exclamation mark followed by a space and a capital letter or a backtick, outside inline code.
+
 ### Directions
 
 A case offers exactly four directions, and none is graded. They usually run: carry the change as proposed, a narrower version of it, keep the original behaviour, and hold for something else. A `label` names the direction in at most 40 characters and a `detail` adds one line in at most 90. Neither may name the failure, because the page shows failing paths only after the call. The `echo`, at most 200 characters, compares the direction with what happened, or with what the code does for a case written for LiCode. Only a kept call sees it. Keys 1 to 4 choose in the order the directions are listed.
 
 ### Unwind
 
-`unwind` lists the events the case unwinds through after the call. An adapted case lists one or more events from its history, each with a `date`, in date order. A case written for LiCode lists exactly one undated event that says what its code does. When there is more than one event, each needs a `tab` of at most 32 characters for the row of dated tabs. A `title` holds at most 60 characters, a `text` at most 600 and an optional `aside` at most 300. The last event is followed on the page by the chosen direction's echo and the lesson.
+`unwind` lists the events the case unwinds through after the call. An adapted case lists one or more events from its history, each with a `date`, in date order. A case written for LiCode lists exactly one undated event that says what its code does. When there is more than one event, each needs a `tab` of at most 32 characters for the row of dated tabs. A `title` holds at most 60 characters, a `text` at most 320 and an optional `aside` at most 240. The last event is followed on the page by the chosen direction's echo and the lesson.
 
 `cites` names the lines an event rests on. A diff citation names a `path` and `side`, and its text must appear exactly once on that side and inside the diff. A view citation names a `view` key instead, and its text must appear exactly once in that view. A prose view, such as a requirements note, renders without line numbers, so a citation names only a code view. Citations name a line by its exact text, so line numbers never drift when the code is edited.
 
@@ -255,11 +258,11 @@ Draw only shapes, text, groups and arrow markers, and give each part the page li
 
 Class a part `after-call` when it would hint at the failure, such as a label naming a client certificate. The page shows the drawing without those parts before the call, and after it each one stays out of sight until a step lights it or marks it failing. A before-call scene may not light or hide them, and no before-call step may mark a part failing.
 
-`when` is `before_call` or `after_call`, and a case needs at least one before-call scene. A scene's `label` is at most 32 characters, its `hide` lists the parts it leaves out, and it holds one to six steps. A step's `title` is at most 60 characters and its `text` at most 240. Its `lit` and `warn` list the parts it lights and marks failing, and say its whole state, because steps are not cumulative. Every step cites one line, as an event does. Each after-call scene belongs to exactly one event.
+`when` is `before_call` or `after_call`, and a case needs at least one before-call scene. A scene's `label` is at most 32 characters, its `hide` lists the parts it leaves out, and it holds one to six steps. A step's `title` is at most 60 characters and its `text` at most 160. Its `lit` and `warn` list the parts it lights and marks failing, and say its whole state, because steps are not cumulative. Every step cites one line, as an event does. Each after-call scene belongs to exactly one event.
 
 `topic` names the case on the track page before an answer. `lesson` is the habit the last event offers once the learner has kept a call, and `area` labels the case where Practice introduces it.
 
-Backticks in `question`, a direction's `label`, `detail` and `echo`, an event's `text` and `aside`, a quote, `lesson` and `note` render as code.
+Backticks in the `situation`, a direction's `label`, `detail` and `echo`, an event's `text` and `aside`, a quote, `lesson` and `note` render as code.
 
 `provenance.kind` is `adapted` or `authored`. An adaptation gives `source_label`, `source_url` and a `note` saying what the original did and what the case simplified. `source_url` is the GitHub pull request, and **About this case** links to its changed files. Link a change you have read, and never claim an incident, an outcome or an author the source does not show. An authored case gives `reference_label` and `reference_url` for the documentation it rests on.
 

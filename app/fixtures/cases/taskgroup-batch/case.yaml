@@ -6,7 +6,6 @@ topic: Failures in a batch
 lesson: A TaskGroup cancels and awaits the siblings of a failed task.
 area: Cancellation
 situation: "A batch answers several prompts at once. This change swaps `asyncio.gather` for a `TaskGroup` and updates its handler."
-question: "One worker raises `ModelError` while the others are still generating. What does this change do?"
 files:
   - path: service/batch.py
     before: batch.before.py
