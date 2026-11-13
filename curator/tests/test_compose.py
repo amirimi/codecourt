@@ -51,7 +51,7 @@ def reveal_answer(claims: tuple[Claim, ...], report_template: str) -> RevealAnsw
     released = number(claims, "recorded_fact", "release v2.20.0")
     reported = number(claims, "recorded_fact", "reported: issue 4850")
     fixed = number(claims, "recorded_fact", "release v2.20.1")
-    observed = number(claims, "observation", 'At 857e9b7a, should_strip_auth("https://example.com:443/foo"')
+    observed = number(claims, "observation", 'At the head of pull request 4718 as merged, should_strip_auth("https://example.com:443/foo"')
     history = number(claims, "attributed_position", "Requests removes Authorization header")
     report = number(claims, "attributed_position", "The authorization header is stripped")
     later = number(claims, "attributed_position", "Fixed bug with unintended")

@@ -53,7 +53,7 @@ def limits_text(limits: SlotLimits, slots: tuple[str, ...]) -> str:
     for slot in slots:
         limit = limits.limit(slot)
         if limit is not None:
-            lines.append(f"- {slot}: at most {limit.characters} characters and {limit.sentences} sentences")
+            lines.append(f"- {slot}: at most {limit.characters} characters, counting spaces and backticks, and {limit.sentences} sentences. Aim for {limit.characters * 4 // 5}.")
     return "\n".join(lines)
 
 
@@ -161,6 +161,10 @@ def earlier_events(material: Material) -> list[str]:
     return lines
 
 
+def labels_text(material: Material) -> str:
+    return ", ".join(dict.fromkeys(excerpt_label(excerpt) for excerpt in material.excerpts.excerpts))
+
+
 def frame_brief(material: Material, limits: SlotLimits) -> Brief:
     """The admitted view as one request, and the versions and excerpts it holds."""
     given: list[str] = []
@@ -179,6 +183,7 @@ def frame_brief(material: Material, limits: SlotLimits) -> Brief:
         "<request>",
         f"Repository: {material.episode.profile}. The change's title when it was merged: {material.cut.subject_title}",
         f"Roles, one option each: {', '.join(role.key for role in material.family.option_roles)}",
+        f"Excerpt labels for cites: {labels_text(material)}",
         f"Placeholders you may use: {', '.join([f'{{pr:{n}}}' for n in sorted(context.pulls)] + [f'{{issue:{n}}}' for n in sorted(context.issues)]) or 'none'}",
         "Limits:",
         limits_text(limits, SLOTS_BEFORE),
@@ -196,6 +201,10 @@ def frame_brief(material: Material, limits: SlotLimits) -> Brief:
 
 def options_text(answer: FrameAnswer) -> str:
     return "\n".join(f"- {option.label}: {option.detail}" for option in answer.options)
+
+
+def roled_options_text(answer: FrameAnswer) -> str:
+    return "\n".join(f"- {option.role} response compares this option: {option.label}. {option.detail}" for option in answer.options)
 
 
 def blind_brief(material: Material, answer: FrameAnswer) -> Brief:
@@ -289,6 +298,7 @@ def reveal_brief(material: Material, skeleton: Skeleton, claims: tuple[Claim, ..
     parts = [
         "<request>",
         f"Repository: {material.episode.profile}. Change: {material.cut.subject_title}",
+        f"Excerpt labels for cites: {labels_text(material)}",
         "Beats to write, in order:",
         *beat_lines(material, skeleton, claims),
         "Roles and what the reader saw for each:",
@@ -321,9 +331,9 @@ def review_brief(material: Material, sentences: tuple[Located, ...], quotes: dic
         *[f"- {sentence.label} ({sentence.where}): {sentence.rendered} [claims {', '.join(str(number) for number in sentence.claims)}]" for sentence in sentences],
         "## Quotes each beat shows",
         *[source(label, text) for label, text in quotes.items()],
-        "## The options the reader chose among",
-        options_text(answer),
-        f"## The central claim\n\n{central}",
+        "## The options the reader chose among, by role",
+        roled_options_text(answer),
+        f"## The central claim\n\nClaim {central}: {claims[central - 1].text}",
         "## Claims and their evidence",
         *evidence_lines(claims, used),
     ]

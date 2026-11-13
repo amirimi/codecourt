@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pydantic import Field
+
 from curator.domain.contracts import Claim, Episode, EvidenceRef, Excerpt, FamilySpec, Frozen, Grounding, Sentence, SlotLimits, Verdict, sha256_text
 from curator.domain.distil import Excerpts
 from curator.domain.prose import PlaceholderContext, Refused, render, sentence_count
@@ -21,9 +23,9 @@ RevealRule = Literal["U1", "U2", "U3", "U4"]
 
 
 class LineCite(Frozen):
-    excerpt: str
-    side: Side
-    line: int
+    excerpt: str = Field(description="The excerpt's label exactly as its code block's label attribute gives it, such as a file's short name or a view's name. Never the line's text.")
+    side: Side = Field(description="before or after, as the code block's side attribute gives it. A view has only after.")
+    line: int = Field(description="The line number printed at the start of the cited line.")
 
 
 class FrameOption(Frozen):
@@ -80,7 +82,7 @@ class RevealAnswer(Frozen):
 
 
 class SentenceVerdict(Frozen):
-    sentence: str
+    sentence: str = Field(description="The sentence's label exactly as listed, such as S3. Never the sentence's text.")
     verdict: Verdict
     claims: tuple[int, ...]
     note: str
@@ -141,10 +143,14 @@ def shown_lines(excerpts: Excerpts) -> dict[tuple[str, str, int], ShownLine]:
 def resolve_cites(cites: tuple[LineCite, ...], shown: dict[tuple[str, str, int], ShownLine], where: str) -> tuple[tuple[EvidenceRef, ...], list[str]]:
     refs: list[EvidenceRef] = []
     problems: list[str] = []
+    labels = sorted({label for label, _, _ in shown})
     for cite in cites:
         found = shown.get((cite.excerpt, cite.side, cite.line))
         if found is None:
-            problems.append(f"{where} cites {cite.excerpt} {cite.side} line {cite.line}, which is not a shown line")
+            problems.append(
+                f"{where} cites {cite.excerpt} {cite.side} line {cite.line}, which is not a shown line;"
+                f" name the excerpt by its label, one of {', '.join(labels)}, and the line by its printed number"
+            )
         else:
             refs.append(found.ref)
     return tuple(refs), problems

@@ -193,13 +193,25 @@ def result_text(probe: Probe, observation: Observation) -> str:
             return f"gave {value} for `{probe.read}` after the call"
 
 
-def observation_claim(probe: Probe, observation: Observation) -> Claim:
+def revision_label(episode: Episode, revision: str) -> str:
+    """A revision named by its place in the episode, so prose never needs its hash."""
+    for cut in episode.cuts:
+        if cut.code is None:
+            continue
+        if revision == cut.code.reviewed:
+            return f"the head of {subject_label(episode, cut.subject)} as merged"
+        if revision == cut.code.base:
+            return f"the base of {subject_label(episode, cut.subject)}"
+    return f"commit {revision[:8]}"
+
+
+def observation_claim(episode: Episode, probe: Probe, observation: Observation) -> Claim:
     path = probe.target.split("::")[0]
     lines = ", ".join(str(line) for line in observation.lines)
     return Claim(
         id=short_id("claim", "observation", observation.id),
         kind="observation",
-        text=f"At {observation.revision[:8]}, {call_text(probe)} {result_text(probe, observation)}; lines {lines} of {path} ran.",
+        text=f"At {revision_label(episode, observation.revision)}, {call_text(probe)} {result_text(probe, observation)}; lines {lines} of {path} ran.",
         refs=(),
         observations=(observation.id,),
         event=None,
@@ -220,7 +232,7 @@ def observation_claims(episode: Episode, cut: Cut) -> list[Claim]:
         if observation.outcome not in ("value", "raised") or observation.probe_id not in probes:
             continue
         if observation.probe_id in discriminating or observation.revision == cut.code.reviewed:
-            found.append(observation_claim(probes[observation.probe_id], observation))
+            found.append(observation_claim(episode, probes[observation.probe_id], observation))
     return found
 
 
@@ -278,8 +290,14 @@ def table_rows(function: ast.FunctionDef | ast.AsyncFunctionDef) -> list[JsonVal
         if isinstance(decorator, ast.Call) and len(decorator.args) >= 2:
             table = literal(decorator.args[1])
             if isinstance(table, (list, tuple)):
-                rows.extend(list(row) if isinstance(row, tuple) else row for row in table)
+                rows.extend(as_list(row) for row in table)
     return rows
+
+
+def as_list(row: JsonValue) -> JsonValue:
+    if isinstance(row, tuple):
+        return list(row)
+    return row
 
 
 def passes_arguments(source: str, member: str, arguments: list[list[JsonValue]]) -> bool:
@@ -344,14 +362,15 @@ def interpretation_claim(cut: Cut) -> Claim:
 
 def build_claims(episode: Episode, cut: Cut, sources: tuple[str, ...], texts: dict[str, str], tests: dict[str, str]) -> tuple[Claim, ...]:
     """Every claim a plan for this cut may bind: events and relationships, observations, the sentences of each quoted
-    source, the absence when the input was untested, and the payoff's interpretation."""
+    source and of each issue the change closes, the absence when the input was untested, and the payoff's interpretation."""
     claims: list[Claim] = [event_claim(episode, event) for event in sorted(episode.events, key=lambda event: (event.at, event.id))]
     claims += [
         relationship_claim(episode, relationship) for relationship in episode.relationships
         if relationship.kind in FACT_RELATIONSHIPS and relationship.state in FACT_STATES
     ]
     claims += observation_claims(episode, cut)
-    for source_id in dict.fromkeys(sources):
+    closed = tuple(relationship.target for relationship in episode.relationships if relationship.kind == "closes" and relationship.source == cut.subject)
+    for source_id in dict.fromkeys((*sources, *closed)):
         source = episode.version(source_id)
         if source is not None:
             claims += attributed_claims(episode, source, texts)

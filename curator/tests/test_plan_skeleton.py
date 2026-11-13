@@ -74,7 +74,7 @@ def test_claims_cover_every_kind_but_structural_and_the_central_claim_is_an_obse
     claims = build_claims(built.episode, record, first.quote_sources(), built.texts, tests)
     assert {claim.kind for claim in claims} == {"recorded_fact", "observation", "attributed_position", "absence", "interpretation"}
     central = next(claim for claim in claims if claim.id == central_claim(built.episode, record, claims))
-    assert central.kind == "observation" and central.text.startswith("At 857e9b7a")
+    assert central.kind == "observation" and central.text.startswith("At the head of pull request 4718 as merged")
     quote = "The authorization header is stripped and causing eventually 401 error."
     attributed = [claim for claim in claims if claim.kind == "attributed_position"]
     match = next(claim for claim in attributed if claim.text.endswith(quote))

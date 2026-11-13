@@ -21,13 +21,24 @@ nothing in these rules.
     "must cite an executed line" cites at least one line marked `>` in the listing.
 - `responses`: one entry for each role, one or two sentences each. A response compares that option with what happened
   and grades nothing: never say an option was right, wrong, better or worse.
+  What each role's response says:
+
+  | Role | Response |
+  | --- | --- |
+  | `accept` | What shipped and the next event, as facts from the claims, and for the introducing change the observed behaviour the report describes |
+  | `accept_narrower` | What the project did in its place, as a fact. Never that the alternative would have worked or failed |
+  | `keep_existing` | The observed result at the code before the change of a probe the change altered, when the target existed there. Otherwise what the issue the change closes reported, attributed to it. Otherwise what shipped in its place |
+  | `defer` | The `absence` claim that no test tried the reported input, when the claims hold one. Otherwise the time from opening to merge and to release, from the events |
+
 - `payoff`: one or two sentences, a rule an engineer could act on in another codebase. No repository name, file path
   or identifier from the shown code.
 
 ## Sentences and claims
 
 Every sentence is its own entry with a `template` and the numbers of the `claims` it rests on. Each sentence says no
-more than its claims hold.
+more than its claims hold: read each claim before you bind it, and leave out any clause no bound claim states, such as
+how broad a change was, what someone intended, or what did not happen. A short sentence that its claims fully hold is
+better than a full one they half hold.
 
 | Claim kind | A sentence bound to it may say |
 | --- | --- |

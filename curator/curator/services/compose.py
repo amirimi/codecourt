@@ -202,27 +202,27 @@ def review_findings(answers: tuple[tuple[str, Verdict, tuple[str, ...], str], ..
     return findings, refusals
 
 
-def frame_once(session: Session, skeleton: Skeleton, content: str) -> Framed | list[str]:
+def frame_once(session: Session, skeleton: Skeleton, content: str) -> Framed | tuple[list[str], str | None]:
     material, composer = session.material, session.composer
     brief = frame_brief(material, composer.limits)
     try:
         answer = session.ask("frame", composer.prompts.frame, brief, content, FrameAnswer, FRAME_TOKENS)
     except ModelOutputInvalid as invalid:
-        return [str(invalid)]
+        return [str(invalid)], None
     shown = shown_lines(material.excerpts)
     entry, entry_problems = entry_prose(material, answer, composer.limits)
     options, option_problems = framed_options(material, answer, shown, composer.limits)
     problems = frame_problems(answer, material.family, shown) + entry_problems + option_problems
     if problems:
-        return problems
+        return problems, answer.model_dump_json()
     blind = blind_brief(material, answer)
     try:
         review = session.ask("review_blind", composer.prompts.review_blind, blind, blind.content, BlindReview, BLIND_TOKENS)
     except ModelOutputInvalid as invalid:
-        return [f"the blind review could not be read: {invalid}"]
+        return [f"the blind review could not be read: {invalid}"], answer.model_dump_json()
     findings, refusals = review_findings(tuple((entry.rule, entry.verdict, entry.cites, entry.note) for entry in review.findings), BLIND_RULES)
     if refusals:
-        return refusals
+        return refusals, answer.model_dump_json()
     ordered = tuple(option for role in skeleton.roles for option in options if option.role == role)
     return Framed(answer=answer, entry=entry, options=ordered, findings=findings)
 
@@ -230,12 +230,13 @@ def frame_once(session: Session, skeleton: Skeleton, content: str) -> Framed | l
 def frame(session: Session, skeleton: Skeleton) -> Framed:
     brief = frame_brief(session.material, session.composer.limits)
     feedback: tuple[str, ...] = ()
+    previous: str | None = None
     for _ in range(2):
         session.attempts += 1
-        result = frame_once(session, skeleton, with_feedback(brief.content, None, feedback))
+        result = frame_once(session, skeleton, with_feedback(brief.content, previous, feedback))
         if isinstance(result, Framed):
             return result
-        feedback = tuple(result)
+        feedback, previous = tuple(result[0]), result[1]
     raise Stopped(Abstain(reason="review_refused_twice", stage="frame", detail="; ".join(feedback)))
 
 
@@ -328,11 +329,11 @@ def quote_texts(material: Material, skeleton: Skeleton, quotes: dict[str, Eviden
 
 
 def sentence_findings(review: RevealReview, written: Written) -> tuple[tuple[Finding, ...], list[str]]:
-    given = {verdict.sentence: verdict for verdict in review.sentences}
+    given = {verdict.sentence.strip(): verdict for verdict in review.sentences}
     findings = []
     refusals = []
     for entry in written.located:
-        verdict = given.get(entry.label)
+        verdict = given.get(entry.label) or given.get(entry.rendered.strip())
         if verdict is None:
             findings.append(Finding(rule=f"sentence:{entry.label}", verdict="unsure", cites=(), note="the review gave no verdict"))
             continue
