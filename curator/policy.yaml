@@ -34,7 +34,7 @@ modes:
   urllib3-urllib3: {F1: shadow, F2: shadow}
   encode-httpx: {F1: shadow, F2: shadow}
   pallets-werkzeug: {F1: shadow, F2: shadow}
-  encode-starlette: {F1: shadow, F2: shadow}
+  kludex-starlette: {F1: shadow, F2: shadow}
 document_hosts: [docs.python.org, peps.python.org, datatracker.ietf.org, www.rfc-editor.org]
 use:
   repository_code: excerpt

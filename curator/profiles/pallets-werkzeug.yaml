@@ -1,0 +1,21 @@
+repository: pallets/werkzeug
+project: Werkzeug
+previous_names: [mitsuhiko/werkzeug]
+language: python
+default_branch: main
+package_roots: [werkzeug, src/werkzeug]
+test_roots: [tests]
+history_file: CHANGES.rst
+tag_pattern: "*"
+bug_labels: [bug]
+license: BSD-3-Clause
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, email.utils, datetime, math, warnings, io, http, unicodedata, operator, hashlib, hmac]
+tracks:
+  - key: werkzeug-requests
+    paths: [werkzeug/http.py, werkzeug/urls.py, werkzeug/utils.py, werkzeug/datastructures.py, werkzeug/formparser.py, werkzeug/routing/rules.py, werkzeug/routing/converters.py, werkzeug/routing/matcher.py, werkzeug/security.py, werkzeug/sansio/request.py, werkzeug/sansio/response.py, werkzeug/sansio/utils.py, werkzeug/wrappers/request.py, werkzeug/wrappers/response.py]
+    title: How Werkzeug reads a request
+    destination: Review Werkzeug changes and say how each request is parsed and answered.
+    introduction: Changes to the parts of Werkzeug that parse requests, route them and build responses. Each shows the real code with the plumbing cut away.
+    topics: [python, werkzeug, http, wsgi]
+default_track: werkzeug-requests

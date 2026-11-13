@@ -1,0 +1,21 @@
+repository: urllib3/urllib3
+project: urllib3
+previous_names: [shazow/urllib3]
+language: python
+default_branch: main
+package_roots: [urllib3, src/urllib3]
+test_roots: [test]
+history_file: CHANGES.rst
+tag_pattern: "*"
+bug_labels: ["🐛 Confirmed Bug", "Bug"]
+license: MIT
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, email.utils, datetime, math, warnings, io]
+tracks:
+  - key: urllib3-requests
+    paths: [urllib3/util/url.py, urllib3/util/retry.py, urllib3/util/request.py, urllib3/util/timeout.py, urllib3/util/ssl_.py, urllib3/_collections.py, urllib3/fields.py, urllib3/filepost.py, urllib3/response.py, urllib3/connectionpool.py, urllib3/poolmanager.py]
+    title: What urllib3 sends
+    destination: Review urllib3 changes and say what each request sends and what each response returns.
+    introduction: Changes to the parts of urllib3 that build requests and read responses. Each shows the real code with the plumbing cut away.
+    topics: [python, urllib3, http, http-client]
+default_track: urllib3-requests

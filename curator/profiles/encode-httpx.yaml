@@ -1,0 +1,21 @@
+repository: encode/httpx
+project: HTTPX
+previous_names: []
+language: python
+default_branch: master
+package_roots: [httpx]
+test_roots: [tests]
+history_file: CHANGELOG.md
+tag_pattern: "*"
+bug_labels: [bug]
+license: BSD-3-Clause
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, email.utils, email.message, datetime, math, warnings, io, http.cookiejar, idna]
+tracks:
+  - key: httpx-requests
+    paths: [httpx/_urls.py, httpx/_urlparse.py, httpx/_models.py, httpx/_utils.py, httpx/_auth.py, httpx/_client.py, httpx/_config.py, httpx/_content.py, httpx/_multipart.py, httpx/_decoders.py]
+    title: What HTTPX sends
+    destination: Review HTTPX changes and say what each request sends and what each response returns.
+    introduction: Changes to the parts of HTTPX that build requests and read responses. Each shows the real code with the plumbing cut away.
+    topics: [python, httpx, http, http-client]
+default_track: httpx-requests
