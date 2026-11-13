@@ -165,3 +165,21 @@ def test_a_meter_that_refuses_pauses_the_request(tmp_path, policy):
     http = FakeHttp(store, {url: [reply(200, {"number": 1})]})
     with pytest.raises(BudgetPaused):
         rest_over(http, store).get(url, meter)
+
+
+def test_a_renamed_repository_is_followed_through_github_redirect_within_the_api(tmp_path, meter):
+    store = FileStore(tmp_path)
+    old = f"{API}/repos/encode/starlette"
+    moved = f"{API}/repositories/138597372"
+    http = FakeHttp(store, {old: [reply(301, {"message": "Moved Permanently"}, {"Location": moved})], moved: [reply(200, {"full_name": "Kludex/starlette"})]})
+    found = rest_over(http, store).get(old, meter)
+    assert found.item.value == {"full_name": "Kludex/starlette"}
+    assert http.urls() == [old, moved]
+
+
+def test_a_redirect_off_the_api_host_is_not_followed(tmp_path, meter):
+    store = FileStore(tmp_path)
+    url = f"{API}/repos/psf/requests"
+    http = FakeHttp(store, {url: [reply(302, {}, {"Location": "https://example.com/"})]})
+    assert rest_over(http, store).get(url, meter).status == "unsupported"
+    assert len(http.sent) == 1

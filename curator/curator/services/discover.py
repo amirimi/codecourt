@@ -6,7 +6,8 @@ lists the bug-labelled issues closed in the window and the pull requests merged 
 It ranks the pull requests by what the search results alone show, then checks them in that order: a linked issue's
 title when nothing else speaks of a correction, then the changed files. A check costs one or two core requests, so
 the meter decides how many candidates are checked. When it runs out, or GitHub asks for a longer wait than the
-reader may spend, discovery returns the seeds found so far, which are already in `seeds.jsonl`.
+reader may spend, discovery returns the seeds found so far, which are already in `seeds.jsonl`. A search GitHub
+refuses or defers raises `DiscoveryStopped`, so an empty result always means nothing matched.
 
 Priority, highest first:
 
@@ -49,8 +50,8 @@ class SeedStore(Protocol):
     root: Path
 
 
-class DiscoveryDeferred(RuntimeError):
-    """A search GitHub would not answer before `retry_at`."""
+class DiscoveryStopped(RuntimeError):
+    """GitHub did not answer a request discovery needs: a wait it asked for ends at `retry_at`, or it refused."""
 
     def __init__(self, message: str, retry_at: datetime | None) -> None:
         super().__init__(message)
@@ -118,8 +119,8 @@ class Discovery:
 
     def search(self, base: str, qualifier: str, since: date, until: date) -> Collected:
         found = self.rest.search_dated(base, qualifier, since, until, self.meter)
-        if found.status == "retry_at":
-            raise DiscoveryDeferred(found.detail, found.retry_at)
+        if found.status != "ok":
+            raise DiscoveryStopped(found.detail, found.retry_at)
         return found
 
     def bug_issues(self, since: date, until: date) -> frozenset[int]:
@@ -137,7 +138,7 @@ class Discovery:
         for number in numbers:
             found = self.rest.get(f"{API}/repos/{self.repository}/issues/{number}", self.meter)
             if found.status == "retry_at":
-                raise DiscoveryDeferred(found.detail, found.retry_at)
+                raise DiscoveryStopped(found.detail, found.retry_at)
             if found.status != "ok" or found.item is None:
                 continue
             try:
@@ -152,7 +153,7 @@ class Discovery:
         """The changed files under a package root, or None when the change touches no package or no test file."""
         found = self.rest.collection(f"{API}/repos/{self.repository}/pulls/{number}/files", FILE_CAP, self.meter)
         if found.status == "retry_at":
-            raise DiscoveryDeferred(found.detail, found.retry_at)
+            raise DiscoveryStopped(found.detail, found.retry_at)
         if found.status != "ok":
             return None
         paths = [ApiFile.model_validate(item.value).filename for item in found.items]
@@ -185,7 +186,7 @@ class Discovery:
 def current_name(profile: Profile, meter: Meter, rest: GitHubRest) -> str:
     found = rest.get(f"{API}/repos/{profile.repository}", meter)
     if found.status == "retry_at":
-        raise DiscoveryDeferred(found.detail, found.retry_at)
+        raise DiscoveryStopped(found.detail, found.retry_at)
     if found.status != "ok" or found.item is None or not isinstance(found.item.value, dict):
         return profile.repository
     name = found.item.value.get("full_name")
@@ -201,7 +202,7 @@ def check_in_order(discovery: Discovery, candidates: list[Candidate], store: See
     for found in candidates:
         try:
             seed = discovery.check(found)
-        except (BudgetPaused, DiscoveryDeferred):
+        except (BudgetPaused, DiscoveryStopped):
             break
         if seed is None:
             continue

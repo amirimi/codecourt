@@ -20,7 +20,7 @@ from urllib.parse import urlencode, urlsplit
 from pydantic import JsonValue, ValidationError
 
 from curator.adapters.github_payloads import ApiSearchPage
-from curator.adapters.http import NOT_MODIFIED, header
+from curator.adapters.http import NOT_MODIFIED, REDIRECTS, header
 from curator.domain.budget import BudgetExhausted, Meter
 from curator.domain.contracts import RecordedResponse
 from curator.services.ports import BudgetPaused, Http, HttpResponse, Store
@@ -35,6 +35,7 @@ FILE_CAP = 3000
 SEARCH_CAP = 1000
 UNCAPPED = 100_000
 ATTEMPTS = 3
+REDIRECT_HOPS = 3
 DEFAULT_RETRY = timedelta(seconds=60)
 NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
 
@@ -236,11 +237,22 @@ class GitHubRest:
         return Sent(response=None, prior=None, retry_at=self.not_before.get(resource))
 
     def page(self, url: str, meter: Meter) -> Page:
-        sent = self.send("GET", url, None, meter)
-        response = sent.response
-        prior = sent.prior
-        if response is None:
-            return Page(status="retry_at", item=None, link=None, retry_at=sent.retry_at, detail=f"{url} may be retried at {sent.retry_at}")
+        """One page, following GitHub's own redirects for a renamed or moved repository within the API host."""
+        current = url
+        for _ in range(REDIRECT_HOPS + 1):
+            sent = self.send("GET", current, None, meter)
+            response = sent.response
+            if response is None:
+                return Page(status="retry_at", item=None, link=None, retry_at=sent.retry_at, detail=f"{current} may be retried at {sent.retry_at}")
+            if response.status not in REDIRECTS:
+                return self.answered(current, response, sent.prior)
+            location = header(response.headers, "location")
+            if location is None or not location.startswith(f"{API}/"):
+                return Page(status="unsupported", item=None, link=None, retry_at=None, detail=f"{current} redirected off the API to {location}")
+            current = location
+        return Page(status="unsupported", item=None, link=None, retry_at=None, detail=f"{url} redirected more than {REDIRECT_HOPS} times")
+
+    def answered(self, url: str, response: HttpResponse, prior: RecordedResponse | None) -> Page:
         status = classify(response.status)
         if status != "ok":
             return Page(status=status, item=None, link=None, retry_at=None, detail=f"{url} answered {response.status}")

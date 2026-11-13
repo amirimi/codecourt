@@ -6,7 +6,7 @@ from curator.adapters.github_rest import API, dated_query, search_url
 from curator.adapters.store import FileStore, read_lines
 from curator.domain.budget import Meter
 from curator.domain.contracts import Seed
-from curator.services.discover import discover
+from curator.services.discover import DiscoveryStopped, discover
 from tests.sources_support import FakeHttp, reply, rest_over
 
 
@@ -91,3 +91,10 @@ def test_the_meter_bounds_how_many_candidates_are_checked(tmp_path, requests_pro
     seeds, http, _ = run(tmp_path, meter, requests_profile, replies())
     assert [seed.pull for seed in seeds] == [2]
     assert len(http.sent) == 4
+
+
+def test_a_search_github_refuses_stops_discovery_instead_of_finding_nothing(tmp_path, meter, requests_profile):
+    answers = replies()
+    answers[search_url(dated_query('repo:psf/requests is:issue label:"Bug","Regression"', "closed", START, TODAY))] = [reply(422, {"message": "Validation Failed"})]
+    with pytest.raises(DiscoveryStopped):
+        run(tmp_path, meter, requests_profile, answers)
