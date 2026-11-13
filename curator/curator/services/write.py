@@ -1,0 +1,199 @@
+"""Writing rendered cases into a LiCode fixture tree, per section 12 of docs/curator.md.
+
+The episode's cases are written in order, each into `cases/<key>/` with its draft's files and its bundle as
+`evidence/bundle.json`. They are then placed together: appended, in order, to the first track whose paths match the
+shown files, or to the profile's default track, each track holding at most eight cases and a full one continuing as
+`<key>-2`, `<key>-3`. A missing track is created from the profile with a `service` of up to four `def` lines the new
+cases show, most shared first, and added to `practice.yaml`. A case already placed is left where it is, so writing
+twice changes nothing. Regenerating `docs/track-stats.sql` is change A4 of milestone M4 and is not done here.
+"""
+
+from __future__ import annotations
+
+import difflib
+import re
+from collections import Counter
+from pathlib import Path, PurePosixPath
+
+import yaml
+
+from curator.domain.contracts import Bundle, CaseDraft
+from curator.domain.profile import Profile, TrackProfile
+
+MAX_TRACK_CASES = 8
+MAX_SERVICE = 4
+DEF_LINE = re.compile(r"^(?:async\s+)?def\s+(\w+)\s*\(.*:$")
+NEXT_STEP = {
+    "label": "Review historical changes",
+    "url": "/archive",
+    "note": "Real changes from other projects, with their recorded outcomes.",
+}
+ROMAN = (("X", 10), ("IX", 9), ("V", 5), ("IV", 4), ("I", 1))
+
+
+def write_file(path: Path, text: str) -> None:
+    if path.is_file() and path.read_text() == text:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def case_folder(tree: Path, key: str) -> Path:
+    folder = tree / "cases" / key
+    assert folder.parent == tree / "cases" and key == PurePosixPath(key).name, f"{key} is not a case folder name"
+    return folder
+
+
+def write_case(draft: CaseDraft, bundle: Bundle, tree: Path) -> Path:
+    assert bundle.case == draft.key, f"the bundle of {bundle.case} does not belong to {draft.key}"
+    folder = case_folder(tree, draft.key)
+    for draft_file in draft.files:
+        relative = PurePosixPath(draft_file.path)
+        assert not relative.is_absolute() and ".." not in relative.parts, f"{draft_file.path} leaves the case folder"
+        write_file(folder / relative, draft_file.text)
+    write_file(folder / "evidence" / "bundle.json", bundle.model_dump_json(indent=2) + "\n")
+    return folder
+
+
+def roman(number: int) -> str:
+    written = ""
+    for numeral, value in ROMAN:
+        while number >= value:
+            written += numeral
+            number -= value
+    return written
+
+
+def track_key(base: TrackProfile, index: int) -> str:
+    if index == 1:
+        return base.key
+    return f"{base.key}-{index}"
+
+
+def track_title(base: TrackProfile, index: int) -> str:
+    if index == 1:
+        return base.title
+    return f"{base.title} {roman(index)}"
+
+
+def practice_tracks(tree: Path) -> list[str]:
+    return list(yaml.safe_load((tree / "practice.yaml").read_text())["tracks"])
+
+
+def track_cases(tree: Path, key: str) -> list[str] | None:
+    path = tree / "tracks" / f"{key}.yaml"
+    if not path.is_file():
+        return None
+    return list(yaml.safe_load(path.read_text())["cases"])
+
+
+def holding_track(tree: Path, key: str) -> str | None:
+    for track in practice_tracks(tree):
+        cases = track_cases(tree, track)
+        if cases is not None and key in cases:
+            return track
+    return None
+
+
+def shown_lines(folder: Path) -> list[str]:
+    """Every line LiCode serves of a case: the diff with its context, and each view, stripped."""
+    document = yaml.safe_load((folder / "case.yaml").read_text())
+    lines: list[str] = []
+    for entry in document["files"]:
+        before = (folder / entry["before"]).read_text().splitlines()
+        after = (folder / entry["after"]).read_text().splitlines()
+        for line in list(difflib.unified_diff(before, after, n=3, lineterm=""))[2:]:
+            if not line.startswith("@@"):
+                lines.append(line[1:].strip())
+    for view in document["views"]:
+        lines.extend(line.strip() for line in (folder / view["file"]).read_text().splitlines())
+    return lines
+
+
+def service(tree: Path, keys: tuple[str, ...]) -> list[dict[str, str]]:
+    shared: Counter[str] = Counter()
+    order: list[str] = []
+    for key in keys:
+        found = [line for line in dict.fromkeys(shown_lines(case_folder(tree, key))) if DEF_LINE.match(line)]
+        shared.update(found)
+        order.extend(line for line in found if line not in order)
+    ranked = sorted(order, key=lambda line: (-shared[line], order.index(line)))[:MAX_SERVICE]
+    parts = []
+    for line in ranked:
+        matched = DEF_LINE.match(line)
+        assert matched is not None
+        parts.append({"name": matched.group(1), "signature": line})
+    return parts
+
+
+def create_track(tree: Path, base: TrackProfile, index: int, keys: tuple[str, ...]) -> None:
+    key = track_key(base, index)
+    document = {
+        "key": key,
+        "title": track_title(base, index),
+        "destination": base.destination,
+        "introduction": base.introduction,
+        "service": service(tree, keys),
+        "topics": list(base.topics),
+        "next_step": NEXT_STEP,
+        "cases": list(keys),
+    }
+    write_file(tree / "tracks" / f"{key}.yaml", yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
+    listed = practice_tracks(tree)
+    if key not in listed:
+        practice = tree / "practice.yaml"
+        text = practice.read_text()
+        if not text.endswith("\n"):
+            text += "\n"
+        write_file(practice, f"{text}  - {key}\n")
+        if practice_tracks(tree) != [*listed, key]:
+            write_file(practice, yaml.safe_dump({"tracks": [*listed, key]}, sort_keys=False))
+
+
+def append_cases(tree: Path, key: str, keys: tuple[str, ...]) -> None:
+    path = tree / "tracks" / f"{key}.yaml"
+    original = path.read_text()
+    document = yaml.safe_load(original)
+    wanted = [*document["cases"], *keys]
+    text = original
+    if not text.endswith("\n"):
+        text += "\n"
+    text += "".join(f"  - {case}\n" for case in keys)
+    try:
+        appended = yaml.safe_load(text)
+    except yaml.YAMLError:
+        appended = None
+    if isinstance(appended, dict) and appended.get("cases") == wanted:
+        write_file(path, text)
+        return
+    document["cases"] = wanted
+    write_file(path, yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
+
+
+def place(tree: Path, profile: Profile, keys: tuple[str, ...], paths: tuple[str, ...]) -> str:
+    """Put cases, in order, into one track with room for all of them, and return that track's key."""
+    base = profile.track_for(paths)
+    placed = [track for key in keys if (track := holding_track(tree, key)) is not None]
+    waiting = tuple(key for key in keys if holding_track(tree, key) is None)
+    if not waiting:
+        return placed[0]
+    index = 1
+    while True:
+        key = track_key(base, index)
+        cases = track_cases(tree, key)
+        if cases is None:
+            create_track(tree, base, index, waiting)
+            return key
+        if (not placed or placed[0] == key) and len(cases) + len(waiting) <= MAX_TRACK_CASES:
+            append_cases(tree, key, waiting)
+            return key
+        index += 1
+
+
+def write(cases: tuple[tuple[CaseDraft, Bundle], ...], tree: Path, profile: Profile) -> str:
+    """Write an episode's cases into the fixture tree and place them together, returning the track that holds them."""
+    assert cases, "write needs at least one case"
+    for draft, bundle in cases:
+        write_case(draft, bundle, tree)
+    paths = tuple(dict.fromkeys(excerpt.path for _, bundle in cases for excerpt in bundle.excerpts if excerpt.kind == "change"))
+    return place(tree, profile, tuple(draft.key for draft, _ in cases), paths)
