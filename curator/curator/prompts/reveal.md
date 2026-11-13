@@ -75,7 +75,8 @@ Never type a number, a date, a version or a reference. Write placeholders, and c
 | `{interval:E1,E3}` | the days between two events, such as "eleven days later" |
 | `{advisory:A1}` | the advisory's CVE or GHSA identifier |
 
-Use only the pull requests, issues, releases, events and advisories the request lists. Digits inside backticks are
+A `{date:E…}` or `{interval:E…,E…}` names only events whose claims the sentence binds: each claim line shows its
+event's label. Use only the pull requests, issues, releases, events and advisories the request lists. Digits inside backticks are
 code and must occur in the shown code or in a claim. No person's name or login appears anywhere.
 
 ## Style

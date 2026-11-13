@@ -475,7 +475,7 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
         Beat(id="b_release_2", phase="after", exhibits=("x_q2201",), prose={
             "tab": (said("Requests 2.20.1 follows", ("cl_release_2_20_1",), "{release:v2.20.1} follows"),),
             "title": (said("A follow-up release changes the rule.", ("cl_release_2_20_1",)),),
-            "text": (said("Ten days later, Requests 2.20.1 ships a narrower comparison.", ("cl_release_2_20_1",), "{interval:E3,E5}, {release:v2.20.1} ships a narrower comparison."),),
+            "text": (said("Ten days later, Requests 2.20.1 ships a narrower comparison.", ("cl_reported", "cl_release_2_20_1"), "{interval:E3,E5}, {release:v2.20.1} ships a narrower comparison."),),
         }, event="Er2201", cites=(), decision=None),
     )
     return JourneyPlan(

@@ -722,12 +722,25 @@ def resolves(evidence: Evidence, kind: str, value: str) -> bool:
             return False
 
 
+def unbound_events(evidence: Evidence, sentence: Sentence, kind: str, value: str) -> list[str]:
+    """The event labels a date or interval names that no claim bound to the sentence records. A sentence before a
+    decision binds no claims and is checked only for resolving."""
+    if kind not in ("date", "interval") or not sentence.claims:
+        return []
+    bound = {claim.event for claim_id in sentence.claims if (claim := evidence.claim(claim_id)) is not None and claim.event is not None}
+    labels = event_labels(evidence.episode)
+    return [label.strip() for label in value.split(",") if labels.get(label.strip()) not in bound]
+
+
 def gate_p2(context: GateContext) -> GateResult:
     problems = []
     for sentence in all_sentences(context.plan):
         for placeholder in placeholders(sentence.template):
             if not resolves(context.evidence, placeholder.kind, placeholder.value):
                 problems.append(f"{{{placeholder.kind}:{placeholder.value}}} names nothing in this episode")
+                continue
+            for label in unbound_events(context.evidence, sentence, placeholder.kind, placeholder.value):
+                problems.append(f"{{{placeholder.kind}:{placeholder.value}}} names event {label}, which no claim bound to {sentence.rendered!r} records")
         if not follows_template(sentence.template, sentence.rendered):
             problems.append(f"{sentence.rendered!r} departs from its template outside placeholders")
     return verdict("P2", problems)

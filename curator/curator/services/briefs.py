@@ -248,13 +248,18 @@ def event_lines(material: Material) -> list[str]:
     return lines
 
 
-def claim_lines(claims: tuple[Claim, ...]) -> list[str]:
+def claim_lines(claims: tuple[Claim, ...], labels: dict[str, str]) -> list[str]:
+    """Each claim numbered, with its kind, and for an event's claim the label its date placeholder uses."""
+    by_event = {event_id: label for label, event_id in labels.items()}
     lines = []
     for number, claim in enumerate(claims, start=1):
         text = claim.text
         if claim.kind == "attributed_position":
             text = source(claim.text.split(" says: ")[0], claim.text.split(" says: ", 1)[1])
-        lines.append(f"{number}. [{claim.kind}] {text}")
+        tag = claim.kind
+        if claim.event is not None and claim.event in by_event:
+            tag = f"{claim.kind}, event {by_event[claim.event]}"
+        lines.append(f"{number}. [{tag}] {text}")
     return lines
 
 
@@ -314,14 +319,14 @@ def reveal_brief(material: Material, skeleton: Skeleton, claims: tuple[Claim, ..
         "## Events",
         *event_lines(material),
         "## Claims",
-        *claim_lines(claims),
+        *claim_lines(claims, event_labels(material.episode)),
     ]
     versions = {ref.version_id for claim in claims for ref in claim.refs} | excerpt_versions(material.excerpts)
     return Brief(content="\n".join(parts), versions=tuple(sorted(versions)), excerpts=tuple(excerpt.id for excerpt in material.excerpts.excerpts))
 
 
-def evidence_lines(claims: tuple[Claim, ...], used: set[int]) -> list[str]:
-    return [line for number, line in enumerate(claim_lines(claims), start=1) if number in used]
+def evidence_lines(material: Material, claims: tuple[Claim, ...], used: set[int]) -> list[str]:
+    return [line for number, line in enumerate(claim_lines(claims, event_labels(material.episode)), start=1) if number in used]
 
 
 def review_brief(material: Material, sentences: tuple[Located, ...], quotes: dict[str, str], answer: FrameAnswer, claims: tuple[Claim, ...], central: int) -> Brief:
@@ -335,7 +340,7 @@ def review_brief(material: Material, sentences: tuple[Located, ...], quotes: dic
         roled_options_text(answer),
         f"## The central claim\n\nClaim {central}: {claims[central - 1].text}",
         "## Claims and their evidence",
-        *evidence_lines(claims, used),
+        *evidence_lines(material, claims, used),
     ]
     versions = {ref.version_id for number in used for ref in claims[number - 1].refs}
     return Brief(content="\n".join(parts), versions=tuple(sorted(versions)), excerpts=())
