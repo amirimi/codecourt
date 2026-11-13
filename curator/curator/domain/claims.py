@@ -1,0 +1,377 @@
+"""The claims a sentence after a decision may be bound to, built by code before `reveal` runs (section 9, "After the
+decision").
+
+A recorded fact comes from a history event or a relationship in state `explicit` or `corroborated`. An observation
+comes from one probe's result at one revision. An attributed position is one sentence of a report, a pull request's
+body or the history file's section at a tag, held as an `EvidenceRef` of character offsets into the stored text. An
+absence is the `input_untested` query: no call to the target in any test at `reviewed` passes the discriminating
+arguments. One interpretation claim exists for the payoff alone. Structural claims are not used by these families.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import re
+from collections.abc import Iterator
+
+from pydantic import JsonValue
+
+from curator.domain.contracts import (
+    ArtifactVersion,
+    Claim,
+    Cut,
+    Episode,
+    EvidenceRef,
+    HistoryEvent,
+    Observation,
+    Probe,
+    Relationship,
+    StructuralQuery,
+    sha256_text,
+    short_id,
+)
+
+
+MAX_SPAN = 320
+SENTENCE_BREAK = re.compile(r"(?<=[.?!])(?<!e\.g\.)(?<!i\.e\.)\s+")
+HEADING = re.compile(r"^(?:\*\*[^*]+\*\*|\d+\.\d+(?:\.\d+)?\s+\(.*\))$")
+BULLET = re.compile(r"^(?:[-*]|\d+\.)\s+")
+RELEASE_HEADER = re.compile(r"^\d+\.\d+(?:\.\d+)?\s+\(", re.MULTILINE)
+FACT_RELATIONSHIPS = ("closes", "references", "corrects", "introduces", "releases", "reverts")
+FACT_STATES = ("explicit", "corroborated")
+
+
+def is_prose_line(line: str, fenced: bool, continuing: bool) -> bool:
+    """A line of prose: outside fences, no heading, table or quote marker, and indented only when it continues a
+    paragraph, as a wrapped list item does."""
+    stripped = line.strip()
+    if fenced or not stripped or stripped.startswith(("```", "#", "|", ">", "<!--")):
+        return False
+    if line.startswith("    ") and not continuing:
+        return False
+    return bool(set(stripped) - set("-="))
+
+
+def paragraphs(text: str, start: int, end: int) -> Iterator[tuple[int, int]]:
+    """Prose paragraphs between two offsets, skipping fenced code, headings, tables and indented code."""
+    fenced = False
+    offset = start
+    block_start: int | None = None
+    for line in text[start:end].splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            fenced = not fenced
+        prose = is_prose_line(line, fenced, block_start is not None)
+        if prose and block_start is None:
+            block_start = offset
+        if not prose and block_start is not None:
+            yield block_start, offset
+            block_start = None
+        if BULLET.match(stripped) and block_start is not None and block_start != offset:
+            yield block_start, offset
+            block_start = offset
+        offset += len(line)
+    if block_start is not None:
+        yield block_start, offset
+
+
+def sentences(text: str, start: int, end: int) -> Iterator[tuple[int, int]]:
+    cursor = start
+    pieces = SENTENCE_BREAK.split(text[start:end])
+    for piece in pieces:
+        found = text.find(piece, cursor)
+        yield found, found + len(piece)
+        cursor = found + len(piece)
+
+
+def trimmed(text: str, start: int, end: int) -> tuple[int, int]:
+    span = text[start:end]
+    bullet = BULLET.match(span.lstrip())
+    lead = len(span) - len(span.lstrip())
+    if bullet is not None:
+        lead += bullet.end()
+    return start + lead, end - (len(span) - len(span.rstrip()))
+
+
+def segments(text: str, start: int, end: int) -> tuple[tuple[int, int], ...]:
+    """The sentences of a text's prose between two offsets, each as character offsets, none longer than a quote."""
+    found = []
+    for block_start, block_end in paragraphs(text, start, end):
+        for sentence_start, sentence_end in sentences(text, block_start, block_end):
+            left, right = trimmed(text, sentence_start, sentence_end)
+            if 3 <= right - left <= MAX_SPAN and HEADING.match(text[left:right]) is None:
+                found.append((left, right))
+    return tuple(found)
+
+
+def release_section(text: str, tag: str) -> tuple[int, int]:
+    """The offsets of the history file's section for one version, or the whole text when it has none."""
+    version = re.escape(tag.removeprefix("v"))
+    header = re.search(rf"^{version}\s+\(", text, re.MULTILINE)
+    if header is None:
+        return 0, len(text)
+    following = RELEASE_HEADER.search(text, header.end())
+    if following is None:
+        return header.start(), len(text)
+    return header.start(), following.start()
+
+
+def version_label(version: ArtifactVersion) -> str:
+    match version.kind:
+        case "pull":
+            return f"pull request {version.native_id}"
+        case "issue":
+            return f"issue {version.native_id}"
+        case "commit":
+            return f"commit {version.native_id[:8]}"
+        case _:
+            return version.native_id
+
+
+def subject_label(episode: Episode, version_id: str) -> str:
+    version = episode.version(version_id)
+    if version is None:
+        return version_id
+    return version_label(version)
+
+
+def event_text(episode: Episode, event: HistoryEvent) -> str:
+    what = subject_label(episode, event.subject)
+    if event.release is not None:
+        what = f"release {event.release}"
+    return f"Event {event.kind}: {what}, at {event.at.isoformat()} ({event.at_basis})."
+
+
+def event_claim(episode: Episode, event: HistoryEvent) -> Claim:
+    return Claim(
+        id=short_id("claim", "event", event.id),
+        kind="recorded_fact",
+        text=event_text(episode, event),
+        refs=(),
+        observations=(),
+        event=event.id,
+        query=None,
+        available_by=event.at,
+    )
+
+
+def relationship_claim(episode: Episode, relationship: Relationship) -> Claim:
+    text = (
+        f"{subject_label(episode, relationship.source)} {relationship.kind} {subject_label(episode, relationship.target)}"
+        f" ({relationship.state}, by {relationship.method})."
+    )
+    return Claim(
+        id=short_id("claim", "relationship", relationship.source, relationship.target, relationship.kind),
+        kind="recorded_fact",
+        text=text,
+        refs=(),
+        observations=(),
+        event=None,
+        query=None,
+        available_by=None,
+    )
+
+
+def member_name(probe: Probe) -> str:
+    return probe.target.split("::")[-1].split(".")[-1]
+
+
+def call_text(probe: Probe) -> str:
+    arguments = ", ".join(json.dumps(argument) for argument in probe.args)
+    return f"{member_name(probe)}({arguments})"
+
+
+def result_text(probe: Probe, observation: Observation) -> str:
+    match observation.outcome:
+        case "raised":
+            return f"raised {observation.exception}"
+        case _:
+            value = json.dumps(observation.value)
+            if probe.read == "return":
+                return f"returned {value}"
+            return f"gave {value} for `{probe.read}` after the call"
+
+
+def observation_claim(probe: Probe, observation: Observation) -> Claim:
+    path = probe.target.split("::")[0]
+    lines = ", ".join(str(line) for line in observation.lines)
+    return Claim(
+        id=short_id("claim", "observation", observation.id),
+        kind="observation",
+        text=f"At {observation.revision[:8]}, {call_text(probe)} {result_text(probe, observation)}; lines {lines} of {path} ran.",
+        refs=(),
+        observations=(observation.id,),
+        event=None,
+        query=None,
+        available_by=None,
+    )
+
+
+def observation_claims(episode: Episode, cut: Cut) -> list[Claim]:
+    """Every result of a discriminating probe, and every other probe's result at the reviewed revision."""
+    assert cut.code is not None
+    discriminating: tuple[str, ...] = ()
+    if episode.attribution is not None:
+        discriminating = episode.attribution.probes
+    probes = {probe.id: probe for probe in episode.probes}
+    found = []
+    for observation in sorted(episode.observations, key=lambda entry: (entry.probe_id not in discriminating, entry.probe_id, entry.revision)):
+        if observation.outcome not in ("value", "raised") or observation.probe_id not in probes:
+            continue
+        if observation.probe_id in discriminating or observation.revision == cut.code.reviewed:
+            found.append(observation_claim(probes[observation.probe_id], observation))
+    return found
+
+
+def release_of(episode: Episode, version_id: str) -> str | None:
+    return next((event.release for event in episode.events if event.kind == "released" and event.subject == version_id), None)
+
+
+def attributed_claims(episode: Episode, source: ArtifactVersion, texts: dict[str, str]) -> list[Claim]:
+    if source.text_sha256 is None or source.text_sha256 not in texts:
+        return []
+    text = texts[source.text_sha256]
+    start, end = 0, len(text)
+    tag = release_of(episode, source.id)
+    if tag is not None:
+        start, end = release_section(text, tag)
+    found = []
+    for left, right in segments(text, start, end):
+        span = text[left:right]
+        found.append(Claim(
+            id=short_id("claim", "attributed", source.id, str(left), str(right)),
+            kind="attributed_position",
+            text=f"{version_label(source)} says: {span}",
+            refs=(EvidenceRef(version_id=source.id, start=left, end=right, sha256=sha256_text(span)),),
+            observations=(),
+            event=None,
+            query=None,
+            available_by=source.available_by,
+        ))
+    return found
+
+
+def literal(node: ast.expr) -> JsonValue | None:
+    try:
+        return ast.literal_eval(node)
+    except (ValueError, SyntaxError, TypeError):
+        return None
+
+
+def calls_member(function: ast.AST, member: str) -> list[ast.Call]:
+    found = []
+    for node in ast.walk(function):
+        if not isinstance(node, ast.Call):
+            continue
+        match node.func:
+            case ast.Name(id=name) | ast.Attribute(attr=name) if name == member:
+                found.append(node)
+            case _:
+                pass
+    return found
+
+
+def table_rows(function: ast.FunctionDef | ast.AsyncFunctionDef) -> list[JsonValue]:
+    rows: list[JsonValue] = []
+    for decorator in function.decorator_list:
+        if isinstance(decorator, ast.Call) and len(decorator.args) >= 2:
+            table = literal(decorator.args[1])
+            if isinstance(table, (list, tuple)):
+                rows.extend(list(row) if isinstance(row, tuple) else row for row in table)
+    return rows
+
+
+def passes_arguments(source: str, member: str, arguments: list[list[JsonValue]]) -> bool:
+    """Whether any call to the member passes one of the argument lists, as literals or as a parametrize row."""
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        calls = calls_member(node, member)
+        if not calls:
+            continue
+        for call in calls:
+            if [literal(argument) for argument in call.args] in arguments:
+                return True
+        if any(row in arguments for row in table_rows(node)):
+            return True
+    return False
+
+
+def absence_claim(episode: Episode, cut: Cut, tests: dict[str, str]) -> Claim | None:
+    """The `input_untested` absence: no test at `reviewed` passes a discriminating probe's arguments to its target."""
+    assert cut.code is not None
+    if episode.attribution is None or not tests:
+        return None
+    probes = [probe for probe in episode.probes if probe.id in episode.attribution.probes]
+    if not probes:
+        return None
+    member = member_name(probes[0])
+    arguments = [list(probe.args) for probe in probes]
+    found = any(passes_arguments(source, member, arguments) for source in tests.values())
+    if found:
+        return None
+    query = StructuralQuery(
+        pattern=f"a call to {member} with the arguments of any of {json.dumps(arguments)}",
+        paths=tuple(sorted(tests)),
+        revision=cut.code.reviewed,
+        found=False,
+    )
+    return Claim(
+        id=short_id("claim", "absence", cut.id, member),
+        kind="absence",
+        text=f"No test in {', '.join(sorted(tests))} at {cut.code.reviewed[:8]} calls {member} with a discriminating probe's arguments.",
+        refs=(),
+        observations=(),
+        event=None,
+        query=query,
+        available_by=None,
+    )
+
+
+def interpretation_claim(cut: Cut) -> Claim:
+    return Claim(
+        id=short_id("claim", "interpretation", cut.id),
+        kind="interpretation",
+        text="The lesson the journey draws from its central claim. Allowed only in the payoff.",
+        refs=(),
+        observations=(),
+        event=None,
+        query=None,
+        available_by=None,
+    )
+
+
+def build_claims(episode: Episode, cut: Cut, sources: tuple[str, ...], texts: dict[str, str], tests: dict[str, str]) -> tuple[Claim, ...]:
+    """Every claim a plan for this cut may bind: events and relationships, observations, the sentences of each quoted
+    source, the absence when the input was untested, and the payoff's interpretation."""
+    claims: list[Claim] = [event_claim(episode, event) for event in sorted(episode.events, key=lambda event: (event.at, event.id))]
+    claims += [
+        relationship_claim(episode, relationship) for relationship in episode.relationships
+        if relationship.kind in FACT_RELATIONSHIPS and relationship.state in FACT_STATES
+    ]
+    claims += observation_claims(episode, cut)
+    for source_id in dict.fromkeys(sources):
+        source = episode.version(source_id)
+        if source is not None:
+            claims += attributed_claims(episode, source, texts)
+    absence = absence_claim(episode, cut, tests)
+    if absence is not None:
+        claims.append(absence)
+    claims.append(interpretation_claim(cut))
+    return tuple(claims)
+
+
+def central_claim(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> str | None:
+    """The observation the journey exists to show: the first discriminating probe's result at the reviewed revision."""
+    assert cut.code is not None
+    if episode.attribution is None or not episode.attribution.probes:
+        return None
+    probe_id = episode.attribution.probes[0]
+    observation = next((entry for entry in episode.observations if entry.probe_id == probe_id and entry.revision == cut.code.reviewed), None)
+    if observation is None:
+        return None
+    claim_id = short_id("claim", "observation", observation.id)
+    if any(claim.id == claim_id for claim in claims):
+        return claim_id
+    return None
