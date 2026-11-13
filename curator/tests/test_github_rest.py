@@ -1,0 +1,167 @@
+from datetime import date, timedelta
+
+import httpx
+import pytest
+
+from curator.adapters.github_rest import API, COMMIT_CAP, FILE_CAP, dated_query, search_url
+from curator.adapters.http import LiveHttp, conditional_key
+from curator.adapters.store import FileStore
+from curator.domain.budget import Meter
+from curator.services.ports import BudgetPaused
+from tests.sources_support import NOW, FakeHttp, reply, rest_over
+
+
+FILES = f"{API}/repos/psf/requests/pulls/1/files"
+COMMITS = f"{API}/repos/psf/requests/pulls/1/commits"
+
+
+@pytest.fixture
+def meter(policy):
+    return Meter(limits=policy.budget, price=policy.price())
+
+
+def page_of(start, count):
+    return [{"n": number} for number in range(start, start + count)]
+
+
+def test_a_collection_is_paged_to_its_end_following_each_next_link_as_given(tmp_path, meter):
+    store = FileStore(tmp_path)
+    second = f"{FILES}?per_page=100&page=2&cursor=Y3Vyc29y"
+    third = f"{API}/repositories/1362490/pulls/1/files?per_page=100&page=3"
+    http = FakeHttp(store, {
+        f"{FILES}?per_page=100": [reply(200, page_of(0, 100), {"Link": f'<{second}>; rel="next", <{third}>; rel="last"'})],
+        second: [reply(200, page_of(100, 100), {"Link": f'<{third}>; rel="next"'})],
+        third: [reply(200, page_of(200, 7))],
+    })
+    found = rest_over(http, store).collection(FILES, FILE_CAP, meter)
+    assert found.status == "ok"
+    assert found.complete
+    assert [item.value["n"] for item in found.items] == list(range(207))
+    assert http.urls() == [f"{FILES}?per_page=100", second, third]
+    assert meter.requests == 3
+
+
+def test_a_commit_list_stops_at_250_and_is_marked_partial(tmp_path, meter):
+    store = FileStore(tmp_path)
+    pages = {f"{COMMITS}?per_page=100&page={number}": [reply(200, page_of(number * 100, 100), {"Link": f'<{COMMITS}?per_page=100&page={number + 1}>; rel="next"'})] for number in (2, 3)}
+    pages[f"{COMMITS}?per_page=100"] = [reply(200, page_of(0, 100), {"Link": f'<{COMMITS}?per_page=100&page=2>; rel="next"'})]
+    http = FakeHttp(store, pages)
+    found = rest_over(http, store).collection(COMMITS, COMMIT_CAP, meter)
+    assert found.status == "ok"
+    assert not found.complete
+    assert len(found.items) == COMMIT_CAP
+    assert len(http.sent) == 3
+
+
+def test_a_stored_etag_is_revalidated_and_a_304_reuses_the_stored_body(tmp_path, meter):
+    store = FileStore(tmp_path)
+    url = f"{API}/repos/psf/requests/pulls/1"
+    http = FakeHttp(store, {url: [reply(200, {"number": 1}, {"ETag": '"abc"'}), reply(304, None, {"ETag": '"abc"'})]})
+    rest = rest_over(http, store)
+    first = rest.get(url, meter)
+    second = rest.get(url, meter)
+    assert "If-None-Match" not in http.sent[0][1]
+    assert http.sent[1][1]["If-None-Match"] == '"abc"'
+    assert second.item.value == {"number": 1}
+    assert second.item.object_sha256 == first.item.object_sha256
+    assert store.response("GET", url, None).status == 200
+    assert store.response("GET", url, conditional_key('"abc"')).status == 304
+
+
+def test_live_http_records_a_304_without_losing_the_200_it_revalidated(tmp_path):
+    store = FileStore(tmp_path)
+    url = "https://api.github.com/repos/psf/requests/pulls/1"
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.headers.get("if-none-match") == '"abc"':
+            return httpx.Response(304, headers={"etag": '"abc"'})
+        return httpx.Response(200, json={"number": 1}, headers={"etag": '"abc"'})
+
+    with httpx.Client(transport=httpx.MockTransport(answer)) as client:
+        live = LiveHttp(store=store, client=client, clock=lambda: NOW)
+        live.get(url, {})
+        revalidated = live.get(url, {"If-None-Match": '"abc"'})
+    assert revalidated.status == 304
+    assert store.response("GET", url, None).status == 200
+    assert FileStore(tmp_path).response("GET", url, None).status == 200
+    assert FileStore(tmp_path).response("GET", url, conditional_key('"abc"')).status == 304
+
+
+def test_a_403_at_the_rate_limit_stores_the_reset_and_sends_nothing_until_then(tmp_path, meter):
+    store = FileStore(tmp_path)
+    url = f"{API}/repos/psf/requests/pulls/1"
+    reset = int((NOW + timedelta(minutes=20)).timestamp())
+    http = FakeHttp(store, {url: [reply(403, {"message": "API rate limit exceeded"}, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": str(reset)})]})
+    rest = rest_over(http, store)
+    first = rest.get(url, meter)
+    assert first.status == "retry_at"
+    assert first.retry_at == NOW + timedelta(minutes=20)
+    assert rest.not_before["core"] == first.retry_at
+    again = rest.get(url, meter)
+    assert again.status == "retry_at"
+    assert len(http.sent) == 1
+    assert store.response("GET", url, None) is None
+
+
+def test_a_429_with_retry_after_stores_its_time(tmp_path, meter):
+    store = FileStore(tmp_path)
+    url = f"{API}/repos/psf/requests/issues/2"
+    http = FakeHttp(store, {url: [reply(429, {"message": "slow down"}, {"Retry-After": "90"})]})
+    found = rest_over(http, store).get(url, meter)
+    assert found.status == "retry_at"
+    assert found.retry_at == NOW + timedelta(seconds=90)
+
+
+def test_a_wait_within_the_limit_is_waited_out_and_the_request_retried(tmp_path, meter):
+    store = FileStore(tmp_path)
+    url = f"{API}/repos/psf/requests/issues/2"
+    http = FakeHttp(store, {url: [reply(429, {}, {"Retry-After": "5"}), reply(200, {"number": 2})]})
+    waited = []
+    rest = rest_over(http, store, max_wait=timedelta(seconds=10))
+    rest.wait = waited.append
+    found = rest.get(url, meter)
+    assert found.status == "ok"
+    assert waited == [NOW + timedelta(seconds=5)]
+    assert meter.requests == 2
+
+
+def test_a_403_without_a_rate_limit_is_forbidden(tmp_path, meter):
+    store = FileStore(tmp_path)
+    url = f"{API}/repos/psf/requests/issues/3"
+    http = FakeHttp(store, {url: [reply(403, {"message": "Repository access blocked"})]})
+    assert rest_over(http, store).get(url, meter).status == "forbidden"
+
+
+def test_a_search_reaching_1000_is_split_by_date(tmp_path, meter):
+    store = FileStore(tmp_path)
+    base = "repo:psf/requests is:pr is:merged"
+    whole = dated_query(base, "merged", date(2020, 1, 1), date(2020, 1, 4))
+    early = dated_query(base, "merged", date(2020, 1, 1), date(2020, 1, 2))
+    late = dated_query(base, "merged", date(2020, 1, 3), date(2020, 1, 4))
+    http = FakeHttp(store, {
+        search_url(whole): [reply(200, {"total_count": 1000, "incomplete_results": False, "items": [{"number": 0}]})],
+        search_url(early): [reply(200, {"total_count": 2, "incomplete_results": False, "items": [{"number": 1}, {"number": 2}]})],
+        search_url(late): [reply(200, {"total_count": 1, "incomplete_results": False, "items": [{"number": 3}]})],
+    })
+    found = rest_over(http, store).search_dated(base, "merged", date(2020, 1, 1), date(2020, 1, 4), meter)
+    assert found.complete
+    assert [item.value["number"] for item in found.items] == [1, 2, 3]
+
+
+def test_a_search_reporting_incomplete_results_on_a_single_day_is_partial(tmp_path, meter):
+    store = FileStore(tmp_path)
+    base = "repo:psf/requests is:pr is:merged"
+    day = dated_query(base, "merged", date(2020, 1, 1), date(2020, 1, 1))
+    http = FakeHttp(store, {search_url(day): [reply(200, {"total_count": 3, "incomplete_results": True, "items": [{"number": 1}]})]})
+    found = rest_over(http, store).search_dated(base, "merged", date(2020, 1, 1), date(2020, 1, 1), meter)
+    assert not found.complete
+    assert [item.value["number"] for item in found.items] == [1]
+
+
+def test_a_meter_that_refuses_pauses_the_request(tmp_path, policy):
+    store = FileStore(tmp_path)
+    url = f"{API}/repos/psf/requests/pulls/1"
+    meter = Meter(limits=policy.budget.model_copy(update={"http_requests": 0}), price=policy.price())
+    http = FakeHttp(store, {url: [reply(200, {"number": 1})]})
+    with pytest.raises(BudgetPaused):
+        rest_over(http, store).get(url, meter)

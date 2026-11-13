@@ -3,8 +3,8 @@ collections paged by `Link: rel="next"` exactly as the server gives it, and rate
 
 A request answered 403 or 429 with `Retry-After` or an exhausted rate limit stores its next attempt time per rate
 resource (core, search, graphql). A later request on that resource waits when the time is within `max_wait`, and
-otherwise returns `retry_at` without being sent. Every request, retries included, is charged to the episode's meter
-before its answer is read, and a meter that refuses raises `BudgetPaused`."""
+otherwise returns `retry_at` without being sent. Every request, retries included, is admitted by the episode's meter
+before it is sent and charged before its answer is read. A meter that refuses raises `BudgetPaused`."""
 
 from __future__ import annotations
 
@@ -144,8 +144,8 @@ def paged_url(url: str) -> str:
     return f"{url}{separator}per_page={PAGE_SIZE}"
 
 
-def merged_query(base: str, since: date, until: date) -> str:
-    return f"{base} merged:{since.isoformat()}..{until.isoformat()}"
+def dated_query(base: str, qualifier: str, since: date, until: date) -> str:
+    return f"{base} {qualifier}:{since.isoformat()}..{until.isoformat()}"
 
 
 def search_url(query: str) -> str:
@@ -176,6 +176,11 @@ class GitHubRest:
         if prior is None or prior.status != 200 or prior.etag is None:
             return None
         return prior
+
+    def admit(self, meter: Meter) -> None:
+        """Refuse a request the meter could not pay for before it is sent."""
+        if meter.requests + 1 > meter.limits.http_requests:
+            raise BudgetPaused(f"the episode reached {meter.limits.http_requests} HTTP requests")
 
     def charge(self, meter: Meter, size: int) -> None:
         try:
@@ -215,6 +220,7 @@ class GitHubRest:
                 prior = self.validator(url)
             if prior is not None and prior.etag is not None:
                 headers["If-None-Match"] = prior.etag
+            self.admit(meter)
             if body is None:
                 response = self.http.get(url, headers)
             else:
@@ -302,17 +308,17 @@ class GitHubRest:
     def must_split(self, total: int, incomplete: bool) -> bool:
         return incomplete or total >= SEARCH_CAP
 
-    def search_merged(self, base: str, since: date, until: date, meter: Meter) -> Collected:
-        """Every result of a search over merged pull requests, halving the date range while GitHub reports
-        incomplete results or 1,000 or more. A single day that still overflows is returned partial."""
-        found, total, incomplete = self.search_pages(merged_query(base, since, until), since < until, meter)
+    def search_dated(self, base: str, qualifier: str, since: date, until: date, meter: Meter) -> Collected:
+        """Every result of a search over a date qualifier such as `merged` or `closed`, halving the date range while
+        GitHub reports incomplete results or 1,000 or more. A single day that still overflows is returned partial."""
+        found, total, incomplete = self.search_pages(dated_query(base, qualifier, since, until), since < until, meter)
         if found.status != "ok" or since >= until or not self.must_split(total, incomplete):
             return found
         middle = since + (until - since) // 2
-        earlier = self.search_merged(base, since, middle, meter)
+        earlier = self.search_dated(base, qualifier, since, middle, meter)
         if earlier.status != "ok":
             return earlier
-        later = self.search_merged(base, middle + timedelta(days=1), until, meter)
+        later = self.search_dated(base, qualifier, middle + timedelta(days=1), until, meter)
         if later.status != "ok":
             return Collected(status=later.status, items=earlier.items, complete=False, retry_at=later.retry_at, detail=later.detail)
         return Collected(status="ok", items=(*earlier.items, *later.items), complete=earlier.complete and later.complete, retry_at=None, detail="")
