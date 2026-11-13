@@ -1,0 +1,141 @@
+"""Fills the gaps in a golden store by running assemble from the seed with replay first and the network only on a
+miss. Every new exchange and git answer is appended, never rewritten.
+
+    uv run python -m tests.golden.record_episode requests-4851 psf-requests <clone>
+"""
+
+from __future__ import annotations
+
+import shutil
+import sys
+import tempfile
+from dataclasses import dataclass
+from datetime import timedelta
+from pathlib import Path
+
+import httpx
+
+from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit
+from curator.adapters.github_graphql import GitHubGraphql
+from curator.adapters.github_rest import GitHubRest
+from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
+from curator.adapters.sandbox import DockerSandbox, RecordedSandbox
+from curator.adapters.store import FileStore
+from curator.domain.budget import Meter
+from curator.domain.families import REGISTRY
+from curator.domain.policy import load_policy
+from curator.domain.profile import load_profile
+from curator.services.assemble import assemble
+from curator.services.fetch import GitHubSources
+from curator.services.ports import CommitInfo, HttpResponse, ReplayMiss, TagRef
+from tests.golden.capture_sources import append_new, refuse_to_wait, token
+from tests.reference import RUN_ID, SEED, harness
+
+
+HERE = Path(__file__).parent
+CURATOR = HERE.parent.parent
+
+
+@dataclass
+class ReplayFirstHttp:
+    replay: ReplayHttp
+    live: LiveHttp
+
+    def get(self, url: str, headers: dict[str, str]) -> HttpResponse:
+        try:
+            return self.replay.get(url, headers)
+        except ReplayMiss:
+            return self.live.get(url, headers)
+
+    def post(self, url: str, body: bytes, headers: dict[str, str]) -> HttpResponse:
+        try:
+            return self.replay.post(url, body, headers)
+        except ReplayMiss:
+            return self.live.post(url, body, headers)
+
+
+@dataclass
+class ReplayFirstGit:
+    replay: ReplayGit
+    live: RecordingGit
+
+    def commit(self, sha: str) -> CommitInfo | None:
+        try:
+            return self.replay.commit(sha)
+        except ReplayMiss:
+            return self.live.commit(sha)
+
+    def blob(self, commit: str, path: str) -> bytes | None:
+        try:
+            return self.replay.blob(commit, path)
+        except ReplayMiss:
+            return self.live.blob(commit, path)
+
+    def changed_paths(self, commit: str, parent: str) -> tuple[str, ...]:
+        try:
+            return self.replay.changed_paths(commit, parent)
+        except ReplayMiss:
+            return self.live.changed_paths(commit, parent)
+
+    def merge_base(self, left: str, right: str) -> str | None:
+        try:
+            return self.replay.merge_base(left, right)
+        except ReplayMiss:
+            return self.live.merge_base(left, right)
+
+    def is_ancestor(self, ancestor: str, descendant: str) -> bool:
+        try:
+            return self.replay.is_ancestor(ancestor, descendant)
+        except ReplayMiss:
+            return self.live.is_ancestor(ancestor, descendant)
+
+    def pull_head(self, number: int) -> str | None:
+        try:
+            return self.replay.pull_head(number)
+        except ReplayMiss:
+            return self.live.pull_head(number)
+
+    def tags(self, pattern: str) -> tuple[TagRef, ...]:
+        try:
+            return self.replay.tags(pattern)
+        except ReplayMiss:
+            return self.live.tags(pattern)
+
+    def commits_between(self, base: str, head: str) -> tuple[str, ...]:
+        try:
+            return self.replay.commits_between(base, head)
+        except ReplayMiss:
+            return self.live.commits_between(base, head)
+
+    def paths(self, commit: str, prefix: str) -> tuple[str, ...]:
+        try:
+            return self.replay.paths(commit, prefix)
+        except ReplayMiss:
+            return self.live.paths(commit, prefix)
+
+
+def record(store: FileStore, profile_key: str, clone: Path) -> None:
+    policy = load_policy(CURATOR / "policy.yaml", REGISTRY)
+    profile = load_profile(CURATOR / "profiles" / f"{profile_key}.yaml")
+    family = REGISTRY.get(REGISTRY.keys()[0])
+    assert family is not None
+    with httpx.Client(follow_redirects=False) as client:
+        http = ReplayFirstHttp(replay=ReplayHttp(store), live=LiveHttp(store=store, client=client, clock=utc_now))
+        rest = GitHubRest(http=http, store=store, token=token(), clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
+        git = ReplayFirstGit(replay=ReplayGit(store, profile.repository), live=RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository))
+        sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=Meter(limits=policy.budget, price=policy.price()), policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
+        sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id=RUN_ID, harness=harness())
+        episode = assemble(SEED, family, store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()))
+        print(f"assemble returned {type(episode).__name__}")
+
+
+def main(name: str, profile_key: str, clone: Path) -> None:
+    with tempfile.TemporaryDirectory() as scratch:
+        copy = Path(scratch) / name
+        shutil.copytree(HERE / name, copy)
+        record(FileStore(copy), profile_key, clone)
+        print(f"appended {append_new(copy, HERE / name)} journal lines")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2], Path(sys.argv[3]))

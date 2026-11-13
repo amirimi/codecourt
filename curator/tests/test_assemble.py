@@ -1,6 +1,7 @@
 """The reference episode from seed psf/requests#4851 alone, offline: git answers and sandbox batches replay from the
-golden store, and the REST captures through FakeSources. Expectations are docs/curator.md sections 2 and 15."""
+golden store, and the REST captures through the real GitHubSources over replay. Expectations are docs/curator.md sections 2 and 15."""
 
+import shutil
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -20,7 +21,9 @@ from curator.services.observe import PackageFiles, classify, observe
 from tests.conftest import REFERENCE
 from tests.evidence_support import built_image, docker_sandbox
 from tests.reference import FIX_BASE, FIX_HEAD, INTRODUCING_HEAD, REPOSITORY, RUN_ID, SEED, TABLE, TABLE_PROBES, TABLE_REVISIONS, Reference, harness, run_reference
-from tests.sources import FakeSources
+from curator.domain.contracts import ArtifactVersion
+from curator.services.ports import SourceReader
+from tests.sources_support import sources_over
 
 
 DISCRIMINATING = [
@@ -142,47 +145,74 @@ def test_derived_outcomes_are_merged_then_fixed_for_4718_and_merged_for_4851(epi
 
 
 @dataclass
-class WithoutIssue(FakeSources):
+class WithoutIssue:
+    """The real reader with one issue hidden and, optionally, the fix's description removed."""
+
+    inner: SourceReader
     hidden: int = 0
     no_description: bool = False
 
     def issue(self, repository: str, number: int) -> SourceResult:
         if number == self.hidden:
             return SourceResult(status="not_found", retry_at=None, versions=(), pull=None, issue=None, gaps=())
-        return super().issue(repository, number)
+        return self.inner.issue(repository, number)
 
     def pull(self, repository: str, number: int) -> SourceResult:
-        found = super().pull(repository, number)
+        found = self.inner.pull(repository, number)
         if self.no_description and number == 4851 and found.pull is not None:
             return found.model_copy(update={"pull": found.pull.model_copy(update={"body_version": None})})
         return found
 
+    def text(self, version_id: str) -> str | None:
+        return self.inner.text(version_id)
 
-def assemble_with(sources: FakeSources, scratch: Path, profile, policy) -> Episode | Abstain:
-    golden = FileStore(REFERENCE)
+    def version(self, version_id: str) -> ArtifactVersion | None:
+        return self.inner.version(version_id)
+
+    def commit_pulls(self, repository: str, sha: str) -> tuple[int, ...]:
+        return self.inner.commit_pulls(repository, sha)
+
+    def advisories(self, repository: str) -> SourceResult:
+        return self.inner.advisories(repository)
+
+
+def scratch_store(scratch: Path) -> FileStore:
+    store = FileStore(scratch / "store")
+    shutil.copytree(REFERENCE, store.root)
+    return store
+
+
+def real_sources(store: FileStore, profile, policy) -> SourceReader:
+    return sources_over(ReplayHttp(store), store, ReplayGit(store=store, repository=REPOSITORY), policy, profile)
+
+
+def assemble_with(sources: SourceReader, store: FileStore, profile, policy) -> Episode | Abstain:
     family = REGISTRY.get("F1")
     assert family is not None
-    git = ReplayGit(store=golden, repository=REPOSITORY)
-    sandbox = RecordedSandbox(inner=None, store=golden, run_id=RUN_ID, harness=harness())
-    return assemble(SEED, family, FileStore(scratch), sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()))
+    git = ReplayGit(store=store, repository=REPOSITORY)
+    sandbox = RecordedSandbox(inner=None, store=store, run_id=RUN_ID, harness=harness())
+    return assemble(SEED, family, store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()))
 
 
 def test_without_issue_4850_the_report_falls_back_to_the_fix_description(tmp_path, requests_profile, policy):
-    found = assemble_with(WithoutIssue(http=ReplayHttp(FileStore(REFERENCE)), hidden=4850), tmp_path, requests_profile, policy)
+    store = scratch_store(tmp_path)
+    found = assemble_with(WithoutIssue(inner=real_sources(store, requests_profile, policy), hidden=4850), store, requests_profile, policy)
     assert isinstance(found, Episode)
     reported = next(event for event in found.events if event.kind == "reported")
     assert reported.number == 4851 and native(found, reported.subject) == "4851"
 
 
 def test_without_issue_4850_or_a_description_the_fix_gives_no_report(tmp_path, requests_profile, policy):
-    sources = WithoutIssue(http=ReplayHttp(FileStore(REFERENCE)), hidden=4850, no_description=True)
-    found = assemble_with(sources, tmp_path, requests_profile, policy)
+    store = scratch_store(tmp_path)
+    sources = WithoutIssue(inner=real_sources(store, requests_profile, policy), hidden=4850, no_description=True)
+    found = assemble_with(sources, store, requests_profile, policy)
     assert isinstance(found, Abstain) and found.reason == "no_report"
 
 
 def test_a_spent_sandbox_budget_pauses_the_candidate(tmp_path, requests_profile, policy):
     tight = policy.model_copy(update={"budget": policy.budget.model_copy(update={"sandbox_cpu_seconds": -1})})
-    found = assemble_with(FakeSources(http=ReplayHttp(FileStore(REFERENCE))), tmp_path, requests_profile, tight)
+    store = scratch_store(tmp_path)
+    found = assemble_with(real_sources(store, requests_profile, tight), store, requests_profile, tight)
     assert isinstance(found, Abstain) and found.reason == "budget_paused"
 
 

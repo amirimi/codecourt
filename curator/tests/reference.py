@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,7 +22,7 @@ from curator.services.assemble import assemble
 from curator.services.observe import PackageFiles, attribute, observe, probe_id
 from curator.services.ports import GitObjects, Sandbox
 from tests.evidence_support import HARNESS
-from tests.sources import FakeSources
+from tests.sources_support import sources_over
 
 
 REPOSITORY = "psf/requests"
@@ -90,9 +91,11 @@ def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox
     """Assembles the episode from the seed alone, observes the table, and attributes the table's discriminating rows."""
     family = REGISTRY.get("F1")
     assert family is not None
-    sources = FakeSources(http=ReplayHttp(FileStore(golden)))
+    store = FileStore(scratch / "store")
+    shutil.copytree(golden, store.root)
+    sources = sources_over(ReplayHttp(store), store, git, policy, profile)
     meter = Meter(limits=policy.budget, price=policy.price())
-    episode = assemble(SEED, family, FileStore(scratch), sandbox, sources, git, profile, policy, meter)
+    episode = assemble(SEED, family, store, sandbox, sources, git, profile, policy, meter)
     files = PackageFiles(git=git, roots=profile.package_roots)
     table = observe(TABLE_PROBES, TABLE_REVISIONS, sandbox, files)
     controls: tuple[Observation, ...] = ()
