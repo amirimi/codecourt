@@ -258,7 +258,15 @@ def change_excerpt(episode: Episode, cut_record: Cut, code: CodeInputs, plan: Fi
 
 
 def callable_names(names: set[str]) -> set[str]:
-    return {name.split(".")[-1].split("#")[0] for name in names}
+    """The identifiers code can call or name a unit by: a member's or statement's own name, never an import's."""
+    found = set()
+    for name in names:
+        if name.startswith(("from ", "import ")):
+            continue
+        identifier = name.split("#")[0].split(".")[-1]
+        if identifier.isidentifier():
+            found.add(identifier)
+    return found
 
 
 def caller_candidates(code: CodeInputs, revisions: CodeRevisions, plans: list[FilePlan]) -> list[tuple[str, str]]:
