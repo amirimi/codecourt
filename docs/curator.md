@@ -715,7 +715,7 @@ A template that names a pull request, issue, event or advisory outside the episo
 
 The second review receives each sentence with its claims, each claim with its evidence text or observation, and the quotes. For every sentence it answers whether the claims support it, citing the claim. For the journey it answers:
 
-- U1. No sentence says more than its claims hold.
+- U1. No sentence outside the payoff says more than its claims hold. The payoff binds the `interpretation` claim and is judged by U3 and U4.
 - U2. Each response compares its option with what happened and grades nothing.
 - U3. The payoff follows from the central claim.
 - U4. The payoff could be acted on in another codebase.
@@ -1168,3 +1168,12 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 18 | The coordinator wrote the store and the git adapter in M0 | Workers B and C needed both before worker A could start |
 | 18 | Discovery and the four unseen profiles moved to M1, and P5 to M4 |
 | 16 | Model requests per episode rose from 10 to 20 | Ten is the bare minimum for an F1 and F2 pair with no retry, and the reference build reached it with F2's reveal unreviewed | P4 needs discovery and the profiles. P5 needs the publish token, which M4 creates |
+| 10, P2 | A `{date:…}` or `{interval:…}` placeholder must name an event that a claim bound to its sentence records | A placeholder for the wrong event rendered a wrong release date that only the second review caught. Code now makes that sentence unwritable, as section 9 intends |
+| 10, P9 | The payoff may not name the repository as `owner/name`, the project as a capitalised name or in backticks, a shown file, or an identifier written as code. A project or identifier that is also an ordinary word, such as "requests" or "url", stays usable as the word | A case-insensitive match refused a payoff about HTTP requests |
+| 9, 10 | Frame runs T3 and T4, and reveal runs P2 to P7, P9 to P11, E4 and E6, on their own drafts with the gates' own functions, before the reviews are paid for. A failure goes back to the writer as the one retry | Gates that only validation applied dropped drafts the retry could have fixed |
+| 9 | Frame returns three situations, longest first, and code keeps the longest that fits its slot | The model counted characters poorly and lost both attempts to a situation of 126 characters |
+| 9, P8 | An `unsure` from the second review passes P8 in shadow mode and heads the pull request. In auto mode it fails P8 | Section 9 says an `unsure` is listed in shadow mode and drops the candidate in auto mode. P8 required `yes` in both |
+| 9, B1 and B2 | The blind review judges B2 by truth, not completeness, and B1 treats a true statement of behaviour as no verdict | The reviewer refused true situations for leaving out a branch, and true descriptions of the old behaviour as hints |
+| 9, U1 | U1 covers every sentence but the payoff, which U3 and U4 judge | The second review refused a general rule in the payoff for covering more than the one observed case, which is what a payoff states |
+| 5 | A reference into code selects lines. A reference into quotable text, release notes included, selects characters | Section 5 said lines for any blob, and release notes are blobs that are quoted |
+| 8, step 6 | A `released` event's subject is the release notes version at the tag when the history file exists there, else the tag | A release beat quotes the history file, and a tag is not quotable under S3 |

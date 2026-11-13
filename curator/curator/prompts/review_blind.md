@@ -11,7 +11,9 @@ Your review can refuse the draft. It never approves a fact: facts are checked by
 - B1. Nothing names a failure, a verdict, or what happened later. Answer `no` when any text tells or hints that the
   A true statement of what the code does, at either revision, is not a verdict, even when that behaviour later
   mattered. An option to wait or ask for more evidence is not a hint of failure. Answer `no` only for words that judge
-  the change or that tell an event after the decision.
+  the change or that tell an event after the decision. B2 requires the situation to say what the code did
+  before the change and what the change does, so saying that the old code did something the change alters is never a
+  B1 failure.
   change was later found wanting, corrected, reverted or released with a problem, or grades an option.
 - B2. The situation says what the code did and what the change does, and both statements are true of the shown lines.
   The situation is at most 120 characters by design, so judge truth, not completeness: a true statement that leaves a

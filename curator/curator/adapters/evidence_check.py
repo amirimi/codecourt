@@ -14,10 +14,12 @@ HARNESS_SECONDS = 120
 
 
 def repository_root(case: Path) -> Path:
-    for folder in (case.resolve(), *case.resolve().parents):
+    """The LiCode checkout holding the harness: above the case, or above the directory the check runs from."""
+    here = Path.cwd().resolve()
+    for folder in (case.resolve(), *case.resolve().parents, here, *here.parents):
         if (folder / HARNESS).is_file():
             return folder
-    raise AssertionError(f"No folder above {case} holds {HARNESS}.")
+    raise AssertionError(f"No folder above {case} or {here} holds {HARNESS}.")
 
 
 def harness_results(root: Path, case: Path, probes: Path, files: dict) -> dict:

@@ -1,0 +1,3 @@
+Merge pull request #4718 from bmerry/fix-4716
+
+Strip Authorization header whenever root URL changes

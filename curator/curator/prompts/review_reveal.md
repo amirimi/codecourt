@@ -15,9 +15,14 @@ sentence would have been clearer. A plain reading of a returned value that the s
 you relied on, and explain any `no` or `unsure` in `note`. A sentence that states something does not exist or was not
 done is supported only by an `absence` claim.
 
+The payoff is the one place a journey generalises. Its sentences bind the `interpretation` claim, and a general rule
+drawn from the central claim is what a payoff is meant to state, so judge payoff sentences by U3 and U4, not by
+whether their claims hold every case the rule covers. A payoff sentence is `no` only when it states a fact about
+this episode that no claim holds.
+
 Then answer for the journey, each with `yes`, `no` or `unsure`, quoting the text you mean in `cites`:
 
-- U1. No sentence says more than its claims hold.
+- U1. No sentence outside the payoff says more than its claims hold.
 - U2. Each response compares its option with what happened and grades nothing.
 - U3. The payoff follows from the central claim.
 - U4. The payoff could be acted on in another codebase.

@@ -160,8 +160,12 @@ def resolve_cites(cites: tuple[LineCite, ...], shown: dict[tuple[str, str, int],
                 f"{where} cites {cite.excerpt} {cite.side} line {cite.line}, which is not a shown line;"
                 f" name the excerpt by its label, one of {', '.join(labels)}, and the line by its printed number"
             )
-        else:
-            refs.append(found.ref)
+            continue
+        twins = [line for (label, side, line), other in shown.items() if (label, side) == (cite.excerpt, cite.side) and line != cite.line and other.text.strip() == found.text.strip()]
+        if twins:
+            problems.append(f"{where} cites {cite.excerpt} {cite.side} line {cite.line}, whose text also stands on line {twins[0]}; cite a line whose text occurs once")
+            continue
+        refs.append(found.ref)
     return tuple(refs), problems
 
 

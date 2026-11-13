@@ -893,15 +893,6 @@ def gate_p8(context: GateContext) -> GateResult:
     return verdict("P8", problems)
 
 
-def repository_names(evidence: Evidence) -> set[str]:
-    names = set()
-    for version in evidence.episode.versions:
-        if version.repository:
-            names.add(version.repository)
-            names.add(version.repository.split("/")[-1])
-    return names
-
-
 def code_identifiers(code: tuple[str, ...]) -> set[str]:
     found: set[str] = set()
     for text in code:
@@ -912,13 +903,36 @@ def code_identifiers(code: tuple[str, ...]) -> set[str]:
     return found
 
 
+def names_identifier(name: str, text: str) -> bool:
+    """An identifier written as code: in backticks, or spelled as only code spells it, with an underscore or a capital.
+    An identifier that is an ordinary lowercase word, such as `url`, stays usable as that word."""
+    if re.search(rf"`[^`]*(?<![\w]){re.escape(name)}(?![\w])[^`]*`", text) is not None:
+        return True
+    looks_like_code = "_" in name or name != name.lower()
+    return looks_like_code and re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text) is not None
+
+
+def names_project(name: str, text: str) -> bool:
+    """A bare repository name used as a name: in backticks, or capitalised anywhere but a sentence's start. A name that
+    is also an ordinary word, such as "requests", stays usable as that word."""
+    capitalised = re.escape(name[:1].upper() + name[1:])
+    proper = re.search(rf"(?<![.!?]\s)(?<!^)(?<![\w-]){capitalised}(?![\w-])", text) is not None
+    quoted = re.search(rf"`{re.escape(name)}`", text, re.IGNORECASE) is not None
+    return proper or quoted
+
+
 def gate_p9(context: GateContext) -> GateResult:
     plan, evidence = context.plan, context.evidence
-    forbidden = repository_names(evidence) | code_identifiers(shown_code(plan, evidence))
+    payoff = joined(plan.payoff)
+    full_names = {version.repository for version in evidence.episode.versions if version.repository}
+    bare_names = {name.split("/")[-1] for name in full_names}
+    forbidden = set(full_names)
     for excerpt in shown_excerpts(plan, evidence):
         forbidden |= {excerpt.path, PurePosixPath(excerpt.path).name}
-    payoff = joined(plan.payoff)
-    return verdict("P9", [f"the payoff names {name!r}" for name in sorted(forbidden) if whole_word(name, payoff)])
+    problems = [f"the payoff names {name!r}" for name in sorted(forbidden) if whole_word(name, payoff)]
+    problems += [f"the payoff names the identifier {name!r}" for name in sorted(code_identifiers(shown_code(plan, evidence))) if names_identifier(name, payoff)]
+    problems += [f"the payoff names the project {name!r}" for name in sorted(bare_names) if names_project(name, payoff)]
+    return verdict("P9", problems)
 
 
 def gate_p10(context: GateContext) -> GateResult:

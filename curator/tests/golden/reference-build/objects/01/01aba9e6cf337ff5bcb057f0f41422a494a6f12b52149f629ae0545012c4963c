@@ -1,0 +1,1 @@
+Question because I don't know the behavior of the URL parser, if you parse `http://example.com` and `http://example.com:80` do you get a different value of `redirect_parsed.port`, is it `None` on implicit?

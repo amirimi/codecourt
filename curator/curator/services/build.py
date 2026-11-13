@@ -6,6 +6,8 @@ from the family records."""
 from __future__ import annotations
 
 import json
+import shutil
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -385,6 +387,30 @@ def build(pipeline: Pipeline, seed: Seed, meter: Meter, composer: Composer, tree
             passed.add(cuts[family.key].id)
     report.usage = meter.usage()
     if tree is not None and report.passed:
-        cases = tuple((journey.draft, bundle_of(journey, family, pipeline, report.usage)) for journey, family in zip(report.journeys, families, strict=True) if journey.draft is not None)
-        report.written = write(cases, tree, pipeline.profile)
+        deliver_into(pipeline, report, families, tree)
     return report
+
+
+def drafted_cases(pipeline: Pipeline, report: BuildReport, families: tuple[FamilySpec, ...]) -> tuple[tuple[CaseDraft, Bundle], ...]:
+    assert report.usage is not None
+    return tuple((journey.draft, bundle_of(journey, family, pipeline, report.usage)) for journey, family in zip(report.journeys, families, strict=True) if journey.draft is not None)
+
+
+def adapter_gates(pipeline: Pipeline, report: BuildReport, families: tuple[FamilySpec, ...], tree: Path) -> tuple[GateResult, ...]:
+    """L1 and L2: the drafts written into a scratch copy of the tree, checked by the application itself."""
+    with tempfile.TemporaryDirectory() as scratch:
+        trial = Path(scratch) / "tree"
+        shutil.copytree(tree, trial)
+        write(drafted_cases(pipeline, report, families), trial, pipeline.profile)
+        return pipeline.adapter.check(trial)
+
+
+def deliver_into(pipeline: Pipeline, report: BuildReport, families: tuple[FamilySpec, ...], tree: Path) -> None:
+    """Writes the pair into the tree only when the application accepts it, recording L1 and L2 on each journey."""
+    checks = adapter_gates(pipeline, report, families, tree)
+    stopped = first_failure(checks)
+    for journey in report.journeys:
+        journey.gates = (*journey.gates, *checks)
+        journey.stopped = stopped
+    if stopped is None:
+        report.written = write(drafted_cases(pipeline, report, families), tree, pipeline.profile)

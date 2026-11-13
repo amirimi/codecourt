@@ -1,0 +1,5 @@
+Thanks for reminding me about this PR. Okay, I can add an exception to allow http -> https redirects, with a comment to explain why.
+
+How do you want to handle port changes? For example, `http://example.com` -> `https://example.com` is one thing (which implicitly changes the port from 80 to 443), but what about `http://example.com:8080` -> `https://example.com:12345` or `http://example.com` -> `http://example.com:12345`? That last one seems like a security risk since a non-root user could listen on an arbitrary port.
+
+I bring up the port changes because the unit test necessarily runs httpbin on non-standard ports and so there is no way to test redirects with implicit port numbers.

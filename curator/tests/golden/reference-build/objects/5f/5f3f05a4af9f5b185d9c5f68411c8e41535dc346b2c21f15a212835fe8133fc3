@@ -1,0 +1,3 @@
+Hi @bmerry, thanks for contributing to Requests! I agree that this behavior does seem wrong and we ideally shouldn’t be sending credentials across the wire in clear view. I took a quick look but was surprisingly unable to find this discussed before. While I’m inclined to merge this, there’s likely some concern about breaking users relying on us not doing the right thing here. I’d like @sigmavirus24 to weigh in with his thoughts before we move forward.
+
+In the meantime, I’ve left a couple minor notes on some of the changes.
