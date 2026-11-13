@@ -172,9 +172,11 @@ def observed_at(pipeline: Pipeline, episode: Episode, revisions: tuple[str, ...]
     return episode.model_copy(update={"observations": (*episode.observations, *found)})
 
 
-def commit_availability(episode: Episode, revisions: tuple[str, ...]) -> tuple[datetime | None, tuple[str, ...]]:
-    """The earliest moment any of these commits is proven to exist. An ancestor is available by the same moment."""
-    known = [version for version in episode.versions if version.kind == "commit" and version.native_id in revisions and version.available_by is not None]
+def commit_availability(pipeline: Pipeline, episode: Episode, revisions: tuple[str, ...]) -> tuple[datetime | None, tuple[str, ...]]:
+    """The earliest moment any of these commits is proven to exist, from the episode or the versions the collector
+    recorded. An ancestor is available by the same moment."""
+    recorded = [version for revision in revisions for version in pipeline.store.versions(pipeline.profile.repository, "commit", revision)]
+    known = [version for version in (*episode.versions, *recorded) if version.kind == "commit" and version.native_id in revisions and version.available_by is not None]
     if not known:
         return None, ()
     earliest = min(known, key=lambda version: version.available_by or datetime.max.replace(tzinfo=UTC))
@@ -217,7 +219,7 @@ def code_versions(pipeline: Pipeline, episode: Episode, compared: CodeRevisions,
     """The episode with a blob version for every file a cut shows or the harness read at the revisions it compares.
     A blob is available when the reviewed commit is, because every compared revision is its ancestor or itself."""
     revisions = (compared.base, compared.teaching_base, compared.reviewed)
-    available = commit_availability(episode, (compared.reviewed,))
+    available = commit_availability(pipeline, episode, (compared.reviewed,))
     paths = set(code.changed)
     for observation in episode.observations:
         if observation.revision in revisions:

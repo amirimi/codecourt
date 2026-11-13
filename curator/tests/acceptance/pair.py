@@ -231,6 +231,12 @@ def line_ref(found: Sources, version_id: str, start: int, end: int) -> EvidenceR
     return EvidenceRef(version_id=version_id, start=start, end=end, sha256=sha256_of("".join(lines[start - 1:end])))
 
 
+def lines_quote(found: Sources, version_id: str, start: int, end: int) -> EvidenceRef:
+    """A quote of release notes by characters: the text of the given lines, without the final line ending."""
+    lines = found.text(version_id).splitlines(keepends=True)
+    return text_ref(found, version_id, "".join(lines[start - 1:end]).rstrip("\n"))
+
+
 def text_ref(found: Sources, version_id: str, quote: str) -> EvidenceRef:
     text = found.text(version_id)
     start = text.index(quote)
@@ -429,13 +435,13 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
                 said("Requests 2.20.0 shipped this rule, and a redirect that only drops a written `:443` lost `Authorization`.", ("cl_release_2_20_0", "cl_strip"), "{release:v2.20.0} shipped this rule, and a redirect that only drops a written `:443` lost `Authorization`."),
             )),
             option("accept_narrower", "Strip on a downgrade only", "Compare hostnames as before, and also strip when the scheme changes.", "counterfactual", (
-                said("The project merged the wider rule on 14 September 2018.", ("cl_merge_4718",), "The project merged the wider rule on {date:Em4718}."),
+                said("The project merged the wider rule on 14 September 2018.", ("cl_merge_4718",), "The project merged the wider rule on {date:E1}."),
             )),
             option("keep_existing", "Keep the hostname check", "Strip `Authorization` only when the hostname changes.", "existing_code", (
                 said("The hostname check stopped at Requests 2.20.0, which shipped the new rule.", ("cl_release_2_20_0",), "The hostname check stopped at {release:v2.20.0}, which shipped the new rule."),
             )),
             option("defer", "Hold for more evidence", "Ask for a test of each redirect the new rule strips.", "counterfactual", (
-                said("Pull request 4718 merged on 14 September 2018.", ("cl_merge_4718",), "{pr:4718} merged on {date:Em4718}."),
+                said("Pull request 4718 merged on 14 September 2018.", ("cl_merge_4718",), "{pr:4718} merged on {date:E1}."),
             )),
         ),
     )
@@ -456,7 +462,7 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
         Beat(id="b_release", phase="reveal", exhibits=("x_q2200",), prose={
             "tab": (said("Requests 2.20.0 ships it", ("cl_release_2_20_0",), "{release:v2.20.0} ships it"),),
             "title": (said("The new rule reaches a release.", ("cl_release_2_20_0",)),),
-            "text": (said("Requests 2.20.0 ships the stricter rule on 18 October 2018.", ("cl_release_2_20_0",), "{release:v2.20.0} ships the stricter rule on {date:Er2200}."),),
+            "text": (said("Requests 2.20.0 ships the stricter rule on 18 October 2018.", ("cl_release_2_20_0",), "{release:v2.20.0} ships the stricter rule on {date:E2}."),),
         }, event="Er2200", cites=(), decision=None),
         Beat(id="b_report", phase="after", exhibits=("x_qreport",), prose={
             "tab": (said("Issue 4850", ("cl_report",), "{issue:4850}"),),
@@ -469,7 +475,7 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
         Beat(id="b_release_2", phase="after", exhibits=("x_q2201",), prose={
             "tab": (said("Requests 2.20.1 follows", ("cl_release_2_20_1",), "{release:v2.20.1} follows"),),
             "title": (said("A follow-up release changes the rule.", ("cl_release_2_20_1",)),),
-            "text": (said("Ten days later, Requests 2.20.1 ships a narrower comparison.", ("cl_release_2_20_1",), "{interval:Erep,Er2201}, {release:v2.20.1} ships a narrower comparison."),),
+            "text": (said("Ten days later, Requests 2.20.1 ships a narrower comparison.", ("cl_release_2_20_1",), "{interval:E3,E5}, {release:v2.20.1} ships a narrower comparison."),),
         }, event="Er2201", cites=(), decision=None),
     )
     return JourneyPlan(
@@ -494,7 +500,7 @@ def second_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
         question=None,
         options=(
             option("accept", "Merge the default-port check", "Treat a default port and no port as equal within one scheme.", "proposed_change", (
-                said("Pull request 4851 merged on 29 October 2018, and Requests 2.20.1 shipped it.", ("cl_merge_4851", "cl_release_2_20_1"), "{pr:4851} merged on {date:Em4851}, and {release:v2.20.1} shipped it."),
+                said("Pull request 4851 merged on 29 October 2018, and Requests 2.20.1 shipped it.", ("cl_merge_4851", "cl_release_2_20_1"), "{pr:4851} merged on {date:E4}, and {release:v2.20.1} shipped it."),
             )),
             option("accept_narrower", "Special-case https only", "Treat port 443 as no port on https, and leave http as it is.", "counterfactual", (
                 said("The project normalised both schemes at once through `DEFAULT_PORTS`.", ("cl_merge_4851",)),
@@ -503,7 +509,7 @@ def second_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
                 said("Before this change, `should_strip_auth` returned `True` for `https://example.com:443/foo` to `https://example.com/bar`.", ("cl_strip",)),
             )),
             option("defer", "Hold for a second review", "Ask for another reviewer before merging.", "counterfactual", (
-                said("Pull request 4851 merged on 29 October 2018, the day issue 4850 was reported.", ("cl_merge_4851", "cl_reported"), "{pr:4851} merged on {date:Em4851}, the day {issue:4850} was reported."),
+                said("Pull request 4851 merged on 29 October 2018, the day issue 4850 was reported.", ("cl_merge_4851", "cl_reported"), "{pr:4851} merged on {date:E4}, the day {issue:4850} was reported."),
             )),
         ),
     )
@@ -526,12 +532,12 @@ def second_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
         Beat(id="b_merge", phase="reveal", exhibits=("x_qfix",), prose={
             "tab": (said("Pull request 4851 merges", ("cl_merge_4851",), "{pr:4851} merges"),),
             "title": (said("Default ports stop counting as a change.", ("cl_fix_says",)),),
-            "text": (said("Pull request 4851 merges on 29 October 2018, and `should_strip_auth` then returns `False` for that redirect.", ("cl_merge_4851", "cl_strip_fixed"), "{pr:4851} merges on {date:Em4851}, and `should_strip_auth` then returns `False` for that redirect."),),
+            "text": (said("Pull request 4851 merges on 29 October 2018, and `should_strip_auth` then returns `False` for that redirect.", ("cl_merge_4851", "cl_strip_fixed"), "{pr:4851} merges on {date:E4}, and `should_strip_auth` then returns `False` for that redirect."),),
         }, event="Em4851", cites=(default_line,), decision=None),
         Beat(id="b_release", phase="after", exhibits=("x_q2201",), prose={
             "tab": (said("Requests 2.20.1 ships it", ("cl_release_2_20_1",), "{release:v2.20.1} ships it"),),
             "title": (said("The new comparison reaches a release.", ("cl_release_2_20_1",)),),
-            "text": (said("Requests 2.20.1 ships the change on 8 November 2018.", ("cl_release_2_20_1",), "{release:v2.20.1} ships the change on {date:Er2201}."),),
+            "text": (said("Requests 2.20.1 ships the change on 8 November 2018.", ("cl_release_2_20_1",), "{release:v2.20.1} ships the change on {date:E5}."),),
         }, event="Er2201", cites=(), decision=None),
     )
     return JourneyPlan(
@@ -589,8 +595,8 @@ def pair() -> Pair:
         texts={**found.texts, **excerpt_texts},
     )
     quotes = {
-        "release_2_20_0": line_ref(found, blob_id(HISTORY, TAG_2_20_0), 20, 21),
-        "release_2_20_1": line_ref(found, blob_id(HISTORY, TAG_2_20_1), 16, 17),
+        "release_2_20_0": lines_quote(found, blob_id(HISTORY, TAG_2_20_0), 20, 21),
+        "release_2_20_1": lines_quote(found, blob_id(HISTORY, TAG_2_20_1), 16, 17),
         "report": text_ref(found, "av_issue_4850", REPORT_QUOTE),
         "fix": text_ref(found, "av_pull_4851", FIX_QUOTE),
     }

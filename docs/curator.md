@@ -1069,7 +1069,7 @@ After the reference episode passes, `curator run` goes once over four profiles t
 | Size of one fetched body | 1 MiB, larger bodies are stored and never passed whole to the model |
 | Sandbox | 5 minutes of CPU, 10 seconds a probe, 16 probes a case |
 | Attribution | 300 commits, 36 months |
-| Model requests | 10, counting retries |
+| Model requests | 20, counting retries. An episode yields two journeys, each needing frame, the blind review, reveal, the second review and the editorial read, with one retry each of frame and reveal |
 | Model tokens | 160,000 in and 24,000 out |
 | Active time, waits excluded | 15 minutes |
 | Cost | 1.50 US dollars, reserved before the first model request from the price table in `policy.yaml` |
@@ -1166,4 +1166,5 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 12 | A case may hold `evidence/<stem>.<side>.py`, an elision-only excerpt of a module the harness followed but the case does not show, cut to whole statements | `requests/compat.py` supplies `urlparse`. Without it the excerpt alone cannot run, and E5 fails |
 | 12 | `revision` is not written to `case.yaml` | The loader refuses the field until A3 |
 | 18 | The coordinator wrote the store and the git adapter in M0 | Workers B and C needed both before worker A could start |
-| 18 | Discovery and the four unseen profiles moved to M1, and P5 to M4 | P4 needs discovery and the profiles. P5 needs the publish token, which M4 creates |
+| 18 | Discovery and the four unseen profiles moved to M1, and P5 to M4 |
+| 16 | Model requests per episode rose from 10 to 20 | Ten is the bare minimum for an F1 and F2 pair with no retry, and the reference build reached it with F2's reveal unreviewed | P4 needs discovery and the profiles. P5 needs the publish token, which M4 creates |

@@ -126,10 +126,8 @@ def test_the_events_and_releases_of_the_reference_episode(episode):
     ]
     releases = {(native(episode, event.subject), native(episode, item.target)) for event in episode.events if event.kind == "released" for item in episode.relationships if item.kind == "releases" and item.source == event.subject}
     assert releases == {
-        ("v2.20.0", "c45d7c49ea75133e52ab22a8e9e13173938e36ff"),
-        ("v2.20.0", "4718"),
-        ("v2.20.1", "eaab47f033cae3bd443abb6707dfc30ae3482c36"),
-        ("v2.20.1", "4851"),
+        ("HISTORY.md@bd840450c0d1e9db3bf62382c15d96378cc3a056", "4718"),
+        ("HISTORY.md@6cfbe1aedd56f8c2f9ff8b968efe65b22669795b", "4851"),
     }
     tags = {version.native_id: version.version_key for version in episode.versions if version.kind == "tag"}
     assert set(tags) == {"v2.20.0", "v2.20.1"}

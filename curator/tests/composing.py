@@ -15,7 +15,7 @@ from curator.domain.policy import Policy
 from curator.services.briefs import Material
 from curator.services.compose import Composer, load_prompts
 from curator.services.ports import Answer, ModelRequest
-from tests.reference_episode import Reference
+from tests.reference_episode import LICODE_CAPACITY, Reference
 
 
 LIMITS = SlotLimits(slots={
@@ -48,7 +48,7 @@ def meter(policy: Policy) -> Meter:
 
 
 def composer(model: object, policy: Policy) -> Composer:
-    return Composer(model=model, meter=meter(policy), limits=LIMITS, target=TARGET, prompts=load_prompts())
+    return Composer(model=model, meter=meter(policy), limits=LIMITS, target=TARGET, prompts=load_prompts(), policy=policy, capacity=LICODE_CAPACITY)
 
 
 @dataclass

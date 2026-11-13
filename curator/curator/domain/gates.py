@@ -18,6 +18,7 @@ from typing import assert_never
 
 from curator.domain import code_shape
 from curator.domain.contracts import (
+    ZERO_USAGE,
     ArtifactVersion,
     Capacity,
     CatalogueEntry,
@@ -75,7 +76,9 @@ from curator.domain.plan_reading import (
     shown_excerpts,
     view_exhibits,
 )
+from curator.domain.outcome import UNIVERSAL_GATES
 from curator.domain.policy import Policy
+from curator.domain.prose import event_labels
 from curator.domain.prose_check import (
     backticked,
     follows_template,
@@ -571,10 +574,9 @@ def later_versions(evidence: Evidence, cut: Cut) -> tuple[ArtifactVersion, ...]:
     return tuple(found)
 
 
-def admitted_texts(context: GateContext, cut: Cut) -> list[str]:
-    evidence = context.evidence
+def admitted_texts(evidence: Evidence, cut: Cut, excerpts: tuple[Excerpt, ...]) -> list[str]:
     texts = [text for version_id in cut.admitted if (version := evidence.episode.version(version_id)) is not None and (text := version_text(evidence, version)) is not None]
-    for excerpt in shown_excerpts(context.plan, evidence):
+    for excerpt in excerpts:
         if admitted_excerpt(cut, excerpt):
             texts.extend(text for side in excerpt_sides(excerpt) if (text := excerpt_text(evidence, side)) is not None)
     if cut.subject_title is not None:
@@ -588,26 +590,28 @@ def later_word_text(version: ArtifactVersion, text: str) -> str:
     return text[:BODY_PREFIX]
 
 
-def hindsight_problems(context: GateContext, cut: Cut, shown: tuple[Shown, ...]) -> list[str]:
-    evidence = context.evidence
-    admitted = admitted_texts(context, cut)
+def hindsight_problems(evidence: Evidence, cut: Cut, excerpts: tuple[Excerpt, ...], shown: tuple[Shown, ...]) -> list[str]:
+    """T3: an identifier, or a run of two content words, in the shown text that only later text holds."""
+    admitted = admitted_texts(evidence, cut, excerpts)
     admitted_tokens: set[str] = set().union(*(tokens(text) for text in admitted))
     admitted_pairs: set[tuple[str, str]] = set().union(*(word_pairs(text) for text in admitted))
-    later_tokens: set[str] = set()
-    later_pairs: set[tuple[str, str]] = set()
+    later_tokens: dict[str, str] = {}
+    later_pairs: dict[tuple[str, str], str] = {}
     for version in later_versions(evidence, cut):
         text = version_text(evidence, version)
         if text is None:
             continue
-        later_tokens |= identifier_tokens(text)
+        for token in identifier_tokens(text):
+            later_tokens.setdefault(token, version.native_id)
         if version.kind in LATER_TEXT_KINDS:
-            later_pairs |= word_pairs(later_word_text(version, text))
+            for pair in word_pairs(later_word_text(version, text)):
+                later_pairs.setdefault(pair, version.native_id)
     problems = []
     for item in shown:
-        for token in sorted(identifier_tokens(item.text) & later_tokens - admitted_tokens):
-            problems.append(f"{item.where} names {token!r}, known only after the boundary")
-        for pair in sorted(word_pairs(item.text) & later_pairs - admitted_pairs):
-            problems.append(f"{item.where} says {' '.join(pair)!r}, which only later text says")
+        for token in sorted(identifier_tokens(item.text) & set(later_tokens) - admitted_tokens):
+            problems.append(f"{item.where} names {token!r}, known only after the boundary from {later_tokens[token]}")
+        for pair in sorted(word_pairs(item.text) & set(later_pairs) - admitted_pairs):
+            problems.append(f"{item.where} says {' '.join(pair)!r}, which only later text says, in {later_pairs[pair]}")
     return problems
 
 
@@ -617,7 +621,7 @@ def gate_t3(context: GateContext) -> GateResult:
         if view.cut is None:
             problems.append(f"{view.decision.id} names an unknown cut")
             continue
-        problems.extend(hindsight_problems(context, view.cut, view.shown))
+        problems.extend(hindsight_problems(context.evidence, view.cut, shown_excerpts(context.plan, context.evidence), view.shown))
     return verdict("T3", problems)
 
 
@@ -627,15 +631,22 @@ def without_title(text: str, title: str | None) -> str:
     return re.sub(re.escape(title), " ", text, flags=re.IGNORECASE)
 
 
+def verdict_word_problems(title: str | None, shown: tuple[Shown, ...]) -> list[str]:
+    """T4: a word naming a verdict, outside code and outside the title as of the boundary."""
+    problems = []
+    for item in shown:
+        for word in forbidden_words(without_title(without_code(item.text), title)):
+            problems.append(f"{item.where} says {word!r} before the decision")
+    return problems
+
+
 def gate_t4(context: GateContext) -> GateResult:
     problems = []
     for view in before_views(context.plan, context.evidence):
         title = None
         if view.cut is not None:
             title = view.cut.subject_title
-        for item in view.shown:
-            for word in forbidden_words(without_title(without_code(item.text), title)):
-                problems.append(f"{item.where} says {word!r} before the decision")
+        problems.extend(verdict_word_problems(title, view.shown))
     return verdict("T4", problems)
 
 
@@ -701,10 +712,10 @@ def resolves(evidence: Evidence, kind: str, value: str) -> bool:
                 version.kind == "tag" and version.native_id == value for version in episode.versions
             )
         case "date":
-            return episode.event(value) is not None
+            return value in event_labels(episode)
         case "interval":
             parts = value.split(",")
-            return len(parts) == 2 and all(episode.event(part.strip()) is not None for part in parts)
+            return len(parts) == 2 and all(part.strip() in event_labels(episode) for part in parts)
         case "advisory":
             return any(version.kind == "advisory" and value in (version.native_id, version.id) for version in episode.versions)
         case _:
@@ -850,13 +861,21 @@ def gate_p7(context: GateContext) -> GateResult:
     return verdict("P7", problems)
 
 
+def tolerated(context: GateContext, answer: str) -> bool:
+    """An `unsure` from the second review stops a journey in auto mode, and in shadow mode heads its pull request."""
+    if answer == "yes":
+        return True
+    return answer == "unsure" and context.policy.mode(context.evidence.episode.profile, context.family.key) == "shadow"
+
+
 def gate_p8(context: GateContext) -> GateResult:
     findings = [(finding.rule, finding.verdict) for finding in context.composition.findings]
-    problems = rule_answers(findings, JOURNEY_RULES)
+    accepted = [(rule, "yes") if tolerated(context, answer) else (rule, answer) for rule, answer in findings if rule not in BLIND_RULES]
+    problems = rule_answers(accepted, JOURNEY_RULES)
     problems.extend(
         f"the review did not answer yes on {rule}"
-        for rule, answer in findings
-        if rule not in BLIND_RULES and rule not in JOURNEY_RULES and answer != "yes"
+        for rule, answer in accepted
+        if rule not in JOURNEY_RULES and answer != "yes"
     )
     return verdict("P8", problems)
 
@@ -1124,14 +1143,22 @@ def closes_report(context: GateContext, report: ArtifactVersion) -> bool:
     if fix is None:
         return False
     return any(
-        relation.kind == "closes" and relation.state == "explicit" and relation.source == fix.subject and relation.target == report.id
+        relation.kind == "closes" and relation.state == "explicit" and relation.source == fix.subject and same_artifact(context.evidence, relation.target, report)
         for relation in context.evidence.episode.relationships
     )
 
 
+def same_artifact(evidence: Evidence, version_id: str, report: ArtifactVersion) -> bool:
+    """Whether a version is any version of the report: its record, its body, or a recovered edit of either."""
+    version = evidence.episode.version(version_id)
+    if version is None:
+        return False
+    return (version.repository, version.kind, version.native_id) == (report.repository, report.kind, report.native_id)
+
+
 def claim_kinds_into(evidence: Evidence, sentence: Sentence, report: ArtifactVersion) -> tuple[bool, bool]:
     claims = [claim for claim_id in sentence.claims if (claim := evidence.claim(claim_id)) is not None]
-    into_report = any(claim.kind == "attributed_position" and any(ref.version_id == report.id for ref in claim.refs) for claim in claims)
+    into_report = any(claim.kind == "attributed_position" and any(same_artifact(evidence, ref.version_id, report) for ref in claim.refs) for claim in claims)
     observed = any(claim.kind == "observation" for claim in claims)
     return into_report, observed
 
@@ -1342,3 +1369,14 @@ GATES: dict[str, Gate] = {
     "E9": gate_e9,
     "L0": gate_l0,
 }
+
+
+DRAFT_GATES = ("P2", "P3", "P4", "P5", "P6", "P7", "P9", "P10", "P11", "E4", "E6")
+
+
+def draft_problems(plan: JourneyPlan, evidence: Evidence, family: FamilySpec, policy: Policy, capacity: Capacity, limits: SlotLimits) -> list[str]:
+    """The prose gates on a draft, before its review is paid for, so a failure goes back to the writer with its reason."""
+    composition = Composition(plan=plan, findings=(), manifests=(), usage=ZERO_USAGE, attempts=0)
+    context = GateContext(composition=composition, evidence=evidence, family=family, policy=policy, capacity=capacity, limits=limits, catalogue=(), passed_cuts=frozenset())
+    applicable = [gate for gate in DRAFT_GATES if gate in UNIVERSAL_GATES or gate in family.gates]
+    return [f"{gate}: {result.detail}" for gate in applicable if not (result := GATES[gate](context)).passed]

@@ -33,7 +33,7 @@ def frame_answer(cite_line: int, situation: str) -> FrameReply:
         situations=(situation,),
         options=(
             FrameOption(role="accept", label="Carry the proposed rules", detail="Strip on any change of scheme, host or port.", grounding="proposed_change", cites=cite),
-            FrameOption(role="accept_narrower", label="Strip only on a scheme change", detail="Add the https to http case alone.", grounding="counterfactual", cites=cite),
+            FrameOption(role="accept_narrower", label="Strip only on a scheme change", detail="Strip only when https becomes plain http.", grounding="counterfactual", cites=cite),
             FrameOption(role="keep_existing", label="Keep the host comparison", detail="Strip only when the hostname differs.", grounding="existing_code", cites=(LineCite(excerpt="sessions", side="before", line=245),)),
             FrameOption(role="defer", label="Hold for more redirect tests", detail="Ask for tests across ports first.", grounding="counterfactual", cites=(LineCite(excerpt="tests", side="after", line=1612),)),
         ),
@@ -62,7 +62,7 @@ def reveal_answer(claims: tuple[Claim, ...], report_template: str) -> RevealAnsw
         beats=(
             RevealBeat(beat="R1", tab=sentence("The rules ship", (released,)), title=sentence("{release:v2.20.0} ships the new rules.", (released,)), text=sentence("The release notes describe the change on {date:E3}.", (released, history)), aside=(), quote_first=history, quote_last=history, cites=()),
             RevealBeat(beat="R2", tab=sentence("A redirect breaks", (reported,)), title=sentence(report_template, (reported,)), text=sentence("{issue:4850} says Authorization was stripped and a 401 followed.", (report,)), aside=(), quote_first=report, quote_last=report, cites=(LineCite(excerpt="sessions", side="after", line=132),)),
-            RevealBeat(beat="R3", tab=sentence("2.20.1 ships", (fixed,)), title=sentence("{release:v2.20.1} ships the follow-up.", (fixed,)), text=sentence("Its notes name default ports.", (later,)), aside=(), quote_first=later, quote_last=later, cites=()),
+            RevealBeat(beat="R3", tab=sentence("The follow-up ships", (fixed,)), title=sentence("{release:v2.20.1} ships the follow-up.", (fixed,)), text=sentence("Its notes name default ports.", (later,)), aside=(), quote_first=later, quote_last=later, cites=()),
         ),
         responses=(
             RevealResponse(role="accept", sentences=sentence("You carried what shipped in {release:v2.20.0}.", (released,))),

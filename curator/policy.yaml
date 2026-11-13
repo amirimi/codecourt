@@ -21,7 +21,7 @@ budget:
   probes: 16
   attribution_commits: 300
   attribution_months: 36
-  model_requests: 10
+  model_requests: 20
   input_tokens: 160000
   output_tokens: 24000
   active_seconds: 900

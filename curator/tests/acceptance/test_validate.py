@@ -11,6 +11,7 @@ import pytest
 from curator.domain.code_shape import changed_lines
 from curator.domain.contracts import (
     CatalogueEntry,
+    Verdict,
     Claim,
     EvidenceRef,
     Exhibit,
@@ -210,11 +211,15 @@ def swap_exhibit(exhibit: Exhibit, old: str, new: str) -> Exhibit:
     return exhibit
 
 
-def journey_review_unsure() -> Run:
+def journey_review_answers(verdict: Verdict) -> Run:
     composition = PAIR.first.composition
     replaced = [finding for finding in composition.findings if finding.rule != "U3"]
-    replaced.append(Finding(rule="U3", verdict="unsure", cites=(), note=""))
+    replaced.append(Finding(rule="U3", verdict=verdict, cites=(), note=""))
     return first(edits.with_composition(PAIR.first, composition.model_copy(update={"findings": tuple(replaced)})))
+
+
+def journey_review_no() -> Run:
+    return journey_review_answers("no")
 
 
 def payoff_names_shown_code() -> Run:
@@ -321,7 +326,7 @@ FAILURES: tuple[tuple[str, Callable[[], Run]], ...] = (
     ("P5", login_in_a_response),
     ("P6", unbound_after_sentence),
     ("P7", long_quote),
-    ("P8", journey_review_unsure),
+    ("P8", journey_review_no),
     ("P9", payoff_names_shown_code),
     ("P10", response_binds_a_kind_its_role_refuses),
     ("P11", absence_without_absence_claim),
@@ -390,3 +395,11 @@ def test_a_quote_with_one_word_changed_does_not_resolve(policy):
     found = edits.results(first(journey), policy)
     assert not edits.gate(found, "P7").passed
     assert text_ref(sources(), "av_issue_4850", REPORT_QUOTE) == report
+
+
+def test_an_unsure_journey_answer_passes_p8_in_shadow_and_fails_it_in_auto(policy):
+    assert edits.gate(edits.results(journey_review_answers("unsure"), policy), "P8").passed
+    families = {key: entry.model_copy(update={"auto_qualified": True}) for key, entry in policy.families.items()}
+    modes = {**policy.modes, "psf-requests": {key: "auto" for key in policy.modes["psf-requests"]}}
+    automatic = policy.model_copy(update={"families": families, "modes": modes})
+    assert not edits.gate(edits.results(journey_review_answers("unsure"), automatic), "P8").passed

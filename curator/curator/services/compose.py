@@ -19,8 +19,10 @@ from curator.domain.budget import BudgetExhausted, Meter
 from curator.domain.claims import build_claims, central_claim
 from curator.domain.contracts import (
     Beat,
+    Capacity,
     Claim,
     Composition,
+    Evidence,
     Decision,
     EvidenceRef,
     Exhibit,
@@ -55,6 +57,9 @@ from curator.domain.drafts import (
 )
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS, Skeleton, SkeletonBeat
+from curator.domain.gates import draft_problems, hindsight_problems, verdict_word_problems
+from curator.domain.policy import Policy
+from curator.domain.plan_reading import Shown
 from curator.services.briefs import Brief, Located, Material, beat_labels, blind_brief, frame_brief, frame_context, reveal_brief, reveal_context, review_brief, version_name
 from curator.services.ports import Model, ModelOutputInvalid, ModelRefused, ModelRequest
 
@@ -96,6 +101,8 @@ class Composer:
     limits: SlotLimits
     target: str
     prompts: Prompts
+    policy: Policy
+    capacity: Capacity
 
 
 class Stopped(RuntimeError):
@@ -215,7 +222,7 @@ def frame_once(session: Session, skeleton: Skeleton, content: str) -> Framed | t
     shown = shown_lines(material.excerpts)
     entry, entry_problems = entry_prose(material, answer, composer.limits)
     options, option_problems = framed_options(material, answer, shown, composer.limits)
-    problems = frame_problems(answer, material.family, shown) + entry_problems + option_problems
+    problems = frame_problems(answer, material.family, shown) + entry_problems + option_problems + hindsight_in_frame(material, answer)
     if problems:
         return problems, answer.model_dump_json()
     blind = blind_brief(material, answer)
@@ -228,6 +235,25 @@ def frame_once(session: Session, skeleton: Skeleton, content: str) -> Framed | t
         return refusals, answer.model_dump_json()
     ordered = tuple(option for role in skeleton.roles for option in options if option.role == role)
     return Framed(answer=answer, entry=entry, options=ordered, findings=findings)
+
+
+def frame_shown(answer: FrameAnswer) -> tuple[Shown, ...]:
+    shown = [
+        Shown(where="the entry topic", text=answer.topic, sentence=None, cites=()),
+        Shown(where="the entry area", text=answer.area, sentence=None, cites=()),
+        Shown(where="the entry situation", text=answer.situation, sentence=None, cites=()),
+    ]
+    for option in answer.options:
+        shown.append(Shown(where=f"the {option.role} label", text=option.label, sentence=None, cites=()))
+        shown.append(Shown(where=f"the {option.role} detail", text=option.detail, sentence=None, cites=()))
+    return tuple(shown)
+
+
+def hindsight_in_frame(material: Material, answer: FrameAnswer) -> list[str]:
+    """T3 and T4 on the draft before the blind review is paid for, by the same rules the gates apply."""
+    evidence = Evidence(episode=material.episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=(), texts=material.texts)
+    shown = frame_shown(answer)
+    return hindsight_problems(evidence, material.cut, material.excerpts.excerpts, shown) + verdict_word_problems(material.cut.subject_title, shown)
 
 
 def frame(session: Session, skeleton: Skeleton) -> Framed:
@@ -354,6 +380,8 @@ def reveal_once(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...],
     except ModelOutputInvalid as invalid:
         return [str(invalid)], None
     written, problems = written_beats(material, skeleton, answer, claims, composer, [])
+    if not problems:
+        problems = gate_problems_in_draft(material, skeleton, claims, central, framed, written, composer)
     if problems:
         return problems, answer.model_dump_json()
     review = review_brief(material, written.located, quote_texts(material, skeleton, written.quotes), framed.answer, claims, central)
@@ -366,6 +394,14 @@ def reveal_once(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...],
     if sentence_refusals or rule_refusals:
         return sentence_refusals + rule_refusals, answer.model_dump_json()
     return Revealed(prose=written.prose, quotes=written.quotes, cites=written.cites, responses=written.responses, payoff=written.payoff, findings=(*per_sentence, *rules))
+
+
+def gate_problems_in_draft(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed, written: Written, composer: Composer) -> list[str]:
+    """The prose gates on the draft plan, by the rules validation applies, before the second review is paid for."""
+    draft = Revealed(prose=written.prose, quotes=written.quotes, cites=written.cites, responses=written.responses, payoff=written.payoff, findings=())
+    plan = assembled(material, skeleton, framed, draft, claims[central - 1].id, composer.target)
+    evidence = Evidence(episode=material.episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=claims, texts=material.texts)
+    return draft_problems(plan, evidence, material.family, composer.policy, composer.capacity, composer.limits)
 
 
 def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed) -> Revealed:

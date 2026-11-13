@@ -32,7 +32,8 @@ nothing in these rules.
 
 - `payoff`: one or two sentences, a rule an engineer could act on in another codebase, that follows from the central
   claim: the behaviour the probe observed. The payoff states no fact about this episode, such as how the fix was
-  made, how large it was, what it tested or what it preserved, because no claim it binds can hold one. No repository
+  made, how large it was, what it tested or what it preserved, because no claim it binds can hold one. It never
+  says that something is missing, untested or absent. No repository
   name, file path or identifier from the shown code.
 
 ## Sentences and claims
@@ -42,6 +43,9 @@ more than its claims hold: read each claim before you bind it, and leave out any
 how broad a change was, what someone intended, or what did not happen. A short sentence that its claims fully hold is
 better than a full one they half hold.
 
+A date claim says only when an event happened. To say that a release shipped or contained a change, bind the claim
+that the release `releases` that change as well as the release's date claim.
+
 | Claim kind | A sentence bound to it may say |
 | --- | --- |
 | `recorded_fact` | That the event happened, when, and in which release |
@@ -49,6 +53,10 @@ better than a full one they half hold.
 | `attributed_position` | That the source says it, with the source named. The beat must quote that source |
 | `absence` | That those files do not contain it |
 | `interpretation` | Allowed only in the payoff |
+
+The beat that tells a report has one sentence saying what the report describes, bound to an `attributed_position`
+claim from that report, beside the sentence saying what the code returned. A sentence that says what a report describes binds an `attributed_position` claim from that report, and a sentence
+that says what the code returns binds an `observation`. Keep the two apart unless one sentence binds both.
 
 Each role's response may rest only on the claim kinds the request lists for that role. A sentence that says something
 does not exist or was not done must rest on an `absence` claim. Say what the code returns for an input and what a

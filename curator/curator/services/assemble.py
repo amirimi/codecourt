@@ -429,13 +429,15 @@ def map_releases(context: Context, assembly: Assembly) -> None:
         assembly.relate(tag_version, pull.version, "releases", "explicit", "tag_contains", (tag_version, merge_version))
         notes = context.git.blob(tag.commit, context.profile.history_file)
         when = None
+        subject = tag_version
         if notes is not None:
-            git_version(context, assembly, "blob", f"{context.profile.history_file}@{tag.commit}", notes, f"https://github.com/{context.profile.repository}/blob/{tag.commit}/{context.profile.history_file}", created, (None, ()), context.policy.use["release_notes"])
+            subject = git_version(context, assembly, "blob", f"{context.profile.history_file}@{tag.commit}", notes, f"https://github.com/{context.profile.repository}/blob/{tag.commit}/{context.profile.history_file}", created, (None, ()), context.policy.use["release_notes"])
+            assembly.relate(subject, pull.version, "releases", "explicit", "tag_contains", (tag_version, merge_version))
             when = notes_date(notes.decode(errors="replace"), tag.name)
         if when is not None:
-            assembly.event("released", when, "tag_notes", tag_version, None, tag.name)
+            assembly.event("released", when, "tag_notes", subject, None, tag.name)
         else:
-            assembly.event("released", created.astimezone(UTC), "git_committer", tag_version, None, tag.name)
+            assembly.event("released", created.astimezone(UTC), "git_committer", subject, None, tag.name)
 
 
 def begin(context: Context) -> Assembly | Abstain:

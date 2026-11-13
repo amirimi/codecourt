@@ -75,8 +75,14 @@ def lines_of(text: str) -> list[str]:
     return text.splitlines(keepends=True)
 
 
+def by_lines(version: ArtifactVersion) -> bool:
+    """A reference into code selects whole lines. A reference into quotable text, release notes included, selects
+    characters."""
+    return version.kind == "blob" and version.use == "excerpt"
+
+
 def select(version: ArtifactVersion, text: str, start: int, end: int) -> str | None:
-    if version.kind == "blob":
+    if by_lines(version):
         lines = lines_of(text)
         if 1 <= start <= end <= len(lines):
             return "".join(lines[start - 1:end])
@@ -160,7 +166,7 @@ def paragraph_spans(text: str) -> tuple[tuple[int, int], ...]:
 
 
 def character_range(version: ArtifactVersion, text: str, ref: EvidenceRef) -> tuple[int, int]:
-    if version.kind != "blob":
+    if not by_lines(version):
         return (ref.start, ref.end)
     lines = lines_of(text)
     start = sum(len(line) for line in lines[:ref.start - 1])

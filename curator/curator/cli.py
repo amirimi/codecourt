@@ -31,7 +31,7 @@ from curator.services.compose import Composer, load_prompts
 from curator.services.discover import discover, seed_id
 from curator.services.feasibility import Reach, reach, summary_lines
 from curator.services.fetch import GitHubSources
-from curator.services.ports import Http
+from curator.services.ports import Http, Store
 from curator.services.report import report_lines
 
 
@@ -73,7 +73,7 @@ def meter_for(policy: Policy) -> Meter:
     return Meter(limits=policy.budget, price=policy.price())
 
 
-def rest_over(http: Http, store: FileStore, token: str) -> GitHubRest:
+def rest_over(http: Http, store: Store, token: str) -> GitHubRest:
     return GitHubRest(http=http, store=store, token=token, clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
 
 
@@ -85,11 +85,11 @@ def live_model(policy: Policy) -> OpenRouterModel | None:
     return OpenRouterModel(client=openrouter_client(key, policy.model.base_url), policy=policy.model, price=policy.price(), clock=time.monotonic)
 
 
-def recorded_model(store: FileStore, policy: Policy, run_id: str, live: OpenRouterModel | None) -> RecordedModel:
+def recorded_model(store: Store, policy: Policy, run_id: str, live: OpenRouterModel | None) -> RecordedModel:
     return RecordedModel(store=store, live=live, run_id=run_id, policy_sha256=policy_sha256(CURATOR / "policy.yaml"), model_id=policy.model.id)
 
 
-def pipeline_over(store: FileStore, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path) -> Pipeline:
+def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path) -> Pipeline:
     rest = rest_over(http, store, token)
     sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
     adapter = LicodeCase(profile=profile, repository_root=REPOSITORY_ROOT, python=APP_PYTHON)
@@ -115,28 +115,39 @@ def seed_of(pipeline: Pipeline, number: int) -> Seed:
     return Seed(id=seed_id(pipeline.profile, number), profile=pipeline.profile.key, pull=number, title=found.pull.title, merged_at=found.pull.merged_at, priority=1.0, state="building", reason=None)
 
 
-def run_build(arguments: argparse.Namespace) -> int:
-    policy, profile = policy_and_profile(arguments.profile)
-    store = FileStore(arguments.store or home())
+def composed_build(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, inner: DockerSandbox | None, live: OpenRouterModel | None, profile_key: str, pull: int, tree: Path) -> BuildReport:
+    policy, profile = policy_and_profile(profile_key)
     run_id = f"build-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
     meter = meter_for(policy)
+    model = recorded_model(store, policy, run_id, live)
+    sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
+    pipeline = pipeline_over(store, http, token, git, sandbox, model, policy, profile, meter, tree)
+    composer = Composer(model=model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity())
+    return build(pipeline, seed_of(pipeline, pull), meter, composer, tree)
+
+
+def replay_build(store: Store, profile_key: str, pull: int, tree: Path) -> BuildReport:
+    """A build answered from the store alone: no network, no Docker, no model."""
+    _, profile = policy_and_profile(profile_key)
+    return composed_build(store, ReplayHttp(store), "replay", ReplayGit(store, profile.repository), None, None, profile_key, pull, tree)
+
+
+def live_build(store: FileStore, profile_key: str, pull: int, tree: Path) -> BuildReport:
+    policy, profile = policy_and_profile(profile_key)
+    with httpx.Client(follow_redirects=False) as client:
+        http = LiveHttp(store=store, client=client, clock=utc_now)
+        git = RecordingGit(live=LiveGit(ensure_clone(store.root, profile.repository)), store=store, repository=profile.repository)
+        inner = DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow)
+        return composed_build(store, http, github_token(), git, inner, live_model(policy), profile_key, pull, tree)
+
+
+def run_build(arguments: argparse.Namespace) -> int:
+    store = FileStore(arguments.store or home())
     with WriterLock(store.root):
         if arguments.replay:
-            http: Http = ReplayHttp(store)
-            token = "replay"
-            git: ReplayGit | RecordingGit = ReplayGit(store, profile.repository)
-            inner = None
-            model = recorded_model(store, policy, run_id, None)
+            report = replay_build(store, arguments.profile, arguments.pull, arguments.tree)
         else:
-            http = LiveHttp(store=store, client=httpx.Client(follow_redirects=False), clock=utc_now)
-            token = github_token()
-            git = RecordingGit(live=LiveGit(ensure_clone(store.root, profile.repository)), store=store, repository=profile.repository)
-            inner = DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow)
-            model = recorded_model(store, policy, run_id, live_model(policy))
-        sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
-        pipeline = pipeline_over(store, http, token, git, sandbox, model, policy, profile, meter, arguments.tree)
-        composer = Composer(model=model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts())
-        report = build(pipeline, seed_of(pipeline, arguments.pull), meter, composer, arguments.tree)
+            report = live_build(store, arguments.profile, arguments.pull, arguments.tree)
     print("\n".join(report_lines(report)))
     return exit_code(report)
 
