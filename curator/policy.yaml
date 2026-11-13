@@ -44,7 +44,7 @@ use:
   other: metadata_only
 osi_licenses: [Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, PSF-2.0, ISC, MPL-2.0]
 sandbox:
-  image: curator-sandbox:unbuilt
+  image: sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50
   memory: 1g
   cpus: "1"
   batch_seconds: 120
