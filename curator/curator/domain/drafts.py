@@ -43,6 +43,15 @@ class FrameAnswer(Frozen):
     options: tuple[FrameOption, ...]
 
 
+class FrameReply(Frozen):
+    """What the frame stage returns: the entry slots, three situations from longest to shortest, and the options."""
+
+    topic: str
+    area: str
+    situations: tuple[str, ...]
+    options: tuple[FrameOption, ...]
+
+
 class BlindFinding(Frozen):
     rule: BlindRule
     verdict: Verdict
@@ -246,3 +255,16 @@ def quoted_span(first: int, last: int, source: str, claims: tuple[Claim, ...], t
     if limit is not None and (len(span) > limit.characters or sentence_count(" ".join(span.split())) > limit.sentences):
         return None, [f"{where} quotes {len(span)} characters over claims {first} to {last}, past the quote limit"]
     return EvidenceRef(version_id=source, start=start, end=end, sha256=sha256_text(span)), []
+
+
+def chosen_answer(reply: FrameReply, context: PlaceholderContext, limits: SlotLimits) -> FrameAnswer:
+    """The reply with the first situation that renders within its slot, or the shortest when none does, so the code
+    check names what is over its limit."""
+    assert reply.situations, "the frame reply holds at least one situation"
+    chosen = min(reply.situations, key=len)
+    for situation in reply.situations:
+        rendered = render(situation, context)
+        if not isinstance(rendered, Refused) and not slot_problems("situation", rendered, limits, "the entry"):
+            chosen = situation
+            break
+    return FrameAnswer(topic=reply.topic, area=reply.area, situation=chosen, options=reply.options)

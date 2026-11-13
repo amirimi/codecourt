@@ -677,7 +677,7 @@ The blind review receives the plan's content before the decision exactly as a re
 - B1. Nothing names a failure, a verdict, or what happened later.
 - B2. The situation says what the code did and what the change does, and both statements are true of the cited lines.
 - B3. Each option is an action a reviewer of this change could take, and its detail is true of the code.
-- B4. The options differ in what would ship.
+- B4. The options differ in what would ship, or in when the decision is taken. A `defer` option, which holds the change open, differs from `keep_existing`, which rejects it, though neither ships new code.
 
 ### After the decision
 
@@ -1135,3 +1135,35 @@ Each probe answers one question that could not be settled from git, and each has
 - Whether engineers return to these journeys is not something the curator can establish. The gates make a journey true and bounded. The human readings and reader figures of [section 11](#11-journey-quality) are the only evidence of interest, and they start at zero. Neither the signals nor the editorial read stands in for them.
 - The situations in [section 3](#3-families) beyond F1 and F2 have contracts and gates that admit them, and no evidence builder, skeleton or acceptance table. The stub-family test shows the pipeline does not exclude them. It does not show that any of them yields good journeys.
 - A plan's prose is written to one adapter's slot limits. A second adapter with other limits needs `frame` and `reveal` run again. The episode, its evidence and the skeleton are reused.
+
+## 20. Implementation record
+
+Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each entry names what this document said, what the code does, and why. Every other rule stands as written.
+
+### Facts corrected
+
+| Was | Is | Evidence |
+| --- | --- | --- |
+| `3fbdd888` is the first reviewed commit of pull request 4718 | `f8b45f02`, an earlier amend with the same parent and message, was reviewed first, at 2018-06-28 18:09:25 UTC. `3fbdd888` was reviewed from the next day | Probe P2, `curator/tests/golden/feasibility/answers.yaml` |
+| The review timestamps of 31 October are unverified | `857e9b7a` was approved at 2018-09-14 12:07:27 UTC and `ea9436a5` at 2018-10-29 12:48:17 UTC | The same capture |
+| Pull request 4851 closes issue 4850 | No closing keyword and no `connected` event link them. The comment posted when 4850 was closed reads "Going to close now that #4851 is merged." | `curator/tests/golden/requests-4851` |
+| `encode/starlette` | The repository is now `Kludex/starlette`, and the old name answers 301. Its profile is `profiles/kludex-starlette.yaml` with the old name under `previous_names` | GitHub's answer on 13 November 2026 |
+
+### Rules changed
+
+| Section | Change | Reason |
+| --- | --- | --- |
+| 5 | `Episode.versions` holds the `ArtifactVersion` records, not their ids | The time gates are pure functions and read each version's availability |
+| 5 | New records: `Evidence` (the episode, excerpts, the probes run against the excerpt alone, claims, and text by hash), `Composition` (a plan with its review findings and input manifests), `InputManifest`, `CatalogueEntry`, `SourceRequest`, `PullSnapshot`, `IssueSnapshot`, `TimelineEntry`, `RecordedResponse`, `GitAnswer`, `CaseDraft`, `Capacity`, `SlotLimits`. `validate` takes a `Composition` and `Evidence`, and `render` takes `Evidence` | The section 5 signatures named records it never defined, and a gate needs the review findings and manifests beside the plan |
+| 5 | `Observation.used` maps each upstream file the synthetic module read to the line ranges it kept | The walk probes only commits that change a file the module read, and an excerpt must keep the imports and assignments its probes run through |
+| 4 | The store keeps two more journals: `requests.jsonl`, every HTTP exchange, and `git/<repository>.jsonl`, every git answer with blob bytes as objects. Its protocol has more than five operations | `curator replay` and the offline suite answer from the store alone, which needs the exchanges themselves |
+| 6 | A profile names its `project`, such as "Requests" | `{release:v2.20.1}` renders from it |
+| 8, step 1 | An issue is also closed by the fix, `explicit` by `timeline`, when a comment posted within a minute of the issue's `closed` event names the fix | The reference episode links its report to its fix only this way, and E6 needs the link |
+| 8, step 4 | `corrects` and `reverts` target the behaviour's commit, as step 4 says, and `curator/domain/relations.py` resolves a change's correction through its `introduces` relationship. A release records `releases` to the merge commit and to the pull request | The skeleton and the outcome derivation read the relationship one way |
+| 8 | Before a cut is chosen, every probe is observed at the revisions it may compare, and a blob version is recorded for each file it shows or the harness read there | C3 compares probe values at both bases, and distilling ranks members by the lines executed at `reviewed` |
+| 9, B4 | The options differ in what would ship, or in when the decision is taken | `defer` ships no new code, like `keep_existing`, and the blind review refused it under the old wording |
+| 9 | The cached prefix holds each stage's own rules, not this whole file. `InputManifest.rulebook_sha256` is the hash of the stage's system prompt | Sections 2 and 15 carry the reference episode's hindsight, such as "Treat default ports as equal first", which would break T2 |
+| 12 | A case may hold `evidence/<stem>.<side>.py`, an elision-only excerpt of a module the harness followed but the case does not show, cut to whole statements | `requests/compat.py` supplies `urlparse`. Without it the excerpt alone cannot run, and E5 fails |
+| 12 | `revision` is not written to `case.yaml` | The loader refuses the field until A3 |
+| 18 | The coordinator wrote the store and the git adapter in M0 | Workers B and C needed both before worker A could start |
+| 18 | Discovery and the four unseen profiles moved to M1, and P5 to M4 | P4 needs discovery and the profiles. P5 needs the publish token, which M4 creates |

@@ -26,12 +26,14 @@ nothing in these rules.
   | Role | Response |
   | --- | --- |
   | `accept` | What shipped and the next event, as facts from the claims, and for the introducing change the observed behaviour the report describes |
-  | `accept_narrower` | What the project did in its place, as a fact. Never that the alternative would have worked or failed |
+  | `accept_narrower` | What the project did in its place, as a fact. Never that the alternative would have worked or failed, and never that the project considered, chose or rejected it |
   | `keep_existing` | The observed result at the code before the change of a probe the change altered, when the target existed there. Otherwise what the issue the change closes reported, attributed to it. Otherwise what shipped in its place |
   | `defer` | The `absence` claim that no test tried the reported input, when the claims hold one. Otherwise the time from opening to merge and to release, from the events |
 
-- `payoff`: one or two sentences, a rule an engineer could act on in another codebase. No repository name, file path
-  or identifier from the shown code.
+- `payoff`: one or two sentences, a rule an engineer could act on in another codebase, that follows from the central
+  claim: the behaviour the probe observed. The payoff states no fact about this episode, such as how the fix was
+  made, how large it was, what it tested or what it preserved, because no claim it binds can hold one. No repository
+  name, file path or identifier from the shown code.
 
 ## Sentences and claims
 
@@ -72,6 +74,9 @@ code and must occur in the shown code or in a claim. No person's name or login a
 
 Plain, exact sentences in the past tense for events. Stay within the character limits the request gives for each slot,
 and within two sentences in any slot.
+
+A slot over its character limit is refused whole, so count the characters of every slot and stay at least ten under
+each limit.
 
 When the request includes `<feedback>`, a previous draft was refused for those reasons. Fix every one, and change
 nothing the reasons do not touch.

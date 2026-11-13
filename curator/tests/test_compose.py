@@ -3,11 +3,12 @@ follows a refusal, and a second refusal stops the candidate."""
 
 from curator.domain.claims import central_claim
 from curator.domain.contracts import Claim, Composition
-from curator.domain.drafts import BlindFinding, BlindReview, DraftSentence, FrameAnswer, FrameOption, LineCite, RevealAnswer, RevealBeat, RevealFinding, RevealResponse, RevealReview, SentenceVerdict
+from curator.domain.prose import PlaceholderContext
+from curator.domain.drafts import BlindFinding, BlindReview, DraftSentence, FrameOption, FrameReply, chosen_answer, LineCite, RevealAnswer, RevealBeat, RevealFinding, RevealResponse, RevealReview, SentenceVerdict
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
 from curator.services.compose import material_claims, plan
-from tests.composing import composer, material, scripted
+from tests.composing import LIMITS, composer, material, scripted
 from tests.reference_episode import reference
 
 
@@ -24,12 +25,12 @@ def number(claims: tuple[Claim, ...], kind: str, contains: str) -> int:
     return next(index for index, claim in enumerate(claims, start=1) if claim.kind == kind and contains in claim.text)
 
 
-def frame_answer(cite_line: int, situation: str) -> FrameAnswer:
+def frame_answer(cite_line: int, situation: str) -> FrameReply:
     cite = (LineCite(excerpt="sessions", side="after", line=cite_line),)
-    return FrameAnswer(
+    return FrameReply(
         topic="Redirect credentials",
         area="Redirects",
-        situation=situation,
+        situations=(situation,),
         options=(
             FrameOption(role="accept", label="Carry the proposed rules", detail="Strip on any change of scheme, host or port.", grounding="proposed_change", cites=cite),
             FrameOption(role="accept_narrower", label="Strip only on a scheme change", detail="Add the https to http case alone.", grounding="counterfactual", cites=cite),
@@ -174,3 +175,10 @@ def test_a_second_review_no_on_a_sentence_sends_the_reveal_back_and_a_second_no_
     })
     stopped = plan(found, composer(model, policy))
     assert isinstance(stopped, Abstain) and stopped.reason == "review_refused_twice" and stopped.stage == "reveal"
+
+
+def test_frame_keeps_the_longest_situation_that_fits_its_slot():
+    long = "Requests stripped Authorization only on a host change, before this change. This change compares the scheme, the host and the port."
+    reply = frame_answer(132, long).model_copy(update={"situations": (long, SITUATION, "Strips on any origin change.")})
+    chosen = chosen_answer(reply, PlaceholderContext(project="Requests", pulls=frozenset(), issues=frozenset(), releases=frozenset(), events={}, advisories={}), LIMITS)
+    assert chosen.situation == SITUATION

@@ -40,6 +40,8 @@ from curator.domain.drafts import (
     BlindReview,
     DraftSentence,
     FrameAnswer,
+    FrameReply,
+    chosen_answer,
     RevealAnswer,
     RevealBeat,
     RevealReview,
@@ -206,9 +208,10 @@ def frame_once(session: Session, skeleton: Skeleton, content: str) -> Framed | t
     material, composer = session.material, session.composer
     brief = frame_brief(material, composer.limits)
     try:
-        answer = session.ask("frame", composer.prompts.frame, brief, content, FrameAnswer, FRAME_TOKENS)
+        reply = session.ask("frame", composer.prompts.frame, brief, content, FrameReply, FRAME_TOKENS)
     except ModelOutputInvalid as invalid:
         return [str(invalid)], None
+    answer = chosen_answer(reply, frame_context(material), composer.limits)
     shown = shown_lines(material.excerpts)
     entry, entry_problems = entry_prose(material, answer, composer.limits)
     options, option_problems = framed_options(material, answer, shown, composer.limits)

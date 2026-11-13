@@ -15,6 +15,7 @@ from datetime import datetime
 
 from curator.domain.contracts import Cut, Episode, Excerpt, Exhibit, FamilySpec, Frozen, HistoryEvent, Phase, short_id
 from curator.domain.distil import Excerpts
+from curator.domain.relations import correcting_changes
 from curator.domain.outcome import Abstain
 
 
@@ -102,7 +103,7 @@ def first_release(episode: Episode, subject: str) -> HistoryEvent | None:
 
 
 def correction_of(episode: Episode, subject: str) -> str | None:
-    fixes = sorted(related(episode, "corrects", None, subject))
+    fixes = correcting_changes(episode, subject, "corrects")
     if not fixes:
         return None
     return fixes[0]
@@ -119,7 +120,7 @@ def advisory_of(episode: Episode, fix: str) -> HistoryEvent | None:
 
 
 def revert_of(episode: Episode, subject: str) -> HistoryEvent | None:
-    reverting = related(episode, "reverts", None, subject)
+    reverting = set(correcting_changes(episode, subject, "reverts"))
     return earliest([event for event in episode.events if event.kind == "reverted" and event.subject in reverting])
 
 

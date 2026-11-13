@@ -43,6 +43,7 @@ from curator.domain.contracts import (
     short_id,
     version_id,
 )
+from curator.domain.relations import correcting_changes
 from curator.domain.outcome import Abstain
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
@@ -425,6 +426,7 @@ def map_releases(context: Context, assembly: Assembly) -> None:
         merge_version = commit_version(context, assembly, merge, pull)
         tag_version = git_version(context, assembly, "tag", tag.name, tag.commit.encode(), f"https://github.com/{context.profile.repository}/releases/tag/{tag.name}", created, (None, ()), context.policy.use["repository_code"])
         assembly.relate(tag_version, merge_version, "releases", "explicit", "tag_contains", (tag_version,))
+        assembly.relate(tag_version, pull.version, "releases", "explicit", "tag_contains", (tag_version, merge_version))
         notes = context.git.blob(tag.commit, context.profile.history_file)
         when = None
         if notes is not None:
@@ -505,12 +507,7 @@ def assemble(seed: Seed, family: FamilySpec, store: Store, sandbox: Sandbox, sou
 
 
 def corrected(episode: Episode, subject: str, kind: RelationshipKind) -> bool:
-    introduced = {item.target for item in episode.relationships if item.kind == "introduces" and item.source == subject}
-    merged = {event.subject for event in episode.events if event.kind == "merged"}
-    for item in episode.relationships:
-        if item.kind == kind and item.state == "corroborated" and item.source in merged and (item.target == subject or item.target in introduced):
-            return True
-    return False
+    return bool(correcting_changes(episode, subject, kind))
 
 
 def derive_outcomes(episode: Episode, cuts: tuple[Cut, ...]) -> tuple[CutOutcome, ...]:
