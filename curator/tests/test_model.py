@@ -1,0 +1,67 @@
+"""The recording model stores each reply under its section 4 job key and replays it with no live model."""
+
+import pytest
+
+from curator.adapters.model import Exchange, RecordedModel, job_key, reply_cost, request_key
+from curator.adapters.store import FileStore
+from curator.domain.contracts import Usage
+from curator.domain.drafts import BlindFinding, BlindReview
+from curator.services.ports import ModelOutputInvalid, ModelRequest, ReplayMiss
+
+
+REQUEST = ModelRequest(stage="review_blind", system="rules", content="the plan", max_tokens=100, seconds=10.0)
+REPLY = BlindReview(findings=(BlindFinding(rule="B1", verdict="yes", cites=(), note="Holds."),))
+USAGE = Usage(requests=1, bytes=10, input_tokens=50, output_tokens=5, seconds=1.0, sandbox_seconds=0.0, cost_usd=0.00015)
+
+
+class OneReply:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def exchange(self, request, output):
+        self.calls += 1
+        return Exchange(raw=REPLY.model_dump_json(), usage=USAGE)
+
+
+class Failing:
+    def exchange(self, request, output):
+        raise ModelOutputInvalid("the stage passed its 10 seconds")
+
+
+def recorded(store, live):
+    return RecordedModel(store=store, live=live, run_id="run1", policy_sha256="p" * 64, model_id="anthropic/claude-sonnet-5.5")
+
+
+def test_a_reply_is_recorded_once_and_replayed_from_the_store_alone(tmp_path):
+    live = OneReply()
+    answer, usage = recorded(FileStore(tmp_path), live).ask(REQUEST, BlindReview)
+    assert answer == REPLY and usage == USAGE
+    replayed, _ = recorded(FileStore(tmp_path), None).ask(REQUEST, BlindReview)
+    assert replayed == REPLY and live.calls == 1
+
+
+def test_replay_refuses_a_request_it_never_recorded(tmp_path):
+    with pytest.raises(ReplayMiss):
+        recorded(FileStore(tmp_path), None).ask(REQUEST, BlindReview)
+
+
+def test_the_job_key_changes_with_the_prompt_the_policy_the_model_and_the_input():
+    base = request_key(REQUEST, BlindReview, "p" * 64, "m")
+    assert request_key(REQUEST.__class__(**{**REQUEST.__dict__, "system": "other rules"}), BlindReview, "p" * 64, "m") != base
+    assert request_key(REQUEST, BlindReview, "q" * 64, "m") != base
+    assert request_key(REQUEST, BlindReview, "p" * 64, "n") != base
+    assert request_key(REQUEST.__class__(**{**REQUEST.__dict__, "content": "another plan"}), BlindReview, "p" * 64, "m") != base
+    assert job_key("s", ("b", "a"), "p", "q", "m") == job_key("s", ("a", "b"), "p", "q", "m")
+
+
+def test_a_request_that_fails_after_it_was_sent_is_logged_as_possibly_billed(tmp_path):
+    store = FileStore(tmp_path)
+    with pytest.raises(ModelOutputInvalid):
+        recorded(store, Failing()).ask(REQUEST, BlindReview)
+    assert "review_blind:possibly_billed" in (tmp_path / "runs" / "run1" / "usage.jsonl").read_text()
+
+
+def test_cost_counts_cache_reads_and_writes_from_the_price_table(policy):
+    price = policy.price()
+    assert reply_cost(price, 1_000_000, 0, 0, 0) == price.input_per_million
+    assert reply_cost(price, 0, 1_000_000, 1_000_000, 1_000_000) == price.cache_read_per_million + price.cache_write_per_million + price.output_per_million

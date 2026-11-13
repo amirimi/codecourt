@@ -1,0 +1,248 @@
+"""What the writer and the reviewers return, and the stage's own checks on it (section 9).
+
+Every model reply is schema-valid data, and code resolves every reference in it before anything is kept: a cited line
+must be a shown line, a claim number must name a built claim, a quote is chosen by the claims that hold its first and
+last sentences and code copies the span's offsets from them, and every placeholder must resolve. Slots are held to the
+adapter's limits of length and sentences. The gates themselves are decided elsewhere.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import Field
+
+from curator.domain.contracts import Claim, Episode, EvidenceRef, Excerpt, FamilySpec, Frozen, Grounding, Sentence, SlotLimits, Verdict, sha256_text
+from curator.domain.distil import Excerpts
+from curator.domain.prose import PlaceholderContext, Refused, render, sentence_count
+
+
+Side = Literal["before", "after"]
+BlindRule = Literal["B1", "B2", "B3", "B4"]
+RevealRule = Literal["U1", "U2", "U3", "U4"]
+
+
+class LineCite(Frozen):
+    excerpt: str = Field(description="The excerpt's label exactly as its code block's label attribute gives it, such as a file's short name or a view's name. Never the line's text.")
+    side: Side = Field(description="before or after, as the code block's side attribute gives it. A view has only after.")
+    line: int = Field(description="The line number printed at the start of the cited line.")
+
+
+class FrameOption(Frozen):
+    role: str
+    label: str
+    detail: str
+    grounding: Grounding
+    cites: tuple[LineCite, ...]
+
+
+class FrameAnswer(Frozen):
+    topic: str
+    area: str
+    situation: str
+    options: tuple[FrameOption, ...]
+
+
+class BlindFinding(Frozen):
+    rule: BlindRule
+    verdict: Verdict
+    cites: tuple[str, ...]
+    note: str
+
+
+class BlindReview(Frozen):
+    findings: tuple[BlindFinding, ...]
+
+
+class DraftSentence(Frozen):
+    template: str
+    claims: tuple[int, ...]
+
+
+class RevealBeat(Frozen):
+    beat: str
+    tab: tuple[DraftSentence, ...]
+    title: tuple[DraftSentence, ...]
+    text: tuple[DraftSentence, ...]
+    aside: tuple[DraftSentence, ...]
+    quote_first: int
+    quote_last: int
+    cites: tuple[LineCite, ...]
+
+
+class RevealResponse(Frozen):
+    role: str
+    sentences: tuple[DraftSentence, ...]
+
+
+class RevealAnswer(Frozen):
+    beats: tuple[RevealBeat, ...]
+    responses: tuple[RevealResponse, ...]
+    payoff: tuple[DraftSentence, ...]
+
+
+class SentenceVerdict(Frozen):
+    sentence: str = Field(description="The sentence's label exactly as listed, such as S3. Never the sentence's text.")
+    verdict: Verdict
+    claims: tuple[int, ...]
+    note: str
+
+
+class RevealFinding(Frozen):
+    rule: RevealRule
+    verdict: Verdict
+    cites: tuple[str, ...]
+    note: str
+
+
+class RevealReview(Frozen):
+    sentences: tuple[SentenceVerdict, ...]
+    findings: tuple[RevealFinding, ...]
+
+
+class ShownLine(Frozen):
+    ref: EvidenceRef
+    text: str
+
+
+def excerpt_label(excerpt: Excerpt) -> str:
+    if excerpt.view is not None:
+        return excerpt.view
+    return excerpt.name
+
+
+def numbered_lines(excerpts: Excerpts, excerpt: Excerpt, side: Side) -> list[tuple[int, str]]:
+    """The excerpt side's lines, each with the upstream line number it was cut from."""
+    chosen = excerpt.after
+    if side == "before":
+        chosen = excerpt.before
+    if chosen is None:
+        return []
+    lines = excerpts.texts[chosen.sha256].splitlines(keepends=True)
+    numbers = [number for start, end in chosen.kept for number in range(start, end + 1)]
+    assert len(numbers) == len(lines), f"{excerpt.path} {side} does not match its kept ranges"
+    return list(zip(numbers, lines, strict=True))
+
+
+def shown_lines(excerpts: Excerpts) -> dict[tuple[str, str, int], ShownLine]:
+    """Every line a reader is shown, keyed by excerpt label, side and upstream line number."""
+    shown: dict[tuple[str, str, int], ShownLine] = {}
+    for excerpt in excerpts.excerpts:
+        for side in ("before", "after"):
+            chosen = excerpt.after
+            if side == "before":
+                chosen = excerpt.before
+            if chosen is None:
+                continue
+            for number, text in numbered_lines(excerpts, excerpt, side):
+                ref = EvidenceRef(version_id=chosen.blob_version, start=number, end=number, sha256=sha256_text(text))
+                shown[(excerpt_label(excerpt), side, number)] = ShownLine(ref=ref, text=text)
+    return shown
+
+
+def resolve_cites(cites: tuple[LineCite, ...], shown: dict[tuple[str, str, int], ShownLine], where: str) -> tuple[tuple[EvidenceRef, ...], list[str]]:
+    refs: list[EvidenceRef] = []
+    problems: list[str] = []
+    labels = sorted({label for label, _, _ in shown})
+    for cite in cites:
+        found = shown.get((cite.excerpt, cite.side, cite.line))
+        if found is None:
+            problems.append(
+                f"{where} cites {cite.excerpt} {cite.side} line {cite.line}, which is not a shown line;"
+                f" name the excerpt by its label, one of {', '.join(labels)}, and the line by its printed number"
+            )
+        else:
+            refs.append(found.ref)
+    return tuple(refs), problems
+
+
+def slot_problems(slot: str, text: str, limits: SlotLimits, where: str) -> list[str]:
+    limit = limits.limit(slot)
+    problems = []
+    if not text.strip():
+        problems.append(f"{where} {slot} is empty")
+    if limit is None:
+        return problems
+    if len(text) > limit.characters:
+        problems.append(f"{where} {slot} has {len(text)} characters, more than {limit.characters}")
+    if sentence_count(text) > limit.sentences:
+        problems.append(f"{where} {slot} has {sentence_count(text)} sentences, more than {limit.sentences}")
+    return problems
+
+
+def rendered_slot(template: str, context: PlaceholderContext, slot: str, limits: SlotLimits, where: str) -> tuple[Sentence | None, list[str]]:
+    """A slot written as one piece, with no claims, as prose before a decision is."""
+    rendered = render(template, context)
+    if isinstance(rendered, Refused):
+        return None, [f"{where} {slot}: {problem}" for problem in rendered.problems]
+    return Sentence(template=template, rendered=rendered, claims=()), slot_problems(slot, rendered, limits, where)
+
+
+def frame_problems(answer: FrameAnswer, family: FamilySpec, shown: dict[tuple[str, str, int], ShownLine]) -> list[str]:
+    problems = []
+    roles = [option.role for option in answer.options]
+    wanted = [role.key for role in family.option_roles]
+    if sorted(roles) != sorted(wanted):
+        problems.append(f"the options take the roles {roles}, and the family offers exactly {wanted}, one option each")
+    for option in answer.options:
+        if not option.cites:
+            problems.append(f"the {option.role} option cites no shown line")
+        problems += resolve_cites(option.cites, shown, f"the {option.role} option")[1]
+    return problems
+
+
+def bound_sentence(draft: DraftSentence, claims: tuple[Claim, ...], context: PlaceholderContext, where: str) -> tuple[Sentence | None, list[str]]:
+    """One sentence after the decision: rendered, exactly one sentence, and bound to at least one built claim."""
+    problems = []
+    rendered = render(draft.template, context)
+    if isinstance(rendered, Refused):
+        return None, [f"{where}: {problem}" for problem in rendered.problems]
+    if sentence_count(rendered) != 1:
+        problems.append(f"{where} holds {sentence_count(rendered)} sentences in one entry; give each sentence its own entry")
+    if not draft.claims:
+        problems.append(f"{where} is bound to no claim")
+    bound = []
+    for number in draft.claims:
+        if not 1 <= number <= len(claims):
+            problems.append(f"{where} names claim {number}, and the claims run from 1 to {len(claims)}")
+        else:
+            bound.append(claims[number - 1].id)
+    return Sentence(template=draft.template, rendered=rendered, claims=tuple(bound)), problems
+
+
+def bound_slot(drafts: tuple[DraftSentence, ...], slot: str, claims: tuple[Claim, ...], context: PlaceholderContext, limits: SlotLimits, where: str, required: bool) -> tuple[tuple[Sentence, ...], list[str]]:
+    sentences: list[Sentence] = []
+    problems: list[str] = []
+    if not drafts:
+        if required:
+            problems.append(f"{where} has no {slot}")
+        return (), problems
+    for index, draft in enumerate(drafts, start=1):
+        sentence, found = bound_sentence(draft, claims, context, f"{where} {slot} sentence {index}")
+        problems += found
+        if sentence is not None:
+            sentences.append(sentence)
+    if len(sentences) == len(drafts):
+        problems += slot_problems(slot, " ".join(sentence.rendered for sentence in sentences), limits, where)
+    return tuple(sentences), problems
+
+
+def quoted_span(first: int, last: int, source: str, claims: tuple[Claim, ...], texts: dict[str, str], episode: Episode, limits: SlotLimits, where: str) -> tuple[EvidenceRef | None, list[str]]:
+    """The quote from the first named claim's sentence to the last's, both attributed to the beat's source, with the
+    offsets code copies from them."""
+    if not (1 <= first <= len(claims) and 1 <= last <= len(claims)):
+        return None, [f"{where} quotes claims {first} to {last}, outside 1 to {len(claims)}"]
+    opening, closing = claims[first - 1], claims[last - 1]
+    for claim in (opening, closing):
+        if claim.kind != "attributed_position" or claim.refs[0].version_id != source:
+            return None, [f"{where} quotes claim {claims.index(claim) + 1}, which is no sentence of the source this beat quotes"]
+    start, end = opening.refs[0].start, closing.refs[0].end
+    if end <= start:
+        return None, [f"{where} quotes from claim {first} to claim {last}, which run backwards"]
+    version = episode.version(source)
+    assert version is not None and version.text_sha256 is not None
+    span = texts[version.text_sha256][start:end]
+    limit = limits.limit("quote")
+    if limit is not None and (len(span) > limit.characters or sentence_count(" ".join(span.split())) > limit.sentences):
+        return None, [f"{where} quotes {len(span)} characters over claims {first} to {last}, past the quote limit"]
+    return EvidenceRef(version_id=source, start=start, end=end, sha256=sha256_text(span)), []

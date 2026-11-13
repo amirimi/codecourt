@@ -1,0 +1,208 @@
+"""The skeletons of section 9: which beats exist, in what order, which event each tells, which source it quotes and
+what each discloses, decided by code from the episode so the model never chooses them.
+
+Both skeletons open with the change as merged and its views, then one decision with one option per role of the
+family. The introducing change's skeleton reveals the first release that holds it when that precedes the report, else
+its merge, then tells the report, any advisory, and the fix's release or merge or revert. The correction's skeleton
+reveals the fix's merge, then its release when a tag holds it. Skeletons are looked up by the name a family record
+gives in `skeleton`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import datetime
+
+from curator.domain.contracts import Cut, Episode, Excerpt, Exhibit, FamilySpec, Frozen, HistoryEvent, Phase, short_id
+from curator.domain.distil import Excerpts
+from curator.domain.outcome import Abstain
+
+
+class SkeletonBeat(Frozen):
+    """One beat as code lays it out, before any prose: its exhibits, the event it tells, the version it must quote,
+    and whether it must cite a line a discriminating probe executed."""
+
+    id: str
+    phase: Phase
+    exhibits: tuple[str, ...]
+    event: str | None
+    quote_source: str | None
+    cites_executed: bool
+
+
+class Skeleton(Frozen):
+    family: str
+    cut: str
+    exhibits: tuple[Exhibit, ...]
+    beats: tuple[SkeletonBeat, ...]
+    decision: str
+    roles: tuple[str, ...]
+
+    def quote_sources(self) -> tuple[str, ...]:
+        return tuple(beat.quote_source for beat in self.beats if beat.quote_source is not None)
+
+    def beat(self, beat_id: str) -> SkeletonBeat | None:
+        return next((beat for beat in self.beats if beat.id == beat_id), None)
+
+    def told(self) -> tuple[SkeletonBeat, ...]:
+        return tuple(beat for beat in self.beats if beat.phase in ("reveal", "after"))
+
+
+SkeletonRule = Callable[[Episode, Cut, FamilySpec, Excerpts], Skeleton | Abstain]
+
+
+def available(episode: Episode, excerpt: Excerpt) -> datetime | None:
+    moments = []
+    for side in (excerpt.before, excerpt.after):
+        if side is None:
+            continue
+        version = episode.version(side.blob_version)
+        if version is None or version.available_by is None:
+            return None
+        moments.append(version.available_by)
+    return max(moments)
+
+
+def code_exhibit(episode: Episode, excerpt: Excerpt) -> Exhibit:
+    if excerpt.kind == "change":
+        return Exhibit(id=short_id("exhibit", excerpt.id), kind="code", ref=excerpt.id, disclose="entry", available_by=available(episode, excerpt))
+    return Exhibit(id=short_id("exhibit", excerpt.id), kind="view", ref=excerpt.id, disclose="on_request", available_by=available(episode, excerpt))
+
+
+def event_exhibit(event: HistoryEvent) -> Exhibit:
+    return Exhibit(id=short_id("exhibit", event.id), kind="event", ref=event.id, disclose="after_decision", available_by=event.at)
+
+
+def merged_event(episode: Episode, subject: str) -> HistoryEvent | None:
+    return next((event for event in episode.events if event.kind == "merged" and event.subject == subject), None)
+
+
+def earliest(events: list[HistoryEvent]) -> HistoryEvent | None:
+    if not events:
+        return None
+    return min(events, key=lambda event: (event.at, event.id))
+
+
+def related(episode: Episode, kind: str, source: str | None, target: str | None) -> set[str]:
+    """The other end of every relationship of a kind from a source or to a target, explicit or corroborated."""
+    found = set()
+    for relationship in episode.relationships:
+        if relationship.kind != kind or relationship.state not in ("explicit", "corroborated"):
+            continue
+        if source is not None and relationship.source == source:
+            found.add(relationship.target)
+        if target is not None and relationship.target == target:
+            found.add(relationship.source)
+    return found
+
+
+def first_release(episode: Episode, subject: str) -> HistoryEvent | None:
+    notes = related(episode, "releases", None, subject)
+    return earliest([event for event in episode.events if event.kind == "released" and event.subject in notes])
+
+
+def correction_of(episode: Episode, subject: str) -> str | None:
+    fixes = sorted(related(episode, "corrects", None, subject))
+    if not fixes:
+        return None
+    return fixes[0]
+
+
+def report_of(episode: Episode, fix: str) -> HistoryEvent | None:
+    closed = related(episode, "closes", fix, None)
+    return earliest([event for event in episode.events if event.kind == "reported" and event.subject in closed])
+
+
+def advisory_of(episode: Episode, fix: str) -> HistoryEvent | None:
+    naming = related(episode, "references", None, fix)
+    return earliest([event for event in episode.events if event.kind == "disclosed" and event.subject in naming])
+
+
+def revert_of(episode: Episode, subject: str) -> HistoryEvent | None:
+    reverting = related(episode, "reverts", None, subject)
+    return earliest([event for event in episode.events if event.kind == "reverted" and event.subject in reverting])
+
+
+def opening(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpts) -> tuple[list[Exhibit], list[SkeletonBeat], str]:
+    """The entry, explore and decide beats every skeleton of these families opens with."""
+    changes = [code_exhibit(episode, excerpt) for excerpt in excerpts.changes()]
+    views = [code_exhibit(episode, excerpt) for excerpt in excerpts.views()]
+    beats = [SkeletonBeat(id=f"{cut.id}:entry", phase="entry", exhibits=tuple(exhibit.id for exhibit in changes), event=None, quote_source=None, cites_executed=False)]
+    if views:
+        beats.append(SkeletonBeat(id=f"{cut.id}:explore", phase="explore", exhibits=tuple(exhibit.id for exhibit in views), event=None, quote_source=None, cites_executed=False))
+    decision = short_id("decision", cut.id, family.key)
+    beats.append(SkeletonBeat(id=f"{cut.id}:decide", phase="decide", exhibits=(), event=None, quote_source=None, cites_executed=False))
+    return [*changes, *views], beats, decision
+
+
+def told(cut: Cut, phase: Phase, event: HistoryEvent, cites_executed: bool) -> SkeletonBeat:
+    return SkeletonBeat(
+        id=f"{cut.id}:{phase}:{event.id}",
+        phase=phase,
+        exhibits=(short_id("exhibit", event.id),),
+        event=event.id,
+        quote_source=event.subject,
+        cites_executed=cites_executed,
+    )
+
+
+def skeleton(cut: Cut, family: FamilySpec, exhibits: list[Exhibit], beats: list[SkeletonBeat], decision: str, events: list[HistoryEvent]) -> Skeleton:
+    return Skeleton(
+        family=family.key,
+        cut=cut.id,
+        exhibits=(*exhibits, *(event_exhibit(event) for event in events)),
+        beats=tuple(beats),
+        decision=decision,
+        roles=tuple(role.key for role in family.option_roles),
+    )
+
+
+def merged_then_corrected(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpts) -> Skeleton | Abstain:
+    """The change as merged, then its first release or merge, the report, any advisory, and the correction."""
+    merge = merged_event(episode, cut.subject)
+    if merge is None:
+        return Abstain(reason="source_gap", stage="plan", detail="the change has no merge event")
+    fix = correction_of(episode, cut.subject)
+    if fix is None:
+        return Abstain(reason="fix_without_introducer", stage="plan", detail="no corroborated correction of the change")
+    report = report_of(episode, fix)
+    if report is None:
+        return Abstain(reason="no_report", stage="plan", detail="the correction closes no reported issue")
+    release = first_release(episode, cut.subject)
+    revealed = merge
+    if release is not None and release.at < report.at:
+        revealed = release
+    exhibits, beats, decision = opening(episode, cut, family, excerpts)
+    events = [revealed, report]
+    beats.append(told(cut, "reveal", revealed, False))
+    beats.append(told(cut, "after", report, True))
+    advisory = advisory_of(episode, fix)
+    if advisory is not None:
+        events.append(advisory)
+        beats.append(told(cut, "after", advisory, False))
+    closing = first_release(episode, fix) or merged_event(episode, fix) or revert_of(episode, cut.subject)
+    if closing is not None:
+        events.append(closing)
+        beats.append(told(cut, "after", closing, False))
+    return skeleton(cut, family, exhibits, beats, decision, events)
+
+
+def the_correction(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpts) -> Skeleton | Abstain:
+    """The fix against the code the previous journey showed, then its merge and its release when a tag holds it."""
+    merge = merged_event(episode, cut.subject)
+    if merge is None:
+        return Abstain(reason="source_gap", stage="plan", detail="the correction has no merge event")
+    exhibits, beats, decision = opening(episode, cut, family, excerpts)
+    events = [merge]
+    beats.append(told(cut, "reveal", merge, False))
+    release = first_release(episode, cut.subject)
+    if release is not None:
+        events.append(release)
+        beats.append(told(cut, "after", release, False))
+    return skeleton(cut, family, exhibits, beats, decision, events)
+
+
+SKELETONS: dict[str, SkeletonRule] = {
+    "merged_then_corrected": merged_then_corrected,
+    "the_correction": the_correction,
+}
