@@ -1177,3 +1177,15 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 9, U1 | U1 covers every sentence but the payoff, which U3 and U4 judge | The second review refused a general rule in the payoff for covering more than the one observed case, which is what a payoff states |
 | 5 | A reference into code selects lines. A reference into quotable text, release notes included, selects characters | Section 5 said lines for any blob, and release notes are blobs that are quoted |
 | 8, step 6 | A `released` event's subject is the release notes version at the tag when the history file exists there, else the tag | A release beat quotes the history file, and a tag is not quotable under S3 |
+
+### Feasibility answers
+
+| Probe | Answer | Consequence |
+| --- | --- | --- |
+| P1 | Yes. Each `userContentEdits` entry holds the full text as of that edit | `edit_history` may be built |
+| P2 | Yes, for pull request 4718. All six review and comment commit ids were fetched by hash | A family may cut at a review revision where they resolve |
+| P3 | Yes, in the one case tried. The archive holds issue 4850's body at `opened`, under `requests/requests` | `archive_event` may be built in M7 |
+| P4 | 1 of 100. 91 fixes gave no probe, 8 gave probes the harness could not run, and the one reached gave no discriminating probe | The second sandbox tier moves ahead of the unseen run. M3 waits for it |
+| P5 | Not asked yet | It needs the publish token of M4 |
+
+The answers and their evidence are in `curator/tests/golden/feasibility/`.

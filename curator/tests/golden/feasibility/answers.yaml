@@ -26,8 +26,15 @@ P3:
   consequence: archive_event may be built in M7. It stays off until then.
 P4:
   question: How many of 100 fixes with tests in the four unseen repositories have a target the harness can reach?
-  answer: pending
-  evidence: Runs as the last step of M1.
+  answer: 1 of 100
+  evidence: >-
+    p4-results.tsv, run on 2026-11-13 and 14 with `curator feasibility`, 25 discovered fixes from each of
+    urllib3/urllib3, encode/httpx, pallets/werkzeug and Kludex/starlette. 91 gave no probe, because no assert in the
+    tests the fix changed calls a changed function with literal arguments. 8 gave probes the harness could not run to
+    a value. 1 (encode/httpx#1075) was reached, with 16 probes and none discriminating. Spot checks of the no-probe
+    fixes found socket-level tests against a live server, properties set on objects, and middleware exercised through
+    a WSGI environment: real limits of tier 1, not proposal defects.
+  consequence: Below one in five, so the second sandbox tier moves ahead of the unseen run.
 P5:
   question: Does a pull request opened with the publish token start CI, and can the curator read that run's conclusion?
   answer: pending
