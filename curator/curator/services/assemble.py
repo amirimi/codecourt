@@ -174,18 +174,22 @@ def read_pull(context: Context, number: int) -> PullSnapshot | Abstain:
 
 
 def revisions_of(context: Context, pull: PullSnapshot) -> Revisions | Abstain:
+    return pull_revisions(context.git, pull)
+
+
+def pull_revisions(git: GitObjects, pull: PullSnapshot) -> Revisions | Abstain:
     """The head at merge, the merge's second parent or the pull head for a squash or rebase, and its merge base with
     the merge's first parent."""
     if pull.merge_commit is None or pull.merged_at is None:
         return stop("source_gap", "assemble", f"pull request {pull.number} was not merged")
-    merge = context.git.commit(pull.merge_commit)
+    merge = git.commit(pull.merge_commit)
     if merge is None or not merge.parents:
         return stop("source_gap", "assemble", f"the merge {pull.merge_commit} of pull request {pull.number} is missing")
     if len(merge.parents) > 1:
         head = merge.parents[1]
     else:
-        head = context.git.pull_head(pull.number) or pull.head
-    base = context.git.merge_base(head, merge.parents[0])
+        head = git.pull_head(pull.number) or pull.head
+    base = git.merge_base(head, merge.parents[0])
     if base is None:
         return stop("source_gap", "assemble", f"pull request {pull.number} has no merge base")
     return Revisions(merge=merge.sha, head=head, base=base)
