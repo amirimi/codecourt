@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from curator.domain.contracts import (
     ArtifactVersion,
+    SourceResult,
     CaseDraft,
     Capacity,
     Evidence,
@@ -137,6 +138,23 @@ class Model(Protocol):
     `ModelOutputInvalid`. Replies are stored as received and replayed by job key."""
 
     def ask(self, request: ModelRequest, output: type[Answer]) -> tuple[Answer, Usage]: ...
+
+
+class SourceReader(Protocol):
+    """The collect zone as later stages see it: snapshots of pull requests and issues, the text of a stored version,
+    the pull requests that contain a commit, and the repository's advisories. Each call stores what it reads."""
+
+    def pull(self, repository: str, number: int) -> SourceResult: ...
+
+    def issue(self, repository: str, number: int) -> SourceResult: ...
+
+    def text(self, version_id: str) -> str | None: ...
+
+    def version(self, version_id: str) -> ArtifactVersion | None: ...
+
+    def commit_pulls(self, repository: str, sha: str) -> tuple[int, ...]: ...
+
+    def advisories(self, repository: str) -> SourceResult: ...
 
 
 class CaseAdapter(Protocol):

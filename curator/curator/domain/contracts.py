@@ -135,6 +135,7 @@ class Observation(Frozen):
     value: JsonValue | None
     exception: str | None
     lines: tuple[int, ...]
+    used: dict[str, tuple[tuple[int, int], ...]]
     harness_sha256: str
     image: str
     repeats: int
