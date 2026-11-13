@@ -1,0 +1,124 @@
+"""`policy.yaml`: budgets, enabled families, publication modes, the model and its prices. Every value is a starting
+value to measure, and none is a measured result. A mode changes only by a pull request to the file."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+from typing import Literal
+
+import yaml
+
+from curator.domain.contracts import Frozen, Use
+from curator.domain.families import FamilyRegistry
+from curator.domain.outcome import Abstain
+
+
+Mode = Literal["shadow", "auto"]
+SourceClass = Literal["repository_code", "discussion", "release_notes", "advisory", "other"]
+
+
+class Price(Frozen):
+    input_per_million: float
+    output_per_million: float
+    cache_read_per_million: float
+    cache_write_per_million: float
+
+
+class ModelPolicy(Frozen):
+    id: str
+    effort: Literal["low", "medium", "high"]
+    base_url: str
+
+
+class EpisodeBudget(Frozen):
+    http_requests: int
+    artifact_versions: int
+    source_bytes: int
+    body_bytes: int
+    sandbox_cpu_seconds: int
+    probe_seconds: int
+    probes: int
+    attribution_commits: int
+    attribution_months: int
+    model_requests: int
+    input_tokens: int
+    output_tokens: int
+    active_seconds: int
+    cost_usd: float
+
+
+class FamilyPolicy(Frozen):
+    enabled: bool
+    auto_qualified: bool
+
+
+class SandboxPolicy(Frozen):
+    image: str
+    memory: str
+    cpus: str
+    batch_seconds: int
+    repeats: int
+
+
+class Policy(Frozen):
+    rulebook: int
+    model: ModelPolicy
+    prices: dict[str, Price]
+    budget: EpisodeBudget
+    families: dict[str, FamilyPolicy]
+    modes: dict[str, dict[str, Mode]]
+    document_hosts: tuple[str, ...]
+    use: dict[SourceClass, Use]
+    osi_licenses: tuple[str, ...]
+    sandbox: SandboxPolicy
+    batch_episodes: int
+    auto_episodes_per_week: int
+
+    def enabled(self, family: str) -> bool:
+        entry = self.families.get(family)
+        return entry is not None and entry.enabled
+
+    def mode(self, profile: str, family: str) -> Mode:
+        return self.modes.get(profile, {}).get(family, "shadow")
+
+    def price(self) -> Price:
+        price = self.prices.get(self.model.id)
+        assert price is not None, f"policy.yaml has no price for {self.model.id}"
+        return price
+
+
+class PolicyError(ValueError):
+    pass
+
+
+def check_policy(policy: Policy, registry: FamilyRegistry) -> Policy:
+    """Refuse a policy that names an unknown family or puts a profile in auto for a family not qualified for it."""
+    for key in policy.families:
+        if registry.get(key) is None:
+            raise PolicyError(f"policy.yaml names the family {key}, which the registry does not hold.")
+    for profile, modes in policy.modes.items():
+        for family, mode in modes.items():
+            entry = policy.families.get(family)
+            if entry is None:
+                raise PolicyError(f"policy.yaml sets a mode for {profile} and the unknown family {family}.")
+            if mode == "auto" and not entry.auto_qualified:
+                raise PolicyError(f"policy.yaml puts {profile} in auto for {family}, which is not qualified for auto.")
+    if policy.model.id not in policy.prices:
+        raise PolicyError(f"policy.yaml has no price for the model {policy.model.id}.")
+    return policy
+
+
+def load_policy(path: Path, registry: FamilyRegistry) -> Policy:
+    return check_policy(Policy.model_validate(yaml.safe_load(path.read_text())), registry)
+
+
+def policy_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def enablement(policy: Policy, family: str) -> Abstain | None:
+    """A candidate of a family that `policy.yaml` does not enable stops before any work is done for it."""
+    if policy.enabled(family):
+        return None
+    return Abstain(reason="family_not_enabled", stage="enablement", detail=f"policy.yaml does not enable {family}")

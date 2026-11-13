@@ -1,0 +1,34 @@
+# Recorded answers to the feasibility probes of docs/curator.md section 18, taken on 2026-11-13.
+P1:
+  question: Does userContentEdits return the text of each edit for bodies and comments edited since 2018?
+  answer: yes
+  evidence: >-
+    p1-user-content-edits.json. Issue 4850 has lastEditedAt 2018-10-29T05:18:37Z, includesCreatedEdit true and two
+    entries, each holding the full body as of that edit in its `diff` field, at 05:18:11 (creation) and 05:18:37.
+    A Codecov comment on pull request 4718 has 33 entries, each holding the full text.
+  consequence: edit_history may be built. Each recovered text is its own version at its edit's time.
+P2:
+  question: Do reviews and review comments on old pull requests still carry commit_id and original_commit_id that git can fetch?
+  answer: yes
+  evidence: >-
+    All six distinct commit_id and original_commit_id values on pull request 4718's 25 reviews and its review comments
+    (f8b45f02, 3fbdd888, 9700a81a, cb2fea1b, 2f24e02d, 857e9b7a) were fetched by hash from a blobless clone. The first
+    review, CHANGES_REQUESTED at 2018-06-28T18:09:25Z, names f8b45f02, an earlier amend of 3fbdd888 with the same
+    parent and message. 857e9b7a was approved at 2018-09-14T12:07:27Z and 4851's head ea9436a5 at 2018-10-29T12:48:17Z,
+    confirming the timestamps the 31 October plan recorded.
+  consequence: A family that cuts at a review revision can rely on these ids, in the one repository tried.
+P3:
+  question: Does the public events archive hold the body of an issue or comment as of each event, under the repository's earlier names?
+  answer: yes
+  evidence: >-
+    p3-gharchive-2018-10-29-05.jsonl. The hour file 2018-10-29-5 holds an IssuesEvent `opened` for issue 4850 at
+    05:18:12Z under the name requests/requests, with the body as opened, and a CommitCommentEvent at 05:20:14Z.
+  consequence: archive_event may be built in M7. It stays off until then.
+P4:
+  question: How many of 100 fixes with tests in the four unseen repositories have a target the harness can reach?
+  answer: pending
+  evidence: Runs as the last step of M1.
+P5:
+  question: Does a pull request opened with the publish token start CI, and can the curator read that run's conclusion?
+  answer: pending
+  evidence: Needs the publish token, which M4 creates. Shadow mode only until then.

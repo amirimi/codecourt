@@ -1,0 +1,85 @@
+"""A repository profile: written once when a repository is added, reviewed like code, and holding no per-case work."""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from pathlib import Path
+
+import yaml
+
+from curator.domain.contracts import Frozen
+
+
+TRACK_KEY = re.compile(r"^[a-z0-9-]+$")
+
+
+class TrackProfile(Frozen):
+    key: str
+    paths: tuple[str, ...]
+    title: str
+    destination: str
+    introduction: str
+    topics: tuple[str, ...]
+
+
+class Window(Frozen):
+    since: date
+
+
+class Profile(Frozen):
+    repository: str
+    project: str
+    previous_names: tuple[str, ...]
+    language: str
+    default_branch: str
+    package_roots: tuple[str, ...]
+    test_roots: tuple[str, ...]
+    history_file: str
+    tag_pattern: str
+    bug_labels: tuple[str, ...]
+    license: str
+    window: Window
+    stdlib_allow: tuple[str, ...]
+    tracks: tuple[TrackProfile, ...]
+    default_track: str
+
+    @property
+    def key(self) -> str:
+        return self.repository.replace("/", "-").lower()
+
+    @property
+    def name(self) -> str:
+        return self.repository.split("/")[1]
+
+    def track(self, key: str) -> TrackProfile | None:
+        return next((track for track in self.tracks if track.key == key), None)
+
+    def matches(self, track: TrackProfile, path: str) -> bool:
+        """A track path matches with and without each package root's `src/` prefix."""
+        bare = path.removeprefix("src/")
+        return any(bare == entry.removeprefix("src/") for entry in track.paths)
+
+    def track_for(self, paths: tuple[str, ...]) -> TrackProfile:
+        for track in self.tracks:
+            if any(self.matches(track, path) for path in paths):
+                return track
+        default = self.track(self.default_track)
+        assert default is not None, f"{self.repository} names a default track it does not define"
+        return default
+
+
+class ProfileError(ValueError):
+    pass
+
+
+def load_profile(path: Path) -> Profile:
+    profile = Profile.model_validate(yaml.safe_load(path.read_text()))
+    if profile.language != "python":
+        raise ProfileError(f"{path.name} names {profile.language}, and only Python has a harness.")
+    if profile.track(profile.default_track) is None:
+        raise ProfileError(f"{path.name} names the default track {profile.default_track}, which it does not define.")
+    for track in profile.tracks:
+        if not TRACK_KEY.match(track.key):
+            raise ProfileError(f"{path.name} names the track {track.key!r}, which is not a slug.")
+    return profile

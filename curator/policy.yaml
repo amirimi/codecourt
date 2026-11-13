@@ -1,0 +1,53 @@
+# Budgets, enabled families, publication modes, the model and its prices. Starting values to measure in the unseen
+# run, and none is a measured result. A mode changes only by a pull request to this file.
+rulebook: 2
+model:
+  id: anthropic/claude-sonnet-5.5
+  effort: medium
+  base_url: https://openrouter.ai/api
+prices:
+  anthropic/claude-sonnet-5.5:
+    input_per_million: 2.0
+    output_per_million: 10.0
+    cache_read_per_million: 0.1
+    cache_write_per_million: 2.5
+budget:
+  http_requests: 150
+  artifact_versions: 300
+  source_bytes: 20971520
+  body_bytes: 1048576
+  sandbox_cpu_seconds: 300
+  probe_seconds: 10
+  probes: 16
+  attribution_commits: 300
+  attribution_months: 36
+  model_requests: 10
+  input_tokens: 160000
+  output_tokens: 24000
+  active_seconds: 900
+  cost_usd: 1.50
+families:
+  F1: {enabled: true, auto_qualified: false}
+  F2: {enabled: true, auto_qualified: false}
+modes:
+  psf-requests: {F1: shadow, F2: shadow}
+  urllib3-urllib3: {F1: shadow, F2: shadow}
+  encode-httpx: {F1: shadow, F2: shadow}
+  pallets-werkzeug: {F1: shadow, F2: shadow}
+  encode-starlette: {F1: shadow, F2: shadow}
+document_hosts: [docs.python.org, peps.python.org, datatracker.ietf.org, www.rfc-editor.org]
+use:
+  repository_code: excerpt
+  discussion: quote
+  release_notes: quote
+  advisory: quote
+  other: metadata_only
+osi_licenses: [Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, PSF-2.0, ISC, MPL-2.0]
+sandbox:
+  image: curator-sandbox:unbuilt
+  memory: 1g
+  cpus: "1"
+  batch_seconds: 120
+  repeats: 2
+batch_episodes: 2
+auto_episodes_per_week: 2

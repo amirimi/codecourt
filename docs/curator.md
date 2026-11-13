@@ -1,0 +1,1137 @@
+# Curator
+
+Rulebook version: 2
+
+The curator reconstructs an engineering episode from a project's public history, plans a journey through it, and renders that plan as LiCode track cases with their evidence. A scheduled run discovers seeds, fetches and snapshots their sources, assembles the episode with the evidence its family requires, plans the journey from typed claims, validates every gate in this document, renders the plan through the adapter for the current case format, and opens a pull request that the existing CI checks and deploys. A candidate that fails a gate is dropped with a machine-readable reason, and nobody repairs it by hand.
+
+The first two families it builds are a merged change that was later corrected, and the correction. Their evidence is executable: the curator runs the project's own code at pinned revisions and traces the corrected behaviour back to the commit that introduced it. Later families rest on other evidence, and [section 3](#3-families) says what the architecture keeps open for them.
+
+This document is the specification. It supersedes the 19 October Phase 2 text and the 31 October curator plan wherever they differ, and [section 1](#1-decisions-and-what-changed) lists each difference with its reason. An implementation agent builds what is written here and changes this file in the same pull request when a rule has to change.
+
+## Terms
+
+| Term | Meaning |
+| --- | --- |
+| Episode | The connected history the curator reconstructs around one seed: pull requests, issues, reviews, commits, releases, the relationships between them, and the evidence gathered about them |
+| Journey plan | What a reader goes through in one episode: beats in order, what each shows and when, the actions offered, and any decision. It names no screen and no file format |
+| Journey | One plan as a reader meets it. In the current app that is one case and its Unwind |
+| Adapter | Code that renders a plan into one application format. `licode_case` renders the case folder that `app/practice.py` loads |
+| Track | An ordered list of journeys from one repository and language, as `app/practice.py` already defines it |
+| Cut | One point in an episode where a reader may take a position: the subject they take it on, the revisions it compares when it shows code, and the moment after which nothing may be shown before the decision |
+| Family | A class of journey defined by the evidence its central claim rests on. A family is one record in a registry and is enabled for publication on its own |
+| Probe | One input to one function, with the output observed at one or more pinned revisions. The evidence of the first two families |
+| Shadow, auto | The two publication modes. Shadow opens a pull request for the owner to merge. Auto merges it once CI passes |
+
+## 1. Decisions and what changed
+
+The repository moved after both earlier documents were written. `main` at `0152ac25bc095bfcd5a81407510c0e3a53097ee8` (8 November 2026) loads track cases with four ungraded directions, dated Unwind events whose quotes are checked against saved sources, citations by exact text, an optional illustration, and a historical record. It also holds `illustrator/`, a standalone model pipeline with a rulebook, guardians, an independent review and pull-request delivery. No `curator/` package and no `docs/curator.md` existed. The decisions below follow from that state and from the measurements in [section 2](#2-what-was-verified-while-writing-this).
+
+| Earlier proposal | Decision | Reason |
+| --- | --- | --- |
+| Emit an `EpisodeBundle`, with a partial adapter to a three-answer case that returns `unsupported_projection` for open tradeoffs (31 October) | Keep three records: the episode, a journey plan, and the case folder an adapter renders from the plan for the loader on `main`. The evidence bundle is a file inside the case folder | The loader no longer has a correct answer, so an open tradeoff fits it. The plan stays apart from the case format, so a later format, or a journey the four directions cannot carry, changes an adapter and nothing upstream of it |
+| Five curator tables in the production PostgreSQL, with leases (31 October) | A standalone `uv` package beside `illustrator/`, a content-addressed file store, and one writer at a time | The app container has no route to the internet and executes nothing. A schema migration deploys while someone watches. Cases are read from files at start, so nothing the curator stores is needed at serve time. Leases solve contention between workers, and the design has one scheduler |
+| Retrieve, interpret with the model, then reproduce a scoped behaviour last (31 October, M1 then M2) | Evidence first. No model request is made for a candidate until the deterministic evidence its family names is in the store. For the first two families that is a discriminating probe whose behaviour is attributed to the reviewed change | A probe run costs about a second and no tokens ([section 2](#2-what-was-verified-while-writing-this)). It removes most candidates before any spend. A family without runnable behaviour meets the same rule with the evidence it names |
+| Promote a relationship when a source says so, when lineage corroborates it, or when a reproduction establishes it, with blame as ancestry evidence (both documents) | Behavioural attribution: walk the commit graph back from the fix and find the commit whose probe value differs from every parent's | Blame finds who last touched a line. The walk finds the commit where the behaviour began, and it was demonstrated on the Requests episode |
+| A numeric rubric, four dimensions scored 0 to 2, admit at 5 of 8 (31 October) | Named gates for truth, each tied to a piece of evidence, and a separate quality record. No score | The 31 October text called the threshold a policy hypothesis. A gate either holds or names what is missing. Whether a true journey is worth reading is a different question, answered in [section 11](#11-journey-quality) |
+| Recover historical issue and comment text for every cut, the plan's largest stated risk (31 October) | Before a decision a journey shows git objects, the pull request's title as of the cut, and a short situation written from the admitted view. Discussion text is quoted only after the decision | Git objects are immutable and the title's history is in the timeline. The text whose history is hard to recover is no longer needed where time matters |
+| Generate text with full hindsight, then validate what the earlier prompt may show (Phase 2 as a risk, 31 October as a rule) | The stage that writes anything shown before a decision receives only the admitted view. Its input manifest is checked against the cut | Isolation by construction can be tested. A filter over hindsight text cannot be shown complete |
+| "Keep raw code intact. Excerpt at declared boundaries" (Phase 2) | Elision only, at the granularity of whole module statements and class members, checked mechanically against the upstream blob | Three of the four existing Requests cases already satisfy the check and one does not ([section 2](#2-what-was-verified-while-writing-this)) |
+| Factual sentences from fixed templates, free prose later (Phase 2) | Free prose in the loader's bounded slots, with numbers, dates and references entered only as placeholders, every sentence bound to claims, and an independent review | The slots are at most 320 characters and two sentences. Placeholders make a wrong date or number impossible to write, and they keep the voice the existing cases have |
+| An immutable catalog with atomic activation (both documents) | A pull request per batch, merged by the curator after CI in auto mode | `main` already deploys on every passing push. The illustrator already delivers by pull request, which is the shadow mode unchanged |
+| Two experienced engineers calibrate on 12 development and 20 held-out candidates (31 October) | One auditor, the owner, on a fixed checklist, with the reference episode as an automated test and a shadow run of ten journeys before auto mode | A second engineer is not available. The checklist and counts are in [section 13](#13-publication-audit-and-withdrawal), and a second auditor can be added without changing anything else |
+
+These parts of the earlier documents stand unchanged: evidence, interpretation and what is shown at a moment are stored apart; a source says what someone stated and never by itself that the statement is true; merge, rejection and revert are events and never ground truth for a reader's reasoning; every snapshot is immutable and addressed by hash; model replay uses recorded responses; GitHub requests are serial per credential; there is no agent swarm, vector index, graph database or general crawl; a candidate that cannot meet its gates abstains.
+
+The supplied `curator.md` that Phase 2 audited was not available when this was written. Its rules are known here only through Phase 2's table.
+
+Rulebook version 2 changed four things in version 1. None of them changes what milestones M0 through M6 deliver.
+
+- A journey plan sits between the episode and the case folder, and the case format is an adapter ([section 9](#9-planning-the-journey)).
+- Families are records that name their own evidence and gates. Probes and attribution are the evidence of F1 and F2 and no longer a condition on every journey ([section 3](#3-families), [section 10](#10-gates)).
+- Admission rules that dropped a candidate for an incidental reason are gone or became recorded signals: the minimum changed-line count, the report's author, the two-control minimum, the untested-input condition, the project's own tests agreeing, and the missing track.
+- Journey quality is evaluated apart from fidelity, with its own record ([section 11](#11-journey-quality)).
+
+## 2. What was verified while writing this
+
+These checks ran on 13 November 2026 against a blobless clone of `psf/requests` and the LiCode fixtures. They used git only. The GitHub REST and GraphQL APIs and the public events archive could not be reached from the session, so the review timestamps the 31 October plan recorded are repeated here unverified and marked so.
+
+| Question | Result |
+| --- | --- |
+| What does a full-history clone cost? | `git clone --filter=blob:none --no-checkout` took 1.3 s and 3.9 MB for 6,496 commits. It grew to 14 MB after tags and the blobs these checks read |
+| Can a commit from before a force-push be read? | `3fbdd888a6406108edcf0633637dac8cbff757bc`, the first reviewed commit of pull request 4718, is contained in no ref (`refs/pull/4718/head` is `857e9b7a`). The partial clone fetched it by hash on demand |
+| What are the real bases? | The merge of 4718 is `c45d7c49ea75133e52ab22a8e9e13173938e36ff` with parents `dd754d13` and `857e9b7a`. The parent of 4851's head `ea9436a5` is `7c812e919b3cd3267c2159be96ad63fff3dd1260`, 41 commits after `dd754d13`. The fixture `redirect-auth-default-ports` records `857e9b7a` as its base |
+| Does that fixture's base change what a reader sees? | No. Between `857e9b7a` and `7c812e91`, `requests/sessions.py` changed in a comment, a docstring and `__getstate__`. Every shown member is byte-identical, and all nine probes return the same values at both |
+| Are the existing adapted cases elision-only? | `redirect-auth-root-uri`, `redirect-auth-default-ports` and `shared-ssl-context`: every line of every before and after file appears in order in the upstream blob. `netrc-hostname-lookup`: 17 of 25 lines do not, because it folds the file search into a `find_netrc_file()` that never existed upstream, as its provenance note says |
+| Can the behaviour be reproduced without installing anything? | Yes. `rebuild_auth` and `should_strip_auth` were cut from each blob by AST and executed with `urlparse` and that revision's `DEFAULT_PORTS`. Nine probes at five revisions ran in 0.9 s |
+| Does the walk find the introducing commit? | Yes. From `7c812e91`, the same-origin strip and the downgrade strip both trace to `3331e2aecdbf575dd60abef4df79c52d78610a83`, the first commit of pull request 4718, in 29 commits probed and 1.7 s. The keep on a same-origin redirect traces to `ea9436a5` |
+| Do the release notes at the tags hold the quotes? | `v2.20.0` is `bd840450c0d1e9db3bf62382c15d96378cc3a056` and `v2.20.1` is `6cfbe1aedd56f8c2f9ff8b968efe65b22669795b`. `HISTORY.md` at each tag holds the sentence the fixtures quote. The fixtures link `blob/main/HISTORY.md`, which can change |
+
+The probe table is the reference for the acceptance test in [section 15](#15-acceptance). `strip` means `rebuild_auth` deleted `Authorization`.
+
+| Probe, old URL to new URL | `dd754d13` | `3fbdd888` | `857e9b7a` | `7c812e91` | `ea9436a5` |
+| --- | --- | --- | --- | --- | --- |
+| `https://example.com/a` to `https://other.org/b` | strip | strip | strip | strip | strip |
+| `https://example.com/a` to `http://example.com/b` | keep | strip | strip | strip | strip |
+| `http://example.com/a` to `https://example.com/b` | keep | strip | keep | keep | keep |
+| `http://example.com:80/a` to `https://example.com:443/b` | keep | strip | keep | keep | keep |
+| `https://example.com:443/a` to `https://example.com/b` | keep | strip | strip | strip | keep |
+| `http://example.com/a` to `http://example.com:80/b` | keep | strip | strip | strip | keep |
+| `https://example.com:8443/a` to `https://example.com/b` | keep | strip | strip | strip | strip |
+| `http://example.com:443/a` to `http://example.com/b` | keep | strip | strip | strip | strip |
+| `https://example.com/a` to `https://example.com/b` | keep | keep | keep | keep | keep |
+
+The four rows the fix adds to the project's own test, such as `https://example.com:443/foo` to `https://example.com/bar`, were run the same way: all four strip at `857e9b7a` and `7c812e91` and keep at `ea9436a5`, and the eight older assertions in that test give the same values at all three.
+
+Two things in the table were not in the earlier documents. The same-origin strip that issue 4850 reported is present in the first reviewed commit of June 2018 and in every later revision of the pull request, through a review that discussed ports. And the first reviewed commit stripped `Authorization` on the upgrade from `http` to `https`, which the final revision keeps, so the review's main disagreement is itself a behaviour difference between two retrievable revisions.
+
+The same rules show a leak in the hand-written `redirect-auth-root-uri`. Its `requirements` view tells the reader before the call that "A redirect that stays on the same origin keeps Authorization", and its `narrow` direction is "Treat default ports as equal first". Both state the later fix. The 31 October plan flagged the note. Under [section 10](#10-gates) the note fails C1, because its lines are in no upstream blob, and the direction fails T3, because "default port" occurs in the fix's commit message and in nothing a reviewer of pull request 4718 could have read.
+
+## 3. Families
+
+A family is one record in `curator/domain/families.py`. It names the kinds of evidence its central claim may rest on, the evidence builders that run before any model request, how its cuts are chosen, the skeleton of its plan, and the gates it adds to the universal ones. The pipeline reads the registry and holds no family name in its own code. Adding a family adds a record, its evidence builder, its skeleton and its acceptance table, and leaves the stages, the store, the contracts and the adapter as they are.
+
+F1 and F2 are the families built first. They are where the work starts, and they do not bound what the curator may produce.
+
+| Family | The reader meets | The central claim rests on | Built |
+| --- | --- | --- | --- |
+| F1, merged then corrected | A change as it was merged | An observation: a discriminating probe between a later fix's base and head, attributed by behaviour to a commit of this change | M1 to M4 |
+| F2, the correction | The fix for the previous F1 journey | The same observation, and a prerequisite F1 cut | M1 to M4 |
+
+F1 and F2 are always built as a pair from one episode and placed next to each other in a track. The pair gives one journey where the accepted change later broke and one where the accepted change was sound, which is the mix the two hand-written redirect cases already have. A fix whose introducing change cannot be attributed is dropped with `fix_without_introducer`, because a fix shown alone announces its own answer.
+
+### What the registry must be able to hold
+
+None of the situations below is built in M0 through M6. Each is listed with the evidence that would warrant its central claim, to show that none of them needs a probe and that the contracts in [section 5](#5-contracts) already carry what it needs.
+
+| Situation | The central claim would rest on | How its plan differs |
+| --- | --- | --- |
+| Revised in review, a preventive catch | Attributed: an objection anchored to a retrievable revision. Structural: a later revision changes the anchored lines. An observation where the code can be probed, as the upgrade row in [section 2](#2-what-was-verified-while-writing-this) can | The decision sits before the merge. What follows is the objection, the revision and the merge |
+| Kept as proposed, a constructive approval | Observation or structural: the change's own tests fail at its base and pass at its head, and its members are unchanged on the default branch after a stated interval. Recorded: no corroborated correction | The reveal confirms what was accepted |
+| Justified complexity, an architectural tradeoff | Attributed: the constraints and positions participants stated, each quoted. Structural: what the code does to meet the constraint | The options are positions participants held. None is confirmed. The reveal shows what was chosen and what it cost |
+| Evolving requirements | Recorded and attributed: two dated versions of a stated requirement, and the change that followed | More than one cut. Later beats disclose the changed requirement |
+| A multi-stage decision | Any of the above, stage by stage | Several decisions in order, each with its own boundary |
+| A situation with no decision | Recorded, structural or attributed | Entry, exploration and reveal, with no decision beat |
+
+Two limits apply to those rows today. The `licode_case` adapter shows a plan with exactly one decision of four options, so a plan with none or several validates and stays unpublished until an adapter or the app can show it. And a family is enabled only after its own acceptance table is added to this file, and it starts in shadow.
+
+### Limits of the first build
+
+The first language is Python. Other languages wait for a second harness, and a profile for one is refused until then.
+
+Out of scope: the practice items in `app/fixtures/items.yaml`, which stay as they are and are never written by the curator; Investigate cases; cases written for LiCode without a real change; drawing, which stays with the illustrator; and the model-subject experiment Phase 2 describes, which can read a journey's files and bundle without anything further from the curator.
+
+## 4. Architecture
+
+A run passes through four trust zones in order: collect, sandbox, compose, publish. Each zone is a separate process with its own credentials, and data crosses between them only as validated files in the store.
+
+| Zone | Does | Holds | Never has |
+| --- | --- | --- | --- |
+| Collect | Discovers seeds, reads the GitHub APIs and git, snapshots sources | A read-only GitHub token for public data | The model key, the publish token, any upstream code in execution |
+| Sandbox | Runs probes on upstream code in a disposable container | Nothing | Any credential, any network during a run, a writable source mount |
+| Compose | Builds cuts, plans the journey with the model, validates, renders the case folder | The model key | The publish token, upstream code in execution |
+| Publish | Runs LiCode's fixture check and tests, renders cards, opens and merges the pull request | A token that can write contents and pull requests in this repository only | The model key, upstream code in execution |
+
+The curator is a worker inside this repository, started on a schedule or by hand. Nothing runs between runs, and no service is deployed.
+
+### Three records
+
+Work moves through three representations. Each is written by one layer and read by the next.
+
+| Record | Holds | Written by | Knows nothing of |
+| --- | --- | --- | --- |
+| `Episode` | What happened: versions, relationships, events, and the evidence a family gathered | `fetch`, `assemble` and the family's evidence builders | Readers, prose, any format |
+| `JourneyPlan` | What a reader goes through: beats, what each discloses and when, actions, decisions, and prose bound to claims | `plan` | Files, screens, the four directions |
+| Case folder | What the app loads today | The `licode_case` adapter | Anything a later format needs |
+
+The gates of history, time and prose are checked on the episode and the plan. Only the adapter's own gates read the case folder. A second application format is a second adapter over the same plans.
+
+### Package
+
+`curator/` is a `uv` project at the repository root, laid out as `illustrator/` is. It never imports `app`. It reads and writes fixture files and runs LiCode's own checks as subprocesses, so LiCode decides whether a draft is acceptable.
+
+```text
+curator/
+  pyproject.toml
+  policy.yaml                  budgets, enabled families, modes, model, prices
+  profiles/<owner>-<repo>.yaml one repository profile each
+  curator/
+    domain/     contracts.py families.py plan.py gates.py prose.py elision.py attribution.py cut.py budget.py outcome.py
+    adapters/   store.py github_rest.py github_graphql.py git_objects.py archive.py model.py sandbox.py forge.py licode_case.py
+    services/   discover.py fetch.py observe.py assemble.py compose.py validate.py evaluate.py write.py publish.py audit.py commands.py
+    prompts/    frame.md reveal.md review_blind.md review_reveal.md editorial.md
+    sandbox/    Dockerfile run_probes.py
+    cli.py
+  tests/        unit tests, golden/ captured responses, acceptance/
+app/evidence_harness.py        the tier-1 harness, standard library only, run by path
+```
+
+Dependencies are `httpx`, `pydantic`, `pyyaml` and `anthropic`, the last used against OpenRouter exactly as `illustrator/adapters/anthropic_model.py` does. `domain/` holds pure functions and frozen models and imports nothing from `adapters/`. `services/` receives adapters through protocols, so every test runs with fakes and no network.
+
+### Commands
+
+| Command | Does |
+| --- | --- |
+| `curator discover <profile>` | Adds seeds to the store and prints them in priority order |
+| `curator build <profile> <seed>` | Takes one seed through every stage and writes its case folders into the working tree. Publishes nothing. With `--plan-only` it stops at the validated plan |
+| `curator run <profile> --max-episodes N` | Discovers, then builds seeds in priority order until N episodes pass or the run's budget ends |
+| `curator replay <run>` | Repeats a run from the store's recorded responses, with no network and no model |
+| `curator check <case>...` | Verifies a published case against its bundle: hashes, excerpts and probes |
+| `curator deliver` | Branches from the latest `main`, commits up to two episodes, runs LiCode's checks, opens one pull request, and in auto mode merges it after CI |
+| `curator audit <case> ...` | Records a fidelity audit or a human reading in the store and applies the suspension rules. With `--feedback <file>` it stores reader figures |
+| `curator withdraw <case> --reason TEXT` | Opens a pull request that withdraws a case |
+| `curator status` | Prints the funnel by gate, the cost of every run, and each abstention reason with its count. With `--collect` it also removes objects no bundle and no recent run names |
+
+### Where it runs
+
+The same commands run on the owner's machine and in `.github/workflows/curator.yml`. The workflow starts weekly and on request, holds the concurrency group `curator`, and has four jobs that match the zones. Its `sandbox` job has `permissions: {}`, reads no secret, and receives and returns only artifacts. Locally, `flock` on `$CURATOR_HOME/lock` keeps one writer.
+
+### Store
+
+The store is a directory, `$CURATOR_HOME`, with content-addressed objects and append-only JSON Lines journals. It has no database. One episode holds at most 300 artifact versions, so a journal read into memory is enough.
+
+```text
+$CURATOR_HOME/
+  objects/<aa>/<sha256>         raw bytes, exactly as fetched
+  versions.jsonl                one ArtifactVersion per line, appended
+  seeds.jsonl                   one Seed per line, with its latest state
+  runs/<run_id>/manifest.json   RunManifest
+  runs/<run_id>/jobs/<key>.json one stage result per job key
+  runs/<run_id>/usage.jsonl     every request, model call and sandbox run with its cost
+  bundles/<sha256>.json         every bundle that passed validation
+  plans/<sha256>.json           every plan that passed its gates, rendered or not
+  audits.jsonl                  fidelity audits and human readings
+```
+
+For unattended runs the directory is a clone of the private repository `licode-curator-store`. Each job pulls before it starts and pushes when it ends, and a push that is not a fast-forward stops the run, which is the second guard against two writers. Objects named by a published bundle are kept for good. Objects named only by runs older than 90 days are removed by `curator status --collect`, and the repository is rewritten to one commit when it passes 1 GB.
+
+The store is reached through one protocol with five operations: `put_object(bytes) -> sha256`, `get_object(sha256) -> bytes`, `record_version(ArtifactVersion)`, `versions(filter) -> Iterator[ArtifactVersion]`, and `commit_job(run_id, key, result)`, which writes to a temporary name and renames. Moving the store to object storage later replaces one adapter.
+
+### Jobs and replay
+
+A job key is the SHA-256 of the stage name, the hashes of its inputs in a canonical order, `policy.yaml`'s hash, the prompt file's hash and the model identifier. A stage first looks for its key under any run and reuses the stored result. A model reply is stored as the bytes received. A request that times out after it was sent is recorded as possibly billed. A run that stops resumes from the last committed job, and `replay` needs nothing but the store.
+
+## 5. Contracts
+
+`curator/domain/contracts.py` holds these models. All are frozen, carry `schema_version: 1`, and refuse unknown fields. A value that is not known is `None` with a reason beside it, never a default. `Frozen` is the base model the illustrator defines in `domain/frozen.py`, and `Json` is any JSON value.
+
+```python
+class ArtifactVersion(Frozen):
+    id: str                       # "av_" + first 16 hex of sha256(provider, repository, kind, native_id, version_key)
+    provider: Literal["git", "github", "archive", "web"]
+    repository: str | None        # "psf/requests", the name on the day it was fetched
+    kind: Literal["commit", "blob", "tag", "pull", "issue", "issue_comment", "review", "review_comment",
+                  "timeline_event", "advisory", "document"]
+    native_id: str                # a hash, "sessions.py@<commit>", a number, a comment id, a URL
+    version_key: str              # the hash for git, sha256 of the body for text, "edit:<time>" for a recovered edit
+    url: str                      # the address a reader opens
+    author: str | None            # a login. Never rendered in anything a learner reads
+    agent: Literal["none", "platform_agent", "self_reported", "unknown"]
+    object_sha256: str
+    text_sha256: str | None       # of the normalised text, for kinds that hold text
+    created_at: datetime | None   # as the source states it
+    edited_at: datetime | None
+    fetched_at: datetime
+    available_by: datetime | None # the earliest moment this exact version is proven to have existed
+    availability_basis: Literal["git_object_at_event", "never_edited", "edit_history", "archive_event",
+                                "quoted_by", "unknown"]
+    availability_refs: tuple[str, ...]   # ids of the versions that prove it
+    complete: bool                # every page was read
+    use: Literal["excerpt", "quote", "metadata_only"]
+    license: str | None           # an SPDX identifier, or the policy class that set `use`
+
+
+class EvidenceRef(Frozen):
+    version_id: str
+    start: int                    # character offsets into the normalised text, or 1-based lines for a blob
+    end: int
+    sha256: str                   # of the selected text, so a citation resolves to stored bytes
+
+
+class Relationship(Frozen):
+    source: str                   # version ids
+    target: str
+    kind: Literal["references", "closes", "contains", "reviews", "introduces", "corrects", "reverts", "releases"]
+    state: Literal["explicit", "corroborated", "proposed", "rejected"]
+    method: Literal["timeline", "closing_keyword", "commit_message", "ancestry", "behaviour", "tag_contains"]
+    basis: tuple[str, ...]        # EvidenceRef hashes or observation ids
+
+
+class Probe(Frozen):
+    id: str
+    target: str                   # "requests/sessions.py::SessionRedirectMixin.rebuild_auth"
+    args: tuple[Json, ...]        # literals, and {"$ns": {...}} for an object with attributes
+    self_attrs: dict[str, Json]   # attributes set on the instance for a method. Empty for a probe from a test
+    read: str                     # "return", or an expression over args such as "'Authorization' in args[0].headers"
+    asserted: Json | None         # what the test it came from asserts. Read only as a quality signal
+    origin: Literal["test_diff", "report", "generated"]
+    origin_ref: EvidenceRef | None
+
+
+class Observation(Frozen):
+    id: str
+    probe_id: str
+    revision: str                 # a 40-character commit, or "excerpt:<file sha256>"
+    outcome: Literal["value", "raised", "absent", "unharnessable", "harness_error", "timeout"]
+    value: Json | None            # the canonical JSON of what `read` gave
+    exception: str | None         # the exception's type name
+    lines: tuple[int, ...]        # upstream line numbers the run executed in the target's file
+    harness_sha256: str
+    image: str                    # the sandbox image digest
+    repeats: int                  # identical runs in fresh containers
+
+
+class Claim(Frozen):
+    id: str
+    kind: Literal["recorded_fact", "observation", "structural", "attributed_position", "absence", "interpretation"]
+    text: str                     # for the reviewer and the bundle. Never served
+    refs: tuple[EvidenceRef, ...]
+    observations: tuple[str, ...]
+    event: str | None             # the HistoryEvent this fact comes from
+    available_by: datetime | None
+
+
+class HistoryEvent(Frozen):
+    id: str
+    kind: Literal["opened", "reviewed", "objected", "revised", "merged", "released", "reported", "disclosed",
+                  "reverted", "closed"]
+    at: datetime
+    at_basis: Literal["api_event", "git_committer", "tag_notes", "advisory"]
+    subject: str                  # a version id
+    number: int | None            # a pull request or issue number
+    release: str | None           # a tag name
+
+
+class CodeRevisions(Frozen):
+    reviewed: str                 # the commit a reader sees as the change
+    base: str                     # the merge base of `reviewed` with its target branch
+    teaching_base: str            # what the excerpt's before side is cut from. Equal to base unless C3 holds
+
+
+class Cut(Frozen):
+    id: str
+    family: str                   # a key in the family registry
+    subject: str                  # the version id of what the reader takes a position on: a pull request, an issue, a commit
+    code: CodeRevisions | None    # None for a cut that compares no revisions
+    boundary: datetime            # nothing later is disclosed before the decision
+    boundary_basis: str           # the event id that fixes it
+    admitted: tuple[str, ...]     # version ids available by the boundary
+    excluded: tuple[tuple[str, str], ...]   # version id and reason
+    prerequisite: str | None      # the cut whose Unwind this one may assume
+
+
+class Episode(Frozen):
+    id: str
+    profile: str
+    seed: str
+    versions: tuple[str, ...]
+    relationships: tuple[Relationship, ...]
+    events: tuple[HistoryEvent, ...]
+    probes: tuple[Probe, ...]
+    observations: tuple[Observation, ...]
+    attribution: Attribution | None   # None for a family that does not attribute by behaviour
+    cuts: tuple[Cut, ...]
+    horizon: date                 # how far the history was read
+
+
+class Sentence(Frozen):
+    template: str                 # prose with placeholders, as the model wrote it
+    rendered: str                 # after placeholders were filled
+    claims: tuple[str, ...]
+
+
+class Exhibit(Frozen):
+    id: str
+    kind: Literal["code", "view", "quote", "event", "observation"]
+    ref: str                      # the id of an Excerpt, EvidenceRef, HistoryEvent or Observation
+    disclose: Literal["entry", "on_request", "after_decision"]
+    available_by: datetime | None # may be None only when `disclose` is "after_decision"
+
+
+class Option(Frozen):
+    role: str                     # one of the family's option roles
+    label: str
+    detail: str
+    cites: tuple[EvidenceRef, ...]   # the shown lines the detail is true of
+    grounding: Literal["proposed_change", "existing_code", "participant", "counterfactual"]
+    response: tuple[Sentence, ...]   # shown after the decision. Compares with what happened and grades nothing
+
+
+class Decision(Frozen):
+    id: str
+    cut: str                      # the cut whose boundary governs what may be disclosed before it
+    question: str | None
+    options: tuple[Option, ...]   # two or more. Never graded
+
+
+class Beat(Frozen):
+    id: str
+    phase: Literal["entry", "explore", "decide", "reveal", "after"]
+    exhibits: tuple[str, ...]     # Exhibit ids, in the order shown
+    prose: dict[str, tuple[Sentence, ...]]   # slots such as "title", "situation", "text", "aside"
+    event: str | None             # the HistoryEvent a reveal or after beat tells
+    cites: tuple[EvidenceRef, ...]   # lines of shown code this beat points at
+    decision: str | None          # set on a decide beat
+
+
+class JourneyPlan(Frozen):
+    id: str
+    family: str
+    episode: str
+    cuts: tuple[str, ...]
+    exhibits: tuple[Exhibit, ...]
+    beats: tuple[Beat, ...]       # in the order a reader meets them
+    decisions: tuple[Decision, ...]   # none, one or several
+    central_claim: str            # the claim the journey exists to show
+    payoff: tuple[Sentence, ...]  # what is worth keeping
+    target: str                   # the adapter whose slot limits the prose was written to
+
+
+class OptionRole(Frozen):
+    key: str                      # "accept" for F1 and F2
+    response_claims: frozenset[str]   # the claim kinds a response in this role may be bound to
+
+
+class FamilySpec(Frozen):
+    key: str
+    central_claim_kinds: frozenset[str]   # the claim kinds that may warrant the central claim
+    evidence: tuple[str, ...]     # evidence builders that run before any model request, by name
+    cut_rule: str                 # the function that chooses cuts from the episode
+    skeleton: str                 # the function that lays out beats, events and disclosure
+    option_roles: tuple[OptionRole, ...]  # the positions this family's decisions offer. Empty for a family with none
+    gates: tuple[str, ...]        # gate ids added to the universal ones
+
+
+class Bundle(Frozen):
+    rulebook: int
+    family: str
+    case: str
+    revision: int
+    plan: JourneyPlan                        # every served sentence is in here with its claims
+    adapter: str                             # "licode_case@1"
+    cuts: tuple[Cut, ...]
+    versions: tuple[ArtifactVersion, ...]
+    excerpts: tuple[Excerpt, ...]            # file, upstream path, revision, kept line ranges, sha256
+    relationships: tuple[Relationship, ...]
+    events: tuple[HistoryEvent, ...]
+    probes: tuple[Probe, ...]                # empty for a family without them
+    observations: tuple[Observation, ...]
+    claims: tuple[Claim, ...]
+    gates: tuple[GateResult, ...]            # id, passed, detail
+    review: tuple[Finding, ...]              # rule, verdict, cited evidence
+    quality: QualitySignals                  # section 11. Recorded, and never a gate
+    usage: Usage                             # requests, bytes, tokens, seconds, cost
+    model: str
+    horizon: date
+```
+
+`Attribution` holds `result`, one of `regressed`, `introduced_with_target`, `predates_window`, `ambiguous` or `unstable`, the introducing commit, the pull request it belongs to, and the number of commits probed. `Excerpt`, `GateResult`, `Finding`, `Usage`, `Seed` and `RunManifest` are flat records whose fields are the ones named beside them. `QualitySignals` and `QualityRecord` are defined in [section 11](#11-journey-quality). A `Sentence` shown before a decision may have no claims, because the blind review and the citation check cover it. Every sentence shown after one has at least one.
+
+The generic records name no screen, no pull request and no number of options. A cut's subject can be any version, and a cut that shows no code has no `CodeRevisions`. An option's `role` must be one of its family's `option_roles`, and the family's skeleton decides how many decisions a plan holds and which roles each offers. Which exhibits precede a decision follows from beat order: an exhibit is disclosed before decision D when it is shown at entry or on request in a beat before D's `decide` beat. The constraints of F1 and F2, such as one decision with one option per role and a cut on a merged pull request, live in their family records and skeletons. The four directions live only in the `licode_case` adapter.
+
+The stages are functions with these signatures. Each reads and writes only what its signature names.
+
+```python
+def discover(profile: Profile, since: date, budget: Budget) -> list[Seed]: ...
+def fetch(request: SourceRequest, store: Store, budget: Budget) -> SourceResult: ...
+def assemble(seed: Seed, family: FamilySpec, store: Store, sandbox: Sandbox) -> Episode | Abstain: ...
+def cut(episode: Episode, family: FamilySpec) -> tuple[Cut, ...] | Abstain: ...
+def distil(episode: Episode, cut: Cut, capacity: Capacity) -> Excerpts | Abstain: ...
+def plan(episode: Episode, cuts: tuple[Cut, ...], family: FamilySpec, writer: Writer, limits: SlotLimits) -> JourneyPlan | Abstain: ...
+def review(plan: JourneyPlan, evidence: Evidence, reviewer: Reviewer) -> tuple[Finding, ...]: ...
+def validate(plan: JourneyPlan, episode: Episode, family: FamilySpec, policy: Policy) -> tuple[GateResult, ...]: ...
+def evaluate(plan: JourneyPlan, episode: Episode, reader: Reviewer) -> QualitySignals: ...
+def render(plan: JourneyPlan, episode: Episode, adapter: Adapter) -> CaseDraft | Unrendered: ...
+def write(draft: CaseDraft, bundle: Bundle, tree: Path) -> None: ...
+
+# evidence builders, run inside `assemble` when the family's record names them
+def propose_probes(fix: PullSnapshot, policy: Policy) -> tuple[Probe, ...]: ...
+def observe(probes: tuple[Probe, ...], revisions: tuple[str, ...], sandbox: Sandbox) -> tuple[Observation, ...]: ...
+def attribute(probe: Probe, fixed: str, sandbox: Sandbox, limits: Limits) -> Attribution: ...
+```
+
+`SourceResult.status` is one of `complete`, `partial`, `not_found`, `forbidden`, `unsupported` or `retry_at`. `Abstain` carries one reason from the list in [section 10](#10-gates) and the gate that produced it. A budget that runs out gives `budget_paused`, which is never read as complete.
+
+An `Adapter` has four operations: `capacity()`, the most a plan may hold for this format; `limits()`, the length of each prose slot; `render(plan, episode)`, which returns a draft or `Unrendered` with a reason; and `check(tree)`, which runs the format's own checks. `distil` reads the capacity and the writers read the limits, so a plan is composed for one target and names it.
+
+## 6. Sources and time
+
+The collector reads a repository in a fixed order: the blobless clone, then the seed's pull request and its collections, then the issues and pull requests those name, then tags and release notes. Every response is stored before anything reads it, and every collection is paged to its end or marked partial.
+
+### Repository profile
+
+A profile is written once when a repository is added. It is policy, reviewed like code, and no per-case work goes into it.
+
+```yaml
+repository: psf/requests
+previous_names: [kennethreitz/requests, requests/requests]
+language: python
+default_branch: main
+package_roots: [requests, src/requests]
+test_roots: [tests]
+history_file: HISTORY.md
+tag_pattern: "v*"
+bug_labels: [Bug, Regression]
+license: Apache-2.0
+window: {since: 2017-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, codecs, string]
+tracks:
+  - key: requests-credentials
+    paths: [requests/sessions.py, requests/auth.py, requests/adapters.py, requests/utils.py, requests/models.py]
+    title: Where credentials go
+    destination: Review Requests changes and say which server receives which credentials.
+    introduction: Changes to the paths that attach credentials in psf/requests. Each shows the real code with the plumbing cut away, so the same few components come back from case to case.
+    topics: [python, requests, http, http-client, authentication, tls]
+default_track: requests-credentials
+```
+
+A path in `paths` matches with and without each package root's `src/` prefix. An episode whose changed files match no track's paths goes to `default_track`, and `curator status` counts those by path so the owner can see which track to add.
+
+### What is fetched
+
+| Source | How | Notes |
+| --- | --- | --- |
+| Commits, trees, tags, blobs | `git clone --filter=blob:none --no-checkout`, then blobs on demand by path and commit | Hooks, submodules and external diff are off. `refs/pull/<n>/head` is fetched for each pull request. A commit named by a review but absent from every ref is fetched by hash, and a failure is recorded as a gap |
+| A pull request | REST: the pull request, its commits, files, reviews, review comments, issue comments and timeline | Six collections. `per_page=100`. The commit list stops at 250 and the file list at 3,000, and reaching either marks the collection partial |
+| An issue | REST: the issue, its comments and timeline | |
+| Edit state | GraphQL: `lastEditedAt`, `includesCreatedEdit` and `userContentEdits` for each body and comment the journey uses | Fetched only for text that will be shown or quoted |
+| Advisories | REST: the repository's published security advisories | |
+| Release notes | The history file at each tag's commit | Never the default branch's copy |
+| External documents | Only a URL that an admitted or quoted source links, on a host in `policy.yaml` | Fetched once, at most 256 KB of text, redirects to private addresses refused. Always after-call evidence |
+
+Requests to GitHub are serial. A response with an `ETag` is revalidated, `Retry-After` and the rate-limit reset are obeyed and the next attempt time is stored, and a search that reports incomplete results or reaches 1,000 is split by date.
+
+### When a version was available
+
+Every version gets `available_by` from the first rule that applies. A version with basis `unknown` is never admitted to a cut.
+
+| Basis | Applies to | Rule |
+| --- | --- | --- |
+| `git_object_at_event` | Commits and the blobs and trees under them | The earliest API event that names the commit: a review's `submitted_at` with its `commit_id`, a review comment's `created_at` with its `original_commit_id`, a `committed` or `head_ref_force_pushed` timeline event, or the merge. An ancestor of such a commit is available by the same moment at the latest. Author and committer dates prove nothing and are never used |
+| `never_edited` | Bodies and comments with `lastEditedAt` null | The current text is the original. Available at `created_at` |
+| `edit_history` | Edited text whose `userContentEdits` entries carry the text of each edit | Each recovered text is its own version, available at that edit's time |
+| `archive_event` | Text found in the public events archive | The event's payload holds the body as it stood when the event fired. Available at the event's time. Built in M7 and off until probe P3 passes |
+| `quoted_by` | A span another unedited comment quotes | Only the quoted span, available at the quoting comment's time |
+| `unknown` | Edited text with no recoverable history | Excluded from every cut whose boundary is before `lastEditedAt`. Usable after a decision as the current text with its retrieval date |
+
+A pull request's title as of a moment is the `to` of the last `renamed` timeline event at or before it, or the `from` of the first one after it, or the current title when there is none.
+
+### Admitted view
+
+The admitted view of a cut is what the blind stage may read. It holds the diff between `teaching_base` and `reviewed`; the full text of the changed files at both; the test files the pull request changed, at `reviewed`; the messages of the pull request's commits up to `reviewed`; the title as of the boundary; and the bodies of the pull request and its linked issues when their version is available by the boundary. For an F2 cut it also holds the prerequisite cut's events and quotes dated before the boundary. It holds nothing else, and every item names its version id.
+
+## 7. Evidence for F1 and F2: probes, observation and attribution
+
+This section is the evidence builder of F1 and F2. A family whose record does not name `probes` and `attribution` never enters it, and nothing here is a condition on other families.
+
+The sandbox takes probes and revisions and returns observations, and the walk uses them to find where a behaviour began. Three steps run in order: propose probes from the fix, observe them at the fix's base and head, then attribute the discriminating one.
+
+### The harness
+
+`app/evidence_harness.py` is one file that uses only the standard library. It is run by path, `python -I app/evidence_harness.py probes.json <files>`, by the sandbox against upstream blobs and by LiCode's own test against a case's excerpt, so both execute the same code the same way.
+
+The harness never imports the project. For a target such as `requests/sessions.py::SessionRedirectMixin.rebuild_auth` it parses the file and builds one synthetic module:
+
+1. The member the target names, and every member of the same class or module that it references, found by walking names and `self.<name>` attributes to a fixed point.
+2. Each module-level assignment those members read, when its value is a literal or is built only from names in this list.
+3. Each name those members use that the file imports, anywhere at module level including inside `if` and `try`. An import from a module in the profile's `stdlib_allow` is kept. An import from a module of the same package is followed, at most two hops, and resolved by these same rules, so `from .utils import DEFAULT_PORTS` brings a literal and `from .compat import urlparse` ends at `urllib.parse`.
+4. Every other free name is bound to a sentinel. A run that touches a sentinel is `unharnessable`, and a run that never reaches one is unaffected by it.
+
+A method runs on an instance of a synthetic class that holds only the kept methods, with `self_attrs` set and no `__init__` called. Arguments are JSON literals, and `{"$ns": {...}}` becomes an object with those attributes. `from __future__ import annotations` heads the module, so an annotation never needs a name that was left out.
+
+Before anything runs, the synthetic module must pass an AST policy: no import beyond step 3, no `global` or `nonlocal`, no name or attribute that starts with two underscores, and no call to `eval`, `exec`, `compile`, `open`, `input`, `breakpoint`, `delattr`, `vars`, `globals` or `locals`. `getattr`, `setattr` and `hasattr` are allowed only with a literal name that passes the underscore rule. The module runs with the forbidden builtins removed. A refusal is `unharnessable` with the node that caused it.
+
+Each probe runs under a line trace limited to the synthetic module, with a 10 second limit. The observation records what `read` gave, or the exception's type, and the upstream line numbers that ran.
+
+### The sandbox
+
+`curator/sandbox/Dockerfile` builds an image with one CPython and the harness, pinned by digest in `policy.yaml`. Each batch of probes runs in a new container: no network, a read-only root, the blobs mounted read-only, a non-root user, 1 GiB of memory, one CPU, and 120 seconds for the batch. Every observation the journey depends on is run twice in separate containers, and values that differ make it `unstable`. The container's output is one JSON file, validated against `Observation` before anything reads it.
+
+A second tier, the project's own tests in an environment resolved with `uv pip install --exclude-newer <boundary date>`, is built in M7. Until then a candidate whose behaviour the harness cannot reach is dropped with `unharnessable`.
+
+### Proposing probes
+
+Probes come from the fix's own tests. In each test file the fix changed, at the fix's head, `propose_probes` takes every `assert` whose expression is a call to a function the fix changed with literal arguments, or its negation or comparison with a literal, and every row of a `pytest.mark.parametrize` table that feeds one. It finds them by AST, with no model. The target is the changed function the test calls, and `asserted` records what the test claims. Rows the fix added come first, then the file's older assertions on the same target, to at most 16.
+
+A probe's value is never taken from a test or from the model. The value is whatever the sandbox observes at each revision, and `asserted` is read only by the quality signals of [section 11](#11-journey-quality).
+
+Two more origins are built in M7, because they need the model before any evidence exists: `report`, a reproduction in the linked issue mapped onto the target's arguments, and `generated`, arguments the model proposes. Both return data with no code and no expected value, run as a pass before composition, and go through the sandbox like any other probe.
+
+A probe is discriminating when its value at the fix's base differs from its value at the fix's head and both outcomes are `value` or `raised`. A `raised` outcome counts only when the exception is not a `TypeError`, `AttributeError` or `NameError`, which a changed signature or a missing name would give. A probe is a control when the two are equal. A candidate needs at least one discriminating probe, or it is dropped with `no_discriminating_probe`. Controls are recorded whenever the tests offer them, and a journey with none says so in its bundle.
+
+### Attribution
+
+`attribute` starts at the fix's base, where the discriminating probe shows the behaviour the fix removed, and walks toward the past.
+
+```text
+want = value(fix.base)
+rev  = fix.base
+repeat, at most `max_commits` times and no further back than `max_months`:
+    parents  = parents(rev)
+    carrying = parents whose value equals want
+    if carrying is empty:   return rev        # every parent differs, so this commit began it
+    rev = carrying[0]                         # parents in git's order
+return predates_window
+```
+
+Values are cached by commit. Only commits whose tree differs from a parent's in the target's file or in a file the synthetic module read are probed, and every other commit takes its parent's value. `absent` and `unharnessable` are values like any other, so a commit that creates the target already showing the behaviour is found and reported as `introduced_with_target`. More than five `harness_error` or `timeout` outcomes on the walk give `unstable`. At a merge the walk follows the side that carries the behaviour, and the first parent when both do. When two walks from two discriminating probes end at different commits the result is `ambiguous`.
+
+The introducing commit is mapped to a pull request by, in order, membership in `refs/pull/<n>/head`'s history beyond its base, the commit-to-pulls endpoint, or a merge commit's message. F1 needs `regressed` or `introduced_with_target` and a pull request. Anything else drops the candidate with the result as the reason.
+
+The limits are 300 commits and 36 months.
+
+## 8. From episode to cut
+
+`assemble` turns a seed into an episode with deterministic steps, and `cut` picks the revisions a reader will compare. No model is involved. Steps 1, 6 and 7 are the same for every family. Steps 2 to 5 are the evidence builders of F1 and F2, and another family's record names its own in their place.
+
+1. Read the fix and what it closes. Closing keywords in its body and commit messages, and `connected` and `cross-referenced` timeline events, give `closes` and `references` relationships, state `explicit`.
+2. Propose and observe probes at the fix's base and head.
+3. Attribute, and read the introducing pull request in full, with the issues it closes.
+4. Record `introduces` from that pull request to the behaviour and `corrects` from the fix to it, state `corroborated`, method `behaviour`. When the fix's text also names the pull request, a second `references` relationship is `explicit`.
+5. Find the report: an issue the fix closes, an advisory that names the fix, or failing both the fix's own description. The episode records whether someone other than the fix's author wrote it. A fix with no quotable statement of what was wrong drops the candidate with `no_report`.
+6. Map releases. For each merge, the first tag by creation date that contains it, and the history file at that tag. A `released` event's date is the date the notes state for that version, or the tag's commit date in UTC when they state none.
+7. Derive the outcome for each cut's record.
+
+| Record outcome | Condition |
+| --- | --- |
+| `merged_then_fixed` | The reviewed change was merged, and a `corrects` relationship from a later merged change is `corroborated` |
+| `merged_then_reverted` | The same, and the correcting change's commit message matches `^Revert "` or names the merge after `This reverts commit` |
+| `merged` | The change was merged, and no `corrects` or `reverts` relationship to it is `corroborated` up to the horizon |
+| `closed_by_maintainer`, `superseded`, `abandoned` | Not produced by F1 or F2 |
+
+### The two cuts
+
+| Field | F1 | F2 |
+| --- | --- | --- |
+| `subject` | The introducing pull request | The fix |
+| `code.reviewed` | Its head at merge: the merge's second parent, or `refs/pull/<n>/head` for a squash or rebase merge | The fix's head, found the same way |
+| `code.base` | `git merge-base reviewed <first parent of the merge>` | The same, for the fix |
+| `code.teaching_base` | `code.base` | The F1 cut's `reviewed` when gate C3 holds, else `code.base` |
+| `boundary` | The merge event's time | The fix's merge event's time |
+| `prerequisite` | None | The F1 cut |
+
+Using the previous journey's reviewed revision as F2's before side lets the reader see the fix against the code they just studied. C3 allows it only when every shown member is byte-identical at both bases, and the bundle records both. The case's `record.base` holds `teaching_base`, because the loader defines it as the commit the excerpt can be rebuilt from.
+
+### Distilling
+
+`distil` chooses the code a plan's exhibits show, by rule. The rule below selects by the discriminating probe's path, which is how F1 and F2 select. A family without probes selects by the lines its central claim cites, under the same elision rules. The counts in steps 1, 3 and 5 are the capacity of `licode_case`, read from the adapter.
+
+1. The changed files of the pull request that contain a member the discriminating probe executed at `reviewed`, at most two, ranked by executed lines.
+2. In each, the kept members: every member the pull request changed, plus every member a kept member needs to parse and to run the probes. Kept members stay whole. Everything else at module or class level is removed, and so is a module docstring.
+3. The excerpts must fit the adapter's capacity. For `licode_case` the diff, which the loader builds from the two excerpts, may hold at most 60 changed lines, and each excerpt at most 120 lines.
+4. When the changed members do not fit, those the probes never executed are removed, furthest from an executed member in the file first, and each is named in the provenance note. When the executed members alone do not fit, the candidate stops with `over_capacity`. That is a limit of the adapter and no judgement of the episode, which stays in the store.
+5. Views, at most three, in this order while room remains: `caller`, the nearest member in the same package that calls a changed member and is not itself shown, cut from `reviewed`; `tests`, the test functions in the pull request's changed test files that name a changed member, cut from `reviewed`; `library`, a member of another package that the discriminating probe's path crosses, when the profile lists that package. Each view is at most 80 lines and elision-only.
+
+A function's body is never edited, so the excerpt runs the lines upstream ran. The curator writes no prose exhibit. A requirement or a report reaches the reader as a quote disclosed after the decision.
+
+## 9. Planning the journey
+
+`plan` builds the journey in three steps. The family's skeleton fixes the beats, the events and what each discloses, by code. `frame` writes what the reader meets before the decision. `reveal` writes what follows it. A blind review checks the first half and a second review checks every later sentence against its evidence, and the adapter then renders the plan as a case folder. A refused draft goes back once with the reasons, as the illustrator's does, and a second refusal drops the candidate. Each model request returns structured output held to a schema, and code checks every reference in it.
+
+The model is `anthropic/claude-sonnet-5.5` through OpenRouter at effort `medium`, with the rules of this document in a cached prefix. Both reviews are separate requests that never see the writer's prompt. A review can refuse a draft and can never approve a claim: every factual gate in [section 10](#10-gates) is decided by code.
+
+### The plan
+
+A plan is beats in the order a reader meets them. Each beat has a phase, the exhibits it shows, its prose slots, and for a `decide` beat a decision.
+
+| Phase | What the beat does | What it may disclose |
+| --- | --- | --- |
+| `entry` | Puts the reader in the situation: the change and the code | Exhibits available by the boundary of the next decision's cut |
+| `explore` | Offers more to open: a caller, the tests, a library member | The same, each opened on request |
+| `decide` | Asks for a position among options. Never graded, and the reader may pass it | The same |
+| `reveal` | Tells what happened first after the boundary | Anything in the episode |
+| `after` | Tells one later event | Anything in the episode |
+
+An exhibit is one thing shown: a code excerpt, a view, a quote, an event or an observation. Its `disclose` field says when: at entry, on request, or only after the decision. The time gates read that field, so what may be seen when is enforced on the plan, whatever format shows it later.
+
+A plan may hold no decision, one, or several, and a decision holds two or more options. Those are the plan's limits. What the current app can show is the adapter's, at the end of this section.
+
+### The skeleton for F1 and F2
+
+Code builds the skeleton from the episode, so the model never chooses which beats or events exist, their order, their dates or their kinds.
+
+| Beat | F1 | F2 |
+| --- | --- | --- |
+| `entry` | The change as merged: the excerpts from `distil`, and the title as of the boundary | The fix, shown against the code of the F1 journey |
+| `explore` | The views from `distil` | The same |
+| `decide` | One decision with four options, one per role of the family: `accept`, `accept_narrower`, `keep_existing` and `defer` | The same |
+| `reveal` | The first release that holds the change when one precedes the report, else its merge | The fix's merge |
+| `after` | The report. The advisory, when one exists. The fix's release, else its merge, or its revert | The fix's release, when a tag holds it |
+
+Every `reveal` and `after` beat carries at least one quote exhibit. A release quotes the history file at its tag. A merge quotes the pull request's body. The report beat quotes the report and cites a line that a discriminating probe executed.
+
+### Before the decision
+
+`frame` receives the admitted view and returns the entry beat's `topic`, `area` and `situation`, and each option's label and detail. Each detail cites a shown line, and code checks the line is shown.
+
+| Role | Label and detail, from the admitted view | Response, written after by `reveal` |
+| --- | --- | --- |
+| `accept` | The change as proposed, described by what it does | What shipped and the next event: facts from the episode, and for F1 the observed behaviour the report describes |
+| `accept_narrower` | An alternative a participant proposed before the boundary, when the admitted view holds one. Otherwise a narrower version of the change that the code itself suggests | What the project did in its place, as a fact. Never a statement that the alternative would have worked or failed |
+| `keep_existing` | The behaviour at `teaching_base` | The observed value at `teaching_base` of a probe the change altered, when the target exists there. Otherwise what the issue the change closes reported, attributed to it. Otherwise what shipped in its place |
+| `defer` | The evidence a participant asked for before the boundary, when there is one. Otherwise holding, or taking another approach | The `absence` claim that no test tried the reported input, when the `input_untested` signal built one. Otherwise the time from opening to merge and to release |
+
+An `accept_narrower` or `defer` option that comes from the code and from no participant has grounding `counterfactual`. The four roles and the claim kinds each response may use are the `option_roles` of the F1 and F2 records.
+
+The blind review receives the plan's content before the decision exactly as a reader meets it: the entry and explore beats with their exhibits and slots, and each option's label and detail. It receives nothing else. It answers `yes`, `no` or `unsure` on each of these, citing the text it means:
+
+- B1. Nothing names a failure, a verdict, or what happened later.
+- B2. The situation says what the code did and what the change does, and both statements are true of the cited lines.
+- B3. Each option is an action a reviewer of this change could take, and its detail is true of the code.
+- B4. The options differ in what would ship.
+
+### After the decision
+
+`reveal` receives the episode, the cuts, the skeleton, what `frame` wrote, and a numbered list of claims. Code builds the claims first:
+
+| Claim kind | Built from | A sentence bound to it may say |
+| --- | --- | --- |
+| `recorded_fact` | A history event, or a relationship in state `explicit` or `corroborated` | That the event happened, when, and in which release |
+| `observation` | One or more observations of one probe | What the code returned for that input at that revision, and that a line ran |
+| `structural` | A query over pinned blobs with its pattern and scope: a member's presence, a call's receiver, a changed range | What the code contains or calls at that revision |
+| `attributed_position` | An `EvidenceRef` into an issue, comment, advisory or release note | That the source says it, with the source named. The same beat must show a quote from that source |
+| `absence` | A query over pinned blobs that found nothing, with its pattern and scope | That those files do not contain it |
+| `interpretation` | Nothing | Allowed only in the payoff |
+
+F1 and F2 use every kind but `structural`, which is defined now so that a family resting on what the code contains needs no change to the contracts.
+
+`reveal` returns, for each `reveal` and `after` beat, its `tab`, `title`, `text` and `aside`; the quote it shows, as a span selected by offsets that code copies from the stored version; the shown lines it cites, which code checks; each option's response; and the payoff.
+
+### Placeholders
+
+The writer never types a number, a date or a reference. It writes placeholders, and code renders them from typed fields in the style the existing cases use.
+
+| Placeholder | Renders as |
+| --- | --- |
+| `{pr:4851}` | "Pull request 4851" at the start of a sentence, "pull request 4851" elsewhere |
+| `{issue:4850}` | "Issue 4850" or "issue 4850" |
+| `{release:v2.20.1}` | "Requests 2.20.1", from the profile's project name and the tag |
+| `{date:E3}` | "29 October 2018", from event E3 |
+| `{interval:E1,E3}` | "Eleven days later" or "eleven days later", computed from the two events |
+| `{advisory:A1}` | The advisory's CVE identifier, or its GHSA identifier when it has none |
+
+A template that names a pull request, issue, event or advisory outside the episode is refused.
+
+### The second review
+
+The second review receives each sentence with its claims, each claim with its evidence text or observation, and the quotes. For every sentence it answers whether the claims support it, citing the claim. For the journey it answers:
+
+- U1. No sentence says more than its claims hold.
+- U2. Each response compares its option with what happened and grades nothing.
+- U3. The payoff follows from the central claim.
+- U4. The payoff could be acted on in another codebase.
+
+A `no` sends the draft back once. An `unsure` drops the candidate in auto mode and is listed at the top of the pull request in shadow mode.
+
+### Rendering to the current case format
+
+The `licode_case` adapter renders a validated plan as the case folder of [section 12](#12-what-the-adapter-writes). It is the only code that knows `case.yaml`, the four directions or Unwind.
+
+| The adapter declares | Value |
+| --- | --- |
+| Capacity | Exactly one decision, with four options whose roles map one to one onto the four directions. At most two files and three views. A diff of at most 60 changed lines, 120 lines an excerpt, 80 a view |
+| Events it can show | `merged`, `released`, `disclosed`, `reverted`, and `reported`, which it writes as `broke` |
+| Slot limits | Situation 120 characters. Option label 40, detail 90, response 200. Beat tab 32, title 60, text 320, aside 240. Quote 320. Payoff 200. Two sentences at most in each |
+
+| `case.yaml` field | From the plan |
+| --- | --- |
+| `key` | `<repository name>-<pull number>-<slug of the title as of the boundary>`, at most 80 characters |
+| `repository`, `language` | The profile |
+| `title`, `topic`, `area`, `situation` | The entry beat's slots. The title is the pull request's title as of the boundary |
+| `files`, `views` | The code and view exhibits, in order |
+| `directions`: `carry`, `narrow`, `keep`, `hold` | The options with role `accept`, `accept_narrower`, `keep_existing`, `defer`, through a table the adapter holds: label, detail, and the response as `echo` |
+| `unwind[]` | One entry per `reveal` and `after` beat, in order: `date` and `kind` from its event, `tab`, `title`, `text` and `aside` from its slots, `sources` from its quote exhibits, `cites` from its citations |
+| `lesson` | The payoff |
+| `provenance` | `kind: adapted`, the pull request, and a note built from the excerpt map: the files, the members shown, and each changed member left out |
+| `record` | The cuts and the episode. `review_notes` and `later` are one templated line per event |
+| `revision` | 1, then one more for each republication |
+
+A plan the adapter cannot show comes back `Unrendered` with one reason: `no_decision`, `several_decisions`, `options_do_not_map`, `over_capacity` or `event_kind_unsupported`. Such a plan has passed its gates. It is kept under `plans/`, counted by `curator status`, and published when an adapter or an app change can show it. F1 and F2 plans always fit, because their skeleton is one decision with one option for each of the four roles the adapter maps.
+
+## 10. Gates
+
+A journey is published only when every gate that applies to it holds. Gates come in three sets: universal gates on the episode and the plan, which every family meets; family gates, which a family's record names; and adapter gates on the rendered case. `check` is decided by code, `observe` by the sandbox, and `review` by a model request that can only refuse. Each gate's failure is an abstention reason of the same name, stored with the candidate and counted by `curator status`.
+
+The gates decide whether a journey is true to its history and says no more than its evidence. None decides whether it is worth reading. [Section 11](#11-journey-quality) evaluates that apart.
+
+### The central claim
+
+Every plan names the one claim it exists to show. What may warrant that claim is the family's choice, and that it is warranted is universal.
+
+| Gate | Rule | By |
+| --- | --- | --- |
+| W1 | The plan names a central claim, and its kind is one the family's record allows | check |
+| W2 | The central claim resolves: an observation that gave the same result twice, a structural or absence query that gives its recorded result against the stored blobs, a recorded event, or an attributed span that resolves and is quoted in the plan. An `interpretation` is never a central claim | check |
+
+### Sources
+
+| Gate | Rule | By |
+| --- | --- | --- |
+| S1 | Every `EvidenceRef` and every excerpt resolves to stored bytes with the recorded hash | check |
+| S2 | Every collection the journey reads a fact from was paged to its end | check |
+| S3 | Code is shown only from a repository whose profile names an OSI licence, and text is quoted only from a version whose `use` allows it. `policy.yaml` sets `use` by source class: repository code `excerpt`; issues, pull requests, comments, release notes and advisories `quote`; anything else `metadata_only` | check |
+
+### Code
+
+| Gate | Rule | By |
+| --- | --- | --- |
+| C1 | Every line of every code and view exhibit appears, in order, in the upstream blob at its declared revision | check |
+| C2 | What was removed is whole module-level statements and whole class members. Each kept member's source is byte-identical to upstream | check |
+| C3 | `teaching_base` differs from `base` only when every shown member is byte-identical at both, and in a family with probes every probe gives the same value at both | check, observe |
+| C5 | Every excerpt parses | check |
+| C6 | Every member the pull request changed in a shown file and the excerpt leaves out is named in the provenance note | check |
+
+C4 of rulebook 1, the size of the working set, is now the adapter's capacity, gate L0.
+
+### Time
+
+| Gate | Rule | By |
+| --- | --- | --- |
+| T1 | Every exhibit disclosed before a decision, and every version in that decision's admitted view, has `available_by` at or before its cut's boundary, on a basis other than `unknown` | check |
+| T2 | The input manifest of the `frame` job and of the blind review is a subset of the admitted view plus this rulebook | check |
+| T3 | Nothing in the prose before a decision is known only from later. That covers an identifier, number, version, issue or pull request number, or advisory identifier that occurs in a later version of the episode and in no admitted one. It also covers a run of two or more content words, lowercased with stop words and a plural `s` removed, that occurs in a commit message, title, or first 500 characters of a body dated after the boundary and in no admitted text | check |
+| T4 | The prose before a decision holds none of: bug, fix, leak, vulnerable, regression, broke, broken, wrong, unsafe, flaw, revert, CVE, or their inflections, except inside the title as of the boundary and inside code | check |
+| T5 | The blind review answers `yes` to B1 through B4 | review |
+
+The content before a decision is every exhibit and slot of the plan that is disclosed at entry or on request, with the options' labels and details. For `licode_case` it must equal what the app serves before a kept call: the title, topic, situation, repository, language, each direction's key, label and detail, each view, the diff, and the link preview card's text. A test renders that content for every case on `main` and compares it with what `app/case_payloads.py` serves.
+
+### Prose
+
+| Gate | Rule | By |
+| --- | --- | --- |
+| P1 | Every slot is within the target adapter's limits of length and sentences | check |
+| P2 | Every placeholder resolves to a typed field of this episode | check |
+| P3 | Every number in rendered prose came from a placeholder, or occurs in a bound evidence span, a bound probe, or the shown code | check |
+| P4 | Every span in backticks occurs in the shown code, in a bound probe's arguments or value, or in a bound evidence span | check |
+| P5 | No login or personal name of anyone in the episode appears in anything served | check |
+| P6 | Every sentence shown after a decision is bound to at least one claim of a kind its slot allows | check |
+| P7 | Every quote is an exact span of its stored version, within the adapter's quote limit, and the saved source holds it | check |
+| P8 | The second review answers `yes` on every sentence and on U1 through U4 | review |
+| P9 | The payoff holds no repository name, file path, or identifier from the shown code | check |
+| P10 | Each option's response is bound only to the claim kinds its role's `response_claims` allows. For F1 and F2 those are the rows in [section 9](#9-planning-the-journey) | check |
+| P11 | No sentence states that something does not exist or was not done, unless it is bound to an `absence` claim | review, check |
+
+### The catalogue
+
+| Gate | Rule | By |
+| --- | --- | --- |
+| K1 | No published case reviews the same pull request at the same cut, or shares half of its changed lines | check |
+
+### F1 and F2
+
+These are the gates the two families' records name. No other family is held to them.
+
+| Gate | Rule | By |
+| --- | --- | --- |
+| E1 | At least one discriminating probe | observe |
+| E2 | Every observation the journey depends on gave the same result in two fresh containers | observe |
+| E3 | Attribution is `regressed` or `introduced_with_target`, and its commit belongs to the reviewed pull request | observe |
+| E4 | The report beat cites a line that a discriminating probe executed at `reviewed` | check |
+| E5 | The harness builds its synthetic module from the excerpt alone, and the probes give the same values against the excerpt as against the upstream blobs, on both sides | observe |
+| E6 | A sentence that says what the report describes is bound to an `attributed_position` claim into the report, and a sentence that says what the code does is bound to an `observation`. The two are joined only when the fix closes the report, by a `closes` relationship in state `explicit` | check |
+| E7 | Every line whose execution differs between the reviewed and the fixed revision, for the discriminating probe, lies inside a shown member | observe, check |
+| E8 | A quotable source states what was wrong: the issue the fix closes, an advisory, or the fix's own description | check |
+| E9 | An F2 plan has a prerequisite F1 cut whose plan passed its gates | check |
+
+Five rules of rulebook 1 are no longer gates. The project's approval and its own tests agreeing, the untested input, the report's author, and the reading cost are recorded as signals in [section 11](#11-journey-quality). The minimum of three changed lines is gone, because a one-line change can carry the whole lesson. A change that matches no track goes to the profile's default track.
+
+### The adapter: `licode_case`
+
+| Gate | Rule | By |
+| --- | --- | --- |
+| L0 | The plan is within the adapter's capacity and uses only events it can show. A plan that is not comes back `Unrendered` and is kept | check |
+| L1 | `python -m app.check_fixtures --root <tree>` passes | check |
+| L2 | `evidence/check.py` passes for each new case under LiCode's test | check |
+| L3 | Link preview cards are rendered, and no stale image remains | check |
+| L4 | The lists in `docs/track-stats.sql` match the fixtures | check |
+
+### Reasons that are not a gate
+
+A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `predates_window`, `ambiguous`, `unstable`, `no_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
+
+## 11. Journey quality
+
+Three things are evaluated apart and recorded apart: whether a journey is true to the history, whether its central claim is warranted, and whether it is worth a reader's time. The gates settle the first two. This section is the third, in three steps of rising cost: signals that code computes for every plan, one editorial read by the model for every plan, and a human reading of a sample. Reader figures join them once a journey is live.
+
+Only the last two say anything about readers. The signals and the editorial read are screens, and nothing in this document treats either as evidence that engineers will engage.
+
+### Signals
+
+`evaluate` computes these for every plan and stores them in the bundle as `QualitySignals`. Each was considered as a gate and refused, because it would drop journeys worth having.
+
+| Signal | Records | Why it is not a gate |
+| --- | --- | --- |
+| `accepted_by_project` | Whether a review approved the reviewed revision, and whether the approver was someone other than its author | A change merged without a review can still be worth reading |
+| `own_tests_agree` | Whether probes from the change's own tests give, at the reviewed revision, the value those tests assert | A harness that cannot reach a test says nothing about the change |
+| `input_untested` | Whether no call to the target in any test at the reviewed revision passes the discriminating arguments. When true it also builds the `absence` claim a `defer` response may use | A tested input whose expected value later changed is a requirement that moved, and that is a journey too |
+| `independent_report` | Whether someone other than the fix's author reported the consequence | A maintainer's own catch is still a catch |
+| `days_to_report` | Days from the release that held the change to the report | |
+| `review_depth` | Review comments and distinct reviewers before the boundary | |
+| `reading_cost` | Lines shown at entry, lines behind exploration, changed lines | Short and long changes both teach |
+| `options_grounded` | How many options come from a participant and how many are counterfactual | |
+| `mechanism_shown` | The share of the lines the central claim cites that the entry beat shows | |
+
+A family without probes leaves the probe-based signals empty.
+
+### The editorial read
+
+One model request per plan, after its gates pass, reads the plan as a reader would meet it: first the content before the decision alone, then the whole. It returns flags, each with the text it refers to.
+
+| Flag | Raised when |
+| --- | --- |
+| `question_unclear` | It cannot say in one sentence what the reader is deciding |
+| `answer_given_away` | It names what happened from the content before the decision, and cites what told it. A history the model remembers raises this too, and the flag does not tell the two apart |
+| `options_overlap` | Two options would ship the same thing |
+| `no_stake` | Nothing in the plan says what depended on the change |
+| `payoff_restates` | The payoff repeats the reveal and gives no rule a reader could carry |
+| `incoherent_order` | A beat relies on something a later beat shows |
+
+A flag never fails a gate and never promotes a plan. In shadow mode the flags head the pull request. In auto mode a plan with `answer_given_away` or `incoherent_order` is delivered in shadow, so that a person reads it first. The read catches defects a careful editor would catch. It measures nothing about readers.
+
+### The human reading
+
+A reader takes the journey as the app shows it, on the site or for a shadow pull request on the local stack from its branch, before opening its bundle, and answers four questions with yes or no and one sentence each.
+
+| Question | Asked as |
+| --- | --- |
+| Coherent | Could you say what you were deciding, and follow what happened? |
+| Interesting | At the decision, did you want to know what happened? |
+| Substantive | Did taking a position need reasoning about the code, beyond reading the diff's words? |
+| Worth exploring | Would you open a second journey like this one, or send this one to a colleague? |
+
+A journey is worth presenting when Coherent and Substantive are yes and at least one of the other two is. The answers are a `QualityRecord`: the case, its revision, the reader, the four answers, the four sentences and the date. The reader is the owner until others are invited, and every record names its reader, so one person's taste stays visible as one person's.
+
+Every shadow journey is read. In auto mode every journey is read within seven days until twenty have been, then one in four, chosen by the case key's hash.
+
+### Readers
+
+`docs/curator-feedback.sql` reads, per curated case, starts, kept calls, completions, the median time to the call, and reports by reason. `curator audit --feedback <file>` stores its output beside the readings. A case whose completion rate after twenty starts is under half the median of the hand-written cases is marked for a human reading.
+
+### What the results change
+
+| Result | Effect |
+| --- | --- |
+| A family's shadow run | Qualifying for auto needs seven of ten journeys worth presenting, and each profile then needs three of its own ([section 13](#13-publication-audit-and-withdrawal)) |
+| Two of any five read journeys from one profile not worth presenting | The family returns to shadow for that profile |
+| Signals and flags | The order in which `deliver` takes validated plans, fewest flags first. Nothing else |
+| Thirty human readings | `curator status` prints, for each signal and flag, how often it agreed with worth presenting. Before that table exists no signal or flag is described as predicting quality, and after it only by that table |
+
+A quality result never alters a gate's result, and a gate's result never counts as quality. A journey can be true and dull, and the records keep the two apart.
+
+## 12. What the adapter writes
+
+The `licode_case` adapter renders a plan to a draft, and `write` puts these files in the case folder and nothing else.
+
+```text
+app/fixtures/cases/<key>/
+  case.yaml
+  <name>.before.py, <name>.after.py     one pair per shown file
+  <view files>
+  sources/<kind>-<id>.md                the paragraphs that hold each quote, at most 1,500 characters each
+  evidence/check.py                     the standard script, the same bytes in every curated case
+  evidence/probes.json                  the probes and the value each gave on each side
+  evidence/bundle.json                  the Bundle
+```
+
+`evidence/check.py` holds only `run(case)`, which runs `app/evidence_harness.py` on `probes.json` against the case's own files and asserts each recorded value. `bundle.json` is never served. A family without probes writes no `check.py` and no `probes.json`, and its bundle is its evidence.
+
+A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTORY-v2.20.1.md`, and its URL in `case.yaml` is the permanent one: an issue or pull request address, or a `blob/<tag commit>/` address for release notes.
+
+`write` then places the case. It appends an F1 and F2 pair, in that order, to the first track whose paths match, or to the profile's `default_track`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `practice.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. It regenerates the two lists in `docs/track-stats.sql`.
+
+## 13. Publication, audit and withdrawal
+
+`deliver` commits a batch, proves it against LiCode, and opens a pull request. The mode of the batch's profile and family decides who merges it. Audits after publication can suspend a family or withdraw a case.
+
+### Delivery
+
+1. Fetch `main`, create `curator/<date>-<first case>`, and commit each episode's files as one commit.
+2. Start the local stack, run `python -m app.check_fixtures` and the card render script, commit the rendered images, then run the tests that read fixtures: `test_practice.py`, `test_track_evidence.py`, `test_track_stats.py`, `test_link_preview.py` and `test_check_fixtures.py`.
+3. Push, and open one pull request. Its body lists, per case, the family, the cut's two commits, the family's evidence (for F1 and F2 the probe table with observed values), every gate with its result, each review answer, the quality signals and editorial flags, the cost, and in shadow mode every `unsure`.
+4. Shadow: stop. The owner merges, edits or closes it. An edit to a curated case counts as a defect against the rule that should have caught it.
+5. Auto: wait for the pull request's CI run on the pushed commit to conclude, at most 40 minutes. On success, merge with squash, naming the head commit so a later push cannot ride along. On failure or timeout, close the pull request and record `ci_failed`.
+
+A batch holds at most two episodes, and auto mode publishes at most two episodes per profile per week. The pull request is opened with the publish token, because a pull request opened with the workflow's own token starts no CI.
+
+### Modes
+
+Auto mode is granted at two levels. A family first qualifies for auto as a whole, and a qualified family is then switched to auto one repository at a time. `policy.yaml` records both: `families.<key>.auto_qualified` and `modes.<profile>.<family>`. Every pair starts in shadow, either level changes only by a pull request to `policy.yaml`, and the policy loader refuses a profile in auto for a family that is not qualified.
+
+A family qualifies when all of these hold:
+
+- The acceptance tests for that family in [section 15](#15-acceptance) pass.
+- Ten consecutive shadow journeys of that family, from at least two repositories, passed a fidelity audit with no critical defect.
+- At least seven of those ten were judged worth presenting in a human reading ([section 11](#11-journey-quality)).
+- None of the ten was edited by hand.
+- App changes A1 through A5 in [section 14](#14-changes-to-licode) are on `main`.
+- Probe P5 passed.
+
+A qualified family may then run in auto on one profile when that profile's three most recent shadow journeys of the family each passed a fidelity audit with no critical defect, were judged worth presenting, and were not edited by hand. Those three may be among the family's ten. A profile that contributed none of the ten therefore stays in shadow until it has three of its own.
+
+Returning to shadow follows the same two levels. A critical defect withdraws the family's qualification, which returns every profile to shadow. Two of any five read journeys from one profile that are not worth presenting return that profile alone.
+
+### Fidelity audit
+
+The auditor checks the published case against its bundle, after the human reading so that the reading is not coloured by it. Each of these is a critical defect.
+
+| Defect |
+| --- |
+| A served statement is false |
+| Something before the decision reveals what happened |
+| A quote is not the source's words, or is attributed to the wrong source |
+| A behaviour or a fact about the code is claimed beyond what its evidence holds |
+| Shown code is not what upstream held |
+
+The audit follows the same sample as the human reading. One critical defect withdraws the family's qualification, which returns it to shadow for every profile, withdraws the case, and marks for audit every published case built with the same prompt and policy hashes. Two reports of "the record is wrong" from different accounts mark a case for a fidelity audit within seven days.
+
+Ten clean journeys say little about the rate: with no defect in ten independent journeys the one-sided 95% upper bound on the defect rate is 26%, in thirty it is 9.5%, and in sixty 4.9%. The gates carry the weight. The audit exists to catch a failure the gates share.
+
+### Revision and withdrawal
+
+A later discovery, such as a second correction, rebuilds the journey from the same cut with `revision` one higher and a dated `corrections` entry saying what changed. A withdrawn case keeps its folder and its address with a `withdrawn` entry and leaves its track's `cases` for the track's `withdrawn` list. Neither needs a migration once A3 is in.
+
+## 14. Changes to LiCode
+
+Six changes to the app make curated cases publishable without hand edits. The coordinator owns all of them.
+
+| Change | What | Needed for |
+| --- | --- | --- |
+| A1 | `app/evidence_harness.py`, with tests that run the reference probes against the two redirect fixtures | M1 |
+| A2 | `tests/test_track_evidence.py` finds every `*/evidence/check.py` instead of a fixed list, and requires one for every case whose `evidence/bundle.json` holds probes | M4 |
+| A3 | `case.yaml` accepts `revision` (default 1), `corrections` (date, revision, text of at most 240 characters) and `withdrawn` (date, text). `case_attempts` gains a nullable `case_revision`, set on new calls. An attempt on an older revision shows the correction under Unwind's heading. A track file accepts `withdrawn`, a list of case keys that stay loadable, are served only to an owner who kept a call on them, and count in no listing, total, card or suggestion | M5 |
+| A4 | `python -m app.track_stats_lists --write` rewrites the `members` and `positions` lists in `docs/track-stats.sql` between two marker comments. The existing test stays, with its patterns widened from `[a-z-]+` and `\d` to `[a-z0-9-]+` and `\d+`, because a curated key holds a pull request number and a track may pass nine cases | M4 |
+| A5 | A view accepts an optional `origin` URL, the blob at its commit, shown behind **Source** | M4 |
+| A6 | Event kinds `objected` and `revised`, each with a pictograph, in `app/practice.py`, `frontend/src/types.ts` and `pictographs.tsx` | M7 |
+
+`tests/test_check_fixtures.py` asserts "9 cases in 2 tracks". A2 changes it to count the folders.
+
+## 15. Acceptance
+
+Routine tests run offline against captured responses in `curator/tests/golden/`. A separate canary with a credential reads the live API weekly and reports drift, and it never rewrites the golden files.
+
+### The reference episode
+
+The seed is `psf/requests` pull request 4851. The retriever receives the seed and the profile. A test holds the expectations below, which the retriever never sees.
+
+| Expectation | Value |
+| --- | --- |
+| Fix head, pull-request base, merge | `ea9436a5d6a5934a906e91202349aabf9af75d15`, `7c812e919b3cd3267c2159be96ad63fff3dd1260`, `eaab47f033cae3bd443abb6707dfc30ae3482c36` |
+| Closed issue | 4850 |
+| Probes from the test diff | Twelve on `should_strip_auth`: the four rows of `test_should_strip_auth_default_port`, and eight older assertions in the same file |
+| Discriminating probes | The four rows: `https://example.com:443/foo` to `https://example.com/bar`, `http://example.com:80/foo` to `http://example.com/bar`, `https://example.com/foo` to `https://example.com:443/bar`, `http://example.com/foo` to `http://example.com:80/bar`. Each strips at `7c812e91` and keeps at `ea9436a5` |
+| Controls | The eight older assertions, with equal values at `857e9b7a`, `7c812e91` and `ea9436a5` |
+| Attribution | `introduced_with_target` at `857e9b7ac20c3accf4cc328f594aecb8b6a644a6` with `should_strip_auth` as the target, or `regressed` at `3331e2aecdbf575dd60abef4df79c52d78610a83` with `rebuild_auth`. Both belong to pull request 4718 |
+| Introducing pull request, head, base, merge | 4718, `857e9b7a…`, `dd754d13de250a6af8a68a6a83a8b4419fd429c6`, `c45d7c49ea75133e52ab22a8e9e13173938e36ff` |
+| Linked issue of 4718 | 4716 |
+| Releases | `v2.20.0` at `bd840450c0d1e9db3bf62382c15d96378cc3a056`, notes dated 2018-10-18. `v2.20.1` at `6cfbe1aedd56f8c2f9ff8b968efe65b22669795b`, notes dated 2018-11-08 |
+| F1 cut | `reviewed` `857e9b7a…`, `base` and `teaching_base` `dd754d13…`, outcome `merged_then_fixed` |
+| F2 cut | `reviewed` `ea9436a5…`, `base` `7c812e91…`, `teaching_base` `857e9b7a…` with C3 holding, outcome `merged` |
+| Harness | Every cell of the table in [section 2](#2-what-was-verified-while-writing-this), with `rebuild_auth` as the target and `'Authorization' in args[0].headers` read after the call |
+| F1 beats after the decision | `reveal`: `released` 2018-10-18. `after`: `reported` 2018-10-29, rendered as `broke`, then `released` 2018-11-08 |
+| F2 beats after the decision | `reveal`: `merged` 2018-10-29. `after`: `released` 2018-11-08 |
+| Shown members, F1 | `rebuild_auth` and `should_strip_auth` in `requests/sessions.py` |
+| Shown members, F2 | `should_strip_auth` and its import in `requests/sessions.py`, and `DEFAULT_PORTS` in `requests/utils.py` |
+
+The review timestamps recorded on 31 October, 2018-09-14 12:07:27 UTC for `857e9b7a` and 2018-10-29 12:48:17 UTC for `ea9436a5`, are checked by the canary and are not part of the offline test. Git gives the merges at 12:08:04 and 12:48:36 UTC on those days.
+
+### Tests by component
+
+| Component | A test must show |
+| --- | --- |
+| Store | A second `put_object` of the same bytes writes nothing. A job interrupted before its rename leaves no result, and the rerun commits one. A journal replays to the same state. A second writer is refused |
+| Sources | Pagination to the end, a capped list marked partial, an `ETag` revalidation, 403 and 429 with a stored retry time, a missing commit recorded as a gap, a redirect to a private address refused. A body edited after the boundary gets basis `unknown` and is excluded, and the same body unedited is admitted at its creation time. A renamed title resolves to its text as of the boundary |
+| Harness | The reference table, cell for cell. A target with an unresolved name is `unharnessable`. Each forbidden node is refused by name. A loop that never ends is `timeout`. An annotation that names a missing class does not fail the run |
+| Attribution | The reference result with both targets. A merge whose second parent carries the behaviour is followed. A walk past the limit gives `predates_window`. Two probes that end at different commits give `ambiguous` |
+| Cut and distil | The reference cuts. C1 and C2 fail when one line of an excerpt is altered, when a statement inside a function is removed, and when a member is reordered. The existing `netrc-hostname-lookup` files fail C1, and the three other Requests cases pass |
+| Frame | The job's input manifest equals the admitted view. A fake writer that returns "Treat default ports as equal first" for the F1 cut fails T3. A situation containing "leak" fails T4. The existing `redirect-auth-root-uri` requirements view fails C1 when offered as a view |
+| Reveal | A template with a typed number fails P3. A placeholder for an issue outside the episode fails P2. A quote with one word changed fails P7. A report beat citing a line the probe did not execute fails E4. A sentence saying no test existed, with no `absence` claim, fails P11. A login in a response fails P5 |
+| Validate | Each gate has one test where it passes and one where its failure is the abstention reason. Removing issue 4850 from the store makes the report fall back to the fix's description and sets `independent_report` false. Removing that description too gives `no_report`. A changed byte in a stored object fails S1 |
+| Write | The two reference cases, written into a copy of the fixtures without the hand-written redirect cases, pass `python -m app.check_fixtures`, and their `evidence/check.py` passes. With those cases present, K1 drops both. Writing twice changes nothing |
+| Publish | A batch already delivered opens no second pull request. A failed CI run merges nothing. A push after the checked commit is not merged. Withdrawal leaves an owner's kept call readable |
+| Security | Text in an issue body that addresses the model changes no tool, URL, policy or gate. A probe whose arguments try to reach a file or the network observes nothing and fails closed. A drawing or markup in a quote is served as text |
+| Families | No stage's code names a family. A test registers a stub family whose central claim is an `attributed_position` and whose record names no evidence builder and no family gate. A hand-built episode and plan for it pass every universal gate, and no F1 or F2 gate is evaluated. The same plan with an `interpretation` as its central claim fails W2. A family that `policy.yaml` does not enable gives `family_not_enabled` |
+| Plan | The F1 and F2 skeletons give the beats of [section 9](#9-planning-the-journey) for the reference episode. An exhibit disclosed at entry whose version is dated after the boundary fails T1. A plan with no decision validates, and so does a plan with two |
+| Adapter | The reference plans render to the two cases. Plans with no decision, with two decisions, with five options, and with an `objected` event each come back `Unrendered` with their reason and are stored under `plans/`. A slot over its limit fails P1 before rendering. No module outside `adapters/licode_case.py` and `services/write.py` contains the words `carry`, `echo` or `unwind` as a field name |
+| Quality | Signals are computed for the reference plans, with `input_untested` true for F1. An editorial flag changes no gate's result. Under auto mode a plan flagged `answer_given_away` is delivered in shadow. A reading with Coherent answered no is not worth presenting |
+
+### The unseen run
+
+After the reference episode passes, `curator run` goes once over four profiles the build has not used: `urllib3/urllib3`, `encode/httpx`, `pallets/werkzeug` and `encode/starlette`, each with a window from 2019 and a budget of 60 seeds and 15 US dollars across the four. Policy and prompts are frozen before it starts. The run must report the count at every gate, every abstention reason, and the cost per journey that passed. It succeeds with at least three F1 and F2 pairs from at least two repositories that pass every gate with no hand edit and are judged worth presenting in a human reading. With fewer, expansion stops, the report says which gate removed the most candidates, and the next change is to that gate's reach, the second sandbox tier first, and never to hand repair.
+
+## 16. Budgets and policy
+
+`policy.yaml` holds these defaults. They are starting values to measure in the unseen run, and none is a measured result.
+
+| Limit | Per episode |
+| --- | --- |
+| HTTP requests, retries included | 150 |
+| Artifact versions | 300 |
+| Stored source bytes | 20 MiB |
+| Size of one fetched body | 1 MiB, larger bodies are stored and never passed whole to the model |
+| Sandbox | 5 minutes of CPU, 10 seconds a probe, 16 probes a case |
+| Attribution | 300 commits, 36 months |
+| Model requests | 10, counting retries |
+| Model tokens | 160,000 in and 24,000 out |
+| Active time, waits excluded | 15 minutes |
+| Cost | 1.50 US dollars, reserved before the first model request from the price table in `policy.yaml` |
+
+A candidate reaches the model only after every `check` and `observe` gate that reads no prose holds: the source and code gates, T1, K1, and the family's evidence gates, which for F1 and F2 are E1 to E3 and E7 to E9. The model's cost is paid only for candidates that already have their evidence. The editorial read is one request more, and it runs only for plans that passed their gates.
+
+Every candidate's requests, bytes, tokens, seconds and cost are logged whether it passes or not, and `curator status` reports cost per published journey over all of them.
+
+## 17. Security
+
+- Upstream code runs only in the sandbox, after the AST policy, with no network and no credential. The same policy guards `evidence/check.py` when LiCode's CI runs it.
+- Everything fetched is data. Issue bodies, comments, commit messages and file contents are passed to the model inside delimiters as quoted material, and the model's reply is accepted only as schema-valid data whose every reference code resolves. The model has no tools.
+- A URL is fetched only when it is on the host allowlist. Redirects are followed by hand, each hop checked against the allowlist and refused for a private, loopback or link-local address. No credential is sent to any host but GitHub's API.
+- Paths written under a case folder are built from a fixed pattern and a slug of `[a-z0-9-]`. A name from upstream is never used as a path.
+- The publish token can write contents and pull requests in this repository and nothing else. It exists only in the publish zone.
+- Quotes are served as text. The loader already refuses markup in drawings, and the curator writes no drawing.
+
+## 18. Milestones and work packages
+
+The coordinator freezes the contracts and captures the reference episode's responses. Four workers then build against the same files in parallel, the coordinator joins them, and publication comes only after the unseen run. M0 through M6 build F1 and F2 and nothing else.
+
+| Milestone | Work | Done when |
+| --- | --- | --- |
+| M0 | `contracts.py` with the plan and family records, the registry holding F1 and F2, `policy.yaml`, the Requests profile, the abstention reasons, golden captures of every response the reference episode needs, and probes P1 to P3 below | The contracts load the golden files, P1 to P3 have recorded answers, and the stub-family test of [section 15](#15-acceptance) passes against hand-built records |
+| M1 | Store, sources, the harness (A1), the sandbox, probe proposal from test diffs, attribution, `assemble`, discovery, the four profiles of the unseen run, then probe P4 | From the seed alone and offline, the reference table, attribution, relationships, events and releases match [section 15](#15-acceptance), and P4 has a recorded answer |
+| M2 | `cut`, `distil`, the F1 and F2 skeleton, `frame`, `reveal`, both reviews, `validate`, the signals and the editorial read, the `licode_case` adapter, `write` | The two reference plans validate and render into a scratch copy of the fixtures from which the two hand-written redirect cases were removed, so K1 does not drop them. The cases pass `check_fixtures`, and each mutation test in the table fails its gate |
+| M3 | The unseen run, or first the second sandbox tier when P4 answers below one in five | The run's report exists and meets its condition, or expansion stops with the report |
+| M4 | A2, A4, A5, `deliver` in shadow mode, the workflow, the publish token, then probe P5 | A shadow pull request holding one unseen pair passes CI with no hand edit, the pair loads on the local site, and P5 has a recorded answer |
+| M5 | A3, the fidelity audit and human reading records, reader figures, withdrawal, revision | A case is read, audited, withdrawn and revised on the local stack with a kept call still readable |
+| M6 | Auto mode for F1 and F2 on the profiles that meet the conditions of [section 13](#13-publication-audit-and-withdrawal) | A journey is merged and deployed with nobody acting |
+| M7 | Further families from [section 3](#3-families), each with its record, evidence builder, skeleton and an acceptance table added to this file first. The second sandbox tier, probes from reports and from the model, A6, `archive_event`. A second adapter or an app change, when a family's plans do not fit `licode_case` | Each passes its own acceptance table and starts in shadow |
+
+| Worker | Owns | Builds against |
+| --- | --- | --- |
+| Coordinator | `contracts.py`, `families.py`, `policy.yaml`, profiles, `cli.py`, `commands.py`, this file, CI, every change under `app/` and `frontend/` | Everything |
+| A, store and sources | `adapters/store.py`, `github_rest.py`, `github_graphql.py`, `git_objects.py`, `services/fetch.py`, `discover.py` | The golden captures |
+| B, evidence | `app/evidence_harness.py` with the coordinator, `curator/sandbox/`, `adapters/sandbox.py`, `domain/attribution.py`, `services/observe.py`, `assemble.py` | Blobs from the golden clone |
+| C, planning | `domain/cut.py`, `elision.py`, `plan.py`, `prose.py`, `adapters/model.py`, `services/compose.py`, `prompts/` | A frozen `Episode` file for the reference episode, and recorded model replies |
+| D, validation and delivery | `domain/gates.py`, `services/validate.py`, `evaluate.py`, `adapters/licode_case.py`, `write.py`, `publish.py`, `audit.py`, `adapters/forge.py`, `tests/acceptance/` | Hand-built valid and invalid plans, never C's output as its oracle |
+
+A to D start after M0. B and C use an in-memory store until A's lands. No worker changes a contract. A needed change goes to the coordinator, who changes the contract, this file and the golden files together.
+
+### Feasibility probes
+
+Each probe answers one question that could not be settled from git, and each has a behaviour that holds until it is answered. P1 to P3 need only the GitHub APIs and the events archive, so M0 answers them. P4 needs the harness, the sandbox, probe proposal and discovery, so it runs as the last step of M1, and its answer decides, before M3 starts, whether the second sandbox tier moves ahead of the unseen run. P4 records counts and reasons only: no harness rule changes in response to a P4 failure before the unseen run, so the four repositories stay unseen by the rules. P5 needs the publish token, which exists from M4, and it gates only M6.
+
+| Probe | Question | Until answered | If the answer is no |
+| --- | --- | --- | --- |
+| P1 | Does `userContentEdits` return the text of each edit for bodies and comments edited since 2018? | `edit_history` is off. Edited text is `unknown` | It stays off. Nothing shown before a decision depends on it |
+| P2 | Do reviews and review comments on old pull requests still carry `commit_id` and `original_commit_id` that git can fetch? | F1 and F2 do not need them. They use merge parents | A family that cuts at a review revision is limited to pull requests where they do |
+| P3 | Does the public events archive hold the body of an issue or comment as of each event, under the repository's earlier names? | `archive_event` is off | It stays off |
+| P4 | How many of 100 fixes with tests in the four unseen repositories have a target the harness can reach? | Unknown yield | Below one in five, the second sandbox tier moves ahead of M3 |
+| P5 | Does a pull request opened with the publish token start CI, and can the curator read that run's conclusion for the pushed commit? | Shadow mode only | Auto mode waits for a token that can |
+
+## 19. Assumptions and limits
+
+- The harness reaches functions whose behaviour follows from their arguments and simple object state. Code that needs I/O, concurrency, a framework's runtime or a C extension is out of reach until the second tier, and how much real history that leaves is what P4 and the unseen run measure.
+- Attribution finds where a probe's value began. It does not show that the introducing change is the only cause, and a journey's prose says what the code returns for an input and what a source reported, never why a maintainer acted.
+- Choosing which members to show uses the later fix, because the probe that selects them comes from it. Rule 2 of distilling keeps every changed member in the file so the failing one does not stand alone, and E7 and C6 record what the choice left out. A reader still gets a narrower view than the original reviewer had.
+- The model has read the public history of well-known projects. T2 keeps later text out of the blind stage's input, and T3 and T4 catch what the model brings from memory only when it surfaces as a token or a listed word. The blind review and the audit are the remaining checks.
+- A force-pushed commit was readable by hash eight years later in the one case tried. GitHub does not promise that, and a missing commit is a recorded gap that drops the cut.
+- Quoting short spans of public issues and release notes with a link follows the practice of the existing cases. The policy classes in S3 are defaults set by the owner, and nothing here is legal advice.
+- Whether engineers return to these journeys is not something the curator can establish. The gates make a journey true and bounded. The human readings and reader figures of [section 11](#11-journey-quality) are the only evidence of interest, and they start at zero. Neither the signals nor the editorial read stands in for them.
+- The situations in [section 3](#3-families) beyond F1 and F2 have contracts and gates that admit them, and no evidence builder, skeleton or acceptance table. The stub-family test shows the pipeline does not exclude them. It does not show that any of them yields good journeys.
+- A plan's prose is written to one adapter's slot limits. A second adapter with other limits needs `frame` and `reveal` run again. The episode, its evidence and the skeleton are reused.
