@@ -1288,6 +1288,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 11 | `alternative_voiced` is recorded for every plan, as whether someone other than the author commented in review before the boundary | Code cannot tell an objection from agreement in a comment |
 | 13 | Under auto mode, a plan with more than a third of its later slots templated is delivered in shadow. This rule waits for `deliver`, which M4 builds | Nothing is delivered before M4 |
 | 9 | After templating, a templated sentence has no review finding, every other sentence keeps the verdict its text was given, and a rule refused only for sentences that took templates no longer holds against the journey | P8 read the refusal of a sentence that a template had replaced, and stopped a journey whose every shown sentence held |
+| 9, 10 | Frame runs P3 and P4 on every candidate of every slot, against the shown code | Reveal refused both attrs 675 journeys for a frame label in backticks that no shown code held, which reveal cannot repair |
 | 16 | A journey whose cut and excerpts K1 refuses stops before composing | With the pair published, F1 stopped on K1 and F3 would have composed the same fix only to stop on K1 at validation |
 
 ### Feasibility answers

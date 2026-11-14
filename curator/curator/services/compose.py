@@ -63,7 +63,7 @@ from curator.domain.plan import SKELETONS, Skeleton, SkeletonBeat
 from curator.domain.gates import draft_problems, hindsight_problems, verdict_word_problems
 from curator.domain.policy import Policy
 from curator.domain.plan_reading import Shown
-from curator.domain.prose_check import states_absence
+from curator.domain.prose_check import backticked, literal_parts, numbers, states_absence
 from curator.domain.templates import beat_template, response_template
 from curator.services.briefs import Brief, Located, Material, beat_labels, blind_brief, frame_brief, frame_context, reveal_brief, reveal_context, review_brief, version_name
 from curator.services.ports import Model, ModelOutputInvalid, ModelRefused, ModelRequest
@@ -239,6 +239,16 @@ def frame_slot_problems(material: Material, limits: SlotLimits, slot: str, text:
     problems += verdict_word_problems(material.cut.subject_title, shown, material.family.outcome_words)
     if states_absence(text):
         problems.append(f"{shown[0].where} states that something does not exist or was not done, which nothing before a decision may say")
+    return problems + code_reference_problems(material, shown[0].where, text)
+
+
+def code_reference_problems(material: Material, where: str, text: str) -> list[str]:
+    """P3 and P4 on frame text: a number typed outside a placeholder, or a span in backticks, must stand in the shown
+    code, because nothing before a decision binds a claim that could hold it."""
+    code = [material.excerpts.texts[side.sha256] for excerpt in material.excerpts.excerpts for side in (excerpt.before, excerpt.after) if side is not None]
+    allowed = set().union(*(numbers(found) for found in code))
+    problems = [f"{where} types the number {number}" for number in sorted(numbers(" ".join(literal_parts(text))) - allowed)]
+    problems += [f"{where} puts `{span}` in backticks, which no shown code holds" for span in backticked(text) if not any(span in found for found in code)]
     return problems
 
 

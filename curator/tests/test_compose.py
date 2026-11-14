@@ -241,3 +241,19 @@ def test_frame_keeps_the_first_candidate_of_each_slot_that_passes_its_checks():
 
     chosen = chosen_answer(reply, check)
     assert chosen.situation == SITUATION and chosen.topic == "Redirect credentials"
+
+
+def test_a_frame_span_in_backticks_that_no_shown_code_holds_is_refused_in_its_slot(policy):
+    found = first_material()
+    claims = claims_of(found)
+    model = scripted({
+        "frame": [frame_answer(132, SITUATION, "Carry `strip_everything`"), frame_answer(132, SITUATION)],
+        "review_blind": [BLIND_YES],
+        "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")],
+        "review_reveal": [review_yes(14)],
+    })
+    composed = plan(found, composer(model, policy))
+    assert isinstance(composed, Composition), composed
+    repair = [request for request in model.requests if request.stage == "frame"][1]
+    assert "Rewrite only these slots: accept.label." in repair.content
+    assert "puts `strip_everything` in backticks" in repair.content
