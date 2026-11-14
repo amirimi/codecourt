@@ -98,10 +98,11 @@ def identifier_tokens(text: str) -> frozenset[str]:
 
 
 def content_words(text: str) -> tuple[str, ...]:
-    """Lowercased words without stop words, each with a plural `s` removed."""
+    """Lowercased words without stop words or single letters, each with a plural `s` removed. A single letter, as in
+    "f-string", names nothing a later source could have taught."""
     words = []
     for word in WORD.findall(text.lower()):
-        if word in STOP_WORDS:
+        if word in STOP_WORDS or len(word) < 2:
             continue
         if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
             word = word[:-1]
