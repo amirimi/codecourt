@@ -103,8 +103,15 @@ def related(episode: Episode, kind: str, source: str | None, target: str | None)
 
 
 def first_release(episode: Episode, subject: str) -> HistoryEvent | None:
+    """The first release that holds the subject and has notes a beat may quote. A release known only by its tag has
+    nothing quotable, so no beat tells it."""
     notes = related(episode, "releases", None, subject)
-    return earliest([event for event in episode.events if event.kind == "released" and event.subject in notes])
+    return earliest([event for event in episode.events if event.kind == "released" and event.subject in notes and quotable(episode, event.subject)])
+
+
+def quotable(episode: Episode, version_id: str) -> bool:
+    version = episode.version(version_id)
+    return version is not None and version.use == "quote"
 
 
 def correction_of(episode: Episode, subject: str) -> str | None:

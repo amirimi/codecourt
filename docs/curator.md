@@ -1295,6 +1295,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 9 | A slot the gates refuse after templating, because the last round stopped before reaching that check, takes its template too | attrs 675 typed release numbers in a tab and a title that the last round never reached with P3 |
 | 9 | A report beat's text template also binds the claim its quote opens with, and `keep_existing` falls back to what was merged when the probed code did not exist before the change | A template that bound only the event's date failed E6, and the reference F1 has no result before its change |
 | 9, 16 | Frame and reveal send their brief as a block the provider caches, and a repair round's previous draft and reasons after it, so a repair reads the brief at the cache price. The job key holds both as one text, so recorded replies still answer | Reveal read 300 thousand input tokens and frame 157 thousand over six seeds, most of them the same brief sent again on a repair round at the full price |
+| 9 | A release whose notes are not found at its tag is told by no beat, and F1 reveals the merge in its place | A beat that quotes a tag fails S3, and click 3504's F3 stopped there |
 | 16 | A journey whose cut and excerpts K1 refuses stops before composing | With the pair published, F1 stopped on K1 and F3 would have composed the same fix only to stop on K1 at validation |
 
 ### Feasibility answers

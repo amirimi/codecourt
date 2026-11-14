@@ -13,7 +13,7 @@ from collections import Counter
 from curator.domain.claims import release_of, release_section, version_label
 from curator.domain.contracts import ArtifactVersion, Claim, Cut, Episode, Excerpt, FamilySpec, Frozen, HistoryEvent, SlotLimits
 from curator.domain.distil import Excerpts
-from curator.domain.drafts import FrameAnswer, excerpt_label, numbered_lines
+from curator.domain.drafts import FrameAnswer, excerpt_label, in_diff, numbered_lines
 from curator.domain.evidence_text import text_key
 from curator.domain.observed import executed
 from curator.domain.plan import Skeleton
@@ -84,9 +84,10 @@ def code_listing(material: Material, excerpt: Excerpt, marked: bool) -> list[str
             executed = executed_lines(material.episode, excerpt.path, chosen.revision)
         rows = []
         listed = numbered_lines(material.excerpts, excerpt, side)
+        visible = dict(zip(("before", "after"), in_diff(material.excerpts, excerpt), strict=True))[side]
         seen = Counter(text.strip() for _, text in listed)
-        for number, text in listed:
-            if number is None:
+        for position, (number, text) in enumerate(listed):
+            if number is None or position not in visible:
                 rows.append(f"{'':>6} | {text.rstrip()}")
                 continue
             marker = " "

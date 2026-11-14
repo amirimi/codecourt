@@ -8,6 +8,7 @@ adapter's limits of length and sentences. The gates themselves are decided elsew
 
 from __future__ import annotations
 
+import difflib
 from collections.abc import Callable
 from typing import Literal
 
@@ -20,6 +21,7 @@ from curator.domain.prose import PlaceholderContext, Refused, render, sentence_c
 
 
 Side = Literal["before", "after"]
+DIFF_CONTEXT = 3
 BlindRule = Literal["B1", "B2", "B3", "B4"]
 RevealRule = Literal["U1", "U2", "U3", "U4"]
 
@@ -153,18 +155,38 @@ def numbered_lines(excerpts: Excerpts, excerpt: Excerpt, side: Side) -> list[tup
     return found
 
 
+def in_diff(excerpts: Excerpts, excerpt: Excerpt) -> tuple[frozenset[int], frozenset[int]]:
+    """The positions of each side's lines that LiCode's diff of a change shows: every changed line and the
+    `DIFF_CONTEXT` lines around it. A view is shown whole."""
+    after = excerpts.texts[excerpt.after.sha256].splitlines()
+    if excerpt.kind == "view":
+        return frozenset(), frozenset(range(len(after)))
+    before: list[str] = []
+    if excerpt.before is not None:
+        before = excerpts.texts[excerpt.before.sha256].splitlines()
+    old: set[int] = set()
+    new: set[int] = set()
+    for group in difflib.SequenceMatcher(a=before, b=after, autojunk=False).get_grouped_opcodes(DIFF_CONTEXT):
+        for _, i1, i2, j1, j2 in group:
+            old |= set(range(i1, i2))
+            new |= set(range(j1, j2))
+    return frozenset(old), frozenset(new)
+
+
 def shown_lines(excerpts: Excerpts) -> dict[tuple[str, str, int], ShownLine]:
-    """Every line a reader is shown, keyed by excerpt label, side and upstream line number."""
+    """Every line a reader is shown and may cite, keyed by excerpt label, side and upstream line number: a change's
+    lines inside LiCode's diff, and every line of a view."""
     shown: dict[tuple[str, str, int], ShownLine] = {}
     for excerpt in excerpts.excerpts:
+        visible = dict(zip(("before", "after"), in_diff(excerpts, excerpt), strict=True))
         for side in ("before", "after"):
             chosen = excerpt.after
             if side == "before":
                 chosen = excerpt.before
             if chosen is None:
                 continue
-            for number, text in numbered_lines(excerpts, excerpt, side):
-                if number is None:
+            for position, (number, text) in enumerate(numbered_lines(excerpts, excerpt, side)):
+                if number is None or position not in visible[side]:
                     continue
                 ref = EvidenceRef(version_id=chosen.blob_version, start=number, end=number, sha256=sha256_text(text))
                 shown[(excerpt_label(excerpt), side, number)] = ShownLine(ref=ref, text=text)
