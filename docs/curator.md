@@ -1282,11 +1282,13 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 8 | A marker sits at the indentation of the shown line right after its run, or of the last shown line before it when the run ends its member. C1 reads a marker as exactly its count when member lines follow it. A marker line counts toward the diff when its count differs between the sides | A run that ends its member has no next shown line in it, and the next shown line may be another member's |
 | 8, step 5 | Planning reads the one report assembly recorded, the fix's description included | `report_of` read only issues the fix closes, so marshmallow 2102 stopped `no_report` at plan although assembly had found its description |
 | 9 | A repair round asks for a whole draft, and code keeps only the refused slots from it | One schema serves the draft and the repair, and every other slot keeps its text by construction |
-| 9 | A review refusal is located by the text it cites. B4 rewrites every option it cites but the first. A refusal that cites no slot rewrites the slots its rule judges: B2 the situation, any other every slot. A slot a review approved and no round has changed since is not refused again, except under B4 | The reviews refuse different sentences on different calls, and an approved sentence that no round touched would otherwise cost a round |
+| 9 | A review refusal is located by the text it cites. B4 rewrites every option it cites but the first. A refusal that cites no slot rewrites the slots its rule judges: B2 the situation, any other every slot. Every refusal of the last review is repaired, even of a slot an earlier review passed | T5 and P8 read the last review's findings, and the first build that kept an earlier approval stopped at P8 |
 | 9 | The brief tells both writer and blind review whether the reader already meets the failure, and the frame brief lists the family's T4 words. Rulebook 2's B1 text had a sentence split around the rest of the rule, and it is rewritten whole | B1 and T4 differ by family |
 | 10, T4 | A family's record lists every word form it refuses. F2 and F3 list only the past forms of an outcome: merged, landed, released, shipped, reverted and reverting | An option label such as "Merge `should_strip_auth`" names the action under decision, so "merge" stays allowed |
 | 11 | `alternative_voiced` is recorded for every plan, as whether someone other than the author commented in review before the boundary | Code cannot tell an objection from agreement in a comment |
 | 13 | Under auto mode, a plan with more than a third of its later slots templated is delivered in shadow. This rule waits for `deliver`, which M4 builds | Nothing is delivered before M4 |
+| 9 | After templating, a templated sentence has no review finding, every other sentence keeps the verdict its text was given, and a rule refused only for sentences that took templates no longer holds against the journey | P8 read the refusal of a sentence that a template had replaced, and stopped a journey whose every shown sentence held |
+| 16 | A journey whose cut and excerpts K1 refuses stops before composing | With the pair published, F1 stopped on K1 and F3 would have composed the same fix only to stop on K1 at validation |
 
 ### Feasibility answers
 
@@ -1297,6 +1299,8 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | P3 | Yes, in the one case tried. The archive holds issue 4850's body at `opened`, under `requests/requests` | `archive_event` may be built in M7 |
 | P4 | 1 of 100. 91 fixes gave no probe, 8 gave probes the harness could not run, and the one reached gave no discriminating probe | The second sandbox tier moves ahead of the unseen run. M3 waits for it |
 | P4, second tier | 25 of 100, 20 with a discriminating test. werkzeug gave 20 of 25, urllib3 4, starlette 1 and httpx 0. Most misses are tests whose environment cannot import a module or start pytest | The bar of one in five is met, and the unseen run may start. The development profiles gave 66 of 100 |
+| M2b, repair | 50 of the 53 development fixes with a discriminating test fit as F3. One has no admissible report and two pass the capacity. None stops with `no_report` | F3 reaches nearly every fix the pair could not |
+| M2b, hunks | 2 of the 13 development size stops fit with hunks. One is `unharnessable`, and the rest add or rewrite 67 to 563 lines | Hunks help little for F1, and F3 carries those fixes |
 | P5 | Not asked yet | It needs the publish token of M4 |
 
 The answers and their evidence are in `curator/tests/golden/feasibility/`.

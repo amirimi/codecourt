@@ -326,11 +326,10 @@ def repair_request(content: str, previous: str, refusals: Refusals, slots: froze
 
 @dataclass(frozen=True)
 class FrameRound:
-    """One frame round: the answer, what refuses it, and the slots a review approved."""
+    """One frame round: the answer, what refuses it, and the blind review's findings."""
 
     answer: FrameAnswer | None
     refusals: Refusals
-    approved: frozenset[str]
     findings: tuple[Finding, ...] = ()
 
 
@@ -344,22 +343,19 @@ def drafted_frame(session: Session, brief: Brief, content: str) -> FrameAnswer |
     return chosen_answer(reply, lambda slot, text: frame_slot_problems(material, composer.limits, slot, text))
 
 
-def judged_frame(session: Session, skeleton: Skeleton, answer: FrameAnswer, approved: frozenset[str]) -> FrameRound:
-    """Code checks, then the blind review once they hold. A slot the review approved and no round changed since is not
-    refused again, except under B4, which compares the options."""
+def judged_frame(session: Session, skeleton: Skeleton, answer: FrameAnswer) -> FrameRound:
+    """Code checks, then the blind review once they hold. T5 reads every finding, so every refusal is repaired."""
     material, composer = session.material, session.composer
     code = frame_code_refusals(material, composer.limits, skeleton, answer)
     if not code.empty():
-        return FrameRound(answer=answer, refusals=code, approved=approved)
+        return FrameRound(answer=answer, refusals=code)
     blind = blind_brief(material, answer, skeleton)
     try:
         review = session.ask("review_blind", composer.prompts.review_blind, blind, blind.content, BlindReview, BLIND_TOKENS)
     except ModelOutputInvalid as invalid:
-        return FrameRound(answer=answer, refusals=Refusals(unlocated=[f"the blind review could not be read: {invalid}"]), approved=approved)
+        return FrameRound(answer=answer, refusals=Refusals(unlocated=[f"the blind review could not be read: {invalid}"]))
     findings = review_findings(tuple((entry.rule, entry.verdict, entry.cites, entry.note) for entry in review.findings), BLIND_RULES)
-    refusals = blind_refusals(findings, answer, skeleton).outside(approved, ("B4",))
-    every = frozenset(frame_slots(skeleton))
-    return FrameRound(answer=answer, refusals=refusals, approved=every - frozenset(refusals.located), findings=findings)
+    return FrameRound(answer=answer, refusals=blind_refusals(findings, answer, skeleton), findings=findings)
 
 
 def frame(session: Session, skeleton: Skeleton) -> Framed:
@@ -368,7 +364,7 @@ def frame(session: Session, skeleton: Skeleton) -> Framed:
     material, composer = session.material, session.composer
     brief = frame_brief(material, composer.limits, skeleton)
     every = frozenset(frame_slots(skeleton))
-    current = FrameRound(answer=None, refusals=Refusals(), approved=frozenset())
+    current = FrameRound(answer=None, refusals=Refusals())
     for _ in range(REPAIR_ROUNDS + 1):
         previous = current.answer
         content = brief.content
@@ -378,12 +374,12 @@ def frame(session: Session, skeleton: Skeleton) -> Framed:
             content = repair_request(brief.content, previous.model_dump_json(), current.refusals, changed)
         drafted = drafted_frame(session, brief, content)
         if isinstance(drafted, str):
-            current = FrameRound(answer=previous, refusals=Refusals(unlocated=[drafted]), approved=current.approved)
+            current = FrameRound(answer=previous, refusals=Refusals(unlocated=[drafted]))
             continue
         answer = drafted
         if previous is not None:
             answer = merged_answer(previous, drafted, changed)
-        current = judged_frame(session, skeleton, answer, current.approved - changed)
+        current = judged_frame(session, skeleton, answer)
         if current.refusals.empty():
             options = framed_options(material, answer, shown_lines(material.excerpts), composer.limits)
             ordered = tuple(option for role in skeleton.roles for option in options if option.role == role)
@@ -516,7 +512,7 @@ def entry_slot(entry: Located) -> str:
     return f"{owner}.{field}"
 
 
-def review_refusals(review: RevealReview, written: Written) -> tuple[tuple[Finding, ...], Refusals]:
+def review_refusals(review: RevealReview, written: Written) -> tuple[tuple[Finding, ...], Refusals, dict[str, frozenset[str]]]:
     """Each sentence the second review refuses, located by its place, and each rule it refuses, located by the
     sentences it cites."""
     given = {verdict.sentence.strip(): verdict for verdict in review.sentences}
@@ -533,16 +529,18 @@ def review_refusals(review: RevealReview, written: Written) -> tuple[tuple[Findi
     rules = review_findings(tuple((entry.rule, entry.verdict, entry.cites, entry.note) for entry in review.findings), REVEAL_RULES)
     texts = {f"{entry.label}": entry.rendered for entry in written.located}
     slots_by_label = {entry.label: entry_slot(entry) for entry in written.located}
+    rule_slots: dict[str, frozenset[str]] = {}
     for finding in rules:
         if finding.verdict != "no":
             continue
         cited = cited_slots(finding.cites, texts)
         reason = f"review {finding.rule}: {finding.note}"
+        rule_slots[finding.rule] = frozenset(slots_by_label[label] for label in cited)
         if not cited:
             found.unlocated.append(reason)
         for label in cited:
             found.add(slots_by_label[label], reason)
-    return (*findings, *rules), found
+    return (*findings, *rules), found, rule_slots
 
 
 def gate_problems_in_draft(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed, written: Written, composer: Composer) -> list[str]:
@@ -578,13 +576,13 @@ def merged_reveal(previous: RevealAnswer, drafted: RevealAnswer, slots: frozense
 
 @dataclass(frozen=True)
 class RevealRound:
-    """One reveal round: the answer, what refuses it, the slots a review approved, and what it wrote."""
+    """One reveal round: the answer, what refuses it, and what it wrote."""
 
     answer: RevealAnswer | None
     refusals: Refusals
-    approved: frozenset[str]
     written: Written | None = None
     findings: tuple[Finding, ...] = ()
+    rule_slots: dict[str, frozenset[str]] = field(default_factory=dict)
 
 
 def drafted_reveal(session: Session, brief: Brief, content: str) -> RevealAnswer | str:
@@ -595,9 +593,9 @@ def drafted_reveal(session: Session, brief: Brief, content: str) -> RevealAnswer
         return str(invalid)
 
 
-def judged_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed, answer: RevealAnswer, approved: frozenset[str]) -> RevealRound:
-    """Code checks and the prose gates, then the second review once they hold. A slot a review approved and no round
-    changed since is not refused again."""
+def judged_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed, answer: RevealAnswer) -> RevealRound:
+    """Code checks and the prose gates, then the second review once they hold. P8 reads every finding, so every refusal
+    is repaired."""
     material, composer = session.material, session.composer
     wheres = reveal_wheres(material, skeleton)
     written, problems = written_beats(material, skeleton, answer, claims, composer, [])
@@ -605,16 +603,14 @@ def judged_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...
         problems = gate_problems_in_draft(material, skeleton, claims, central, framed, written, composer)
     code = located_problems(problems, wheres)
     if not code.empty():
-        return RevealRound(answer=answer, refusals=code, approved=approved, written=written)
+        return RevealRound(answer=answer, refusals=code, written=written)
     review = review_brief(material, written.located, quote_texts(material, skeleton, written.quotes), framed.answer, claims, central)
     try:
         verdicts = session.ask("review_reveal", composer.prompts.review_reveal, review, review.content, RevealReview, REVIEW_TOKENS)
     except ModelOutputInvalid as invalid:
-        return RevealRound(answer=answer, refusals=Refusals(unlocated=[f"the second review could not be read: {invalid}"]), approved=approved, written=written)
-    findings, refusals = review_refusals(verdicts, written)
-    refusals = refusals.outside(approved, ())
-    every = frozenset(reveal_slots(skeleton, skeleton.roles))
-    return RevealRound(answer=answer, refusals=refusals, approved=every - frozenset(refusals.located), written=written, findings=findings)
+        return RevealRound(answer=answer, refusals=Refusals(unlocated=[f"the second review could not be read: {invalid}"]), written=written)
+    findings, refusals, rule_slots = review_refusals(verdicts, written)
+    return RevealRound(answer=answer, refusals=refusals, written=written, findings=findings, rule_slots=rule_slots)
 
 
 def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], slot: str) -> tuple[DraftSentence, ...] | None:
@@ -681,7 +677,34 @@ def templated_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, 
         problems = gate_problems_in_draft(material, skeleton, claims, central, framed, written, composer)
     if problems:
         raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail=f"a template did not hold: {'; '.join(problems)}"))
-    return revealed_from(written, current.findings, templated)
+    return revealed_from(written, templated_findings(current, written, frozenset(templated)), templated)
+
+
+def templated_findings(current: RevealRound, written: Written, templated: frozenset[str]) -> tuple[Finding, ...]:
+    """The last review's findings for the journey as it now stands. A templated sentence was sent to no review and has
+    no finding. Every other sentence keeps the verdict its text was given. A rule refused only for sentences that took
+    templates no longer holds against the journey."""
+    assert current.written is not None
+    reviewed = {entry.label: entry.rendered for entry in current.written.located}
+    verdicts = {reviewed[finding.rule.removeprefix("sentence:")]: finding for finding in current.findings if finding.rule.startswith("sentence:") and finding.rule.removeprefix("sentence:") in reviewed}
+    found: list[Finding] = []
+    for entry in written.located:
+        if entry_slot(entry) in templated:
+            continue
+        given = verdicts.get(entry.rendered)
+        if given is None:
+            found.append(Finding(rule=f"sentence:{entry.label}", verdict="unsure", cites=(), note="no review saw this sentence"))
+        else:
+            found.append(given.model_copy(update={"rule": f"sentence:{entry.label}"}))
+    for finding in current.findings:
+        if finding.rule not in REVEAL_RULES:
+            continue
+        slots = current.rule_slots.get(finding.rule)
+        if finding.verdict == "no" and slots and slots <= templated:
+            found.append(Finding(rule=finding.rule, verdict="yes", cites=(), note=f"Every sentence it refused took a template: {', '.join(sorted(slots))}."))
+        else:
+            found.append(finding)
+    return tuple(found)
 
 
 def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed) -> Revealed:
@@ -690,7 +713,7 @@ def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], cent
     material, composer = session.material, session.composer
     brief = reveal_brief(material, skeleton, claims, framed.answer, composer.limits)
     every = frozenset(reveal_slots(skeleton, skeleton.roles))
-    current = RevealRound(answer=None, refusals=Refusals(), approved=frozenset())
+    current = RevealRound(answer=None, refusals=Refusals())
     for _ in range(REPAIR_ROUNDS + 1):
         previous = current.answer
         content = brief.content
@@ -702,12 +725,12 @@ def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], cent
             content = repair_request(brief.content, previous.model_dump_json(), current.refusals, changed)
         drafted = drafted_reveal(session, brief, content)
         if isinstance(drafted, str):
-            current = RevealRound(answer=previous, refusals=Refusals(unlocated=[drafted]), approved=current.approved)
+            current = RevealRound(answer=previous, refusals=Refusals(unlocated=[drafted]))
             continue
         answer = drafted
         if previous is not None:
             answer = merged_reveal(previous, drafted, changed)
-        current = judged_reveal(session, skeleton, claims, central, framed, answer, current.approved - changed)
+        current = judged_reveal(session, skeleton, claims, central, framed, answer)
         if current.refusals.empty() and current.written is not None:
             return revealed_from(current.written, current.findings, ())
     return templated_reveal(session, skeleton, claims, central, framed, current)

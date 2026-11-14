@@ -53,6 +53,22 @@ development_reach:
     the plugin autoload retry, so it understates the frozen tier. psf/requests, pallets/click, pypa/packaging,
     python-attrs/attrs and marshmallow-code/marshmallow, 20 each. The tier was tuned on these and on nothing else.
   consequence: The tier was frozen and P4 measured once on the held-out profiles.
+M2b_repair:
+  question: How many of the 53 development fixes with a discriminating test fit as a repair, F3, with no model?
+  answer: 50 of 53. One has no admissible report and two pass the adapter's capacity. None stops with no_report
+  evidence: >-
+    m2b-f3-results.tsv, assemble with F3 alone, cut, distil and the skeleton, on 2026-11-14 against the recorded
+    development reach. requests 4349 has neither an admissible report nor an admissible description. click 3818 and
+    packaging 932 pass 120 lines an excerpt or 60 changed lines even as hunks.
+  consequence: F3 reaches nearly every fix the pair could not, and the prose reviews decide what passes.
+M2b_hunks:
+  question: How many of the 13 development size stops fit once a tests journey shows hunks?
+  answer: 2 of 13, click 2940 and marshmallow 2150
+  evidence: >-
+    m2b-hunk-results.tsv, distil replayed over the recorded builds with git read from local clones. click 2969 is
+    unharnessable, because the fix's tests never run a file the introducing change touched. Eight of the rest add or
+    rewrite 67 to 563 lines, and click 3484 still shows 139 lines with 78 changed.
+  consequence: Hunks help little for F1. The introducing changes are large by nature, and F3 carries those fixes.
 P5:
   question: Does a pull request opened with the publish token start CI, and can the curator read that run's conclusion?
   answer: pending

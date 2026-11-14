@@ -208,6 +208,8 @@ def test_a_sentence_refused_through_both_repair_rounds_takes_its_template(policy
     assert isinstance(composed, Composition), composed
     assert composed.plan.templated == ("R1.tab",)
     assert composed.plan.beats[3].prose["tab"][0].rendered == "Released"
+    assert [finding.rule for finding in composed.findings if finding.verdict == "no"] == []
+    assert "sentence:S1" not in {finding.rule for finding in composed.findings if finding.rule.startswith("sentence:") and finding.note == "Says more than the claim."}
     repair = [request for request in model.requests if request.stage == "reveal"][1]
     assert "Rewrite only these slots: R1.tab." in repair.content
 

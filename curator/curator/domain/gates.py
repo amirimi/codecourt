@@ -1051,27 +1051,28 @@ def subject_url(evidence: Evidence, cut: Cut) -> str | None:
     return version.url.rstrip("/")
 
 
-def plan_changed_lines(context: GateContext) -> frozenset[str]:
+def changed_lines_of(evidence: Evidence, excerpts: Iterable[Excerpt]) -> frozenset[str]:
     found: set[str] = set()
-    for excerpt in code_exhibits(context.plan, context.evidence):
+    for excerpt in excerpts:
         before = ""
         if excerpt.before is not None:
-            before = excerpt_text(context.evidence, excerpt.before) or ""
-        after = excerpt_text(context.evidence, excerpt.after) or ""
+            before = excerpt_text(evidence, excerpt.before) or ""
+        after = excerpt_text(evidence, excerpt.after) or ""
         found |= code_shape.changed_lines(before, after)
     return frozenset(found)
 
 
-def gate_k1(context: GateContext) -> GateResult:
-    cut = plan_cut(context.plan, context.evidence)
-    lines = plan_changed_lines(context)
+def catalogued(evidence: Evidence, cut: Cut | None, excerpts: Iterable[Excerpt], catalogue: tuple[CatalogueEntry, ...]) -> list[str]:
+    """K1: a published case that reviews the same pull request at the same cut, or shares half the changed lines.
+    Decided from the cut and its excerpts alone, so a build can ask before composing."""
+    lines = changed_lines_of(evidence, excerpts)
     url, reviewed = None, None
     if cut is not None:
-        url = subject_url(context.evidence, cut)
+        url = subject_url(evidence, cut)
         if cut.code is not None:
             reviewed = cut.code.reviewed
     problems = []
-    for entry in context.catalogue:
+    for entry in catalogue:
         entry_url = None
         if entry.subject_url is not None:
             entry_url = entry.subject_url.rstrip("/")
@@ -1079,7 +1080,12 @@ def gate_k1(context: GateContext) -> GateResult:
             problems.append(f"{entry.case} already reviews this pull request at this cut")
         elif lines and 2 * len(lines & entry.changed_lines) >= len(lines):
             problems.append(f"{entry.case} shares half of this case's changed lines")
-    return verdict("K1", problems)
+    return problems
+
+
+def gate_k1(context: GateContext) -> GateResult:
+    cut = plan_cut(context.plan, context.evidence)
+    return verdict("K1", catalogued(context.evidence, cut, code_exhibits(context.plan, context.evidence), context.catalogue))
 
 
 def introducing_cut_of(plan: JourneyPlan, evidence: Evidence) -> Cut | None:

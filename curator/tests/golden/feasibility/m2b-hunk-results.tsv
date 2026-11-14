@@ -1,0 +1,13 @@
+pallets/click#3578	over_capacity
+pallets/click#3482	over_capacity	after 76 lines, 82 changed lines
+pallets/click#3484	over_capacity	after 139 lines, 78 changed lines, 5 markers
+pallets/click#2969	unharnessable	no discriminating test ran a file the introducing change touched
+pallets/click#2940	fits	widest excerpt 37 lines, 1 marked member
+pallets/click#3865	over_capacity
+python-attrs/attrs#671	over_capacity	a new module, 67 changed lines
+python-attrs/attrs#620	over_capacity
+python-attrs/attrs#612	over_capacity
+marshmallow-code/marshmallow#2150	fits	widest excerpt 94 lines
+pypa/packaging#931	over_capacity	a new module, 86 changed lines
+pypa/packaging#734	over_capacity
+pypa/packaging#642	over_capacity

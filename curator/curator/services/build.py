@@ -42,6 +42,7 @@ from curator.domain.contracts import (
 from curator.domain.distil import CodeInputs, compared_revisions, distil
 from curator.domain.evidence_text import text_key
 from curator.domain.families import FamilyRegistry
+from curator.domain.gates import catalogued
 from curator.domain.observed import target_path
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
@@ -336,6 +337,10 @@ def build_journey(pipeline: Pipeline, episode: Episode, family: FamilySpec, reco
     material = material_for(pipeline, episode, record, family, texts, codes[record.id])
     if isinstance(material, Abstain):
         journey.stopped = material
+        return journey
+    published = catalogued(Evidence(episode=episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=(), texts=material.texts), record, material.excerpts.changes(), pipeline.catalogue())
+    if published:
+        journey.stopped = Abstain(reason="K1", stage="compose", detail=f"{'; '.join(published)}, so nothing is composed")
         return journey
     composed = plan(material, composer)
     if isinstance(composed, Abstain):

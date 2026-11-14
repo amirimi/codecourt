@@ -41,15 +41,6 @@ class Refusals:
     def reasons(self) -> list[str]:
         return [*self.unlocated, *(f"{slot}: {reason}" for slot, reasons in self.located.items() for reason in reasons)]
 
-    def outside(self, approved: frozenset[str], journey_rules: tuple[str, ...]) -> Refusals:
-        """The refusals of slots no review has approved, and of the rules that judge the journey as a whole."""
-        kept = Refusals(unlocated=list(self.unlocated))
-        for slot, reasons in self.located.items():
-            for reason in reasons:
-                if slot not in approved or any(reason.startswith(f"review {rule}") for rule in journey_rules):
-                    kept.add(slot, reason)
-        return kept
-
 
 def plain(text: str) -> str:
     return EDGE.sub("", WHITESPACE.sub(" ", text.replace("`", "")).strip().lower())
