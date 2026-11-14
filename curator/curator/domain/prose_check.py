@@ -24,7 +24,7 @@ FORBIDDEN = re.compile(
     re.IGNORECASE,
 )
 ABSENCE = re.compile(
-    r"\b(never|nothing|nobody|none|untested|no one)\b"
+    r"\b(never|nothing|nobody|none of|untested|no one)\b"
     r"|\bno (?:test|tests|check|checks|caller|callers|code|review|reviews|reviewer|reviewers|report|reports|issue|issues|one)\b"
     r"|\b(?:did|does|do|was|were|has|have|had|is|are)(?:n't| not) (?:been |yet )?"
     r"(?:exist|tested|test|reviewed|review|checked|check|tried|try|covered|cover|discussed|mentioned|reported|considered)\b"

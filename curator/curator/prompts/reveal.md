@@ -51,7 +51,7 @@ that the release `releases` that change as well as the release's date claim.
 | --- | --- |
 | `recorded_fact` | That the event happened, when, and in which release |
 | `observation` | What the code returned for that input at that revision, and that a line ran, named by what it does and never by its number. For a test the correcting change added, that the test passed or failed at that revision, with the error it gave, and what the test's own lines bound to the claim pass in and assert |
-| `attributed_position` | That the source says it, with the source named. The beat must quote that source |
+| `attributed_position` | That the source says it, with the source named, in no more than the quoted words hold. The beat must quote that source |
 | `absence` | That those files do not contain it |
 | `interpretation` | Allowed only in the payoff |
 

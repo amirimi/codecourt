@@ -60,6 +60,7 @@ from curator.domain.plan import SKELETONS, Skeleton, SkeletonBeat
 from curator.domain.gates import draft_problems, hindsight_problems, verdict_word_problems
 from curator.domain.policy import Policy
 from curator.domain.plan_reading import Shown
+from curator.domain.prose_check import states_absence
 from curator.services.briefs import Brief, Located, Material, beat_labels, blind_brief, frame_brief, frame_context, reveal_brief, reveal_context, review_brief, version_name
 from curator.services.ports import Model, ModelOutputInvalid, ModelRefused, ModelRequest
 
@@ -250,10 +251,12 @@ def frame_shown(answer: FrameAnswer) -> tuple[Shown, ...]:
 
 
 def hindsight_in_frame(material: Material, answer: FrameAnswer) -> list[str]:
-    """T3 and T4 on the draft before the blind review is paid for, by the same rules the gates apply."""
+    """T3, T4 and P11 on the draft before the blind review is paid for, by the same rules the gates apply. Nothing
+    before a decision binds a claim, so no frame text may state an absence, and reveal could not repair one."""
     evidence = Evidence(episode=material.episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=(), texts=material.texts)
     shown = frame_shown(answer)
-    return hindsight_problems(evidence, material.cut, material.excerpts.excerpts, shown) + verdict_word_problems(material.cut.subject_title, shown)
+    absences = [f"{item.where} states that something does not exist or was not done, which nothing before a decision may say" for item in shown if states_absence(item.text)]
+    return hindsight_problems(evidence, material.cut, material.excerpts.excerpts, shown) + verdict_word_problems(material.cut.subject_title, shown) + absences
 
 
 def frame(session: Session, skeleton: Skeleton) -> Framed:
