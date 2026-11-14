@@ -1,6 +1,6 @@
 # Budgets, enabled families, publication modes, the model and its prices. Starting values to measure in the unseen
 # run, and none is a measured result. A mode changes only by a pull request to this file.
-rulebook: 2
+rulebook: 3
 model:
   id: anthropic/claude-sonnet-5.5
   effort: medium
@@ -21,8 +21,8 @@ budget:
   probe_seconds: 10
   probes: 16
   attribution_commits: 300
-  attribution_months: 36
-  model_requests: 20
+  attribution_months: 48
+  model_requests: 30
   input_tokens: 160000
   output_tokens: 24000
   active_seconds: 900
@@ -30,16 +30,21 @@ budget:
 families:
   F1: {enabled: true, auto_qualified: false}
   F2: {enabled: true, auto_qualified: false}
+  F3: {enabled: true, auto_qualified: false}
 modes:
-  psf-requests: {F1: shadow, F2: shadow}
-  urllib3-urllib3: {F1: shadow, F2: shadow}
-  encode-httpx: {F1: shadow, F2: shadow}
-  pallets-werkzeug: {F1: shadow, F2: shadow}
-  kludex-starlette: {F1: shadow, F2: shadow}
-  pallets-click: {F1: shadow, F2: shadow}
-  pypa-packaging: {F1: shadow, F2: shadow}
-  python-attrs-attrs: {F1: shadow, F2: shadow}
-  marshmallow-code-marshmallow: {F1: shadow, F2: shadow}
+  psf-requests: {F1: shadow, F2: shadow, F3: shadow}
+  urllib3-urllib3: {F1: shadow, F2: shadow, F3: shadow}
+  encode-httpx: {F1: shadow, F2: shadow, F3: shadow}
+  pallets-werkzeug: {F1: shadow, F2: shadow, F3: shadow}
+  kludex-starlette: {F1: shadow, F2: shadow, F3: shadow}
+  pallets-click: {F1: shadow, F2: shadow, F3: shadow}
+  pypa-packaging: {F1: shadow, F2: shadow, F3: shadow}
+  python-attrs-attrs: {F1: shadow, F2: shadow, F3: shadow}
+  marshmallow-code-marshmallow: {F1: shadow, F2: shadow, F3: shadow}
+  agronholm-anyio: {F1: shadow, F2: shadow, F3: shadow}
+  pallets-quart: {F1: shadow, F2: shadow, F3: shadow}
+  pallets-jinja: {F1: shadow, F2: shadow, F3: shadow}
+  python-jsonschema-jsonschema: {F1: shadow, F2: shadow, F3: shadow}
 document_hosts: [docs.python.org, peps.python.org, datatracker.ietf.org, www.rfc-editor.org]
 use:
   repository_code: excerpt

@@ -8,6 +8,7 @@ adapter's limits of length and sentences. The gates themselves are decided elsew
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Literal
 
 from pydantic import Field
@@ -44,13 +45,24 @@ class FrameAnswer(Frozen):
     options: tuple[FrameOption, ...]
 
 
-class FrameReply(Frozen):
-    """What the frame stage returns: the entry slots, three situations from longest to shortest, and the options."""
+class FrameDraftOption(Frozen):
+    """One option as the frame stage returns it: three labels and three details, best first."""
 
-    topic: str
-    area: str
+    role: str
+    labels: tuple[str, ...]
+    details: tuple[str, ...]
+    grounding: Grounding
+    cites: tuple[LineCite, ...]
+
+
+class FrameReply(Frozen):
+    """What the frame stage returns: three candidates for every slot, best first, and the options. Code keeps the first
+    candidate of each slot that passes its checks."""
+
+    topics: tuple[str, ...]
+    areas: tuple[str, ...]
     situations: tuple[str, ...]
-    options: tuple[FrameOption, ...]
+    options: tuple[FrameDraftOption, ...]
 
 
 class BlindFinding(Frozen):
@@ -271,14 +283,30 @@ def quoted_span(first: int, last: int, source: str, claims: tuple[Claim, ...], t
     return EvidenceRef(version_id=source, start=start, end=end, sha256=sha256_text(span)), []
 
 
-def chosen_answer(reply: FrameReply, context: PlaceholderContext, limits: SlotLimits) -> FrameAnswer:
-    """The reply with the first situation that renders within its slot, or the shortest when none does, so the code
-    check names what is over its limit."""
-    assert reply.situations, "the frame reply holds at least one situation"
-    chosen = min(reply.situations, key=len)
-    for situation in reply.situations:
-        rendered = render(situation, context)
-        if not isinstance(rendered, Refused) and not slot_problems("situation", rendered, limits, "the entry"):
-            chosen = situation
-            break
-    return FrameAnswer(topic=reply.topic, area=reply.area, situation=chosen, options=reply.options)
+def first_passing(candidates: tuple[str, ...], slot: str, check: Callable[[str, str], list[str]]) -> str:
+    """The first candidate with no problem, or the last when none passes, so the check names what is wrong."""
+    assert candidates, f"the frame reply holds no candidate for {slot}"
+    for candidate in candidates:
+        if not check(slot, candidate):
+            return candidate
+    return candidates[-1]
+
+
+def chosen_answer(reply: FrameReply, check: Callable[[str, str], list[str]]) -> FrameAnswer:
+    """The reply with the first candidate of every slot that passes the check."""
+    options = tuple(
+        FrameOption(
+            role=option.role,
+            label=first_passing(option.labels, f"{option.role}.label", check),
+            detail=first_passing(option.details, f"{option.role}.detail", check),
+            grounding=option.grounding,
+            cites=option.cites,
+        )
+        for option in reply.options
+    )
+    return FrameAnswer(
+        topic=first_passing(reply.topics, "topic", check),
+        area=first_passing(reply.areas, "area", check),
+        situation=first_passing(reply.situations, "situation", check),
+        options=options,
+    )

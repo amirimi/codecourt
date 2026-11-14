@@ -202,6 +202,14 @@ def report_signals(evidence: Evidence, plan: JourneyPlan, missing: dict[str, str
     return independent, days
 
 
+def alternative_voiced(evidence: Evidence, cut: Cut | None, comments: int | None, reviewers: int | None) -> bool | None:
+    """Whether someone other than the author commented in review before the boundary, which a repair nobody
+    questioned lacks. Code cannot tell an objection from agreement, so a comment by another reviewer counts."""
+    if cut is None or comments is None or reviewers is None:
+        return None
+    return comments > 0 and reviewers > 0
+
+
 def review_depth(evidence: Evidence, cut: Cut | None, missing: dict[str, str]) -> tuple[int | None, int | None]:
     number = None
     if cut is not None:
@@ -314,6 +322,8 @@ def signals(plan: JourneyPlan, evidence: Evidence) -> QualitySignals:
         options_from_participants=sum(1 for option in options if option.grounding == "participant"),
         options_counterfactual=sum(1 for option in options if option.grounding == "counterfactual"),
         mechanism_shown=mechanism_shown(plan, evidence, missing),
+        templated_slots=plan.templated,
+        alternative_voiced=alternative_voiced(evidence, cut, comments, reviewers),
         missing=missing,
     )
 

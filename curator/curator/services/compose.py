@@ -3,8 +3,10 @@
 The family's skeleton lays out the beats by code. `frame` then writes the entry and the options from the admitted view
 alone, with its input manifest recorded, and the blind review answers B1 to B4. `reveal` writes every later beat, each
 option's response and the payoff from numbered claims, and the second review answers for every sentence and U1 to U4.
-Code checks every reference in each reply first. A draft refused by those checks or by a review `no` goes back once
-with the reasons, and a second refusal stops the candidate with `review_refused_twice`. Gates are decided elsewhere.
+Code checks every reference in each reply first. Each refusal is located to its slot, and up to two repair rounds
+rewrite only the refused slots while every other slot keeps its text. A frame slot still refused stops the candidate
+with `review_refused_twice`. A reveal slot still refused takes its template, an aside is dropped, and a slot with no
+template stops the candidate the same way. Gates are decided elsewhere.
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ from curator.domain.drafts import (
     BlindReview,
     DraftSentence,
     FrameAnswer,
+    FrameOption,
     FrameReply,
     chosen_answer,
     RevealAnswer,
@@ -61,8 +64,10 @@ from curator.domain.gates import draft_problems, hindsight_problems, verdict_wor
 from curator.domain.policy import Policy
 from curator.domain.plan_reading import Shown
 from curator.domain.prose_check import states_absence
+from curator.domain.templates import beat_template, response_template
 from curator.services.briefs import Brief, Located, Material, beat_labels, blind_brief, frame_brief, frame_context, reveal_brief, reveal_context, review_brief, version_name
 from curator.services.ports import Model, ModelOutputInvalid, ModelRefused, ModelRequest
+from curator.services.slots import Refusals, cited_slots, located_problems
 
 
 STAGE_SECONDS = 240.0
@@ -74,6 +79,8 @@ EXPECTED_OUTPUT_SHARE = 4
 CHARACTERS_PER_TOKEN = 3
 BLIND_RULES = ("B1", "B2", "B3", "B4")
 REVEAL_RULES = ("U1", "U2", "U3", "U4")
+REVEAL_FIELDS = ("tab", "title", "text", "aside")
+REPAIR_ROUNDS = 2
 
 Answer = TypeVar("Answer", bound=BaseModel)
 
@@ -150,17 +157,6 @@ class Session:
         )
 
 
-def with_feedback(content: str, previous: str | None, feedback: tuple[str, ...]) -> str:
-    if not feedback:
-        return content
-    parts = [content]
-    if previous is not None:
-        parts.append(f"<previous_draft>\n{previous}\n</previous_draft>")
-    reasons = "\n".join(f"- {reason}" for reason in feedback)
-    parts.append(f"<feedback>\nThe previous draft was refused for these reasons. Fix every one, and change nothing the reasons do not touch.\n{reasons}\n</feedback>")
-    return "\n\n".join(parts)
-
-
 class Framed(Frozen):
     answer: FrameAnswer
     entry: dict[str, tuple[Sentence, ...]]
@@ -175,101 +171,224 @@ class Revealed(Frozen):
     responses: dict[str, tuple[Sentence, ...]]
     payoff: tuple[Sentence, ...]
     findings: tuple[Finding, ...]
+    templated: tuple[str, ...]
 
 
-def entry_prose(material: Material, answer: FrameAnswer, limits: SlotLimits) -> tuple[dict[str, tuple[Sentence, ...]], list[str]]:
+def entry_prose(material: Material, answer: FrameAnswer, limits: SlotLimits) -> dict[str, tuple[Sentence, ...]]:
     context = frame_context(material)
     title = material.cut.subject_title or ""
     prose: dict[str, tuple[Sentence, ...]] = {"title": (Sentence(template=title, rendered=title, claims=()),)}
-    problems: list[str] = []
     for slot, text in (("topic", answer.topic), ("area", answer.area), ("situation", answer.situation)):
-        sentence, found = rendered_slot(text, context, slot, limits, "the entry")
-        problems += found
-        if sentence is not None:
-            prose[slot] = (sentence,)
-    return prose, problems
+        sentence, problems = rendered_slot(text, context, slot, limits, "the entry")
+        assert sentence is not None and not problems, "a framed slot passed its checks"
+        prose[slot] = (sentence,)
+    return prose
 
 
-def framed_options(material: Material, answer: FrameAnswer, shown: dict[tuple[str, str, int], ShownLine], limits: SlotLimits) -> tuple[tuple[Option, ...], list[str]]:
+def framed_options(material: Material, answer: FrameAnswer, shown: dict[tuple[str, str, int], ShownLine], limits: SlotLimits) -> tuple[Option, ...]:
     context = frame_context(material)
     options: list[Option] = []
-    problems: list[str] = []
     for option in answer.options:
-        label, label_problems = rendered_slot(option.label, context, "label", limits, f"the {option.role} option")
-        detail, detail_problems = rendered_slot(option.detail, context, "detail", limits, f"the {option.role} option")
+        label, _ = rendered_slot(option.label, context, "label", limits, f"the {option.role} option")
+        detail, _ = rendered_slot(option.detail, context, "detail", limits, f"the {option.role} option")
         cites, _ = resolve_cites(option.cites, shown, f"the {option.role} option")
-        problems += label_problems + detail_problems
-        if label is not None and detail is not None:
-            options.append(Option(role=option.role, label=label.rendered, detail=detail.rendered, cites=cites, grounding=option.grounding, response=()))
-    return tuple(options), problems
+        assert label is not None and detail is not None, "a framed option passed its checks"
+        options.append(Option(role=option.role, label=label.rendered, detail=detail.rendered, cites=cites, grounding=option.grounding, response=()))
+    return tuple(options)
 
 
-def review_findings(answers: tuple[tuple[str, Verdict, tuple[str, ...], str], ...], rules: tuple[str, ...]) -> tuple[tuple[Finding, ...], list[str]]:
-    """Findings for every rule, an unanswered rule recorded as `unsure`, and the reasons of every `no`."""
+def review_findings(answers: tuple[tuple[str, Verdict, tuple[str, ...], str], ...], rules: tuple[str, ...]) -> tuple[Finding, ...]:
+    """Findings for every rule, an unanswered rule recorded as `unsure`."""
     given = {rule: Finding(rule=rule, verdict=verdict, cites=cites, note=note) for rule, verdict, cites, note in answers}
-    findings = tuple(given.get(rule, Finding(rule=rule, verdict="unsure", cites=(), note="the review gave no answer")) for rule in rules)
-    refusals = [f"review {finding.rule}: {finding.note}" for finding in findings if finding.verdict == "no"]
-    return findings, refusals
+    return tuple(given.get(rule, Finding(rule=rule, verdict="unsure", cites=(), note="the review gave no answer")) for rule in rules)
 
 
-def frame_once(session: Session, skeleton: Skeleton, content: str) -> Framed | tuple[list[str], str | None]:
+def frame_slots(skeleton: Skeleton) -> tuple[str, ...]:
+    return ("topic", "area", "situation", *(f"{role}.{field}" for role in skeleton.roles for field in ("label", "detail")))
+
+
+def frame_wheres(skeleton: Skeleton) -> dict[str, str]:
+    """How each frame check names a slot, mapped to the slot."""
+    wheres = {f"the entry {slot}": slot for slot in ("topic", "area", "situation")}
+    for role in skeleton.roles:
+        for field in ("label", "detail"):
+            wheres[f"the {role} option {field}"] = f"{role}.{field}"
+            wheres[f"the {role} {field}"] = f"{role}.{field}"
+        wheres[f"the {role} option"] = f"{role}.detail"
+    return wheres
+
+
+def slot_shown(slot: str, text: str) -> Shown:
+    where = f"the entry {slot}"
+    if "." in slot:
+        role, field = slot.split(".")
+        where = f"the {role} {field}"
+    return Shown(where=where, text=text, sentence=None, cites=())
+
+
+def frame_slot_problems(material: Material, limits: SlotLimits, slot: str, text: str) -> list[str]:
+    """One frame slot's own checks: placeholders, length, T3, T4 and P11, by the rules the gates apply."""
+    kind, where = slot, "the entry"
+    if "." in slot:
+        role, kind = slot.split(".")
+        where = f"the {role} option"
+    _, problems = rendered_slot(text, frame_context(material), kind, limits, where)
+    shown = (slot_shown(slot, text),)
+    evidence = Evidence(episode=material.episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=(), texts=material.texts)
+    problems += hindsight_problems(evidence, material.cut, material.excerpts.excerpts, shown)
+    problems += verdict_word_problems(material.cut.subject_title, shown, material.family.outcome_words)
+    if states_absence(text):
+        problems.append(f"{shown[0].where} states that something does not exist or was not done, which nothing before a decision may say")
+    return problems
+
+
+def answer_texts(answer: FrameAnswer, skeleton: Skeleton) -> dict[str, str]:
+    texts = {"topic": answer.topic, "area": answer.area, "situation": answer.situation}
+    for role in skeleton.roles:
+        option = next((option for option in answer.options if option.role == role), None)
+        if option is not None:
+            texts[f"{role}.label"] = option.label
+            texts[f"{role}.detail"] = option.detail
+    return texts
+
+
+def frame_code_refusals(material: Material, limits: SlotLimits, skeleton: Skeleton, answer: FrameAnswer) -> Refusals:
+    problems = frame_problems(answer, material.family, shown_lines(material.excerpts))
+    for slot, text in answer_texts(answer, skeleton).items():
+        problems += frame_slot_problems(material, limits, slot, text)
+    return located_problems(problems, frame_wheres(skeleton))
+
+
+BLIND_DEFAULTS = {"B2": ("situation",)}
+
+
+def blind_refusals(findings: tuple[Finding, ...], answer: FrameAnswer, skeleton: Skeleton) -> Refusals:
+    """Each blind review `no`, located by the text it cites. B4 compares options, so it rewrites every option it cites
+    but the first. A `no` that cites no slot's text rewrites the slots its rule judges."""
+    texts = answer_texts(answer, skeleton)
+    found = Refusals()
+    for finding in findings:
+        if finding.verdict != "no":
+            continue
+        reason = f"review {finding.rule}: {finding.note}"
+        slots = cited_slots(finding.cites, texts)
+        if finding.rule == "B4":
+            roles = list(dict.fromkeys(slot.split(".")[0] for slot in slots if "." in slot))
+            slots = [slot for slot in slots if "." in slot and slot.split(".")[0] in roles[1:]]
+        if not slots:
+            slots = list(BLIND_DEFAULTS.get(finding.rule, tuple(texts)))
+        for slot in slots:
+            found.add(slot, reason)
+    return found
+
+
+def picked(slot: str, slots: frozenset[str], old: str, new: str) -> str:
+    if slot in slots:
+        return new
+    return old
+
+
+def merged_option(option: FrameOption, fresh: FrameOption, slots: frozenset[str]) -> FrameOption:
+    """An option with its refused label or detail taken from the new draft. A detail carries its cites and grounding."""
+    if f"{option.role}.detail" in slots:
+        option = option.model_copy(update={"detail": fresh.detail, "grounding": fresh.grounding, "cites": fresh.cites})
+    if f"{option.role}.label" in slots:
+        option = option.model_copy(update={"label": fresh.label})
+    return option
+
+
+def merged_answer(previous: FrameAnswer, drafted: FrameAnswer, slots: frozenset[str]) -> FrameAnswer:
+    """The previous answer with only the given slots taken from the new draft."""
+    options = []
+    for option in previous.options:
+        fresh = next((candidate for candidate in drafted.options if candidate.role == option.role), None)
+        if fresh is None:
+            options.append(option)
+        else:
+            options.append(merged_option(option, fresh, slots))
+    return FrameAnswer(
+        topic=picked("topic", slots, previous.topic, drafted.topic),
+        area=picked("area", slots, previous.area, drafted.area),
+        situation=picked("situation", slots, previous.situation, drafted.situation),
+        options=tuple(options),
+    )
+
+
+def repair_request(content: str, previous: str, refusals: Refusals, slots: frozenset[str]) -> str:
+    reasons = "\n".join(f"- {reason}" for reason in refusals.reasons())
+    names = ", ".join(sorted(slots))
+    return "\n\n".join([
+        content,
+        f"<previous_draft>\n{previous}\n</previous_draft>",
+        f"<repair>\nRewrite only these slots: {names}. They were refused for these reasons. Fix every one. Code keeps every other slot of the previous draft exactly as it was, so return those unchanged.\n{reasons}\n</repair>",
+    ])
+
+
+@dataclass(frozen=True)
+class FrameRound:
+    """One frame round: the answer, what refuses it, and the slots a review approved."""
+
+    answer: FrameAnswer | None
+    refusals: Refusals
+    approved: frozenset[str]
+    findings: tuple[Finding, ...] = ()
+
+
+def drafted_frame(session: Session, brief: Brief, content: str) -> FrameAnswer | str:
     material, composer = session.material, session.composer
-    brief = frame_brief(material, composer.limits)
+    session.attempts += 1
     try:
         reply = session.ask("frame", composer.prompts.frame, brief, content, FrameReply, FRAME_TOKENS)
     except ModelOutputInvalid as invalid:
-        return [str(invalid)], None
-    answer = chosen_answer(reply, frame_context(material), composer.limits)
-    shown = shown_lines(material.excerpts)
-    entry, entry_problems = entry_prose(material, answer, composer.limits)
-    options, option_problems = framed_options(material, answer, shown, composer.limits)
-    problems = frame_problems(answer, material.family, shown) + entry_problems + option_problems + hindsight_in_frame(material, answer)
-    if problems:
-        return problems, answer.model_dump_json()
-    blind = blind_brief(material, answer)
+        return str(invalid)
+    return chosen_answer(reply, lambda slot, text: frame_slot_problems(material, composer.limits, slot, text))
+
+
+def judged_frame(session: Session, skeleton: Skeleton, answer: FrameAnswer, approved: frozenset[str]) -> FrameRound:
+    """Code checks, then the blind review once they hold. A slot the review approved and no round changed since is not
+    refused again, except under B4, which compares the options."""
+    material, composer = session.material, session.composer
+    code = frame_code_refusals(material, composer.limits, skeleton, answer)
+    if not code.empty():
+        return FrameRound(answer=answer, refusals=code, approved=approved)
+    blind = blind_brief(material, answer, skeleton)
     try:
         review = session.ask("review_blind", composer.prompts.review_blind, blind, blind.content, BlindReview, BLIND_TOKENS)
     except ModelOutputInvalid as invalid:
-        return [f"the blind review could not be read: {invalid}"], answer.model_dump_json()
-    findings, refusals = review_findings(tuple((entry.rule, entry.verdict, entry.cites, entry.note) for entry in review.findings), BLIND_RULES)
-    if refusals:
-        return refusals, answer.model_dump_json()
-    ordered = tuple(option for role in skeleton.roles for option in options if option.role == role)
-    return Framed(answer=answer, entry=entry, options=ordered, findings=findings)
-
-
-def frame_shown(answer: FrameAnswer) -> tuple[Shown, ...]:
-    shown = [
-        Shown(where="the entry topic", text=answer.topic, sentence=None, cites=()),
-        Shown(where="the entry area", text=answer.area, sentence=None, cites=()),
-        Shown(where="the entry situation", text=answer.situation, sentence=None, cites=()),
-    ]
-    for option in answer.options:
-        shown.append(Shown(where=f"the {option.role} label", text=option.label, sentence=None, cites=()))
-        shown.append(Shown(where=f"the {option.role} detail", text=option.detail, sentence=None, cites=()))
-    return tuple(shown)
-
-
-def hindsight_in_frame(material: Material, answer: FrameAnswer) -> list[str]:
-    """T3, T4 and P11 on the draft before the blind review is paid for, by the same rules the gates apply. Nothing
-    before a decision binds a claim, so no frame text may state an absence, and reveal could not repair one."""
-    evidence = Evidence(episode=material.episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=(), texts=material.texts)
-    shown = frame_shown(answer)
-    absences = [f"{item.where} states that something does not exist or was not done, which nothing before a decision may say" for item in shown if states_absence(item.text)]
-    return hindsight_problems(evidence, material.cut, material.excerpts.excerpts, shown) + verdict_word_problems(material.cut.subject_title, shown, material.family.outcome_words) + absences
+        return FrameRound(answer=answer, refusals=Refusals(unlocated=[f"the blind review could not be read: {invalid}"]), approved=approved)
+    findings = review_findings(tuple((entry.rule, entry.verdict, entry.cites, entry.note) for entry in review.findings), BLIND_RULES)
+    refusals = blind_refusals(findings, answer, skeleton).outside(approved, ("B4",))
+    every = frozenset(frame_slots(skeleton))
+    return FrameRound(answer=answer, refusals=refusals, approved=every - frozenset(refusals.located), findings=findings)
 
 
 def frame(session: Session, skeleton: Skeleton) -> Framed:
-    brief = frame_brief(session.material, session.composer.limits)
-    feedback: tuple[str, ...] = ()
-    previous: str | None = None
-    for _ in range(2):
-        session.attempts += 1
-        result = frame_once(session, skeleton, with_feedback(brief.content, previous, feedback))
-        if isinstance(result, Framed):
-            return result
-        feedback, previous = tuple(result[0]), result[1]
-    raise Stopped(Abstain(reason="review_refused_twice", stage="frame", detail="; ".join(feedback)))
+    """A draft, then up to two repair rounds that rewrite only the refused slots. A frame slot has no fallback, so one
+    refused through both rounds stops the journey."""
+    material, composer = session.material, session.composer
+    brief = frame_brief(material, composer.limits, skeleton)
+    every = frozenset(frame_slots(skeleton))
+    current = FrameRound(answer=None, refusals=Refusals(), approved=frozenset())
+    for _ in range(REPAIR_ROUNDS + 1):
+        previous = current.answer
+        content = brief.content
+        changed = every
+        if previous is not None:
+            changed = current.refusals.slots(every)
+            content = repair_request(brief.content, previous.model_dump_json(), current.refusals, changed)
+        drafted = drafted_frame(session, brief, content)
+        if isinstance(drafted, str):
+            current = FrameRound(answer=previous, refusals=Refusals(unlocated=[drafted]), approved=current.approved)
+            continue
+        answer = drafted
+        if previous is not None:
+            answer = merged_answer(previous, drafted, changed)
+        current = judged_frame(session, skeleton, answer, current.approved - changed)
+        if current.refusals.empty():
+            options = framed_options(material, answer, shown_lines(material.excerpts), composer.limits)
+            ordered = tuple(option for role in skeleton.roles for option in options if option.role == role)
+            return Framed(answer=answer, entry=entry_prose(material, answer, composer.limits), options=ordered, findings=current.findings)
+    raise Stopped(Abstain(reason="review_refused_twice", stage="frame", detail="; ".join(current.refusals.reasons())))
 
 
 class Written(Frozen):
@@ -360,10 +479,49 @@ def quote_texts(material: Material, skeleton: Skeleton, quotes: dict[str, Eviden
     return found
 
 
-def sentence_findings(review: RevealReview, written: Written) -> tuple[tuple[Finding, ...], list[str]]:
+def reveal_slots(skeleton: Skeleton, roles: tuple[str, ...]) -> tuple[str, ...]:
+    labels = beat_labels(skeleton)
+    beats = tuple(f"{labels[beat.id]}.{field}" for beat in skeleton.told() for field in (*REVEAL_FIELDS, "quote"))
+    return (*beats, *(f"{role}.response" for role in roles), "payoff")
+
+
+def reveal_wheres(material: Material, skeleton: Skeleton) -> dict[str, str]:
+    """How each reveal check and gate names a slot, mapped to the slot. A slot written before the decision maps to
+    `frame`, which reveal cannot repair."""
+    labels = beat_labels(skeleton)
+    wheres: dict[str, str] = {"the payoff": "payoff", "payoff": "payoff"}
+    for beat in skeleton.told():
+        label = labels[beat.id]
+        wheres[f"beat {label}"] = f"{label}.quote"
+        wheres[beat.id] = f"{label}.quote"
+        for field in REVEAL_FIELDS:
+            wheres[f"beat {label} {field}"] = f"{label}.{field}"
+            wheres[f"beat {label} has no {field}"] = f"{label}.{field}"
+            wheres[f"{beat.id}.{field}"] = f"{label}.{field}"
+    for role in skeleton.roles:
+        wheres[f"the {role} response"] = f"{role}.response"
+        wheres[f".{role}.response"] = f"{role}.response"
+        wheres[f".{role}.label"] = "frame"
+        wheres[f".{role}.detail"] = "frame"
+    for slot in ("topic", "area", "situation"):
+        wheres[f":entry.{slot}"] = "frame"
+    return wheres
+
+
+def entry_slot(entry: Located) -> str:
+    """The slot a reviewed sentence sits in, from its place: `R1 text`, `accept response` or `payoff`."""
+    if entry.where == "payoff":
+        return "payoff"
+    owner, field = entry.where.rsplit(" ", 1)
+    return f"{owner}.{field}"
+
+
+def review_refusals(review: RevealReview, written: Written) -> tuple[tuple[Finding, ...], Refusals]:
+    """Each sentence the second review refuses, located by its place, and each rule it refuses, located by the
+    sentences it cites."""
     given = {verdict.sentence.strip(): verdict for verdict in review.sentences}
-    findings = []
-    refusals = []
+    findings: list[Finding] = []
+    found = Refusals()
     for entry in written.located:
         verdict = given.get(entry.label) or given.get(entry.rendered.strip())
         if verdict is None:
@@ -371,53 +529,188 @@ def sentence_findings(review: RevealReview, written: Written) -> tuple[tuple[Fin
             continue
         findings.append(Finding(rule=f"sentence:{entry.label}", verdict=verdict.verdict, cites=tuple(str(number) for number in verdict.claims), note=verdict.note))
         if verdict.verdict == "no":
-            refusals.append(f"sentence {entry.label} ({entry.where}, \"{entry.rendered}\"): {verdict.note}")
-    return tuple(findings), refusals
-
-
-def reveal_once(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed, content: str) -> Revealed | tuple[list[str], str | None]:
-    material, composer = session.material, session.composer
-    brief = reveal_brief(material, skeleton, claims, framed.answer, composer.limits)
-    try:
-        answer = session.ask("reveal", composer.prompts.reveal, brief, content, RevealAnswer, REVEAL_TOKENS)
-    except ModelOutputInvalid as invalid:
-        return [str(invalid)], None
-    written, problems = written_beats(material, skeleton, answer, claims, composer, [])
-    if not problems:
-        problems = gate_problems_in_draft(material, skeleton, claims, central, framed, written, composer)
-    if problems:
-        return problems, answer.model_dump_json()
-    review = review_brief(material, written.located, quote_texts(material, skeleton, written.quotes), framed.answer, claims, central)
-    try:
-        verdicts = session.ask("review_reveal", composer.prompts.review_reveal, review, review.content, RevealReview, REVIEW_TOKENS)
-    except ModelOutputInvalid as invalid:
-        return [f"the second review could not be read: {invalid}"], answer.model_dump_json()
-    per_sentence, sentence_refusals = sentence_findings(verdicts, written)
-    rules, rule_refusals = review_findings(tuple((entry.rule, entry.verdict, entry.cites, entry.note) for entry in verdicts.findings), REVEAL_RULES)
-    if sentence_refusals or rule_refusals:
-        return sentence_refusals + rule_refusals, answer.model_dump_json()
-    return Revealed(prose=written.prose, quotes=written.quotes, cites=written.cites, responses=written.responses, payoff=written.payoff, findings=(*per_sentence, *rules))
+            found.add(entry_slot(entry), f"sentence {entry.label} (\"{entry.rendered}\"): {verdict.note}")
+    rules = review_findings(tuple((entry.rule, entry.verdict, entry.cites, entry.note) for entry in review.findings), REVEAL_RULES)
+    texts = {f"{entry.label}": entry.rendered for entry in written.located}
+    slots_by_label = {entry.label: entry_slot(entry) for entry in written.located}
+    for finding in rules:
+        if finding.verdict != "no":
+            continue
+        cited = cited_slots(finding.cites, texts)
+        reason = f"review {finding.rule}: {finding.note}"
+        if not cited:
+            found.unlocated.append(reason)
+        for label in cited:
+            found.add(slots_by_label[label], reason)
+    return (*findings, *rules), found
 
 
 def gate_problems_in_draft(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed, written: Written, composer: Composer) -> list[str]:
     """The prose gates on the draft plan, by the rules validation applies, before the second review is paid for."""
-    draft = Revealed(prose=written.prose, quotes=written.quotes, cites=written.cites, responses=written.responses, payoff=written.payoff, findings=())
+    draft = Revealed(prose=written.prose, quotes=written.quotes, cites=written.cites, responses=written.responses, payoff=written.payoff, findings=(), templated=())
     plan = assembled(material, skeleton, framed, draft, claims[central - 1].id, composer.target)
     evidence = Evidence(episode=material.episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=claims, texts=material.texts)
     return draft_problems(plan, evidence, material.family, composer.policy, composer.capacity, composer.limits)
 
 
+def merged_reveal(previous: RevealAnswer, drafted: RevealAnswer, slots: frozenset[str]) -> RevealAnswer:
+    """The previous answer with only the given slots taken from the new draft."""
+    data = previous.model_dump()
+    fresh_beats = {beat["beat"]: beat for beat in drafted.model_dump()["beats"]}
+    for beat in data["beats"]:
+        fresh = fresh_beats.get(beat["beat"])
+        if fresh is None:
+            continue
+        for field in REVEAL_FIELDS:
+            if f"{beat['beat']}.{field}" in slots:
+                beat[field] = fresh[field]
+        if f"{beat['beat']}.quote" in slots:
+            beat.update({"quote_first": fresh["quote_first"], "quote_last": fresh["quote_last"], "cites": fresh["cites"]})
+    fresh_responses = {response["role"]: response for response in drafted.model_dump()["responses"]}
+    for response in data["responses"]:
+        fresh = fresh_responses.get(response["role"])
+        if fresh is not None and f"{response['role']}.response" in slots:
+            response["sentences"] = fresh["sentences"]
+    if "payoff" in slots:
+        data["payoff"] = drafted.model_dump()["payoff"]
+    return RevealAnswer.model_validate(data)
+
+
+@dataclass(frozen=True)
+class RevealRound:
+    """One reveal round: the answer, what refuses it, the slots a review approved, and what it wrote."""
+
+    answer: RevealAnswer | None
+    refusals: Refusals
+    approved: frozenset[str]
+    written: Written | None = None
+    findings: tuple[Finding, ...] = ()
+
+
+def drafted_reveal(session: Session, brief: Brief, content: str) -> RevealAnswer | str:
+    session.attempts += 1
+    try:
+        return session.ask("reveal", session.composer.prompts.reveal, brief, content, RevealAnswer, REVEAL_TOKENS)
+    except ModelOutputInvalid as invalid:
+        return str(invalid)
+
+
+def judged_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed, answer: RevealAnswer, approved: frozenset[str]) -> RevealRound:
+    """Code checks and the prose gates, then the second review once they hold. A slot a review approved and no round
+    changed since is not refused again."""
+    material, composer = session.material, session.composer
+    wheres = reveal_wheres(material, skeleton)
+    written, problems = written_beats(material, skeleton, answer, claims, composer, [])
+    if not problems:
+        problems = gate_problems_in_draft(material, skeleton, claims, central, framed, written, composer)
+    code = located_problems(problems, wheres)
+    if not code.empty():
+        return RevealRound(answer=answer, refusals=code, approved=approved, written=written)
+    review = review_brief(material, written.located, quote_texts(material, skeleton, written.quotes), framed.answer, claims, central)
+    try:
+        verdicts = session.ask("review_reveal", composer.prompts.review_reveal, review, review.content, RevealReview, REVIEW_TOKENS)
+    except ModelOutputInvalid as invalid:
+        return RevealRound(answer=answer, refusals=Refusals(unlocated=[f"the second review could not be read: {invalid}"]), approved=approved, written=written)
+    findings, refusals = review_refusals(verdicts, written)
+    refusals = refusals.outside(approved, ())
+    every = frozenset(reveal_slots(skeleton, skeleton.roles))
+    return RevealRound(answer=answer, refusals=refusals, approved=every - frozenset(refusals.located), written=written, findings=findings)
+
+
+def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], slot: str) -> tuple[DraftSentence, ...] | None:
+    """The template a refused reveal slot takes, an empty aside, or None for a slot with no fallback."""
+    if slot == "payoff" or "." not in slot:
+        return None
+    owner, field = slot.rsplit(".", 1)
+    match field:
+        case "aside":
+            return ()
+        case "response":
+            return response_template(material.episode, material.cut, claims, owner)
+        case "tab" | "title" | "text":
+            beat = next((beat for beat in skeleton.told() if beat_labels(skeleton)[beat.id] == owner), None)
+            event = None
+            if beat is not None and beat.event is not None:
+                event = material.episode.event(beat.event)
+            if event is None:
+                return None
+            return beat_template(material.episode, event, claims, field)
+        case _:
+            return None
+
+
+def with_fallbacks(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer, refusals: Refusals) -> tuple[RevealAnswer, tuple[str, ...]] | Abstain:
+    """The answer with every slot refused through both rounds replaced by its fallback, or the reason one has none."""
+    stopped = Abstain(reason="review_refused_twice", stage="reveal", detail="; ".join(refusals.reasons()))
+    if refusals.unlocated:
+        return stopped
+    data = answer.model_dump()
+    for slot in refusals.located:
+        found = fallback_for(material, skeleton, claims, slot)
+        if found is None:
+            return stopped
+        owner, field = slot.rsplit(".", 1)
+        drafts = [draft.model_dump() for draft in found]
+        if field == "response":
+            for response in data["responses"]:
+                if response["role"] == owner:
+                    response["sentences"] = drafts
+        else:
+            for beat in data["beats"]:
+                if beat["beat"] == owner:
+                    beat[field] = drafts
+    return RevealAnswer.model_validate(data), tuple(sorted(refusals.located))
+
+
+def revealed_from(written: Written, findings: tuple[Finding, ...], templated: tuple[str, ...]) -> Revealed:
+    return Revealed(prose=written.prose, quotes=written.quotes, cites=written.cites, responses=written.responses, payoff=written.payoff, findings=findings, templated=templated)
+
+
+def templated_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed, current: RevealRound) -> Revealed:
+    """The last round's answer with its refused slots templated. A template is sent to no review, and the prose gates
+    hold for it by construction, which code checks once more."""
+    material, composer = session.material, session.composer
+    if current.answer is None:
+        raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail="; ".join(current.refusals.reasons())))
+    found = with_fallbacks(material, skeleton, claims, current.answer, current.refusals)
+    if isinstance(found, Abstain):
+        raise Stopped(found)
+    answer, templated = found
+    written, problems = written_beats(material, skeleton, answer, claims, composer, [])
+    if not problems:
+        problems = gate_problems_in_draft(material, skeleton, claims, central, framed, written, composer)
+    if problems:
+        raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail=f"a template did not hold: {'; '.join(problems)}"))
+    return revealed_from(written, current.findings, templated)
+
+
 def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed) -> Revealed:
-    brief = reveal_brief(session.material, skeleton, claims, framed.answer, session.composer.limits)
-    feedback: tuple[str, ...] = ()
-    previous: str | None = None
-    for _ in range(2):
-        session.attempts += 1
-        result = reveal_once(session, skeleton, claims, central, framed, with_feedback(brief.content, previous, feedback))
-        if isinstance(result, Revealed):
-            return result
-        feedback, previous = tuple(result[0]), result[1]
-    raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail="; ".join(feedback)))
+    """A draft, then up to two repair rounds that rewrite only the refused slots, then a template for each slot still
+    refused. A slot with no template stops the journey."""
+    material, composer = session.material, session.composer
+    brief = reveal_brief(material, skeleton, claims, framed.answer, composer.limits)
+    every = frozenset(reveal_slots(skeleton, skeleton.roles))
+    current = RevealRound(answer=None, refusals=Refusals(), approved=frozenset())
+    for _ in range(REPAIR_ROUNDS + 1):
+        previous = current.answer
+        content = brief.content
+        changed = every
+        if previous is not None:
+            changed = current.refusals.slots(every)
+            if "frame" in changed:
+                raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail="; ".join(current.refusals.reasons())))
+            content = repair_request(brief.content, previous.model_dump_json(), current.refusals, changed)
+        drafted = drafted_reveal(session, brief, content)
+        if isinstance(drafted, str):
+            current = RevealRound(answer=previous, refusals=Refusals(unlocated=[drafted]), approved=current.approved)
+            continue
+        answer = drafted
+        if previous is not None:
+            answer = merged_reveal(previous, drafted, changed)
+        current = judged_reveal(session, skeleton, claims, central, framed, answer, current.approved - changed)
+        if current.refusals.empty() and current.written is not None:
+            return revealed_from(current.written, current.findings, ())
+    return templated_reveal(session, skeleton, claims, central, framed, current)
 
 
 def quote_exhibit(material: Material, beat_id: str, ref: EvidenceRef) -> Exhibit:
@@ -459,6 +752,7 @@ def assembled(material: Material, skeleton: Skeleton, framed: Framed, revealed: 
         cuts=(material.cut.id,),
         exhibits=(*skeleton.exhibits, *quote_exhibits.values()),
         quotes=(*skeleton.entry_quotes, *revealed.quotes.values()),
+        templated=revealed.templated,
         beats=plan_beats(skeleton, framed, revealed, {beat_id: exhibit.id for beat_id, exhibit in quote_exhibits.items()}),
         decisions=(Decision(id=skeleton.decision, cut=material.cut.id, question=None, options=options),),
         central_claim=central,

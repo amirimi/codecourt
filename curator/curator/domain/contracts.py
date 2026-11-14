@@ -373,6 +373,7 @@ class JourneyPlan(Frozen):
     central_claim: str
     payoff: tuple[Sentence, ...]
     target: str
+    templated: tuple[str, ...] = ()
 
     def exhibit(self, exhibit_id: str) -> Exhibit | None:
         return next((exhibit for exhibit in self.exhibits if exhibit.id == exhibit_id), None)
@@ -470,6 +471,8 @@ class QualitySignals(Frozen):
     options_from_participants: int
     options_counterfactual: int
     mechanism_shown: float | None
+    templated_slots: tuple[str, ...]
+    alternative_voiced: bool | None
     missing: dict[str, str]
 
 

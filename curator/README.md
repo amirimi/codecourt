@@ -2,12 +2,12 @@
 
 The curator rebuilds an engineering episode from a project's public history and renders it as LiCode track cases. A build takes one merged fix through these stages in order:
 
-1. **Assemble.** Read the fix and what it closes, propose probes from its test diff, run them at the fix's base and head in a sandbox, walk the history back to the commit where the behaviour began, and map releases. When the harness finds no probe that tells base from head, the second tier runs the fix's own tests instead, each revision in an environment resolved from wheels as of its date.
-2. **Cut.** Choose the revisions each family compares: the change as merged (F1), then its correction (F2).
-3. **Distil.** Cut the shown code from the upstream blobs by elision alone.
-4. **Compose.** `frame` writes what the reader meets before the decision from the admitted view alone, a blind review checks it, `reveal` writes what follows with every sentence bound to claims, and a second review checks that.
+1. **Assemble.** Read the fix and what it closes, propose probes from its test diff, run them at the fix's base and head in a sandbox, find the report, walk the history back to the commit where the behaviour began, and map releases. When the harness finds no probe that tells base from head, the second tier runs the fix's own tests instead, each revision in an environment resolved from wheels as of its date. A walk that stops ends the pair, and the fix goes on alone.
+2. **Cut.** Choose the revisions each family compares: the change as merged (F1), then its correction (F2). When F1 stops, or F2's prose is refused through both repair rounds, the fix is cut alone as a repair (F3), against its own base.
+3. **Distil.** Cut the shown code from the upstream blobs by elision alone. When the evidence is the fix's own tests, a kept function shows its changed hunks with context, and each longer run of other lines becomes one marker line.
+4. **Compose.** `frame` writes what the reader meets before the decision from the admitted view alone, a blind review checks it, `reveal` writes what follows with every sentence bound to claims, and a second review checks that. A refused sentence is rewritten alone, up to twice, and a reveal sentence still refused takes a template built from its claim.
 5. **Validate.** Every gate in [docs/curator.md](../docs/curator.md) section 10, decided by code.
-6. **Write.** Render each plan as a case folder, prove the pair against LiCode's own fixture check and evidence check in a scratch copy, then write it into the target tree.
+6. **Write.** Render each journey that passed as a case folder, prove them against LiCode's own fixture check and evidence check in a scratch copy, then write them into the target tree.
 
 The rulebook is [docs/curator.md](../docs/curator.md). Section 20 records where the code departs from earlier text and why.
 
