@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 WHITESPACE = re.compile(r"\s+")
 EDGE = re.compile(r"^[\W_]+|[\W_]+$")
 SHORTEST_MATCHED_CITE = 6
+GATE_PREFIX = re.compile(r"^([A-Z][0-9]+: )")
 
 
 @dataclass
@@ -69,9 +70,17 @@ def problem_slot(problem: str, wheres: dict[str, str]) -> str | None:
     return None
 
 
+def parts(problem: str) -> list[str]:
+    """A gate's problem split into its findings, each kept under the gate's id: `P3: a; b` gives `P3: a` and `P3: b`."""
+    found = GATE_PREFIX.match(problem)
+    if found is None:
+        return [problem]
+    return [f"{found.group(1)}{part}" for part in problem[found.end(1):].split("; ")]
+
+
 def located_problems(problems: Iterable[str], wheres: dict[str, str]) -> Refusals:
     found = Refusals()
-    for problem in problems:
+    for problem in (part for whole in problems for part in parts(whole)):
         slot = problem_slot(problem, wheres)
         if slot is None:
             found.unlocated.append(problem)
