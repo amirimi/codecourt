@@ -11,7 +11,7 @@ template stops the candidate the same way. Gates are decided elsewhere.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from typing import TypeVar
 
@@ -594,6 +594,13 @@ class RevealRound:
     written: Written | None = None
     findings: tuple[Finding, ...] = ()
     rule_slots: dict[str, frozenset[str]] = field(default_factory=dict)
+    reviewed: Written | None = None
+
+    def carrying(self, prior: RevealRound) -> RevealRound:
+        """This round, with the last review a round reached when this one reached none."""
+        if self.reviewed is not None:
+            return self
+        return replace(self, findings=prior.findings, rule_slots=prior.rule_slots, reviewed=prior.reviewed)
 
 
 def drafted_reveal(session: Session, brief: Brief, tail: str) -> RevealAnswer | str:
@@ -621,7 +628,7 @@ def judged_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...
     except ModelOutputInvalid as invalid:
         return RevealRound(answer=answer, refusals=Refusals(unlocated=[f"the second review could not be read: {invalid}"]), written=written)
     findings, refusals, rule_slots = review_refusals(verdicts, written)
-    return RevealRound(answer=answer, refusals=refusals, written=written, findings=findings, rule_slots=rule_slots)
+    return RevealRound(answer=answer, refusals=refusals, written=written, findings=findings, rule_slots=rule_slots, reviewed=written)
 
 
 def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer, slot: str) -> tuple[DraftSentence, ...] | None:
@@ -697,19 +704,31 @@ def templated_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, 
         if not problems:
             problems = gate_problems_in_draft(material, skeleton, claims, central, framed, written, composer)
         if not problems:
-            return revealed_from(written, templated_findings(current, written, frozenset(templated)), tuple(sorted(templated)))
+            unreviewed = unreviewed_slots(current, written, frozenset(templated))
+            if not unreviewed:
+                return revealed_from(written, templated_findings(current, written, frozenset(templated)), tuple(sorted(templated)))
+            refusals = Refusals(located={slot: ["changed after the last review"] for slot in unreviewed})
+            continue
         refusals = located_problems(problems, reveal_wheres(material, skeleton))
         if refusals.unlocated or set(refusals.located) <= templated:
             break
     raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail=f"a template did not hold: {'; '.join(refusals.reasons())}"))
 
 
+def unreviewed_slots(current: RevealRound, written: Written, templated: frozenset[str]) -> frozenset[str]:
+    """The slots whose text no review saw: changed after the last review and not templated."""
+    if current.reviewed is None:
+        return frozenset(entry_slot(entry) for entry in written.located) - templated
+    seen = {entry.rendered for entry in current.reviewed.located}
+    return frozenset(entry_slot(entry) for entry in written.located if entry.rendered not in seen) - templated
+
+
 def templated_findings(current: RevealRound, written: Written, templated: frozenset[str]) -> tuple[Finding, ...]:
     """The last review's findings for the journey as it now stands. A templated sentence was sent to no review and has
     no finding. Every other sentence keeps the verdict its text was given. A rule refused only for sentences that took
     templates no longer holds against the journey."""
-    assert current.written is not None
-    reviewed = {entry.label: entry.rendered for entry in current.written.located}
+    assert current.reviewed is not None, "templating keeps only a journey a review has read"
+    reviewed = {entry.label: entry.rendered for entry in current.reviewed.located}
     verdicts = {reviewed[finding.rule.removeprefix("sentence:")]: finding for finding in current.findings if finding.rule.startswith("sentence:") and finding.rule.removeprefix("sentence:") in reviewed}
     found: list[Finding] = []
     for entry in written.located:
@@ -749,12 +768,12 @@ def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], cent
             tail = repair_tail(previous.model_dump_json(), current.refusals, changed)
         drafted = drafted_reveal(session, brief, tail)
         if isinstance(drafted, str):
-            current = RevealRound(answer=previous, refusals=Refusals(unlocated=[drafted]))
+            current = RevealRound(answer=previous, refusals=Refusals(unlocated=[drafted])).carrying(current)
             continue
         answer = drafted
         if previous is not None:
             answer = merged_reveal(previous, drafted, changed)
-        current = judged_reveal(session, skeleton, claims, central, framed, answer)
+        current = judged_reveal(session, skeleton, claims, central, framed, answer).carrying(current)
         if current.refusals.empty() and current.written is not None:
             return revealed_from(current.written, current.findings, ())
     return templated_reveal(session, skeleton, claims, central, framed, current)
