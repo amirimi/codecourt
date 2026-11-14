@@ -153,9 +153,14 @@ Answer = TypeVar("Answer", bound=BaseModel)
 
 @dataclass(frozen=True)
 class ModelRequest:
+    """One request. `content` is sent first and, when `cached`, marked for the provider's prompt cache, so a repair
+    round that sends the same brief again reads it from the cache. `tail` follows it uncached."""
+
     stage: str
     system: str
     content: str
+    tail: str
+    cached: bool
     max_tokens: int
     seconds: float
 

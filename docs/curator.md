@@ -1292,6 +1292,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 10, P1 to P5 | The entry's title, the pull request's own as of the boundary, is held to none of the writer's slot and prose rules | packaging 1299 stopped at P1 for a 62-character title, and click 3434 at P3 for a title that names an issue number |
 | 8 | A tests journey keeps every member that holds a line E7 names, cut to its hunks | Two F3 journeys composed and then stopped at E7 for lines that ran differently in members the fix did not change |
 | 9 | A report beat's text template also binds the claim its quote opens with, and `keep_existing` falls back to what was merged when the probed code did not exist before the change | A template that bound only the event's date failed E6, and the reference F1 has no result before its change |
+| 9, 16 | Frame and reveal send their brief as a block the provider caches, and a repair round's previous draft and reasons after it, so a repair reads the brief at the cache price. The job key holds both as one text, so recorded replies still answer | Reveal read 300 thousand input tokens and frame 157 thousand over six seeds, most of them the same brief sent again on a repair round at the full price |
 | 16 | A journey whose cut and excerpts K1 refuses stops before composing | With the pair published, F1 stopped on K1 and F3 would have composed the same fix only to stop on K1 at validation |
 
 ### Feasibility answers

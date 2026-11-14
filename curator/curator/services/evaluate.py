@@ -356,6 +356,8 @@ def editorial_read(plan: JourneyPlan, evidence: Evidence, model: Model) -> tuple
         stage="editorial",
         system=editorial_prompt(),
         content=reader_view(plan, evidence),
+        tail="",
+        cached=False,
         max_tokens=EDITORIAL_TOKENS,
         seconds=EDITORIAL_SECONDS,
     )

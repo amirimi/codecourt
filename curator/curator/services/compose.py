@@ -81,6 +81,7 @@ BLIND_RULES = ("B1", "B2", "B3", "B4")
 REVEAL_RULES = ("U1", "U2", "U3", "U4")
 REVEAL_FIELDS = ("tab", "title", "text", "aside")
 REPAIR_ROUNDS = 2
+REPAIRED_STAGES = ("frame", "reveal")
 
 Answer = TypeVar("Answer", bound=BaseModel)
 
@@ -129,14 +130,14 @@ class Session:
     manifests: list[InputManifest] = field(default_factory=list)
     attempts: int = 0
 
-    def ask(self, stage: str, system: str, brief: Brief, content: str, output: type[Answer], max_tokens: int) -> Answer:
-        estimate = (len(system) + len(content)) // CHARACTERS_PER_TOKEN
+    def ask(self, stage: str, system: str, brief: Brief, tail: str, output: type[Answer], max_tokens: int) -> Answer:
+        estimate = (len(system) + len(brief.content) + len(tail)) // CHARACTERS_PER_TOKEN
         try:
             self.composer.meter.reserve_model(estimate, max_tokens // EXPECTED_OUTPUT_SHARE)
         except BudgetExhausted as spent:
             raise Stopped(Abstain(reason="budget_paused", stage=stage, detail=str(spent))) from spent
         self.manifests.append(InputManifest(stage=stage, cut=self.material.cut.id, versions=brief.versions, excerpts=brief.excerpts, rulebook_sha256=sha256_text(system)))
-        request = ModelRequest(stage=stage, system=system, content=content, max_tokens=max_tokens, seconds=STAGE_SECONDS)
+        request = ModelRequest(stage=stage, system=system, content=brief.content, tail=tail, cached=stage in REPAIRED_STAGES, max_tokens=max_tokens, seconds=STAGE_SECONDS)
         try:
             answer, usage = self.composer.model.ask(request, output)
         except ModelRefused as refused:
@@ -324,11 +325,11 @@ def merged_answer(previous: FrameAnswer, drafted: FrameAnswer, slots: frozenset[
     )
 
 
-def repair_request(content: str, previous: str, refusals: Refusals, slots: frozenset[str]) -> str:
+def repair_tail(previous: str, refusals: Refusals, slots: frozenset[str]) -> str:
+    """What a repair round sends after the brief: the previous draft and the refused slots with their reasons."""
     reasons = "\n".join(f"- {reason}" for reason in refusals.reasons())
     names = ", ".join(sorted(slots))
-    return "\n\n".join([
-        content,
+    return "\n\n" + "\n\n".join([
         f"<previous_draft>\n{previous}\n</previous_draft>",
         f"<repair>\nRewrite only these slots: {names}. They were refused for these reasons. Fix every one. Code keeps every other slot of the previous draft exactly as it was, so return those unchanged.\n{reasons}\n</repair>",
     ])
@@ -343,11 +344,11 @@ class FrameRound:
     findings: tuple[Finding, ...] = ()
 
 
-def drafted_frame(session: Session, brief: Brief, content: str) -> FrameAnswer | str:
+def drafted_frame(session: Session, brief: Brief, tail: str) -> FrameAnswer | str:
     material, composer = session.material, session.composer
     session.attempts += 1
     try:
-        reply = session.ask("frame", composer.prompts.frame, brief, content, FrameReply, FRAME_TOKENS)
+        reply = session.ask("frame", composer.prompts.frame, brief, tail, FrameReply, FRAME_TOKENS)
     except ModelOutputInvalid as invalid:
         return str(invalid)
     return chosen_answer(reply, lambda slot, text: frame_slot_problems(material, composer.limits, slot, text))
@@ -361,7 +362,7 @@ def judged_frame(session: Session, skeleton: Skeleton, answer: FrameAnswer) -> F
         return FrameRound(answer=answer, refusals=code)
     blind = blind_brief(material, answer, skeleton)
     try:
-        review = session.ask("review_blind", composer.prompts.review_blind, blind, blind.content, BlindReview, BLIND_TOKENS)
+        review = session.ask("review_blind", composer.prompts.review_blind, blind, "", BlindReview, BLIND_TOKENS)
     except ModelOutputInvalid as invalid:
         return FrameRound(answer=answer, refusals=Refusals(unlocated=[f"the blind review could not be read: {invalid}"]))
     findings = review_findings(tuple((entry.rule, entry.verdict, entry.cites, entry.note) for entry in review.findings), BLIND_RULES)
@@ -377,12 +378,12 @@ def frame(session: Session, skeleton: Skeleton) -> Framed:
     current = FrameRound(answer=None, refusals=Refusals())
     for _ in range(REPAIR_ROUNDS + 1):
         previous = current.answer
-        content = brief.content
+        tail = ""
         changed = every
         if previous is not None:
             changed = current.refusals.slots(every)
-            content = repair_request(brief.content, previous.model_dump_json(), current.refusals, changed)
-        drafted = drafted_frame(session, brief, content)
+            tail = repair_tail(previous.model_dump_json(), current.refusals, changed)
+        drafted = drafted_frame(session, brief, tail)
         if isinstance(drafted, str):
             current = FrameRound(answer=previous, refusals=Refusals(unlocated=[drafted]))
             continue
@@ -595,10 +596,10 @@ class RevealRound:
     rule_slots: dict[str, frozenset[str]] = field(default_factory=dict)
 
 
-def drafted_reveal(session: Session, brief: Brief, content: str) -> RevealAnswer | str:
+def drafted_reveal(session: Session, brief: Brief, tail: str) -> RevealAnswer | str:
     session.attempts += 1
     try:
-        return session.ask("reveal", session.composer.prompts.reveal, brief, content, RevealAnswer, REVEAL_TOKENS)
+        return session.ask("reveal", session.composer.prompts.reveal, brief, tail, RevealAnswer, REVEAL_TOKENS)
     except ModelOutputInvalid as invalid:
         return str(invalid)
 
@@ -616,7 +617,7 @@ def judged_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...
         return RevealRound(answer=answer, refusals=code, written=written)
     review = review_brief(material, written.located, quote_texts(material, skeleton, written.quotes), framed.answer, claims, central)
     try:
-        verdicts = session.ask("review_reveal", composer.prompts.review_reveal, review, review.content, RevealReview, REVIEW_TOKENS)
+        verdicts = session.ask("review_reveal", composer.prompts.review_reveal, review, "", RevealReview, REVIEW_TOKENS)
     except ModelOutputInvalid as invalid:
         return RevealRound(answer=answer, refusals=Refusals(unlocated=[f"the second review could not be read: {invalid}"]), written=written)
     findings, refusals, rule_slots = review_refusals(verdicts, written)
@@ -730,14 +731,14 @@ def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], cent
     current = RevealRound(answer=None, refusals=Refusals())
     for _ in range(REPAIR_ROUNDS + 1):
         previous = current.answer
-        content = brief.content
+        tail = ""
         changed = every
         if previous is not None:
             changed = current.refusals.slots(every)
             if "frame" in changed:
                 raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail="; ".join(current.refusals.reasons())))
-            content = repair_request(brief.content, previous.model_dump_json(), current.refusals, changed)
-        drafted = drafted_reveal(session, brief, content)
+            tail = repair_tail(previous.model_dump_json(), current.refusals, changed)
+        drafted = drafted_reveal(session, brief, tail)
         if isinstance(drafted, str):
             current = RevealRound(answer=previous, refusals=Refusals(unlocated=[drafted]))
             continue

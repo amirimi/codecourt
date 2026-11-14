@@ -1,6 +1,7 @@
 """The Model port on Claude through OpenRouter's Anthropic Messages endpoint, and its recording twin.
 
-The live adapter authenticates with the OpenRouter key alone, puts the stage's rules in a cached system prefix, holds
+The live adapter authenticates with the OpenRouter key alone, puts the stage's rules in a cached system prefix and,
+for a stage that repairs, its brief in a cached first block, holds
 the reply to its schema with structured output, sets effort from `policy.yaml`, and streams so a stage that passes its
 time limit is stopped. Cost comes from the policy's price table, cache reads and writes included. The recording adapter
 keys each request as section 4 says, by stage, input hashes, policy hash, prompt hash and model id, stores the reply's
@@ -63,6 +64,17 @@ def reply_cost(price: Price, fresh: int, cache_read: int, cache_write: int, outp
     ) / 1_000_000
 
 
+def content_blocks(request: ModelRequest) -> list[dict[str, object]]:
+    """The content, marked for the prompt cache when the request says so, then the tail."""
+    first: dict[str, object] = {"type": "text", "text": request.content}
+    if request.cached:
+        first["cache_control"] = {"type": "ephemeral"}
+    blocks = [first]
+    if request.tail:
+        blocks.append({"type": "text", "text": request.tail})
+    return blocks
+
+
 def reply_text(message: ParsedBetaMessage[Answer]) -> str:
     return "".join(block.text for block in message.content if block.type == "text")
 
@@ -114,7 +126,7 @@ class OpenRouterModel:
                 model=self.policy.id,
                 max_tokens=request.max_tokens,
                 system=[{"type": "text", "text": request.system, "cache_control": {"type": "ephemeral"}}],
-                messages=[{"role": "user", "content": [{"type": "text", "text": request.content}]}],
+                messages=[{"role": "user", "content": content_blocks(request)}],
                 output_config={"effort": self.policy.effort},
                 output_format=output,
             ) as stream:
@@ -149,7 +161,7 @@ def job_key(stage: str, input_hashes: tuple[str, ...], policy_sha256: str, promp
 
 
 def request_key(request: ModelRequest, output: type[Answer], policy_sha256: str, model_id: str) -> str:
-    inputs = (sha256_of(request.content), sha256_of(output.__name__), sha256_of(str(request.max_tokens)))
+    inputs = (sha256_of(request.content + request.tail), sha256_of(output.__name__), sha256_of(str(request.max_tokens)))
     return job_key(request.stage, inputs, policy_sha256, sha256_of(request.system), model_id)
 
 
