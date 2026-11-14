@@ -679,20 +679,29 @@ def revealed_from(written: Written, findings: tuple[Finding, ...], templated: tu
 
 def templated_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed, current: RevealRound) -> Revealed:
     """The last round's answer with its refused slots templated. A template is sent to no review, and the prose gates
-    hold for it by construction, which code checks once more."""
+    hold for it by construction. A check the last round did not reach may still refuse a slot the model wrote, so
+    that slot takes its template too, until the draft holds or a refused slot has none."""
     material, composer = session.material, session.composer
     if current.answer is None:
         raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail="; ".join(current.refusals.reasons())))
-    found = with_fallbacks(material, skeleton, claims, current.answer, current.refusals)
-    if isinstance(found, Abstain):
-        raise Stopped(found)
-    answer, templated = found
-    written, problems = written_beats(material, skeleton, answer, claims, composer, [])
-    if not problems:
-        problems = gate_problems_in_draft(material, skeleton, claims, central, framed, written, composer)
-    if problems:
-        raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail=f"a template did not hold: {'; '.join(problems)}"))
-    return revealed_from(written, templated_findings(current, written, frozenset(templated)), templated)
+    answer, refusals = current.answer, current.refusals
+    templated: set[str] = set()
+    every = frozenset(reveal_slots(skeleton, skeleton.roles))
+    for _ in range(len(every)):
+        found = with_fallbacks(material, skeleton, claims, answer, refusals)
+        if isinstance(found, Abstain):
+            raise Stopped(found)
+        answer, slots = found
+        templated |= set(slots)
+        written, problems = written_beats(material, skeleton, answer, claims, composer, [])
+        if not problems:
+            problems = gate_problems_in_draft(material, skeleton, claims, central, framed, written, composer)
+        if not problems:
+            return revealed_from(written, templated_findings(current, written, frozenset(templated)), tuple(sorted(templated)))
+        refusals = located_problems(problems, reveal_wheres(material, skeleton))
+        if refusals.unlocated or set(refusals.located) <= templated:
+            break
+    raise Stopped(Abstain(reason="review_refused_twice", stage="reveal", detail=f"a template did not hold: {'; '.join(refusals.reasons())}"))
 
 
 def templated_findings(current: RevealRound, written: Written, templated: frozenset[str]) -> tuple[Finding, ...]:
