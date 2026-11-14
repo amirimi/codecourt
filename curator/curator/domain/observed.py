@@ -44,3 +44,14 @@ def executed(probe: Probe, observation: Observation) -> dict[str, frozenset[int]
             return {path: expanded(ranges) for path, ranges in observation.used.items()}
         case other:
             assert_never(other)
+
+
+def executed_texts(blob: str, lines: frozenset[int]) -> dict[int, str]:
+    upstream = blob.splitlines()
+    return {line: upstream[line - 1] for line in lines if 1 <= line <= len(upstream)}
+
+
+def ran_differently(ran: dict[int, str], other: dict[int, str]) -> set[int]:
+    """The lines one run executed whose text the other run never executed (gate E7)."""
+    texts = set(other.values())
+    return {line for line, text in ran.items() if text not in texts}

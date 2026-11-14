@@ -84,7 +84,7 @@ def test_a_plan_with_no_decision_and_one_with_two_of_three_options_are_valid_rec
 
 
 def test_an_episode_without_probes_or_attribution_is_a_valid_record():
-    episode = Episode(id="ep_stub", profile="psf-requests", seed="seed", versions=(), relationships=(), events=(), probes=(), observations=(), attribution=None, cuts=(), outcomes=(), horizon=date(2026, 11, 13))
+    episode = Episode(id="ep_stub", profile="psf-requests", seed="seed", versions=(), relationships=(), events=(), probes=(), observations=(), discriminating=(), attribution=None, cuts=(), outcomes=(), horizon=date(2026, 11, 13))
     assert episode.attribution is None
 
 

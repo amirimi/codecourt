@@ -265,6 +265,7 @@ class Episode(Frozen):
     events: tuple[HistoryEvent, ...]
     probes: tuple[Probe, ...]
     observations: tuple[Observation, ...]
+    discriminating: tuple[str, ...]
     attribution: Attribution | None
     cuts: tuple[Cut, ...]
     outcomes: tuple[CutOutcome, ...]
@@ -281,9 +282,13 @@ class Episode(Frozen):
 
 
 class ExcerptSide(Frozen):
+    """One side of an excerpt: the upstream ranges it keeps and the runs inside a kept member that a marker line each
+    stands for."""
+
     revision: str
     blob_version: str
     kept: tuple[tuple[int, int], ...]
+    markers: tuple[tuple[int, int], ...] = ()
     sha256: str
 
 
@@ -303,6 +308,7 @@ class Excerpt(Frozen):
     after: ExcerptSide
     members: tuple[str, ...]
     left_out: tuple[str, ...]
+    marked: tuple[str, ...] = ()
 
 
 class Sentence(Frozen):

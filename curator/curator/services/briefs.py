@@ -65,9 +65,7 @@ def source(label: str, text: str) -> str:
 
 
 def executed_lines(episode: Episode, path: str, revision: str) -> set[int]:
-    if episode.attribution is None:
-        return set()
-    probes = {probe.id: probe for probe in episode.probes if probe.id in episode.attribution.probes}
+    probes = {probe.id: probe for probe in episode.probes if probe.id in episode.discriminating}
     lines: set[int] = set()
     for observation in episode.observations:
         if observation.probe_id in probes and observation.revision == revision:

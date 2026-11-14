@@ -38,7 +38,7 @@ from curator.domain.contracts import (
     Usage,
     version_id,
 )
-from curator.domain.distil import CodeInputs, distil
+from curator.domain.distil import CodeInputs, compared_revisions, distil
 from curator.domain.evidence_text import text_key
 from curator.domain.families import FamilyRegistry
 from curator.domain.observed import target_path
@@ -246,7 +246,7 @@ def code_versions(pipeline: Pipeline, episode: Episode, compared: CodeRevisions,
 
 def material_for(pipeline: Pipeline, episode: Episode, record: Cut, family: FamilySpec, texts: dict[str, str], code: CodeInputs) -> Material | Abstain:
     assert record.code is not None, "a cut that shows code compares revisions"
-    excerpts = distil(episode, record, pipeline.adapter.capacity(), code)
+    excerpts = distil(episode, record, pipeline.adapter.capacity(), code, compared_revisions(record, episode.cuts))
     if isinstance(excerpts, Abstain):
         return excerpts
     tests = {path: code.blob(path, record.code.reviewed) or "" for path in code.tests}
@@ -383,7 +383,7 @@ def build(pipeline: Pipeline, seed: Seed, meter: Meter, composer: Composer, tree
     codes: dict[str, CodeInputs] = {}
     for record in episode.cuts:
         assert record.code is not None, "a cut that shows code compares revisions"
-        codes[record.id] = gather_code(pipeline.git, record.code, (), pipeline.profile)
+        codes[record.id] = gather_code(pipeline.git, record.code, compared_revisions(record, episode.cuts) or (), pipeline.profile)
         episode = code_versions(pipeline, episode, record.code, codes[record.id])
     passed: set[str] = set()
     for family in families:

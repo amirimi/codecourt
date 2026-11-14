@@ -11,7 +11,7 @@ from curator.domain.contracts import Frozen
 GateId = Literal[
     "W1", "W2",
     "S1", "S2", "S3",
-    "C1", "C2", "C3", "C5", "C6",
+    "C1", "C2", "C3", "C5", "C6", "C7",
     "T1", "T2", "T3", "T4", "T5",
     "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11",
     "K1",
@@ -40,7 +40,7 @@ Reason = GateId | StopReason
 GATE_IDS: tuple[str, ...] = get_args(GateId)
 STOP_REASONS: tuple[str, ...] = get_args(StopReason)
 UNIVERSAL_GATES: tuple[GateId, ...] = (
-    "W1", "W2", "S1", "S2", "S3", "C1", "C2", "C3", "C5", "C6",
+    "W1", "W2", "S1", "S2", "S3", "C1", "C2", "C3", "C5", "C6", "C7",
     "T1", "T2", "T3", "T4", "T5", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "K1",
 )
 

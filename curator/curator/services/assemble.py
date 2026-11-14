@@ -508,6 +508,7 @@ def episode_from(context: Context, assembly: Assembly) -> Episode:
         events=tuple(sorted(assembly.events, key=lambda event: (event.at, event.kind))),
         probes=assembly.probes,
         observations=assembly.observations,
+        discriminating=tuple(probe.id for probe in assembly.discriminating),
         attribution=assembly.attribution,
         cuts=(),
         outcomes=(),

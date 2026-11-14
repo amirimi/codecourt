@@ -22,6 +22,7 @@ from curator.domain.contracts import (
     Excerpt,
     ExcerptSide,
 )
+from curator.domain.elision import rendered
 
 MAX_SAVED_SOURCE = 1500
 LIST_MARKER = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
@@ -108,9 +109,8 @@ def ref_resolves(evidence: Evidence, ref: EvidenceRef) -> bool:
     return version is not None and span is not None and version_intact(evidence, version) and sha256_of(span) == ref.sha256
 
 
-def kept_text(blob: str, kept: tuple[tuple[int, int], ...]) -> str:
-    lines = lines_of(blob)
-    return "".join("".join(lines[start - 1:end]) for start, end in kept)
+def kept_text(blob: str, kept: tuple[tuple[int, int], ...], markers: tuple[tuple[int, int], ...]) -> str:
+    return rendered(lines_of(blob), kept, markers)
 
 
 def side_blob(evidence: Evidence, side: ExcerptSide) -> str | None:
@@ -127,7 +127,7 @@ def excerpt_text(evidence: Evidence, side: ExcerptSide) -> str | None:
     blob = side_blob(evidence, side)
     if blob is None:
         return None
-    return kept_text(blob, side.kept)
+    return kept_text(blob, side.kept, side.markers)
 
 
 def excerpt_sides(excerpt: Excerpt) -> tuple[ExcerptSide, ...]:

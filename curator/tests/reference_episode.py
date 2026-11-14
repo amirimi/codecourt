@@ -44,7 +44,7 @@ from curator.domain.contracts import (
     short_id,
     version_id,
 )
-from curator.domain.distil import CodeInputs, Excerpts, distil
+from curator.domain.distil import CodeInputs, Excerpts, compared_revisions, distil
 from curator.domain.families import REGISTRY
 from curator.domain.outcome import Abstain
 from curator.domain.profile import Profile, load_profile
@@ -400,6 +400,7 @@ def build(git: GitObjects, store: FileStore) -> Reference:
         events=events,
         probes=probes,
         observations=found,
+        discriminating=discriminating,
         attribution=Attribution(result="introduced_with_target", commit=HEAD_4718, pull=4718, probes=discriminating, probed=2, path=(BASE_4851, HEAD_4718)),
         cuts=(),
         outcomes=(),
@@ -425,8 +426,9 @@ def with_cuts(episode: Episode, introducing: PullSnapshot, fix: PullSnapshot, gi
     excerpts: dict[str, Excerpts] = {}
     for record in (first, second):
         assert record.code is not None
-        code[record.id] = gather_code(git, record.code, (), profile)
-        distilled = distil(episode, record, LICODE_CAPACITY, code[record.id])
+        compared = compared_revisions(record, episode.cuts)
+        code[record.id] = gather_code(git, record.code, compared or (), profile)
+        distilled = distil(episode, record, LICODE_CAPACITY, code[record.id], compared)
         assert not isinstance(distilled, Abstain), distilled
         excerpts[record.id] = distilled
         texts.update(distilled.texts)

@@ -2,10 +2,11 @@
 
 Files are the pull request's changed files that hold a member the discriminating probe executed at `reviewed`,
 ranked by executed lines. In each, every member the pull request changed is kept, with every statement the harness
-used to run the probes, so the excerpt runs by itself. Kept members stay whole and everything else is elided. When the
-excerpts pass the adapter's capacity, changed members the probes never executed are left out, furthest from an
-executed member first, and named. When the executed members alone do not fit the candidate stops with `over_capacity`.
-Views follow while room remains: a caller, then the tests.
+used to run the probes, so the excerpt runs by itself. For harness probes kept members stay whole. For tests a kept
+function shows its hunks, and each longer run of other lines is marked. Everything else is elided. When the excerpts
+pass the adapter's capacity, changed members the probes never executed are left out, furthest from an executed member
+first, and named. When the executed members alone do not fit the candidate stops with `over_capacity`. Views follow
+while room remains: a caller, then the tests.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ from pathlib import PurePosixPath
 from curator.domain.contracts import Capacity, CodeRevisions, Cut, Episode, Excerpt, ExcerptSide, Frozen, Observation, ViewRole, sha256_text, short_id
 from curator.domain.elision import Cutting, Unit, by_name, changed_names, cut, identifiers, line_count, names_in_lines, names_in_ranges, units
 from curator.domain import observed
-from curator.domain.observed import DECIDING
+from curator.domain.hunks import member_lines
+from curator.domain.observed import DECIDING, executed, executed_texts, ran_differently
 from curator.domain.outcome import Abstain
 
 
@@ -54,22 +56,40 @@ def blob_key(path: str, revision: str) -> str:
     return f"{path}@{revision}"
 
 
+SideLines = dict[str, frozenset[int]]
+
+
 @dataclass
 class FilePlan:
-    """The members one shown file keeps on each side, and what fitting it to the capacity left out."""
+    """The members one shown file keeps on each side, the lines a kept function shows on each side when the evidence
+    is tests, and what fitting it to the capacity left out."""
 
     path: str
     after: set[str]
     before: set[str]
     altered: set[str]
     removable: list[str]
+    inside_after: SideLines = field(default_factory=dict)
+    inside_before: SideLines = field(default_factory=dict)
     left_out: list[str] = field(default_factory=list)
 
 
-def discriminating_probes(episode: Episode) -> tuple[str, ...]:
-    if episode.attribution is None:
-        return ()
-    return episode.attribution.probes
+def compared_revisions(cut_record: Cut, cuts: tuple[Cut, ...]) -> tuple[str, str] | None:
+    """The revision that has the behaviour and the one that corrects it, which gate E7 compares: the introducing
+    change's reviewed revision and the correction's, or, for a correction shown alone, its base and its head."""
+    if cut_record.code is None:
+        return None
+    if cut_record.prerequisite is not None:
+        prerequisite = next((other for other in cuts if other.id == cut_record.prerequisite), None)
+        if prerequisite is None or prerequisite.code is None:
+            return None
+        return prerequisite.code.reviewed, cut_record.code.reviewed
+    follower = next((other for other in cuts if other.prerequisite == cut_record.id), None)
+    if follower is not None:
+        if follower.code is None:
+            return None
+        return cut_record.code.reviewed, follower.code.reviewed
+    return cut_record.code.base, cut_record.code.reviewed
 
 
 def target_path(episode: Episode, probe_id: str) -> str | None:
@@ -89,7 +109,7 @@ def runs_at(episode: Episode, probe_ids: tuple[str, ...], revision: str) -> tupl
 def all_runs_at(episode: Episode, revision: str) -> tuple[Observation, ...]:
     """The runs an excerpt must hold the code of: every harness probe, because the case runs them all on the excerpt,
     and the discriminating tests alone, because no test runs on the excerpt and E5 asks only for theirs."""
-    shown = tuple(probe.id for probe in episode.probes if probe.tier == "harness" or probe.id in discriminating_probes(episode))
+    shown = tuple(probe.id for probe in episode.probes if probe.tier == "harness" or probe.id in episode.discriminating)
     return runs_at(episode, shown, revision)
 
 
@@ -141,7 +161,52 @@ def ran_by_tests(episode: Episode) -> bool:
     return bool(episode.probes) and all(probe.tier == "tests" for probe in episode.probes)
 
 
-def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path: str, discriminating: tuple[str, ...]) -> FilePlan:
+def changed_lines_by_side(before: str | None, after: str) -> tuple[frozenset[int], frozenset[int]]:
+    """The lines a diff changes on each side. An insertion marks the lines either side of where it lands."""
+    before_lines: list[str] = []
+    if before is not None:
+        before_lines = before.splitlines()
+    matcher = difflib.SequenceMatcher(a=before_lines, b=after.splitlines(), autojunk=False)
+    old: set[int] = set()
+    new: set[int] = set()
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            continue
+        old |= set(range(i1 + 1, i2 + 1)) or {i1, i1 + 1}
+        new |= set(range(j1 + 1, j2 + 1)) or {j1, j1 + 1}
+    return frozenset(old), frozenset(new)
+
+
+def differing_lines(episode: Episode, discriminating: tuple[str, ...], code: CodeInputs, compared: tuple[str, str] | None, path: str, revision: str) -> frozenset[int]:
+    """The lines of one file at one revision that a discriminating probe ran there and not at the compared revision."""
+    if compared is None or revision not in compared:
+        return frozenset()
+    other = compared[0]
+    if revision == compared[0]:
+        other = compared[1]
+    text, other_text = code.blob(path, revision), code.blob(path, other)
+    if text is None or other_text is None:
+        return frozenset()
+    found: set[int] = set()
+    for probe in episode.probes:
+        if probe.id not in discriminating:
+            continue
+        here = next((item for item in runs_at(episode, (probe.id,), revision)), None)
+        there = next((item for item in runs_at(episode, (probe.id,), other)), None)
+        if here is None or there is None:
+            continue
+        ran = executed_texts(text, executed(probe, here).get(path, frozenset()))
+        ran_there = executed_texts(other_text, executed(probe, there).get(path, frozenset()))
+        found |= ran_differently(ran, ran_there)
+    return frozenset(found)
+
+
+def side_lines(source: str, names: set[str], changed: frozenset[int], required: frozenset[int]) -> SideLines:
+    present = by_name(units(source))
+    return {name: member_lines(source, present[name], changed, required) for name in names if name in present}
+
+
+def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path: str, discriminating: tuple[str, ...], compared: tuple[str, str] | None) -> FilePlan:
     after_source = code.blob(path, revisions.reviewed)
     assert after_source is not None, f"{path} was ranked without its blob at {revisions.reviewed}"
     altered, removed = changed_names(code.blob(path, revisions.base), after_source)
@@ -162,7 +227,13 @@ def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path
         (name for name in altered if name in after_units and name not in needed_after | executed),
         key=lambda name: (-distance(after_units[name], executed_units), name),
     )
-    return FilePlan(path=path, after=(altered & set(after_units)) | needed_after, before=before, altered=altered, removable=removable)
+    plan = FilePlan(path=path, after=(altered & set(after_units)) | needed_after, before=before, altered=altered, removable=removable)
+    if ran_by_tests(episode):
+        old, new = changed_lines_by_side(teaching_source, after_source)
+        plan.inside_after = side_lines(after_source, plan.after, new, differing_lines(episode, discriminating, code, compared, path, revisions.reviewed))
+        if teaching_source is not None:
+            plan.inside_before = side_lines(teaching_source, plan.before, old, differing_lines(episode, discriminating, code, compared, path, revisions.teaching_base))
+    return plan
 
 
 def changed_line_count(before: str, after: str) -> int:
@@ -176,8 +247,8 @@ def cuttings(plan: FilePlan, code: CodeInputs, revisions: CodeRevisions) -> tupl
     teaching_source = code.blob(plan.path, revisions.teaching_base)
     before = None
     if teaching_source is not None:
-        before = cut(teaching_source, plan.before)
-    return before, cut(after_source, plan.after)
+        before = cut(teaching_source, plan.before, plan.inside_before)
+    return before, cut(after_source, plan.after, plan.inside_after)
 
 
 def side_text(cutting: Cutting | None) -> str:
@@ -229,7 +300,7 @@ def side(episode: Episode, path: str, revision: str, cutting: Cutting, texts: di
         return Gap(detail=f"no blob version of {path} at {revision}")
     digest = sha256_text(cutting.text)
     texts[digest] = cutting.text
-    return ExcerptSide(revision=revision, blob_version=version, kept=cutting.kept, sha256=digest)
+    return ExcerptSide(revision=revision, blob_version=version, kept=cutting.kept, markers=cutting.markers, sha256=digest)
 
 
 def file_names(paths: tuple[str, ...]) -> dict[str, str]:
@@ -252,12 +323,18 @@ def change_excerpt(episode: Episode, cut_record: Cut, code: CodeInputs, plan: Fi
         return after_side
     before_side = None
     members = set(after_cut.names)
+    after_source = code.blob(plan.path, revisions.reviewed)
+    assert after_source is not None
+    marked = set(after_cut.marked(after_source))
     if before_cut is not None:
         found = side(episode, plan.path, revisions.teaching_base, before_cut, texts)
         if isinstance(found, Gap):
             return found
         before_side = found
         members |= set(before_cut.names)
+        teaching_source = code.blob(plan.path, revisions.teaching_base)
+        assert teaching_source is not None
+        marked |= set(before_cut.marked(teaching_source))
     return Excerpt(
         id=short_id("xc", cut_record.id, "change", plan.path),
         kind="change",
@@ -268,6 +345,7 @@ def change_excerpt(episode: Episode, cut_record: Cut, code: CodeInputs, plan: Fi
         after=after_side,
         members=tuple(sorted(members)),
         left_out=tuple(plan.left_out),
+        marked=tuple(sorted(marked)),
     )
 
 
@@ -382,18 +460,19 @@ def view_role(role: str) -> ViewRole:
             return "library"
 
 
-def distil(episode: Episode, cut_record: Cut, capacity: Capacity, code: CodeInputs) -> Excerpts | Abstain:
-    """The excerpts and views one cut shows, within the adapter's capacity."""
+def distil(episode: Episode, cut_record: Cut, capacity: Capacity, code: CodeInputs, compared: tuple[str, str] | None) -> Excerpts | Abstain:
+    """The excerpts and views one cut shows, within the adapter's capacity. `compared` names the revisions gate E7
+    compares, and their blobs are among `code`'s."""
     revisions = cut_record.code
     assert revisions is not None, "distilling needs a cut that compares revisions"
-    discriminating = discriminating_probes(episode)
+    discriminating = episode.discriminating
     if not discriminating:
         return Abstain(reason="no_discriminating_probe", stage="distil", detail="the episode attributes no discriminating probe")
     executed = executed_lines(episode, runs_at(episode, discriminating, revisions.reviewed))
     paths = ranked_files(code, revisions, executed, capacity.files)
     if not paths:
         return Abstain(reason="unharnessable", stage="distil", detail=f"no discriminating probe executed a changed member at {revisions.reviewed}")
-    plans = [file_plan(episode, code, revisions, path, discriminating) for path in paths]
+    plans = [file_plan(episode, code, revisions, path, discriminating, compared) for path in paths]
     if not fitted(plans, code, revisions, capacity):
         return Abstain(reason="over_capacity", stage="distil", detail="the executed members alone pass the adapter's capacity")
     texts: dict[str, str] = {}

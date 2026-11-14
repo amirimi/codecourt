@@ -89,7 +89,7 @@ def one_excerpt_line_altered() -> Run:
 def members_reordered() -> Run:
     found = edits.excerpt(PAIR.first, "ex_4718_sessions")
     blob = PAIR.first.evidence.texts[edits.version(PAIR.first, found.after.blob_version).object_sha256]
-    text = kept_text(blob, ((16, 16), (93, 96), (247, 265), (133, 133), (118, 132)))
+    text = kept_text(blob, ((16, 16), (93, 96), (247, 265), (133, 133), (118, 132)), ())
     return first(excerpt_text_swapped(PAIR.first, "ex_4718_sessions", text))
 
 
@@ -97,9 +97,29 @@ def statement_inside_function_removed() -> Run:
     found = edits.excerpt(PAIR.first, "ex_4718_sessions")
     blob = PAIR.first.evidence.texts[edits.version(PAIR.first, found.after.blob_version).object_sha256]
     kept = ((16, 16), (93, 96), (118, 133), (247, 259), (262, 265))
-    text = kept_text(blob, kept)
+    text = kept_text(blob, kept, ())
     side = found.after.model_copy(update={"kept": kept, "sha256": sha256_of(text)})
     return first(edits.edit_excerpt(PAIR.first, found.model_copy(update={"after": side}), {side.sha256: text}))
+
+
+def as_tests(journey: Journey) -> Journey:
+    episode = journey.evidence.episode
+    return edits.with_episode(journey, episode.model_copy(update={"probes": tuple(probe.model_copy(update={"tier": "tests"}) for probe in episode.probes)}))
+
+
+def rebuild_auth_marked(journey: Journey, marked: tuple[str, ...]) -> Journey:
+    """rebuild_auth shown down to its `if` block's comment, its last eight lines marked."""
+    found = edits.excerpt(journey, "ex_4718_sessions")
+    blob = journey.evidence.texts[edits.version(journey, found.after.blob_version).object_sha256]
+    kept = ((16, 16), (93, 96), (118, 133), (247, 257))
+    markers = ((258, 265),)
+    text = kept_text(blob, kept, markers)
+    side = found.after.model_copy(update={"kept": kept, "markers": markers, "sha256": sha256_of(text)})
+    return edits.edit_excerpt(journey, found.model_copy(update={"after": side, "marked": marked}), {side.sha256: text})
+
+
+def marked_member_unnamed() -> Run:
+    return first(rebuild_auth_marked(as_tests(PAIR.first), ()))
 
 
 def teaching_base_gives_another_value() -> Run:
@@ -109,7 +129,7 @@ def teaching_base_gives_another_value() -> Run:
 def excerpt_that_does_not_parse() -> Run:
     found = edits.excerpt(PAIR.second, "ex_4851_caller")
     blob = PAIR.second.evidence.texts[edits.version(PAIR.second, found.after.blob_version).object_sha256]
-    text = kept_text(blob, ((95, 95),))
+    text = kept_text(blob, ((95, 95),), ())
     side = found.after.model_copy(update={"kept": ((95, 95),), "sha256": sha256_of(text)})
     return second(edits.edit_excerpt(PAIR.second, found.model_copy(update={"after": side}), {side.sha256: text}))
 
@@ -122,7 +142,7 @@ def changed_member_left_out_unnamed() -> Run:
     for name, made, kept in (("before", found.before, ((16, 16), (93, 96), (118, 132))), ("after", found.after, ((16, 16), (93, 96), (118, 141)))):
         assert made is not None
         blob = journey.evidence.texts[edits.version(journey, made.blob_version).object_sha256]
-        text = kept_text(blob, kept)
+        text = kept_text(blob, kept, ())
         sides[name] = made.model_copy(update={"kept": kept, "sha256": sha256_of(text)})
         texts[sides[name].sha256] = text
     return second(edits.edit_excerpt(journey, found.model_copy(update=sides), texts))
@@ -314,6 +334,7 @@ FAILURES: tuple[tuple[str, Callable[[], Run]], ...] = (
     ("C3", teaching_base_gives_another_value),
     ("C5", excerpt_that_does_not_parse),
     ("C6", changed_member_left_out_unnamed),
+    ("C7", marked_member_unnamed),
     ("T1", exhibit_version_dated_after_boundary),
     ("T2", frame_read_a_later_version),
     ("T3", option_states_the_later_fix),
@@ -369,6 +390,17 @@ def test_every_gate_this_build_decides_has_a_failing_case():
 def test_a_reordered_member_and_a_removed_statement_also_fail_c2(policy):
     for broken in (members_reordered, statement_inside_function_removed, one_excerpt_line_altered):
         assert not edits.gate(edits.results(broken(), policy), "C2").passed
+
+
+def test_a_marker_in_a_harness_journey_fails_c2(policy):
+    found = edits.results(first(rebuild_auth_marked(PAIR.first, ("SessionRedirectMixin.rebuild_auth",))), policy)
+    assert not edits.gate(found, "C2").passed
+    assert edits.gate(found, "C7").passed
+
+
+def test_naming_the_marked_member_lets_c1_c2_c5_and_c7_hold_in_a_tests_journey(policy):
+    found = edits.results(first(rebuild_auth_marked(as_tests(PAIR.first), ("SessionRedirectMixin.rebuild_auth",))), policy)
+    assert [gate_id for gate_id in ("C1", "C2", "C5", "C6", "C7") if not edits.gate(found, gate_id).passed] == []
 
 
 def test_naming_the_left_out_member_lets_c6_hold(policy):

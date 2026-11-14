@@ -9,8 +9,10 @@ brings the blank lines that precede it upstream, which keeps upstream's spacing 
 from __future__ import annotations
 
 import ast
+import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from types import MappingProxyType
 from typing import Literal
 
 from curator.domain.contracts import Frozen
@@ -18,6 +20,8 @@ from curator.domain.contracts import Frozen
 
 UnitKind = Literal["docstring", "statement", "class_header", "member"]
 Ranges = tuple[tuple[int, int], ...]
+MARKER = re.compile(r"^(?P<indent>\s*)# \[(?P<count>\d+) lines not shown\]$")
+NOTHING_INSIDE: Mapping[str, frozenset[int]] = MappingProxyType({})
 
 
 class Unit(Frozen):
@@ -34,12 +38,82 @@ class Unit(Frozen):
 
 
 class Cutting(Frozen):
-    """An excerpt of one blob: the upstream ranges it keeps, the statements and members they hold (class headers
-    implied), and the text they make."""
+    """An excerpt of one blob: the upstream ranges it keeps, the runs inside a kept member that one marker line each
+    stands for, the statements and members they hold (class headers implied), and the text they make."""
 
     kept: Ranges
+    markers: Ranges = ()
     names: tuple[str, ...]
     text: str
+
+    def marked(self, source: str) -> tuple[str, ...]:
+        """The members that hold a marker."""
+        found = units(source)
+        return tuple(unit.name for unit in found if unit.kind in ("statement", "member") and any(unit.start <= start <= unit.end for start, _ in self.markers))
+
+
+def marker_line(indent: str, count: int) -> str:
+    return f"{indent}# [{count} lines not shown]\n"
+
+
+def marker_count(line: str) -> int | None:
+    found = MARKER.match(line.rstrip("\n"))
+    if found is None:
+        return None
+    return int(found.group("count"))
+
+
+def holds_marker(text: str) -> bool:
+    return any(marker_count(line) is not None for line in text.splitlines())
+
+
+def indentation(line: str) -> str:
+    return line[: len(line) - len(line.lstrip())]
+
+
+def marker_indent(lines: list[str], kept: Ranges, marked_end: int) -> str:
+    """A marker sits at the indentation of the shown line right after its run, or, when its run ends its member,
+    of the last shown line before it."""
+    following = next((start for start, _ in kept if start == marked_end + 1), None)
+    if following is not None:
+        for line in lines[following - 1:]:
+            if line.strip():
+                return indentation(line)
+    before = [line for start, end in kept if end < marked_end for line in lines[start - 1:end] if line.strip()]
+    if before:
+        return indentation(before[-1])
+    return ""
+
+
+def rendered(lines: list[str], kept: Ranges, markers: Ranges) -> str:
+    """The excerpt text of kept upstream lines, with one marker line for each marked run."""
+    pending = sorted(markers)
+    out = []
+    for start, end in kept:
+        while pending and pending[0][1] < start:
+            marked_start, marked_end = pending.pop(0)
+            out.append(marker_line(marker_indent(lines, kept, marked_end), marked_end - marked_start + 1))
+        out.append("".join(lines[start - 1:end]))
+    for marked_start, marked_end in pending:
+        out.append(marker_line(marker_indent(lines, kept, marked_end), marked_end - marked_start + 1))
+    return "".join(out)
+
+
+def unshown_runs(shown: Iterable[int], start: int, end: int) -> list[tuple[int, int]]:
+    """The runs of lines from start to end that are not shown, in order."""
+    visible = set(shown)
+    found = []
+    run_start = None
+    for line in range(start, end + 1):
+        if line in visible:
+            if run_start is not None:
+                found.append((run_start, line - 1))
+                run_start = None
+        elif run_start is None:
+            run_start = line
+    if run_start is not None:
+        found.append((run_start, end))
+    return found
 
 
 def statement_label(node: ast.stmt) -> str:
@@ -172,26 +246,33 @@ def leading_blanks(lines: list[str], start: int, floor: int) -> int:
     return line
 
 
-def cut(source: str, names: Iterable[str]) -> Cutting:
-    """The excerpt that keeps exactly the named units, with each class header a kept member needs."""
+def cut(source: str, names: Iterable[str], inside: Mapping[str, frozenset[int]] = NOTHING_INSIDE) -> Cutting:
+    """The excerpt that keeps exactly the named units, with each class header a kept member needs. A unit named in
+    `inside` shows only those of its lines, and each run of its other lines is marked."""
     lines = source.splitlines(keepends=True)
     found = units(source)
     kept_names = with_headers(found, names)
     chosen = sorted((unit for unit in found if unit.name in kept_names), key=lambda unit: unit.start)
     ranges: list[tuple[int, int]] = []
+    markers: list[tuple[int, int]] = []
     previous_end = 0
     for unit in chosen:
         start = unit.start
         if ranges:
             start = leading_blanks(lines, unit.start, previous_end)
-        if ranges and start <= ranges[-1][1] + 1:
-            ranges[-1] = (ranges[-1][0], unit.end)
-        else:
-            ranges.append((start, unit.end))
+        runs: list[tuple[int, int]] = []
+        if unit.name in inside:
+            runs = unshown_runs(inside[unit.name], unit.start, unit.end)
+        markers.extend(runs)
+        pieces = unshown_runs({line for run_start, run_end in runs for line in range(run_start, run_end + 1)}, start, unit.end)
+        for piece_start, piece_end in pieces:
+            if ranges and piece_start <= ranges[-1][1] + 1:
+                ranges[-1] = (ranges[-1][0], piece_end)
+            else:
+                ranges.append((piece_start, piece_end))
         previous_end = unit.end
-    text = "".join("".join(lines[start - 1:end]) for start, end in ranges)
     members = tuple(unit.name for unit in chosen if unit.kind != "class_header")
-    return Cutting(kept=tuple(ranges), names=members, text=text)
+    return Cutting(kept=tuple(ranges), markers=tuple(markers), names=members, text=rendered(lines, tuple(ranges), tuple(markers)))
 
 
 def names_in_lines(found: tuple[Unit, ...], lines: set[int]) -> set[str]:

@@ -60,7 +60,7 @@ def teaching_check(episode: Episode, family: FamilySpec, facts: CutFacts, candid
     candidate, and every probe's result at both."""
     code = CodeRevisions(reviewed=facts.reviewed, base=facts.base, teaching_base=facts.base)
     provisional = cut_record(family, facts, CutChoice(code=code, prerequisite=None), ())
-    excerpts = distil(episode, provisional, capacity, gather_code(git, code, (), profile))
+    excerpts = distil(episode, provisional, capacity, gather_code(git, code, (), profile), None)
     if isinstance(excerpts, Abstain):
         return excerpts
     return TeachingBaseCheck(
