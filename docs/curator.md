@@ -1216,6 +1216,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | P2 | Yes, for pull request 4718. All six review and comment commit ids were fetched by hash | A family may cut at a review revision where they resolve |
 | P3 | Yes, in the one case tried. The archive holds issue 4850's body at `opened`, under `requests/requests` | `archive_event` may be built in M7 |
 | P4 | 1 of 100. 91 fixes gave no probe, 8 gave probes the harness could not run, and the one reached gave no discriminating probe | The second sandbox tier moves ahead of the unseen run. M3 waits for it |
+| P4, second tier | 25 of 100, 20 with a discriminating test. werkzeug gave 20 of 25, urllib3 4, starlette 1 and httpx 0. Most misses are tests whose environment cannot import a module or start pytest | The bar of one in five is met, and the unseen run may start. The development profiles gave 66 of 100 |
 | P5 | Not asked yet | It needs the publish token of M4 |
 
 The answers and their evidence are in `curator/tests/golden/feasibility/`.

@@ -1,0 +1,100 @@
+urllib3/urllib3#5315	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#5254	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#5255	tests	unrunnable	2 probes	0 discriminating	errored 2
+urllib3/urllib3#5062	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#4960	tests	unrunnable	2 probes	0 discriminating	errored 2
+urllib3/urllib3#3797	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#4952	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#3769	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#3755	tests	no_test	0 probes	0 discriminating	the fix adds or changes no test function
+urllib3/urllib3#3736	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#3664	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#3655	tests	unrunnable	2 probes	0 discriminating	errored 2
+urllib3/urllib3#3620	tests	unrunnable	2 probes	0 discriminating	errored 2
+urllib3/urllib3#3556	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#3489	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#3448	tests	no_test	0 probes	0 discriminating	the fix adds or changes no test function
+urllib3/urllib3#3252	tests	unrunnable	16 probes	0 discriminating	errored 16
+urllib3/urllib3#3405	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#3333	tests	unrunnable	1 probes	0 discriminating	absent 1
+urllib3/urllib3#3326	tests	reached	1 probes	1 discriminating	
+urllib3/urllib3#3271	tests	reached	1 probes	0 discriminating	
+urllib3/urllib3#3183	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#3055	tests	reached	2 probes	2 discriminating	
+urllib3/urllib3#3022	tests	unrunnable	1 probes	0 discriminating	errored 1
+urllib3/urllib3#2998	tests	reached	2 probes	2 discriminating	
+encode/httpx#2986	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#2701	tests	unrunnable	3 probes	0 discriminating	errored 3
+encode/httpx#2671	tests	unrunnable	3 probes	0 discriminating	errored 3
+encode/httpx#2659	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#2423	tests	unrunnable	5 probes	0 discriminating	errored 5
+encode/httpx#2156	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#2026	tests	no_test	0 probes	0 discriminating	the fix adds or changes no test function
+encode/httpx#1827	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1537	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1465	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1469	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1351	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1349	tests	unrunnable	3 probes	0 discriminating	errored 3
+encode/httpx#1324	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1312	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1307	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1267	tests	unrunnable	2 probes	0 discriminating	errored 2
+encode/httpx#1240	tests	unrunnable	3 probes	0 discriminating	errored 3
+encode/httpx#1205	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1190	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1159	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1170	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1156	tests	unrunnable	5 probes	0 discriminating	errored 5
+encode/httpx#1075	tests	unrunnable	1 probes	0 discriminating	errored 1
+encode/httpx#1055	tests	unrunnable	1 probes	0 discriminating	errored 1
+pallets/werkzeug#2365	tests	reached	1 probes	0 discriminating	
+pallets/werkzeug#2263	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#2074	tests	reached	3 probes	1 discriminating	
+pallets/werkzeug#2022	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#2014	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#2004	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#1989	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#1798	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#1734	tests	reached	2 probes	0 discriminating	
+pallets/werkzeug#1673	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#1574	tests	reached	2 probes	2 discriminating	
+pallets/werkzeug#1584	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#1540	tests	reached	1 probes	0 discriminating	
+pallets/werkzeug#1524	tests	unrunnable	3 probes	0 discriminating	failed 3
+pallets/werkzeug#1522	tests	unrunnable	1 probes	0 discriminating	failed 1
+pallets/werkzeug#1535	tests	unrunnable	1 probes	0 discriminating	errored 1
+pallets/werkzeug#1499	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#1496	tests	reached	2 probes	2 discriminating	
+pallets/werkzeug#1494	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#2017	tests	reached	3 probes	0 discriminating	
+pallets/werkzeug#2620	tests	reached	7 probes	2 discriminating	
+pallets/werkzeug#2043	tests	no_test	0 probes	0 discriminating	the fix adds or changes no test function
+pallets/werkzeug#3215	tests	reached	2 probes	1 discriminating	
+pallets/werkzeug#3129	tests	reached	1 probes	1 discriminating	
+pallets/werkzeug#3069	tests	no_test	0 probes	0 discriminating	the fix adds or changes no test function
+Kludex/starlette#3029	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#2194	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#1715	tests	unrunnable	4 probes	0 discriminating	errored 4
+Kludex/starlette#1648	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#1377	tests	unrunnable	2 probes	0 discriminating	errored 2
+Kludex/starlette#1643	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#1512	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#1472	tests	unrunnable	9 probes	0 discriminating	errored 9
+Kludex/starlette#1349	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#1459	tests	unrunnable	2 probes	0 discriminating	errored 2
+Kludex/starlette#1262	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#1023	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#2334	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#1692	tests	unrunnable	15 probes	0 discriminating	errored 15
+Kludex/starlette#1580	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#1132	tests	no_test	0 probes	0 discriminating	the fix adds or changes no test function
+Kludex/starlette#812	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#2352	tests	unrunnable	2 probes	0 discriminating	errored 2
+Kludex/starlette#1991	tests	unrunnable	1 probes	0 discriminating	errored 1
+Kludex/starlette#1444	tests	unrunnable	6 probes	0 discriminating	errored 6
+Kludex/starlette#1675	tests	unrunnable	2 probes	0 discriminating	errored 2
+Kludex/starlette#3317	tests	reached	1 probes	1 discriminating	
+Kludex/starlette#2909	tests	unrunnable	5 probes	0 discriminating	errored 5
+Kludex/starlette#2865	tests	unrunnable	6 probes	0 discriminating	errored 6
+Kludex/starlette#2711	tests	unrunnable	1 probes	0 discriminating	errored 1

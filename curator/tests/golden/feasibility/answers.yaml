@@ -35,6 +35,24 @@ P4:
     fixes found socket-level tests against a live server, properties set on objects, and middleware exercised through
     a WSGI environment: real limits of tier 1, not proposal defects.
   consequence: Below one in five, so the second sandbox tier moves ahead of the unseen run.
+P4_tier2:
+  question: The same 100 fixes, with the second tier frozen at b814668. How many does either tier reach?
+  answer: 25 of 100, 20 with a test that fails at the fix's base and passes at its head
+  evidence: >-
+    p4-tier2-results.tsv, run on 2026-11-14 with `curator feasibility --run p4-tier2`. pallets/werkzeug 20 reached and
+    16 discriminating, urllib3/urllib3 4 and 3, Kludex/starlette 1 and 1, encode/httpx 0. 69 were unrunnable and 6
+    changed no test function. The errored test results name ModuleNotFoundError 159 times, a pytest session that
+    could not start 92 times, RuntimeError 34 times and a skip 6 times. Counts and reasons only: no rule changed in
+    response.
+  consequence: At least one in five, so the unseen run may start.
+development_reach:
+  question: How many of 100 fixes from the five development profiles does either tier reach?
+  answer: 66 of 100, 53 with a discriminating test
+  evidence: >-
+    dev-reach-results.tsv, run on 2026-11-14 before the dependency reader followed tox and noxfile sessions and before
+    the plugin autoload retry, so it understates the frozen tier. psf/requests, pallets/click, pypa/packaging,
+    python-attrs/attrs and marshmallow-code/marshmallow, 20 each. The tier was tuned on these and on nothing else.
+  consequence: The tier was frozen and P4 measured once on the held-out profiles.
 P5:
   question: Does a pull request opened with the publish token start CI, and can the curator read that run's conclusion?
   answer: pending
