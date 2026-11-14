@@ -3,7 +3,11 @@ environment at /env and writes one JSON document to stdout, nothing else.
 
 /work/request.json holds {"nodes": [...], "overlay": [...], "test_seconds": n, "source_root": ""}. The tree already
 has the overlay laid over it. The stand-in metadata of the project is at /work/meta. When pytest cannot start, every
-requested test is `errored` with the last error its output names."""
+requested test is `errored` with the last error its output names.
+
+A pytest plugin that a dependency registers, and that cannot import in this environment, stops pytest before any test
+runs. When the first session gives no results, a second one runs with plugin autoloading off, so such a plugin costs
+only the tests that need its fixtures."""
 
 import json
 import os
@@ -54,9 +58,7 @@ def failed_session(request, output):
     return {"results": results}
 
 
-def main():
-    with open(REQUEST) as handle:
-        request = json.load(handle)
+def session(request, autoload):
     environment = dict(os.environ)
     environment.update(
         {
@@ -68,16 +70,27 @@ def main():
             "CURATOR_TRACE_OUT": OUT,
         }
     )
+    if not autoload:
+        environment["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     command = [sys.executable, "-m", "pytest", "-p", "curator_trace", "-p", "no:cacheprovider", "-o", "addopts=", "-q", "--rootdir", TREE, *files_of(request["nodes"])]
     try:
-        finished = subprocess.run(command, cwd=TREE, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=BATCH_SECONDS)
+        finished = subprocess.run(command, cwd=TREE, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=BATCH_SECONDS // 2)
         output = finished.stdout.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
         output = "E   CuratorTimeout: the batch ran past its time limit"
-    if os.path.exists(OUT):
-        with open(OUT) as handle:
-            document = json.load(handle)
-    else:
+    if not os.path.exists(OUT):
+        return None, output
+    with open(OUT) as handle:
+        return json.load(handle), output
+
+
+def main():
+    with open(REQUEST) as handle:
+        request = json.load(handle)
+    document, output = session(request, True)
+    if document is None:
+        document, output = session(request, False)
+    if document is None:
         document = failed_session(request, output)
     sys.stderr.write(output[-4000:])
     sys.stdout.write(json.dumps(document, sort_keys=True))
