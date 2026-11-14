@@ -11,7 +11,8 @@ For every sentence, by its label, answer `yes` when its claims support everythin
 they hold or says something they contradict, and `unsure` when you cannot tell. Answer `no` only when you can name the
 words that go beyond the claims, and quote them in `note`. A sentence its claims support is `yes`, even when another
 sentence would have been clearer. A plain reading of a returned value that the shown code makes explicit, such as
-`True` leading to the header's deletion, is supported. List in `claims` the claim numbers
+`True` leading to the header's deletion, is supported. So is a plain reading of a test's own lines in a claim's
+evidence, such as the inputs it passes and the result it asserts. List in `claims` the claim numbers
 you relied on, and explain any `no` or `unsure` in `note`. A sentence that states something does not exist or was not
 done is supported only by an `absence` claim.
 

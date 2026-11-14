@@ -64,7 +64,7 @@ SEED = Seed(
 
 def rebuild_auth_probe(old: str, new: str) -> Probe:
     args = ({"$ns": {"url": new, "headers": {"Authorization": "Basic secret"}}}, {"$ns": {"request": {"$ns": {"url": old}}}})
-    return Probe(id=probe_id(REBUILD_AUTH, args, READ), target=REBUILD_AUTH, args=args, self_attrs={"trust_env": False}, read=READ, asserted=None, origin="generated", origin_ref=None)
+    return Probe(id=probe_id(REBUILD_AUTH, args, READ), tier="harness", target=REBUILD_AUTH, args=args, self_attrs={"trust_env": False}, read=READ, asserted=None, origin="generated", origin_ref=None, overlay=None)
 
 
 TABLE_PROBES = tuple(rebuild_auth_probe(old, new) for (old, new), _ in TABLE)
@@ -95,7 +95,7 @@ def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox
     shutil.copytree(golden, store.root)
     sources = sources_over(ReplayHttp(store), store, git, policy, profile)
     meter = Meter(limits=policy.budget, price=policy.price())
-    episode = assemble(SEED, family, store, sandbox, sources, git, profile, policy, meter)
+    episode = assemble(SEED, family, store, sandbox, sources, git, profile, policy, meter, None)
     files = PackageFiles(git=git, roots=profile.package_roots)
     table = observe(TABLE_PROBES, TABLE_REVISIONS, sandbox, files)
     controls: tuple[Observation, ...] = ()

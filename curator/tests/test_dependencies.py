@@ -1,0 +1,142 @@
+"""The static reading of a revision's dependency inputs and the interpreter chosen for it. Nothing here runs upstream
+code: setup.py is read by AST."""
+
+from datetime import date
+
+from curator.domain.dependencies import Interpreter, Unresolved, environment_spec, included_paths, project_inputs
+
+
+INTERPRETERS = (
+    Interpreter(version="3.8.20", released=date(2019, 10, 14)),
+    Interpreter(version="3.9.25", released=date(2020, 10, 5)),
+    Interpreter(version="3.10.22", released=date(2021, 10, 4)),
+    Interpreter(version="3.11.18", released=date(2022, 10, 24)),
+    Interpreter(version="3.12.16", released=date(2023, 10, 2)),
+)
+
+SETUP_PY_2018 = '''
+import os
+from setuptools import setup
+
+requires = [
+    'chardet>=3.0.2,<3.1.0',
+    'idna>=2.5,<2.8',
+]
+test_requirements = ['pytest-httpbin==0.0.7', 'pytest-mock', 'pytest>=2.8.0']
+
+setup(
+    name='requests',
+    install_requires=requires,
+    tests_require=test_requirements,
+    extras_require={'security': ['pyOpenSSL >= 0.14'], 'socks': ['PySocks>=1.5.6, !=1.5.7']},
+    python_requires=">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*",
+)
+'''
+
+PYPROJECT = '''
+[project]
+name = "Click"
+requires-python = ">=3.10"
+dependencies = ["colorama; platform_system == 'Windows'"]
+
+[project.optional-dependencies]
+docs = ["sphinx"]
+
+[dependency-groups]
+tests = ["pytest", {include-group = "typing"}]
+typing = ["mypy"]
+'''
+
+SETUP_CFG = '''
+[metadata]
+name = attrs
+
+[options]
+python_requires = >=3.6
+install_requires =
+
+[options.extras_require]
+tests =
+    hypothesis
+    pytest>=4.3.0
+docs = sphinx
+'''
+
+
+def test_setup_py_gives_runtime_and_tests_require_by_ast():
+    found = project_inputs({"setup.py": SETUP_PY_2018}, (), "fallback")
+    assert found.name == "requests"
+    assert found.requirements == ("chardet<3.1.0,>=3.0.2", "idna<2.8,>=2.5", "pytest-httpbin==0.0.7", "pytest-mock", "pytest>=2.8.0")
+    assert found.requires_python == ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*"
+
+
+def test_pyproject_takes_the_tests_group_with_its_includes_and_not_docs():
+    found = project_inputs({"pyproject.toml": PYPROJECT}, (), "fallback")
+    assert found.name == "Click"
+    assert found.requirements == ('colorama; platform_system == "Windows"', "mypy", "pytest")
+    assert found.requires_python == ">=3.10"
+
+
+def test_setup_cfg_takes_the_tests_extra():
+    found = project_inputs({"setup.cfg": SETUP_CFG}, (), "fallback")
+    assert found.requirements == ("hypothesis", "pytest>=4.3.0")
+    assert found.requires_python == ">=3.6"
+
+
+def test_requirement_files_win_over_extras_and_expand_the_project_itself():
+    files = {
+        "setup.py": SETUP_PY_2018,
+        "requirements-dev.txt": "# tools\n-e .[socks]\n-r requirements/base.txt\npytest-cov  # coverage\n--index-url https://example.invalid\ngit+https://example.invalid/x.git\n",
+        "requirements/base.txt": "requests==2.0\nmock\n",
+    }
+    found = project_inputs(files, (), "fallback")
+    assert found.requirements == ("PySocks!=1.5.7,>=1.5.6", "chardet<3.1.0,>=3.0.2", "idna<2.8,>=2.5", "mock", "pytest-cov")
+    assert found.dropped == ("git+https://example.invalid/x.git",)
+
+
+def test_a_profile_named_file_is_read_and_the_defaults_are_not():
+    files = {"setup.py": SETUP_PY_2018, "requirements-dev.txt": "nose\n", "ci/test.txt": "hypothesis\n"}
+    found = project_inputs(files, ("ci/test.txt",), "fallback")
+    assert "hypothesis" in found.requirements
+    assert "nose" not in found.requirements
+
+
+def test_the_interpreter_is_the_newest_released_ninety_days_before_and_admitted():
+    found = environment_spec(project_inputs({"pyproject.toml": PYPROJECT}, (), "fallback"), date(2023, 12, 1), INTERPRETERS, "src")
+    assert not isinstance(found, Unresolved)
+    assert found.python == "3.11.18"
+    assert found.exclude_newer == date(2023, 12, 1)
+    assert found.requirements[-1] == "pytest"
+    assert found.source_root == "src"
+
+
+def test_an_old_revision_runs_on_the_oldest_interpreter_with_dependencies_six_months_after_it():
+    found = environment_spec(project_inputs({"setup.py": SETUP_PY_2018}, (), "fallback"), date(2018, 10, 29), INTERPRETERS, "")
+    assert not isinstance(found, Unresolved)
+    assert found.python == "3.8.20"
+    assert found.exclude_newer == date(2020, 4, 11)
+    assert found.project == "requests"
+
+
+def test_a_revision_that_excludes_every_interpreter_is_unresolved():
+    found = environment_spec(project_inputs({"setup.py": "from setuptools import setup\nsetup(name='x', python_requires='<3')\n"}, (), "fallback"), date(2020, 1, 1), INTERPRETERS, "")
+    assert isinstance(found, Unresolved)
+
+
+def test_the_spec_id_follows_its_content():
+    inputs = project_inputs({"setup.py": SETUP_PY_2018}, (), "fallback")
+    first = environment_spec(inputs, date(2021, 1, 1), INTERPRETERS, "")
+    second = environment_spec(inputs, date(2021, 1, 1), INTERPRETERS, "")
+    third = environment_spec(inputs, date(2021, 1, 2), INTERPRETERS, "")
+    assert not isinstance(first, Unresolved) and not isinstance(second, Unresolved) and not isinstance(third, Unresolved)
+    assert first.id == second.id != third.id
+
+
+def test_a_name_that_is_not_a_literal_falls_back_to_the_repository_name():
+    found = project_inputs({"setup.py": "from setuptools import setup\nsetup(name=about['title'], install_requires=['requests>=1', 'idna'])\n"}, (), "requests")
+    assert found.name == "requests"
+    assert found.requirements == ("idna",)
+
+
+def test_included_paths_are_relative_to_the_including_file():
+    assert included_paths("requirements/dev.txt", "-r base.txt\n--requirement=../extra.txt\npytest\n") == ("requirements/base.txt", "extra.txt")

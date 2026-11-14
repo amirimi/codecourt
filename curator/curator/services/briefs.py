@@ -12,6 +12,7 @@ from curator.domain.claims import release_of, release_section, version_label
 from curator.domain.contracts import ArtifactVersion, Claim, Cut, Episode, Excerpt, FamilySpec, Frozen, HistoryEvent, SlotLimits
 from curator.domain.distil import Excerpts
 from curator.domain.drafts import FrameAnswer, excerpt_label, numbered_lines
+from curator.domain.observed import executed
 from curator.domain.plan import Skeleton
 from curator.domain.prose import PlaceholderContext, event_labels, labelled_events
 
@@ -64,8 +65,12 @@ def source(label: str, text: str) -> str:
 def executed_lines(episode: Episode, path: str, revision: str) -> set[int]:
     if episode.attribution is None:
         return set()
-    targets = {probe.id for probe in episode.probes if probe.target.split("::")[0] == path and probe.id in episode.attribution.probes}
-    return {line for observation in episode.observations if observation.probe_id in targets and observation.revision == revision for line in observation.lines}
+    probes = {probe.id: probe for probe in episode.probes if probe.id in episode.attribution.probes}
+    lines: set[int] = set()
+    for observation in episode.observations:
+        if observation.probe_id in probes and observation.revision == revision:
+            lines |= executed(probes[observation.probe_id], observation).get(path, frozenset())
+    return lines
 
 
 def code_listing(material: Material, excerpt: Excerpt, marked: bool) -> list[str]:

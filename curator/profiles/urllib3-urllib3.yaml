@@ -5,6 +5,7 @@ language: python
 default_branch: main
 package_roots: [urllib3, src/urllib3]
 test_roots: [test]
+test_requirements: []
 history_file: CHANGES.rst
 tag_pattern: "*"
 bug_labels: ["🐛 Confirmed Bug", "Bug"]

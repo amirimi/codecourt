@@ -26,6 +26,7 @@ from curator.domain.contracts import (
     StructuralQuery,
     Usage,
 )
+from curator.domain.observed import executed
 from curator.domain.evidence_text import (
     blob_path,
     blob_revision,
@@ -253,9 +254,10 @@ def observed_lines(evidence: Evidence, observation_ids: tuple[str, ...]) -> set[
         probe = next((candidate for candidate in evidence.episode.probes if candidate.id == found.probe_id), None)
         if found.id not in observation_ids or probe is None:
             continue
-        version = blob_version(evidence.episode, probe.target.split("::", 1)[0], found.revision)
-        if version is not None:
-            lines |= {(version.id, line) for line in found.lines}
+        for path, ran in executed(probe, found).items():
+            version = blob_version(evidence.episode, path, found.revision)
+            if version is not None:
+                lines |= {(version.id, line) for line in ran}
     return lines
 
 

@@ -20,6 +20,6 @@ def test_the_reference_fix_is_reached_with_four_discriminating_probes(tmp_path, 
     git = ReplayGit(store, requests_profile.repository)
     sources = sources_over(ReplayHttp(store), store, git, policy, requests_profile)
     sandbox = RecordedSandbox(inner=None, store=store, run_id="test", harness=harness_sha256(HARNESS))
-    found = reach(SEED, sources, git, sandbox, requests_profile, policy)
+    found = reach(SEED, sources, git, sandbox, None, requests_profile, policy)
     assert (found.outcome, found.probes, found.discriminating) == (REACHED, 12, 4)
     assert summary_lines([found])[0] == "fixes 1, reached 1, with a discriminating probe 1"

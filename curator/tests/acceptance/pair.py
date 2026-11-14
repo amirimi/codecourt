@@ -306,7 +306,7 @@ def excerpts(found: Sources) -> tuple[tuple[Excerpt, ...], dict[str, str]]:
 
 def probes() -> tuple[Probe, ...]:
     return tuple(
-        Probe(id=key, target=TARGET, args=args, self_attrs={}, read="return", asserted=VALUES[key][1], origin="test_diff", origin_ref=None)
+        Probe(id=key, tier="harness", target=TARGET, args=args, self_attrs={}, read="return", asserted=VALUES[key][1], origin="test_diff", origin_ref=None, overlay=None)
         for key, args in PROBE_ARGS.items()
     )
 
@@ -323,10 +323,12 @@ def observed(probe: str, revision: str, value: bool | None, lines: tuple[int, ..
             "outcome": outcome,
             "value": value,
             "exception": None,
+            "detail": None,
             "lines": lines,
             "used": used,
             "harness_sha256": "0" * 64,
             "image": "sha256:" + "1" * 64,
+            "environment": None,
             "repeats": 2,
         }
     )

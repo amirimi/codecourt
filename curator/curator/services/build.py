@@ -41,6 +41,7 @@ from curator.domain.contracts import (
 from curator.domain.distil import CodeInputs, distil
 from curator.domain.evidence_text import text_key
 from curator.domain.families import FamilyRegistry
+from curator.domain.observed import target_path
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
 from curator.domain.policy import Policy, enablement
@@ -50,9 +51,10 @@ from curator.services.briefs import Material
 from curator.services.compose import Composer, material_claims, plan
 from curator.services.cuts import cut, gather_code
 from curator.services.evaluate import editorial_read, signals
-from curator.services.observe import PackageFiles, observe
+from curator.services.observe import PackageFiles
 from curator.services.ports import CaseAdapter, GitObjects, Model, ProbeRun, Sandbox, SourceReader, Store
 from curator.services.validate import first_failure, validate
+from curator.services.tests_tier import SecondTier, SuiteTools, observe_probes, second_tier
 from curator.services.write import write
 
 
@@ -64,6 +66,7 @@ class Pipeline:
     sources: SourceReader
     git: GitObjects
     sandbox: Sandbox
+    suite: SuiteTools | None
     model: Model
     adapter: CaseAdapter
     registry: FamilyRegistry
@@ -141,7 +144,7 @@ def episode_texts(episode: Episode, store: Store) -> dict[str, str]:
     return texts
 
 
-def cut_family(pipeline: Pipeline, episode: Episode, seed: Seed, family: FamilySpec, prerequisite: Cut | None) -> tuple[Episode, Cut | Abstain]:
+def cut_family(pipeline: Pipeline, episode: Episode, seed: Seed, family: FamilySpec, prerequisite: Cut | None, tier: SecondTier | None) -> tuple[Episode, Cut | Abstain]:
     """The family's cut, with blob versions recorded first for every revision the cut may compare."""
     subject = CUT_SUBJECTS.get(family.cut_rule)
     assert subject is not None, f"no cut subject is named {family.cut_rule}"
@@ -158,19 +161,19 @@ def cut_family(pipeline: Pipeline, episode: Episode, seed: Seed, family: FamilyS
     if prerequisite is not None and prerequisite.code is not None:
         teaching = prerequisite.code.reviewed
     candidate = CodeRevisions(reviewed=revisions.head, base=revisions.base, teaching_base=teaching)
-    episode = observed_at(pipeline, episode, (candidate.base, candidate.teaching_base, candidate.reviewed))
+    episode = observed_at(pipeline, episode, (candidate.base, candidate.teaching_base, candidate.reviewed), tier)
     episode = code_versions(pipeline, episode, candidate, gather_code(pipeline.git, candidate, (), pipeline.profile))
     return episode, cut(episode, family, found.pull, prerequisite, pipeline.git, pipeline.adapter.capacity(), pipeline.profile)
 
 
-def observed_at(pipeline: Pipeline, episode: Episode, revisions: tuple[str, ...]) -> Episode:
+def observed_at(pipeline: Pipeline, episode: Episode, revisions: tuple[str, ...], tier: SecondTier | None) -> Episode:
     """The episode with every probe observed at each revision a cut may compare, where it was not observed yet."""
     seen = {observation.revision for observation in episode.observations}
     missing = tuple(sorted({revision for revision in revisions if revision not in seen}))
     if not missing or not episode.probes:
         return episode
     files = PackageFiles(git=pipeline.git, roots=pipeline.profile.package_roots)
-    found = observe(episode.probes, missing, pipeline.sandbox, files)
+    found = observe_probes(episode.probes, missing, pipeline.sandbox, files, tier)
     return episode.model_copy(update={"observations": (*episode.observations, *found)})
 
 
@@ -259,7 +262,7 @@ def claims_of(material: Material) -> tuple[Claim, ...]:
 
 
 def target_excerpt(excerpts: tuple[Excerpt, ...], probe: Probe) -> Excerpt | None:
-    path = probe.target.split("::", 1)[0]
+    path = target_path(probe)
     return next((excerpt for excerpt in excerpts if excerpt.kind == "change" and excerpt.path == path), None)
 
 
@@ -270,6 +273,8 @@ def excerpt_observations(draft: CaseDraft, excerpts: tuple[Excerpt, ...], probes
     if document is None:
         return ()
     recorded = json.loads(document)
+    if recorded["tier"] != "harness":
+        return ()
     shown = {entry["id"] for entry in recorded["probes"]}
     batch = tuple(probe for probe in probes if probe.id in shown)
     if not batch:
@@ -354,11 +359,12 @@ def build(pipeline: Pipeline, seed: Seed, meter: Meter, composer: Composer, tree
         if stopped is not None:
             report.stopped = stopped
             return report
-    assembled = assemble(seed, families[0], pipeline.store, pipeline.sandbox, pipeline.sources, pipeline.git, pipeline.profile, pipeline.policy, meter)
+    assembled = assemble(seed, families[0], pipeline.store, pipeline.sandbox, pipeline.sources, pipeline.git, pipeline.profile, pipeline.policy, meter, pipeline.suite)
     if isinstance(assembled, Abstain):
         report.stopped = assembled
         return report
     episode = assembled
+    tier = second_tier(pipeline.suite, pipeline.git, pipeline.profile, pipeline.policy, meter)
     cuts: dict[str, Cut] = {}
     for family in families:
         prerequisite = None
@@ -367,7 +373,7 @@ def build(pipeline: Pipeline, seed: Seed, meter: Meter, composer: Composer, tree
             if prerequisite is None:
                 report.stopped = Abstain(reason="E9", stage="cut", detail=f"{family.key} requires a cut of {family.requires}")
                 return report
-        episode, record = cut_family(pipeline, episode, seed, family, prerequisite)
+        episode, record = cut_family(pipeline, episode, seed, family, prerequisite, tier)
         if isinstance(record, Abstain):
             report.stopped = record
             return report

@@ -14,6 +14,7 @@ import ast
 import json
 import re
 from collections.abc import Iterator
+from typing import assert_never
 
 from pydantic import JsonValue
 
@@ -31,6 +32,7 @@ from curator.domain.contracts import (
     sha256_text,
     short_id,
 )
+from curator.domain.observed import DECIDING, target_path
 
 
 MAX_SPAN = 320
@@ -205,14 +207,41 @@ def revision_label(episode: Episode, revision: str) -> str:
     return f"commit {revision[:8]}"
 
 
+def test_result_text(observation: Observation) -> str:
+    match observation.outcome:
+        case "passed":
+            return "passed"
+        case "failed" if observation.detail is not None:
+            return f"failed with {observation.exception}: {observation.detail}"
+        case _:
+            return f"{observation.outcome} with {observation.exception}"
+
+
+def observation_text(episode: Episode, probe: Probe, observation: Observation) -> str:
+    where = revision_label(episode, observation.revision)
+    match probe.tier:
+        case "harness":
+            lines = ", ".join(str(line) for line in observation.lines)
+            return f"At {where}, {call_text(probe)} {result_text(probe, observation)}; lines {lines} of {target_path(probe)} ran."
+        case "tests":
+            return f"At {where}, the correction's test `{member_name(probe)}` {test_result_text(observation)}."
+        case other:
+            assert_never(other)
+
+
+def observation_refs(probe: Probe) -> tuple[EvidenceRef, ...]:
+    """A test observation rests on the test's own lines as well, so a sentence may say what the test passes in."""
+    if probe.tier == "tests" and probe.origin_ref is not None:
+        return (probe.origin_ref,)
+    return ()
+
+
 def observation_claim(episode: Episode, probe: Probe, observation: Observation) -> Claim:
-    path = probe.target.split("::")[0]
-    lines = ", ".join(str(line) for line in observation.lines)
     return Claim(
         id=short_id("claim", "observation", observation.id),
         kind="observation",
-        text=f"At {revision_label(episode, observation.revision)}, {call_text(probe)} {result_text(probe, observation)}; lines {lines} of {path} ran.",
-        refs=(),
+        text=observation_text(episode, probe, observation),
+        refs=observation_refs(probe),
         observations=(observation.id,),
         event=None,
         query=None,
@@ -229,7 +258,7 @@ def observation_claims(episode: Episode, cut: Cut) -> list[Claim]:
     probes = {probe.id: probe for probe in episode.probes}
     found = []
     for observation in sorted(episode.observations, key=lambda entry: (entry.probe_id not in discriminating, entry.probe_id, entry.revision)):
-        if observation.outcome not in ("value", "raised") or observation.probe_id not in probes:
+        if observation.outcome not in DECIDING or observation.probe_id not in probes:
             continue
         if observation.probe_id in discriminating or observation.revision == cut.code.reviewed:
             found.append(observation_claim(episode, probes[observation.probe_id], observation))
@@ -321,7 +350,7 @@ def absence_claim(episode: Episode, cut: Cut, tests: dict[str, str]) -> Claim | 
     assert cut.code is not None
     if episode.attribution is None or not tests:
         return None
-    probes = [probe for probe in episode.probes if probe.id in episode.attribution.probes]
+    probes = [probe for probe in episode.probes if probe.id in episode.attribution.probes and probe.tier == "harness"]
     if not probes:
         return None
     member = member_name(probes[0])

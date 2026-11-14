@@ -5,6 +5,7 @@ language: python
 default_branch: master
 package_roots: [httpx]
 test_roots: [tests]
+test_requirements: []
 history_file: CHANGELOG.md
 tag_pattern: "*"
 bug_labels: [bug]

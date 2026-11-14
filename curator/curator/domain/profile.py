@@ -35,6 +35,7 @@ class Profile(Frozen):
     default_branch: str
     package_roots: tuple[str, ...]
     test_roots: tuple[str, ...]
+    test_requirements: tuple[str, ...]
     history_file: str
     tag_pattern: str
     bug_labels: tuple[str, ...]

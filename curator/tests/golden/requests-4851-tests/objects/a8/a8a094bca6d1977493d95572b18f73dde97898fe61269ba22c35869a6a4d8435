@@ -1,0 +1,1 @@
+Fair enough, I hadn't spotted that the username and password are still present in response.request.url.

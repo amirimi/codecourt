@@ -29,6 +29,7 @@ class Meter:
     input_tokens: int = 0
     output_tokens: int = 0
     sandbox_seconds: float = 0.0
+    tests_seconds: float = 0.0
     seconds: float = 0.0
     cost_usd: float = 0.0
     spent: list[str] = field(default_factory=list)
@@ -63,6 +64,11 @@ class Meter:
             raise BudgetExhausted(f"the episode reached {self.limits.sandbox_cpu_seconds} sandbox seconds")
         self.sandbox_seconds += seconds
 
+    def charge_tests(self, seconds: float) -> None:
+        if self.tests_seconds + seconds > self.limits.tests_sandbox_seconds:
+            raise BudgetExhausted(f"the episode reached {self.limits.tests_sandbox_seconds} seconds of test runs")
+        self.tests_seconds += seconds
+
     def usage(self) -> Usage:
         return Usage(
             requests=self.requests,
@@ -70,6 +76,6 @@ class Meter:
             input_tokens=self.input_tokens,
             output_tokens=self.output_tokens,
             seconds=self.seconds,
-            sandbox_seconds=self.sandbox_seconds,
+            sandbox_seconds=self.sandbox_seconds + self.tests_seconds,
             cost_usd=round(self.cost_usd, 6),
         )

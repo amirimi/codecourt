@@ -109,12 +109,26 @@ class Relationship(Frozen):
 
 
 ProbeOrigin = Literal["test_diff", "report", "generated"]
+ProbeTier = Literal["harness", "tests"]
+
+
+class ProbeOverlay(Frozen):
+    """The test files a fix changed, read at its head and laid over every revision a tier-2 probe runs at. A path
+    the fix deleted is deleted from the revision."""
+
+    revision: str
+    paths: tuple[str, ...]
 
 
 class Probe(Frozen):
-    """One input to one function. Its value is whatever the sandbox observes, never what a test or the model says."""
+    """One question put to the code. Its answer is whatever the sandbox observes, never what a test or the model says.
+
+    A `harness` probe is one input to one function, run by the evidence harness. A `tests` probe is one test function
+    of the fix, its pytest node id as `target`, run by the project's own test runner with `overlay` laid over the
+    revision. It has no arguments, reads `outcome`, and asserts nothing."""
 
     id: str
+    tier: ProbeTier
     target: str
     args: tuple[JsonValue, ...]
     self_attrs: dict[str, JsonValue]
@@ -122,22 +136,33 @@ class Probe(Frozen):
     asserted: JsonValue | None
     origin: ProbeOrigin
     origin_ref: EvidenceRef | None
+    overlay: ProbeOverlay | None
 
 
-ObservationOutcome = Literal["value", "raised", "absent", "unharnessable", "harness_error", "timeout"]
+ObservationOutcome = Literal["value", "raised", "absent", "unharnessable", "harness_error", "timeout", "passed", "failed", "errored"]
 
 
 class Observation(Frozen):
+    """What one probe gave at one revision.
+
+    For a `harness` probe, `lines` are the target file's lines that ran and `used` the ranges of each file the
+    synthetic module was built from. For a `tests` probe, `lines` is empty and `used` holds the lines the test ran in
+    each file of the revision, the overlay excluded. Either way `used` is the upstream code the answer depended on.
+    `exception` names the type a `raised`, `failed` or `errored` outcome carried, `detail` the first line of its
+    message, and `environment` the tier-2 environment the test ran in."""
+
     id: str
     probe_id: str
     revision: str
     outcome: ObservationOutcome
     value: JsonValue | None
     exception: str | None
+    detail: str | None
     lines: tuple[int, ...]
     used: dict[str, tuple[tuple[int, int], ...]]
     harness_sha256: str
     image: str
+    environment: str | None
     repeats: int
 
 
@@ -209,7 +234,7 @@ class Cut(Frozen):
     prerequisite: str | None
 
 
-AttributionResult = Literal["regressed", "introduced_with_target", "predates_window", "ambiguous", "unstable"]
+AttributionResult = Literal["regressed", "introduced_with_target", "predates_window", "ambiguous", "unstable", "environment_confound"]
 
 
 class Attribution(Frozen):

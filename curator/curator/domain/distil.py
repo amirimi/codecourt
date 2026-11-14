@@ -16,6 +16,8 @@ from pathlib import PurePosixPath
 
 from curator.domain.contracts import Capacity, CodeRevisions, Cut, Episode, Excerpt, ExcerptSide, Frozen, Observation, ViewRole, sha256_text, short_id
 from curator.domain.elision import Cutting, Unit, by_name, changed_names, cut, identifiers, line_count, names_in_lines, names_in_ranges, units
+from curator.domain import observed
+from curator.domain.observed import DECIDING
 from curator.domain.outcome import Abstain
 
 
@@ -74,18 +76,21 @@ def target_path(episode: Episode, probe_id: str) -> str | None:
     probe = next((probe for probe in episode.probes if probe.id == probe_id), None)
     if probe is None:
         return None
-    return probe.target.split("::")[0]
+    return observed.target_path(probe)
 
 
 def runs_at(episode: Episode, probe_ids: tuple[str, ...], revision: str) -> tuple[Observation, ...]:
     return tuple(
         observation for observation in episode.observations
-        if observation.revision == revision and observation.probe_id in probe_ids and observation.outcome in ("value", "raised")
+        if observation.revision == revision and observation.probe_id in probe_ids and observation.outcome in DECIDING
     )
 
 
 def all_runs_at(episode: Episode, revision: str) -> tuple[Observation, ...]:
-    return runs_at(episode, tuple(probe.id for probe in episode.probes), revision)
+    """The runs an excerpt must hold the code of: every harness probe, because the case runs them all on the excerpt,
+    and the discriminating tests alone, because no test runs on the excerpt and E5 asks only for theirs."""
+    shown = tuple(probe.id for probe in episode.probes if probe.tier == "harness" or probe.id in discriminating_probes(episode))
+    return runs_at(episode, shown, revision)
 
 
 def executed_lines(episode: Episode, observations: tuple[Observation, ...]) -> dict[str, set[int]]:

@@ -15,18 +15,13 @@ from curator.domain.attribution import History, Limits, WalkEnd, combine, walk
 from curator.domain.budget import Meter
 from curator.domain.contracts import Attribution, EvidenceRef, Observation, Probe, PullSnapshot, sha256_text, short_id, version_id
 from curator.domain.policy import Policy
+from curator.domain.observed import deciding, same_value, target_path
 from curator.domain.profile import Profile
 from curator.domain.proposal import ProposedCall, added_lines, changed_members, proposed_calls
 from curator.services.ports import CommitInfo, GitObjects, ProbeRun, Sandbox, SourceReader
 
 
 MERGE_MESSAGE = re.compile(r"^Merge pull request #(\d+)")
-SIGNATURE_ERRORS = frozenset({"TypeError", "AttributeError", "NameError"})
-DECIDING = ("value", "raised")
-
-
-def target_path(probe: Probe) -> str:
-    return probe.target.partition("::")[0]
 
 
 def decoded(data: bytes | None) -> str | None:
@@ -92,6 +87,7 @@ def probe_from(call: ProposedCall, repository: str, path: str, head: str, source
     )
     return Probe(
         id=probe_id(call.target, call.args, "return"),
+        tier="harness",
         target=call.target,
         args=call.args,
         self_attrs={},
@@ -99,6 +95,7 @@ def probe_from(call: ProposedCall, repository: str, path: str, head: str, source
         asserted=call.asserted,
         origin="test_diff",
         origin_ref=reference,
+        overlay=None,
     )
 
 
@@ -148,16 +145,6 @@ def observe(probes: tuple[Probe, ...], revisions: tuple[str, ...], sandbox: Sand
     return tuple(found)
 
 
-def deciding(observation: Observation) -> bool:
-    if observation.outcome not in DECIDING:
-        return False
-    return observation.outcome == "value" or observation.exception not in SIGNATURE_ERRORS
-
-
-def same_value(left: Observation, right: Observation) -> bool:
-    return (left.outcome, left.value, left.exception) == (right.outcome, right.value, right.exception)
-
-
 @dataclass(frozen=True)
 class Classified:
     discriminating: tuple[Probe, ...]
@@ -203,6 +190,9 @@ class BatchHistory:
     def committed_at(self, commit: str) -> datetime:
         return self.shared.commit(commit).committed_at
 
+    def confounded(self, commit: str, parent: str) -> bool:
+        return False
+
 
 @dataclass
 class SharedHistory:
@@ -233,7 +223,7 @@ class SharedHistory:
 def attribute(probes: tuple[Probe, ...], start: str, sandbox: Sandbox, files: PackageFiles, git: GitObjects, sources: SourceReader, repository: str, limits: Limits) -> Attribution:
     """Walks back from the fix's base for every discriminating probe, then maps the commit to its pull request."""
     shared = SharedHistory(probes=probes, sandbox=sandbox, files=files, git=git)
-    ends: tuple[WalkEnd, ...] = tuple(walk(start, target_path(probe), shared.view(probe), limits) for probe in probes)
+    ends: tuple[WalkEnd, ...] = tuple(walk(start, target_path(probe), frozenset(), shared.view(probe), limits) for probe in probes)
     found = combine(ends, tuple(probe.id for probe in probes), len(shared.batches))
     if found.commit is None:
         return found

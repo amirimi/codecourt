@@ -4,7 +4,11 @@ From the fix's base, where a discriminating probe shows the behaviour the fix re
 that carries the same value, the first parent when both do, until every parent differs. Values are cached by commit,
 and a parent whose relevant files did not change takes its child's value without a run. `absent` and
 `unharnessable` are values like any other. A `harness_error`, a `timeout` or a run whose repeats disagreed is
-unknown: the walk passes through it when no parent is known to carry the value, and more than five give `unstable`."""
+unknown: the walk passes through it when no parent is known to carry the value, and more than five give `unstable`.
+
+When every parent differs, the history is asked whether a parent's value changes only with its environment. A tier-2
+history runs the parent's code in the commit's environment, and a value that then matches the commit's ends the walk
+with `environment_confound`. The tier-1 harness has no environment, and its history never says so."""
 
 from __future__ import annotations
 
@@ -19,7 +23,7 @@ from curator.domain.contracts import Attribution, Frozen, Observation
 
 UNKNOWN_LIMIT = 5
 
-WalkResult = Literal["regressed", "introduced_with_target", "predates_window", "unstable"]
+WalkResult = Literal["regressed", "introduced_with_target", "predates_window", "unstable", "environment_confound"]
 
 
 class Limits(Frozen):
@@ -36,6 +40,8 @@ class History(Protocol):
     def changed(self, commit: str, parent: str) -> tuple[str, ...]: ...
 
     def committed_at(self, commit: str) -> datetime: ...
+
+    def confounded(self, commit: str, parent: str) -> bool: ...
 
 
 @dataclass(frozen=True)
@@ -64,6 +70,7 @@ def unknown(observation: Observation, limits: Limits) -> bool:
 @dataclass
 class Walk:
     target_path: str
+    always: frozenset[str]
     history: History
     limits: Limits
     cache: dict[str, Observation] = field(default_factory=dict)
@@ -71,7 +78,7 @@ class Walk:
     unknowns: set[str] = field(default_factory=set)
 
     def relevant(self, commit: str) -> set[str]:
-        return {self.target_path, *self.cache[commit].used}
+        return {self.target_path, *self.always, *self.cache[commit].used}
 
     def value(self, commit: str, child: str | None) -> Observation:
         if commit in self.cache:
@@ -87,7 +94,10 @@ class Walk:
         return WalkEnd(result=result, commit=commit, probed=self.probed, path=tuple(path))
 
     def began(self, commit: str, parents: tuple[str, ...], path: list[str]) -> WalkEnd:
-        """Every parent differs, so this commit began the behaviour. It created the target when no parent had it."""
+        """Every parent differs, so this commit began the behaviour, unless a parent differs only by its environment. It
+        created the target when no parent had it."""
+        if any(self.history.confounded(commit, parent) for parent in parents):
+            return self.end("environment_confound", commit, path)
         if all(self.value(parent, commit).outcome == "absent" for parent in parents):
             return self.end("introduced_with_target", commit, path)
         return self.end("regressed", commit, path)
@@ -124,15 +134,15 @@ class Walk:
         return carrying, passing
 
 
-def walk(start: str, target_path: str, history: History, limits: Limits) -> WalkEnd:
-    return Walk(target_path=target_path, history=history, limits=limits).run(start)
+def walk(start: str, target_path: str, always: frozenset[str], history: History, limits: Limits) -> WalkEnd:
+    return Walk(target_path=target_path, always=always, history=history, limits=limits).run(start)
 
 
 def combine(ends: tuple[WalkEnd, ...], probes: tuple[str, ...], probed: int) -> Attribution:
     """One attribution from the walks of every discriminating probe: two walks ending at different commits are
     ambiguous, and any unstable or out-of-window walk decides the result."""
     assert ends, "attribution needs at least one walk"
-    for result in ("unstable", "predates_window"):
+    for result in ("unstable", "environment_confound", "predates_window"):
         stopped = [end for end in ends if end.result == result]
         if stopped:
             return Attribution(result=stopped[0].result, commit=None, pull=None, probes=probes, probed=probed, path=stopped[0].path)

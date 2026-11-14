@@ -17,6 +17,7 @@ budget:
   source_bytes: 20971520
   body_bytes: 1048576
   sandbox_cpu_seconds: 300
+  tests_sandbox_seconds: 1200
   probe_seconds: 10
   probes: 16
   attribution_commits: 300
@@ -35,6 +36,10 @@ modes:
   encode-httpx: {F1: shadow, F2: shadow}
   pallets-werkzeug: {F1: shadow, F2: shadow}
   kludex-starlette: {F1: shadow, F2: shadow}
+  pallets-click: {F1: shadow, F2: shadow}
+  pypa-packaging: {F1: shadow, F2: shadow}
+  python-attrs-attrs: {F1: shadow, F2: shadow}
+  marshmallow-code-marshmallow: {F1: shadow, F2: shadow}
 document_hosts: [docs.python.org, peps.python.org, datatracker.ietf.org, www.rfc-editor.org]
 use:
   repository_code: excerpt
@@ -49,5 +54,19 @@ sandbox:
   cpus: "1"
   batch_seconds: 120
   repeats: 2
+tests_sandbox:
+  image: sha256:3e0240e63dc7e223da9092a3d5ea7a43a410e164f957eac72640aa3c17062176
+  memory: 2g
+  cpus: "1"
+  test_seconds: 60
+  batch_seconds: 300
+  repeats: 2
+  cache_bytes: 32212254720
+  interpreters:
+    - {version: 3.8.20, released: 2019-10-14}
+    - {version: 3.9.25, released: 2020-10-05}
+    - {version: 3.10.22, released: 2021-10-04}
+    - {version: 3.11.18, released: 2022-10-24}
+    - {version: 3.12.16, released: 2023-10-02}
 batch_episodes: 2
 auto_episodes_per_week: 2

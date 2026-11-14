@@ -277,6 +277,7 @@ def probe(arguments: tuple[str, str], asserted: bool, tests: str, test_version: 
     selected = tests.splitlines(keepends=True)[line - 1]
     return Probe(
         id=short_id("probe", TARGET, call),
+        tier="harness",
         target=TARGET,
         args=arguments,
         self_attrs={},
@@ -284,6 +285,7 @@ def probe(arguments: tuple[str, str], asserted: bool, tests: str, test_version: 
         asserted=asserted,
         origin="test_diff",
         origin_ref=EvidenceRef(version_id=test_version, start=line, end=line, sha256=sha256_text(selected)),
+        overlay=None,
     )
 
 
@@ -298,10 +300,12 @@ def observation(probe_id: str, revision: str, value: bool | None, lines: tuple[i
         outcome=outcome,
         value=value,
         exception=None,
+        detail=None,
         lines=lines,
         used=USED.get(revision, {}),
         harness_sha256=HARNESS,
         image="reference-fixture",
+        environment=None,
         repeats=2,
     )
 

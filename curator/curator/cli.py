@@ -21,6 +21,7 @@ from curator.adapters.licode_case import LicodeCase, catalogue
 from curator.adapters.model import OpenRouterModel, RecordedModel, openrouter_client
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore, WriterLock
+from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
 from curator.domain.budget import Meter
 from curator.domain.contracts import Seed
 from curator.domain.families import REGISTRY
@@ -33,6 +34,7 @@ from curator.services.feasibility import Reach, reach, summary_lines
 from curator.services.fetch import GitHubSources
 from curator.services.ports import Http, Store
 from curator.services.report import report_lines
+from curator.services.tests_tier import SuiteTools, second_tier
 
 
 KEY_VARIABLE = "OPEN_ROUTER_API_KEY"
@@ -89,7 +91,25 @@ def recorded_model(store: Store, policy: Policy, run_id: str, live: OpenRouterMo
     return RecordedModel(store=store, live=live, run_id=run_id, policy_sha256=policy_sha256(CURATOR / "policy.yaml"), model_id=policy.model.id)
 
 
-def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path) -> Pipeline:
+def suite_tools(store: Store, run_id: str, policy: Policy, live: DockerTestRunner | None) -> SuiteTools:
+    """The second tier over the store: answered from it alone when nothing live is given."""
+    image = policy.tests_sandbox.image
+    environments = None
+    if live is not None:
+        environments = live.environments
+    return SuiteTools(
+        runner=RecordedTestRunner(inner=live, store=store, run_id=run_id, runner=runner_sha256(), image=image),
+        environments=RecordedEnvironments(inner=environments, store=store, run_id=run_id, image=image),
+    )
+
+
+def live_runner(store: FileStore, policy: Policy, profile: Profile) -> DockerTestRunner:
+    environments = DockerEnvironments(image=policy.tests_sandbox.image, home=store.root, cache_bytes=policy.tests_sandbox.cache_bytes)
+    trees = GitTrees(clone=store.root / "clones" / f"{profile.key}.full.git", repository=profile.repository)
+    return DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=trees, runner=runner_sha256())
+
+
+def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path) -> Pipeline:
     rest = rest_over(http, store, token)
     sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
     adapter = LicodeCase(profile=profile, repository_root=REPOSITORY_ROOT, python=APP_PYTHON)
@@ -98,6 +118,7 @@ def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | Recordi
         sources=sources,
         git=git,
         sandbox=sandbox,
+        suite=suite,
         model=model,
         adapter=adapter,
         registry=REGISTRY,
@@ -115,13 +136,13 @@ def seed_of(pipeline: Pipeline, number: int) -> Seed:
     return Seed(id=seed_id(pipeline.profile, number), profile=pipeline.profile.key, pull=number, title=found.pull.title, merged_at=found.pull.merged_at, priority=1.0, state="building", reason=None)
 
 
-def composed_build(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, inner: DockerSandbox | None, live: OpenRouterModel | None, profile_key: str, pull: int, tree: Path) -> BuildReport:
+def composed_build(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, inner: DockerSandbox | None, tests: DockerTestRunner | None, live: OpenRouterModel | None, profile_key: str, pull: int, tree: Path) -> BuildReport:
     policy, profile = policy_and_profile(profile_key)
     run_id = f"build-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
     meter = meter_for(policy)
     model = recorded_model(store, policy, run_id, live)
     sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
-    pipeline = pipeline_over(store, http, token, git, sandbox, model, policy, profile, meter, tree)
+    pipeline = pipeline_over(store, http, token, git, sandbox, suite_tools(store, run_id, policy, tests), model, policy, profile, meter, tree)
     composer = Composer(model=model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity())
     return build(pipeline, seed_of(pipeline, pull), meter, composer, tree)
 
@@ -129,7 +150,7 @@ def composed_build(store: Store, http: Http, token: str, git: ReplayGit | Record
 def replay_build(store: Store, profile_key: str, pull: int, tree: Path) -> BuildReport:
     """A build answered from the store alone: no network, no Docker, no model."""
     _, profile = policy_and_profile(profile_key)
-    return composed_build(store, ReplayHttp(store), "replay", ReplayGit(store, profile.repository), None, None, profile_key, pull, tree)
+    return composed_build(store, ReplayHttp(store), "replay", ReplayGit(store, profile.repository), None, None, None, profile_key, pull, tree)
 
 
 def live_build(store: FileStore, profile_key: str, pull: int, tree: Path) -> BuildReport:
@@ -138,7 +159,7 @@ def live_build(store: FileStore, profile_key: str, pull: int, tree: Path) -> Bui
         http = LiveHttp(store=store, client=client, clock=utc_now)
         git = RecordingGit(live=LiveGit(ensure_clone(store.root, profile.repository)), store=store, repository=profile.repository)
         inner = DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow)
-        return composed_build(store, http, github_token(), git, inner, live_model(policy), profile_key, pull, tree)
+        return composed_build(store, http, github_token(), git, inner, live_runner(store, policy, profile), live_model(policy), profile_key, pull, tree)
 
 
 def run_build(arguments: argparse.Namespace) -> int:
@@ -175,17 +196,21 @@ def live_sources(store: FileStore, client: httpx.Client, token: str, policy: Pol
     return GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
 
 
-def feasibility_of(profile_key: str, store: FileStore, client: httpx.Client, token: str, count: int, requests: int) -> list[Reach]:
+def feasibility_of(profile_key: str, store: FileStore, client: httpx.Client, token: str, count: int, requests: int, tiers: int, run_id: str) -> list[Reach]:
     policy, profile = policy_and_profile(profile_key)
     discovery_meter = Meter(limits=policy.budget.model_copy(update={"http_requests": requests}), price=policy.price())
     seeds = discover(profile, profile.window.since, discovery_meter, rest_over(LiveHttp(store=store, client=client, clock=utc_now), store, token), store)
     git = RecordingGit(live=LiveGit(ensure_clone(store.root, profile.repository)), store=store, repository=profile.repository)
-    sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id="feasibility-p4", harness=harness_sha256(HARNESS))
+    sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id=run_id, harness=harness_sha256(HARNESS))
+    tools = None
+    if tiers == 2:
+        tools = suite_tools(store, run_id, policy, live_runner(store, policy, profile))
     results: list[Reach] = []
     for seed in seeds[:count]:
-        sources = live_sources(store, client, token, policy, profile, meter_for(policy), git)
-        found = reach(seed, sources, git, sandbox, profile, policy)
-        print(f"{profile.repository}#{seed.pull}\t{found.outcome}\t{found.probes} probes\t{found.discriminating} discriminating\t{found.detail}", flush=True)
+        meter = meter_for(policy)
+        sources = live_sources(store, client, token, policy, profile, meter, git)
+        found = reach(seed, sources, git, sandbox, second_tier(tools, git, profile, policy, meter), profile, policy)
+        print(f"{profile.repository}#{seed.pull}\t{found.tier}\t{found.outcome}\t{found.probes} probes\t{found.discriminating} discriminating\t{found.detail}", flush=True)
         results.append(found)
     return results
 
@@ -196,7 +221,7 @@ def run_feasibility(arguments: argparse.Namespace) -> int:
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         token = github_token()
         for profile_key in arguments.profiles:
-            results.extend(feasibility_of(profile_key, store, client, token, arguments.per_repository, arguments.requests))
+            results.extend(feasibility_of(profile_key, store, client, token, arguments.per_repository, arguments.requests, arguments.tiers, arguments.run))
     print("\n".join(summary_lines(results)))
     return 0
 
@@ -214,10 +239,12 @@ def parser() -> argparse.ArgumentParser:
     building.add_argument("pull", type=int)
     building.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
     building.add_argument("--replay", action="store_true", help="Answer from the store alone: no network, no Docker, no model.")
-    probing = actions.add_parser("feasibility", help="Probe P4: how many discovered fixes have a target the harness reaches.")
+    probing = actions.add_parser("feasibility", help="Probe P4: how many discovered fixes have a target either sandbox tier reaches.")
     probing.add_argument("profiles", nargs="+")
     probing.add_argument("--per-repository", type=int, default=25)
     probing.add_argument("--requests", type=int, default=400, help="The most GitHub requests discovery may send per repository.")
+    probing.add_argument("--tiers", type=int, choices=(1, 2), default=2, help="1 runs the harness alone. 2 also runs the fix's own tests where the harness finds no discriminating probe.")
+    probing.add_argument("--run", default="feasibility-p4", help="The run the recorded sandbox results are filed under.")
     return commands
 
 

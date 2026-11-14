@@ -76,6 +76,7 @@ from curator.domain.plan_reading import (
     shown_excerpts,
     view_exhibits,
 )
+from curator.domain.observed import deciding, executed, target_path
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.domain.policy import Policy
 from curator.domain.prose import event_labels
@@ -102,7 +103,6 @@ BLIND_RULES = ("B1", "B2", "B3", "B4")
 JOURNEY_RULES = ("U1", "U2", "U3", "U4")
 LATER_TEXT_KINDS = frozenset({"commit", "pull", "issue", "issue_comment", "review", "review_comment", "advisory", "document"})
 BODY_PREFIX = 500
-SIGNATURE_ERRORS = frozenset({"TypeError", "AttributeError", "NameError"})
 ATTRIBUTED = frozenset({"regressed", "introduced_with_target"})
 MIN_REPEATS = 2
 SHOWN_PROBLEMS = 5
@@ -145,10 +145,6 @@ def upstream_observation(evidence: Evidence, probe_id: str, revision: str) -> Ob
         (found for found in evidence.episode.observations if found.probe_id == probe_id and found.revision == revision),
         None,
     )
-
-
-def target_path(probe: Probe) -> str:
-    return probe.target.split("::", 1)[0]
 
 
 def pull_number(version: ArtifactVersion | None) -> int | None:
@@ -425,14 +421,42 @@ def teaching_base_problems(context: GateContext, cut: Cut) -> list[str]:
             continue
         problems.extend(f"{key} in {excerpt.path} differs at {code.base[:8]}" for key, source in sources.items() if source not in base_text)
     paths = {excerpt.path for excerpt in excerpts}
-    for probe in evidence.episode.probes:
-        if target_path(probe) not in paths:
-            continue
+    for probe in bearing_probes(evidence, paths):
         at_base = upstream_observation(evidence, probe.id, code.base)
         at_teaching = upstream_observation(evidence, probe.id, code.teaching_base)
         if at_base is None or at_teaching is None or outcome_key(at_base) != outcome_key(at_teaching):
             problems.append(f"probe {probe.id} does not give the same value at both bases")
     return problems
+
+
+def bearing_probes(evidence: Evidence, paths: set[str]) -> tuple[Probe, ...]:
+    """The probes whose values bear on the shown files: a harness probe whose target is shown, and every
+    discriminating test, because a test reaches the shown code through whatever else it runs."""
+    attributed: tuple[str, ...] = ()
+    if evidence.episode.attribution is not None:
+        attributed = evidence.episode.attribution.probes
+    found = []
+    for probe in evidence.episode.probes:
+        match probe.tier:
+            case "harness":
+                if target_path(probe) in paths:
+                    found.append(probe)
+            case "tests":
+                if probe.id in attributed:
+                    found.append(probe)
+            case other:
+                assert_never(other)
+    return tuple(found)
+
+
+def executed_in(evidence: Evidence, probe: Probe, found: Observation) -> set[tuple[str, int]]:
+    """The executed lines of one observation, each in the blob of its file at the observed revision."""
+    lines: set[tuple[str, int]] = set()
+    for path, ran in executed(probe, found).items():
+        version = blob_version(evidence.episode, path, found.revision)
+        if version is not None:
+            lines |= {(version.id, line) for line in ran}
+    return lines
 
 
 def gate_c3(context: GateContext) -> GateResult:
@@ -754,6 +778,9 @@ def probe_texts(evidence: Evidence, found: Observation) -> list[str]:
         texts.extend(str(arg) for arg in probe.args)
     if isinstance(found.value, str):
         texts.append(found.value)
+    if probe is not None and probe.tier == "tests":
+        texts.append(probe.target.split("::")[-1])
+        texts.extend(text for text in (found.exception, found.detail) if text is not None)
     return texts
 
 
@@ -1022,12 +1049,6 @@ def correcting_cut_of(plan: JourneyPlan, evidence: Evidence) -> Cut | None:
     return next((candidate for candidate in evidence.episode.cuts if candidate.prerequisite == cut.id), None)
 
 
-def counts(found: Observation) -> bool:
-    if found.outcome == "value":
-        return True
-    return found.outcome == "raised" and found.exception not in SIGNATURE_ERRORS
-
-
 def discriminating_probes(plan: JourneyPlan, evidence: Evidence) -> tuple[Probe, ...]:
     """Probes whose outcome differs between the correcting change's base and head, both a value or a telling raise."""
     fix = correcting_cut_of(plan, evidence)
@@ -1037,7 +1058,7 @@ def discriminating_probes(plan: JourneyPlan, evidence: Evidence) -> tuple[Probe,
     for probe in evidence.episode.probes:
         before = upstream_observation(evidence, probe.id, fix.code.base)
         after = upstream_observation(evidence, probe.id, fix.code.reviewed)
-        if before is not None and after is not None and counts(before) and counts(after) and outcome_key(before) != outcome_key(after):
+        if before is not None and after is not None and deciding(before) and deciding(after) and outcome_key(before) != outcome_key(after):
             found.append(probe)
     return tuple(found)
 
@@ -1119,9 +1140,8 @@ def gate_e4(context: GateContext) -> GateResult:
     executed: set[tuple[str, int]] = set()
     for probe in discriminating(context):
         found = upstream_observation(evidence, probe.id, cut.code.reviewed)
-        version = blob_version(evidence.episode, target_path(probe), cut.code.reviewed)
-        if found is not None and version is not None:
-            executed |= {(version.id, line) for line in found.lines}
+        if found is not None:
+            executed |= executed_in(evidence, probe, found)
     problems = []
     for beat_id, cites, _ in beats:
         if not any((ref.version_id, line) in executed for ref in cites for line in range(ref.start, ref.end + 1)):
@@ -1135,12 +1155,54 @@ def probe_paths(context: GateContext) -> dict[str, tuple[Excerpt, ...]]:
 
 
 def gate_e5(context: GateContext) -> GateResult:
+    probes = discriminating(context)
+    if probes and all(probe.tier == "tests" for probe in probes):
+        return verdict("E5", whole_member_problems(context, probes))
+    return verdict("E5", excerpt_run_problems(context))
+
+
+def whole_member_problems(context: GateContext, probes: tuple[Probe, ...]) -> list[str]:
+    """For tests the excerpt cannot run alone: every member of a shown file that a discriminating test ran at the
+    reviewed revision is shown whole."""
+    evidence = context.evidence
+    cut = introducing_cut(context)
+    if cut is None or cut.code is None:
+        return ["the plan has no reviewed revision"]
+    reviewed = cut.code.reviewed
+    problems = []
+    for excerpt in code_exhibits(context.plan, evidence):
+        if excerpt.after.revision != reviewed:
+            continue
+        version = blob_version(evidence.episode, excerpt.path, reviewed)
+        blob = None
+        if version is not None:
+            blob = version_text(evidence, version)
+        found = None
+        if blob is not None:
+            found = code_shape.members(blob)
+        if found is None:
+            problems.append(f"{excerpt.path} has no parsable blob at {reviewed[:8]}")
+            continue
+        ran: set[int] = set()
+        for probe in probes:
+            observed = upstream_observation(evidence, probe.id, reviewed)
+            if observed is not None:
+                ran |= executed(probe, observed).get(excerpt.path, frozenset())
+        kept = {line for start, end in excerpt.after.kept for line in range(start, end + 1)}
+        for member in found:
+            span = set(range(member.start, member.end + 1))
+            if span & ran and not span <= kept:
+                problems.append(f"{member.key} of {excerpt.path} ran at {reviewed[:8]} and is not shown whole")
+    return problems
+
+
+def excerpt_run_problems(context: GateContext) -> list[str]:
     evidence = context.evidence
     excerpts = code_exhibits(context.plan, evidence)
     shown_paths = {excerpt.path for excerpt in excerpts}
-    probes = [probe for probe in evidence.episode.probes if target_path(probe) in shown_paths]
+    probes = [probe for probe in evidence.episode.probes if probe.tier == "harness" and target_path(probe) in shown_paths]
     if not probes:
-        return verdict("E5", ["no probe targets a shown file"])
+        return ["no probe targets a shown file"]
     sides: dict[str, set[str]] = {}
     for excerpt in excerpts:
         for side in excerpt_sides(excerpt):
@@ -1154,7 +1216,7 @@ def gate_e5(context: GateContext) -> GateResult:
                 problems.append(f"probe {probe.id} was not run both upstream and on the excerpt at {revision[:8]}")
             elif outcome_key(upstream) != outcome_key(alone):
                 problems.append(f"probe {probe.id} gives another value on the excerpt at {revision[:8]}")
-    return verdict("E5", problems)
+    return problems
 
 
 def report_version(context: GateContext) -> ArtifactVersion | None:
@@ -1212,7 +1274,7 @@ def gate_e6(context: GateContext) -> GateResult:
     return verdict("E6", problems)
 
 
-def executed_texts(blob: str, lines: tuple[int, ...]) -> dict[int, str]:
+def executed_texts(blob: str, lines: frozenset[int]) -> dict[int, str]:
     upstream = blob.splitlines()
     return {line: upstream[line - 1] for line in lines if 1 <= line <= len(upstream)}
 
@@ -1225,6 +1287,18 @@ def kept_at(excerpts: tuple[Excerpt, ...], revision: str) -> set[int] | None:
     return None
 
 
+def compared_paths(probe: Probe, at_reviewed: Observation, at_fixed: Observation, shown: set[str]) -> tuple[str, ...]:
+    """The files whose execution E7 compares: a harness probe's target, or each shown file a test ran on either side."""
+    match probe.tier:
+        case "harness":
+            return (target_path(probe),)
+        case "tests":
+            ran = set(executed(probe, at_reviewed)) | set(executed(probe, at_fixed))
+            return tuple(sorted(ran & shown))
+        case other:
+            assert_never(other)
+
+
 def gate_e7(context: GateContext) -> GateResult:
     evidence = context.evidence
     introducing, fix = introducing_cut(context), correcting_cut(context)
@@ -1235,29 +1309,32 @@ def gate_e7(context: GateContext) -> GateResult:
     problems = []
     checked = False
     for probe in discriminating(context):
-        path = target_path(probe)
         at_reviewed = upstream_observation(evidence, probe.id, reviewed)
         at_fixed = upstream_observation(evidence, probe.id, fixed)
-        blob_reviewed = blob_version(evidence.episode, path, reviewed)
-        blob_fixed = blob_version(evidence.episode, path, fixed)
-        if at_reviewed is None or at_fixed is None or blob_reviewed is None or blob_fixed is None:
-            problems.append(f"probe {probe.id} lacks an observation or blob at the reviewed or fixed revision")
+        if at_reviewed is None or at_fixed is None:
+            problems.append(f"probe {probe.id} lacks an observation at the reviewed or fixed revision")
             continue
-        text_reviewed, text_fixed = version_text(evidence, blob_reviewed), version_text(evidence, blob_fixed)
-        if text_reviewed is None or text_fixed is None:
-            problems.append(f"{path} has no stored text at both revisions")
-            continue
-        ran_reviewed, ran_fixed = executed_texts(text_reviewed, at_reviewed.lines), executed_texts(text_fixed, at_fixed.lines)
-        differing = {
-            reviewed: {line for line, text in ran_reviewed.items() if text not in ran_fixed.values()},
-            fixed: {line for line, text in ran_fixed.items() if text not in ran_reviewed.values()},
-        }
-        for revision, lines in differing.items():
-            kept = kept_at(paths.get(path, ()), revision)
-            if kept is None:
+        for path in compared_paths(probe, at_reviewed, at_fixed, set(paths)):
+            blob_reviewed = blob_version(evidence.episode, path, reviewed)
+            blob_fixed = blob_version(evidence.episode, path, fixed)
+            text_reviewed, text_fixed = None, None
+            if blob_reviewed is not None and blob_fixed is not None:
+                text_reviewed, text_fixed = version_text(evidence, blob_reviewed), version_text(evidence, blob_fixed)
+            if text_reviewed is None or text_fixed is None:
+                problems.append(f"{path} has no stored text at both revisions")
                 continue
-            checked = True
-            problems.extend(f"line {line} of {path} at {revision[:8]} ran differently and is not shown" for line in sorted(lines - kept))
+            ran_reviewed = executed_texts(text_reviewed, executed(probe, at_reviewed).get(path, frozenset()))
+            ran_fixed = executed_texts(text_fixed, executed(probe, at_fixed).get(path, frozenset()))
+            differing = {
+                reviewed: {line for line, text in ran_reviewed.items() if text not in ran_fixed.values()},
+                fixed: {line for line, text in ran_fixed.items() if text not in ran_reviewed.values()},
+            }
+            for revision, lines in differing.items():
+                kept = kept_at(paths.get(path, ()), revision)
+                if kept is None:
+                    continue
+                checked = True
+                problems.extend(f"line {line} of {path} at {revision[:8]} ran differently and is not shown" for line in sorted(lines - kept))
     if not checked and not problems:
         problems.append("the plan shows neither the reviewed nor the fixed revision of a discriminating probe's file")
     return verdict("E7", problems)

@@ -125,7 +125,7 @@ def record(store: FileStore, profile_key: str, clone: Path) -> None:
         git = ReplayFirstGit(replay=ReplayGit(store, profile.repository), live=RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository))
         sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=Meter(limits=policy.budget, price=policy.price()), policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
         sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id=RUN_ID, harness=harness())
-        episode = assemble(SEED, family, store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()))
+        episode = assemble(SEED, family, store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
         print(f"assemble returned {type(episode).__name__}")
 
 

@@ -10,6 +10,7 @@ from typing import Literal
 import yaml
 
 from curator.domain.contracts import Frozen, Use
+from curator.domain.dependencies import Interpreter
 from curator.domain.families import FamilyRegistry
 from curator.domain.outcome import Abstain
 
@@ -37,6 +38,7 @@ class EpisodeBudget(Frozen):
     source_bytes: int
     body_bytes: int
     sandbox_cpu_seconds: int
+    tests_sandbox_seconds: int
     probe_seconds: int
     probes: int
     attribution_commits: int
@@ -61,6 +63,19 @@ class SandboxPolicy(Frozen):
     repeats: int
 
 
+class SuiteSandboxPolicy(Frozen):
+    """The second tier: the image, its interpreters with their release dates, and the limits of a test run."""
+
+    image: str
+    memory: str
+    cpus: str
+    test_seconds: int
+    batch_seconds: int
+    repeats: int
+    cache_bytes: int
+    interpreters: tuple[Interpreter, ...]
+
+
 class Policy(Frozen):
     rulebook: int
     model: ModelPolicy
@@ -72,6 +87,7 @@ class Policy(Frozen):
     use: dict[SourceClass, Use]
     osi_licenses: tuple[str, ...]
     sandbox: SandboxPolicy
+    tests_sandbox: SuiteSandboxPolicy
     batch_episodes: int
     auto_episodes_per_week: int
 

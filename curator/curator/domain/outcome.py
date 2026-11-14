@@ -23,6 +23,8 @@ StopReason = Literal[
     "fix_without_introducer",
     "no_discriminating_probe",
     "unharnessable",
+    "environment_unresolved",
+    "environment_confound",
     "predates_window",
     "ambiguous",
     "unstable",

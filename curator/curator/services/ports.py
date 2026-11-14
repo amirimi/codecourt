@@ -13,6 +13,8 @@ from typing import Protocol, TypeVar
 
 from pydantic import BaseModel
 
+from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
+
 from curator.domain.contracts import (
     ArtifactVersion,
     SourceResult,
@@ -119,6 +121,31 @@ class ProbeRun:
 
 class Sandbox(Protocol):
     def observe(self, run: ProbeRun) -> tuple[Observation, ...]: ...
+
+
+@dataclass(frozen=True)
+class SuiteRun:
+    """Tier-2 probes run at one revision with the overlay laid over its tree, in a resolved environment."""
+
+    revision: str
+    overlay: dict[str, bytes | None]
+    probes: tuple[Probe, ...]
+    spec: EnvironmentSpec
+    environment: EnvironmentLock
+
+
+class SuiteRunner(Protocol):
+    def run(self, run: SuiteRun) -> tuple[Observation, ...]: ...
+
+
+class Environments(Protocol):
+    def resolve(self, spec: EnvironmentSpec) -> EnvironmentLock: ...
+
+
+class Trees(Protocol):
+    """A revision's whole tree, written into a directory. Only live test runs need it."""
+
+    def export(self, revision: str, directory: Path) -> None: ...
 
 
 Answer = TypeVar("Answer", bound=BaseModel)

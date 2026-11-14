@@ -317,3 +317,55 @@ def proposed_calls(test_source: str, targets: dict[str, str], added: frozenset[i
             seen.add(key)
             unique.append(call)
     return tuple(unique[:limit])
+
+
+@dataclass(frozen=True)
+class ChangedTest:
+    """One test function a fix added or changed, by pytest node id, with the lines it spans from its decorators."""
+
+    node: str
+    start: int
+    end: int
+    added: bool
+
+
+def collected_tests(tree: ast.Module) -> dict[str, ast.FunctionDef | ast.AsyncFunctionDef]:
+    """pytest's default collection: module functions named `test*`, and `test*` methods of classes named `Test*`."""
+    found: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
+    for statement in tree.body:
+        match statement:
+            case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name) if name.startswith("test"):
+                found[name] = statement
+            case ast.ClassDef(name=class_name, body=body) if class_name.startswith("Test"):
+                for member in body:
+                    if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef)) and member.name.startswith("test"):
+                        found[f"{class_name}::{member.name}"] = member
+    return found
+
+
+def span(function: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[int, int]:
+    start = min([function.lineno, *(decorator.lineno for decorator in function.decorator_list)])
+    end = function.end_lineno
+    assert end is not None
+    return start, end
+
+
+def changed_tests(path: str, before: str | None, after: str) -> tuple[ChangedTest, ...]:
+    """The tests one file's change added, in file order, then those whose code it changed."""
+    after_tree = parse(after)
+    if after_tree is None:
+        return ()
+    old: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
+    before_tree = parse(before)
+    if before_tree is not None:
+        old = collected_tests(before_tree)
+    added: list[ChangedTest] = []
+    changed: list[ChangedTest] = []
+    for name, function in sorted(collected_tests(after_tree).items(), key=lambda item: item[1].lineno):
+        start, end = span(function)
+        previous = old.get(name)
+        if previous is None:
+            added.append(ChangedTest(node=f"{path}::{name}", start=start, end=end, added=True))
+        elif ast.dump(previous) != ast.dump(function):
+            changed.append(ChangedTest(node=f"{path}::{name}", start=start, end=end, added=False))
+    return (*added, *changed)

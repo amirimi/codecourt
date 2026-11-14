@@ -43,18 +43,21 @@ from curator.domain.contracts import (
     short_id,
     version_id,
 )
+from curator.domain.dependencies import Unresolved
 from curator.domain.relations import correcting_changes
 from curator.domain.outcome import Abstain
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.services.observe import MeteredSandbox, PackageFiles, attribute, classify, observe, propose_probes
 from curator.services.ports import CommitInfo, GitObjects, Sandbox, SourceReader, Store, TagRef
+from curator.services.tests_tier import SecondTier, SuiteTools, attribute_tests, propose_tests, second_tier
 
 
 MENTION = re.compile(r"(?<![\w/])#(\d+)\b")
 REVERT = re.compile(r'^Revert "')
 READABLE = ("complete", "partial")
 ATTRIBUTED = ("regressed", "introduced_with_target")
+SECOND_TIER_REASONS = ("no_discriminating_probe", "unharnessable")
 CLOSING_SECONDS = 120
 
 
@@ -77,6 +80,7 @@ class Context:
     policy: Policy
     meter: Meter
     files: PackageFiles
+    tier: SecondTier | None
 
 
 @dataclass
@@ -258,7 +262,34 @@ def record_merge(context: Context, assembly: Assembly, pull: PullSnapshot, revis
 
 
 def build_probes(context: Context, assembly: Assembly) -> Abstain | None:
-    """Step 2: probes from the fix's tests, observed at the fix's base and head."""
+    """Step 2: probes from the fix's tests, observed at the fix's base and head. When the harness reaches no
+    discriminating probe and the second tier runs, the fix's own tests are tried there."""
+    stopped = harness_probes(context, assembly)
+    if stopped is None or stopped.reason not in SECOND_TIER_REASONS or context.tier is None:
+        return stopped
+    return test_probes(context, assembly, context.tier)
+
+
+def test_probes(context: Context, assembly: Assembly, tier: SecondTier) -> Abstain | None:
+    revisions = assembly.fix_revisions
+    probes = propose_tests(assembly.fix, revisions.base, revisions.head, context.git, context.profile, context.policy)
+    if not probes:
+        return stop("no_discriminating_probe", "tests", f"pull request {assembly.fix.number} adds or changes no test function")
+    for revision in (revisions.base, revisions.head):
+        lock = tier.lock_at(revision)
+        if isinstance(lock, Unresolved):
+            return stop("environment_unresolved", "tests", f"{revision[:8]}: {lock.detail}")
+    observations = tier.observe(probes, (revisions.base, revisions.head))
+    classified = classify(probes, observations, revisions.base, revisions.head)
+    assembly.probes = probes
+    assembly.observations = observations
+    assembly.discriminating = classified.discriminating
+    if classified.discriminating:
+        return None
+    return stop("no_discriminating_probe", "tests", f"none of {len(probes)} tests fails at {revisions.base[:8]} and passes at {revisions.head[:8]}")
+
+
+def harness_probes(context: Context, assembly: Assembly) -> Abstain | None:
     revisions = assembly.fix_revisions
     probes = propose_probes(assembly.fix, revisions.base, revisions.head, context.git, context.profile, context.policy)
     if not probes:
@@ -285,8 +316,7 @@ def observation_basis(assembly: Assembly) -> tuple[str, ...]:
 def build_attribution(context: Context, assembly: Assembly) -> Abstain | None:
     """Steps 3 to 5: attribute, read the introducing pull request with what it closes, relate it to the behaviour, and
     find the report."""
-    limits = Limits(commits=context.policy.budget.attribution_commits, months=context.policy.budget.attribution_months, repeats=context.policy.sandbox.repeats)
-    found = attribute(assembly.discriminating, assembly.fix_revisions.base, context.sandbox, context.files, context.git, context.sources, context.profile.repository, limits)
+    found = attribution_of(context, assembly)
     assembly.attribution = found
     if found.result not in ATTRIBUTED:
         return stop(found.result, "attribution", f"the walk from {assembly.fix_revisions.base} gave {found.result}")
@@ -302,6 +332,17 @@ def build_attribution(context: Context, assembly: Assembly) -> Abstain | None:
     close_issues(context, assembly, introducing)
     relate_behaviour(context, assembly, introducing, found.commit)
     return find_report(context, assembly)
+
+
+def attribution_of(context: Context, assembly: Assembly) -> Attribution:
+    start = assembly.fix_revisions.base
+    budget = context.policy.budget
+    if all(probe.tier == "tests" for probe in assembly.discriminating):
+        assert context.tier is not None, "test probes were observed, so the second tier runs"
+        limits = Limits(commits=budget.attribution_commits, months=budget.attribution_months, repeats=context.policy.tests_sandbox.repeats)
+        return attribute_tests(assembly.discriminating, start, context.tier, context.sources, context.profile.repository, limits)
+    limits = Limits(commits=budget.attribution_commits, months=budget.attribution_months, repeats=context.policy.sandbox.repeats)
+    return attribute(assembly.discriminating, start, context.sandbox, context.files, context.git, context.sources, context.profile.repository, limits)
 
 
 def names_pull(context: Context, fix: PullSnapshot, number: int) -> bool:
@@ -488,7 +529,7 @@ def run_steps(context: Context) -> Episode | Abstain:
     return episode_from(context, started)
 
 
-def assemble(seed: Seed, family: FamilySpec, store: Store, sandbox: Sandbox, sources: SourceReader, git: GitObjects, profile: Profile, policy: Policy, meter: Meter) -> Episode | Abstain:
+def assemble(seed: Seed, family: FamilySpec, store: Store, sandbox: Sandbox, sources: SourceReader, git: GitObjects, profile: Profile, policy: Policy, meter: Meter, suite: SuiteTools | None) -> Episode | Abstain:
     """A seed as an episode, or the reason it stopped. A spent budget gives `budget_paused`."""
     context = Context(
         seed=seed,
@@ -501,6 +542,7 @@ def assemble(seed: Seed, family: FamilySpec, store: Store, sandbox: Sandbox, sou
         policy=policy,
         meter=meter,
         files=PackageFiles(git=git, roots=profile.package_roots),
+        tier=second_tier(suite, git, profile, policy, meter),
     )
     try:
         return run_steps(context)

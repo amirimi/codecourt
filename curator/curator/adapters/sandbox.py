@@ -110,10 +110,12 @@ def observations(reports: list[HarnessReport], run: ProbeRun, image: str) -> tup
                 outcome=result.outcome,
                 value=result.value,
                 exception=result.exception,
+                detail=None,
                 lines=result.lines,
                 used=result.used,
                 harness_sha256=first.harness_sha256,
                 image=image,
+                environment=None,
                 repeats=agreeing,
             )
         )

@@ -1,0 +1,22 @@
+repository: marshmallow-code/marshmallow
+project: marshmallow
+previous_names: []
+language: python
+default_branch: dev
+package_roots: [marshmallow, src/marshmallow]
+test_roots: [tests]
+test_requirements: []
+history_file: CHANGELOG.rst
+tag_pattern: "*"
+bug_labels: []
+license: MIT
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, datetime, math, warnings, io, operator, os.path, textwrap, inspect, decimal, numbers, uuid, abc, types]
+tracks:
+  - key: marshmallow-schemas
+    paths: [src/marshmallow/fields.py, src/marshmallow/schema.py, src/marshmallow/validate.py, src/marshmallow/utils.py, src/marshmallow/decorators.py]
+    title: How marshmallow loads data
+    destination: Review marshmallow changes and say what each schema loads and dumps.
+    introduction: Changes to the parts of marshmallow that validate, load and dump data. Each shows the real code with the plumbing cut away.
+    topics: [python, marshmallow, serialization, validation]
+default_track: marshmallow-schemas

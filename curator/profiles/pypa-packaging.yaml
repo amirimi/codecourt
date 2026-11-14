@@ -1,0 +1,22 @@
+repository: pypa/packaging
+project: packaging
+previous_names: []
+language: python
+default_branch: main
+package_roots: [packaging, src/packaging]
+test_roots: [tests]
+test_requirements: []
+history_file: CHANGELOG.rst
+tag_pattern: "*"
+bug_labels: [bug]
+license: BSD-2-Clause
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, datetime, math, warnings, io, operator, os.path, textwrap, inspect, decimal, numbers, uuid, abc, types]
+tracks:
+  - key: packaging-versions
+    paths: [src/packaging/version.py, src/packaging/specifiers.py, src/packaging/requirements.py, src/packaging/markers.py, src/packaging/tags.py, src/packaging/utils.py, src/packaging/metadata.py, src/packaging/_parser.py, src/packaging/_tokenizer.py]
+    title: How packaging compares versions
+    destination: Review packaging changes and say which versions, markers and tags each one accepts.
+    introduction: Changes to the parts of packaging that parse and compare versions, specifiers, markers and tags. Each shows the real code with the plumbing cut away.
+    topics: [python, packaging, versioning, pip]
+default_track: packaging-versions

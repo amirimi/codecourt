@@ -15,7 +15,7 @@ SOURCE = b"from urllib.parse import urlparse\n\n\ndef port(url):\n    return url
 
 
 def probe(identifier: str, url: str) -> Probe:
-    return Probe(id=identifier, target="pkg/mod.py::port", args=(url,), self_attrs={}, read="return", asserted=None, origin="generated", origin_ref=None)
+    return Probe(id=identifier, tier="harness", target="pkg/mod.py::port", args=(url,), self_attrs={}, read="return", asserted=None, origin="generated", origin_ref=None, overlay=None)
 
 
 RUN = ProbeRun(revision="a" * 40, files={"pkg/mod.py": SOURCE}, probes=(probe("p1", "https://x.org:8443/"), probe("p2", "https://x.org/")))

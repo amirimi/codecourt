@@ -40,6 +40,7 @@ from curator.domain.contracts import (
     SlotLimit,
     SlotLimits,
     Unrendered,
+    sha256_text,
 )
 from curator.domain.evidence_text import (
     blob_path,
@@ -52,6 +53,7 @@ from curator.domain.evidence_text import (
     version_text,
 )
 from curator.domain.gates import capacity_problem
+from curator.domain.observed import target_path
 from curator.domain.plan_reading import (
     AFTER_PHASES,
     code_exhibits,
@@ -464,27 +466,69 @@ def evidence_side(rendering: Rendering, side_name: str, sides: list[tuple[Excerp
     return {"files": files, "results": results}
 
 
-def render_evidence(rendering: Rendering) -> None:
-    evidence = rendering.evidence
-    code = code_exhibits(rendering.plan, evidence)
-    shown_paths = {excerpt.path for excerpt in code}
-    probes = tuple(probe for probe in evidence.episode.probes if probe.target.split("::", 1)[0] in shown_paths)
-    if not probes:
-        return
+def code_sides(rendering: Rendering) -> tuple[list[tuple[Excerpt, ExcerptSide, str]], list[tuple[Excerpt, ExcerptSide, str]]]:
     before: list[tuple[Excerpt, ExcerptSide, str]] = []
     after: list[tuple[Excerpt, ExcerptSide, str]] = []
-    for excerpt in code:
+    for excerpt in code_exhibits(rendering.plan, rendering.evidence):
         before_name, after_name = rendering.placed.files[excerpt.id]
         if excerpt.before is not None:
             before.append((excerpt, excerpt.before, before_name))
         after.append((excerpt, excerpt.after, after_name))
+    return before, after
+
+
+def render_evidence(rendering: Rendering) -> None:
+    """`evidence/probes.json` and the standard check. Harness probes record what the harness gives on the case's own
+    files. Tests cannot run on the case alone, so their record holds what each test gave upstream on each side, how
+    many runs agreed, and the SHA-256 of each shown file, which C1 and C2 proved to be cut from those upstream blobs."""
+    evidence = rendering.evidence
+    shown_paths = {excerpt.path for excerpt in code_exhibits(rendering.plan, evidence)}
+    attributed: tuple[str, ...] = ()
+    if evidence.episode.attribution is not None:
+        attributed = evidence.episode.attribution.probes
+    harness = tuple(probe for probe in evidence.episode.probes if probe.tier == "harness" and target_path(probe) in shown_paths)
+    tests = tuple(probe for probe in evidence.episode.probes if probe.tier == "tests" and probe.id in attributed)
+    if harness:
+        document = harness_document(rendering, harness)
+    elif tests:
+        document = tests_document(rendering, tests)
+    else:
+        return
+    rendering.add("evidence/check.py", CHECK_SCRIPT.read_text())
+    rendering.add("evidence/probes.json", json.dumps(document, indent=2) + "\n")
+
+
+def harness_document(rendering: Rendering, probes: tuple[Probe, ...]) -> dict:
+    before, after = code_sides(rendering)
     sides = {}
     if before:
         sides["before"] = evidence_side(rendering, "before", before, probes)
     sides["after"] = evidence_side(rendering, "after", after, probes)
-    document = {"stdlib_allow": list(rendering.profile.stdlib_allow), "probes": [probe_entry(probe) for probe in probes], "sides": sides}
-    rendering.add("evidence/check.py", CHECK_SCRIPT.read_text())
-    rendering.add("evidence/probes.json", json.dumps(document, indent=2) + "\n")
+    return {"tier": "harness", "stdlib_allow": list(rendering.profile.stdlib_allow), "probes": [probe_entry(probe) for probe in probes], "sides": sides}
+
+
+def tests_side(rendering: Rendering, sides: list[tuple[Excerpt, ExcerptSide, str]], probes: tuple[Probe, ...]) -> dict:
+    evidence = rendering.evidence
+    revision = sides[0][1].revision
+    files = {}
+    for _, side, local in sides:
+        text = excerpt_text(evidence, side)
+        assert text is not None, f"the excerpt behind {local} has no stored text"
+        files[local] = sha256_text(text)
+    results = {}
+    for probe in probes:
+        found = next((item for item in evidence.episode.observations if item.probe_id == probe.id and item.revision == revision), None)
+        assert found is not None, f"the test {probe.target} was not observed at {revision[:8]}"
+        results[probe.id] = {"outcome": found.outcome, "exception": found.exception, "repeats": found.repeats}
+    return {"revision": revision, "files": files, "results": results}
+
+
+def tests_document(rendering: Rendering, probes: tuple[Probe, ...]) -> dict:
+    before, after = code_sides(rendering)
+    assert before, "a tier-2 case shows both sides of its change"
+    sides = {"before": tests_side(rendering, before, probes), "after": tests_side(rendering, after, probes)}
+    entries = [{"id": probe.id, "target": probe.target} for probe in probes]
+    return {"tier": "tests", "probes": entries, "sides": sides}
 
 
 def render_sources(rendering: Rendering) -> None:

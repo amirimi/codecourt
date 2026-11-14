@@ -194,7 +194,7 @@ def assemble_with(sources: SourceReader, store: FileStore, profile, policy) -> E
     assert family is not None
     git = ReplayGit(store=store, repository=REPOSITORY)
     sandbox = RecordedSandbox(inner=None, store=store, run_id=RUN_ID, harness=harness())
-    return assemble(SEED, family, store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()))
+    return assemble(SEED, family, store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
 
 
 def test_without_issue_4850_the_report_falls_back_to_the_fix_description(tmp_path, requests_profile, policy):
