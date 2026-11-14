@@ -546,7 +546,18 @@ Each probe runs under a line trace limited to the synthetic module, with a 10 se
 
 `curator/sandbox/Dockerfile` builds an image with one CPython and the harness, pinned by digest in `policy.yaml`. Each batch of probes runs in a new container: no network, a read-only root, the blobs mounted read-only, a non-root user, 1 GiB of memory, one CPU, and 120 seconds for the batch. Every observation the journey depends on is run twice in separate containers, and values that differ make it `unstable`. The container's output is one JSON file, validated against `Observation` before anything reads it.
 
-A second tier, the project's own tests in an environment resolved with `uv pip install --exclude-newer <boundary date>`, is built in M7. Until then a candidate whose behaviour the harness cannot reach is dropped with `unharnessable`.
+### The second tier
+
+The second tier runs a fix's own tests when the harness ends with `no_discriminating_probe` or `unharnessable`. It runs in this order. Probe proposal takes the test functions the fix added, then those whose code it changed, at most 16, as pytest node ids. Each revision the tests run at gets an environment read from its own files. A provisioning container resolves that environment to exact pins from wheels and installs it. A test container then lays the fix's test files over the revision's tree and runs the tests under a line trace.
+
+- **Environment.** Runtime requirements come from `pyproject.toml`, `setup.cfg` and the literal values of `setup.py`, which is read by AST and never run. Test requirements come from the first source that has any: the profile's `test_requirements`, the conventional requirement files, then `tests_require` with the extras and dependency groups named `test`, `tests` or `testing`, then those named `dev`. A requirement line naming the project expands to its own requirements, because the project is never installed. It is imported from its source root, with stand-in metadata so `importlib.metadata` finds it. `pytest` is always added.
+- **Interpreter and date.** The image holds CPython 3.8 to 3.12. A revision gets the newest one released at least 90 days before its committer date that its `python_requires` admits, or the oldest it admits when none is that old. Nothing is installed that was published after the revision's date, or after six months past the interpreter's release when that is later, because packages ship wheels for an interpreter after it comes out. uv offers nothing older than 3.8.
+- **Resolution.** `uv pip compile --only-binary :all:` resolves every requirement at once. When that fails it keeps pytest, adds each other requirement in turn and drops those that no longer resolve, so one requirement with no wheel costs only the tests that import it. A spec where pytest does not resolve stops the candidate with `environment_unresolved`. Revisions whose specs resolve to the same pins share one environment, kept under `$CURATOR_HOME/environments` up to 30 GiB and evicted least recently used.
+- **Runs.** Provisioning has network and runs no package code, because it installs wheels only. Test runs keep the harness's container rules with 2 GiB of memory, 60 seconds a test and 300 a batch. pytest runs with the project's own configuration and its `addopts` cleared. A test function's result is `passed`, `failed` with the exception's type and the first line of its message, `errored` for a failure in setup, collection or a skip, `timeout`, or `absent`. Parametrised cases count as one result, failed when any case failed. `used` holds the lines the test ran in each file of the revision, the overlay excluded.
+- **Discriminating.** A test discriminates when it fails at the fix's base with an exception other than `TypeError`, `AttributeError`, `NameError`, `ImportError` or `ModuleNotFoundError`, and passes at its head.
+- **The walk.** Attribution runs the same tests further back with the same overlay. A commit is probed when it changes a file a test ran, or a file its environment is read from. When every parent of a commit differs from it and their environments differ, the parent's code is run again in the commit's environment. A value that then matches the commit's ends the walk with `environment_confound`.
+
+A tier-2 case cannot rerun its tests on its own files, so its `evidence/check.py` holds it to what the curator proved upstream, as [section 12](#12-what-the-adapter-writes) says.
 
 ### Proposing probes
 
@@ -826,7 +837,7 @@ These are the gates the two families' records name. No other family is held to t
 | E2 | Every observation the journey depends on gave the same result in two fresh containers | observe |
 | E3 | Attribution is `regressed` or `introduced_with_target`, and its commit belongs to the reviewed pull request | observe |
 | E4 | The report beat cites a line that a discriminating probe executed at `reviewed` | check |
-| E5 | The harness builds its synthetic module from the excerpt alone, and the probes give the same values against the excerpt as against the upstream blobs, on both sides | observe |
+| E5 | For harness probes, the harness builds its synthetic module from the excerpt alone, and the probes give the same values against the excerpt as against the upstream blobs, on both sides. For tests, every member of a shown file that a discriminating test ran at `reviewed` is shown whole | observe, check |
 | E6 | A sentence that says what the report describes is bound to an `attributed_position` claim into the report, and a sentence that says what the code does is bound to an `observation`. The two are joined only when the fix closes the report, by a `closes` relationship in state `explicit` | check |
 | E7 | Every line whose execution differs between the reviewed and the fixed revision, for the discriminating probe, lies inside a shown member | observe, check |
 | E8 | A quotable source states what was wrong: the issue the fix closes, an advisory, or the fix's own description | check |
@@ -846,7 +857,7 @@ Five rules of rulebook 1 are no longer gates. The project's approval and its own
 
 ### Reasons that are not a gate
 
-A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `predates_window`, `ambiguous`, `unstable`, `no_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
+A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `environment_confound`, `predates_window`, `ambiguous`, `unstable`, `no_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
 
 ## 11. Journey quality
 
@@ -932,7 +943,7 @@ app/fixtures/cases/<key>/
   evidence/bundle.json                  the Bundle
 ```
 
-`evidence/check.py` holds only `run(case)`, which runs `app/evidence_harness.py` on `probes.json` against the case's own files and asserts each recorded value. `bundle.json` is never served. A family without probes writes no `check.py` and no `probes.json`, and its bundle is its evidence.
+`evidence/check.py` holds only `run(case)`, and `probes.json` names the tier its evidence came from. For harness probes, `run` runs `app/evidence_harness.py` on `probes.json` against the case's own files and asserts each recorded value. For tests, `probes.json` records each discriminating test's result upstream on each side, how many runs agreed, and the SHA-256 of each shown file. `run` then asserts that each shown file still has those bytes, that every result agreed in at least two runs, and that each test gave a different result on the two sides. `bundle.json` is never served. A family without probes writes no `check.py` and no `probes.json`, and its bundle is its evidence.
 
 A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTORY-v2.20.1.md`, and its URL in `case.yaml` is the permanent one: an issue or pull request address, or a `blob/<tag commit>/` address for release notes.
 
@@ -1067,7 +1078,7 @@ After the reference episode passes, `curator run` goes once over four profiles t
 | Artifact versions | 300 |
 | Stored source bytes | 20 MiB |
 | Size of one fetched body | 1 MiB, larger bodies are stored and never passed whole to the model |
-| Sandbox | 5 minutes of CPU, 10 seconds a probe, 16 probes a case |
+| Sandbox | 5 minutes of CPU, 10 seconds a probe, 16 probes a case. The second tier adds 20 minutes of test runs, provisioning included |
 | Attribution | 300 commits, 36 months |
 | Model requests | 20, counting retries. An episode yields two journeys, each needing frame, the blind review, reveal, the second review and the editorial read, with one retry each of frame and reveal |
 | Model tokens | 160,000 in and 24,000 out |
@@ -1126,7 +1137,8 @@ Each probe answers one question that could not be settled from git, and each has
 
 ## 19. Assumptions and limits
 
-- The harness reaches functions whose behaviour follows from their arguments and simple object state. Code that needs I/O, concurrency, a framework's runtime or a C extension is out of reach until the second tier, and how much real history that leaves is what P4 and the unseen run measure.
+- The harness reaches functions whose behaviour follows from their arguments and simple object state. Code that needs I/O, concurrency, a framework's runtime or a C extension is out of reach of the harness. The second tier reaches it when the project's tests run from wheels on an interpreter from 3.8, and how much real history that leaves is what P4 and the unseen run measure.
+- A tier-2 case proves less on its own than a harness case. LiCode cannot rerun the project's tests, so its check confirms that the shown files are the bytes the curator verified and that the recorded runs agreed.
 - Attribution finds where a probe's value began. It does not show that the introducing change is the only cause, and a journey's prose says what the code returns for an input and what a source reported, never why a maintainer acted.
 - Choosing which members to show uses the later fix, because the probe that selects them comes from it. Rule 2 of distilling keeps every changed member in the file so the failing one does not stand alone, and E7 and C6 record what the choice left out. A reader still gets a narrower view than the original reviewer had.
 - The model has read the public history of well-known projects. T2 keeps later text out of the blind stage's input, and T3 and T4 catch what the model brings from memory only when it surfaces as a token or a listed word. The blind review and the audit are the remaining checks.
@@ -1166,8 +1178,8 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 12 | A case may hold `evidence/<stem>.<side>.py`, an elision-only excerpt of a module the harness followed but the case does not show, cut to whole statements | `requests/compat.py` supplies `urlparse`. Without it the excerpt alone cannot run, and E5 fails |
 | 12 | `revision` is not written to `case.yaml` | The loader refuses the field until A3 |
 | 18 | The coordinator wrote the store and the git adapter in M0 | Workers B and C needed both before worker A could start |
-| 18 | Discovery and the four unseen profiles moved to M1, and P5 to M4 |
-| 16 | Model requests per episode rose from 10 to 20 | Ten is the bare minimum for an F1 and F2 pair with no retry, and the reference build reached it with F2's reveal unreviewed | P4 needs discovery and the profiles. P5 needs the publish token, which M4 creates |
+| 18 | Discovery and the four unseen profiles moved to M1, and P5 to M4 | P4 needs discovery and the profiles. P5 needs the publish token, which M4 creates |
+| 16 | Model requests per episode rose from 10 to 20 | Ten is the bare minimum for an F1 and F2 pair with no retry, and the reference build reached it with F2's reveal unreviewed |
 | 10, P2 | A `{date:…}` or `{interval:…}` placeholder must name an event that a claim bound to its sentence records | A placeholder for the wrong event rendered a wrong release date that only the second review caught. Code now makes that sentence unwritable, as section 9 intends |
 | 10, P9 | The payoff may not name the repository as `owner/name`, the project as a capitalised name or in backticks, a shown file, or an identifier written as code. A project or identifier that is also an ordinary word, such as "requests" or "url", stays usable as the word | A case-insensitive match refused a payoff about HTTP requests |
 | 9, 10 | Frame runs T3 and T4, and reveal runs P2 to P7, P9 to P11, E4 and E6, on their own drafts with the gates' own functions, before the reviews are paid for. A failure goes back to the writer as the one retry | Gates that only validation applied dropped drafts the retry could have fixed |
@@ -1177,6 +1189,13 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 9, U1 | U1 covers every sentence but the payoff, which U3 and U4 judge | The second review refused a general rule in the payoff for covering more than the one observed case, which is what a payoff states |
 | 5 | A reference into code selects lines. A reference into quotable text, release notes included, selects characters | Section 5 said lines for any blob, and release notes are blobs that are quoted |
 | 8, step 6 | A `released` event's subject is the release notes version at the tag when the history file exists there, else the tag | A release beat quotes the history file, and a tag is not quotable under S3 |
+| 7, 18 | The second sandbox tier was built ahead of M3 instead of in M7, as P4 required | P4 reached 1 of 100 unseen fixes with the harness |
+| 5 | `Probe` gains `tier` and `overlay`, the fix's test files at its head. A test probe's `target` is its pytest node id. `Observation` gains `detail` and `environment`, and its outcomes gain `passed`, `failed` and `errored`. For a test, `used` holds the lines it ran in each file. New records `EnvironmentSpec` and `EnvironmentLock` | A test has no arguments or value, and its answer depends on its environment |
+| 7 | An environment is shared by the revisions whose specs resolve to the same pins. The tier-2 spec said revisions would share one while their dependency inputs were unchanged | Sharing by pins does not depend on the order the walk meets revisions, so a replay gives the same environments |
+| 7 | Dependencies resolve as of the later of the revision's date and six months after its interpreter's release | Before 3.8 had wheels, a 2018 revision of Requests resolved nothing on it |
+| 7 | `ImportError` and `ModuleNotFoundError` join the exceptions that never discriminate, on both tiers | A test that cannot import its module says nothing about the code's behaviour |
+| 9 | An observation claim of a test rests on the test's own lines too, and the reveal may say what the test passes in and asserts | A sentence could otherwise say only that a named test failed |
+| 4 | A change to `policy.yaml` or a prompt changes every model job key, so the reference build was rebuilt live and frozen again | The job key holds the policy's hash by design |
 
 ### Feasibility answers
 

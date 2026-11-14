@@ -28,7 +28,7 @@ nothing in these rules.
   | `accept` | What shipped and the next event, as facts from the claims, and for the introducing change the observed behaviour the report describes |
   | `accept_narrower` | What the project did in its place, as a fact. Never that the alternative would have worked or failed, and never that the project considered, chose or rejected it |
   | `keep_existing` | The observed result at the code before the change of a probe the change altered, when the target existed there. Otherwise what the issue the change closes reported, attributed to it. Otherwise what shipped in its place |
-  | `defer` | The `absence` claim that no test tried the reported input, when the claims hold one. Otherwise the time from opening to merge and to release, from the events |
+  | `defer` | The `absence` claim that no test passed the inputs the observed probe passes, said in those terms and never as the reported input, when the claims hold one. Otherwise the time from opening to merge and to release, from the events |
 
 - `payoff`: one or two sentences, a rule an engineer could act on in another codebase, that follows from the central
   claim: the behaviour the probe observed. The payoff states no fact about this episode, such as how the fix was
