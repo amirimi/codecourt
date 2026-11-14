@@ -19,7 +19,7 @@ from curator.domain.contracts import (
     Sentence,
 )
 from curator.domain.evidence_text import kept_text, sha256_of
-from curator.domain.families import F1, F2
+from curator.domain.families import F1, F2, REGISTRY
 from curator.domain.gates import GATES
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.services.validate import first_failure
@@ -322,6 +322,12 @@ def prerequisite_not_passed() -> Run:
     return Run(journey=PAIR.second, family=F2, catalogue=(), passed=frozenset())
 
 
+def repair_without_its_report() -> Run:
+    repair = REGISTRY.get("F3")
+    assert repair is not None
+    return Run(journey=edits.edit_plan(PAIR.second, {"family": "F3"}), family=repair, catalogue=(), passed=frozenset())
+
+
 FAILURES: tuple[tuple[str, Callable[[], Run]], ...] = (
     ("W1", central_claim_of_wrong_kind),
     ("W2", central_claim_without_observation),
@@ -362,6 +368,7 @@ FAILURES: tuple[tuple[str, Callable[[], Run]], ...] = (
     ("E7", executed_line_left_unshown),
     ("E8", report_that_nothing_closes),
     ("E9", prerequisite_not_passed),
+    ("E10", repair_without_its_report),
 )
 
 

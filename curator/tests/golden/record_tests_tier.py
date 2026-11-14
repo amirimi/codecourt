@@ -27,7 +27,7 @@ from curator.domain.contracts import Episode
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, load_policy
 from curator.domain.profile import Profile, load_profile
-from curator.services.assemble import assemble
+from curator.services.assemble import Assembled, assemble
 from curator.services.fetch import GitHubSources
 from curator.services.ports import GitObjects, Http, Store
 from curator.services.tests_tier import SuiteTools
@@ -46,14 +46,12 @@ RUN_ID = "tests-tier-2026-11-14"
 
 
 def assembled(store: Store, http: Http, git: GitObjects, suite: SuiteTools, policy: Policy, profile: Profile, key: str) -> Episode:
-    family = REGISTRY.get(REGISTRY.keys()[0])
-    assert family is not None
     rest = GitHubRest(http=http, store=store, token=key, clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
     meter = Meter(limits=policy.budget, price=policy.price())
     sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
-    found = assemble(SEED, family, store, SilentHarness(), sources, git, profile, policy, meter, suite)
-    assert isinstance(found, Episode), f"the second tier stopped: {found}"
-    return found
+    found = assemble(SEED, tuple(REGISTRY.families.values()), store, SilentHarness(), sources, git, profile, policy, meter, suite)
+    assert isinstance(found, Assembled) and not found.stopped, f"the second tier stopped: {found}"
+    return found.episode
 
 
 def record(store: FileStore, clone: Path, home: Path, policy: Policy, profile: Profile) -> Episode:

@@ -17,7 +17,7 @@ def first_material():
 
 
 def claims_of(found) -> tuple[Claim, ...]:
-    laid = SKELETONS[found.family.skeleton](found.episode, found.cut, found.family, found.excerpts)
+    laid = SKELETONS[found.family.skeleton](found.episode, found.cut, found.family, found.excerpts, found.texts)
     return material_claims(found, laid)
 
 

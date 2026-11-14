@@ -256,7 +256,7 @@ def hindsight_in_frame(material: Material, answer: FrameAnswer) -> list[str]:
     evidence = Evidence(episode=material.episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=(), texts=material.texts)
     shown = frame_shown(answer)
     absences = [f"{item.where} states that something does not exist or was not done, which nothing before a decision may say" for item in shown if states_absence(item.text)]
-    return hindsight_problems(evidence, material.cut, material.excerpts.excerpts, shown) + verdict_word_problems(material.cut.subject_title, shown) + absences
+    return hindsight_problems(evidence, material.cut, material.excerpts.excerpts, shown) + verdict_word_problems(material.cut.subject_title, shown, material.family.outcome_words) + absences
 
 
 def frame(session: Session, skeleton: Skeleton) -> Framed:
@@ -458,7 +458,7 @@ def assembled(material: Material, skeleton: Skeleton, framed: Framed, revealed: 
         episode=material.episode.id,
         cuts=(material.cut.id,),
         exhibits=(*skeleton.exhibits, *quote_exhibits.values()),
-        quotes=tuple(revealed.quotes.values()),
+        quotes=(*skeleton.entry_quotes, *revealed.quotes.values()),
         beats=plan_beats(skeleton, framed, revealed, {beat_id: exhibit.id for beat_id, exhibit in quote_exhibits.items()}),
         decisions=(Decision(id=skeleton.decision, cut=material.cut.id, question=None, options=options),),
         central_claim=central,
@@ -476,7 +476,7 @@ def plan(material: Material, composer: Composer) -> Composition | Abstain:
     """The journey for one cut, or the reason it stopped."""
     rule = SKELETONS.get(material.family.skeleton)
     assert rule is not None, f"no skeleton is named {material.family.skeleton}"
-    skeleton = rule(material.episode, material.cut, material.family, material.excerpts)
+    skeleton = rule(material.episode, material.cut, material.family, material.excerpts, material.texts)
     if isinstance(skeleton, Abstain):
         return skeleton
     claims = material_claims(material, skeleton)

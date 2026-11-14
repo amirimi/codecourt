@@ -413,7 +413,8 @@ def build(git: GitObjects, store: FileStore) -> Reference:
 
 def with_cuts(episode: Episode, introducing: PullSnapshot, fix: PullSnapshot, git: GitObjects, texts: dict[str, str]) -> Reference:
     profile = requests_profile()
-    first_family, second_family = REGISTRY.families.values()
+    first_family, second_family = REGISTRY.get("F1"), REGISTRY.get("F2")
+    assert first_family is not None and second_family is not None
     first = cut(episode, first_family, introducing, None, git, LICODE_CAPACITY, profile)
     assert not isinstance(first, Abstain), first
     second = cut(episode, second_family, fix, first, git, LICODE_CAPACITY, profile)
@@ -444,6 +445,36 @@ def reference() -> Reference:
 def record(clone: Path) -> Reference:
     store = golden_store()
     return build(RecordingGit(LiveGit(clone), store, REPOSITORY), store)
+
+
+@dataclass(frozen=True)
+class Repair:
+    """The reference fix cut as a repair shown alone, against its own base."""
+
+    episode: Episode
+    cut: Cut
+    code: CodeInputs
+    excerpts: Excerpts
+    texts: dict[str, str]
+
+
+@cache
+def repair() -> Repair:
+    built = reference()
+    store = golden_store()
+    git = ReplayGit(store, REPOSITORY)
+    profile = requests_profile()
+    family = REGISTRY.get("F3")
+    assert family is not None
+    record = cut(built.episode, family, built.fix, None, git, LICODE_CAPACITY, profile)
+    assert not isinstance(record, Abstain), record
+    episode = built.episode.model_copy(update={"cuts": (*built.episode.cuts, record)})
+    assert record.code is not None
+    compared = compared_revisions(record, episode.cuts)
+    code = gather_code(git, record.code, compared or (), profile)
+    distilled = distil(episode, record, LICODE_CAPACITY, code, compared)
+    assert not isinstance(distilled, Abstain), distilled
+    return Repair(episode=episode, cut=record, code=code, excerpts=distilled, texts={**built.texts, **distilled.texts})
 
 
 if __name__ == "__main__":

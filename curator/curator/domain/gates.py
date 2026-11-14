@@ -696,11 +696,11 @@ def without_title(text: str, title: str | None) -> str:
     return re.sub(re.escape(title), " ", text, flags=re.IGNORECASE)
 
 
-def verdict_word_problems(title: str | None, shown: tuple[Shown, ...]) -> list[str]:
-    """T4: a word naming a verdict, outside code and outside the title as of the boundary."""
+def verdict_word_problems(title: str | None, shown: tuple[Shown, ...], words: tuple[str, ...]) -> list[str]:
+    """T4: a word the family's record lists, outside code and outside the title as of the boundary."""
     problems = []
     for item in shown:
-        for word in forbidden_words(without_title(without_code(item.text), title)):
+        for word in forbidden_words(without_title(without_code(item.text), title), words):
             problems.append(f"{item.where} says {word!r} before the decision")
     return problems
 
@@ -711,7 +711,7 @@ def gate_t4(context: GateContext) -> GateResult:
         title = None
         if view.cut is not None:
             title = view.cut.subject_title
-        problems.extend(verdict_word_problems(title, view.shown))
+        problems.extend(verdict_word_problems(title, view.shown, context.family.outcome_words))
     return verdict("T4", problems)
 
 
@@ -1437,6 +1437,38 @@ def gate_e9(context: GateContext) -> GateResult:
     return verdict("E9", [])
 
 
+def entry_report_versions(context: GateContext) -> set[str]:
+    """The versions a repair may open with: the episode's report and the fix's own description."""
+    found = set()
+    report = report_version(context)
+    if report is not None:
+        found.add(report.id)
+    cut = plan_cut(context.plan, context.evidence)
+    if cut is not None:
+        found.add(cut.subject)
+    return found
+
+
+def gate_e10(context: GateContext) -> GateResult:
+    """A repair shows its report at entry, and no pair from the same fix has passed its gates."""
+    plan, evidence = context.plan, context.evidence
+    cut = plan_cut(plan, evidence)
+    if cut is None:
+        return verdict("E10", ["the plan names no cut"])
+    problems = []
+    entry = next((beat for beat in plan.beats if beat.phase == "entry"), None)
+    shown = []
+    if entry is not None:
+        shown = [exhibit for exhibit_id in entry.exhibits if (exhibit := plan.exhibit(exhibit_id)) is not None and exhibit.kind == "quote" and exhibit.disclose == "entry"]
+    quoted = {quote.version_id for exhibit in shown if (quote := quote_for(plan, exhibit)) is not None}
+    if not quoted & entry_report_versions(context):
+        problems.append("the entry shows neither the report nor the fix's description")
+    paired = [other for other in evidence.episode.cuts if other.subject == cut.subject and other.prerequisite is not None and other.id in context.passed_cuts]
+    if paired:
+        problems.append(f"the pair's correction {paired[0].id} already passed its gates")
+    return verdict("E10", problems)
+
+
 def excerpt_lines(text: str | None) -> int:
     if text is None:
         return 0
@@ -1542,6 +1574,7 @@ GATES: dict[str, Gate] = {
     "E7": gate_e7,
     "E8": gate_e8,
     "E9": gate_e9,
+    "E10": gate_e10,
     "L0": gate_l0,
 }
 

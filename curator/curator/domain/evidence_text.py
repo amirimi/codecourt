@@ -165,6 +165,20 @@ def paragraph_spans(text: str) -> tuple[tuple[int, int], ...]:
     return tuple(spans)
 
 
+def leading_paragraphs(text: str, limit: int) -> tuple[int, int] | None:
+    """The character range of a text's opening paragraphs that together fit the limit, or None when the first alone
+    does not."""
+    spans = paragraph_spans(text)
+    if not spans or spans[0][1] - spans[0][0] > limit:
+        return None
+    start, end = spans[0]
+    for _, span_end in spans[1:]:
+        if span_end - start > limit:
+            break
+        end = span_end
+    return start, end
+
+
 def character_range(version: ArtifactVersion, text: str, ref: EvidenceRef) -> tuple[int, int]:
     if not by_lines(version):
         return (ref.start, ref.end)

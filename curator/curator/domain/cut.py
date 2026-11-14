@@ -87,9 +87,16 @@ def correcting_change(facts: CutFacts) -> CutChoice:
     )
 
 
+def correction_alone(facts: CutFacts) -> CutChoice:
+    """The cut of family F3: the fix as proposed, compared with its own base, after no earlier journey."""
+    assert facts.prerequisite is None, "a correction shown alone assumes no earlier cut"
+    return CutChoice(code=CodeRevisions(reviewed=facts.reviewed, base=facts.base, teaching_base=facts.base), prerequisite=None)
+
+
 CUT_RULES: dict[str, CutRule] = {
     "introducing_change": introducing_change,
     "correcting_change": correcting_change,
+    "correction_alone": correction_alone,
 }
 
 

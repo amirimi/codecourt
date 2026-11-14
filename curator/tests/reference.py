@@ -18,7 +18,7 @@ from curator.domain.families import REGISTRY
 from curator.domain.outcome import Abstain
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
-from curator.services.assemble import assemble
+from curator.services.assemble import Assembled, assemble
 from curator.services.observe import PackageFiles, attribute, observe, probe_id
 from curator.services.ports import GitObjects, Sandbox
 from tests.evidence_support import HARNESS
@@ -89,13 +89,15 @@ def discriminating_rows() -> tuple[Probe, ...]:
 
 def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox, profile: Profile, policy: Policy) -> Reference:
     """Assembles the episode from the seed alone, observes the table, and attributes the table's discriminating rows."""
-    family = REGISTRY.get("F1")
-    assert family is not None
     store = FileStore(scratch / "store")
     shutil.copytree(golden, store.root)
     sources = sources_over(ReplayHttp(store), store, git, policy, profile)
     meter = Meter(limits=policy.budget, price=policy.price())
-    episode = assemble(SEED, family, store, sandbox, sources, git, profile, policy, meter, None)
+    assembled = assemble(SEED, tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, meter, None)
+    episode = assembled
+    if isinstance(assembled, Assembled):
+        assert not assembled.stopped, assembled.stopped
+        episode = assembled.episode
     files = PackageFiles(git=git, roots=profile.package_roots)
     table = observe(TABLE_PROBES, TABLE_REVISIONS, sandbox, files)
     controls: tuple[Observation, ...] = ()

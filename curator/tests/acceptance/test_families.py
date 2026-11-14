@@ -28,6 +28,10 @@ STUB = FamilySpec(
     option_roles=tuple(OptionRole(key=key, response_claims=RESPONSE_KINDS) for key in STUB_ROLES.values()),
     requires=None,
     gates=(),
+    outcome_words=(),
+    failure_shown=False,
+    fallback=None,
+    fallback_reasons=(),
 )
 
 

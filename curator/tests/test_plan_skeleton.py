@@ -7,13 +7,15 @@ from curator.domain.contracts import sha256_text
 from curator.domain.families import REGISTRY
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS, Skeleton
-from tests.reference_episode import Reference, reference
+from tests.reference_episode import Reference, Repair, reference, repair
 
 
 def skeletons(built: Reference) -> tuple[Skeleton, Skeleton]:
     found = []
-    for family, record in zip(REGISTRY.families.values(), built.episode.cuts, strict=True):
-        laid = SKELETONS[family.skeleton](built.episode, record, family, built.excerpts[record.id])
+    pair = (REGISTRY.get("F1"), REGISTRY.get("F2"))
+    for family, record in zip(pair, built.episode.cuts, strict=True):
+        assert family is not None
+        laid = SKELETONS[family.skeleton](built.episode, record, family, built.excerpts[record.id], built.texts)
         assert not isinstance(laid, Abstain), laid
         found.append(laid)
     return found[0], found[1]
@@ -62,7 +64,7 @@ def test_a_correction_without_a_report_abstains_with_no_report():
     built = reference()
     without = built.episode.model_copy(update={"events": tuple(event for event in built.episode.events if event.kind != "reported")})
     family = next(iter(REGISTRY.families.values()))
-    stopped = SKELETONS[family.skeleton](without, built.first(), family, built.excerpts[built.first().id])
+    stopped = SKELETONS[family.skeleton](without, built.first(), family, built.excerpts[built.first().id], built.texts)
     assert isinstance(stopped, Abstain) and stopped.reason == "no_report"
 
 
@@ -70,7 +72,7 @@ def test_a_report_from_the_fix_description_is_the_report_when_no_issue_is_closed
     built = reference()
     without = built.episode.model_copy(update={"relationships": tuple(entry for entry in built.episode.relationships if entry.kind != "closes")})
     family = next(iter(REGISTRY.families.values()))
-    laid = SKELETONS[family.skeleton](without, built.first(), family, built.excerpts[built.first().id])
+    laid = SKELETONS[family.skeleton](without, built.first(), family, built.excerpts[built.first().id], built.texts)
     assert not isinstance(laid, Abstain), laid
     assert ("after", "reported", date(2018, 10, 29)) in told(built, laid)
 
@@ -106,3 +108,47 @@ def test_segments_skip_code_and_headings_and_keep_a_wrapped_list_item_whole():
     text = "Title\n=====\n\n**Bugfixes**\n\n-   First item wraps\n    onto a second line. (CVE-1)\n\n```python\nx = 1. Y\n```\n"
     spans = [text[start:end] for start, end in segments(text, 0, len(text))]
     assert spans == ["Title", "First item wraps\n    onto a second line.", "(CVE-1)"]
+
+
+def repair_laid(found: Repair) -> Skeleton | Abstain:
+    family = REGISTRY.get("F3")
+    assert family is not None
+    return SKELETONS[family.skeleton](found.episode, found.cut, family, found.excerpts, found.texts)
+
+
+def with_basis(found: Repair, kind: str, native_id: str) -> Repair:
+    versions = tuple(
+        version.model_copy(update={"availability_basis": "unknown"}) if (version.kind, version.native_id) == (kind, native_id) else version
+        for version in found.episode.versions
+    )
+    return Repair(episode=found.episode.model_copy(update={"versions": versions}), cut=found.cut, code=found.code, excerpts=found.excerpts, texts=found.texts)
+
+
+def test_the_repair_opens_with_the_report_against_its_own_base_then_reveals_the_merge_and_the_release():
+    found = repair()
+    assert found.cut.code is not None and found.cut.code.teaching_base == found.cut.code.base and found.cut.prerequisite is None
+    laid = repair_laid(found)
+    assert not isinstance(laid, Abstain), laid
+    quote = laid.entry_quotes[0]
+    version = found.episode.version(quote.version_id)
+    assert version is not None and (version.kind, version.native_id) == ("issue", "4850")
+    entry = laid.beats[0]
+    opening = next(exhibit for exhibit in laid.exhibits if exhibit.id == entry.exhibits[0])
+    assert (opening.kind, opening.disclose, opening.ref) == ("quote", "entry", quote.sha256)
+    assert [beat.phase for beat in laid.beats] == ["entry", "explore", "decide", "reveal", "after"]
+    events = [(beat.phase, found.episode.event(beat.event or "").kind) for beat in laid.told()]
+    assert events == [("reveal", "merged"), ("after", "released")]
+
+
+def test_without_an_admissible_issue_the_repair_quotes_the_fix_description():
+    laid = repair_laid(with_basis(repair(), "issue", "4850"))
+    assert not isinstance(laid, Abstain), laid
+    assert laid.entry_quotes[0].version_id == repair().cut.subject
+
+
+def test_with_neither_admissible_the_repair_stops_with_no_admissible_report():
+    found = repair()
+    subject = found.episode.version(found.cut.subject)
+    assert subject is not None
+    stopped = repair_laid(with_basis(with_basis(found, "issue", "4850"), subject.kind, subject.native_id))
+    assert isinstance(stopped, Abstain) and stopped.reason == "no_admissible_report"

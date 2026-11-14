@@ -17,12 +17,6 @@ TOKEN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*[A-Za-z0-9_]|[A-Za-z0-9_]")
 WORD = re.compile(r"[a-z0-9_]+")
 ADVISORY_ID = re.compile(r"^(?:cve|ghsa)-", re.IGNORECASE)
 INNER_CAPITAL = re.compile(r"[a-z][A-Z]")
-FORBIDDEN = re.compile(
-    r"\b(bugs?|buggy|fix|fixes|fixed|fixing|leaks?|leaked|leaking|leakage|vulnerable|vulnerabilit(?:y|ies)|"
-    r"regress|regressed|regressions?|broke|broken|wrong|wrongly|unsafe|flaws?|flawed|revert|reverts|reverted|reverting|"
-    r"cves?)\b",
-    re.IGNORECASE,
-)
 ABSENCE = re.compile(
     r"\b(never|nothing|nobody|none of|untested|no one)\b"
     r"|\bno (?:test|tests|check|checks|caller|callers|code|review|reviews|reviewer|reviewers|report|reports|issue|issues|one)\b"
@@ -115,8 +109,12 @@ def word_pairs(text: str) -> frozenset[tuple[str, str]]:
     return frozenset(pairwise(words))
 
 
-def forbidden_words(text: str) -> tuple[str, ...]:
-    return tuple(found.group(0) for found in FORBIDDEN.finditer(text))
+def forbidden_words(text: str, words: tuple[str, ...]) -> tuple[str, ...]:
+    """The listed word forms the text uses as whole words, in any case."""
+    if not words:
+        return ()
+    pattern = re.compile(rf"\b({'|'.join(re.escape(word) for word in words)})\b", re.IGNORECASE)
+    return tuple(found.group(0) for found in pattern.finditer(text))
 
 
 def states_absence(text: str) -> bool:
