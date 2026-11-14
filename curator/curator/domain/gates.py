@@ -76,6 +76,7 @@ from curator.domain.plan_reading import (
     shown_excerpts,
     view_exhibits,
 )
+from curator.domain.elision import changed_names, units
 from curator.domain.observed import deciding, executed, target_path
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.domain.policy import Policy
@@ -1162,38 +1163,40 @@ def gate_e5(context: GateContext) -> GateResult:
 
 
 def whole_member_problems(context: GateContext, probes: tuple[Probe, ...]) -> list[str]:
-    """For tests the excerpt cannot run alone: every member of a shown file that a discriminating test ran at the
-    reviewed revision is shown whole."""
+    """For tests the excerpt cannot run alone: every member of a shown file that the reviewed pull request changed
+    and a discriminating test ran at the reviewed revision is shown whole."""
     evidence = context.evidence
     cut = introducing_cut(context)
     if cut is None or cut.code is None:
         return ["the plan has no reviewed revision"]
-    reviewed = cut.code.reviewed
+    reviewed, base = cut.code.reviewed, cut.code.base
     problems = []
     for excerpt in code_exhibits(context.plan, evidence):
         if excerpt.after.revision != reviewed:
             continue
-        version = blob_version(evidence.episode, excerpt.path, reviewed)
-        blob = None
-        if version is not None:
-            blob = version_text(evidence, version)
-        found = None
-        if blob is not None:
-            found = code_shape.members(blob)
-        if found is None:
-            problems.append(f"{excerpt.path} has no parsable blob at {reviewed[:8]}")
+        after_text = blob_text_at(evidence, excerpt.path, reviewed)
+        if after_text is None:
+            problems.append(f"{excerpt.path} has no stored blob at {reviewed[:8]}")
             continue
+        altered, _ = changed_names(blob_text_at(evidence, excerpt.path, base), after_text)
         ran: set[int] = set()
         for probe in probes:
             observed = upstream_observation(evidence, probe.id, reviewed)
             if observed is not None:
                 ran |= executed(probe, observed).get(excerpt.path, frozenset())
         kept = {line for start, end in excerpt.after.kept for line in range(start, end + 1)}
-        for member in found:
-            span = set(range(member.start, member.end + 1))
-            if span & ran and not span <= kept:
-                problems.append(f"{member.key} of {excerpt.path} ran at {reviewed[:8]} and is not shown whole")
+        for unit in units(after_text):
+            span = set(unit.lines())
+            if unit.name in altered and span & ran and not span <= kept:
+                problems.append(f"{unit.name} of {excerpt.path} changed, ran at {reviewed[:8]} and is not shown whole")
     return problems
+
+
+def blob_text_at(evidence: Evidence, path: str, revision: str) -> str | None:
+    version = blob_version(evidence.episode, path, revision)
+    if version is None:
+        return None
+    return version_text(evidence, version)
 
 
 def excerpt_run_problems(context: GateContext) -> list[str]:

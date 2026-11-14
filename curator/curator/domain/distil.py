@@ -135,6 +135,12 @@ def distance(unit: Unit, executed: list[Unit]) -> int:
     return min(abs(unit.start - other.start) for other in executed)
 
 
+def ran_by_tests(episode: Episode) -> bool:
+    """A test reaches the shown code through everything else it runs, so its excerpt keeps only the members the pull
+    request changed that it ran. E7 still requires every line it ran differently to be shown."""
+    return bool(episode.probes) and all(probe.tier == "tests" for probe in episode.probes)
+
+
 def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path: str, discriminating: tuple[str, ...]) -> FilePlan:
     after_source = code.blob(path, revisions.reviewed)
     assert after_source is not None, f"{path} was ranked without its blob at {revisions.reviewed}"
@@ -148,6 +154,9 @@ def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path
         teaching_names = set(by_name(units(teaching_source)))
         needed_before = needed_names(episode, all_runs_at(episode, revisions.teaching_base), path, teaching_source)
         before = ((altered | removed) & teaching_names) | needed_before
+    if ran_by_tests(episode):
+        needed_after &= altered
+        before &= altered | removed
     executed_units = [after_units[name] for name in executed if name in after_units]
     removable = sorted(
         (name for name in altered if name in after_units and name not in needed_after | executed),

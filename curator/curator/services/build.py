@@ -387,6 +387,9 @@ def build(pipeline: Pipeline, seed: Seed, meter: Meter, composer: Composer, tree
         episode = code_versions(pipeline, episode, record.code, codes[record.id])
     passed: set[str] = set()
     for family in families:
+        if family.requires is not None and cuts[family.requires].id not in passed:
+            report.journeys.append(Journey(family=family.key, cut=cuts[family.key], stopped=Abstain(reason="E9", stage="compose", detail=f"the {family.requires} journey it follows did not pass, so nothing is composed")))
+            continue
         journey = build_journey(pipeline, episode, family, cuts[family.key], codes, composer, frozenset(passed))
         report.journeys.append(journey)
         if journey.stopped is None and journey.unrendered is None:

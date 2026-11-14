@@ -3,8 +3,8 @@
 bound to literals at module level, count.
 
 Runtime requirements always count. Test requirements come from the first source that has any: the files the profile
-names, then the conventional requirement files, then `tests_require` with the extras and dependency groups named for
-tests, then those named `dev`. A line naming the project itself expands to its runtime requirements and the extras it
+names, then the conventional requirement files, then tox's base test environment, then the noxfile's test sessions,
+then `tests_require` with the extras and dependency groups named for tests, then those named `dev`. A line naming the project itself expands to its runtime requirements and the extras it
 asks for, because the project is never installed."""
 
 from __future__ import annotations
@@ -30,6 +30,10 @@ CONVENTIONAL_FILES = ("requirements-dev.txt", "dev-requirements.txt", "test-requ
 CONVENTIONAL_DIRECTORY = "requirements"
 CONVENTIONAL_PREFIX = "test"
 METADATA_FILES = ("pyproject.toml", "setup.cfg", "setup.py")
+TOX_FILE = "tox.ini"
+NOX_FILE = "noxfile.py"
+TOX_SECTION = "testenv"
+RUNNER_FILES = (TOX_FILE, NOX_FILE)
 TEST_NAMES = ("test", "tests", "testing")
 DEV_NAMES = ("dev",)
 RUNNER = "pytest"
@@ -187,24 +191,55 @@ def setup_cfg_metadata(text: str) -> Metadata:
     return found
 
 
-def module_literals(tree: ast.Module) -> dict[str, object]:
+def evaluated(node: ast.expr, bound: dict[str, object]) -> object:
+    """A value built only from literals, names bound earlier, string-keyed lookups and `+`, or None."""
+    match node:
+        case ast.Constant(value=value):
+            return value
+        case ast.List(elts=elements) | ast.Tuple(elts=elements):
+            items = [evaluated(element, bound) for element in elements]
+            if any(item is None for item in items):
+                return None
+            return items
+        case ast.Dict(keys=keys, values=values):
+            table: dict[object, object] = {}
+            for key, value in zip(keys, values, strict=True):
+                if key is None:
+                    return None
+                table[evaluated(key, bound)] = evaluated(value, bound)
+            return table
+        case ast.Name(id=name):
+            return bound.get(name)
+        case ast.Subscript(value=container, slice=ast.Constant(value=str() as key)):
+            found = evaluated(container, bound)
+            if isinstance(found, dict):
+                return found.get(key)
+            return None
+        case ast.BinOp(left=left, op=ast.Add(), right=right):
+            first, second = evaluated(left, bound), evaluated(right, bound)
+            if isinstance(first, list) and isinstance(second, list):
+                return [*first, *second]
+            if isinstance(first, str) and isinstance(second, str):
+                return first + second
+            return None
+    return None
+
+
+def module_values(tree: ast.Module) -> dict[str, object]:
+    """The module-level names `setup.py` binds, in order, with `TABLE["key"] = ...` applied to a bound table."""
     bound: dict[str, object] = {}
     for statement in tree.body:
-        if isinstance(statement, ast.Assign) and len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name):
-            try:
-                bound[statement.targets[0].id] = ast.literal_eval(statement.value)
-            except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
-                continue
+        if not isinstance(statement, ast.Assign) or len(statement.targets) != 1:
+            continue
+        value = evaluated(statement.value, bound)
+        match statement.targets[0]:
+            case ast.Name(id=name) if value is not None:
+                bound[name] = value
+            case ast.Subscript(value=ast.Name(id=name), slice=ast.Constant(value=str() as key)) if isinstance(bound.get(name), dict) and value is not None:
+                table = bound[name]
+                assert isinstance(table, dict)
+                table[key] = value
     return bound
-
-
-def keyword_value(node: ast.expr, bound: dict[str, object]) -> object:
-    if isinstance(node, ast.Name):
-        return bound.get(node.id)
-    try:
-        return ast.literal_eval(node)
-    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
-        return None
 
 
 def setup_call(tree: ast.Module) -> ast.Call | None:
@@ -224,8 +259,8 @@ def setup_py_metadata(text: str) -> Metadata:
     call = setup_call(tree)
     if call is None:
         return Metadata()
-    bound = module_literals(tree)
-    values = {keyword.arg: keyword_value(keyword.value, bound) for keyword in call.keywords if keyword.arg is not None}
+    bound = module_values(tree)
+    values = {keyword.arg: evaluated(keyword.value, bound) for keyword in call.keywords if keyword.arg is not None}
     found = Metadata()
     name = values.get("name")
     if isinstance(name, str):
@@ -273,7 +308,12 @@ def read_file(files: dict[str, str], path: str, collected: Collected, depth: int
     text = files.get(path)
     if text is None or depth > FOLLOW_DEPTH:
         return
-    for raw in text.splitlines():
+    read_lines(files, path, text.splitlines(), collected, depth)
+
+
+def read_lines(files: dict[str, str], path: str, lines: list[str], collected: Collected, depth: int) -> None:
+    """Requirement lines as one file at `path` holds them: comments, options and includes understood."""
+    for raw in lines:
         line = requirement_line(raw)
         if not line or line.startswith("#"):
             continue
@@ -297,7 +337,66 @@ def named(table: dict[str, list[str]] | None, names: tuple[str, ...]) -> list[st
     return [item for name in names for item in table.get(name, [])]
 
 
+def tox_lines(text: str) -> tuple[list[str], list[str]]:
+    """The `deps` and `extras` of tox's base test environment. A dependency drawn from another section is skipped."""
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read_string(text)
+    except configparser.Error:
+        return [], []
+    if not parser.has_section(TOX_SECTION):
+        return [], []
+    deps = [line for line in string_list(parser.get(TOX_SECTION, "deps", fallback="")) or [] if "{" not in line]
+    extras = [extra.strip() for line in string_list(parser.get(TOX_SECTION, "extras", fallback="")) or [] for extra in line.split(",") if extra.strip()]
+    return deps, extras
+
+
+def install_lines(call: ast.Call) -> list[str]:
+    """One `session.install(...)` as requirement lines, an option joined to the value after it."""
+    values = [argument.value for argument in call.args if isinstance(argument, ast.Constant) and isinstance(argument.value, str)]
+    if len(values) != len(call.args):
+        return []
+    lines: list[str] = []
+    for value in values:
+        if lines and lines[-1] in ("-r", "--requirement", "-e", "--editable", "-c"):
+            lines[-1] = f"{lines[-1]} {value}"
+        else:
+            lines.append(value)
+    return lines
+
+
+def nox_lines(text: str) -> list[str]:
+    """What the noxfile's test sessions install: every literal `session.install` in a function named `test*`."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return []
+    lines: list[str] = []
+    for statement in tree.body:
+        if isinstance(statement, ast.FunctionDef) and statement.name.startswith(CONVENTIONAL_PREFIX):
+            for node in ast.walk(statement):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "install":
+                    lines.extend(install_lines(node))
+    return lines
+
+
+def requirement_includes(path: str, text: str) -> tuple[str, ...]:
+    """The requirement files a requirement file, `tox.ini` or the noxfile includes."""
+    if path == TOX_FILE:
+        return included_paths(path, "\n".join(tox_lines(text)[0]))
+    if path == NOX_FILE:
+        return included_paths(path, "\n".join(nox_lines(text)))
+    if path.endswith(".txt"):
+        return included_paths(path, text)
+    return ()
+
+
+def found_any(collected: Collected) -> bool:
+    return bool(collected.requirements) or collected.asked_project
+
+
 def requirements_for_tests(files: dict[str, str], named_files: tuple[str, ...], found: Metadata) -> Collected:
+    """The first source of test requirements that has any, in the order the module docstring gives."""
     collected = Collected(requirements=[], extras_asked=set(), asked_project=False, dropped=[])
     paths = list(named_files)
     if not paths:
@@ -306,6 +405,16 @@ def requirements_for_tests(files: dict[str, str], named_files: tuple[str, ...], 
     for path in paths:
         read_file(files, path, collected, 0)
     if paths:
+        return collected
+    deps, extras = tox_lines(files.get(TOX_FILE, ""))
+    read_lines(files, TOX_FILE, deps, collected, 0)
+    if extras:
+        collected.asked_project = True
+        collected.extras_asked.update(extras)
+    if found_any(collected):
+        return collected
+    read_lines(files, NOX_FILE, nox_lines(files.get(NOX_FILE, "")), collected, 0)
+    if found_any(collected):
         return collected
     for names in (TEST_NAMES, DEV_NAMES):
         listed = (found.tests_require or []) + named(found.extras, names) + named(found.groups, names)

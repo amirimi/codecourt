@@ -19,12 +19,13 @@ from curator.domain.dependencies import (
     CONVENTIONAL_DIRECTORY,
     CONVENTIONAL_FILES,
     METADATA_FILES,
+    RUNNER_FILES,
     EnvironmentLock,
     EnvironmentSpec,
     Interpreter,
     Unresolved,
     environment_spec,
-    included_paths,
+    requirement_includes,
     project_inputs,
 )
 from curator.domain.evidence_text import lines_of, sha256_of
@@ -43,7 +44,7 @@ MOST_DEPENDENCY_FILES = 24
 
 def dependency_files(git: GitObjects, revision: str, profile: Profile) -> dict[str, str]:
     """The files a revision's environment is read from, with the requirement files they include."""
-    pending = [*METADATA_FILES, *CONVENTIONAL_FILES, *profile.test_requirements]
+    pending = [*METADATA_FILES, *RUNNER_FILES, *CONVENTIONAL_FILES, *profile.test_requirements]
     pending.extend(path for path in git.paths(revision, CONVENTIONAL_DIRECTORY) if path.endswith(".txt"))
     files: dict[str, str] = {}
     tried: set[str] = set()
@@ -56,8 +57,7 @@ def dependency_files(git: GitObjects, revision: str, profile: Profile) -> dict[s
         if text is None:
             continue
         files[path] = text
-        if path.endswith(".txt"):
-            pending.extend(included_paths(path, text))
+        pending.extend(requirement_includes(path, text))
     return files
 
 
@@ -198,7 +198,7 @@ class SecondTier:
         return tuple(found)
 
     def always_relevant(self, revision: str) -> frozenset[str]:
-        return frozenset((*METADATA_FILES, *CONVENTIONAL_FILES, *self.profile.test_requirements, *dependency_files(self.git, revision, self.profile)))
+        return frozenset((*METADATA_FILES, *RUNNER_FILES, *CONVENTIONAL_FILES, *self.profile.test_requirements, *dependency_files(self.git, revision, self.profile)))
 
 
 @dataclass

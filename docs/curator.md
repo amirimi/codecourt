@@ -837,7 +837,7 @@ These are the gates the two families' records name. No other family is held to t
 | E2 | Every observation the journey depends on gave the same result in two fresh containers | observe |
 | E3 | Attribution is `regressed` or `introduced_with_target`, and its commit belongs to the reviewed pull request | observe |
 | E4 | The report beat cites a line that a discriminating probe executed at `reviewed` | check |
-| E5 | For harness probes, the harness builds its synthetic module from the excerpt alone, and the probes give the same values against the excerpt as against the upstream blobs, on both sides. For tests, every member of a shown file that a discriminating test ran at `reviewed` is shown whole | observe, check |
+| E5 | For harness probes, the harness builds its synthetic module from the excerpt alone, and the probes give the same values against the excerpt as against the upstream blobs, on both sides. For tests, every member of a shown file that the reviewed pull request changed and a discriminating test ran at `reviewed` is shown whole | observe, check |
 | E6 | A sentence that says what the report describes is bound to an `attributed_position` claim into the report, and a sentence that says what the code does is bound to an `observation`. The two are joined only when the fix closes the report, by a `closes` relationship in state `explicit` | check |
 | E7 | Every line whose execution differs between the reviewed and the fixed revision, for the discriminating probe, lies inside a shown member | observe, check |
 | E8 | A quotable source states what was wrong: the issue the fix closes, an advisory, or the fix's own description | check |
@@ -1138,6 +1138,7 @@ Each probe answers one question that could not be settled from git, and each has
 ## 19. Assumptions and limits
 
 - The harness reaches functions whose behaviour follows from their arguments and simple object state. Code that needs I/O, concurrency, a framework's runtime or a C extension is out of reach of the harness. The second tier reaches it when the project's tests run from wheels on an interpreter from 3.8, and how much real history that leaves is what P4 and the unseen run measure.
+- The second tier runs old code on a newer interpreter and newer packages than it was written for. Tests written before 2019 often use pytest features that pytest 4 removed, and no pytest older than that runs on 3.8. A test runs against the newest pytest of its date even where the project pinned an older one, and a deprecation the project's configuration turns into an error then stops it.
 - A tier-2 case proves less on its own than a harness case. LiCode cannot rerun the project's tests, so its check confirms that the shown files are the bytes the curator verified and that the recorded runs agreed.
 - Attribution finds where a probe's value began. It does not show that the introducing change is the only cause, and a journey's prose says what the code returns for an input and what a source reported, never why a maintainer acted.
 - Choosing which members to show uses the later fix, because the probe that selects them comes from it. Rule 2 of distilling keeps every changed member in the file so the failing one does not stand alone, and E7 and C6 record what the choice left out. A reader still gets a narrower view than the original reviewer had.
@@ -1195,6 +1196,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 7 | Dependencies resolve as of the later of the revision's date and six months after its interpreter's release | Before 3.8 had wheels, a 2018 revision of Requests resolved nothing on it |
 | 7 | `ImportError` and `ModuleNotFoundError` join the exceptions that never discriminate, on both tiers | A test that cannot import its module says nothing about the code's behaviour |
 | 9 | An observation claim of a test rests on the test's own lines too, and the reveal may say what the test passes in and asserts | A sentence could otherwise say only that a named test failed |
+| 10, E5 | For tests, E5 asks that the members the reviewed pull request changed and a discriminating test ran are shown whole. The tier-2 spec asked for every member the test ran | A Click test runs most of `core.py`, and two of the first three development builds stopped `over_capacity` under the wider rule. E7 still requires every line that ran differently to be shown |
 | 4 | A change to `policy.yaml` or a prompt changes every model job key, so the reference build was rebuilt live and frozen again | The job key holds the policy's hash by design |
 
 ### Feasibility answers

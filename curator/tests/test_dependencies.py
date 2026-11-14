@@ -3,7 +3,7 @@ code: setup.py is read by AST."""
 
 from datetime import date
 
-from curator.domain.dependencies import Interpreter, Unresolved, environment_spec, included_paths, project_inputs
+from curator.domain.dependencies import Interpreter, Unresolved, environment_spec, included_paths, project_inputs, requirement_includes
 
 
 INTERPRETERS = (
@@ -140,3 +140,64 @@ def test_a_name_that_is_not_a_literal_falls_back_to_the_repository_name():
 
 def test_included_paths_are_relative_to_the_including_file():
     assert included_paths("requirements/dev.txt", "-r base.txt\n--requirement=../extra.txt\npytest\n") == ("requirements/base.txt", "extra.txt")
+
+
+SETUP_PY_COMPUTED = '''
+from setuptools import setup
+
+EXTRAS_REQUIRE = {
+    "docs": ["sphinx"],
+    "tests-no-zope": ["coverage", "hypothesis", "pytest>=4.3.0"],
+}
+EXTRAS_REQUIRE["tests"] = EXTRAS_REQUIRE["tests-no-zope"] + ["zope.interface"]
+EXTRAS_REQUIRE["dev"] = EXTRAS_REQUIRE["tests"] + EXTRAS_REQUIRE["docs"] + ["pre-commit"]
+
+setup(name="attrs", extras_require=EXTRAS_REQUIRE, python_requires=">=2.7")
+'''
+
+TOX_INI = '''
+[tox]
+envlist = py38
+
+[testenv]
+extras = tests
+deps =
+    pretend
+    {[base]deps}
+    -r requirements/extra.txt
+commands = pytest
+'''
+
+NOXFILE = '''
+import nox
+
+@nox.session(python=["3.8", "3.9"])
+def tests(session):
+    session.install("coverage<5.0.0", "pretend", "pytest>=4.4.0")
+    session.install(".")
+
+@nox.session
+def lint(session):
+    session.install("flake8")
+'''
+
+
+def test_setup_py_extras_built_from_other_values_are_evaluated():
+    found = project_inputs({"setup.py": SETUP_PY_COMPUTED}, (), "attrs")
+    assert found.requirements == ("coverage", "hypothesis", "pytest>=4.3.0", "zope.interface")
+
+
+def test_tox_testenv_deps_and_extras_are_read_after_the_requirement_files():
+    files = {"setup.py": SETUP_PY_COMPUTED, "tox.ini": TOX_INI, "requirements/extra.txt": "simplejson\n"}
+    found = project_inputs(files, (), "attrs")
+    assert found.requirements == ("coverage", "hypothesis", "pretend", "pytest>=4.3.0", "simplejson", "zope.interface")
+
+
+def test_the_noxfile_test_sessions_installs_are_read_and_lint_is_not():
+    found = project_inputs({"noxfile.py": NOXFILE, "setup.py": "from setuptools import setup\nsetup(name='packaging')\n"}, (), "packaging")
+    assert found.requirements == ("coverage<5.0.0", "pretend", "pytest>=4.4.0")
+
+
+def test_tox_and_noxfile_includes_are_found_for_fetching():
+    assert requirement_includes("tox.ini", TOX_INI) == ("requirements/extra.txt",)
+    assert requirement_includes("noxfile.py", 'def tests(session):\n    session.install("-r", "tests/requirements.txt")\n') == ("tests/requirements.txt",)
