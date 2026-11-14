@@ -109,9 +109,12 @@ def correction_of(episode: Episode, subject: str) -> str | None:
     return fixes[0]
 
 
-def report_of(episode: Episode, fix: str) -> HistoryEvent | None:
-    closed = related(episode, "closes", fix, None)
-    return earliest([event for event in episode.events if event.kind == "reported" and event.subject in closed])
+def report_of(episode: Episode) -> HistoryEvent | None:
+    """The fix's report. Step 5 of assembly records one, from an issue the fix closes, an advisory that names it, or
+    the fix's own description."""
+    reports = [event for event in episode.events if event.kind == "reported"]
+    assert len(reports) <= 1, "assembly records one report, the fix's"
+    return earliest(reports)
 
 
 def advisory_of(episode: Episode, fix: str) -> HistoryEvent | None:
@@ -166,7 +169,7 @@ def merged_then_corrected(episode: Episode, cut: Cut, family: FamilySpec, excerp
     fix = correction_of(episode, cut.subject)
     if fix is None:
         return Abstain(reason="fix_without_introducer", stage="plan", detail="no corroborated correction of the change")
-    report = report_of(episode, fix)
+    report = report_of(episode)
     if report is None:
         return Abstain(reason="no_report", stage="plan", detail="the correction closes no reported issue")
     release = first_release(episode, cut.subject)

@@ -60,10 +60,19 @@ def test_code_is_disclosed_at_entry_views_on_request_and_events_after_the_decisi
 
 def test_a_correction_without_a_report_abstains_with_no_report():
     built = reference()
-    without = built.episode.model_copy(update={"relationships": tuple(entry for entry in built.episode.relationships if entry.kind != "closes")})
+    without = built.episode.model_copy(update={"events": tuple(event for event in built.episode.events if event.kind != "reported")})
     family = next(iter(REGISTRY.families.values()))
     stopped = SKELETONS[family.skeleton](without, built.first(), family, built.excerpts[built.first().id])
     assert isinstance(stopped, Abstain) and stopped.reason == "no_report"
+
+
+def test_a_report_from_the_fix_description_is_the_report_when_no_issue_is_closed():
+    built = reference()
+    without = built.episode.model_copy(update={"relationships": tuple(entry for entry in built.episode.relationships if entry.kind != "closes")})
+    family = next(iter(REGISTRY.families.values()))
+    laid = SKELETONS[family.skeleton](without, built.first(), family, built.excerpts[built.first().id])
+    assert not isinstance(laid, Abstain), laid
+    assert ("after", "reported", date(2018, 10, 29)) in told(built, laid)
 
 
 def test_claims_cover_every_kind_but_structural_and_the_central_claim_is_an_observation_at_reviewed():
