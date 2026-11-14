@@ -14,6 +14,7 @@ from pydantic import Field
 
 from curator.domain.contracts import Claim, Episode, EvidenceRef, Excerpt, FamilySpec, Frozen, Grounding, Sentence, SlotLimits, Verdict, sha256_text
 from curator.domain.distil import Excerpts
+from curator.domain.elision import marker_count
 from curator.domain.prose import PlaceholderContext, Refused, render, sentence_count
 
 
@@ -120,17 +121,24 @@ def excerpt_label(excerpt: Excerpt) -> str:
     return excerpt.name
 
 
-def numbered_lines(excerpts: Excerpts, excerpt: Excerpt, side: Side) -> list[tuple[int, str]]:
-    """The excerpt side's lines, each with the upstream line number it was cut from."""
+def numbered_lines(excerpts: Excerpts, excerpt: Excerpt, side: Side) -> list[tuple[int | None, str]]:
+    """The excerpt side's lines, each with the upstream line number it was cut from. A marker line stands for lines
+    not shown and has no number."""
     chosen = excerpt.after
     if side == "before":
         chosen = excerpt.before
     if chosen is None:
         return []
     lines = excerpts.texts[chosen.sha256].splitlines(keepends=True)
-    numbers = [number for start, end in chosen.kept for number in range(start, end + 1)]
-    assert len(numbers) == len(lines), f"{excerpt.path} {side} does not match its kept ranges"
-    return list(zip(numbers, lines, strict=True))
+    numbers = iter([number for start, end in chosen.kept for number in range(start, end + 1)])
+    found: list[tuple[int | None, str]] = []
+    for line in lines:
+        if chosen.markers and marker_count(line) is not None:
+            found.append((None, line))
+        else:
+            found.append((next(numbers), line))
+    assert next(numbers, None) is None, f"{excerpt.path} {side} does not match its kept ranges"
+    return found
 
 
 def shown_lines(excerpts: Excerpts) -> dict[tuple[str, str, int], ShownLine]:
@@ -144,6 +152,8 @@ def shown_lines(excerpts: Excerpts) -> dict[tuple[str, str, int], ShownLine]:
             if chosen is None:
                 continue
             for number, text in numbered_lines(excerpts, excerpt, side):
+                if number is None:
+                    continue
                 ref = EvidenceRef(version_id=chosen.blob_version, start=number, end=number, sha256=sha256_text(text))
                 shown[(excerpt_label(excerpt), side, number)] = ShownLine(ref=ref, text=text)
     return shown

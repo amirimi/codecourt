@@ -85,6 +85,9 @@ def code_listing(material: Material, excerpt: Excerpt, marked: bool) -> list[str
         listed = numbered_lines(material.excerpts, excerpt, side)
         seen = Counter(text.strip() for _, text in listed)
         for number, text in listed:
+            if number is None:
+                rows.append(f"{'':>6} | {text.rstrip()}")
+                continue
             marker = " "
             if seen[text.strip()] > 1:
                 marker = "="

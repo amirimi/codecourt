@@ -914,15 +914,25 @@ def gate_p6(context: GateContext) -> GateResult:
     return verdict("P6", problems)
 
 
+def entry_quote_refs(plan: JourneyPlan) -> set[str]:
+    """The quotes a reader meets at entry, which the case shows as a view of their own."""
+    return {exhibit.ref for exhibit in plan.exhibits if exhibit.kind == "quote" and exhibit.disclose == "entry"}
+
+
 def gate_p7(context: GateContext) -> GateResult:
     plan, evidence = context.plan, context.evidence
     limit = context.limits.limit("quote")
     problems = []
     by_version: dict[str, list[EvidenceRef]] = {}
+    at_entry = entry_quote_refs(plan)
     for quote in plan.quotes:
         span = span_text(evidence, quote)
         if span is None or not ref_resolves(evidence, quote):
             problems.append(f"a quote of {quote.version_id} is not an exact span of its stored version")
+            continue
+        if quote.sha256 in at_entry:
+            if len(span) > MAX_SAVED_SOURCE:
+                problems.append(f"the quote of {quote.version_id} shown at entry runs past {MAX_SAVED_SOURCE} characters")
             continue
         text = quote_text(span)
         if limit is not None and (len(text) > limit.characters or quote_sentences(text) > limit.sentences):
@@ -1480,8 +1490,9 @@ def size_problem(plan: JourneyPlan, evidence: Evidence, capacity: Capacity) -> s
     views = view_exhibits(plan, evidence)
     if len(code) > capacity.files:
         return f"{len(code)} files, past {capacity.files}"
-    if len(views) > capacity.views:
-        return f"{len(views)} views, past {capacity.views}"
+    shown_views = len(views) + len(entry_quote_refs(plan))
+    if shown_views > capacity.views:
+        return f"{shown_views} views, past {capacity.views}"
     changed = 0
     for excerpt in code:
         before = ""

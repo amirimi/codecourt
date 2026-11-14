@@ -384,6 +384,25 @@ def provenance_note(rendering: Rendering, code: tuple[Excerpt, ...]) -> str:
     return note
 
 
+def report_views(rendering: Rendering) -> list[dict[str, str]]:
+    """Each quote shown at entry, as a Markdown view labelled by its source and holding the quoted paragraphs alone."""
+    plan, evidence = rendering.plan, rendering.evidence
+    entries = []
+    for exhibit in plan.exhibits:
+        if exhibit.kind != "quote" or exhibit.disclose != "entry":
+            continue
+        quote = quote_for(plan, exhibit)
+        assert quote is not None, "an entry quote resolves, which P7 checked"
+        version = evidence.episode.version(quote.version_id)
+        span = span_text(evidence, quote)
+        assert version is not None and span is not None
+        label = source_label(version)
+        name = slug(label)
+        rendering.add(f"{name}.md", span.rstrip("\n") + "\n")
+        entries.append({"key": name, "label": label, "path": f"{name}.md", "file": f"{name}.md"})
+    return entries
+
+
 def render_case(rendering: Rendering, key: str, number: int) -> dict:
     plan, evidence, profile = rendering.plan, rendering.evidence, rendering.profile
     code, views = code_exhibits(plan, evidence), view_exhibits(plan, evidence)
@@ -396,7 +415,7 @@ def render_case(rendering: Rendering, key: str, number: int) -> dict:
         rendering.add(before_name, before)
         rendering.add(after_name, side_text(evidence, excerpt.after))
         files.append({"path": excerpt.path, "before": before_name, "after": after_name})
-    view_entries = []
+    view_entries = report_views(rendering)
     for excerpt in views:
         view_key, view_file = rendering.placed.views[excerpt.id]
         rendering.add(view_file, side_text(evidence, excerpt.after))
