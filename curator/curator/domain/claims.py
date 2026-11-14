@@ -252,9 +252,7 @@ def observation_claim(episode: Episode, probe: Probe, observation: Observation) 
 def observation_claims(episode: Episode, cut: Cut) -> list[Claim]:
     """Every result of a discriminating probe, and every other probe's result at the reviewed revision."""
     assert cut.code is not None
-    discriminating: tuple[str, ...] = ()
-    if episode.attribution is not None:
-        discriminating = episode.attribution.probes
+    discriminating = episode.discriminating
     probes = {probe.id: probe for probe in episode.probes}
     found = []
     for observation in sorted(episode.observations, key=lambda entry: (entry.probe_id not in discriminating, entry.probe_id, entry.revision)):
@@ -348,9 +346,9 @@ def passes_arguments(source: str, member: str, arguments: list[list[JsonValue]])
 def absence_claim(episode: Episode, cut: Cut, tests: dict[str, str]) -> Claim | None:
     """The `input_untested` absence: no test at `reviewed` passes a discriminating probe's arguments to its target."""
     assert cut.code is not None
-    if episode.attribution is None or not tests:
+    if not tests:
         return None
-    probes = [probe for probe in episode.probes if probe.id in episode.attribution.probes and probe.tier == "harness"]
+    probes = [probe for probe in episode.probes if probe.id in episode.discriminating and probe.tier == "harness"]
     if not probes:
         return None
     member = member_name(probes[0])
@@ -413,9 +411,9 @@ def build_claims(episode: Episode, cut: Cut, sources: tuple[str, ...], texts: di
 def central_claim(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> str | None:
     """The observation the journey exists to show: the first discriminating probe's result at the reviewed revision."""
     assert cut.code is not None
-    if episode.attribution is None or not episode.attribution.probes:
+    if not episode.discriminating:
         return None
-    probe_id = episode.attribution.probes[0]
+    probe_id = episode.discriminating[0]
     observation = next((entry for entry in episode.observations if entry.probe_id == probe_id and entry.revision == cut.code.reviewed), None)
     if observation is None:
         return None

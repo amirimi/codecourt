@@ -378,7 +378,29 @@ def provenance_note(rendering: Rendering, code: tuple[Excerpt, ...]) -> str:
     left_out = [member for excerpt in code for member in excerpt.left_out]
     if left_out:
         note = f"{note} Changed and left out: {', '.join(f'`{member}`' for member in left_out)}."
+    marked = [member for excerpt in code for member in excerpt.marked]
+    if marked:
+        note = f"{note} Shown by its changed lines, with marked gaps: {', '.join(f'`{member}`' for member in marked)}."
     return note
+
+
+def report_views(rendering: Rendering) -> list[dict[str, str]]:
+    """Each quote shown at entry, as a Markdown view labelled by its source and holding the quoted paragraphs alone."""
+    plan, evidence = rendering.plan, rendering.evidence
+    entries = []
+    for exhibit in plan.exhibits:
+        if exhibit.kind != "quote" or exhibit.disclose != "entry":
+            continue
+        quote = quote_for(plan, exhibit)
+        assert quote is not None, "an entry quote resolves, which P7 checked"
+        version = evidence.episode.version(quote.version_id)
+        span = span_text(evidence, quote)
+        assert version is not None and span is not None
+        label = source_label(version)
+        name = slug(label)
+        rendering.add(f"{name}.md", span.rstrip("\n") + "\n")
+        entries.append({"key": name, "label": label, "path": f"{name}.md", "file": f"{name}.md"})
+    return entries
 
 
 def render_case(rendering: Rendering, key: str, number: int) -> dict:
@@ -393,7 +415,7 @@ def render_case(rendering: Rendering, key: str, number: int) -> dict:
         rendering.add(before_name, before)
         rendering.add(after_name, side_text(evidence, excerpt.after))
         files.append({"path": excerpt.path, "before": before_name, "after": after_name})
-    view_entries = []
+    view_entries = report_views(rendering)
     for excerpt in views:
         view_key, view_file = rendering.placed.views[excerpt.id]
         rendering.add(view_file, side_text(evidence, excerpt.after))
@@ -460,7 +482,7 @@ def evidence_side(rendering: Rendering, side_name: str, sides: list[tuple[Excerp
         local = evidence_file(path, side_name, set(files.values()))
         kept = code_shape.whole_statements(blob, tuple(ranges))
         assert kept is not None, f"{path} at {revision[:8]} does not parse"
-        rendering.add(local, kept_text(blob, kept))
+        rendering.add(local, kept_text(blob, kept, ()))
         files[path] = local
     results = {found.probe_id: result_of(found) for found in observed}
     return {"files": files, "results": results}
@@ -483,9 +505,7 @@ def render_evidence(rendering: Rendering) -> None:
     many runs agreed, and the SHA-256 of each shown file, which C1 and C2 proved to be cut from those upstream blobs."""
     evidence = rendering.evidence
     shown_paths = {excerpt.path for excerpt in code_exhibits(rendering.plan, evidence)}
-    attributed: tuple[str, ...] = ()
-    if evidence.episode.attribution is not None:
-        attributed = evidence.episode.attribution.probes
+    attributed = evidence.episode.discriminating
     harness = tuple(probe for probe in evidence.episode.probes if probe.tier == "harness" and target_path(probe) in shown_paths)
     tests = tuple(probe for probe in evidence.episode.probes if probe.tier == "tests" and probe.id in attributed)
     if harness:

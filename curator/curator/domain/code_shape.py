@@ -9,6 +9,7 @@ import difflib
 from collections import Counter
 from dataclasses import dataclass
 
+from curator.domain.elision import marker_count, units
 from curator.domain.evidence_text import lines_of
 
 
@@ -189,11 +190,32 @@ def level_problem(body: list[ast.stmt], kept: set[int], lines: list[str]) -> str
     return None
 
 
-def in_order(excerpt: str, blob: str) -> int | None:
-    """The first excerpt line, counting from 1, that does not appear in order in the blob, or None when all do."""
+def in_order_with_markers(excerpt: str, blob: str) -> int | None:
+    """The first excerpt line, counting from 1, that is not in the blob in order, or None when all are. A marker line
+    stands for exactly its count of upstream lines inside one member. When member lines follow its run, the next
+    excerpt line is the first of them."""
     upstream = blob.splitlines()
+    tree = parse(blob)
+    ends: list[tuple[int, int]] = []
+    if tree is not None:
+        ends = [(unit.start, unit.end) for unit in units(blob) if unit.kind in ("statement", "member")]
     position = 0
+    exact = False
     for number, line in enumerate(excerpt.splitlines(), start=1):
+        count = marker_count(line)
+        if count is not None:
+            owner = next((end for start, end in ends if start <= position + 1 <= end), None)
+            if owner is None or position + count > owner:
+                return number
+            position += count
+            exact = position < owner
+            continue
+        if exact:
+            if position >= len(upstream) or upstream[position] != line:
+                return number
+            position += 1
+            exact = False
+            continue
         while position < len(upstream) and upstream[position] != line:
             position += 1
         if position == len(upstream):

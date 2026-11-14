@@ -34,8 +34,12 @@ STUB = FamilySpec(
     ),
     requires=None,
     gates=(),
+    outcome_words=(),
+    failure_shown=False,
+    fallback=None,
+    fallback_reasons=(),
 )
-FAMILY_NAME = re.compile(r"[\"'](F1|F2)[\"']")
+FAMILY_NAME = re.compile(r"[\"'](F1|F2|F3)[\"']")
 
 
 def option(role: str) -> Option:
@@ -61,11 +65,22 @@ def stub_plan(decisions: tuple[Decision, ...]) -> JourneyPlan:
     )
 
 
-def test_the_registry_holds_f1_and_f2_built_as_a_pair():
-    assert REGISTRY.keys() == ("F1", "F2")
-    second = REGISTRY.get("F2")
+def test_the_registry_holds_f1_and_f2_built_as_a_pair_and_f3_as_f2s_fallback():
+    assert REGISTRY.keys() == ("F1", "F2", "F3")
+    second, repair = REGISTRY.get("F2"), REGISTRY.get("F3")
     assert second is not None and second.requires == "F1"
     assert [family.key for family in REGISTRY.dependents("F1")] == ["F2"]
+    assert second.fallback == "F3" and second.fallback_reasons == ("E9", "review_refused_twice")
+    assert repair is not None and repair.requires is None and "attribution" not in repair.evidence
+    assert REGISTRY.fallbacks() == frozenset({"F3"})
+
+
+def test_f2_and_f3_refuse_outcome_words_and_f1_refuses_failure_words():
+    first, second, repair = REGISTRY.get("F1"), REGISTRY.get("F2"), REGISTRY.get("F3")
+    assert first is not None and second is not None and repair is not None
+    assert "bug" in first.outcome_words and not first.failure_shown
+    assert second.outcome_words == repair.outcome_words and "merged" in repair.outcome_words and "bug" not in repair.outcome_words
+    assert second.failure_shown and repair.failure_shown
 
 
 def test_a_stub_family_resting_on_an_attributed_position_registers_without_touching_any_stage():
@@ -84,7 +99,7 @@ def test_a_plan_with_no_decision_and_one_with_two_of_three_options_are_valid_rec
 
 
 def test_an_episode_without_probes_or_attribution_is_a_valid_record():
-    episode = Episode(id="ep_stub", profile="psf-requests", seed="seed", versions=(), relationships=(), events=(), probes=(), observations=(), attribution=None, cuts=(), outcomes=(), horizon=date(2026, 11, 13))
+    episode = Episode(id="ep_stub", profile="psf-requests", seed="seed", versions=(), relationships=(), events=(), probes=(), observations=(), discriminating=(), attribution=None, cuts=(), outcomes=(), horizon=date(2026, 11, 13))
     assert episode.attribution is None
 
 

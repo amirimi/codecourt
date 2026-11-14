@@ -117,15 +117,13 @@ class ReplayFirstGit:
 def record(store: FileStore, profile_key: str, clone: Path) -> None:
     policy = load_policy(CURATOR / "policy.yaml", REGISTRY)
     profile = load_profile(CURATOR / "profiles" / f"{profile_key}.yaml")
-    family = REGISTRY.get(REGISTRY.keys()[0])
-    assert family is not None
     with httpx.Client(follow_redirects=False) as client:
         http = ReplayFirstHttp(replay=ReplayHttp(store), live=LiveHttp(store=store, client=client, clock=utc_now))
         rest = GitHubRest(http=http, store=store, token=token(), clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
         git = ReplayFirstGit(replay=ReplayGit(store, profile.repository), live=RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository))
         sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=Meter(limits=policy.budget, price=policy.price()), policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
         sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id=RUN_ID, harness=harness())
-        episode = assemble(SEED, family, store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
+        episode = assemble(SEED, tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
         print(f"assemble returned {type(episode).__name__}")
 
 

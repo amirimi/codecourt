@@ -1,7 +1,8 @@
-"""One seed through every stage: assemble the episode once, then for each family in dependency order cut, distil,
-compose, render, run the probes against the rendered case alone, validate, evaluate, and write the pair only when
-every family's journey passed. Nothing here names a family: cut subjects, cut rules, skeletons and gates are resolved
-from the family records."""
+"""One seed through every stage. The episode is assembled once, every family's cut is made, and each journey is
+distilled, composed, rendered, run against the rendered case alone, validated and evaluated in dependency order. A
+family that stops for one of its `fallback_reasons` is followed by its fallback family, built from the same episode.
+Every journey that passed is written, in the order built. Nothing here names a family: cut subjects, cut rules,
+skeletons, gates and fallbacks are resolved from the family records."""
 
 from __future__ import annotations
 
@@ -38,9 +39,10 @@ from curator.domain.contracts import (
     Usage,
     version_id,
 )
-from curator.domain.distil import CodeInputs, distil
+from curator.domain.distil import CodeInputs, compared_revisions, distil
 from curator.domain.evidence_text import text_key
 from curator.domain.families import FamilyRegistry
+from curator.domain.gates import catalogued
 from curator.domain.observed import target_path
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
@@ -91,6 +93,10 @@ class Journey:
     stopped: Abstain | None = None
     unrendered: Unrendered | None = None
 
+    @property
+    def passed(self) -> bool:
+        return self.stopped is None and self.unrendered is None and self.draft is not None
+
 
 @dataclass
 class BuildReport:
@@ -102,7 +108,10 @@ class BuildReport:
 
     @property
     def passed(self) -> bool:
-        return self.stopped is None and bool(self.journeys) and all(journey.stopped is None and journey.unrendered is None for journey in self.journeys)
+        return self.stopped is None and bool(self.delivered())
+
+    def delivered(self) -> list[Journey]:
+        return [journey for journey in self.journeys if journey.passed]
 
 
 def introducing_pull(episode: Episode, seed: Seed) -> int | None:
@@ -118,6 +127,7 @@ def correcting_pull(episode: Episode, seed: Seed) -> int | None:
 CUT_SUBJECTS: dict[str, Callable[[Episode, Seed], int | None]] = {
     "introducing_change": introducing_pull,
     "correcting_change": correcting_pull,
+    "correction_alone": correcting_pull,
 }
 
 
@@ -246,7 +256,7 @@ def code_versions(pipeline: Pipeline, episode: Episode, compared: CodeRevisions,
 
 def material_for(pipeline: Pipeline, episode: Episode, record: Cut, family: FamilySpec, texts: dict[str, str], code: CodeInputs) -> Material | Abstain:
     assert record.code is not None, "a cut that shows code compares revisions"
-    excerpts = distil(episode, record, pipeline.adapter.capacity(), code)
+    excerpts = distil(episode, record, pipeline.adapter.capacity(), code, compared_revisions(record, episode.cuts))
     if isinstance(excerpts, Abstain):
         return excerpts
     tests = {path: code.blob(path, record.code.reviewed) or "" for path in code.tests}
@@ -256,7 +266,7 @@ def material_for(pipeline: Pipeline, episode: Episode, record: Cut, family: Fami
 def claims_of(material: Material) -> tuple[Claim, ...]:
     rule = SKELETONS.get(material.family.skeleton)
     assert rule is not None, f"no skeleton is named {material.family.skeleton}"
-    skeleton = rule(material.episode, material.cut, material.family, material.excerpts)
+    skeleton = rule(material.episode, material.cut, material.family, material.excerpts, material.texts)
     assert not isinstance(skeleton, Abstain), "the skeleton that composed the plan builds again"
     return material_claims(material, skeleton)
 
@@ -328,6 +338,10 @@ def build_journey(pipeline: Pipeline, episode: Episode, family: FamilySpec, reco
     if isinstance(material, Abstain):
         journey.stopped = material
         return journey
+    published = catalogued(Evidence(episode=episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=(), texts=material.texts), record, material.excerpts.changes(), pipeline.catalogue())
+    if published:
+        journey.stopped = Abstain(reason="K1", stage="compose", detail=f"{'; '.join(published)}, so nothing is composed")
+        return journey
     composed = plan(material, composer)
     if isinstance(composed, Abstain):
         journey.stopped = composed
@@ -350,76 +364,144 @@ def build_journey(pipeline: Pipeline, episode: Episode, family: FamilySpec, reco
     return journey
 
 
-def build(pipeline: Pipeline, seed: Seed, meter: Meter, composer: Composer, tree: Path | None) -> BuildReport:
-    """The seed's journeys. With a tree, a pair whose every journey passed is written into it."""
-    report = BuildReport(seed=seed.id)
+@dataclass
+class Seeded:
+    """One seed's episode as the build grows it: the cuts made so far, each cut's code, and the families an evidence
+    builder stopped."""
+
+    episode: Episode
+    stopped: dict[str, Abstain]
+    cuts: dict[str, Cut] = field(default_factory=dict)
+    codes: dict[str, CodeInputs] = field(default_factory=dict)
+
+
+def make_cut(pipeline: Pipeline, seeded: Seeded, seed: Seed, family: FamilySpec, tier: SecondTier | None) -> Abstain | None:
+    """The family's cut, recorded on the episode, or why it has none."""
+    prerequisite = None
+    if family.requires is not None:
+        prerequisite = seeded.cuts.get(family.requires)
+        if prerequisite is None:
+            return Abstain(reason="E9", stage="cut", detail=f"{family.key} requires a cut of {family.requires}")
+    found = seeded.stopped.get(family.key)
+    if found is not None:
+        return found
+    episode, record = cut_family(pipeline, seeded.episode, seed, family, prerequisite, tier)
+    seeded.episode = episode
+    if isinstance(record, Abstain):
+        return record
+    seeded.cuts[family.key] = record
+    cuts = tuple(seeded.cuts.values())
+    seeded.episode = seeded.episode.model_copy(update={"cuts": cuts, "outcomes": derive_outcomes(seeded.episode, cuts)})
+    return None
+
+
+def code_for(pipeline: Pipeline, seeded: Seeded, record: Cut) -> CodeInputs:
+    """The cut's code, read at its revisions and the revisions gate E7 compares, with blob versions recorded."""
+    found = seeded.codes.get(record.id)
+    if found is not None:
+        return found
+    assert record.code is not None, "a cut that shows code compares revisions"
+    found = gather_code(pipeline.git, record.code, compared_revisions(record, seeded.episode.cuts) or (), pipeline.profile)
+    seeded.episode = code_versions(pipeline, seeded.episode, record.code, found)
+    seeded.codes[record.id] = found
+    return found
+
+
+def attempt(pipeline: Pipeline, seeded: Seeded, family: FamilySpec, cut_stop: Abstain | None, composer: Composer, passed: set[str]) -> Journey:
+    """One family's journey, or why it stopped before composing."""
+    if cut_stop is not None:
+        return Journey(family=family.key, stopped=cut_stop)
+    record = seeded.cuts[family.key]
+    if family.requires is not None and seeded.cuts[family.requires].id not in passed:
+        return Journey(family=family.key, cut=record, stopped=Abstain(reason="E9", stage="compose", detail=f"the {family.requires} journey it follows did not pass, so nothing is composed"))
+    code_for(pipeline, seeded, record)
+    journey = build_journey(pipeline, seeded.episode, family, record, seeded.codes, composer, frozenset(passed))
+    if journey.passed:
+        passed.add(record.id)
+    return journey
+
+
+def falls_back(family: FamilySpec, journey: Journey) -> bool:
+    return family.fallback is not None and journey.stopped is not None and journey.stopped.reason in family.fallback_reasons
+
+
+def enabled_families(pipeline: Pipeline) -> tuple[tuple[FamilySpec, ...], Abstain | None]:
+    """The registry's families that `policy.yaml` enables, in dependency order, or the first refusal when none is."""
     families = in_dependency_order(pipeline.registry)
-    for family in families:
-        stopped = enablement(pipeline.policy, family.key)
-        if stopped is not None:
-            report.stopped = stopped
-            return report
-    assembled = assemble(seed, families[0], pipeline.store, pipeline.sandbox, pipeline.sources, pipeline.git, pipeline.profile, pipeline.policy, meter, pipeline.suite)
+    enabled = tuple(family for family in families if enablement(pipeline.policy, family.key) is None)
+    if enabled:
+        return enabled, None
+    return (), enablement(pipeline.policy, families[0].key)
+
+
+def build(pipeline: Pipeline, seed: Seed, meter: Meter, composer: Composer, tree: Path | None) -> BuildReport:
+    """The seed's journeys: each family in dependency order, and a fallback family after one that stops for a reason
+    its record names. With a tree, every journey that passed is written into it."""
+    report = BuildReport(seed=seed.id)
+    families, refused = enabled_families(pipeline)
+    if refused is not None:
+        report.stopped = refused
+        return report
+    assembled = assemble(seed, families, pipeline.store, pipeline.sandbox, pipeline.sources, pipeline.git, pipeline.profile, pipeline.policy, meter, pipeline.suite)
     if isinstance(assembled, Abstain):
         report.stopped = assembled
         return report
-    episode = assembled
+    seeded = Seeded(episode=assembled.episode, stopped=dict(assembled.stopped))
     tier = second_tier(pipeline.suite, pipeline.git, pipeline.profile, pipeline.policy, meter)
-    cuts: dict[str, Cut] = {}
-    for family in families:
-        prerequisite = None
-        if family.requires is not None:
-            prerequisite = cuts.get(family.requires)
-            if prerequisite is None:
-                report.stopped = Abstain(reason="E9", stage="cut", detail=f"{family.key} requires a cut of {family.requires}")
-                return report
-        episode, record = cut_family(pipeline, episode, seed, family, prerequisite, tier)
-        if isinstance(record, Abstain):
-            report.stopped = record
-            return report
-        cuts[family.key] = record
-    episode = episode.model_copy(update={"cuts": tuple(cuts.values())})
-    episode = episode.model_copy(update={"outcomes": derive_outcomes(episode, episode.cuts)})
-    codes: dict[str, CodeInputs] = {}
-    for record in episode.cuts:
-        assert record.code is not None, "a cut that shows code compares revisions"
-        codes[record.id] = gather_code(pipeline.git, record.code, (), pipeline.profile)
-        episode = code_versions(pipeline, episode, record.code, codes[record.id])
+    fallbacks = pipeline.registry.fallbacks()
+    primary = tuple(family for family in families if family.key not in fallbacks)
+    cut_stops = {family.key: make_cut(pipeline, seeded, seed, family, tier) for family in primary}
     passed: set[str] = set()
-    for family in families:
-        if family.requires is not None and cuts[family.requires].id not in passed:
-            report.journeys.append(Journey(family=family.key, cut=cuts[family.key], stopped=Abstain(reason="E9", stage="compose", detail=f"the {family.requires} journey it follows did not pass, so nothing is composed")))
-            continue
-        journey = build_journey(pipeline, episode, family, cuts[family.key], codes, composer, frozenset(passed))
+    enabled = {family.key for family in families}
+    for family in primary:
+        journey = attempt(pipeline, seeded, family, cut_stops[family.key], composer, passed)
         report.journeys.append(journey)
-        if journey.stopped is None and journey.unrendered is None:
-            passed.add(cuts[family.key].id)
+        if journey.stopped is not None and journey.stopped.reason == "budget_paused":
+            break
+        if not falls_back(family, journey) or family.fallback not in enabled:
+            continue
+        fallback = pipeline.registry.get(family.fallback or "")
+        assert fallback is not None, "the registry checks that a fallback family exists"
+        report.journeys.append(attempt(pipeline, seeded, fallback, make_cut(pipeline, seeded, seed, fallback, tier), composer, passed))
     report.usage = meter.usage()
     if tree is not None and report.passed:
-        deliver_into(pipeline, report, families, tree)
+        deliver_into(pipeline, report, tree)
     return report
 
 
-def drafted_cases(pipeline: Pipeline, report: BuildReport, families: tuple[FamilySpec, ...]) -> tuple[tuple[CaseDraft, Bundle], ...]:
+def family_of(pipeline: Pipeline, journey: Journey) -> FamilySpec:
+    found = pipeline.registry.get(journey.family)
+    assert found is not None, f"the journey names {journey.family}, which the registry does not hold"
+    return found
+
+
+def drafted_cases(pipeline: Pipeline, report: BuildReport) -> tuple[tuple[CaseDraft, Bundle], ...]:
     assert report.usage is not None
-    return tuple((journey.draft, bundle_of(journey, family, pipeline, report.usage)) for journey, family in zip(report.journeys, families, strict=True) if journey.draft is not None)
+    found = []
+    for journey in report.delivered():
+        assert journey.draft is not None
+        found.append((journey.draft, bundle_of(journey, family_of(pipeline, journey), pipeline, report.usage)))
+    return tuple(found)
 
 
-def adapter_gates(pipeline: Pipeline, report: BuildReport, families: tuple[FamilySpec, ...], tree: Path) -> tuple[GateResult, ...]:
+def adapter_gates(pipeline: Pipeline, report: BuildReport, tree: Path) -> tuple[GateResult, ...]:
     """L1 and L2: the drafts written into a scratch copy of the tree, checked by the application itself."""
     with tempfile.TemporaryDirectory() as scratch:
         trial = Path(scratch) / "tree"
         shutil.copytree(tree, trial)
-        write(drafted_cases(pipeline, report, families), trial, pipeline.profile)
+        write(drafted_cases(pipeline, report), trial, pipeline.profile)
         return pipeline.adapter.check(trial)
 
 
-def deliver_into(pipeline: Pipeline, report: BuildReport, families: tuple[FamilySpec, ...], tree: Path) -> None:
-    """Writes the pair into the tree only when the application accepts it, recording L1 and L2 on each journey."""
-    checks = adapter_gates(pipeline, report, families, tree)
+def deliver_into(pipeline: Pipeline, report: BuildReport, tree: Path) -> None:
+    """Writes every journey that passed into the tree only when the application accepts them, recording L1 and L2 on
+    each."""
+    checks = adapter_gates(pipeline, report, tree)
     stopped = first_failure(checks)
-    for journey in report.journeys:
+    delivered = report.delivered()
+    cases = drafted_cases(pipeline, report)
+    for journey in delivered:
         journey.gates = (*journey.gates, *checks)
         journey.stopped = stopped
     if stopped is None:
-        report.written = write(drafted_cases(pipeline, report, families), tree, pipeline.profile)
+        report.written = write(cases, tree, pipeline.profile)

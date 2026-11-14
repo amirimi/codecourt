@@ -15,28 +15,58 @@ F1_F2_ROLES = (
     OptionRole(key="defer", response_claims=frozenset({"absence", "recorded_fact"})),
 )
 F1_F2_GATES = ("E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8")
+FAILURE_WORDS = (
+    "bug", "bugs", "buggy", "fix", "fixes", "fixed", "fixing", "leak", "leaks", "leaked", "leaking", "leakage",
+    "vulnerable", "vulnerability", "vulnerabilities", "regress", "regressed", "regression", "regressions", "broke",
+    "broken", "wrong", "wrongly", "unsafe", "flaw", "flaws", "flawed", "revert", "reverts", "reverted", "reverting",
+    "cve", "cves",
+)
+OUTCOME_WORDS = ("merged", "landed", "released", "shipped", "reverted", "reverting")
 
 F1 = FamilySpec(
     key="F1",
     title="Merged, then corrected",
     central_claim_kinds=frozenset({"observation"}),
-    evidence=("probes", "attribution"),
+    evidence=("probes", "report", "attribution"),
     cut_rule="introducing_change",
     skeleton="merged_then_corrected",
     option_roles=F1_F2_ROLES,
     requires=None,
     gates=F1_F2_GATES,
+    outcome_words=FAILURE_WORDS,
+    failure_shown=False,
+    fallback=None,
+    fallback_reasons=(),
 )
 F2 = FamilySpec(
     key="F2",
     title="The correction",
     central_claim_kinds=frozenset({"observation"}),
-    evidence=("probes", "attribution"),
+    evidence=("probes", "report", "attribution"),
     cut_rule="correcting_change",
     skeleton="the_correction",
     option_roles=F1_F2_ROLES,
     requires="F1",
     gates=(*F1_F2_GATES, "E9"),
+    outcome_words=OUTCOME_WORDS,
+    failure_shown=True,
+    fallback="F3",
+    fallback_reasons=("E9", "review_refused_twice"),
+)
+F3 = FamilySpec(
+    key="F3",
+    title="The repair",
+    central_claim_kinds=frozenset({"observation"}),
+    evidence=("probes", "report"),
+    cut_rule="correction_alone",
+    skeleton="the_repair",
+    option_roles=F1_F2_ROLES,
+    requires=None,
+    gates=("E1", "E2", "E5", "E6", "E7", "E8", "E10"),
+    outcome_words=OUTCOME_WORDS,
+    failure_shown=True,
+    fallback=None,
+    fallback_reasons=(),
 )
 
 
@@ -48,6 +78,7 @@ class FamilyRegistry:
         assert len(set(keys)) == len(keys), f"family keys repeat: {keys}"
         for family in families:
             assert family.requires is None or family.requires in keys, f"{family.key} requires an unknown family"
+            assert family.fallback is None or family.fallback in keys, f"{family.key} falls back to an unknown family"
         self.families = {family.key: family for family in families}
 
     def get(self, key: str) -> FamilySpec | None:
@@ -62,5 +93,9 @@ class FamilyRegistry:
     def dependents(self, key: str) -> tuple[FamilySpec, ...]:
         return tuple(family for family in self.families.values() if family.requires == key)
 
+    def fallbacks(self) -> frozenset[str]:
+        """The families built only when another stops."""
+        return frozenset(family.fallback for family in self.families.values() if family.fallback is not None)
 
-REGISTRY = FamilyRegistry((F1, F2))
+
+REGISTRY = FamilyRegistry((F1, F2, F3))

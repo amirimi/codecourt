@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 from curator.domain.contracts import ArtifactVersion
 from curator.domain.cut import TeachingBaseCheck, admitted_view, c3_holds, reviewed_revision
-from curator.domain.distil import distil
+from curator.domain.distil import compared_revisions, distil
 from curator.domain.elision import is_elided_from
 from curator.domain.outcome import Abstain
 from tests.reference_episode import BASE_4851, DD754, HEAD_4718, HEAD_4851, LICODE_CAPACITY, reference
@@ -73,7 +73,7 @@ def test_a_capacity_too_small_for_the_executed_members_stops_with_over_capacity(
     built = reference()
     first = built.first()
     tight = LICODE_CAPACITY.model_copy(update={"changed_lines": 5})
-    stopped = distil(built.episode, first, tight, built.code[first.id])
+    stopped = distil(built.episode, first, tight, built.code[first.id], compared_revisions(first, built.episode.cuts))
     assert isinstance(stopped, Abstain) and stopped.reason == "over_capacity"
 
 
@@ -81,7 +81,7 @@ def test_an_unexecuted_changed_member_is_left_out_and_named_before_the_candidate
     built = reference()
     first = built.first()
     narrower = LICODE_CAPACITY.model_copy(update={"changed_lines": 18})
-    distilled = distil(built.episode, first, narrower, built.code[first.id])
+    distilled = distil(built.episode, first, narrower, built.code[first.id], compared_revisions(first, built.episode.cuts))
     assert not isinstance(distilled, Abstain)
     change = distilled.changes()[0]
     assert change.left_out == ("SessionRedirectMixin.rebuild_auth",)

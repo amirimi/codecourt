@@ -2,14 +2,14 @@
 
 import pytest
 
-from curator.adapters.model import Exchange, RecordedModel, job_key, reply_cost, request_key
+from curator.adapters.model import Exchange, RecordedModel, content_blocks, job_key, reply_cost, request_key
 from curator.adapters.store import FileStore
 from curator.domain.contracts import Usage
 from curator.domain.drafts import BlindFinding, BlindReview
 from curator.services.ports import ModelOutputInvalid, ModelRequest, ReplayMiss
 
 
-REQUEST = ModelRequest(stage="review_blind", system="rules", content="the plan", max_tokens=100, seconds=10.0)
+REQUEST = ModelRequest(stage="review_blind", system="rules", content="the plan", tail="", cached=False, max_tokens=100, seconds=10.0)
 REPLY = BlindReview(findings=(BlindFinding(rule="B1", verdict="yes", cites=(), note="Holds."),))
 USAGE = Usage(requests=1, bytes=10, input_tokens=50, output_tokens=5, seconds=1.0, sandbox_seconds=0.0, cost_usd=0.00015)
 
@@ -65,3 +65,10 @@ def test_cost_counts_cache_reads_and_writes_from_the_price_table(policy):
     price = policy.price()
     assert reply_cost(price, 1_000_000, 0, 0, 0) == price.input_per_million
     assert reply_cost(price, 0, 1_000_000, 1_000_000, 1_000_000) == price.cache_read_per_million + price.cache_write_per_million + price.output_per_million
+
+
+def test_the_job_key_holds_the_content_and_tail_as_one_text_so_splitting_them_keeps_recorded_replies():
+    whole = ModelRequest(stage="frame", system="rules", content="brief\n\nrepair", tail="", cached=False, max_tokens=100, seconds=10.0)
+    split = ModelRequest(stage="frame", system="rules", content="brief", tail="\n\nrepair", cached=True, max_tokens=100, seconds=10.0)
+    assert request_key(whole, BlindReview, "p", "m") == request_key(split, BlindReview, "p", "m")
+    assert content_blocks(split) == [{"type": "text", "text": "brief", "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": "\n\nrepair"}]

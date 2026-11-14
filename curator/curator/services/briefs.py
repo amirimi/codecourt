@@ -13,7 +13,8 @@ from collections import Counter
 from curator.domain.claims import release_of, release_section, version_label
 from curator.domain.contracts import ArtifactVersion, Claim, Cut, Episode, Excerpt, FamilySpec, Frozen, HistoryEvent, SlotLimits
 from curator.domain.distil import Excerpts
-from curator.domain.drafts import FrameAnswer, excerpt_label, numbered_lines
+from curator.domain.drafts import FrameAnswer, excerpt_label, in_diff, numbered_lines
+from curator.domain.evidence_text import text_key
 from curator.domain.observed import executed
 from curator.domain.plan import Skeleton
 from curator.domain.prose import PlaceholderContext, event_labels, labelled_events
@@ -65,9 +66,7 @@ def source(label: str, text: str) -> str:
 
 
 def executed_lines(episode: Episode, path: str, revision: str) -> set[int]:
-    if episode.attribution is None:
-        return set()
-    probes = {probe.id: probe for probe in episode.probes if probe.id in episode.attribution.probes}
+    probes = {probe.id: probe for probe in episode.probes if probe.id in episode.discriminating}
     lines: set[int] = set()
     for observation in episode.observations:
         if observation.probe_id in probes and observation.revision == revision:
@@ -85,8 +84,12 @@ def code_listing(material: Material, excerpt: Excerpt, marked: bool) -> list[str
             executed = executed_lines(material.episode, excerpt.path, chosen.revision)
         rows = []
         listed = numbered_lines(material.excerpts, excerpt, side)
+        visible = dict(zip(("before", "after"), in_diff(material.excerpts, excerpt), strict=True))[side]
         seen = Counter(text.strip() for _, text in listed)
-        for number, text in listed:
+        for position, (number, text) in enumerate(listed):
+            if number is None or position not in visible:
+                rows.append(f"{'':>6} | {text.rstrip()}")
+                continue
             marker = " "
             if seen[text.strip()] > 1:
                 marker = "="
@@ -176,7 +179,29 @@ def labels_text(material: Material) -> str:
     return ", ".join(dict.fromkeys(excerpt_label(excerpt) for excerpt in material.excerpts.excerpts))
 
 
-def frame_brief(material: Material, limits: SlotLimits) -> Brief:
+def premise_line(material: Material) -> str:
+    """Whether the reader meets the failure before deciding, which sets what the opening may say (B1)."""
+    if material.family.failure_shown:
+        return "Reader's premise: the reader already knows the reported failure before deciding. Naming it is allowed."
+    return "Reader's premise: the reader has met no failure. Nothing may name one."
+
+
+def opening_quotes(material: Material, skeleton: Skeleton) -> list[str]:
+    """The report a reader meets at entry, as the quoted paragraphs."""
+    found = []
+    for quote in skeleton.entry_quotes:
+        version = material.episode.version(quote.version_id)
+        assert version is not None
+        key = text_key(version)
+        text = None
+        if key is not None:
+            text = material.texts.get(key)
+        if text is not None:
+            found.append(source(version_label(version), text[quote.start:quote.end]))
+    return found
+
+
+def frame_brief(material: Material, limits: SlotLimits, skeleton: Skeleton) -> Brief:
     """The admitted view as one request, and the versions and excerpts it holds."""
     given: list[str] = []
     sources = []
@@ -194,6 +219,8 @@ def frame_brief(material: Material, limits: SlotLimits) -> Brief:
         "<request>",
         f"Repository: {material.episode.profile}. The change's title when it was merged: {material.cut.subject_title}",
         f"Roles, one option each: {', '.join(role.key for role in material.family.option_roles)}",
+        premise_line(material),
+        f"Words you must not use before the decision, nor their other forms: {', '.join(material.family.outcome_words)}",
         f"Excerpt labels for cites: {labels_text(material)}",
         f"Placeholders you may use: {', '.join([f'{{pr:{n}}}' for n in sorted(context.pulls)] + [f'{{issue:{n}}}' for n in sorted(context.issues)]) or 'none'}",
         "Limits:",
@@ -204,6 +231,9 @@ def frame_brief(material: Material, limits: SlotLimits) -> Brief:
         "## What a reviewer could read",
         *sources,
     ]
+    opening = opening_quotes(material, skeleton)
+    if opening:
+        parts += ["## The report the reader reads first, beside the code", *opening]
     events = earlier_events(material)
     if events:
         parts += ["## Earlier events a reader already knows", *events]
@@ -218,8 +248,10 @@ def roled_options_text(answer: FrameAnswer) -> str:
     return "\n".join(f"- {option.role} response compares this option: {option.label}. {option.detail}" for option in answer.options)
 
 
-def blind_brief(material: Material, answer: FrameAnswer) -> Brief:
+def blind_brief(material: Material, answer: FrameAnswer, skeleton: Skeleton) -> Brief:
     parts = [
+        premise_line(material),
+        *[f"The report shown first:\n{quote}" for quote in opening_quotes(material, skeleton)],
         f"Title: {material.cut.subject_title}",
         f"Topic: {answer.topic}",
         f"Area: {answer.area}",

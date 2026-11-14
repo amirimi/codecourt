@@ -8,16 +8,20 @@ adapter's limits of length and sentences. The gates themselves are decided elsew
 
 from __future__ import annotations
 
+import difflib
+from collections.abc import Callable
 from typing import Literal
 
 from pydantic import Field
 
 from curator.domain.contracts import Claim, Episode, EvidenceRef, Excerpt, FamilySpec, Frozen, Grounding, Sentence, SlotLimits, Verdict, sha256_text
 from curator.domain.distil import Excerpts
+from curator.domain.elision import marker_count
 from curator.domain.prose import PlaceholderContext, Refused, render, sentence_count
 
 
 Side = Literal["before", "after"]
+DIFF_CONTEXT = 3
 BlindRule = Literal["B1", "B2", "B3", "B4"]
 RevealRule = Literal["U1", "U2", "U3", "U4"]
 
@@ -43,13 +47,24 @@ class FrameAnswer(Frozen):
     options: tuple[FrameOption, ...]
 
 
-class FrameReply(Frozen):
-    """What the frame stage returns: the entry slots, three situations from longest to shortest, and the options."""
+class FrameDraftOption(Frozen):
+    """One option as the frame stage returns it: three labels and three details, best first."""
 
-    topic: str
-    area: str
+    role: str
+    labels: tuple[str, ...]
+    details: tuple[str, ...]
+    grounding: Grounding
+    cites: tuple[LineCite, ...]
+
+
+class FrameReply(Frozen):
+    """What the frame stage returns: three candidates for every slot, best first, and the options. Code keeps the first
+    candidate of each slot that passes its checks."""
+
+    topics: tuple[str, ...]
+    areas: tuple[str, ...]
     situations: tuple[str, ...]
-    options: tuple[FrameOption, ...]
+    options: tuple[FrameDraftOption, ...]
 
 
 class BlindFinding(Frozen):
@@ -120,30 +135,59 @@ def excerpt_label(excerpt: Excerpt) -> str:
     return excerpt.name
 
 
-def numbered_lines(excerpts: Excerpts, excerpt: Excerpt, side: Side) -> list[tuple[int, str]]:
-    """The excerpt side's lines, each with the upstream line number it was cut from."""
+def numbered_lines(excerpts: Excerpts, excerpt: Excerpt, side: Side) -> list[tuple[int | None, str]]:
+    """The excerpt side's lines, each with the upstream line number it was cut from. A marker line stands for lines
+    not shown and has no number."""
     chosen = excerpt.after
     if side == "before":
         chosen = excerpt.before
     if chosen is None:
         return []
     lines = excerpts.texts[chosen.sha256].splitlines(keepends=True)
-    numbers = [number for start, end in chosen.kept for number in range(start, end + 1)]
-    assert len(numbers) == len(lines), f"{excerpt.path} {side} does not match its kept ranges"
-    return list(zip(numbers, lines, strict=True))
+    numbers = iter([number for start, end in chosen.kept for number in range(start, end + 1)])
+    found: list[tuple[int | None, str]] = []
+    for line in lines:
+        if chosen.markers and marker_count(line) is not None:
+            found.append((None, line))
+        else:
+            found.append((next(numbers), line))
+    assert next(numbers, None) is None, f"{excerpt.path} {side} does not match its kept ranges"
+    return found
+
+
+def in_diff(excerpts: Excerpts, excerpt: Excerpt) -> tuple[frozenset[int], frozenset[int]]:
+    """The positions of each side's lines that LiCode's diff of a change shows: every changed line and the
+    `DIFF_CONTEXT` lines around it. A view is shown whole."""
+    after = excerpts.texts[excerpt.after.sha256].splitlines()
+    if excerpt.kind == "view":
+        return frozenset(), frozenset(range(len(after)))
+    before: list[str] = []
+    if excerpt.before is not None:
+        before = excerpts.texts[excerpt.before.sha256].splitlines()
+    old: set[int] = set()
+    new: set[int] = set()
+    for group in difflib.SequenceMatcher(a=before, b=after, autojunk=False).get_grouped_opcodes(DIFF_CONTEXT):
+        for _, i1, i2, j1, j2 in group:
+            old |= set(range(i1, i2))
+            new |= set(range(j1, j2))
+    return frozenset(old), frozenset(new)
 
 
 def shown_lines(excerpts: Excerpts) -> dict[tuple[str, str, int], ShownLine]:
-    """Every line a reader is shown, keyed by excerpt label, side and upstream line number."""
+    """Every line a reader is shown and may cite, keyed by excerpt label, side and upstream line number: a change's
+    lines inside LiCode's diff, and every line of a view."""
     shown: dict[tuple[str, str, int], ShownLine] = {}
     for excerpt in excerpts.excerpts:
+        visible = dict(zip(("before", "after"), in_diff(excerpts, excerpt), strict=True))
         for side in ("before", "after"):
             chosen = excerpt.after
             if side == "before":
                 chosen = excerpt.before
             if chosen is None:
                 continue
-            for number, text in numbered_lines(excerpts, excerpt, side):
+            for position, (number, text) in enumerate(numbered_lines(excerpts, excerpt, side)):
+                if number is None or position not in visible[side]:
+                    continue
                 ref = EvidenceRef(version_id=chosen.blob_version, start=number, end=number, sha256=sha256_text(text))
                 shown[(excerpt_label(excerpt), side, number)] = ShownLine(ref=ref, text=text)
     return shown
@@ -261,14 +305,30 @@ def quoted_span(first: int, last: int, source: str, claims: tuple[Claim, ...], t
     return EvidenceRef(version_id=source, start=start, end=end, sha256=sha256_text(span)), []
 
 
-def chosen_answer(reply: FrameReply, context: PlaceholderContext, limits: SlotLimits) -> FrameAnswer:
-    """The reply with the first situation that renders within its slot, or the shortest when none does, so the code
-    check names what is over its limit."""
-    assert reply.situations, "the frame reply holds at least one situation"
-    chosen = min(reply.situations, key=len)
-    for situation in reply.situations:
-        rendered = render(situation, context)
-        if not isinstance(rendered, Refused) and not slot_problems("situation", rendered, limits, "the entry"):
-            chosen = situation
-            break
-    return FrameAnswer(topic=reply.topic, area=reply.area, situation=chosen, options=reply.options)
+def first_passing(candidates: tuple[str, ...], slot: str, check: Callable[[str, str], list[str]]) -> str:
+    """The first candidate with no problem, or the last when none passes, so the check names what is wrong."""
+    assert candidates, f"the frame reply holds no candidate for {slot}"
+    for candidate in candidates:
+        if not check(slot, candidate):
+            return candidate
+    return candidates[-1]
+
+
+def chosen_answer(reply: FrameReply, check: Callable[[str, str], list[str]]) -> FrameAnswer:
+    """The reply with the first candidate of every slot that passes the check."""
+    options = tuple(
+        FrameOption(
+            role=option.role,
+            label=first_passing(option.labels, f"{option.role}.label", check),
+            detail=first_passing(option.details, f"{option.role}.detail", check),
+            grounding=option.grounding,
+            cites=option.cites,
+        )
+        for option in reply.options
+    )
+    return FrameAnswer(
+        topic=first_passing(reply.topics, "topic", check),
+        area=first_passing(reply.areas, "area", check),
+        situation=first_passing(reply.situations, "situation", check),
+        options=options,
+    )

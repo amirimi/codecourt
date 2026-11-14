@@ -81,7 +81,7 @@ def case_context(case: str, policy) -> GateContext:
             texts[sha256_of(shown)] = shown
             sides.append(ExcerptSide(revision=commit, blob_version=version.id, kept=(), sha256=sha256_of(shown)))
         excerpts.append(Excerpt(id=f"ex_{index}", kind="change", path=entry["path"], name=local, view=None, before=sides[0], after=sides[1], members=(), left_out=()))
-    episode = Episode(id="ep", profile="psf-requests", seed=case, versions=tuple(versions), relationships=(), events=(), probes=(), observations=(), attribution=None, cuts=(), outcomes=(), horizon=date(2026, 11, 13))
+    episode = Episode(id="ep", profile="psf-requests", seed=case, versions=tuple(versions), relationships=(), events=(), probes=(), observations=(), discriminating=(), attribution=None, cuts=(), outcomes=(), horizon=date(2026, 11, 13))
     plan = JourneyPlan(
         id=f"plan_{case}",
         family=F1.key,

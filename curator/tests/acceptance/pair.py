@@ -245,7 +245,7 @@ def text_ref(found: Sources, version_id: str, quote: str) -> EvidenceRef:
 
 def side(found: Sources, path: str, commit: str, kept: tuple[tuple[int, int], ...]) -> tuple[ExcerptSide, str]:
     version_id = blob_id(path, commit)
-    text = kept_text(found.text(version_id), kept)
+    text = kept_text(found.text(version_id), kept, ())
     return ExcerptSide(revision=commit, blob_version=version_id, kept=kept, sha256=sha256_of(text)), text
 
 
@@ -584,6 +584,7 @@ def pair() -> Pair:
         events=events(),
         probes=probes(),
         observations=upstream,
+        discriminating=("d1",),
         attribution=Attribution(result="introduced_with_target", commit=HEAD_4718, pull=4718, probes=("d1",), probed=29, path=(BASE_4851, HEAD_4718)),
         cuts=(first_cut, second_cut),
         outcomes=(CutOutcome(cut="cut_4718", outcome="merged_then_fixed"), CutOutcome(cut="cut_4851", outcome="merged")),

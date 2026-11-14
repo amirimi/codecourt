@@ -265,6 +265,7 @@ class Episode(Frozen):
     events: tuple[HistoryEvent, ...]
     probes: tuple[Probe, ...]
     observations: tuple[Observation, ...]
+    discriminating: tuple[str, ...]
     attribution: Attribution | None
     cuts: tuple[Cut, ...]
     outcomes: tuple[CutOutcome, ...]
@@ -281,9 +282,13 @@ class Episode(Frozen):
 
 
 class ExcerptSide(Frozen):
+    """One side of an excerpt: the upstream ranges it keeps and the runs inside a kept member that a marker line each
+    stands for."""
+
     revision: str
     blob_version: str
     kept: tuple[tuple[int, int], ...]
+    markers: tuple[tuple[int, int], ...] = ()
     sha256: str
 
 
@@ -303,6 +308,7 @@ class Excerpt(Frozen):
     after: ExcerptSide
     members: tuple[str, ...]
     left_out: tuple[str, ...]
+    marked: tuple[str, ...] = ()
 
 
 class Sentence(Frozen):
@@ -367,6 +373,7 @@ class JourneyPlan(Frozen):
     central_claim: str
     payoff: tuple[Sentence, ...]
     target: str
+    templated: tuple[str, ...] = ()
 
     def exhibit(self, exhibit_id: str) -> Exhibit | None:
         return next((exhibit for exhibit in self.exhibits if exhibit.id == exhibit_id), None)
@@ -378,7 +385,10 @@ class OptionRole(Frozen):
 
 
 class FamilySpec(Frozen):
-    """One family of journeys: what its central claim may rest on, and the named functions that build it."""
+    """One family of journeys: what its central claim may rest on, and the named functions that build it.
+    `outcome_words` are the words gate T4 refuses before a decision. `failure_shown` says whether the reader already
+    meets the failure before deciding, which sets the blind review's B1. `fallback` names the family the same fix is
+    built as when this one stops for one of `fallback_reasons`."""
 
     key: str
     title: str
@@ -389,6 +399,10 @@ class FamilySpec(Frozen):
     option_roles: tuple[OptionRole, ...]
     requires: str | None
     gates: tuple[str, ...]
+    outcome_words: tuple[str, ...]
+    failure_shown: bool
+    fallback: str | None
+    fallback_reasons: tuple[str, ...]
 
     def role(self, key: str) -> OptionRole | None:
         return next((role for role in self.option_roles if role.key == key), None)
@@ -457,6 +471,8 @@ class QualitySignals(Frozen):
     options_from_participants: int
     options_counterfactual: int
     mechanism_shown: float | None
+    templated_slots: tuple[str, ...]
+    alternative_voiced: bool | None
     missing: dict[str, str]
 
 

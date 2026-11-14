@@ -20,6 +20,7 @@ from curator.domain import code_shape
 from curator.domain.contracts import (
     ZERO_USAGE,
     ArtifactVersion,
+    Beat,
     Capacity,
     CatalogueEntry,
     Claim,
@@ -28,6 +29,7 @@ from curator.domain.contracts import (
     Evidence,
     EvidenceRef,
     Excerpt,
+    ExcerptSide,
     FamilySpec,
     Frozen,
     GateResult,
@@ -76,8 +78,10 @@ from curator.domain.plan_reading import (
     shown_excerpts,
     view_exhibits,
 )
-from curator.domain.elision import changed_names, units
-from curator.domain.observed import DECIDING, deciding, executed, target_path
+from curator.domain.distil import changed_lines_by_side, compared_revisions
+from curator.domain.elision import changed_names, holds_marker, units
+from curator.domain.hunks import marker_problem
+from curator.domain.observed import DECIDING, deciding, executed, executed_texts, ran_differently, target_path
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.domain.policy import Policy
 from curator.domain.prose import event_labels
@@ -359,14 +363,29 @@ def gate_c1(context: GateContext) -> GateResult:
         if text is None or blob is None:
             problems.append(f"{excerpt.path} at {revision[:8]} has no text to compare")
             continue
-        missing = code_shape.in_order(text, blob)
+        missing = code_shape.in_order_with_markers(text, blob)
         if missing is not None:
             problems.append(f"line {missing} of {excerpt.path} at {revision[:8]} is not in the upstream blob in order")
     return verdict("C1", problems)
 
 
+def side_elision_problem(blob: str, side: ExcerptSide, tests: bool) -> str | None:
+    """Why one side is not whole statements and members, with the marked runs a tests journey allows, or None."""
+    if not side.markers:
+        return code_shape.elision_problem(blob, side.kept)
+    if list(side.kept) != sorted(side.kept):
+        return "the kept ranges are out of order"
+    problem = code_shape.elision_problem(blob, code_shape.merged([*side.kept, *side.markers]))
+    if problem is not None:
+        return problem
+    if not tests:
+        return "a journey whose evidence is harness probes holds a marker"
+    return marker_problem(blob, side.kept, side.markers)
+
+
 def gate_c2(context: GateContext) -> GateResult:
     problems = []
+    tests = tests_journey(context)
     for excerpt in shown_excerpts(context.plan, context.evidence):
         for side in excerpt_sides(excerpt):
             blob = side_blob(context.evidence, side)
@@ -377,12 +396,25 @@ def gate_c2(context: GateContext) -> GateResult:
                 continue
             if not excerpt.path.endswith(".py"):
                 continue
-            problem = code_shape.elision_problem(blob, side.kept)
+            problem = side_elision_problem(blob, side, tests)
             if problem is not None:
                 problems.append(f"{where}: {problem}")
-            elif kept_text(blob, side.kept) != text:
+            elif kept_text(blob, side.kept, side.markers) != text:
                 problems.append(f"{where} is not exactly its kept upstream lines")
     return verdict("C2", problems)
+
+
+def gate_c7(context: GateContext) -> GateResult:
+    """Every member that holds a marker is named, so the provenance note names it."""
+    problems = []
+    for excerpt in shown_excerpts(context.plan, context.evidence):
+        for side in excerpt_sides(excerpt):
+            blob = side_blob(context.evidence, side)
+            if blob is None or not side.markers:
+                continue
+            holding = {unit.name for unit in units(blob) if unit.kind in ("statement", "member") and any(unit.start <= start <= unit.end for start, _ in side.markers)}
+            problems.extend(f"{name} in {excerpt.path} holds a marker and is not named" for name in sorted(holding - set(excerpt.marked)))
+    return verdict("C7", problems)
 
 
 def cut_excerpts(context: GateContext, cut: Cut) -> tuple[Excerpt, ...]:
@@ -433,9 +465,7 @@ def teaching_base_problems(context: GateContext, cut: Cut) -> list[str]:
 def bearing_probes(evidence: Evidence, paths: set[str]) -> tuple[Probe, ...]:
     """The probes whose values bear on the shown files: a harness probe whose target is shown, and every
     discriminating test, because a test reaches the shown code through whatever else it runs."""
-    attributed: tuple[str, ...] = ()
-    if evidence.episode.attribution is not None:
-        attributed = evidence.episode.attribution.probes
+    attributed = evidence.episode.discriminating
     found = []
     for probe in evidence.episode.probes:
         match probe.tier:
@@ -471,13 +501,19 @@ def gate_c3(context: GateContext) -> GateResult:
 def gate_c5(context: GateContext) -> GateResult:
     problems = []
     for excerpt, revision, text, _ in side_pairs(context):
-        if excerpt.path.endswith(".py") and (text is None or code_shape.parse(text) is None):
+        if excerpt.path.endswith(".py") and (text is None or (not holds_marker(text) and code_shape.parse(text) is None)):
             problems.append(f"{excerpt.path} at {revision[:8]} does not parse")
     return verdict("C5", problems)
 
 
 def left_out_names(excerpt: Excerpt) -> set[str]:
     return {*excerpt.left_out, *(name.rsplit(".", 1)[-1] for name in excerpt.left_out)}
+
+
+def covered_keys(blob: str, side: ExcerptSide) -> set[str]:
+    """The members a side keeps, by their kept lines and the runs its markers stand for."""
+    covered = lines_in(side.kept) | lines_in(side.markers)
+    return {member.key for member in code_shape.members(blob) or () if set(range(member.start, member.end + 1)) <= covered}
 
 
 def unnamed_changes(context: GateContext, cut: Cut, excerpt: Excerpt) -> list[str]:
@@ -497,15 +533,20 @@ def unnamed_changes(context: GateContext, cut: Cut, excerpt: Excerpt) -> list[st
     if old is None or new is None or changed is None:
         return [f"{excerpt.path} does not parse upstream"]
     shown_after = excerpt_text(evidence, excerpt.after) or ""
+    covered_after = covered_keys(head_text, excerpt.after)
     shown_before = ""
+    covered_before: set[str] = set()
     if excerpt.before is not None:
         shown_before = excerpt_text(evidence, excerpt.before) or ""
+        before_blob = side_blob(evidence, excerpt.before)
+        if before_blob is not None:
+            covered_before = covered_keys(before_blob, excerpt.before)
     named = left_out_names(excerpt)
     problems = []
     for key in changed:
-        if key in new and new[key] in shown_after:
+        if key in new and (new[key] in shown_after or key in covered_after):
             continue
-        if key not in new and key in old and old[key] in shown_before:
+        if key not in new and key in old and (old[key] in shown_before or key in covered_before):
             continue
         if key not in named and key.rsplit(".", 1)[-1] not in named:
             problems.append(f"{key} in {excerpt.path} changed, is not shown, and is not named as left out")
@@ -656,11 +697,11 @@ def without_title(text: str, title: str | None) -> str:
     return re.sub(re.escape(title), " ", text, flags=re.IGNORECASE)
 
 
-def verdict_word_problems(title: str | None, shown: tuple[Shown, ...]) -> list[str]:
-    """T4: a word naming a verdict, outside code and outside the title as of the boundary."""
+def verdict_word_problems(title: str | None, shown: tuple[Shown, ...], words: tuple[str, ...]) -> list[str]:
+    """T4: a word the family's record lists, outside code and outside the title as of the boundary."""
     problems = []
     for item in shown:
-        for word in forbidden_words(without_title(without_code(item.text), title)):
+        for word in forbidden_words(without_title(without_code(item.text), title), words):
             problems.append(f"{item.where} says {word!r} before the decision")
     return problems
 
@@ -671,7 +712,7 @@ def gate_t4(context: GateContext) -> GateResult:
         title = None
         if view.cut is not None:
             title = view.cut.subject_title
-        problems.extend(verdict_word_problems(title, view.shown))
+        problems.extend(verdict_word_problems(title, view.shown, context.family.outcome_words))
     return verdict("T4", problems)
 
 
@@ -711,9 +752,14 @@ def joined(sentences: tuple[Sentence, ...]) -> str:
     return " ".join(sentence.rendered for sentence in sentences)
 
 
+def authored(beat: Beat, slot: str) -> bool:
+    """The entry's title is the pull request's own as of the boundary, shown as its author wrote it."""
+    return beat.phase == "entry" and slot == "title"
+
+
 def gate_p1(context: GateContext) -> GateResult:
     plan = context.plan
-    checks = [(slot, f"{beat.id}.{slot}", joined(sentences), len(sentences)) for beat in plan.beats for slot, sentences in beat.prose.items()]
+    checks = [(slot, f"{beat.id}.{slot}", joined(sentences), len(sentences)) for beat in plan.beats for slot, sentences in beat.prose.items() if not authored(beat, slot)]
     for decision in plan.decisions:
         for option in decision.options:
             where = f"{decision.id}.{option.role}"
@@ -874,15 +920,25 @@ def gate_p6(context: GateContext) -> GateResult:
     return verdict("P6", problems)
 
 
+def entry_quote_refs(plan: JourneyPlan) -> set[str]:
+    """The quotes a reader meets at entry, which the case shows as a view of their own."""
+    return {exhibit.ref for exhibit in plan.exhibits if exhibit.kind == "quote" and exhibit.disclose == "entry"}
+
+
 def gate_p7(context: GateContext) -> GateResult:
     plan, evidence = context.plan, context.evidence
     limit = context.limits.limit("quote")
     problems = []
     by_version: dict[str, list[EvidenceRef]] = {}
+    at_entry = entry_quote_refs(plan)
     for quote in plan.quotes:
         span = span_text(evidence, quote)
         if span is None or not ref_resolves(evidence, quote):
             problems.append(f"a quote of {quote.version_id} is not an exact span of its stored version")
+            continue
+        if quote.sha256 in at_entry:
+            if len(span) > MAX_SAVED_SOURCE:
+                problems.append(f"the quote of {quote.version_id} shown at entry runs past {MAX_SAVED_SOURCE} characters")
             continue
         text = quote_text(span)
         if limit is not None and (len(text) > limit.characters or quote_sentences(text) > limit.sentences):
@@ -1001,27 +1057,28 @@ def subject_url(evidence: Evidence, cut: Cut) -> str | None:
     return version.url.rstrip("/")
 
 
-def plan_changed_lines(context: GateContext) -> frozenset[str]:
+def changed_lines_of(evidence: Evidence, excerpts: Iterable[Excerpt]) -> frozenset[str]:
     found: set[str] = set()
-    for excerpt in code_exhibits(context.plan, context.evidence):
+    for excerpt in excerpts:
         before = ""
         if excerpt.before is not None:
-            before = excerpt_text(context.evidence, excerpt.before) or ""
-        after = excerpt_text(context.evidence, excerpt.after) or ""
+            before = excerpt_text(evidence, excerpt.before) or ""
+        after = excerpt_text(evidence, excerpt.after) or ""
         found |= code_shape.changed_lines(before, after)
     return frozenset(found)
 
 
-def gate_k1(context: GateContext) -> GateResult:
-    cut = plan_cut(context.plan, context.evidence)
-    lines = plan_changed_lines(context)
+def catalogued(evidence: Evidence, cut: Cut | None, excerpts: Iterable[Excerpt], catalogue: tuple[CatalogueEntry, ...]) -> list[str]:
+    """K1: a published case that reviews the same pull request at the same cut, or shares half the changed lines.
+    Decided from the cut and its excerpts alone, so a build can ask before composing."""
+    lines = changed_lines_of(evidence, excerpts)
     url, reviewed = None, None
     if cut is not None:
-        url = subject_url(context.evidence, cut)
+        url = subject_url(evidence, cut)
         if cut.code is not None:
             reviewed = cut.code.reviewed
     problems = []
-    for entry in context.catalogue:
+    for entry in catalogue:
         entry_url = None
         if entry.subject_url is not None:
             entry_url = entry.subject_url.rstrip("/")
@@ -1029,25 +1086,39 @@ def gate_k1(context: GateContext) -> GateResult:
             problems.append(f"{entry.case} already reviews this pull request at this cut")
         elif lines and 2 * len(lines & entry.changed_lines) >= len(lines):
             problems.append(f"{entry.case} shares half of this case's changed lines")
-    return verdict("K1", problems)
+    return problems
+
+
+def gate_k1(context: GateContext) -> GateResult:
+    cut = plan_cut(context.plan, context.evidence)
+    return verdict("K1", catalogued(context.evidence, cut, code_exhibits(context.plan, context.evidence), context.catalogue))
 
 
 def introducing_cut_of(plan: JourneyPlan, evidence: Evidence) -> Cut | None:
-    """The cut of the change a reader reviews first: the plan's cut, or the prerequisite it assumes."""
+    """The cut of the change that introduced the behaviour: the prerequisite the plan's cut assumes, or the plan's
+    cut when a later cut names it as one. A correction shown alone has none."""
     cut = plan_cut(plan, evidence)
-    if cut is None or cut.prerequisite is None:
+    if cut is None:
+        return None
+    if cut.prerequisite is not None:
+        return evidence.episode.cut(cut.prerequisite)
+    if any(candidate.prerequisite == cut.id for candidate in evidence.episode.cuts):
         return cut
-    return evidence.episode.cut(cut.prerequisite)
+    return None
 
 
 def correcting_cut_of(plan: JourneyPlan, evidence: Evidence) -> Cut | None:
-    """The cut of the later change: the plan's cut when it has a prerequisite, else the cut that names it as one."""
+    """The cut of the correction: the plan's cut when it has a prerequisite or no cut names it as one, else the cut
+    that names it."""
     cut = plan_cut(plan, evidence)
     if cut is None:
         return None
     if cut.prerequisite is not None:
         return cut
-    return next((candidate for candidate in evidence.episode.cuts if candidate.prerequisite == cut.id), None)
+    follower = next((candidate for candidate in evidence.episode.cuts if candidate.prerequisite == cut.id), None)
+    if follower is None:
+        return cut
+    return follower
 
 
 def discriminating_probes(plan: JourneyPlan, evidence: Evidence) -> tuple[Probe, ...]:
@@ -1155,40 +1226,63 @@ def probe_paths(context: GateContext) -> dict[str, tuple[Excerpt, ...]]:
     return {path: tuple(excerpt for excerpt in excerpts if excerpt.path == path) for path in {excerpt.path for excerpt in excerpts}}
 
 
-def gate_e5(context: GateContext) -> GateResult:
+def tests_journey(context: GateContext) -> bool:
     probes = discriminating(context)
-    if probes and all(probe.tier == "tests" for probe in probes):
-        return verdict("E5", whole_member_problems(context, probes))
+    return bool(probes) and all(probe.tier == "tests" for probe in probes)
+
+
+def gate_e5(context: GateContext) -> GateResult:
+    if tests_journey(context):
+        return verdict("E5", hunk_problems(context, discriminating(context)))
     return verdict("E5", excerpt_run_problems(context))
 
 
-def whole_member_problems(context: GateContext, probes: tuple[Probe, ...]) -> list[str]:
-    """For tests the excerpt cannot run alone: every member of a shown file that the reviewed pull request changed
-    and a discriminating test ran at the reviewed revision is shown whole."""
+def lines_in(ranges: tuple[tuple[int, int], ...]) -> set[int]:
+    return {line for start, end in ranges for line in range(start, end + 1)}
+
+
+def unshown_changes(blob: str, side: ExcerptSide, changed: frozenset[int]) -> list[str]:
+    """The kept members of one side with a changed line that is not shown."""
+    kept = lines_in(side.kept)
+    covered = kept | lines_in(side.markers)
+    return [unit.name for unit in units(blob) if set(unit.lines()) & covered and (changed & set(unit.lines())) - kept]
+
+
+def hunk_problems(context: GateContext, probes: tuple[Probe, ...]) -> list[str]:
+    """For tests the excerpt cannot run alone: every member of a shown file that the reviewed pull request changed and
+    a discriminating test ran at the reviewed revision is kept, and every line it changed in a kept member is shown."""
     evidence = context.evidence
-    cut = introducing_cut(context)
+    cut = plan_cut(context.plan, evidence)
     if cut is None or cut.code is None:
         return ["the plan has no reviewed revision"]
-    reviewed, base = cut.code.reviewed, cut.code.base
+    reviewed = cut.code.reviewed
     problems = []
     for excerpt in code_exhibits(context.plan, evidence):
         if excerpt.after.revision != reviewed:
             continue
         after_text = blob_text_at(evidence, excerpt.path, reviewed)
+        before_revision = cut.code.base
+        if excerpt.before is not None:
+            before_revision = excerpt.before.revision
+        before_text = blob_text_at(evidence, excerpt.path, before_revision)
         if after_text is None:
             problems.append(f"{excerpt.path} has no stored blob at {reviewed[:8]}")
             continue
-        altered, _ = changed_names(blob_text_at(evidence, excerpt.path, base), after_text)
+        altered, _ = changed_names(before_text, after_text)
         ran: set[int] = set()
         for probe in probes:
             observed = upstream_observation(evidence, probe.id, reviewed)
             if observed is not None:
                 ran |= executed(probe, observed).get(excerpt.path, frozenset())
-        kept = {line for start, end in excerpt.after.kept for line in range(start, end + 1)}
+        covered = lines_in(excerpt.after.kept) | lines_in(excerpt.after.markers)
         for unit in units(after_text):
             span = set(unit.lines())
-            if unit.name in altered and span & ran and not span <= kept:
-                problems.append(f"{unit.name} of {excerpt.path} changed, ran at {reviewed[:8]} and is not shown whole")
+            if unit.name in altered and span & ran and not span & covered:
+                problems.append(f"{unit.name} of {excerpt.path} changed, ran at {reviewed[:8]} and is not kept")
+        old, new = changed_lines_by_side(before_text, after_text)
+        problems.extend(f"{name} of {excerpt.path} at {reviewed[:8]} hides a changed line" for name in unshown_changes(after_text, excerpt.after, new))
+        if excerpt.before is not None and before_text is not None:
+            problems.extend(f"{name} of {excerpt.path} at {before_revision[:8]} hides a changed line" for name in unshown_changes(before_text, excerpt.before, old))
     return problems
 
 
@@ -1277,11 +1371,6 @@ def gate_e6(context: GateContext) -> GateResult:
     return verdict("E6", problems)
 
 
-def executed_texts(blob: str, lines: frozenset[int]) -> dict[int, str]:
-    upstream = blob.splitlines()
-    return {line: upstream[line - 1] for line in lines if 1 <= line <= len(upstream)}
-
-
 def kept_at(excerpts: tuple[Excerpt, ...], revision: str) -> set[int] | None:
     for excerpt in excerpts:
         for side in excerpt_sides(excerpt):
@@ -1304,11 +1393,14 @@ def compared_paths(probe: Probe, at_reviewed: Observation, at_fixed: Observation
 
 def gate_e7(context: GateContext) -> GateResult:
     evidence = context.evidence
-    introducing, fix = introducing_cut(context), correcting_cut(context)
-    if introducing is None or fix is None or introducing.code is None or fix.code is None:
+    cut = plan_cut(context.plan, evidence)
+    compared = None
+    if cut is not None:
+        compared = compared_revisions(cut, evidence.episode.cuts)
+    if compared is None:
         return verdict("E7", ["the reviewed and the fixed revisions are not both known"])
     paths = probe_paths(context)
-    reviewed, fixed = introducing.code.reviewed, fix.code.reviewed
+    reviewed, fixed = compared
     problems = []
     checked = False
     for probe in discriminating(context):
@@ -1328,10 +1420,7 @@ def gate_e7(context: GateContext) -> GateResult:
                 continue
             ran_reviewed = executed_texts(text_reviewed, executed(probe, at_reviewed).get(path, frozenset()))
             ran_fixed = executed_texts(text_fixed, executed(probe, at_fixed).get(path, frozenset()))
-            differing = {
-                reviewed: {line for line, text in ran_reviewed.items() if text not in ran_fixed.values()},
-                fixed: {line for line, text in ran_fixed.items() if text not in ran_reviewed.values()},
-            }
+            differing = {reviewed: ran_differently(ran_reviewed, ran_fixed), fixed: ran_differently(ran_fixed, ran_reviewed)}
             for revision, lines in differing.items():
                 kept = kept_at(paths.get(path, ()), revision)
                 if kept is None:
@@ -1370,6 +1459,38 @@ def gate_e9(context: GateContext) -> GateResult:
     return verdict("E9", [])
 
 
+def entry_report_versions(context: GateContext) -> set[str]:
+    """The versions a repair may open with: the episode's report and the fix's own description."""
+    found = set()
+    report = report_version(context)
+    if report is not None:
+        found.add(report.id)
+    cut = plan_cut(context.plan, context.evidence)
+    if cut is not None:
+        found.add(cut.subject)
+    return found
+
+
+def gate_e10(context: GateContext) -> GateResult:
+    """A repair shows its report at entry, and no pair from the same fix has passed its gates."""
+    plan, evidence = context.plan, context.evidence
+    cut = plan_cut(plan, evidence)
+    if cut is None:
+        return verdict("E10", ["the plan names no cut"])
+    problems = []
+    entry = next((beat for beat in plan.beats if beat.phase == "entry"), None)
+    shown = []
+    if entry is not None:
+        shown = [exhibit for exhibit_id in entry.exhibits if (exhibit := plan.exhibit(exhibit_id)) is not None and exhibit.kind == "quote" and exhibit.disclose == "entry"]
+    quoted = {quote.version_id for exhibit in shown if (quote := quote_for(plan, exhibit)) is not None}
+    if not quoted & entry_report_versions(context):
+        problems.append("the entry shows neither the report nor the fix's description")
+    paired = [other for other in evidence.episode.cuts if other.subject == cut.subject and other.prerequisite is not None and other.id in context.passed_cuts]
+    if paired:
+        problems.append(f"the pair's correction {paired[0].id} already passed its gates")
+    return verdict("E10", problems)
+
+
 def excerpt_lines(text: str | None) -> int:
     if text is None:
         return 0
@@ -1381,8 +1502,9 @@ def size_problem(plan: JourneyPlan, evidence: Evidence, capacity: Capacity) -> s
     views = view_exhibits(plan, evidence)
     if len(code) > capacity.files:
         return f"{len(code)} files, past {capacity.files}"
-    if len(views) > capacity.views:
-        return f"{len(views)} views, past {capacity.views}"
+    shown_views = len(views) + len(entry_quote_refs(plan))
+    if shown_views > capacity.views:
+        return f"{shown_views} views, past {capacity.views}"
     changed = 0
     for excerpt in code:
         before = ""
@@ -1448,6 +1570,7 @@ GATES: dict[str, Gate] = {
     "C3": gate_c3,
     "C5": gate_c5,
     "C6": gate_c6,
+    "C7": gate_c7,
     "T1": gate_t1,
     "T2": gate_t2,
     "T3": gate_t3,
@@ -1474,6 +1597,7 @@ GATES: dict[str, Gate] = {
     "E7": gate_e7,
     "E8": gate_e8,
     "E9": gate_e9,
+    "E10": gate_e10,
     "L0": gate_l0,
 }
 

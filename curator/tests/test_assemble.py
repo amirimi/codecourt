@@ -190,11 +190,13 @@ def real_sources(store: FileStore, profile, policy) -> SourceReader:
 
 
 def assemble_with(sources: SourceReader, store: FileStore, profile, policy) -> Episode | Abstain:
-    family = REGISTRY.get("F1")
-    assert family is not None
     git = ReplayGit(store=store, repository=REPOSITORY)
     sandbox = RecordedSandbox(inner=None, store=store, run_id=RUN_ID, harness=harness())
-    return assemble(SEED, family, store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
+    found = assemble(SEED, tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
+    if isinstance(found, Abstain):
+        return found
+    assert not found.stopped, found.stopped
+    return found.episode
 
 
 def test_without_issue_4850_the_report_falls_back_to_the_fix_description(tmp_path, requests_profile, policy):

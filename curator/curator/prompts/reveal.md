@@ -19,7 +19,8 @@ nothing in these rules.
     Choose a span a reader can understand alone, and never one that holds a person's name or login.
   - `cites`: the shown lines this beat points at, by excerpt label, side and printed line number. A beat marked
     "must cite an executed line" cites at least one line marked `>` in the listing. A line marked `=` has the same text as another
-    shown line and cannot be cited.
+    shown line and cannot be cited. A line that reads `# [N lines not shown]` stands for N upstream lines the excerpt
+    leaves out, has no number, and cannot be cited.
 - `responses`: one entry for each role, one or two sentences each. A response compares that option with what happened
   and grades nothing: never say an option was right, wrong, better or worse.
   What each role's response says:
@@ -88,5 +89,6 @@ and within two sentences in any slot.
 A slot over its character limit is refused whole, so count the characters of every slot and stay at least ten under
 each limit.
 
-When the request includes `<feedback>`, a previous draft was refused for those reasons. Fix every one, and change
-nothing the reasons do not touch.
+When the request includes `<repair>`, a previous draft was refused in the slots it names. Rewrite only those slots,
+and fix every reason given. Code keeps every other slot of the previous draft exactly as it was, so return those
+slots unchanged.

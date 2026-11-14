@@ -1,0 +1,22 @@
+repository: python-jsonschema/jsonschema
+project: jsonschema
+previous_names: [Julian/jsonschema]
+language: python
+default_branch: main
+package_roots: [jsonschema]
+test_roots: [jsonschema/tests]
+test_requirements: []
+history_file: CHANGELOG.rst
+tag_pattern: "*"
+bug_labels: []
+license: MIT
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, datetime, math, warnings, io, operator, os.path, textwrap, inspect, decimal, numbers, uuid, abc, types]
+tracks:
+  - key: jsonschema-validation
+    paths: [jsonschema/validators.py, jsonschema/_keywords.py, jsonschema/_format.py, jsonschema/exceptions.py, jsonschema/_types.py, jsonschema/_utils.py]
+    title: How jsonschema validates an instance
+    destination: Review jsonschema changes and say which instances each schema accepts.
+    introduction: Changes to the parts of jsonschema that walk a schema and report errors. Each shows the real code with the plumbing cut away.
+    topics: [python, jsonschema, validation]
+default_track: jsonschema-validation

@@ -71,7 +71,7 @@ class Revisions:
 @dataclass(frozen=True)
 class Context:
     seed: Seed
-    family: FamilySpec
+    families: tuple[FamilySpec, ...]
     store: Store
     sandbox: Sandbox
     sources: SourceReader
@@ -314,8 +314,8 @@ def observation_basis(assembly: Assembly) -> tuple[str, ...]:
 
 
 def build_attribution(context: Context, assembly: Assembly) -> Abstain | None:
-    """Steps 3 to 5: attribute, read the introducing pull request with what it closes, relate it to the behaviour, and
-    find the report."""
+    """Steps 3 and 4: attribute, read the introducing pull request with what it closes, and relate it to the
+    behaviour."""
     found = attribution_of(context, assembly)
     assembly.attribution = found
     if found.result not in ATTRIBUTED:
@@ -331,7 +331,7 @@ def build_attribution(context: Context, assembly: Assembly) -> Abstain | None:
     record_merge(context, assembly, introducing, revisions)
     close_issues(context, assembly, introducing)
     relate_behaviour(context, assembly, introducing, found.commit)
-    return find_report(context, assembly)
+    return None
 
 
 def attribution_of(context: Context, assembly: Assembly) -> Attribution:
@@ -416,7 +416,7 @@ def find_report(context: Context, assembly: Assembly) -> Abstain | None:
     return stop("no_report", "report", f"pull request {fix.number} closes no issue, no advisory names it, and it has no description")
 
 
-BUILDERS: dict[str, Builder] = {"probes": build_probes, "attribution": build_attribution}
+BUILDERS: dict[str, Builder] = {"probes": build_probes, "report": find_report, "attribution": build_attribution}
 
 
 @dataclass
@@ -492,6 +492,7 @@ def begin(context: Context) -> Assembly | Abstain:
     fix_version = context.sources.version(fix.version)
     assert fix_version is not None, f"the sources returned pull request {fix.number} without its version"
     assembly = Assembly(fix=fix, fix_revisions=revisions, fetched_at=fix_version.fetched_at)
+    keep_version(context, assembly, fix.body_version)
     assembly.closed = close_issues(context, assembly, fix)
     record_merge(context, assembly, fix, revisions)
     return assembly
@@ -508,6 +509,7 @@ def episode_from(context: Context, assembly: Assembly) -> Episode:
         events=tuple(sorted(assembly.events, key=lambda event: (event.at, event.kind))),
         probes=assembly.probes,
         observations=assembly.observations,
+        discriminating=tuple(probe.id for probe in assembly.discriminating),
         attribution=assembly.attribution,
         cuts=(),
         outcomes=(),
@@ -515,25 +517,49 @@ def episode_from(context: Context, assembly: Assembly) -> Episode:
     )
 
 
-def run_steps(context: Context) -> Episode | Abstain:
+@dataclass(frozen=True)
+class Assembled:
+    """The episode, and the families an evidence builder stopped, each with its reason."""
+
+    episode: Episode
+    stopped: dict[str, Abstain]
+
+
+def builder_order(families: tuple[FamilySpec, ...]) -> tuple[str, ...]:
+    """Every evidence builder the families name, once, in the order they first name it."""
+    return tuple(dict.fromkeys(name for family in families for name in family.evidence))
+
+
+def run_steps(context: Context) -> Assembled | Abstain:
+    """The builders in order. A builder's stop removes every family that names it, and the seed stops only when no
+    family is left."""
     started = begin(context)
     if isinstance(started, Abstain):
         return started
-    for name in context.family.evidence:
+    stopped: dict[str, Abstain] = {}
+    for name in builder_order(context.families):
+        naming = [family.key for family in context.families if name in family.evidence and family.key not in stopped]
+        if not naming:
+            continue
         builder = BUILDERS.get(name)
-        assert builder is not None, f"the family {context.family.key} names the evidence builder {name}, which does not exist"
-        stopped = builder(context, started)
-        if stopped is not None:
-            return stopped
+        assert builder is not None, f"a family names the evidence builder {name}, which does not exist"
+        found = builder(context, started)
+        if found is None:
+            continue
+        for key in naming:
+            stopped[key] = found
+        if len(stopped) == len(context.families):
+            return found
     map_releases(context, started)
-    return episode_from(context, started)
+    return Assembled(episode=episode_from(context, started), stopped=stopped)
 
 
-def assemble(seed: Seed, family: FamilySpec, store: Store, sandbox: Sandbox, sources: SourceReader, git: GitObjects, profile: Profile, policy: Policy, meter: Meter, suite: SuiteTools | None) -> Episode | Abstain:
-    """A seed as an episode, or the reason it stopped. A spent budget gives `budget_paused`."""
+def assemble(seed: Seed, families: tuple[FamilySpec, ...], store: Store, sandbox: Sandbox, sources: SourceReader, git: GitObjects, profile: Profile, policy: Policy, meter: Meter, suite: SuiteTools | None) -> Assembled | Abstain:
+    """A seed as an episode with the families its evidence stopped, or the reason it stopped. A spent budget gives
+    `budget_paused`."""
     context = Context(
         seed=seed,
-        family=family,
+        families=families,
         store=store,
         sandbox=MeteredSandbox(inner=sandbox, meter=meter),
         sources=sources,
