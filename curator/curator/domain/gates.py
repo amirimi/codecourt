@@ -20,6 +20,7 @@ from curator.domain import code_shape
 from curator.domain.contracts import (
     ZERO_USAGE,
     ArtifactVersion,
+    Beat,
     Capacity,
     CatalogueEntry,
     Claim,
@@ -751,9 +752,14 @@ def joined(sentences: tuple[Sentence, ...]) -> str:
     return " ".join(sentence.rendered for sentence in sentences)
 
 
+def authored(beat: Beat, slot: str) -> bool:
+    """The entry's title is the pull request's own as of the boundary, shown as its author wrote it."""
+    return beat.phase == "entry" and slot == "title"
+
+
 def gate_p1(context: GateContext) -> GateResult:
     plan = context.plan
-    checks = [(slot, f"{beat.id}.{slot}", joined(sentences), len(sentences)) for beat in plan.beats for slot, sentences in beat.prose.items()]
+    checks = [(slot, f"{beat.id}.{slot}", joined(sentences), len(sentences)) for beat in plan.beats for slot, sentences in beat.prose.items() if not authored(beat, slot)]
     for decision in plan.decisions:
         for option in decision.options:
             where = f"{decision.id}.{option.role}"

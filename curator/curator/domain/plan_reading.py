@@ -142,8 +142,9 @@ def all_sentences(plan: JourneyPlan) -> Iterator[Sentence]:
 
 
 def served_texts(plan: JourneyPlan) -> tuple[Shown, ...]:
-    """Every piece of prose a reader can meet, before or after a decision."""
-    shown = [item for beat in plan.beats for item in beat_shown(beat)]
+    """Every piece of prose a reader can meet, before or after a decision, but the entry's title, which is the pull
+    request's own and is held to none of the writer's rules."""
+    shown = [item for beat in plan.beats for item in beat_shown(beat) if not (beat.phase == "entry" and item.where.endswith(".title"))]
     for decision in plan.decisions:
         shown.extend(option_shown(decision))
         for option in decision.options:

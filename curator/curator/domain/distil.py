@@ -156,8 +156,8 @@ def distance(unit: Unit, executed: list[Unit]) -> int:
 
 
 def ran_by_tests(episode: Episode) -> bool:
-    """A test reaches the shown code through everything else it runs, so its excerpt keeps only the members the pull
-    request changed that it ran. E7 still requires every line it ran differently to be shown."""
+    """A test reaches the shown code through everything else it runs, so its excerpt keeps the members the pull request
+    changed that it ran, and the members holding a line it ran differently, which E7 requires shown."""
     return bool(episode.probes) and all(probe.tier == "tests" for probe in episode.probes)
 
 
@@ -219,9 +219,15 @@ def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path
         teaching_names = set(by_name(units(teaching_source)))
         needed_before = needed_names(episode, all_runs_at(episode, revisions.teaching_base), path, teaching_source)
         before = ((altered | removed) & teaching_names) | needed_before
+    differing_after: frozenset[int] = frozenset()
+    differing_before: frozenset[int] = frozenset()
     if ran_by_tests(episode):
-        needed_after &= altered
+        differing_after = differing_lines(episode, discriminating, code, compared, path, revisions.reviewed)
+        needed_after = (needed_after & altered) | names_in_lines(units(after_source), set(differing_after))
         before &= altered | removed
+        if teaching_source is not None:
+            differing_before = differing_lines(episode, discriminating, code, compared, path, revisions.teaching_base)
+            before |= names_in_lines(units(teaching_source), set(differing_before))
     executed_units = [after_units[name] for name in executed if name in after_units]
     removable = sorted(
         (name for name in altered if name in after_units and name not in needed_after | executed),
@@ -230,9 +236,9 @@ def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path
     plan = FilePlan(path=path, after=(altered & set(after_units)) | needed_after, before=before, altered=altered, removable=removable)
     if ran_by_tests(episode):
         old, new = changed_lines_by_side(teaching_source, after_source)
-        plan.inside_after = side_lines(after_source, plan.after, new, differing_lines(episode, discriminating, code, compared, path, revisions.reviewed))
+        plan.inside_after = side_lines(after_source, plan.after, new, differing_after)
         if teaching_source is not None:
-            plan.inside_before = side_lines(teaching_source, plan.before, old, differing_lines(episode, discriminating, code, compared, path, revisions.teaching_base))
+            plan.inside_before = side_lines(teaching_source, plan.before, old, differing_before)
     return plan
 
 

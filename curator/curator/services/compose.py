@@ -623,7 +623,7 @@ def judged_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...
     return RevealRound(answer=answer, refusals=refusals, written=written, findings=findings, rule_slots=rule_slots)
 
 
-def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], slot: str) -> tuple[DraftSentence, ...] | None:
+def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer, slot: str) -> tuple[DraftSentence, ...] | None:
     """The template a refused reveal slot takes, an empty aside, or None for a slot with no fallback."""
     if slot == "payoff" or "." not in slot:
         return None
@@ -640,7 +640,11 @@ def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ..
                 event = material.episode.event(beat.event)
             if event is None:
                 return None
-            return beat_template(material.episode, event, claims, field)
+            written = next((found for found in answer.beats if found.beat == owner), None)
+            quoted = None
+            if written is not None:
+                quoted = written.quote_first
+            return beat_template(material.episode, event, claims, field, quoted)
         case _:
             return None
 
@@ -652,7 +656,7 @@ def with_fallbacks(material: Material, skeleton: Skeleton, claims: tuple[Claim, 
         return stopped
     data = answer.model_dump()
     for slot in refusals.located:
-        found = fallback_for(material, skeleton, claims, slot)
+        found = fallback_for(material, skeleton, claims, answer, slot)
         if found is None:
             return stopped
         owner, field = slot.rsplit(".", 1)

@@ -75,11 +75,16 @@ def event_heading(episode: Episode, event: HistoryEvent, slot: str) -> str | Non
     return f"{kind} on {{date:{label}}}"
 
 
-def beat_template(episode: Episode, event: HistoryEvent, claims: tuple[Claim, ...], slot: str) -> tuple[DraftSentence, ...] | None:
-    """A reveal or after beat's tab, title or text from its event alone, or None when the event has no template."""
+def beat_template(episode: Episode, event: HistoryEvent, claims: tuple[Claim, ...], slot: str, quoted: int | None) -> tuple[DraftSentence, ...] | None:
+    """A reveal or after beat's tab, title or text from its event alone, or None when the event has no template. A
+    report beat's text also binds the claim its quote opens with, because the quote says what the report describes
+    and E6 asks that the beat bind it."""
     number = event_number(claims, event)
     if number is None:
         return None
+    bound: tuple[int, ...] = (number,)
+    if slot == "text" and event.kind == "reported" and quoted is not None and 1 <= quoted <= len(claims) and claims[quoted - 1].kind == "attributed_position":
+        bound = (number, quoted)
     match slot:
         case "text":
             text = event_sentence(episode, event)
@@ -89,7 +94,7 @@ def beat_template(episode: Episode, event: HistoryEvent, claims: tuple[Claim, ..
             return None
     if text is None:
         return None
-    return (DraftSentence(template=text, claims=(number,)),)
+    return (DraftSentence(template=text, claims=bound),)
 
 
 def observed_phrase(probe: Probe, observation: Observation) -> str | None:
@@ -135,12 +140,15 @@ def keep_existing_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]
 
 
 def response_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...], role: str) -> tuple[DraftSentence, ...] | None:
-    """An option's response from the claim its role allows: what was merged and when, or the observed result before."""
+    """An option's response from the claim its role allows: what was merged and when, or for keep_existing the observed
+    result before the change, when the probed code existed then."""
     if role == "keep_existing":
-        return keep_existing_template(episode, cut, claims)
-    if role not in EARLIER_ROLES:
+        observed = keep_existing_template(episode, cut, claims)
+        if observed is not None:
+            return observed
+    elif role not in EARLIER_ROLES:
         return None
     merge = next((event for event in episode.events if event.kind == "merged" and event.subject == cut.subject), None)
     if merge is None:
         return None
-    return beat_template(episode, merge, claims, "text")
+    return beat_template(episode, merge, claims, "text", None)
