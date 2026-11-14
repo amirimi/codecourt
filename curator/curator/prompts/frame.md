@@ -33,7 +33,7 @@ A detail is true of the code it cites.
 ## Citing lines
 
 Every option cites at least one shown line. A cite names the excerpt by its label as the request gives it, the side
-(`before` or `after`; a view has only `after`), and the line number printed beside that line. Cite only printed lines.
+(`before` or `after`; a view has only `after`), and the line number printed beside that line. Cite only printed lines. A line marked `=` has the same text as another shown line, so a cite cannot name it. Cite a line without that mark.
 
 ## What you must never write
 

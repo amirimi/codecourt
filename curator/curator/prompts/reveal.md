@@ -18,7 +18,8 @@ nothing in these rules.
     and last sentence of the quote. They may be the same claim. Code copies the quote's exact words from the source.
     Choose a span a reader can understand alone, and never one that holds a person's name or login.
   - `cites`: the shown lines this beat points at, by excerpt label, side and printed line number. A beat marked
-    "must cite an executed line" cites at least one line marked `>` in the listing.
+    "must cite an executed line" cites at least one line marked `>` in the listing. A line marked `=` has the same text as another
+    shown line and cannot be cited.
 - `responses`: one entry for each role, one or two sentences each. A response compares that option with what happened
   and grades nothing: never say an option was right, wrong, better or worse.
   What each role's response says:

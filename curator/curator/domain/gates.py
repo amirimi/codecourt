@@ -77,7 +77,7 @@ from curator.domain.plan_reading import (
     view_exhibits,
 )
 from curator.domain.elision import changed_names, units
-from curator.domain.observed import deciding, executed, target_path
+from curator.domain.observed import DECIDING, deciding, executed, target_path
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.domain.policy import Policy
 from curator.domain.prose import event_labels
@@ -171,7 +171,7 @@ def problems_for_claim(context: GateContext, claim: Claim) -> list[str]:
                 found = observation(evidence, observation_id)
                 if found is None:
                     problems.append(f"{claim.id} names the unknown observation {observation_id}")
-                elif found.repeats < MIN_REPEATS or found.outcome not in ("value", "raised"):
+                elif found.repeats < MIN_REPEATS or found.outcome not in DECIDING:
                     problems.append(f"{observation_id} did not give a value twice")
             return problems
         case "structural" | "absence":

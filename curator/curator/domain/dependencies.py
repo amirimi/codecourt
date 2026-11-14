@@ -34,6 +34,8 @@ TOX_FILE = "tox.ini"
 NOX_FILE = "noxfile.py"
 TOX_SECTION = "testenv"
 RUNNER_FILES = (TOX_FILE, NOX_FILE)
+TOX_ENV_DEFAULT = re.compile(r"\{env:[^:{}]+:(?P<default>[^{}]*)\}")
+TOX_FACTOR = re.compile(r"^(?P<factors>[\w.{},-]+):\s+(?P<value>.+)$")
 TEST_NAMES = ("test", "tests", "testing")
 DEV_NAMES = ("dev",)
 RUNNER = "pytest"
@@ -346,9 +348,23 @@ def tox_lines(text: str) -> tuple[list[str], list[str]]:
         return [], []
     if not parser.has_section(TOX_SECTION):
         return [], []
-    deps = [line for line in string_list(parser.get(TOX_SECTION, "deps", fallback="")) or [] if "{" not in line]
-    extras = [extra.strip() for line in string_list(parser.get(TOX_SECTION, "extras", fallback="")) or [] for extra in line.split(",") if extra.strip()]
+    deps = [line for line in tox_values(parser.get(TOX_SECTION, "deps", fallback="")) if "{" not in line]
+    extras = [extra.strip() for line in tox_values(parser.get(TOX_SECTION, "extras", fallback="")) for extra in line.split(",") if extra.strip()]
     return deps, extras
+
+
+def tox_values(text: str) -> list[str]:
+    """The lines of a tox setting that apply to a test environment: unconditional ones, and those whose factors, as
+    in `tests: hypothesis`, name tests. An environment substitution such as `{env:EXTRAS:tests}` takes its default."""
+    found = []
+    for raw in string_list(text) or []:
+        line = TOX_ENV_DEFAULT.sub(lambda matched: matched.group("default"), raw)
+        conditioned = TOX_FACTOR.match(line)
+        if conditioned is None:
+            found.append(line)
+        elif any(factor.startswith(CONVENTIONAL_PREFIX) for factor in re.split(r"[,-]", conditioned.group("factors"))):
+            found.append(conditioned.group("value"))
+    return found
 
 
 def install_lines(call: ast.Call) -> list[str]:

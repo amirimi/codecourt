@@ -201,3 +201,15 @@ def test_the_noxfile_test_sessions_installs_are_read_and_lint_is_not():
 def test_tox_and_noxfile_includes_are_found_for_fetching():
     assert requirement_includes("tox.ini", TOX_INI) == ("requirements/extra.txt",)
     assert requirement_includes("noxfile.py", 'def tests(session):\n    session.install("-r", "tests/requirements.txt")\n') == ("tests/requirements.txt",)
+
+
+def test_tox_factor_conditions_keep_only_the_test_values():
+    tox = "[testenv]\nextras =\n    tests: tests\n    mypy: tests-mypy\ndeps =\n    py38-tests: pretend\n    docs: sphinx\n    coverage\n"
+    files = {"tox.ini": tox, "pyproject.toml": '[project]\nname = "attrs"\n[project.optional-dependencies]\ntests = ["hypothesis"]\ntests-mypy = ["mypy"]\n'}
+    found = project_inputs(files, (), "attrs")
+    assert found.requirements == ("coverage", "hypothesis", "pretend")
+
+
+def test_a_tox_environment_substitution_takes_its_default():
+    files = {"tox.ini": "[testenv]\nextras = {env:TOX_AP_TEST_EXTRAS:tests}\n", "setup.py": "from setuptools import setup\nsetup(name='attrs', extras_require={'tests': ['hypothesis']})\n"}
+    assert project_inputs(files, (), "attrs").requirements == ("hypothesis",)

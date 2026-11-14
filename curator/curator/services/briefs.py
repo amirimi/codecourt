@@ -8,6 +8,8 @@ with its claims and their evidence. Quoted project text always sits inside `<sou
 
 from __future__ import annotations
 
+from collections import Counter
+
 from curator.domain.claims import release_of, release_section, version_label
 from curator.domain.contracts import ArtifactVersion, Claim, Cut, Episode, Excerpt, FamilySpec, Frozen, HistoryEvent, SlotLimits
 from curator.domain.distil import Excerpts
@@ -82,9 +84,13 @@ def code_listing(material: Material, excerpt: Excerpt, marked: bool) -> list[str
         if marked:
             executed = executed_lines(material.episode, excerpt.path, chosen.revision)
         rows = []
-        for number, text in numbered_lines(material.excerpts, excerpt, side):
+        listed = numbered_lines(material.excerpts, excerpt, side)
+        seen = Counter(text.strip() for _, text in listed)
+        for number, text in listed:
             marker = " "
-            if number in executed:
+            if seen[text.strip()] > 1:
+                marker = "="
+            elif number in executed:
                 marker = ">"
             rows.append(f"{marker}{number:>5} | {text.rstrip()}")
         body = "\n".join(rows) or "(nothing: the shown members do not exist on this side)"
