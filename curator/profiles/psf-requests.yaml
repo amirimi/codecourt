@@ -1,0 +1,22 @@
+repository: psf/requests
+project: Requests
+previous_names: [kennethreitz/requests, requests/requests]
+language: python
+default_branch: main
+package_roots: [requests, src/requests]
+test_roots: [tests]
+test_requirements: []
+history_file: HISTORY.md
+tag_pattern: "v*"
+bug_labels: [Bug, Regression]
+license: Apache-2.0
+window: {since: 2017-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, codecs, string]
+tracks:
+  - key: requests-credentials
+    paths: [requests/sessions.py, requests/auth.py, requests/adapters.py, requests/utils.py, requests/models.py]
+    title: Where credentials go
+    destination: Review Requests changes and say which server receives which credentials.
+    introduction: Changes to the paths that attach credentials in psf/requests. Each shows the real code with the plumbing cut away, so the same few components come back from case to case.
+    topics: [python, requests, http, http-client, authentication, tls]
+default_track: requests-credentials

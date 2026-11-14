@@ -1,0 +1,72 @@
+# Budgets, enabled families, publication modes, the model and its prices. Starting values to measure in the unseen
+# run, and none is a measured result. A mode changes only by a pull request to this file.
+rulebook: 2
+model:
+  id: anthropic/claude-sonnet-5.5
+  effort: medium
+  base_url: https://openrouter.ai/api
+prices:
+  anthropic/claude-sonnet-5.5:
+    input_per_million: 2.0
+    output_per_million: 10.0
+    cache_read_per_million: 0.1
+    cache_write_per_million: 2.5
+budget:
+  http_requests: 150
+  artifact_versions: 300
+  source_bytes: 20971520
+  body_bytes: 1048576
+  sandbox_cpu_seconds: 300
+  tests_sandbox_seconds: 1200
+  probe_seconds: 10
+  probes: 16
+  attribution_commits: 300
+  attribution_months: 36
+  model_requests: 20
+  input_tokens: 160000
+  output_tokens: 24000
+  active_seconds: 900
+  cost_usd: 1.50
+families:
+  F1: {enabled: true, auto_qualified: false}
+  F2: {enabled: true, auto_qualified: false}
+modes:
+  psf-requests: {F1: shadow, F2: shadow}
+  urllib3-urllib3: {F1: shadow, F2: shadow}
+  encode-httpx: {F1: shadow, F2: shadow}
+  pallets-werkzeug: {F1: shadow, F2: shadow}
+  kludex-starlette: {F1: shadow, F2: shadow}
+  pallets-click: {F1: shadow, F2: shadow}
+  pypa-packaging: {F1: shadow, F2: shadow}
+  python-attrs-attrs: {F1: shadow, F2: shadow}
+  marshmallow-code-marshmallow: {F1: shadow, F2: shadow}
+document_hosts: [docs.python.org, peps.python.org, datatracker.ietf.org, www.rfc-editor.org]
+use:
+  repository_code: excerpt
+  discussion: quote
+  release_notes: quote
+  advisory: quote
+  other: metadata_only
+osi_licenses: [Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, PSF-2.0, ISC, MPL-2.0]
+sandbox:
+  image: sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50
+  memory: 1g
+  cpus: "1"
+  batch_seconds: 120
+  repeats: 2
+tests_sandbox:
+  image: sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04
+  memory: 2g
+  cpus: "1"
+  test_seconds: 60
+  batch_seconds: 300
+  repeats: 2
+  cache_bytes: 32212254720
+  interpreters:
+    - {version: 3.8.20, released: 2019-10-14}
+    - {version: 3.9.25, released: 2020-10-05}
+    - {version: 3.10.22, released: 2021-10-04}
+    - {version: 3.11.18, released: 2022-10-24}
+    - {version: 3.12.16, released: 2023-10-02}
+batch_episodes: 2
+auto_episodes_per_week: 2

@@ -1,0 +1,3 @@
+Sounds sensible to me. I've implemented that in the latest push.
+
+I've left the logic in a public method of SessionRedirectMixin, because that gives the user the option to override it in a subclass, but let me know if I should move it to utils.

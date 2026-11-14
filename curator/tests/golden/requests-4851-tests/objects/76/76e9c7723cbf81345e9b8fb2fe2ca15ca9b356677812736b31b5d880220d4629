@@ -1,0 +1,1 @@
+{"message": "Rework authorization stripping logic as discussed\n\nThe exception for http->https upgrade now requires the standard HTTP(S)\nports to be used, either implicitly (no port specified) or explicitly.", "parents": ["3331e2aecdbf575dd60abef4df79c52d78610a83"], "sha": "857e9b7ac20c3accf4cc328f594aecb8b6a644a6", "tree": "2d01f9e5c333958eb09fa4661170e9b08395e7b2"}

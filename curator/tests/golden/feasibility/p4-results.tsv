@@ -1,0 +1,100 @@
+urllib3/urllib3#5315	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#5254	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#5255	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#5062	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#4960	unharnessable	1 probes	0 discriminating	raised 1
+urllib3/urllib3#3797	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#4952	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3769	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3755	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3736	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3664	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3655	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3620	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3556	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3489	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3448	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3252	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3405	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3333	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3326	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3271	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3183	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3055	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#3022	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+urllib3/urllib3#2998	unharnessable	3 probes	0 discriminating	raised 3
+encode/httpx#2986	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#2701	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#2671	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#2659	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#2423	unharnessable	16 probes	0 discriminating	raised 16
+encode/httpx#2156	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#2026	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1827	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1537	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1465	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1469	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1351	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1349	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1324	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1312	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1307	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1267	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1240	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1205	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1190	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1159	unharnessable	16 probes	0 discriminating	raised 16
+encode/httpx#1170	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1156	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+encode/httpx#1075	reached	16 probes	0 discriminating	
+encode/httpx#1055	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#2365	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#2263	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#2074	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#2022	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#2014	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#2004	unharnessable	16 probes	0 discriminating	raised 16
+pallets/werkzeug#1989	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1798	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1734	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1673	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1574	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1584	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1540	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1524	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1522	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1535	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1499	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1496	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#1494	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#2017	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#2620	unharnessable	1 probes	0 discriminating	raised 1
+pallets/werkzeug#2043	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+pallets/werkzeug#3215	unharnessable	16 probes	0 discriminating	raised 16
+pallets/werkzeug#3129	unharnessable	1 probes	0 discriminating	unharnessable 1
+pallets/werkzeug#3069	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#3029	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#2194	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1715	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1648	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1377	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1643	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1512	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1472	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1349	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1459	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1262	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1023	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#2334	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1692	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1580	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1132	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#812	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#2352	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1991	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1444	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#1675	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#3317	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#2909	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#2865	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals
+Kludex/starlette#2711	no_probe	0 probes	0 discriminating	no assert in the changed tests calls a changed function with literals

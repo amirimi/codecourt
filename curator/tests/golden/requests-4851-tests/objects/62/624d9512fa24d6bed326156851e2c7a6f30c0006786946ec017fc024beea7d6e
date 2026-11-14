@@ -1,0 +1,31 @@
+# [Codecov](https://codecov.io/gh/requests/requests/pull/4718?src=pr&el=h1) Report
+> Merging [#4718](https://codecov.io/gh/requests/requests/pull/4718?src=pr&el=desc) into [master](https://codecov.io/gh/requests/requests/commit/33b41c7880a02166d12915ca9c4cfc13de2d9fb7?src=pr&el=desc) will **decrease** coverage by `0.02%`.
+> The diff coverage is `90%`.
+
+[![Impacted file tree graph](https://codecov.io/gh/requests/requests/pull/4718/graphs/tree.svg?width=650&token=mZGswIiXLa&height=150&src=pr)](https://codecov.io/gh/requests/requests/pull/4718?src=pr&el=tree)
+
+```diff
+@@            Coverage Diff             @@
+##           master    #4718      +/-   ##
+==========================================
+- Coverage   66.79%   66.77%   -0.03%     
+==========================================
+  Files          15       15              
+  Lines        1563     1568       +5     
+==========================================
++ Hits         1044     1047       +3     
+- Misses        519      521       +2
+```
+
+
+| [Impacted Files](https://codecov.io/gh/requests/requests/pull/4718?src=pr&el=tree) | Coverage Δ | |
+|---|---|---|
+| [requests/sessions.py](https://codecov.io/gh/requests/requests/pull/4718/diff?src=pr&el=tree#diff-cmVxdWVzdHMvc2Vzc2lvbnMucHk=) | `76.34% <90%> (+0.06%)` | :arrow_up: |
+| [requests/models.py](https://codecov.io/gh/requests/requests/pull/4718/diff?src=pr&el=tree#diff-cmVxdWVzdHMvbW9kZWxzLnB5) | `77.35% <0%> (-0.23%)` | :arrow_down: |
+
+------
+
+[Continue to review full report at Codecov](https://codecov.io/gh/requests/requests/pull/4718?src=pr&el=continue).
+> **Legend** - [Click here to learn more](https://docs.codecov.io/docs/codecov-delta)
+> `Δ = absolute <relative> (impact)`, `ø = not affected`, `? = missing data`
+> Powered by [Codecov](https://codecov.io/gh/requests/requests/pull/4718?src=pr&el=footer). Last update [33b41c7...2f24e02](https://codecov.io/gh/requests/requests/pull/4718?src=pr&el=lastupdated). Read the [comment docs](https://docs.codecov.io/docs/pull-request-comments).

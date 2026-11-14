@@ -1,0 +1,10 @@
+I think that matches the logic I started implementing (with the exception that it will only allow upgrade from 80->443 when both are implicit):
+```python
+https_upgrade = original_parsed.scheme == 'http' and redirect_parsed.scheme == 'https'
+if (original_parsed.hostname != redirect_parsed.hostname
+         or original_parsed.port != redirect_parsed.port
+         or (original_parsed.scheme != redirect_parsed.scheme and not https_upgrade)):
+```
+Does that look reasonable?
+
+The catch is that it's not really possible to test with httpbin, because we don't get to pick the port numbers that httpbin runs on. One option would be to move this logic into its own function (that just takes two URLs and decides whether to strip) and unit test that function separately from the end-to-end test through httpbin. The existing end-to-end tests should be sufficient to check that the actual stripping is done correctly.

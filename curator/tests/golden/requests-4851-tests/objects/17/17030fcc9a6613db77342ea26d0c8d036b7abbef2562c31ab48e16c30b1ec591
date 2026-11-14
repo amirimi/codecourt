@@ -1,0 +1,1 @@
+We should be explicit here and validate that `Authorization` is not in the request headers rather than checking if the value is falsey.
