@@ -29,7 +29,7 @@ from curator.domain.dependencies import (
     project_inputs,
 )
 from curator.domain.evidence_text import lines_of, sha256_of
-from curator.domain.observed import same_value
+from curator.domain.observed import deciding, same_value
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.domain.proposal import ChangedTest, changed_tests
@@ -228,13 +228,24 @@ class SuiteHistory:
 
     probes: tuple[Probe, ...]
     tier: SecondTier
+    start: str
     batches: dict[str, dict[str, Observation]] = field(default_factory=dict)
     crossed: dict[tuple[str, str], dict[str, Observation]] = field(default_factory=dict)
     commits: dict[str, CommitInfo] = field(default_factory=dict)
 
     def batch(self, commit: str) -> dict[str, Observation]:
+        """The tests at one commit in its own environment. A test that environment cannot run, because it errors or
+        is not found, runs again in the environment of the walk's start, and that result stands when it decides."""
         if commit not in self.batches:
-            self.batches[commit] = {item.probe_id: item for item in self.tier.observe(self.probes, (commit,))}
+            found = {item.probe_id: item for item in self.tier.observe(self.probes, (commit,))}
+            stuck = tuple(probe for probe in self.probes if not deciding(found[probe.id]))
+            start, own = self.tier.lock_at(self.start), self.tier.lock_at(commit)
+            readable = not isinstance(self.tier.spec_at(commit), Unresolved)
+            if stuck and readable and not isinstance(start, Unresolved) and (isinstance(own, Unresolved) or own.id != start.id):
+                for item in self.tier.run_in(stuck, commit, start):
+                    if deciding(item):
+                        found[item.probe_id] = item
+            self.batches[commit] = found
         return self.batches[commit]
 
     def commit(self, sha: str) -> CommitInfo:
@@ -260,7 +271,7 @@ class SuiteHistory:
 
 def attribute_tests(probes: tuple[Probe, ...], start: str, tier: SecondTier, sources: SourceReader, repository: str, limits: Limits) -> Attribution:
     """Walks back from the fix's base for every discriminating test, then maps the commit to its pull request."""
-    shared = SuiteHistory(probes=probes, tier=tier)
+    shared = SuiteHistory(probes=probes, tier=tier, start=start)
     always = tier.always_relevant(start)
     ends: tuple[WalkEnd, ...] = tuple(walk(start, probe.target.split("::", 1)[0], always, shared.view(probe), limits) for probe in probes)
     found = combine(ends, tuple(probe.id for probe in probes), len(shared.batches))
