@@ -3,7 +3,7 @@ from illustrator.domain.plan import Cite
 
 def test_every_case_on_main_reads_with_its_events_and_sources(repository):
     keys = repository.practice_order()
-    assert len(keys) == 9
+    assert len(keys) == 14
     for key in keys:
         case = repository.read_case(key)
         assert case.files and case.events

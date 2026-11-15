@@ -134,7 +134,7 @@ Two limits apply to those rows today. The `licode_case` adapter shows a plan wit
 
 The first language is Python. Other languages wait for a second harness, and a profile for one is refused until then.
 
-Out of scope: the practice items in `app/fixtures/items.yaml`, which stay as they are and are never written by the curator; Investigate cases; cases written for LiCode without a real change; drawing, which stays with the illustrator; and the model-subject experiment Phase 2 describes, which can read a journey's files and bundle without anything further from the curator.
+Out of scope: Investigate cases; cases written for LiCode without a real change; drawing, which stays with the illustrator; and the model-subject experiment Phase 2 describes, which can read a journey's files and bundle without anything further from the curator.
 
 ## 4. Architecture
 
