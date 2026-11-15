@@ -27,7 +27,7 @@ def test_an_event_keeps_the_failure_and_loses_people_and_what_they_sent():
         "user": {"id": "owner-1", "email": "a@example.test", "ip_address": "203.0.113.9"},
         "request": {
             "method": "POST",
-            "url": "https://licode.example/api/items/x/judgments?stack=1#top",
+            "url": "https://licode.example/api/cases/x/attempts?stack=1#top",
             "query_string": "stack=1",
             "cookies": {"licode_session": "secret"},
             "data": {"reason": "my private reasoning", "note": "my private report note"},
@@ -46,7 +46,7 @@ def test_an_event_keeps_the_failure_and_loses_people_and_what_they_sent():
     assert "user" not in scrubbed
     assert scrubbed["request"] == {
         "method": "POST",
-        "url": "https://licode.example/api/items/x/judgments",
+        "url": "https://licode.example/api/cases/x/attempts",
         "headers": {"User-Agent": "Browser/1"},
     }
     assert "vars" not in scrubbed["exception"]["values"][0]["stacktrace"]["frames"][0]

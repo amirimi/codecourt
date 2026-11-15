@@ -334,7 +334,7 @@ export function InvestigationScreen() {
               <div id="section-call">
                 <Stack gap="normal">
                   {call}
-                  <KeptPanel investigationCase={investigationCase} investigation={investigation} />
+                  <KeptPanel investigation={investigation} />
                 </Stack>
               </div>
             )}
@@ -347,7 +347,7 @@ export function InvestigationScreen() {
           <Stack gap="normal">
             {reasoning}
             {call}
-            <KeptPanel investigationCase={investigationCase} investigation={investigation} />
+            <KeptPanel investigation={investigation} />
           </Stack>
         )
       }

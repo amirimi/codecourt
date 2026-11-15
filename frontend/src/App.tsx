@@ -6,14 +6,12 @@ import {IdentityNotice} from './components/account/IdentityNotice'
 import {ShortcutsDialog} from './components/ShortcutsDialog'
 import {WayOut} from './components/AsyncState'
 import {ArchiveScreen} from './screens/ArchiveScreen'
-import {CarryScreen} from './screens/CarryScreen'
 import {CaseScreen} from './screens/CaseScreen'
 import {CheckScreen} from './screens/CheckScreen'
 import {HistoryScreen} from './screens/HistoryScreen'
 import {HomeScreen} from './screens/HomeScreen'
 import {InvestigateScreen} from './screens/InvestigateScreen'
 import {InvestigationScreen} from './screens/InvestigationScreen'
-import {ItemScreen} from './screens/ItemScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
 import {AccountSection} from './screens/settings/AccountSection'
 import {DataSection} from './screens/settings/DataSection'
@@ -35,10 +33,10 @@ function NotFound() {
   )
 }
 
-function ToItem() {
+/** A former practice item's address. Each item became a case under the same key. */
+function ToCase() {
   const {slug = ''} = useParams()
-  const location = useLocation()
-  return <Navigate to={`/items/${slug}${location.search}`} replace />
+  return <Navigate to={`/cases/${slug}`} replace />
 }
 
 function RouteEffects() {
@@ -66,9 +64,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomeScreen />} />
         <Route path="/weekly" element={<Navigate to="/" replace />} />
-        <Route path="/items/:slug" element={<ItemScreen />} />
-        <Route path="/items/:slug/reveal" element={<ToItem />} />
-        <Route path="/items/:slug/carry" element={<CarryScreen />} />
+        <Route path="/items/:slug" element={<ToCase />} />
+        <Route path="/items/:slug/reveal" element={<ToCase />} />
+        <Route path="/items/:slug/carry" element={<ToCase />} />
         <Route path="/tracks/:trackKey" element={<TrackScreen />} />
         <Route path="/cases/:caseKey" element={<CaseScreen />} />
         <Route element={<RuntimeLayout />}>

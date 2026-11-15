@@ -2,7 +2,7 @@
 
 A browser first asks `/api/me` who it is and receives a guest credential if it has none. Private routes then resolve the owner from that credential alone. Signing in runs Google's or GitHub's authorization-code flow through Authlib and maps the provider's issuer and subject to an account through its identity. In one transaction it attaches or merges the guest, revokes the guest credential and issues a new account credential. Another device that signs in to the same account sees the same owner. Signing out revokes that credential and returns the browser to a guest.
 
-Guests can read every case, prepare answers and work through investigations. Submitting a practice judgment or an investigation call needs an account credential, and a guest receives 401 with code `sign_in_required` while nothing is stored. Predictions, runs, edits and kept checks stay open to guests.
+Guests can read every case, prepare answers and work through investigations. Keeping a call on a case or an investigation needs an account credential, and a guest receives 401 with code `sign_in_required` while nothing is stored. Predictions, runs, edits and kept checks stay open to guests.
 
 ## Tables
 
@@ -52,7 +52,7 @@ A topic is a tag in GitHub's topic format, lowercase letters, digits and hyphens
 3. Each tag gets one point from every kept repository that carries it. A direct dependency gives half a point when it names one of GitHub's featured topics, trying shorter prefixes at each hyphen, so `spring-boot-starter-web` counts as `spring-boot`. A repository gives a topic at most one point, so a tag and the same dependency never add up to more.
 4. Every point is multiplied by its repository's recency, `1 − 0.25 × days since the last push / 730`. A push today counts in full and one two years old counts three quarters.
 5. A tag's points are multiplied by its weight, `clamp(0.5 + (log10(repositories) − 3) / 4, 0.5, 1.0)`, from `topic_counts`. A tag at 1,000 repositories weighs 0.5 and one at 100,000 or more weighs 1.0. A tag counted below 1,000 is never suggested. A tag not counted yet weighs 0.5 and can show until a run counts it.
-6. The 30 strongest tags form **In your repositories**, by weighted points, then by the most recent push, then by name. The tags tracks and practice items use, and the person's repositories lack, fill it to 30 under **On LiCode**. They are all a person without GitHub or without a recent tagged repository sees.
+6. The 30 strongest tags form **In your repositories**, by weighted points, then by the most recent push, then by name. The tags tracks use, and the person's repositories lack, fill it to 30 under **On LiCode**. They are all a person without GitHub or without a recent tagged repository sees.
 7. Every other repository tag waits under a collapsed **More from your repositories** in the same order.
 
 After every GitHub sign-in, connect or Refresh, a background task in the app's own process reads those dependencies. It lists the root of each repository pushed in the last two years, ten at a time, and fetches the files `app/dependency_files.py` recognises, such as `pyproject.toml`, `requirements.txt`, `go.mod`, `package.json`, `Cargo.toml`, `pom.xml`, `build.gradle`, `Gemfile`, `composer.json` and `*.csproj`. Lockfiles and files over 1 MB are skipped. The task holds the GitHub token in memory only, stops after 60 seconds or at a lasting rate limit, and writes the names into the snapshot with `dependencies_read_at`. A restart loses it, and the next Refresh reads again.
@@ -76,15 +76,13 @@ A guest that holds saved work or drafts is asked at sign-in whether to keep it. 
 | Record | When the account already has an owner |
 | --- | --- |
 | Investigations, their events and kept records | Move whole. Events are never rewritten. |
-| Practice calls | Move where the account has no call on that item. An overlapping guest call is dropped and reported, so aggregates never count one person twice. |
-| Carries | Move where the account has no carry for that motif |
 | Resume path | The guest's, when the account's is still Home |
 
 A first sign-in turns the guest owner itself into the account owner. The account row, its owner and the guest owner are locked in that order, so repeated callbacks and competing tabs attach one guest to at most one account. A claim needs the guest credential that started the sign-in. Declining parks the guest credential in an HttpOnly `licode_guest` cookie scoped to `/api/auth`, and signing out returns to it. A claim into an existing account is refused when the combined work would pass the per-person caps that [Storage caps](investigation.md#storage-caps) lists. The guest is then parked the same way, with its work intact, and the sign-in notice says why.
 
-The sign-in notice appears under the header when a sign-in moved, dropped or refused the guest's work. A plain sign-in shows no notice, because the account button already names who is signed in. A confirmation or a cancellation closes after 8 seconds, and the timer pauses while the pointer or keyboard focus is on it. A warning or a failure stays until it is dismissed.
+The sign-in notice appears under the header when a sign-in moved or refused the guest's work. A plain sign-in shows no notice, because the account button already names who is signed in. A confirmation or a cancellation closes after 8 seconds, and the timer pauses while the pointer or keyboard focus is on it. A warning or a failure stays until it is dismissed.
 
-Guest cookies from before accounts keep working. The accounts migration stores the SHA-256 of every existing non-cohort owner id as that owner's guest credential, which is exactly the value its browser already holds. An unknown UUID, a seeded cohort id, or the id of a guest already claimed opens nothing.
+Guest cookies from before accounts keep working. The accounts migration stores the SHA-256 of every existing owner id as that owner's guest credential, which is exactly the value its browser already holds. An unknown UUID or the id of a guest already claimed opens nothing.
 
 ## Interaction records
 
@@ -97,7 +95,7 @@ Each row holds a time, an owner, a kind, an optional subject that is an item slu
 | `sign_in_prompted`, `one_tap_shown`, `one_tap_dismissed` | The page |
 | `sign_in_completed`, with the method and the claim mode | The server, inside the sign-in transaction |
 
-The page posts its steps to `POST /api/interactions`, which accepts only the page's kinds. Judgments and investigation events are already stored, so they are never copied here. Each owner keeps at most 2,000 records and recording stops silently beyond that. A guest claim moves the guest's records to the account. Export includes them, and deleting an owner deletes them.
+The page posts its steps to `POST /api/interactions`, which accepts only the page's kinds. Calls and investigation events are already stored, so they are never copied here. Each owner keeps at most 2,000 records and recording stops silently beyond that. A guest claim moves the guest's records to the account. Export includes them, and deleting an owner deletes them.
 
 This query reads the practice funnel by day:
 
@@ -114,7 +112,7 @@ GROUP BY 1
 ORDER BY 1;
 ```
 
-Submissions per day come from `judgments.created_at`, and investigation progress comes from `investigation_events`.
+Calls per day come from `case_attempts.created_at`, and investigation progress comes from `investigation_events`.
 
 ## Profile photo
 

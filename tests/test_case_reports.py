@@ -1,4 +1,4 @@
-"""Case reports: one per submission, replaced in place, only on the owner's own answers, exported and deleted with them."""
+"""Case reports: one per call, replaced in place, only on the owner's own calls, exported and deleted with them."""
 
 import re
 from pathlib import Path
@@ -13,7 +13,6 @@ from tests.support.browser import Browser, database_url, delete_owners
 
 
 QUERIES = Path(__file__).parent.parent / "docs" / "case-reports.sql"
-ITEM = "kubernetes-bounded-event-workers"
 TRACK = "cancel-cleanly"
 CASE = find_track(TRACK).cases[0].key
 OTHER_CASE = find_track(TRACK).cases[1].key
@@ -61,21 +60,20 @@ def report(browser: Browser, body: dict, expected: int = 200) -> dict:
 def stored(owner_id: str) -> list[tuple]:
     with psycopg.connect(database_url()) as connection:
         return connection.execute(
-            "SELECT judgment_id, attempt_id, reason, note FROM case_reports WHERE session_id = %s", (owner_id,)
+            "SELECT attempt_id, reason, note FROM case_reports WHERE session_id = %s", (owner_id,)
         ).fetchall()
 
 
-def test_a_practice_report_is_kept_once_and_replaced_in_place(people):
+def test_a_report_is_kept_once_and_replaced_in_place(people):
     alice = people()
-    judgment_id = alice.judge(ITEM)
-    assert alice.get(f"/api/items/{ITEM}/reveal").json()["report"] is None
+    attempt_id = attempt(alice)["id"]
 
-    sent = report(alice, {"judgment_id": judgment_id, "reason": "record_wrong"})
+    sent = report(alice, {"attempt_id": attempt_id, "reason": "record_wrong"})
     assert sent["report"] == {"reason": "record_wrong", "note": None}
-    report(alice, {"judgment_id": judgment_id, "reason": "several_answers", "note": "  Both calls hold.  "})
+    report(alice, {"attempt_id": attempt_id, "reason": "other", "note": "  The diff is cut short.  "})
 
-    assert alice.get(f"/api/items/{ITEM}/reveal").json()["report"] == {"reason": "several_answers", "note": "Both calls hold."}
-    assert stored(alice.owner_id) == [(judgment_id, None, "several_answers", "Both calls hold.")]
+    assert alice.get(f"/api/cases/{CASE}").json()["attempt"]["report"] == {"reason": "other", "note": "The diff is cut short."}
+    assert stored(alice.owner_id) == [(attempt_id, "other", "The diff is cut short.")]
 
 
 def test_a_track_report_follows_its_attempt_into_every_payload(people):
@@ -92,7 +90,7 @@ def test_a_track_report_follows_its_attempt_into_every_payload(people):
     assert attempt(alice, case_key=OTHER_CASE)["report"] is None
 
 
-def test_a_track_report_cannot_say_more_than_one_answer_holds(people):
+def test_a_report_cannot_say_more_than_one_answer_holds(people):
     alice = people()
     kept = attempt(alice)
     report(alice, {"attempt_id": kept["id"], "reason": "several_answers"}, expected=422)
@@ -106,35 +104,26 @@ def test_a_track_report_cannot_say_more_than_one_answer_holds(people):
         {"reason": "other", "note": "   "},
         {"reason": "angry"},
         {"reason": "record_wrong", "note": "x" * 601},
-        {"reason": "record_wrong", "attempt_id": "both"},
-        {"reason": "record_wrong", "judgment_id": None},
+        {"reason": "record_wrong", "attempt_id": None},
+        {"reason": "record_wrong", "judgment_id": "retired"},
     ],
 )
 def test_a_malformed_report_is_refused(people, body):
     alice = people()
-    judgment_id = alice.judge(ITEM)
-    if "judgment_id" not in body:
-        body = {"judgment_id": judgment_id, **body}
+    attempt_id = attempt(alice)["id"]
+    if "attempt_id" not in body:
+        body = {"attempt_id": attempt_id, **body}
     report(alice, body, expected=422)
     assert stored(alice.owner_id) == []
 
 
-def test_something_else_with_a_note_is_kept(people):
-    alice = people()
-    judgment_id = alice.judge(ITEM)
-    report(alice, {"judgment_id": judgment_id, "reason": "other", "note": "The diff is cut short."})
-    assert stored(alice.owner_id) == [(judgment_id, None, "other", "The diff is cut short.")]
-
-
 def test_nobody_reports_on_an_answer_they_do_not_hold(people):
     alice, bob = people(), people()
-    judgment_id = alice.judge(ITEM)
     attempt_id = attempt(alice)["id"]
-    report(bob, {"judgment_id": judgment_id, "reason": "record_wrong"}, expected=404)
     report(bob, {"attempt_id": attempt_id, "reason": "record_wrong"}, expected=404)
     report(bob, {"attempt_id": str(uuid4()), "reason": "record_wrong"}, expected=404)
     guest = Browser()
-    response = guest.put("/api/reports", json={"judgment_id": judgment_id, "reason": "record_wrong"})
+    response = guest.put("/api/reports", json={"attempt_id": attempt_id, "reason": "record_wrong"})
     assert response.status_code == 401
     guest.forget()
     assert stored(alice.owner_id) == [] and stored(bob.owner_id) == []
@@ -167,15 +156,13 @@ def test_past_the_owner_cap_a_new_report_is_refused_and_a_kept_one_still_changes
 
 def test_reports_leave_in_the_export_and_go_with_the_account(people):
     alice = people()
-    judgment_id = alice.judge(ITEM)
-    attempt_id = attempt(alice)["id"]
-    report(alice, {"judgment_id": judgment_id, "reason": "other", "note": "alice's private note"})
-    report(alice, {"attempt_id": attempt_id, "reason": "record_wrong"})
+    report(alice, {"attempt_id": attempt(alice)["id"], "reason": "other", "note": "alice's private note"})
+    report(alice, {"attempt_id": attempt(alice, case_key=OTHER_CASE)["id"], "reason": "record_wrong"})
 
     exported = alice.get("/api/account/export").json()["reports"]
     assert [(entry["case"], entry["reason"], entry["note"]) for entry in exported] == [
-        (ITEM, "other", "alice's private note"),
-        (CASE, "record_wrong", None),
+        (CASE, "other", "alice's private note"),
+        (OTHER_CASE, "record_wrong", None),
     ]
     owner_id = alice.owner_id
     deleted = alice.post("/api/account/delete", json={"confirm": "delete my activity"})
@@ -190,21 +177,18 @@ def queries() -> dict[str, str]:
 
 def test_the_reports_file_reads_reports_per_case(people):
     alice, bob = people(), people()
-    report(alice, {"judgment_id": alice.judge(ITEM), "reason": "record_wrong"})
-    report(bob, {"judgment_id": bob.judge(ITEM), "reason": "other", "note": "bob's note"})
-    report(alice, {"attempt_id": attempt(alice)["id"], "reason": "too_much_context"})
+    report(alice, {"attempt_id": attempt(alice)["id"], "reason": "record_wrong"})
+    report(bob, {"attempt_id": attempt(bob)["id"], "reason": "other", "note": "bob's note"})
+    report(alice, {"attempt_id": attempt(alice, case_key=OTHER_CASE)["id"], "reason": "too_much_context"})
     owners = [alice.owner_id, bob.owner_id]
 
     results = {}
     with psycopg.connect(database_url()) as connection:
-        for table in ("case_reports", "judgments", "case_attempts"):
+        for table in ("case_reports", "case_attempts"):
             connection.execute(f"CREATE TEMP TABLE {table} AS SELECT * FROM public.{table} WHERE session_id = ANY(%s)", (owners,))
         for name, sql in queries().items():
             results[name] = connection.execute(sql).fetchall()
         connection.rollback()
 
-    assert sorted(results["reports_per_case"]) == [
-        (ITEM, 2, 1, 0, 0, 1),
-        (CASE, 1, 0, 0, 1, 0),
-    ]
-    assert [(entry[0], entry[1], entry[2]) for entry in results["notes"]] == [(ITEM, "other", "bob's note")]
+    assert sorted(results["reports_per_case"]) == sorted([(CASE, 2, 1, 0, 1), (OTHER_CASE, 1, 0, 1, 0)])
+    assert [(entry[0], entry[1], entry[2]) for entry in results["notes"]] == [(CASE, "other", "bob's note")]

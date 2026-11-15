@@ -41,9 +41,6 @@ function CaseCard({entry}: {entry: CaseEntry}) {
             Start investigating
           </Button>
         )}
-        <p className="note">
-          Related practice: historical changes that share “{entry.motif_name}”.
-        </p>
       </Stack>
     </li>
   )

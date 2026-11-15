@@ -5,6 +5,7 @@ import {
   BookIcon,
   ChecklistIcon,
   CodeIcon,
+  CodeReviewIcon,
   FileCodeIcon,
   FileDiffIcon,
   FilterIcon,
@@ -101,6 +102,8 @@ export function viewIcon(kind: ViewKind): Icon {
 /** What happened on a dated event, shown on its tab. A tag means a release here and on a release-notes link. */
 export function eventIcon(kind: EventKind): Icon {
   switch (kind) {
+    case 'reviewed':
+      return CodeReviewIcon
     case 'merged':
       return GitMergeIcon
     case 'released':

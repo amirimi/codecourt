@@ -15,7 +15,7 @@ def copy_fixtures(tmp_path: Path) -> Path:
 
 def test_the_fixtures_on_main_pass_and_the_check_says_how_many_it_read(capsys):
     assert main([]) == 0
-    assert "9 cases in 2 tracks" in capsys.readouterr().out
+    assert "14 cases in 7 tracks" in capsys.readouterr().out
 
 
 def test_a_broken_case_fails_with_the_loaders_reason(tmp_path, capsys):

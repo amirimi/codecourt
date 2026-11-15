@@ -1,0 +1,16 @@
+key: kubernetes-bounded-event-workers
+title: Order under a pool
+destination: Review a Kubernetes change and say what a pool of workers gives up.
+introduction: One change to how client-go delivers Events, and the test that holds two identical Events to one series.
+service: []
+topics:
+- go
+- kubernetes
+- concurrency
+- observability
+next_step:
+  label: Choose another journey
+  url: /archive
+  note: Each journey is a few real changes, with their recorded outcomes.
+cases:
+- kubernetes-bounded-event-workers

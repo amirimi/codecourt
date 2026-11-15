@@ -13,7 +13,7 @@ from app.account_topics import owner_tags, tag_labels
 from app.case_reports import report_on, report_payload
 from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
-from app.patches import patch_summary
+from app.patches import excerpt, patch_summary
 from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Track, ViewCitation, track_of, tracks
 from app.suggestions import Profile, by_shared_topics
 
@@ -87,7 +87,8 @@ def every_track(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> li
 def featured(
     db: Session, owner_id: str, standing: list[tuple[Track, Progress]], profile: Profile
 ) -> tuple[Track, Progress]:
-    """The track of the latest attempt, else the unfinished one sharing most of the learner's profile, else the first."""
+    """The unfinished track of the latest attempt, else the unfinished one sharing most of the learner's profile, else the
+    first. A journey of one finishes with its only call, so the next one leads Home after it."""
     latest = db.scalar(
         select(CaseAttempt.case_key)
         .where(CaseAttempt.owner_id == owner_id)
@@ -95,7 +96,7 @@ def featured(
         .limit(1)
     )
     for track, summary in standing:
-        if latest is not None and track.case(latest) is not None:
+        if latest is not None and track.case(latest) is not None and not summary.finished:
             return track, summary
     for track, summary in by_shared_topics(standing, profile):
         if not summary.finished:
@@ -113,7 +114,17 @@ def home_tracks(db: Session, owner_id: str, profile: Profile, zone: ZoneInfo, no
         for other, state in by_shared_topics(standing, profile)
         if other.key != track.key
     ]
-    return {"track": summary_payload(track, summary), "other_tracks": others, "topics": tag_labels(owner_tags(db, owner_id))}
+    return {
+        "track": summary_payload(track, summary),
+        "other_tracks": others,
+        "topics": tag_labels(owner_tags(db, owner_id)),
+        "specimen": specimen_payload(summary.next_case or track.cases[0]),
+    }
+
+
+def specimen_payload(case: Case) -> dict[str, object]:
+    """The lines around a change's first edit, as Home shows them before a call."""
+    return {"key": case.key, "url": case_url(case), "introduction": case_introduction(case), **excerpt(case.files)}
 
 
 def all_track_summaries(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[dict[str, object]]:
@@ -234,7 +245,7 @@ def attempt_payload(case: Case, attempt: CaseAttempt, report: CaseReport | None)
 
 
 def case_introduction(case: Case) -> dict[str, object]:
-    """The same introduction every practice listing uses, so a case reads like the rest of Practice."""
+    """How Home and a case page introduce a case, with nothing about its outcome."""
     summary = patch_summary(case.files)
     return {
         "question": None,

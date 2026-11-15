@@ -176,7 +176,7 @@ test('a learner starts the track, keeps a call on each case, leaves, returns and
   const calls = await exportedCalls(page)
   expect(calls.map((entry) => entry.case)).toEqual(CASES)
   expect(calls.every((entry) => entry.correct === undefined)).toBe(true)
-  await page.goto('/')
+  await page.goto('/archive')
   await expect(trackEntry(page)).toContainText('Completed · Review a case')
 })
 
@@ -322,6 +322,7 @@ test('every track introduces its service as one line of code per part at both wi
   for (const screen of await trackScreens(page)) {
     const {track} = (await (await page.request.get(screen.api)).json()) as {track: {service: ServicePart[]}}
     const {service} = track
+    if (service.length === 0) continue
     expect(service).toHaveLength(4)
     for (const [width, height] of [[1280, 860], [375, 812]]) {
       await page.setViewportSize({width, height})

@@ -108,7 +108,6 @@ class AuthoredCase:
     provenance_note: str
     purpose: str
     language: str
-    motif_key: str
     reviewed_path: str
     function: str
     question: str
@@ -195,7 +194,6 @@ def load_authored_case(directory: Path, logic: CaseLogic) -> AuthoredCase:
         provenance_note=document["provenance_note"],
         purpose=document["purpose"],
         language=document["language"],
-        motif_key=document["motif_key"],
         reviewed_path=document["reviewed_path"],
         function=document["function"],
         question=document["question"],

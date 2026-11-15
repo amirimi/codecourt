@@ -8,7 +8,7 @@ function count(value: number, one: string, many: string) {
 
 function workParts(work: Work) {
   const parts: string[] = []
-  if (work.practice_calls > 0) parts.push(count(work.practice_calls, 'practice call', 'practice calls'))
+  if (work.calls > 0) parts.push(count(work.calls, 'call', 'calls'))
   if (work.investigations > 0) parts.push(count(work.investigations, 'investigation', 'investigations'))
   if (work.kept_checks > 0) parts.push(count(work.kept_checks, 'kept check', 'kept checks'))
   return parts
@@ -26,25 +26,13 @@ export function describeHoldings(work: Work | null, drafts: number) {
   return listed(parts)
 }
 
-/** What a sign-in did to the work in this browser, or null when it moved, dropped and refused nothing. */
+/** What a sign-in did to the work in this browser, or null when it moved and refused nothing. */
 function claimDescription(claim: Claim) {
   switch (claim.mode) {
     case 'attached':
     case 'merged': {
-      const sentences: string[] = []
-      if (claim.moved !== null && workParts(claim.moved).length > 0) {
-        sentences.push(`Moved into your account from this browser: ${describeWork(claim.moved)}.`)
-      }
-      const dropped: string[] = []
-      if (claim.dropped_practice_calls > 0) {
-        dropped.push(count(claim.dropped_practice_calls, 'practice call', 'practice calls'))
-      }
-      if (claim.dropped_carries > 0) dropped.push(count(claim.dropped_carries, 'carry', 'carries'))
-      if (dropped.length > 0) {
-        sentences.push(`${dropped.join(' and ')} overlapped work already in your account, so your account's versions were kept.`)
-      }
-      if (sentences.length === 0) return null
-      return sentences.join(' ')
+      if (claim.moved === null || workParts(claim.moved).length === 0) return null
+      return `Moved into your account from this browser: ${describeWork(claim.moved)}.`
     }
     case 'claimed_elsewhere':
       return 'The work in this browser had already been added to another account, so it was not added again.'

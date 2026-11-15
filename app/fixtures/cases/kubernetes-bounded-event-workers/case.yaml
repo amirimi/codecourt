@@ -1,0 +1,90 @@
+key: kubernetes-bounded-event-workers
+repository: kubernetes/kubernetes
+language: Go
+title: Bound EventBroadcaster writes with a worker queue
+topic: Event delivery order
+lesson: A pool bounds how much work runs at once, and it also gives up the order in which that work finishes.
+area: Concurrency
+situation: "Every Event started its own goroutine to reach the API server. This change queues them for eight shared workers."
+files:
+  - {path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go, before: event_broadcaster.before.go, after: event_broadcaster.after.go}
+views:
+  - {key: test, label: Race test, path: staging/src/k8s.io/client-go/tools/events/eventseries_test.go, file: eventseries_test.go}
+directions:
+- key: carry
+  label: Carry the worker queue
+  detail: Eight workers drain a queue of up to 1,000 Events.
+  echo: Kubernetes merged this on 22 July 2026 and reverted it six days later.
+- key: narrow
+  label: Bound it, and keep order per Event
+  detail: Send every write for one Event to the same worker.
+  echo: The revert called the fix for this risky rework, too close to the release candidates.
+- key: keep
+  label: Keep a goroutine per Event
+  detail: Accept the growth under a storm of failures for now.
+  echo: The revert on 28 July 2026 brought back one goroutine per Event.
+- key: hold
+  label: Hold for a test of ordering
+  detail: Ask what a caller sees when two writes race.
+  echo: The existing race test was the one that failed, from the day after the merge.
+unwind:
+- date: '2026-07-22'
+  kind: merged
+  tab: The queue merges
+  title: Writes go through eight workers.
+  text: Pull request 140448 merges, so a storm of scheduling failures no longer starts a goroutine per Event.
+  cites:
+  - path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+    side: new
+    text: 'case e.eventQueue <- record:'
+  sources:
+  - label: Pull request 140448
+    url: https://github.com/kubernetes/kubernetes/pull/140448
+    file: pull-140448.md
+    quote: Under high rates of scheduling failures, kube-scheduler can accumulate goroutines continuously and eventually experience
+      significant memory growth or OOM.
+- date: '2026-07-23'
+  kind: broke
+  tab: A race test fails
+  title: Two identical Events no longer make a series.
+  text: Issue 140859 traces a failing race test to this change. The first write and the series update now run on different workers, and either can finish first.
+  aside: The cache still counted identical Events in call order. Only their delivery to the API server lost it.
+  cites:
+  - path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+    side: new
+    text: go e.recordingWorker(ctx)
+  - view: test
+    text: t.Fatal("expected that 2 identical Eventf calls would result in the creation of an Event with a Serie")
+  sources:
+  - label: Issue 140859
+    url: https://github.com/kubernetes/kubernetes/issues/140859
+    file: issue-140859.md
+    quote: Found that the tests started failing after https://github.com/kubernetes/kubernetes/pull/140448 was merged.
+- date: '2026-07-28'
+  kind: reverted
+  tab: The queue is reverted
+  title: Kubernetes reverts the queue.
+  text: Pull request 140990 restores a goroutine per Event, six days after the merge.
+  cites:
+  - path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+    side: old
+    text: e.attemptRecording(ctx, evToRecord)
+  sources:
+  - label: Pull request 140990
+    url: https://github.com/kubernetes/kubernetes/pull/140990
+    file: pull-140990.md
+    quote: 'Reverts #140448 because the follow-up fix requires risky rework too close to the release candidates.'
+provenance:
+  kind: adapted
+  source_label: kubernetes/kubernetes pull request 140448
+  source_url: https://github.com/kubernetes/kubernetes/pull/140448
+  note: "Cut from `event_broadcaster.go` just before and just after the merge: the constants, `recordToSink`, the new worker and where workers start. The change's edits to `refreshExistingEventSeries` and `finishSeries` are left out."
+record:
+  outcome: merged_then_reverted
+  base: c1c118b86f31187bd918cfe699c139fa4b5050b2
+  reviewed: 112ff970abd6f79f23486550cf15deedab5816ef
+  checked_through: 2026-11-15
+  review_notes: []
+  later:
+    - {date: 2026-07-23, summary: "Issue 140859 reports TestEventSeriesWithEventSinkImplRace failing since the merge.", url: "https://github.com/kubernetes/kubernetes/issues/140859"}
+    - {date: 2026-07-28, summary: "Pull request 140990 reverts the change.", url: "https://github.com/kubernetes/kubernetes/pull/140990"}

@@ -341,17 +341,13 @@ def test_home_history_and_patterns_describe_an_investigation_only_session():
         assert home["continue"][0]["stage_label"] == "Call made, evidence not kept"
 
         patterns = browser.client.get("/api/patterns").json()
-        assert patterns["history_count"] == 0
+        assert set(patterns) == {"investigation"}
         assert patterns["investigation"]["calls"] == 1
         assert patterns["investigation"]["uncertain"] == 1
         history = browser.client.get("/api/history").json()
-        assert history["practice"] == []
+        assert set(history) == {"investigations", "kept_count"}
         assert history["investigations"][0]["outcome_type"] == "Scoped execution evidence"
-        assert browser.client.get("/api/settings").json()["activity"] == {
-            "practice_calls": 0,
-            "investigations": 1,
-            "kept_checks": 0,
-        }
+        assert browser.client.get("/api/settings").json()["activity"] == {"calls": 0, "investigations": 1, "kept_checks": 0}
     finally:
         browser.close()
 

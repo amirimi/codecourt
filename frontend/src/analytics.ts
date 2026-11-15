@@ -9,7 +9,7 @@ import {cleanPath} from './privacy'
 
 export type AnalyticsEvent =
   | {name: 'sign-in'; method: 'redirect' | 'one_tap'}
-  | {name: 'answer'; kind: 'practice' | 'track'}
+  | {name: 'answer'; kind: 'track'}
   | {name: 'track-finished'; track: string}
   | {name: 'share'; kind: 'challenge' | 'track' | 'site'; destination: 'linkedin' | 'x' | 'copy-link' | 'copy-post' | 'native'}
   | {name: 'visit-from-share'; campaign: string}

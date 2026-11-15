@@ -6,10 +6,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from sqlalchemy import select
 
 from app.cases import authored_cases
-from app.db import Item, SessionLocal
 from app.link_preview import (
     IMAGE_HEIGHT,
     IMAGE_WIDTH,
@@ -69,33 +67,17 @@ def page(path: str) -> Tags:
     return parsed(response.text)
 
 
-def items() -> list[Item]:
-    with SessionLocal() as db:
-        return list(db.scalars(select(Item).order_by(Item.sort_order)))
-
-
 def card(path: str) -> Card:
-    with SessionLocal() as db:
-        return card_for_path(db, path)
+    return card_for_path(path)
 
 
 def site() -> Card:
-    with SessionLocal() as db:
-        return site_card(db)
+    return site_card()
 
 
-FIRST_ITEM = "django-message-header-parser"
 TRACK = tracks()[0]
 TRACK_CASE = TRACK.cases[0]
 INVESTIGATION = authored_cases()[0]
-
-
-def test_an_item_card_asks_its_question_and_names_its_project():
-    found = card(f"/items/{FIRST_ITEM}")
-    assert found.kind == "item"
-    assert found.title == "Should Django parse header parameters with the standard library?"
-    assert found.description == "A real change from django/django. Make the call before you see how it ended."
-    assert found.code
 
 
 def test_a_track_card_carries_its_title_and_destination():
@@ -122,7 +104,7 @@ def test_an_investigation_card_asks_its_question():
         "/archive",
         "/history",
         "/items/no-such-change",
-        f"/items/{FIRST_ITEM}/carry",
+        f"/items/{TRACK_CASE.key}",
         "/tracks/no-such-track",
         f"/tracks/{TRACK.key}/no-such-case",
         f"/tracks/{TRACK.key}/{TRACK_CASE.key}",
@@ -147,14 +129,6 @@ def card_text(found: Card) -> str:
     return " ".join((found.title, found.description, found.headline, found.subline, found.image_alt, *found.code))
 
 
-def test_no_item_card_reveals_its_outcome_explanation_or_motif():
-    with SessionLocal() as db:
-        for item in db.scalars(select(Item)):
-            text = card_text(card_for_path(db, f"/items/{item.slug}"))
-            for withheld in (item.outcome, item.explanation, item.comparison_note, item.motif.name, item.outcome_url):
-                assert withheld not in text, item.slug
-
-
 def test_no_case_card_reveals_an_echo_its_unwind_or_its_lesson():
     for track in tracks():
         for case in track.cases:
@@ -169,9 +143,9 @@ def test_no_case_card_reveals_an_echo_its_unwind_or_its_lesson():
 
 
 def test_tags_are_absolute_and_drop_the_query_string():
-    tags = parsed(head_tags(card(f"/items/{FIRST_ITEM}"), f"/items/{FIRST_ITEM}", ORIGIN))
-    assert tags.meta["og:url"] == f"{ORIGIN}/items/{FIRST_ITEM}"
-    assert tags.meta["og:image"].startswith(f"{ORIGIN}/og/item-{FIRST_ITEM}-")
+    tags = parsed(head_tags(card(f"/cases/{TRACK_CASE.key}"), f"/cases/{TRACK_CASE.key}", ORIGIN))
+    assert tags.meta["og:url"] == f"{ORIGIN}/cases/{TRACK_CASE.key}"
+    assert tags.meta["og:image"].startswith(f"{ORIGIN}/og/case-{TRACK_CASE.key}-")
     assert tags.meta["og:image:width"] == str(IMAGE_WIDTH)
     assert tags.meta["og:image:height"] == str(IMAGE_HEIGHT)
     assert tags.meta["twitter:card"] == "summary_large_image"
@@ -213,9 +187,8 @@ def png_size(path: Path) -> tuple[int, int]:
 
 
 def test_every_card_has_a_rendered_image_of_the_right_size_and_weight():
-    with SessionLocal() as db:
-        cards = all_cards(db)
-    assert len(cards) == 1 + len(items()) + sum(1 + len(track.cases) for track in tracks()) + len(authored_cases())
+    cards = all_cards()
+    assert len(cards) == 1 + sum(1 + len(track.cases) for track in tracks()) + len(authored_cases())
     for found in cards:
         image = PUBLIC / "og" / found.image_name
         assert image.is_file(), f"{found.image_name} is missing. Run the card render script."
@@ -224,8 +197,7 @@ def test_every_card_has_a_rendered_image_of_the_right_size_and_weight():
 
 
 def test_no_stale_card_images_are_left_behind():
-    with SessionLocal() as db:
-        expected = {found.image_name for found in all_cards(db)}
+    expected = {found.image_name for found in all_cards()}
     assert {path.name for path in (PUBLIC / "og").glob("*.png")} == expected
 
 
@@ -238,7 +210,7 @@ def test_an_image_name_changes_when_its_text_changes():
 
 @pytest.mark.parametrize(
     "path",
-    ["/", f"/items/{FIRST_ITEM}?topic=security", f"/tracks/{TRACK.key}", f"/cases/{TRACK_CASE.key}"],
+    ["/", f"/cases/{TRACK_CASE.key}?from=home", f"/tracks/{TRACK.key}"],
 )
 def test_served_pages_carry_their_card(path):
     tags = page(path)
@@ -266,7 +238,7 @@ def test_the_icons_are_served_as_images(path, media):
     assert b"<html" not in response.content[:200].lower()
 
 
-@pytest.mark.parametrize("path", ["/", f"/items/{FIRST_ITEM}", f"/tracks/{TRACK.key}"])
+@pytest.mark.parametrize("path", ["/", f"/cases/{TRACK_CASE.key}", f"/tracks/{TRACK.key}"])
 def test_a_page_answers_a_head_request(path):
     response = httpx.head(f"{BASE_URL}{path}", timeout=10)
     assert response.status_code == 200
@@ -278,7 +250,6 @@ def test_a_page_answers_a_head_request(path):
     [
         ("/", "LiCode: don't rubber-stamp AI slop"),
         ("/archive", "LiCode: don't rubber-stamp AI slop"),
-        (f"/items/{FIRST_ITEM}", "Should Django parse header parameters with the standard library? · LiCode"),
         (f"/tracks/{TRACK.key}", f"{TRACK.title} · LiCode"),
         (f"/cases/{TRACK_CASE.key}", f"{TRACK_CASE.title.replace('`', '')} · LiCode"),
         (f"/investigate/{INVESTIGATION.key}", f"{INVESTIGATION.question} · LiCode"),
@@ -290,14 +261,9 @@ def test_a_served_page_has_one_title_naming_it(path, expected):
 
 
 def test_no_page_title_reveals_an_outcome_or_an_answer():
-    with SessionLocal() as db:
-        for item in db.scalars(select(Item)):
-            title = page_title(card_for_path(db, f"/items/{item.slug}"))
-            for withheld in (item.outcome, item.explanation, item.motif.name):
-                assert withheld not in title
-        for track in tracks():
-            for case in track.cases:
-                title = page_title(card_for_path(db, f"/cases/{case.key}"))
-                assert all(direction.echo not in title for direction in case.directions)
-                assert all(event.title not in title for event in case.unwind)
-        assert "abc123" not in page_title(card_for_path(db, "/checks/abc123"))
+    for track in tracks():
+        for case in track.cases:
+            title = page_title(card_for_path(f"/cases/{case.key}"))
+            assert all(direction.echo not in title for direction in case.directions)
+            assert all(event.title not in title for event in case.unwind)
+    assert "abc123" not in page_title(card_for_path("/checks/abc123"))

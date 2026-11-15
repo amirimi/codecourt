@@ -1,7 +1,5 @@
-import yaml
-
 from app.patches import cited_line_keys, git_patch, parse_patch, patch_summary
-from app.seed import FIXTURE_PATH
+from app.practice import tracks
 
 
 GO_PATCH = """@@ -10,3 +10,3 @@ func labels(code bool) Labels {
@@ -61,13 +59,11 @@ def test_cited_line_keys_cover_context_and_changed_gutters():
     assert ("labels.go", "new", 99) not in keys
 
 
-def test_every_seeded_file_is_a_valid_multi_hunk_patch():
-    items = yaml.safe_load(FIXTURE_PATH.read_text())["items"]
-
-    for item in items:
-        parsed = parse_patch(item["files"])
+def test_every_case_file_is_a_valid_patch():
+    for case in (case for track in tracks() for case in track.cases):
+        parsed = parse_patch(case.files)
         assert parsed
-        assert len(parsed) == len(item["files"])
+        assert len(parsed) == len(case.files)
         for changed_file in parsed:
             assert list(changed_file)
             assert changed_file.added + changed_file.removed > 0

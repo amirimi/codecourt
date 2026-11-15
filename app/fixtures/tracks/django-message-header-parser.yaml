@@ -1,0 +1,16 @@
+key: django-message-header-parser
+title: Per-part costs
+destination: Review a Django parsing change and say what it costs per upload.
+introduction: One change to how Django reads header parameters, and the helper's caller in the multipart parser.
+service: []
+topics:
+- python
+- django
+- http
+- performance
+next_step:
+  label: Choose another journey
+  url: /archive
+  note: Each journey is a few real changes, with their recorded outcomes.
+cases:
+- django-message-header-parser

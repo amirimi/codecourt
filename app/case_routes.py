@@ -1,5 +1,5 @@
-"""Case and track routes. Reading is open to guests. Keeping a call and acknowledging need an account, as practice
-judgments do. A case is addressed by its key alone, and its track comes from the fixtures."""
+"""Case and track routes. Reading is open to guests. Keeping a call and acknowledging need an account. A case is
+addressed by its key alone, and its track comes from the fixtures."""
 
 from __future__ import annotations
 

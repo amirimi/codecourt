@@ -2,22 +2,15 @@ import {useState} from 'react'
 import {Dialog, FormControl, IconButton, Radio, RadioGroup, Textarea} from '@primer/react'
 import {FlagIcon} from '@primer/octicons-react'
 import {requestJson} from '../api'
-import type {CaseReport, ReportReason, ReportTarget} from '../types'
+import type {CaseReport, ReportReason} from '../types'
 
 const NOTE_LIMIT = 600
 
 const reasons: Array<{value: ReportReason; label: string}> = [
   {value: 'record_wrong', label: 'The record is wrong'},
-  {value: 'several_answers', label: 'More than one answer holds'},
   {value: 'too_much_context', label: 'It needs too much context to decide'},
   {value: 'other', label: 'Something else'},
 ]
-
-/** A track case offers ungraded directions, so its report cannot say more than one answer holds. */
-function reasonsFor(target: ReportTarget) {
-  if ('attempt_id' in target) return reasons.filter((reason) => reason.value !== 'several_answers')
-  return reasons
-}
 
 function ready(reason: ReportReason | null, note: string) {
   if (reason === null) return false
@@ -26,12 +19,12 @@ function ready(reason: ReportReason | null, note: string) {
 }
 
 function ReportDialog({
-  target,
+  attemptId,
   sent,
   onSent,
   onClose,
 }: {
-  target: ReportTarget
+  attemptId: string
   sent: CaseReport | null
   onSent: (report: CaseReport) => void
   onClose: () => void
@@ -48,7 +41,7 @@ function ReportDialog({
     try {
       const result = await requestJson<{report: CaseReport}>('/api/reports', {
         method: 'PUT',
-        body: JSON.stringify({...target, reason, note: note.trim() || null}),
+        body: JSON.stringify({attempt_id: attemptId, reason, note: note.trim() || null}),
       })
       onSent(result.report)
     } catch (error) {
@@ -75,7 +68,7 @@ function ReportDialog({
     >
       <RadioGroup name="report-reason" onChange={(value) => setReason(reasons.find((option) => option.value === value)?.value ?? null)}>
         <RadioGroup.Label visuallyHidden>Reason</RadioGroup.Label>
-        {reasonsFor(target).map((option) => (
+        {reasons.map((option) => (
           <FormControl key={option.value}>
             <Radio value={option.value} checked={reason === option.value} />
             <FormControl.Label>{option.label}</FormControl.Label>
@@ -96,7 +89,7 @@ function ReportDialog({
 }
 
 /** A quiet flag in a result's top corner. It adds no words to the result, and its colour shows a report was sent. */
-export function ReportCase({target, initial}: {target: ReportTarget; initial: CaseReport | null}) {
+export function ReportCase({attemptId, initial}: {attemptId: string; initial: CaseReport | null}) {
   const [report, setReport] = useState(initial)
   const [open, setOpen] = useState(false)
   let label = 'Report this case'
@@ -115,7 +108,7 @@ export function ReportCase({target, initial}: {target: ReportTarget; initial: Ca
       />
       {open && (
         <ReportDialog
-          target={target}
+          attemptId={attemptId}
           sent={report}
           onSent={(sent) => {
             setReport(sent)

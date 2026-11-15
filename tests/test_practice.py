@@ -6,11 +6,31 @@ import pytest
 import yaml
 
 from app.patches import cited_line_keys
-from app.practice import FIXTURES, DiffCitation, PracticeError, ViewCitation, cases, find_track, load_practice, sentence_count, source_kind, tracks
+from app.practice import (
+    FIXTURES,
+    DiffCitation,
+    PracticeError,
+    ViewCitation,
+    cases,
+    find_case,
+    find_track,
+    language_of,
+    load_practice,
+    sentence_count,
+    source_kind,
+    tracks,
+)
 
 
 TRACK = "cancel-cleanly"
 REQUESTS = "requests-credentials"
+JOURNEYS_OF_ONE = [
+    "django-message-header-parser",
+    "kubernetes-bounded-event-workers",
+    "grpc-close-outside-pool-lock",
+    "prometheus-fresh-label-map",
+    "django-cache-sentinel-header",
+]
 
 
 def test_the_cancellation_track_holds_five_ordered_cases_from_one_service():
@@ -23,10 +43,25 @@ def test_the_cancellation_track_holds_five_ordered_cases_from_one_service():
 
 
 def test_practice_lists_its_tracks_in_order_and_every_case_folder_once():
-    assert [track.key for track in tracks()] == [REQUESTS, TRACK]
+    assert [track.key for track in tracks()] == [REQUESTS, TRACK, *JOURNEYS_OF_ONE]
     keys = [case.key for case in cases()]
     assert keys == [case.key for track in tracks() for case in track.cases]
     assert sorted(keys) == sorted(path.name for path in (FIXTURES / "cases").iterdir() if path.is_dir())
+
+
+@pytest.mark.parametrize("key", JOURNEYS_OF_ONE)
+def test_each_rewritten_change_is_a_case_alone_in_its_own_track(key):
+    track = find_track(key)
+    case = find_case(key)
+    assert track is not None and case is not None
+    assert [entry.key for entry in track.cases] == [key]
+    assert case.provenance.kind == "adapted"
+    assert case.record is not None
+
+
+def test_go_sources_are_read_as_go():
+    assert language_of("prometheus/promhttp/instrument_server.go") == "go"
+    assert {case.language for case in cases() if case.files[0]["path"].endswith(".go")} == {"Go"}
 
 
 def test_every_case_names_the_repository_and_language_of_its_track():
@@ -208,14 +243,15 @@ def test_a_view_kind_comes_from_its_path_and_first_line(case_key, view_key, kind
 def test_every_dated_event_names_what_happened():
     dated = [event for case in cases() for event in case.unwind if event.date is not None]
     assert dated
-    assert all(event.kind in ("merged", "released", "broke", "disclosed", "reverted") for event in dated)
+    assert all(event.kind in ("reviewed", "merged", "released", "broke", "disclosed", "reverted") for event in dated)
+    assert any(event.kind == "reviewed" for event in dated)
 
 
 @pytest.mark.parametrize(
     ("change", "message"),
     [
         (lambda document: document["unwind"][0].pop("kind"), "kind"),
-        (lambda document: document["unwind"][0].update(kind="happened"), "merged, released, broke, disclosed or reverted"),
+        (lambda document: document["unwind"][0].update(kind="happened"), "reviewed, merged, released, broke, disclosed or reverted"),
     ],
 )
 def test_a_dated_event_without_a_known_kind_is_refused(tmp_path, change, message):
@@ -385,7 +421,7 @@ def test_a_signature_no_case_shows_is_refused(tmp_path):
 
 def test_an_adaptation_links_the_files_its_pull_request_changed():
     adapted = [case for case in cases() if case.provenance.kind == "adapted"]
-    assert len(adapted) == 6
+    assert len(adapted) == 11
     for case in adapted:
         assert re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+/files", case.provenance.link_url)
         assert case.provenance.link_label.endswith(" · Files changed")

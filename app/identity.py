@@ -117,8 +117,6 @@ def live(session: AuthSession, owner: Owner, kind: Kind, now: datetime) -> bool:
         return False
     if session.absolute_expires_at is not None and session.absolute_expires_at <= now:
         return False
-    if owner.cohort is not None:
-        return False
     match kind:
         case "guest":
             return owner.account_id is None
@@ -186,7 +184,6 @@ def new_owner(owner_id: str, account_id: str | None, now: datetime) -> Owner:
         created_at=now,
         last_seen_at=now,
         resume_path=HOME_PATH,
-        cohort=None,
         account_id=account_id,
     )
 

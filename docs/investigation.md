@@ -97,7 +97,7 @@ The exported `.py` file is the script the browser executed, with the recorded ob
 
 An Investigate page downloads the pinned runtime from LiCode's origin, checks each file's SHA-256 against `frontend/runtime/pyodide.json`, and hands the bytes to a sandboxed frame. The frame prepares a Worker with a fresh interpreter. A run asks the server for the script composed from the saved snapshot, executes it in that Worker, and submits what it printed through `apply`. The frame then replaces the Worker, and the next interpreter starts while the engineer reads the result.
 
-**Runtime.** Pyodide 314.0.7 runs CPython 3.14.2 compiled to WebAssembly, with the core runtime only. The build copies its five files from the npm package, refuses any whose digest differs from the manifest, and writes gzip copies. The server serves them under `/runtime/pyodide/314.0.7/` with a one-year immutable cache, so a revisit downloads nothing. A cold visit downloads 6.4 MB compressed. Loading starts after an Investigate page renders, and Home and practice never load it. Run stays disabled while the checks panel shows "Preparing Python…" with the bytes received, then the file check, then the interpreter start. A fresh interpreter takes about 1.25 s to start, and a check then runs in about 40 ms.
+**Runtime.** Pyodide 314.0.7 runs CPython 3.14.2 compiled to WebAssembly, with the core runtime only. The build copies its five files from the npm package, refuses any whose digest differs from the manifest, and writes gzip copies. The server serves them under `/runtime/pyodide/314.0.7/` with a one-year immutable cache, so a revisit downloads nothing. A cold visit downloads 6.4 MB compressed. Loading starts after an Investigate page renders, and Home and case pages never load it. Run stays disabled while the checks panel shows "Preparing Python…" with the bytes received, then the file check, then the interpreter start. A fresh interpreter takes about 1.25 s to start, and a check then runs in about 40 ms.
 
 **Browsers.** `asyncio.run` needs JavaScript Promise Integration, which Chrome and Edge 137, Firefox 153 and Safari 27 ship. Other browsers are told that checks cannot run there, and kept records stay readable and downloadable.
 
@@ -139,10 +139,10 @@ A command or a run preparation that would pass a cap is refused with 409 `limit_
 | --- | --- |
 | ![Home, new](assets/investigation/journey-01-home-new.png) | ![Home, continue](assets/investigation/journey-04-home-continue.png) |
 
-| Carry links practice to an investigation | History across both activities |
+| History | A kept check with no covering call |
 | --- | --- |
-| ![Carry](assets/investigation/journey-02-carry-related.png) | ![History](assets/investigation/journey-03-history.png) |
+| ![History](assets/investigation/journey-03-history.png) | ![Kept check](assets/investigation/journey-06-record-no-call.png) |
 
-| A kept check with no covering call | Narrow width |
-| --- | --- |
-| ![Kept check](assets/investigation/journey-06-record-no-call.png) | ![Narrow](assets/investigation/journey-07-narrow.png) |
+| Narrow width |
+| --- |
+| ![Narrow](assets/investigation/journey-07-narrow.png) |

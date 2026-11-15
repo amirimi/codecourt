@@ -1,0 +1,86 @@
+key: prometheus-fresh-label-map
+repository: prometheus/client_golang
+language: Go
+title: Return a fresh label map for unpartitioned HTTP metrics
+topic: Shared mutable defaults
+lesson: A value saved to avoid an allocation is shared by every caller, so it must never be one they write to.
+area: Concurrency
+situation: "Metrics without code or method labels share one empty map that handlers write into. This change returns a new map."
+files:
+  - {path: prometheus/promhttp/instrument_server.go, before: instrument_server.before.go, after: instrument_server.after.go}
+views:
+  - {key: caller, label: Caller, path: prometheus/promhttp/instrument_server.go, file: instrument_handler_duration.go}
+directions:
+- key: carry
+  label: Carry the fresh map
+  detail: Allocate a new map on every request.
+  echo: client_golang merged this on 1 August 2023, and 1.17.0 shipped it on 27 September.
+- key: narrow
+  label: Allocate only for context labels
+  detail: Keep the shared map unless context labels will be written.
+  echo: The project allocated on every request, with no exception kept.
+- key: keep
+  label: Keep the shared empty map
+  detail: Save the allocation on every request.
+  echo: Concurrent map writes had been reported against the shared map since May 2023.
+- key: hold
+  label: Hold for a regression test
+  detail: Ask for a test that writes from many requests at once.
+  echo: The review asked for one. It arrived in June 2026, almost three years later.
+unwind:
+- date: '2023-05-15'
+  kind: broke
+  tab: Concurrent writes reported
+  title: Every handler writes into one map.
+  text: Issue 1274 reports concurrent map writes when context labels go on a metric without code or method labels.
+  cites:
+  - path: prometheus/promhttp/instrument_server.go
+    side: old
+    text: return emptyLabels
+  - view: caller
+    text: l := labels(code, method, r.Method, 0, hOpts.extraMethods...)
+  sources:
+  - label: Issue 1274
+    url: https://github.com/prometheus/client_golang/issues/1274
+    file: issue-1274.md
+    quote: When using dynamic labels from context on metrics that have no labels the same map is used for all handlers.
+- date: '2023-08-01'
+  kind: merged
+  tab: The fix merges
+  title: Each request gets its own map.
+  text: Pull request 1318 merges, and 1.17.0 ships it on 27 September 2023 without a changelog line.
+  cites:
+  - path: prometheus/promhttp/instrument_server.go
+    side: new
+    text: 'labels := prometheus.Labels{}'
+  sources:
+  - label: Pull request 1318
+    url: https://github.com/prometheus/client_golang/pull/1318
+    file: pull-1318.md
+    quote: When one or multiple `WithLabelFromCtx` options are configured, the returned map from the `labels` function call is
+      used to collect the metrics from context which creates a multi-write data race.
+- date: '2026-06-01'
+  kind: merged
+  tab: The test arrives
+  title: A regression test, three years later.
+  text: Pull request 2000 adds the test the review had asked for, driving 6,400 concurrent requests through the handlers.
+  sources:
+  - label: Pull request 2000
+    url: https://github.com/prometheus/client_golang/pull/2000
+    file: pull-2000.md
+    quote: Either `go test -race` or the runtime's concurrent-map-writes detector will fire if the shared-empty-map regression
+      returns.
+provenance:
+  kind: adapted
+  source_label: prometheus/client_golang pull request 1318
+  source_url: https://github.com/prometheus/client_golang/pull/1318
+  note: "Cut from `prometheus/promhttp/instrument_server.go` just before and just after the merge: `labels` and the shared map it returned. The caller is `InstrumentHandlerDuration` at the merge."
+record:
+  outcome: merged
+  base: 7f2db5f1ed43d8a4312bfd85280a17dfef13358b
+  reviewed: 59c00e3e9cdfef82a5616aae8abaa053ec657208
+  checked_through: 2026-11-15
+  review_notes: []
+  later:
+    - {date: 2023-09-27, summary: "Release 1.17.0 contains the fix.", url: "https://github.com/prometheus/client_golang/releases/tag/v1.17.0"}
+    - {date: 2026-06-01, summary: "Pull request 2000 adds a regression test for concurrent map writes.", url: "https://github.com/prometheus/client_golang/pull/2000"}

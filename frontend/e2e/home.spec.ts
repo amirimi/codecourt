@@ -1,5 +1,5 @@
 import {type Page} from '@playwright/test'
-import {answer, asReviewer, expect, test} from './support'
+import {asReviewer, expect, keepCall, test} from './support'
 
 const HEADLINE = 'Make the call before you know how it ended.'
 
@@ -28,28 +28,26 @@ test('a first visit states what LiCode is, shows a real change with its question
   await expect(page.getByText('For engineers who approve code, including code an AI wrote')).toBeInViewport()
   const figure = specimen(page)
   await expect(figure).toBeInViewport()
-  await expect(figure.getByRole('heading', {level: 2, name: 'Should Django parse header parameters with the standard library?'})).toBeVisible()
-  await expect(figure).toContainText('django/django · Python · 45 changed lines')
+  await expect(figure.getByRole('heading', {level: 2})).toBeVisible()
+  await expect(figure).toContainText(/ changed lines/)
   await expect(figure.locator('.diff-view')).toBeVisible()
   await expect(figure.getByRole('button', {name: 'Split'})).toHaveCount(0)
   await expect(page.getByRole('button', {name: 'Review this change'})).toBeInViewport()
   await expect(page.locator('main [data-component="Button"][data-variant="primary"]')).toHaveCount(1)
-  await expect(page.getByRole('link', {name: 'Browse all 5'}).first()).toBeVisible()
+  await expect(page.getByRole('link', {name: 'Browse all'}).first()).toBeVisible()
   await expect(page.getByRole('link', {name: 'Run checks instead'})).toBeVisible()
   await expect(page.getByRole('heading', {name: 'What one round gives you'})).toHaveCount(0)
   await expect(page.getByRole('button', {name: 'Go'})).toHaveCount(0)
   expect(await endsWithTheTrackBand(page)).toBe(true)
   const text = (await page.locator('main').innerText()).toLowerCase()
-  for (const word of ['reverted', 'the hot path changes the trade-off', 'difficulty', 'minutes']) {
+  for (const word of ['difficulty', 'minutes']) {
     expect(text).not.toContain(word)
   }
 
+  const heading = await figure.getByRole('heading', {level: 2}).innerText()
   await page.getByRole('button', {name: 'Review this change'}).click()
-  await expect(page).toHaveURL(/\/items\/django-message-header-parser$/)
-  await expect(page.getByRole('heading', {level: 1, name: 'Should Django parse header parameters with the standard library?'})).toBeVisible()
-  await expect(page.getByText('Original title: Replace copied header parsing with email.message.Message')).toBeHidden()
-  await page.getByText('Background', {exact: true}).click()
-  await expect(page.getByText('Original title: Replace copied header parsing with email.message.Message')).toBeVisible()
+  await expect(page).toHaveURL(/\/cases\/[a-z-]+$/)
+  await expect(page.getByRole('heading', {level: 1, name: heading})).toBeVisible()
 })
 
 test('the opening code fits without scrolling from 768px up, wrapping only lines the row cannot hold', async ({page}) => {
@@ -71,39 +69,21 @@ test('the opening code fits without scrolling from 768px up, wrapping only lines
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
 
-test('a returning visitor keeps both entries side by side, under the masthead', async ({page}) => {
+test('opening a case is not work yet, and one kept call turns Home toward the returning masthead', async ({page}) => {
   await asReviewer(page)
-  await page.goto('/items/kubernetes-bounded-event-workers')
-  await answer(page)
-  for (const [width, height] of [[1920, 1080], [1366, 768], [1100, 800]]) {
-    await page.setViewportSize({width, height})
-    await page.goto('/')
-    await expect(page.locator('.entry-card')).toHaveCount(2)
-    const masthead = await page.locator('.home-masthead').boundingBox()
-    const [practice, investigate] = await Promise.all(
-      [0, 1].map((index) => page.locator('.entry-card').nth(index).boundingBox()),
-    )
-    expect(masthead && practice && Math.abs(masthead.x - practice.x)).toBeLessThanOrEqual(1)
-    expect(practice && investigate && Math.abs(practice.y - investigate.y)).toBeLessThanOrEqual(1)
-  }
-})
-
-test('opening an item is not work yet, and one submitted answer turns Home toward unfinished work', async ({page}) => {
-  await asReviewer(page)
-  await page.goto('/items/kubernetes-bounded-event-workers')
-  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
-  await page.keyboard.press('1')
+  await page.goto('/')
+  await page.getByRole('button', {name: 'Review this change'}).click()
+  await expect(page.getByRole('region', {name: 'Make your call'})).toBeVisible()
+  const opening = page.url()
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1, name: HEADLINE})).toBeVisible()
 
-  await page.goto('/items/kubernetes-bounded-event-workers')
-  await answer(page)
+  await page.goto(opening)
+  await keepCall(page)
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1, name: 'Your work is where you left it.'})).toBeVisible()
-  await expect(page.getByText('Pick up where you left off')).toBeVisible()
-  await expect(page.getByText('Answer submitted, next step open')).toBeVisible()
+  await expect(page.locator('.entry-card')).toHaveCount(1)
   await expect(specimen(page)).toHaveCount(0)
-  await expect(page.getByRole('heading', {name: 'What one round gives you'})).toHaveCount(0)
 })
 
 test('at 375px the proposition and the way in come first and nothing scrolls sideways', async ({page}) => {

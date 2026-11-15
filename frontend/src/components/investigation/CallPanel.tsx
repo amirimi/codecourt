@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {Button, Stack, TextInput} from '@primer/react'
-import {decisionLabel, decisions as choices} from '../ReviewRail'
+import {decisionLabel, decisions as choices} from './decisions'
 import {useFocusWhen, useSubmitFocus} from '../../focus'
 import {SignInDialog} from '../account/SignInDialog'
 import {useIdentity} from '../../identity/IdentityProvider'

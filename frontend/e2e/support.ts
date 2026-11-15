@@ -112,7 +112,7 @@ export async function signIn(page: Page, subject: string, choice: Choice) {
   await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
 }
 
-/** A fresh account in this browser, for journeys that submit answers. */
+/** A fresh account in this browser, for journeys that keep calls. */
 export async function asReviewer(page: Page) {
   await page.goto('/')
   const subject = person('reviewer')
@@ -120,12 +120,14 @@ export async function asReviewer(page: Page) {
   return subject
 }
 
-/** Choose an answer with its number key, submit it, and wait for the outcome beside the code. */
-export async function answer(page: Page, key = '1') {
-  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+/** Choose a direction with its number key, keep the call, and wait for Unwind to take the code's place. */
+export async function keepCall(page: Page, key = '1') {
+  const call = page.getByRole('region', {name: 'Make your call'})
+  if ((page.viewportSize()?.width ?? 0) < 768) await call.getByRole('button', {name: 'Choose a direction'}).click()
+  await expect(call.getByRole('button', {name: 'Keep my call'})).toBeVisible()
   await page.keyboard.press(key)
-  await page.getByRole('button', {name: /^Submit answer/}).click()
-  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
+  await call.getByRole('button', {name: 'Keep my call'}).click()
+  await expect(page.locator('#unwind-heading')).toBeFocused()
 }
 
 type HoldPoint = 'request' | 'answer'

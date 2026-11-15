@@ -5,7 +5,6 @@ from datetime import date, datetime
 
 from sqlalchemy import (
     JSON,
-    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -27,66 +26,6 @@ SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 class Base(DeclarativeBase):
     pass
-
-
-class Motif(Base):
-    __tablename__ = "motifs"
-
-    key: Mapped[str] = mapped_column(String(80), primary_key=True)
-    sort_order: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
-    name: Mapped[str] = mapped_column(String(160), unique=True, nullable=False)
-    move: Mapped[str] = mapped_column(Text, nullable=False)
-    move_note: Mapped[str] = mapped_column(Text, nullable=False)
-    command: Mapped[str] = mapped_column(Text, nullable=False)
-    hits: Mapped[list[dict[str, str]]] = mapped_column(JSON, nullable=False)
-
-    items: Mapped[list[Item]] = relationship(back_populates="motif")
-    carries: Mapped[list[Carry]] = relationship(back_populates="motif")
-
-
-class Item(Base):
-    __tablename__ = "items"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    slug: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
-    sort_order: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
-    repository: Mapped[str] = mapped_column(String(160), nullable=False)
-    version_context: Mapped[str | None] = mapped_column(String(120))
-    title: Mapped[str] = mapped_column(String(240), nullable=False)
-    purpose: Mapped[str] = mapped_column(Text, nullable=False)
-    language: Mapped[str] = mapped_column(String(20), nullable=False)
-    topics: Mapped[list[str]] = mapped_column(JSON, nullable=False)
-    tags: Mapped[list[str]] = mapped_column(JSON, nullable=False, server_default="[]")
-    tier: Mapped[str] = mapped_column(String(20), nullable=False)
-    difficulty_tier: Mapped[int] = mapped_column(Integer, nullable=False)
-    classification: Mapped[str] = mapped_column(String(20), nullable=False)
-    outcome: Mapped[str] = mapped_column(Text, nullable=False)
-    motif_key: Mapped[str] = mapped_column(ForeignKey("motifs.key"), nullable=False)
-    explanation: Mapped[str] = mapped_column(Text, nullable=False)
-    commit_url: Mapped[str] = mapped_column(Text, nullable=False)
-    provenance_label: Mapped[str] = mapped_column(String(160), nullable=False)
-    provenance_placeholder: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    outcome_url: Mapped[str] = mapped_column(Text, nullable=False)
-    outcome_link_label: Mapped[str] = mapped_column(String(160), nullable=False)
-    comparison_note: Mapped[str] = mapped_column(Text, nullable=False)
-    files: Mapped[list[dict[str, str]]] = mapped_column(JSON, nullable=False)
-    context_cards: Mapped[list[dict[str, object]]] = mapped_column(JSON, nullable=False)
-    findings: Mapped[list[dict[str, object]]] = mapped_column(JSON, nullable=False)
-    silence: Mapped[str] = mapped_column(Text, nullable=False)
-    diagnosis: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
-    argument_for: Mapped[str | None] = mapped_column(Text)
-    argument_against: Mapped[str | None] = mapped_column(Text)
-    featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    introduction: Mapped[dict[str, str] | None] = mapped_column(JSON)
-    correction: Mapped[str | None] = mapped_column(Text)
-
-    motif: Mapped[Motif] = relationship(back_populates="items")
-    judgments: Mapped[list[Judgment]] = relationship(back_populates="item")
-    carries: Mapped[list[Carry]] = relationship(back_populates="item")
-
-    @property
-    def motif_name(self) -> str:
-        return self.motif.name
 
 
 class Account(Base):
@@ -203,23 +142,12 @@ class Owner(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     resume_path: Mapped[str] = mapped_column(Text, default="/", nullable=False)
-    cohort: Mapped[str | None] = mapped_column(String(60))
     account_id: Mapped[str | None] = mapped_column(
         ForeignKey("accounts.id", ondelete="CASCADE", name="sessions_account_id_fkey"),
         unique=True,
     )
 
     account: Mapped[Account | None] = relationship(back_populates="owner")
-    judgments: Mapped[list[Judgment]] = relationship(
-        back_populates="owner",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-    )
-    carries: Mapped[list[Carry]] = relationship(
-        back_populates="owner",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-    )
     investigations: Mapped[list[Investigation]] = relationship(
         back_populates="owner",
         cascade="all, delete-orphan",
@@ -261,50 +189,6 @@ class AuthSession(Base):
     idle_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     absolute_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
-
-class Judgment(Base):
-    __tablename__ = "judgments"
-    __table_args__ = (UniqueConstraint("session_id", "item_id", name="one_judgment_per_session_item"),)
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    owner_id: Mapped[str] = mapped_column(
-        "session_id",
-        ForeignKey("sessions.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"), nullable=False)
-    decision: Mapped[str] = mapped_column(String(24), nullable=False)
-    reason: Mapped[str | None] = mapped_column(Text)
-    confidence: Mapped[int | None] = mapped_column(Integer)
-    findings_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    time_to_judgment_ms: Mapped[int] = mapped_column(Integer, nullable=False)
-    opened_contexts: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
-    selected_lines: Mapped[list[dict[str, object]]] = mapped_column(JSON, default=list, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-
-    item: Mapped[Item] = relationship(back_populates="judgments")
-    owner: Mapped[Owner] = relationship(back_populates="judgments")
-
-
-class Carry(Base):
-    __tablename__ = "carries"
-    __table_args__ = (UniqueConstraint("session_id", "motif_key", name="one_carry_per_session_motif"),)
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    owner_id: Mapped[str] = mapped_column(
-        "session_id",
-        ForeignKey("sessions.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    item_id: Mapped[int] = mapped_column(ForeignKey("items.id"), nullable=False)
-    motif_key: Mapped[str] = mapped_column(ForeignKey("motifs.key"), nullable=False)
-    outcome: Mapped[str] = mapped_column(String(24), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-
-    owner: Mapped[Owner] = relationship(back_populates="carries")
-    item: Mapped[Item] = relationship(back_populates="carries")
-    motif: Mapped[Motif] = relationship(back_populates="carries")
 
 
 class Investigation(Base):
@@ -407,19 +291,16 @@ class CaseAttempt(Base):
 
 
 class CaseReport(Base):
-    """One learner's disagreement with a case, tied to the practice judgment or case attempt it followed.
+    """One learner's disagreement with a case, tied to the call it followed.
 
-    Exactly one of `judgment_id` and `attempt_id` is set, and each submission holds at most one report. Sending again
-    replaces the reason and note in place.
+    Each call holds at most one report. Sending again replaces the reason and note in place.
     """
 
     __tablename__ = "case_reports"
     __table_args__ = (
-        CheckConstraint("(judgment_id IS NULL) <> (attempt_id IS NULL)", name="case_report_names_one_submission"),
         CheckConstraint(
-            "reason IN ('record_wrong', 'several_answers', 'too_much_context', 'other')", name="case_report_reason"
+            "reason IN ('record_wrong', 'too_much_context', 'other')", name="case_report_reason"
         ),
-        UniqueConstraint("judgment_id", name="one_report_per_judgment"),
         UniqueConstraint("attempt_id", name="one_report_per_attempt"),
     )
 
@@ -430,8 +311,7 @@ class CaseReport(Base):
         nullable=False,
         index=True,
     )
-    judgment_id: Mapped[str | None] = mapped_column(ForeignKey("judgments.id", ondelete="CASCADE"))
-    attempt_id: Mapped[str | None] = mapped_column(ForeignKey("case_attempts.id", ondelete="CASCADE"))
+    attempt_id: Mapped[str] = mapped_column(ForeignKey("case_attempts.id", ondelete="CASCADE"), nullable=False)
     reason: Mapped[str] = mapped_column(String(24), nullable=False)
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

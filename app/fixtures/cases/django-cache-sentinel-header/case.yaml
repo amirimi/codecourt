@@ -1,0 +1,74 @@
+key: django-cache-sentinel-header
+repository: django/django
+language: Python
+title: Use a response header to prevent duplicate cache writes
+topic: Internal state on the wire
+lesson: A flag that only your own code reads does not belong in a response, which every client and proxy can read and set.
+area: Caching
+situation: "Site caching and `cache_page` can store one response twice. This change marks it with a header to skip the second."
+files:
+  - {path: django/middleware/cache.py, before: process_response.before.py, after: process_response.after.py}
+views:
+  - {key: caller, label: Decorator, path: django/views/decorators/cache.py, file: cache_page.py}
+directions:
+- key: carry
+  label: Carry the header
+  detail: Set `x-successive-cache` and skip any response that has it.
+  echo: A reviewer approved this in July 2024, and a maintainer then refused it.
+- key: narrow
+  label: Keep the mark inside Django
+  detail: Flag the response object itself, not its headers.
+  echo: The refusal objected to a header sent to the client, and no version of this merged.
+- key: keep
+  label: Keep both writes
+  detail: Accept the duplicate entry and document it.
+  echo: This is where Django stayed. The pull request closed unmerged in January 2026.
+- key: hold
+  label: Hold for the ticket it depends on
+  detail: Settle middleware order first, as the ticket asks.
+  echo: The approving review raised this too, and the dependency was never settled here.
+unwind:
+- date: '2024-07-09'
+  kind: reviewed
+  tab: A reviewer approves
+  title: Approved, with a dependency.
+  text: A reviewer approves the change and notes that the ticket wants another, older problem resolved first.
+  cites:
+  - path: django/middleware/cache.py
+    side: new
+    text: response["x-successive-cache"] = cache_key
+  sources:
+  - label: Approving review
+    url: https://github.com/django/django/pull/18297#pullrequestreview-2165174387
+    file: review-approved.md
+    quote: Before I merge this, I saw in the ticket that it mentions how ticket-15855 should be resolved before this change
+- date: '2024-08-24'
+  kind: reviewed
+  tab: A maintainer refuses
+  title: The header must not reach the client.
+  text: A maintainer requests changes, and the pull request closes unmerged in January 2026. Any client or proxy could also set the header and stop Django from caching.
+  cites:
+  - path: django/middleware/cache.py
+    side: new
+    text: 'if response.has_header("x-successive-cache"):'
+  sources:
+  - label: Review requesting changes
+    url: https://github.com/django/django/pull/18297#pullrequestreview-2258951704
+    file: review-2258951704.md
+    quote: Returning a header to the client is no option, the suggested heaader is not a standard header and even if it were
+      we do not want to expose such an information to the requesting client.
+provenance:
+  kind: adapted
+  source_label: django/django pull request 18297
+  source_url: https://github.com/django/django/pull/18297
+  note: "Cut from `django/middleware/cache.py` at the reviewed commit and its parent: `UpdateCacheMiddleware.process_response` whole. The decorator `cache_page` wraps a view in the same middleware."
+record:
+  outcome: closed_by_maintainer
+  base: 7ba2a0db20c37a5b1500434ca4ed48022311c171
+  reviewed: f04d3d4c0dd9418c8c28c1c0c5951388c3eab11c
+  checked_through: 2026-11-15
+  review_notes:
+    - {date: 2024-07-09, summary: "Approved, noting that ticket 15855 should be resolved first.", url: "https://github.com/django/django/pull/18297#pullrequestreview-2165174387"}
+    - {date: 2024-08-24, summary: "Changes requested: a header must not expose this to the client.", url: "https://github.com/django/django/pull/18297#pullrequestreview-2258951704"}
+  later:
+    - {date: 2026-01-27, summary: "The pull request is closed without merging.", url: "https://github.com/django/django/pull/18297"}

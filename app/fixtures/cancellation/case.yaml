@@ -5,7 +5,6 @@ provenance_label: Authored example
 provenance_note: Written for LiCode to exercise one cancellation path. It is not a reconstructed incident, and nothing here happened in a real service.
 purpose: Keep generation running if the request that started it is cancelled.
 language: Python
-motif_key: cleanup-across-ownership
 reviewed_path: service/inference.py
 function: run_request
 question: When the request is cancelled after its worker starts, is the worker cancelled too?

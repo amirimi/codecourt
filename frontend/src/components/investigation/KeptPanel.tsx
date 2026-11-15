@@ -1,13 +1,8 @@
 import {Stack} from '@primer/react'
 import {InternalLink} from '../InternalLink'
-import type {Investigation, InvestigationCase} from '../../types'
+import type {Investigation} from '../../types'
 
-interface Props {
-  investigationCase: InvestigationCase
-  investigation: Investigation
-}
-
-export function KeptPanel({investigationCase, investigation}: Props) {
+export function KeptPanel({investigation}: {investigation: Investigation}) {
   if (investigation.kept.length === 0 && investigation.earlier.length === 0) return null
   return (
     <section className="railbox" id="kept" tabIndex={-1} aria-labelledby="kept-heading">
@@ -24,10 +19,6 @@ export function KeptPanel({investigationCase, investigation}: Props) {
                 </li>
               ))}
             </ul>
-            <p className="note">
-              Practice on history: past changes that share “{investigationCase.rehearsal.motif_name}” have recorded
-              outcomes. <InternalLink to={investigationCase.rehearsal.archive_url}>Open them →</InternalLink>
-            </p>
           </>
         )}
         {investigation.earlier.length > 0 && (

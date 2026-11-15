@@ -1,0 +1,17 @@
+key: django-cache-sentinel-header
+title: Flags on the wire
+destination: Review a Django caching change and say who can read and set its flag.
+introduction: One change to how Django's cache middleware avoids storing a response twice, and the decorator that reuses it.
+service: []
+topics:
+- python
+- django
+- caching
+- http
+- performance
+next_step:
+  label: Choose another journey
+  url: /archive
+  note: Each journey is a few real changes, with their recorded outcomes.
+cases:
+- django-cache-sentinel-header

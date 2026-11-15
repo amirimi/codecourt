@@ -9,11 +9,10 @@ import pytest
 
 from app.capacity import MAX_EVENTS_PER_OWNER
 from tests.support.browser import BASE_URL, Browser, database_url, token_hash
-from tests.support.storage import add_investigations, add_judgment
+from tests.support.storage import add_investigations
 
 
-FIRST_ITEM = "kubernetes-bounded-event-workers"
-SECOND_ITEM = "django-message-header-parser"
+CASE = "netrc-hostname-lookup"
 TENANT = "tenant-profile-cache"
 SUBJECTS = ["alice-subject", "bob-subject", "mallory-subject"]
 
@@ -61,36 +60,41 @@ def stored(investigation_id: str) -> dict[str, list[tuple]]:
         }
 
 
-def judgment_rows(owner_id: str) -> list[tuple]:
+def started(owner_id: str) -> str:
+    """One started investigation for this owner, as guest work a claim at sign-in moves."""
+    return add_investigations(owner_id, 1, events_each=1)[0]
+
+
+def investigation_owners(investigation_id: str) -> list[str]:
     with psycopg.connect(database_url()) as connection:
-        return connection.execute(
-            "SELECT j.id, i.slug, j.decision, j.created_at FROM judgments j JOIN items i ON i.id = j.item_id "
-            "WHERE j.session_id = %s ORDER BY i.slug",
-            (owner_id,),
-        ).fetchall()
+        rows = connection.execute("SELECT session_id FROM investigations WHERE id = %s", (investigation_id,)).fetchall()
+    return [row[0] for row in rows]
 
 
-def responses(slug: str) -> int:
-    return httpx.get(f"{BASE_URL}/api/items/{slug}/stats", timeout=10).json()["response_count"]
+def investigation_count(owner_id: str) -> int:
+    with psycopg.connect(database_url()) as connection:
+        return connection.execute("SELECT count(*) FROM investigations WHERE session_id = %s", (owner_id,)).fetchone()[0]
 
 
-def test_a_guest_keeps_calls_investigations_and_kept_checks_when_signing_up(no_accounts):
+def kept_call(tab: Browser) -> dict | None:
+    return tab.get(f"/api/cases/{CASE}").json()["attempt"]
+
+
+def test_a_guest_keeps_investigations_and_kept_checks_when_signing_up(no_accounts):
     guest = browser(no_accounts)
-    add_judgment(guest.owner_id, FIRST_ITEM, "request_changes", reason="the watch outlives its owner")
     investigation_id, check_id = kept_check(guest)
-    guest_token, guest_owner = guest.token, guest.owner_id
-    calls, record = judgment_rows(guest_owner), stored(investigation_id)
+    guest_token = guest.token
+    record = stored(investigation_id)
 
     outcome = guest.sign_in("alice", keep=True, return_to=f"/investigate/{TENANT}?investigation={investigation_id}")
 
     assert outcome["status"] == "signed_in"
     assert outcome["claim"]["mode"] == "attached"
-    assert outcome["claim"]["moved"] == {"practice_calls": 1, "investigations": 1, "kept_checks": 1}
+    assert outcome["claim"]["moved"] == {"calls": 0, "investigations": 1, "kept_checks": 1}
     assert guest.landed == f"/investigate/{TENANT}?investigation={investigation_id}&signin=1"
     assert guest.me["owner"]["kind"] == "account"
     assert guest.me["account"]["email"] == "alice@example.test"
     assert guest.token != guest_token
-    assert judgment_rows(guest.owner_id) == calls
     assert stored(investigation_id) == record
     assert guest.get(f"/api/checks/{check_id}").status_code == 200
     assert [entry["id"] for entry in guest.get("/api/history").json()["investigations"]] == [investigation_id]
@@ -98,34 +102,22 @@ def test_a_guest_keeps_calls_investigations_and_kept_checks_when_signing_up(no_a
     assert revoked.status_code == 401
 
 
-def test_signing_into_an_existing_account_fills_only_what_it_lacks(no_accounts):
+def test_signing_into_an_existing_account_adds_the_guests_work_and_keeps_its_calls(no_accounts):
     device = browser(no_accounts)
     device.sign_in("alice", keep=False)
-    device.judge(FIRST_ITEM, "merge")
-    assert device.post(f"/api/items/{FIRST_ITEM}/carry", json={"outcome": "found"}).status_code == 200
+    device.call(CASE)
 
     guest = browser(no_accounts)
-    add_judgment(guest.owner_id, FIRST_ITEM, "request_changes")
-    add_judgment(guest.owner_id, SECOND_ITEM, "need_context")
-    assert guest.post(f"/api/items/{FIRST_ITEM}/carry", json={"outcome": "looked_nothing"}).status_code == 200
     investigation_id, _ = kept_check(guest)
-    first_before, second_before = responses(FIRST_ITEM), responses(SECOND_ITEM)
 
     outcome = guest.sign_in("alice", keep=True)
 
     claim = outcome["claim"]
     assert claim["mode"] == "merged"
-    assert claim["moved"] == {"practice_calls": 1, "investigations": 1, "kept_checks": 1}
-    assert claim["dropped_practice_calls"] == 1 and claim["dropped_carries"] == 1
+    assert claim["moved"] == {"calls": 0, "investigations": 1, "kept_checks": 1}
     assert guest.me["owner"]["ref"] == device.identify()["owner"]["ref"]
-    assert [(slug, decision) for _, slug, decision, _ in judgment_rows(guest.owner_id)] == [
-        (SECOND_ITEM, "need_context"),
-        (FIRST_ITEM, "merge"),
-    ]
-    assert device.get(f"/api/items/{FIRST_ITEM}/carry").json()["carry"]["outcome"] == "found"
     assert device.get(f"/api/investigations/{investigation_id}").status_code == 200
-    assert responses(FIRST_ITEM) == first_before - 1
-    assert responses(SECOND_ITEM) == second_before
+    assert kept_call(guest) is not None
 
 
 def test_guest_work_that_would_pass_the_owner_cap_stays_with_the_guest(no_accounts):
@@ -149,23 +141,22 @@ def test_guest_work_that_would_pass_the_owner_cap_stays_with_the_guest(no_accoun
 
 def test_declining_leaves_the_guest_work_in_this_browser_for_after_sign_out(no_accounts):
     guest = browser(no_accounts)
-    add_judgment(guest.owner_id, FIRST_ITEM)
+    started(guest.owner_id)
     guest_ref = guest.me["owner"]["ref"]
 
     outcome = guest.sign_in("bob", keep=False)
 
     assert outcome["claim"]["mode"] == "declined"
-    assert guest.get("/api/history").json()["practice"] == []
+    assert guest.get("/api/history").json()["investigations"] == []
     signed_out = guest.sign_out()
     assert signed_out["owner"] == {"ref": guest_ref, "kind": "guest"}
-    assert len(guest.get("/api/history").json()["practice"]) == 1
+    assert len(guest.get("/api/history").json()["investigations"]) == 1
 
 
 def test_a_second_device_resumes_the_same_work(no_accounts):
     laptop = browser(no_accounts)
     laptop.sign_in("alice", keep=True)
-    laptop.judge(FIRST_ITEM, reason="shared state")
-    laptop.get(f"/api/items/{FIRST_ITEM}/reveal")
+    laptop.call(CASE, note="shared state")
     kept_check(laptop)
 
     phone = browser(no_accounts)
@@ -174,8 +165,7 @@ def test_a_second_device_resumes_the_same_work(no_accounts):
     assert phone.me["owner"]["ref"] == laptop.me["owner"]["ref"]
     for page in ("/api/home", "/api/history", "/api/patterns", "/api/settings", "/api/investigate"):
         assert phone.get(page).json() == laptop.get(page).json(), page
-    resume = [entry for entry in phone.get("/api/home").json()["continue"] if entry.get("kind") == "practice"]
-    assert resume and resume[0]["url"].startswith(f"/items/{FIRST_ITEM}")
+    assert kept_call(phone) == kept_call(laptop) is not None
 
 
 def test_signing_out_revokes_the_credential_it_used(no_accounts):
@@ -223,7 +213,7 @@ def test_an_expired_credential_is_refused_and_reported(no_accounts, column):
 @pytest.mark.parametrize("person", ["cancel", "wrong-audience", "wrong-issuer", "expired", "bad-signature", "wrong-nonce"])
 def test_cancelled_and_invalid_sign_ins_leave_the_guest_and_its_work(no_accounts, person):
     guest = browser(no_accounts)
-    add_judgment(guest.owner_id, FIRST_ITEM)
+    started(guest.owner_id)
     before = guest.me["owner"]
 
     outcome = guest.sign_in(person, keep=True)
@@ -233,7 +223,7 @@ def test_cancelled_and_invalid_sign_ins_leave_the_guest_and_its_work(no_accounts
         expected = "cancelled"
     assert outcome == {"status": expected}
     assert guest.me["owner"] == before
-    assert len(guest.get("/api/history").json()["practice"]) == 1
+    assert len(guest.get("/api/history").json()["investigations"]) == 1
     with psycopg.connect(database_url()) as connection:
         assert connection.execute("SELECT count(*) FROM account_identities WHERE subject = 'mallory-subject'").fetchone() == (0,)
 
@@ -258,7 +248,7 @@ def test_a_replayed_or_foreign_callback_signs_nobody_in(no_accounts):
 
 def test_competing_claims_attach_one_guest_to_exactly_one_account(no_accounts):
     guest = browser(no_accounts)
-    judgment_id = add_judgment(guest.owner_id, FIRST_ITEM)
+    investigation_id = started(guest.owner_id)
     first, second = browser(no_accounts, guest.token), browser(no_accounts, guest.token)
     to_alice = first.choose(first.start_sign_in(keep=True), "alice")
     to_bob = second.choose(second.start_sign_in(keep=True), "bob")
@@ -269,16 +259,15 @@ def test_competing_claims_attach_one_guest_to_exactly_one_account(no_accounts):
     modes = [outcome["claim"]["mode"] for outcome in outcomes]
     assert modes.count("attached") == 1
     assert set(modes) - {"attached"} <= {"claimed_elsewhere", "none"}
-    with psycopg.connect(database_url()) as connection:
-        owners = connection.execute("SELECT session_id FROM judgments WHERE id = %s", (judgment_id,)).fetchall()
+    owners = investigation_owners(investigation_id)
     assert len(owners) == 1
     winner = [tab for tab, outcome in zip((first, second), outcomes) if outcome["claim"]["mode"] == "attached"][0]
-    assert owners[0][0] == winner.owner_id
+    assert owners[0] == winner.owner_id
 
 
 def test_repeated_claims_into_one_account_attach_once(no_accounts):
     guest = browser(no_accounts)
-    add_judgment(guest.owner_id, FIRST_ITEM)
+    started(guest.owner_id)
     first, second = browser(no_accounts, guest.token), browser(no_accounts, guest.token)
     urls = [tab.choose(tab.start_sign_in(keep=True), "alice") for tab in (first, second)]
 
@@ -289,17 +278,14 @@ def test_repeated_claims_into_one_account_attach_once(no_accounts):
     assert modes.count("attached") == 1
     assert set(modes) - {"attached"} <= {"already_claimed", "none"}
     assert first.owner_id == second.owner_id
-    assert len(judgment_rows(first.owner_id)) == 1
+    assert investigation_count(first.owner_id) == 1
 
 
-def test_cohort_ids_unknown_ids_and_claimed_legacy_ids_are_not_credentials(no_accounts):
-    with psycopg.connect(database_url()) as connection:
-        cohort = connection.execute("SELECT id FROM sessions WHERE cohort IS NOT NULL LIMIT 1").fetchone()[0]
-    for cookie in (cohort, "33333333-3333-4333-8333-333333333333"):
-        raw = httpx.Client(base_url=BASE_URL, cookies={"licode_session": cookie}, timeout=10)
-        assert raw.get("/api/history").status_code == 401
-        assert raw.get("/api/me").json()["guest_work"] == {"practice_calls": 0, "investigations": 0, "kept_checks": 0}
-        raw.close()
+def test_an_unknown_id_is_not_a_credential(no_accounts):
+    raw = httpx.Client(base_url=BASE_URL, cookies={"licode_session": "33333333-3333-4333-8333-333333333333"}, timeout=10)
+    assert raw.get("/api/history").status_code == 401
+    assert raw.get("/api/me").json()["guest_work"] == {"calls": 0, "investigations": 0, "kept_checks": 0}
+    raw.close()
 
 
 def test_an_old_uuid_cookie_opens_its_guest_until_that_guest_is_claimed(no_accounts):
@@ -318,9 +304,9 @@ def test_an_old_uuid_cookie_opens_its_guest_until_that_guest_is_claimed(no_accou
             (legacy, legacy),
         )
     old = browser(no_accounts, legacy)
-    add_judgment(old.owner_id, FIRST_ITEM)
-    assert old.me["guest_work"] == {"practice_calls": 0, "investigations": 0, "kept_checks": 0}
-    assert old.identify()["guest_work"]["practice_calls"] == 1
+    started(old.owner_id)
+    assert old.me["guest_work"] == {"calls": 0, "investigations": 0, "kept_checks": 0}
+    assert old.identify()["guest_work"]["investigations"] == 1
 
     old.sign_in("alice", keep=True)
 
@@ -333,8 +319,7 @@ def test_export_holds_everything_saved_and_nothing_of_anyone_else(no_accounts):
     alice, bob = browser(no_accounts), browser(no_accounts)
     alice.sign_in("alice", keep=False)
     bob.sign_in("bob", keep=False)
-    alice.judge(FIRST_ITEM, reason="alice's private reason")
-    alice.post(f"/api/items/{FIRST_ITEM}/carry", json={"outcome": "found"})
+    alice.call(CASE, note="alice's private note")
     investigation_id, check_id = kept_check(alice)
 
     exported = alice.get("/api/account/export")
@@ -343,13 +328,14 @@ def test_export_holds_everything_saved_and_nothing_of_anyone_else(no_accounts):
     assert exported.headers["content-disposition"].startswith("attachment;")
     payload = exported.json()
     assert payload["owner"]["account"]["email"] == "alice@example.test"
-    assert [call["reason"] for call in payload["practice"]] == ["alice's private reason"]
-    assert payload["carries"][0]["outcome"] == "found"
+    assert [call["note"] for call in payload["case_attempts"]] == ["alice's private note"]
+    assert alice.get("/api/settings").json()["activity"] == {"calls": 1, "investigations": 1, "kept_checks": 1}
+    assert {"practice", "carries"}.isdisjoint(payload)
     events = payload["investigations"][0]["events"]
     assert payload["investigations"][0]["id"] == investigation_id
     assert check_id in [event["id"] for event in events if event["kind"] == "kept"]
     other = bob.get("/api/account/export").text
-    assert investigation_id not in other and "alice's private reason" not in other
+    assert investigation_id not in other and "alice's private note" not in other
 
 
 def test_deleting_removes_only_the_owner_and_ends_every_session(no_accounts):
@@ -357,9 +343,8 @@ def test_deleting_removes_only_the_owner_and_ends_every_session(no_accounts):
     alice.sign_in("alice", keep=False)
     phone.sign_in("alice", keep=False)
     bob.sign_in("bob", keep=False)
-    alice.judge(FIRST_ITEM)
-    bob.judge(FIRST_ITEM)
-    before = responses(FIRST_ITEM)
+    alice.call(CASE)
+    bob.call(CASE)
 
     assert alice.post("/api/account/delete", json={"confirm": "delete"}).status_code == 422
     deleted = alice.post("/api/account/delete", json={"confirm": "delete my activity"})
@@ -367,18 +352,17 @@ def test_deleting_removes_only_the_owner_and_ends_every_session(no_accounts):
     assert deleted.status_code == 200
     assert deleted.json()["owner"]["kind"] == "guest"
     assert phone.get("/api/history").status_code == 401
-    assert responses(FIRST_ITEM) == before - 1
-    assert len(bob.get("/api/history").json()["practice"]) == 1
+    assert kept_call(bob) is not None
     with psycopg.connect(database_url()) as connection:
         assert connection.execute("SELECT count(*) FROM account_identities WHERE subject = 'alice-subject'").fetchone() == (0,)
 
 
 def test_a_guest_can_delete_its_activity(no_accounts):
     guest = browser(no_accounts)
-    add_judgment(guest.owner_id, FIRST_ITEM)
+    started(guest.owner_id)
     owner = guest.owner_id
 
     guest.adopt(guest.post("/api/account/delete", json={"confirm": "delete my activity"}).json())
 
     assert guest.owner_id != owner
-    assert judgment_rows(owner) == []
+    assert investigation_count(owner) == 0

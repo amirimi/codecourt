@@ -89,7 +89,6 @@ const investigationCase: InvestigationCase = {
   limitations: [],
   proposed_source: '',
   base_source: '',
-  rehearsal: {motif_name: '', archive_url: ''},
 }
 const skipped = {skipped: true as const, seq: 1, snapshot: 'proposed 1a2b3c4', on_current_snapshot: true, at: ''}
 const merge: ReviewCallRecord = {

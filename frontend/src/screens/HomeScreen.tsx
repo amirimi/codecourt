@@ -2,9 +2,8 @@ import {Button, PageLayout, Stack} from '@primer/react'
 import {ArrowRightIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {useApi} from '../api'
-import {InvestigationRow, PracticeResumeRow} from '../components/ActivityRow'
+import {InvestigationRow} from '../components/ActivityRow'
 import {Failure, Loading} from '../components/AsyncState'
-import {CaseIntro} from '../components/CaseIntro'
 import {DiffView} from '../components/DiffView'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
@@ -14,7 +13,7 @@ import {sitePage} from '../components/share/shareLink'
 import {TrackEntry} from '../components/track/TrackEntry'
 import {YourTopics} from '../components/topics/YourTopics'
 import type {DiffLayoutChoice} from '../diffLayout'
-import type {CarryRecord, CaseEntry, HomeResponse, Specimen, TopicLabel} from '../types'
+import type {CaseEntry, HomeResponse, Specimen, TopicLabel} from '../types'
 import {HOME_TITLE, useDocumentTitle} from '../pageTitle'
 
 const AUDIENCE = 'For engineers who approve code, including code an AI wrote'
@@ -59,7 +58,7 @@ function SpecimenFigure({specimen}: {specimen: Specimen}) {
 
 function Introduction({data}: {data: HomeResponse}) {
   const navigate = useNavigate()
-  const {practice, specimen} = data
+  const {specimen} = data
   return (
     <section className="home-intro" aria-labelledby="home-title">
       <Stack as="header" gap="normal" className="home-masthead">
@@ -69,24 +68,17 @@ function Introduction({data}: {data: HomeResponse}) {
         </h1>
         <p className="lede">Read a real change, submit your answer, then see what happened.</p>
         <Stack gap="condensed" align="start">
-          {practice.waiting && (
-            <Button
-              variant="primary"
-              size="large"
-              trailingVisual={ArrowRightIcon}
-              onClick={() => navigate(practice.waiting!.url)}
-            >
-              Review this change
-            </Button>
-          )}
+          <Button variant="primary" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(specimen.url)}>
+            Review this change
+          </Button>
           <p className="home-more">
-            <InternalLink to={practice.archive_url}>Browse all {practice.item_count}</InternalLink>
+            <InternalLink to="/archive">Browse all</InternalLink>
             {' · '}
             <InternalLink to="/investigate">Run checks instead</InternalLink>
           </p>
         </Stack>
       </Stack>
-      {specimen && <SpecimenFigure specimen={specimen} />}
+      <SpecimenFigure specimen={specimen} />
     </section>
   )
 }
@@ -104,12 +96,6 @@ function Returning({topics}: {topics: TopicLabel[]}) {
   )
 }
 
-function carrySentence(carry: CarryRecord) {
-  if (carry.outcome === 'found') return 'You went looking in your own code and found one.'
-  if (carry.outcome === 'looked_nothing') return 'You went looking in your own code and found nothing there.'
-  return 'You set it aside for later.'
-}
-
 function Continue({data}: {data: HomeResponse}) {
   if (data.continue.length === 0) return null
   return (
@@ -120,48 +106,11 @@ function Continue({data}: {data: HomeResponse}) {
         </h2>
       </header>
       <ul className="activity-list">
-        {data.continue.map((entry) =>
-          entry.kind === 'investigation' ? (
-            <InvestigationRow key={entry.id} summary={entry} action="Resume" />
-          ) : (
-            <PracticeResumeRow key={entry.slug} entry={entry} />
-          ),
-        )}
+        {data.continue.map((entry) => (
+          <InvestigationRow key={entry.id} summary={entry} action="Resume" />
+        ))}
       </ul>
     </section>
-  )
-}
-
-function PracticeEntry({data}: {data: HomeResponse}) {
-  const navigate = useNavigate()
-  const {practice} = data
-  const waiting = practice.waiting
-  return (
-    <div className="quiet entry-card">
-      <Stack gap="condensed">
-        <p className="eyebrow">Practice · historical changes</p>
-        <h2 className="display display-medium">Make a call, then read what actually happened.</h2>
-        {waiting && (
-          <div className="entry-next">
-            <CaseIntro introduction={waiting.introduction} level="h3" />
-            <Stack direction="horizontal" gap="condensed" align="center" wrap="wrap">
-              <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => navigate(waiting.url)}>
-                Open the change
-              </Button>
-              <InternalLink to={practice.archive_url}>Browse all {practice.item_count}</InternalLink>
-            </Stack>
-          </div>
-        )}
-        {!waiting && (
-          <p className="note">
-            You have judged every change in the set. <InternalLink to={practice.archive_url}>Open the archive →</InternalLink>
-          </p>
-        )}
-        <p className="mono">
-          {practice.reviewed_count} of {practice.item_count} judged
-        </p>
-      </Stack>
-    </div>
   )
 }
 
@@ -202,27 +151,12 @@ function InvestigateEntry({data}: {data: HomeResponse}) {
   )
 }
 
-function LastCarry({carry}: {carry: CarryRecord}) {
-  return (
-    <div className="quiet">
-      <Stack gap="condensed">
-        <p className="eyebrow">You carried this from practice</p>
-        <h2 className="display display-small">“{carry.motif_name}”</h2>
-        <p className="note">
-          {carrySentence(carry)} Only the outcome was recorded, never what you found or where.
-        </p>
-      </Stack>
-    </div>
-  )
-}
-
 export function HomeScreen() {
   const {data, error, loading} = useApi<HomeResponse>('/api/home')
   useDocumentTitle(HOME_TITLE)
   if (loading) return <Loading label="Opening your work" />
   if (error || !data) return <Failure error={error ?? new Error('Home is unavailable.')} />
-  const newcomer =
-    data.practice.reviewed_count === 0 && data.investigation_count === 0 && data.track.progress.completed === 0
+  const newcomer = data.investigation_count === 0 && data.call_count === 0
   let trackEmphasis: 'primary' | 'quiet' = 'primary'
   if (newcomer) trackEmphasis = 'quiet'
   let masthead = <Returning topics={data.topics} />
@@ -236,13 +170,7 @@ export function HomeScreen() {
           <KeepWorkPrompt />
           <Continue data={data} />
           <TrackEntry summary={data.track} emphasis={trackEmphasis} others={data.other_tracks} />
-          {!newcomer && (
-            <div className="entry-grid">
-              <PracticeEntry data={data} />
-              <InvestigateEntry data={data} />
-            </div>
-          )}
-          {data.last_carry && <LastCarry carry={data.last_carry} />}
+          {!newcomer && <InvestigateEntry data={data} />}
         </Stack>
       </PageLayout.Content>
     </PublicationLayout>

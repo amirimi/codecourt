@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.db import Base
 from app.identity import Auth, authenticate
-from app.migrate import BaselineMismatch, alembic_config, head_revision, migrate
+from app.migrate import BaselineMismatch, alembic_config, establish_baseline, head_revision, migrate
 from app.migrations import baseline
 
 
@@ -108,7 +108,7 @@ def rows(engine: Engine) -> dict[str, list[tuple]]:
     with engine.connect() as connection:
         return {
             table: [tuple(row) for row in connection.execute(text(f"SELECT * FROM {table} ORDER BY 1")).all()]
-            for table in ("judgments", "carries", "investigations", "investigation_events")
+            for table in ("investigations", "investigation_events")
         }
 
 
@@ -119,7 +119,7 @@ def test_a_fresh_database_upgrades_to_head_and_matches_the_models():
         assert migrate(engine) == head_revision()
 
 
-def test_a_populated_database_from_release_1b664b7_keeps_every_row_and_its_guest_cookies():
+def test_a_populated_database_from_release_1b664b7_keeps_its_investigations_and_its_guest_cookies():
     with scratch_database() as engine:
         populate_release_1b664b7(engine)
         before = rows(engine)
@@ -143,12 +143,13 @@ def test_a_database_aligned_by_older_releases_is_repaired_to_the_baseline():
             connection.execute(text("ALTER TABLE items DROP CONSTRAINT items_motif_key_fkey"))
             connection.execute(text("ALTER TABLE items ALTER COLUMN motif_key DROP NOT NULL"))
             connection.execute(text("ALTER TABLE items ALTER COLUMN topics SET DEFAULT '[]'::json"))
-
-        assert migrate(engine) == head_revision()
+        with engine.connect() as connection:
+            establish_baseline(connection)
 
         items = inspect(engine)
         assert [key["name"] for key in items.get_foreign_keys("items")] == ["items_motif_key_fkey"]
         assert next(column for column in items.get_columns("items") if column["name"] == "motif_key")["nullable"] is False
+        assert migrate(engine) == head_revision()
 
 
 def test_a_schema_that_differs_from_the_baseline_is_left_unstamped():
@@ -467,3 +468,80 @@ def test_case_attempts_become_one_ungraded_call_per_case_and_the_graded_ones_lea
             assert {"number", "correct", "hint_open", "answer_key"} <= columns
             assert {"direction_key", "note"}.isdisjoint(columns)
             assert connection.execute(text("SELECT count(*) FROM case_attempts")).scalar_one() == 0
+
+
+def test_practice_items_leave_with_their_judgments_carries_reports_and_the_seeded_cohort():
+    guest = "88888888-8888-4888-8888-888888888888"
+    cohort = "99999999-9999-4999-8999-999999999999"
+    with scratch_database() as engine:
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0019_case_directions")
+            connection.commit()
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO motifs VALUES ('m1', 1, 'Motif', 'move', 'note', 'cmd', '[]')"))
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO items (id, slug, sort_order, repository, title, purpose, language, topics, tier,
+                        difficulty_tier, classification, outcome, motif_key, explanation, commit_url, provenance_label,
+                        provenance_placeholder, outcome_url, outcome_link_label, comparison_note, files, context_cards,
+                        findings, silence, diagnosis, featured)
+                    VALUES (1, 'item-one', 1, 'repo', 'Title', 'purpose', 'go', '[]', 'VERBATIM', 1, 'defect',
+                        'outcome', 'm1', 'why', 'https://x.test', 'label', false, 'https://y.test', 'link', 'note',
+                        '[]', '[]', '[]', 'silence', '{}', true)
+                    """
+                )
+            )
+            for owner, group in ((guest, None), (cohort, "seeded")):
+                connection.execute(
+                    text("INSERT INTO sessions (id, created_at, last_seen_at, resume_path, cohort) VALUES (:id, :at, :at, '/', :group)"),
+                    {"id": owner, "at": NOW, "group": group},
+                )
+            connection.execute(
+                text("INSERT INTO judgments VALUES ('j1', :owner, 1, 'merge', NULL, NULL, true, 100, '[]', '[]', :at)"),
+                {"owner": guest, "at": NOW},
+            )
+            connection.execute(text("INSERT INTO carries VALUES ('c1', :owner, 1, 'm1', 'found', :at)"), {"owner": guest, "at": NOW})
+            connection.execute(
+                text(
+                    "INSERT INTO case_attempts (id, session_id, client_id, case_key, direction_key, opened_views, elapsed_ms, "
+                    "created_at) VALUES ('a1', :owner, 'client', 'shield-keeps-worker', 'carry', '[]', 0, :at)"
+                ),
+                {"owner": guest, "at": NOW},
+            )
+            for report, column, target, reason in (("r1", "judgment_id", "j1", "several_answers"), ("r2", "attempt_id", "a1", "record_wrong")):
+                connection.execute(
+                    text(
+                        f"INSERT INTO case_reports (id, session_id, {column}, reason, created_at, updated_at) "
+                        "VALUES (:id, :owner, :target, :reason, :at, :at)"
+                    ),
+                    {"id": report, "owner": guest, "target": target, "reason": reason, "at": NOW},
+                )
+
+        assert migrate(engine) == head_revision()
+
+        with engine.begin() as connection:
+            tables = set(inspect(connection).get_table_names())
+            assert {"items", "motifs", "judgments", "carries"}.isdisjoint(tables)
+            assert connection.execute(text("SELECT id FROM sessions")).scalars().all() == [guest]
+            assert "cohort" not in {column["name"] for column in inspect(connection).get_columns("sessions")}
+            assert connection.execute(text("SELECT id, attempt_id FROM case_reports")).all() == [("r2", "a1")]
+        assert differences(engine, Base.metadata) == []
+        with pytest.raises(IntegrityError):
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "INSERT INTO case_reports (id, session_id, attempt_id, reason, created_at, updated_at) "
+                        "VALUES ('r3', :owner, 'a1', 'several_answers', :at, :at)"
+                    ),
+                    {"owner": guest, "at": NOW},
+                )
+
+        with engine.connect() as connection:
+            command.downgrade(alembic_config(connection), "0019_case_directions")
+            connection.commit()
+        with engine.begin() as connection:
+            assert {"items", "motifs", "judgments", "carries"} <= set(inspect(connection).get_table_names())
+            assert connection.execute(text("SELECT count(*) FROM items")).scalar_one() == 0
+            assert "judgment_id" in {column["name"] for column in inspect(connection).get_columns("case_reports")}
+        assert migrate(engine) == head_revision()

@@ -11,7 +11,7 @@ Every point is multiplied by its repository's recency, from 1.0 for a push today
 A tag's points are then multiplied by its weight, which grows with the number of public repositories carrying it. A
 tag counted below `FLOOR` is never suggested, and a tag not counted yet weighs `UNCOUNTED_WEIGHT`. The `CANDIDATE_CAP`
 strongest tags form the main list, ordered by weighted points, then by the most recent push, then by name. The rest of
-a person's tags follow under `more`. Tags that tracks and practice items use fill the main list when it has room, and
+a person's tags follow under `more`. Tags that tracks use fill the main list when it has room, and
 they are all a person without GitHub sees, so that person can choose any tag a challenge matches.
 """
 
@@ -256,7 +256,7 @@ def weighted(points: TagPoints, counts: Mapping[str, int]) -> dict[str, float]:
 
 
 def licode_tags(catalog: Sequence[Sequence[str]]) -> list[str]:
-    """The tags LiCode's tracks and items use, those more of them use first, then by name."""
+    """The tags LiCode's tracks use, those more of them use first, then by name."""
     counts: dict[str, int] = {}
     for tags in catalog:
         for tag in dict.fromkeys(tags):

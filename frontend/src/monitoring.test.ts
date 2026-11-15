@@ -10,7 +10,7 @@ function event(lineno = 3): ErrorEvent {
     user: {id: 'owner-1', email: 'a@example.test', ip_address: '203.0.113.9'},
     request: {
       url: 'https://licode.example/checks/0f3a?utm_source=x#top',
-      headers: {'User-Agent': 'Browser/1', Referer: 'https://licode.example/items/x?reason=private', Cookie: 'licode_session=s'},
+      headers: {'User-Agent': 'Browser/1', Referer: 'https://licode.example/cases/x?reason=private', Cookie: 'licode_session=s'},
     },
     exception: {values: [{type: 'TypeError', value: 'x is undefined', stacktrace: {frames: [{filename: 'app.js', lineno}]}}]},
     breadcrumbs: [

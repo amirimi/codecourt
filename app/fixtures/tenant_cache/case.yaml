@@ -5,7 +5,6 @@ provenance_label: Authored example
 provenance_note: Written for LiCode to exercise one caching path. It is not a reconstructed incident, and nothing here happened in a real service.
 purpose: Serve repeated profile lookups from memory instead of reading the store every time.
 language: Python
-motif_key: boundary-wider-than-function
 reviewed_path: service/lookup.py
 function: get_profile
 question: When two tenants ask for the same user id, does each receive its own tenant's profile?

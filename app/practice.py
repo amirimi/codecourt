@@ -170,8 +170,8 @@ class Source:
         return source_kind(self.url)
 
 
-EventKind = Literal["merged", "released", "broke", "disclosed", "reverted"]
-EVENT_KINDS: tuple[EventKind, ...] = ("merged", "released", "broke", "disclosed", "reverted")
+EventKind = Literal["reviewed", "merged", "released", "broke", "disclosed", "reverted"]
+EVENT_KINDS: tuple[EventKind, ...] = ("reviewed", "merged", "released", "broke", "disclosed", "reverted")
 ViewKind = Literal["code", "library", "session", "prose", "tests"]
 TEST_PATH = re.compile(r"(^|/)tests?[/_.]|_test\.|\.test\.")
 SESSION_PROMPT = ">>> "
@@ -392,6 +392,8 @@ def language_of(path: str) -> str:
     match Path(path).suffix:
         case ".py":
             return "python"
+        case ".go":
+            return "go"
         case ".md":
             return "markdown"
         case ".rst":
@@ -670,7 +672,7 @@ def event_kind(document: dict, date: str | None, where: str) -> EventKind | None
     for kind in EVENT_KINDS:
         if value == kind:
             return kind
-    raise PracticeError(f"{where} names kind {value!r}. Use merged, released, broke, disclosed or reverted.")
+    raise PracticeError(f"{where} names kind {value!r}. Use reviewed, merged, released, broke, disclosed or reverted.")
 
 
 @dataclass(frozen=True)

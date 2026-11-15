@@ -4,58 +4,49 @@ import {accountLabel, type Account, type ClaimMode, type Work} from './types'
 
 describe('sign-in outcomes are told plainly', () => {
   it('names only the kinds of work that exist', () => {
-    expect(describeWork({practice_calls: 2, investigations: 0, kept_checks: 1})).toBe('2 practice calls and 1 kept check')
-    expect(describeWork({practice_calls: 0, investigations: 1, kept_checks: 0})).toBe('1 investigation')
+    expect(describeWork({calls: 3, investigations: 2, kept_checks: 1})).toBe('3 calls, 2 investigations and 1 kept check')
+    expect(describeWork({calls: 0, investigations: 0, kept_checks: 1})).toBe('1 kept check')
   })
 
   it('counts drafts kept only in this browser alongside saved work', () => {
-    expect(describeHoldings({practice_calls: 1, investigations: 1, kept_checks: 0}, 2)).toBe(
-      '1 practice call, 1 investigation and 2 unsaved drafts',
-    )
-    expect(describeHoldings({practice_calls: 0, investigations: 0, kept_checks: 0}, 1)).toBe('1 unsaved draft')
+    expect(describeHoldings({calls: 0, investigations: 1, kept_checks: 1}, 2)).toBe('1 investigation, 1 kept check and 2 unsaved drafts')
+    expect(describeHoldings({calls: 0, investigations: 0, kept_checks: 0}, 1)).toBe('1 unsaved draft')
     expect(describeHoldings(null, 0)).toBe('')
   })
 
-  it('says what moved and what overlapped after a merge', () => {
+  it('says what moved after a merge', () => {
     const notice = noticeForOutcome({
       status: 'signed_in',
       email: 'alice@example.test',
-      claim: {
-        mode: 'merged',
-        moved: {practice_calls: 1, investigations: 1, kept_checks: 0},
-        dropped_practice_calls: 1,
-        dropped_carries: 0,
-        guest_owner_ref: 'guest',
-      },
+      claim: {mode: 'merged', moved: {calls: 0, investigations: 1, kept_checks: 2}, guest_owner_ref: 'guest'},
     })
     expect(notice?.title).toBe('Signed in as alice@example.test.')
-    expect(notice?.description).toContain('1 practice call and 1 investigation')
-    expect(notice?.description).toContain("your account's versions were kept")
+    expect(notice?.description).toBe('Moved into your account from this browser: 1 investigation and 2 kept checks.')
   })
 
   it('says guest work that would pass the account limit stayed in this browser', () => {
     const notice = noticeForOutcome({
       status: 'signed_in',
       email: 'alice@example.test',
-      claim: {mode: 'over_limit', moved: null, dropped_practice_calls: 0, dropped_carries: 0, guest_owner_ref: null},
+      claim: {mode: 'over_limit', moved: null, guest_owner_ref: null},
     })
     expect(notice?.description).toBe(
       'Your account holds close to the most work LiCode keeps per person, so the work in this browser was not added. It stays here as a guest and comes back when you sign out.',
     )
   })
 
-  it('stays quiet when a sign-in moved, dropped and refused nothing, since the avatar already shows it', () => {
+  it('stays quiet when a sign-in moved and refused nothing, since the avatar already shows it', () => {
     const signedIn = (mode: ClaimMode, moved: Work | null = null) =>
       noticeForOutcome({
         status: 'signed_in',
         email: 'alice@example.test',
-        claim: {mode, moved, dropped_practice_calls: 0, dropped_carries: 0, guest_owner_ref: null},
+        claim: {mode, moved, guest_owner_ref: null},
       })
     for (const mode of ['none', 'declined', 'already_claimed', 'attached', 'merged'] as ClaimMode[]) {
       expect(signedIn(mode)).toBeNull()
     }
-    expect(signedIn('merged', {practice_calls: 0, investigations: 0, kept_checks: 0})).toBeNull()
-    expect(signedIn('attached', {practice_calls: 1, investigations: 0, kept_checks: 0})?.description).toContain('1 practice call')
+    expect(signedIn('merged', {calls: 0, investigations: 0, kept_checks: 0})).toBeNull()
+    expect(signedIn('attached', {calls: 0, investigations: 1, kept_checks: 0})?.description).toContain('1 investigation')
     expect(signedIn('claimed_elsewhere')?.description).toContain('another account')
     expect(signedIn('over_limit')?.variant).toBe('success')
   })

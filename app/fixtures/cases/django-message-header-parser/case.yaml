@@ -1,0 +1,91 @@
+key: django-message-header-parser
+repository: django/django
+language: Python
+title: Simplify header parameter parsing with the standard library
+topic: Header parameter parsing
+lesson: A helper that runs once per part pays any extra cost once per part, so measure it where it is called.
+area: HTTP headers
+situation: "Django parses header parameters with a loop copied from `cgi`. This change hands that to `email.message.Message`."
+files:
+  - {path: django/utils/http.py, before: http.before.py, after: http.after.py}
+views:
+  - {key: caller, label: Caller, path: django/http/multipartparser.py, file: parse_boundary_stream.py}
+directions:
+- key: carry
+  label: Carry the standard-library parser
+  detail: Parse with `Message` and add the length limit.
+  echo: Django merged this in March 2025 and reverted the parser six months later.
+- key: narrow
+  label: Keep only the length limit
+  detail: Add the limit and leave the copied loop in place.
+  echo: This is what Django kept. The revert removed the parser and left the limit.
+- key: keep
+  label: Keep the copied loop
+  detail: Leave parsing and lengths as they are.
+  echo: The revert in September 2025 brought the copied loop back.
+- key: hold
+  label: Hold until it is measured
+  detail: Ask for a benchmark of multipart uploads first.
+  echo: A benchmark caught it four months after the merge, before any release shipped it.
+unwind:
+- date: '2025-03-27'
+  kind: merged
+  tab: The change merges
+  title: Django adopts the standard parser.
+  text: Pull request 18424 merges into Django's main branch, with a 10,000-character limit on header values.
+  cites:
+  - path: django/utils/http.py
+    side: new
+    text: m = Message()
+  sources:
+  - label: Commit message
+    url: https://github.com/django/django/commit/9aabe7eae3eeb3e64c5a0f3687118cd806158550
+    file: commit-9aabe7e.md
+    quote: This change takes it a step further by replacing the copied `cgi` logic with Python's `email.message.Message` API
+      for a more robust and maintainable header parsing implementation.
+- date: '2025-07-22'
+  kind: broke
+  tab: A benchmark flags it
+  title: Parsing one header got five times slower.
+  text: Ticket 36520 traces five benchmark regressions to this change and is marked a release blocker. Multipart uploads call the parser once for every header line of every part.
+  aside: The ticket's profile puts 73% of the time in `get_params()`.
+  cites:
+  - path: django/utils/http.py
+    side: new
+    text: params = m.get_params()
+  - view: caller
+    text: main_value_pair, params = parse_header_parameters(line.decode())
+  sources:
+  - label: Ticket 36520
+    url: https://code.djangoproject.com/ticket/36520
+    file: ticket-36520.md
+    quote: A minimal reproduction shows a 5x performance regression.
+- date: '2025-09-16'
+  kind: reverted
+  tab: The parser is reverted
+  title: Django reverts the parser and keeps the limit.
+  text: Pull request 19867 restores the copied loop before Django 6.0's first alpha.
+  cites:
+  - path: django/utils/http.py
+    side: new
+    text: 'if max_length is not None and line and len(line) > max_length:'
+  sources:
+  - label: Revert commit
+    url: https://github.com/django/django/commit/424e0d86973d88b402b55f20884938715aad740b
+    file: commit-424e0d8.md
+    quote: The simplification of parse_header_parameters using stdlib's Message is reverted due to a performance regression.
+      The check for the header maximum length remains in place, per Security Team guidance.
+provenance:
+  kind: adapted
+  source_label: django/django pull request 18424
+  source_url: https://github.com/django/django/pull/18424
+  note: "Cut from `django/utils/http.py` just before and just after the merge, with the imports the change touched. The caller is `parse_boundary_stream` in `django/http/multipartparser.py` at the merge."
+record:
+  outcome: merged_then_reverted
+  base: 0d92428d77fafff373e05dd5a6cdb62bd1dfbda0
+  reviewed: 9aabe7eae3eeb3e64c5a0f3687118cd806158550
+  checked_through: 2026-11-15
+  review_notes: []
+  later:
+    - {date: 2025-07-22, summary: "Ticket 36520 reports a fivefold slowdown in parse_header_parameters and becomes a release blocker.", url: "https://code.djangoproject.com/ticket/36520"}
+    - {date: 2025-09-16, summary: "Pull request 19867 partly reverts the change and keeps the header length limit.", url: "https://github.com/django/django/pull/19867"}

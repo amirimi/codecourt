@@ -2,92 +2,12 @@ import type {RunLimits} from './runtime/controller'
 import type {RuntimeRecord} from './runtime/protocol'
 
 export type Decision = 'merge' | 'request_changes' | 'need_context'
-export type CarryOutcome = 'found' | 'looked_nothing' | 'not_now'
 export type Side = 'old' | 'new'
 
 export interface CitedLine {
   path: string
   side: Side
   line: number
-}
-
-export interface ContextCardMeta {
-  key: string
-  label: string
-}
-
-export interface ContextCard extends ContextCardMeta {
-  path: string
-  language: string
-  from_line: number
-  lines_url: string
-  source: string
-}
-
-export interface Finding {
-  key: string
-  label: string
-  detail: string
-}
-
-export interface MotifHit {
-  pattern: string
-  weight: 'likely' | 'subtle'
-}
-
-export interface Motif {
-  key: string
-  name: string
-  move: string
-  move_note: string
-  command: string
-  hits: MotifHit[]
-}
-
-export interface ReviewItem {
-  slug: string
-  repository: string
-  version_context: string | null
-  title: string
-  purpose: string
-  language: string
-  tier: 'VERBATIM' | 'EXCERPTED'
-  findings: Finding[]
-  silence: string
-  introduction: CaseIntroduction
-  context_cards: ContextCardMeta[]
-  patch: string
-  file_count: number
-  additions: number
-  deletions: number
-}
-
-export interface Judgment {
-  id: string
-  decision: Decision
-  decision_label: string
-  reason: string | null
-  confidence: number | null
-  confidence_label: string | null
-  findings_read: boolean
-  time_to_judgment_ms: number
-  opened_contexts: string[]
-  selected_lines: CitedLine[]
-}
-
-export interface Scope {
-  query: string
-  active: boolean
-  item_count: number
-  archive_url: string
-}
-
-export interface Stats {
-  response_count: number
-  enough_responses: boolean
-  counts: Record<Decision, number>
-  percentages: Record<Decision, number | null>
-  labels: Record<Decision, string>
 }
 
 export interface CaseIntroduction {
@@ -104,174 +24,11 @@ export interface CaseIntroduction {
   original_title: string
 }
 
-export interface ReviewCard {
-  slug: string
-  introduction: CaseIntroduction
-  reviewed: boolean
-  url: string
-}
-
-export interface ItemReference {
-  slug: string
-  repository: string
-  title: string
-}
-
-export interface ItemResponse {
-  item: ReviewItem
-  judgment: Judgment | null
-  outcome_url: string
-  confidence_labels: Record<string, string>
-  scope: Scope
-}
-
-export interface RevealItem {
-  slug: string
-  repository: string
-  title: string
-  language: string
-  patch: string
-  file_count: number
-  additions: number
-  deletions: number
-  classification: 'defect' | 'clean' | 'rejected' | 'unresolved'
-  outcome: string
-  motif: Motif
-  difficulty_tier: number
-  explanation: string
-  commit_url: string
-  provenance_label: string
-  outcome_url: string
-  outcome_link_label: string
-  comparison_note: string
-  correction: string | null
-  argument_for: string | null
-  argument_against: string | null
-  silence: string
-  context_cards: ContextCardMeta[]
-}
-
-export interface Diagnosis {
-  reason: string
-  held: string
-  missed: string
-  finding_note: string | null
-}
-
-export interface MotifHistory {
-  observations: number
-  surfaced: number
-}
-
-export interface RelatedCase {
-  key: string
-  title: string
-  provenance: string
-  url: string
-}
-
-export interface RevealResponse {
-  related_cases: RelatedCase[]
-  item: RevealItem
-  judgment: Judgment
-  diagnosis: Diagnosis | null
-  report: CaseReport | null
-  motif_history: MotifHistory
-  stats: Stats
-  carry_url: string
-  next_item: ItemReference | null
-  next_url: string
-  scope: Scope
-}
-
-export interface CarryRecord {
-  motif_key: string
-  motif_name: string
-  outcome: CarryOutcome
-  outcome_label: string
-  item_slug: string
-  created_at: string
-}
-
-export interface CarryResponse {
-  item: ItemReference
-  motif: Motif
-  carry: CarryRecord | null
-  outcome_labels: Record<CarryOutcome, string>
-  next_item: ItemReference | null
-  next_url: string
-  scope: Scope
-  related_cases: RelatedCase[]
-}
-
-export interface FacetOption {
-  value: string
-  label: string
-  count: number
-  selected: boolean
-  href: string
-}
-
-export interface FacetGroup {
-  key: string
-  label: string
-  options: FacetOption[]
-}
-
-export interface ArchiveItem extends ReviewCard {
-  motif: string
-}
-
 export interface ArchiveResponse {
-  items: ArchiveItem[]
-  item_count: number
-  reviewed_count: number
-  response_count: number
-  facets: FacetGroup[]
-  active_filters: Array<{facet: string; value: string; href: string}>
-  scope: Scope
-  start_url: string | null
-  reviewed_all: boolean
   tracks: TrackSummary[]
 }
 
-export interface CarriedMotif {
-  motif_key: string
-  name: string
-  outcome: CarryOutcome | null
-  outcome_label: string
-}
-
-export interface MotifRow {
-  motif_key: string
-  name: string
-  surfaced: number
-  observations: number
-  enough: boolean
-}
-
-export interface ConfidenceLevel {
-  level: number
-  label: string
-  calls: number
-  matched: number
-}
-
 export interface PatternsResponse {
-  history_count: number
-  carried: CarriedMotif[]
-  carry_count: number
-  found_count: number
-  motif_count: number
-  motifs: MotifRow[]
-  precision: {
-    blocked: number
-    clean_count: number
-    enough: boolean
-    personal: number | null
-    median: number | null
-  } | null
-  confidence: {levels: ConfidenceLevel[]; call_count: number; enough: boolean}
   investigation: InvestigationPatterns
 }
 
@@ -335,7 +92,6 @@ export interface InvestigationCase {
   limitations: string[]
   proposed_source: string
   base_source: string
-  rehearsal: {motif_name: string; archive_url: string}
 }
 
 export type VersionObservation = {status: 'observed' | 'incomplete' | 'error'} & Record<string, unknown>
@@ -521,31 +277,6 @@ export interface InvestigationSummary {
   kept: CheckSummary[]
 }
 
-export interface PracticeInProgress {
-  kind: 'practice'
-  slug: string
-  title: string
-  repository: string
-  provenance: string
-  outcome_type: string
-  stage_label: string
-  url: string
-}
-
-export interface PracticeEntry {
-  kind: 'practice'
-  slug: string
-  title: string
-  repository: string
-  provenance: string
-  outcome_type: string
-  call: string
-  outcome: string
-  carried: string | null
-  url: string
-  at: string
-}
-
 export interface CaseEntry {
   key: string
   title: string
@@ -554,14 +285,14 @@ export interface CaseEntry {
   provenance: string
   repository: string
   language: string
-  motif_name: string
   start_url: string
   latest: InvestigationSummary | null
   investigation_count: number
 }
 
 export interface Specimen {
-  slug: string
+  key: string
+  url: string
   introduction: CaseIntroduction
   path: string
   patch: string
@@ -571,20 +302,12 @@ export interface Specimen {
 }
 
 export interface HomeResponse {
-  specimen: Specimen | null
-  continue: Array<InvestigationSummary | PracticeInProgress>
-  practice: {
-    waiting: ReviewCard | null
-    remaining_count: number
-    item_count: number
-    reviewed_count: number
-    response_count: number
-    archive_url: string
-  }
+  specimen: Specimen
+  continue: InvestigationSummary[]
   investigate: CaseEntry[]
   kept_count: number
   investigation_count: number
-  last_carry: CarryRecord | null
+  call_count: number
   track: TrackSummary
   other_tracks: OtherTrack[]
   topics: TopicLabel[]
@@ -593,8 +316,6 @@ export interface HomeResponse {
 export interface HistoryResponse {
   investigations: InvestigationSummary[]
   kept_count: number
-  practice: PracticeEntry[]
-  practice_in_progress: PracticeInProgress | null
 }
 
 export interface Reproduction {
@@ -673,7 +394,7 @@ export interface CheckDetail extends CheckSummary {
 }
 
 export interface SettingsResponse {
-  activity: {practice_calls: number; investigations: number; kept_checks: number}
+  activity: {calls: number; investigations: number; kept_checks: number}
 }
 
 export type TrackStepState = 'done' | 'next' | 'open'
@@ -795,7 +516,7 @@ export interface UnwindSource {
   kind: SourceKind
 }
 
-export type EventKind = 'merged' | 'released' | 'broke' | 'disclosed' | 'reverted'
+export type EventKind = 'reviewed' | 'merged' | 'released' | 'broke' | 'disclosed' | 'reverted'
 
 export interface UnwindEvent {
   date: string | null
@@ -830,14 +551,12 @@ export interface TrackAttempt {
   report: CaseReport | null
 }
 
-export type ReportReason = 'record_wrong' | 'several_answers' | 'too_much_context' | 'other'
+export type ReportReason = 'record_wrong' | 'too_much_context' | 'other'
 
 export interface CaseReport {
   reason: ReportReason
   note: string | null
 }
-
-export type ReportTarget = {judgment_id: string} | {attempt_id: string}
 
 export interface OtherTrack {
   key: string

@@ -3,11 +3,6 @@ import {requestJson} from './api'
 /** A step the page saw, recorded for discovery. Recording never blocks or fails the step itself. */
 export type StepKind =
   | 'visit'
-  | 'case_opened'
-  | 'context_opened'
-  | 'outcome_viewed'
-  | 'next_case'
-  | 'carry_opened'
   | 'sign_in_prompted'
   | 'one_tap_shown'
   | 'one_tap_dismissed'
