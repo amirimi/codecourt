@@ -48,16 +48,9 @@ node scripts/render-og.mjs /tmp/cards.json
 
 [Authoring](docs/authoring.md#link-preview-cards) explains when the images change names.
 
-## Edit the practice corpus
+## Edit the cases
 
-The practice changes, motifs and team cohort live in `app/fixtures/items.yaml`. The app container mounts that directory read-only, so reload an edit without rebuilding:
-
-```sh
-docker compose exec app python -m app.reseed
-docker compose exec app python -m app.reseed --discard-activity
-```
-
-The first form refuses while any guest or account has saved activity. The second also deletes every owner, account and credential, and production refuses it. For a fresh database volume, run `docker compose down -v` and start again. The [authoring guide](docs/authoring.md) has the fixture format and the rules startup enforces.
+Cases live in `app/fixtures/cases/` and tracks in `app/fixtures/tracks/`. The app container mounts that directory read-only and reads it at start, so `docker compose restart app` loads an edit without rebuilding. For a fresh database volume, run `docker compose down -v` and start again. The [authoring guide](docs/authoring.md) has the case format and the rules startup enforces.
 
 ## Configuration
 
@@ -103,7 +96,7 @@ The [architecture guide](docs/architecture.md#migrations) explains how the runne
 app/              FastAPI backend, accounts, seeding, statistics and the investigation engine
 app/migrations/   Alembic revisions and the frozen baseline
 app/cases/        Per-case logic for the authored investigations
-app/fixtures/     The practice corpus in items.yaml, the two authored cases and the practice tracks
+app/fixtures/     The cases, the tracks that order them, and the two authored investigations
 frontend/src/     React and TypeScript client built on Primer React
 frontend/e2e/     Playwright browser journeys
 tests/            pytest suite
@@ -117,12 +110,12 @@ The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The fro
 
 | Guide | Covers |
 | --- | --- |
-| [Product guide](docs/product.md) | Every practice screen, from Home through the reveal, carry, patterns and archive filters |
+| [Product guide](docs/product.md) | Every practice screen, from Home through tracks, cases and Unwind to patterns |
 | [Pending-change investigation](docs/investigation.md) | The workbench, bound calls, staleness, execution limits and exported checks |
 | [Design](docs/design.md) | UI principles, the two visual registers, page layouts and the shared diff renderer |
 | [Accounts and ownership](docs/accounts.md) | Guest and account credentials, claiming guest work at sign-in, export and deletion |
 | [Architecture](docs/architecture.md) | Backend modules, migrations, what the API withholds before a call, and what the tests cover |
-| [Authoring practice items](docs/authoring.md) | The `items.yaml` and track formats and the rules startup enforces |
+| [Authoring cases](docs/authoring.md) | The case and track formats and the rules startup enforces |
 | [Track statistics](docs/track-stats.sql) | One query per figure about how people move through a track |
 | [Deployment](docs/deploy.md) | CI/CD, the request path through Cloudflare, the server layout, release order, Google sign-in setup and rollback |
 

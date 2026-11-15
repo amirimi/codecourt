@@ -1,8 +1,8 @@
-"""Case reports: a learner's disagreement with a case, tied to the answer it followed.
+"""Case reports: a learner's disagreement with a case, tied to the call it followed.
 
-Each submission holds at most one report, and sending again replaces it, so the route is idempotent. Only an account
-reports, because only an account submits. A report's note is free text like a practice reason, so it stays out of
-interaction records and monitoring.
+Each call holds at most one report, and sending again replaces it, so the route is idempotent. Only an account
+reports, because only an account submits. A report's note is free text, so it stays out of interaction records and
+monitoring.
 """
 
 from __future__ import annotations
@@ -16,11 +16,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db import CaseAttempt, CaseReport, Judgment
+from app.db import CaseAttempt, CaseReport
 from app.identity import AccountAuth, Database, now_utc
 
 
-ReportReason = Literal["record_wrong", "several_answers", "too_much_context", "other"]
+ReportReason = Literal["record_wrong", "too_much_context", "other"]
 MAX_NOTE = 600
 MAX_REPORTS_PER_OWNER = 500
 SubmissionId = Annotated[str, Field(min_length=1, max_length=36)]
@@ -29,23 +29,18 @@ router = APIRouter(prefix="/api")
 
 
 class ReportBody(BaseModel):
-    """The submission a report follows, named by exactly one id, with its reason and an optional note."""
+    """The call a report follows, with its reason and an optional note."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    judgment_id: SubmissionId | None = None
-    attempt_id: SubmissionId | None = None
+    attempt_id: SubmissionId
     reason: ReportReason
     note: Annotated[str, Field(max_length=MAX_NOTE)] | None = None
 
     @model_validator(mode="after")
-    def names_one_submission(self) -> ReportBody:
-        if (self.judgment_id is None) == (self.attempt_id is None):
-            raise ValueError("A report names exactly one of judgment_id and attempt_id.")
+    def other_has_a_note(self) -> ReportBody:
         if self.reason == "other" and cleaned(self.note) is None:
             raise ValueError("A report for another reason needs a note.")
-        if self.attempt_id is not None and self.reason == "several_answers":
-            raise ValueError("A track case offers ungraded directions, so no report on it says more than one answer holds.")
         return self
 
 
@@ -63,27 +58,17 @@ def cleaned(note: str | None) -> str | None:
     return note.strip()
 
 
-def held_submission(db: Session, owner_id: str, body: ReportBody) -> Judgment | CaseAttempt:
-    """The owner's submission this report follows, locked so two sends for it are applied one after the other."""
-    found: Judgment | CaseAttempt | None
-    if body.judgment_id is not None:
-        found = db.scalar(
-            select(Judgment).where(Judgment.id == body.judgment_id, Judgment.owner_id == owner_id).with_for_update()
-        )
-    else:
-        found = db.scalar(
-            select(CaseAttempt)
-            .where(CaseAttempt.id == body.attempt_id, CaseAttempt.owner_id == owner_id)
-            .with_for_update()
-        )
+def held_submission(db: Session, owner_id: str, body: ReportBody) -> CaseAttempt:
+    """The owner's call this report follows, locked so two sends for it are applied one after the other."""
+    found = db.scalar(
+        select(CaseAttempt).where(CaseAttempt.id == body.attempt_id, CaseAttempt.owner_id == owner_id).with_for_update()
+    )
     if found is None:
         raise SubmissionNotFound()
     return found
 
 
-def report_on(db: Session, submission: Judgment | CaseAttempt) -> CaseReport | None:
-    if isinstance(submission, Judgment):
-        return db.scalar(select(CaseReport).where(CaseReport.judgment_id == submission.id))
+def report_on(db: Session, submission: CaseAttempt) -> CaseReport | None:
     return db.scalar(select(CaseReport).where(CaseReport.attempt_id == submission.id))
 
 
@@ -92,7 +77,7 @@ def held_reports(db: Session, owner_id: str) -> int:
 
 
 def save_report(db: Session, owner_id: str, body: ReportBody, now: datetime) -> CaseReport:
-    """Replace the report on this submission, or add one while the owner holds fewer than the cap. The caller commits."""
+    """Replace the report on this call, or add one while the owner holds fewer than the cap. The caller commits."""
     submission = held_submission(db, owner_id, body)
     note = cleaned(body.note)
     report = report_on(db, submission)
@@ -102,7 +87,6 @@ def save_report(db: Session, owner_id: str, body: ReportBody, now: datetime) -> 
         report = CaseReport(
             id=str(uuid4()),
             owner_id=owner_id,
-            judgment_id=body.judgment_id,
             attempt_id=body.attempt_id,
             reason=body.reason,
             note=note,

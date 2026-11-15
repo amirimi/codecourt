@@ -8,7 +8,8 @@ from app.runtime import pinned_runtime
 from tests.support.browser import BASE_URL, Browser, database_url
 
 
-ITEM = "django-message-header-parser"
+CASE = "netrc-hostname-lookup"
+TRACK = "requests-credentials"
 TENANT = "tenant-profile-cache"
 REASON = "a private reason only alice wrote"
 SUBJECTS = ["alice-subject", "bob-subject"]
@@ -25,8 +26,7 @@ def owners():
     alice, bob = Browser(), Browser()
     alice.sign_in("alice", keep=False)
     bob.sign_in("bob", keep=False)
-    judgment_id = alice.judge(ITEM, "request_changes", reason=REASON)
-    alice.post(f"/api/items/{ITEM}/carry", json={"outcome": "found"}).raise_for_status()
+    attempt_id = alice.call(CASE, note=REASON)
     investigation_id = alice.open(TENANT)["investigation"]["id"]
     alice.command(investigation_id, {"kind": "predict", "expectation": "leaks", "confidence": 4, "note": REASON})
     run = alice.run(investigation_id, "two_tenants")["investigation"]["runs"][-1]
@@ -34,7 +34,7 @@ def owners():
     yield {
         "alice": alice,
         "bob": bob,
-        "judgment": judgment_id,
+        "attempt": attempt_id,
         "investigation": investigation_id,
         "check": check_id,
         "view": alice.views[investigation_id],
@@ -53,7 +53,7 @@ EXECUTION = {
 
 
 def secrets_of(owners: dict) -> tuple[str, ...]:
-    return (owners["judgment"], owners["investigation"], owners["check"], REASON)
+    return (owners["attempt"], owners["investigation"], owners["check"], REASON)
 
 
 @pytest.mark.parametrize(
@@ -97,7 +97,17 @@ def test_the_owner_reaches_the_same_records(owners, path):
 
 @pytest.mark.parametrize(
     "path",
-    ["/api/home", "/api/history", "/api/patterns", "/api/settings", "/api/investigate", "/api/archive", "/api/account/export"],
+    [
+        "/api/home",
+        "/api/history",
+        "/api/patterns",
+        "/api/settings",
+        "/api/investigate",
+        "/api/archive",
+        "/api/account/export",
+        f"/api/cases/{CASE}",
+        f"/api/tracks/{TRACK}",
+    ],
 )
 def test_another_owner_sees_none_of_the_first_owners_activity(owners, path):
     text = owners["bob"].get(path).text
@@ -105,21 +115,10 @@ def test_another_owner_sees_none_of_the_first_owners_activity(owners, path):
         assert secret not in text
 
 
-def test_another_owner_reads_its_own_state_on_shared_items(owners):
+def test_another_owner_reads_its_own_state_on_shared_cases(owners):
     bob = owners["bob"]
-    assert bob.get(f"/api/items/{ITEM}/reveal").status_code == 409
-    assert bob.get(f"/api/items/{ITEM}").json()["judgment"] is None
-    assert bob.get(f"/api/items/{ITEM}/carry").status_code == 409
-    assert bob.get("/api/settings").json()["activity"] == {"practice_calls": 0, "investigations": 0, "kept_checks": 0}
-
-
-def test_shared_views_carry_counts_but_no_private_notes_code_or_investigations(owners):
-    for path in (f"/api/items/{ITEM}/stats", f"/api/items/{ITEM}/context/caller"):
-        response = httpx.get(f"{BASE_URL}{path}", timeout=10)
-        assert response.status_code in (200, 404)
-        for secret in secrets_of(owners):
-            assert secret not in response.text
-        assert "x-licode-owner" not in response.headers
+    assert bob.get(f"/api/cases/{CASE}").json()["attempt"] is None
+    assert bob.get("/api/settings").json()["activity"] == {"calls": 0, "investigations": 0, "kept_checks": 0}
 
 
 @pytest.mark.parametrize(

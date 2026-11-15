@@ -217,7 +217,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   box-shadow: 0 0 0 1px var(--rule);
 }
 
-
 .identity-notice {
   padding: 12px var(--page-gutter) 0;
 }
@@ -282,10 +281,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   font-size: 21px;
 }
 
-.display-small {
-  font-size: 17px;
-}
-
 .lede {
   margin: 0;
   max-width: 62ch;
@@ -313,16 +308,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 
 .body-muted {
   color: var(--text-muted);
-}
-
-hr.rule {
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--rule-ground);
-}
-
-.register-tool hr.rule {
-  border-top-color: var(--rule);
 }
 
 /* The front page: the question on the left, the change waiting on the right */
@@ -370,21 +355,6 @@ hr.rule {
   background: var(--panel);
 }
 
-.metric {
-  padding: 16px 18px;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.metric .stat-figure {
-  display: block;
-  margin: 4px 0 6px;
-  font-family: var(--serif);
-  font-size: 30px;
-  line-height: 1.1;
-}
-
 .collision p {
   margin: 0 0 4px;
   font-family: var(--serif);
@@ -394,12 +364,6 @@ hr.rule {
 
 .collision p.outcome {
   color: var(--text-soft);
-}
-
-.grid2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
 }
 
 .figure-pair {
@@ -420,18 +384,6 @@ hr.rule {
   height: 5px;
   border-radius: 3px;
   background: var(--text-muted);
-}
-
-.rowline {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: 13px;
-}
-
-.rowline span:last-child {
-  font-family: var(--mono);
-  color: var(--text-muted);
 }
 
 .tbl {
@@ -496,20 +448,6 @@ hr.rule {
   font-size: 12px;
 }
 
-.stat-strip {
-  margin: 0;
-  color: var(--text-muted);
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.stat-figure {
-  font-family: var(--serif);
-  font-size: 26px;
-  line-height: 1.1;
-}
-
 .tag {
   padding: 2px 7px;
   border: 1px solid var(--rule);
@@ -545,10 +483,6 @@ hr.rule {
   background: var(--panel-muted);
 }
 
-.railbox--call {
-  background: var(--panel);
-}
-
 .rail-heading {
   margin: 0;
   color: var(--text-muted);
@@ -557,69 +491,11 @@ hr.rule {
   font-weight: 600;
 }
 
-.finding {
-  padding: 9px 0;
-  border-top: 1px solid var(--rule-soft);
-}
-
-.finding:first-of-type {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.finding-label {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.finding-label:hover {
-  color: var(--text-muted);
-}
-
-.finding-detail {
-  margin: 2px 0 0;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.silence {
-  margin: 10px 0 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--rule);
-  color: var(--text-muted);
-  font-size: 12px;
-  font-style: italic;
-  line-height: 1.5;
-}
-
 .timer {
   font-family: var(--mono);
   font-size: 12px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.citation-row {
-  padding: 4px 0;
-  border-top: 1px solid var(--rule-soft);
-  font-size: 12px;
-}
-
-.citation-row span {
-  font-family: var(--mono);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .context-card {
@@ -631,15 +507,6 @@ hr.rule {
   color: var(--text-muted);
   font-size: 12px;
   line-height: 1.55;
-}
-
-.split-button [data-component='buttonContent'] {
-  flex: 1 1 auto;
-  justify-content: space-between;
-}
-
-.split-button [data-component='text'] {
-  text-align: left;
 }
 
 .sign-in-answer {
@@ -687,47 +554,6 @@ hr.rule {
   font-weight: 600;
 }
 
-.corpus-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.corpus-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 16px;
-  padding: 16px;
-  border-top: 1px solid var(--rule-soft);
-}
-
-.corpus-row:first-child {
-  border-top: 0;
-}
-
-.corpus-row:hover {
-  background: var(--panel-muted);
-}
-
-.corpus-numbers {
-  grid-row: 1;
-  grid-column: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.corpus-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .index-row {
   padding: 12px 0;
   border-top: 1px solid var(--rule-soft);
@@ -737,15 +563,6 @@ hr.rule {
   border-top: 0;
 }
 
-.facet-list a {
-  text-decoration: none;
-  font-size: 13px;
-}
-
-.facet-list a:hover {
-  text-decoration: underline;
-}
-
 .facet-option {
   padding: 3px 0;
 }
@@ -753,12 +570,6 @@ hr.rule {
 .facet-option--on a {
   color: var(--text);
   font-weight: 600;
-}
-
-.facet-count {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--text-faint);
 }
 
 /* Async states */
@@ -782,17 +593,6 @@ hr.rule {
 @media (max-width: 860px) {
   .figure-pair {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 600px) {
-  .corpus-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .corpus-numbers {
-    grid-row: auto;
-    grid-column: 1;
   }
 }
 
@@ -1461,7 +1261,6 @@ hr.rule {
   margin: 0;
 }
 
-
 .facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -1707,20 +1506,6 @@ hr.rule {
   border-left: 0;
 }
 
-.context-loading {
-  margin: 0;
-  padding: 14px 16px;
-}
-
-.context-source {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  font-family: var(--mono);
-  font-size: 12px;
-}
-
 /* Home, Investigate, History */
 
 .home-masthead {
@@ -1728,11 +1513,10 @@ hr.rule {
 }
 
 /*
- * Home runs on one pair of column lines. The right column is wide enough for the opening code's longest line, the
- * left takes the rest, and the entries below sit on the same lines so every edge aligns.
+ * Home's opening runs on one pair of column lines. The right column is wide enough for the opening code's longest line,
+ * and the left takes the rest.
  */
-.home-intro,
-.entry-grid {
+.home-intro {
   display: grid;
   grid-template-columns: minmax(18rem, 1fr) minmax(0, 46rem);
   gap: 32px;
@@ -1825,15 +1609,10 @@ hr.rule {
 }
 
 @media (max-width: 960px) {
-  .home-intro,
-  .entry-grid {
+  .home-intro {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
-}
-
-.entry-grid {
-  align-items: stretch;
 }
 
 .entry-next {
@@ -2102,13 +1881,6 @@ hr.rule {
   outline: none;
 }
 
-/* Prepared answer and outcome beside the code */
-
-.answer-choices {
-  display: grid;
-  gap: 8px;
-}
-
 .citation-link {
   overflow: hidden;
   color: var(--code);
@@ -2117,68 +1889,12 @@ hr.rule {
   white-space: nowrap;
 }
 
-/* The record arrives in the publication voice: serif, on white, ahead of everything else in the rail. */
-
-.submitted-answer {
-  display: grid;
-  gap: 2px;
-  padding: 0 2px;
-}
-
-.submitted-answer p {
-  margin: 0;
-}
-
-.submitted-answer-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  font-size: 14px;
-}
-
-.submitted-answer-reason {
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.outcome-panel {
-  padding: 20px;
-  background: var(--panel);
-}
-
-.outcome-panel .outcome {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 400;
-  line-height: 1.3;
-  text-wrap: balance;
-}
-
-.outcome-why {
-  margin: 0;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.outcome-explanation {
-  margin: 0;
-  color: var(--text);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.more-details > summary,
 .details-disclosure > summary {
   color: var(--text-muted);
   font-size: 13px;
   cursor: pointer;
 }
 
-.more-details[open] > summary,
 .details-disclosure[open] > summary {
   margin-bottom: 10px;
 }
@@ -2272,12 +1988,6 @@ hr.rule {
   color: var(--text-muted);
   font-size: 13px;
   line-height: 1.5;
-}
-
-.corpus-note {
-  max-width: 16rem;
-  white-space: normal;
-  text-align: right;
 }
 
 /* Review workspace: code beside the rail, sized by the diff layout */
@@ -2556,7 +2266,6 @@ hr.rule {
   border-radius: 10px;
   background: var(--panel);
 }
-
 
 .track-service {
   display: grid;
@@ -3413,17 +3122,6 @@ hr.rule {
   display: none;
 }
 
-.result-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.result-heading > :first-child {
-  min-width: 0;
-}
-
 .result-actions {
   display: flex;
   flex: none;
@@ -3455,12 +3153,6 @@ hr.rule {
   font-size: 14px;
   line-height: 1.55;
 }
-
-
-
-
-
-
 
 .track-entry-others {
   margin: 0;

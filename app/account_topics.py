@@ -13,7 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.accounts import github_identity
-from app.db import Account, AccountTag, Item, Owner
+from app.db import Account, AccountTag, Owner
 from app.dependency_reader import reading_pending
 from app.identity import now_utc
 from app.practice import tracks
@@ -51,10 +51,9 @@ def owner_profile(db: Session, owner_id: str) -> Profile:
     return profile_of(chosen_tags(db, account_id), found_tags(db, account_id))
 
 
-def catalog_tags(db: Session) -> list[tuple[str, ...]]:
-    """The tags of every track and practice item, so a person can choose any tag a challenge matches."""
-    item_tags = [tuple(tags) for tags in db.scalars(select(Item.tags))]
-    return [*(track.topics for track in tracks()), *item_tags]
+def catalog_tags() -> list[tuple[str, ...]]:
+    """The tags of every track, so a person can choose any tag a challenge matches."""
+    return [track.topics for track in tracks()]
 
 
 def tag_labels(tags: frozenset[str]) -> list[dict[str, str]]:
@@ -87,7 +86,7 @@ def topics_payload(db: Session, account: Account) -> dict[str, object]:
         signals = repository_signals(identity.snapshot.repositories)
         pending = reading_pending(identity.snapshot.fetched_at, identity.snapshot.dependencies_read_at, now_utc())
     points = tag_points(table, signals, now_utc())
-    offer = candidates(table, points, catalog_tags(db), stored_counts(db, frozenset(points.points)))
+    offer = candidates(table, points, catalog_tags(), stored_counts(db, frozenset(points.points)))
     listed = offer.topics
     selected = list(offer.preselected)
     if account.onboarded_at is not None:

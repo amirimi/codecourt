@@ -1,9 +1,9 @@
-import {answer, asReviewer, expect, freshContext, test} from './support'
+import {asReviewer, expect, freshContext, keepCall, test} from './support'
 import type {Page} from '@playwright/test'
 
-const ITEM = 'django-message-header-parser'
-const QUESTION = 'Should Django parse header parameters with the standard library?'
-const OUTCOME = 'It was partly reverted before Django 6.0.'
+const CASE = 'django-message-header-parser'
+const TITLE = 'Simplify header parameter parsing with the standard library'
+const ECHO = 'Django merged this in March 2025 and reverted the parser six months later.'
 const TRACK = 'cancel-cleanly'
 const NO_NATIVE_SHARE = 'Object.defineProperty(Navigator.prototype, "share", {value: undefined, configurable: true})'
 
@@ -11,10 +11,10 @@ async function withoutNativeShare(page: Page) {
   await page.addInitScript(NO_NATIVE_SHARE)
 }
 
-async function answeredItem(page: Page) {
+async function calledCase(page: Page) {
   await asReviewer(page)
-  await page.goto(`/items/${ITEM}`)
-  await answer(page, '2')
+  await page.goto(`/cases/${CASE}`)
+  await keepCall(page)
 }
 
 async function finishTrack(page: Page) {
@@ -39,17 +39,17 @@ test('a challenge links to the case, tags its source and never names the answer'
   page.on('request', (request) => {
     if (/linkedin\.com|x\.com/.test(request.url())) outbound.push(request.url())
   })
-  await answeredItem(page)
+  await calledCase(page)
 
   await page.getByRole('button', {name: 'Share this case'}).click()
   const menu = page.getByRole('menu', {name: 'Share this case'})
   const linkedin = new URL((await menu.getByRole('menuitem', {name: 'Post on LinkedIn'}).getAttribute('href'))!)
   const shared = new URL(linkedin.searchParams.get('url')!)
-  expect(shared.pathname).toBe(`/items/${ITEM}`)
+  expect(shared.pathname).toBe(`/cases/${CASE}`)
   expect(Object.fromEntries(shared.searchParams)).toEqual({utm_source: 'linkedin', utm_medium: 'share', utm_campaign: 'challenge'})
   const x = new URL((await menu.getByRole('menuitem', {name: 'Post on X'}).getAttribute('href'))!)
-  expect(x.searchParams.get('text')).toBe(`${QUESTION} I made my call on LiCode. Make yours.`)
-  expect(x.searchParams.get('text')).not.toContain(OUTCOME)
+  expect(x.searchParams.get('text')).toBe(`${TITLE} I made my call on LiCode. Make yours.`)
+  expect(x.searchParams.get('text')).not.toContain(ECHO)
   await expect(menu.getByRole('menuitem', {name: 'Post on X'})).toHaveAttribute('target', '_blank')
 
   await menu.getByRole('menuitem', {name: 'Copy link'}).click()
@@ -61,9 +61,9 @@ test('a challenge links to the case, tags its source and never names the answer'
   const visitor = await freshContext(browser)
   const visit = await visitor.newPage()
   await visit.goto(copied.toString())
-  await expect(visit.getByRole('heading', {level: 1, name: QUESTION})).toBeVisible()
-  await expect(visit.getByRole('heading', {name: 'What happened'})).toHaveCount(0)
-  await expect(visit.getByText(OUTCOME)).toHaveCount(0)
+  await expect(visit.getByRole('heading', {level: 1, name: TITLE})).toBeVisible()
+  await expect(visit.locator('.unwind')).toHaveCount(0)
+  await expect(visit.getByText(ECHO)).toHaveCount(0)
   await visitor.close()
 })
 
@@ -77,11 +77,11 @@ test('a phone hands the challenge to the system share sheet', async ({page}) => 
     })
   })
   await page.setViewportSize({width: 375, height: 812})
-  await answeredItem(page)
+  await calledCase(page)
   await page.getByRole('button', {name: 'Share this case'}).click()
   const shared = await page.evaluate(() => (window as unknown as {shared: ShareData}).shared)
-  expect(shared.title).toBe(QUESTION)
-  expect(shared.text).toBe(`${QUESTION} I made my call on LiCode. Make yours.`)
+  expect(shared.title).toBe(TITLE)
+  expect(shared.text).toBe(`${TITLE} I made my call on LiCode. Make yours.`)
   expect(new URL(shared.url!).searchParams.get('utm_source')).toBe('native')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
@@ -113,7 +113,7 @@ test('a returning visitor shares LiCode from Home, and a first visit shows no bu
   await expect(page.getByRole('heading', {level: 1})).toBeVisible()
   await expect(page.getByRole('button', {name: 'Share LiCode'})).toHaveCount(0)
 
-  await answeredItem(page)
+  await calledCase(page)
   await page.setViewportSize({width: 375, height: 812})
   await page.goto('/')
   await expect(page.getByRole('heading', {name: 'Your work is where you left it.'})).toBeVisible()

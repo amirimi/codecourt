@@ -2,11 +2,11 @@ import {readFileSync} from 'node:fs'
 import {type Page} from '@playwright/test'
 import {
   PROVIDER_AUTHORIZE,
-  answer,
   chooseInDialog,
   expect,
   freshContext,
   hold,
+  keepCall,
   offerOneTap,
   person,
   signIn,
@@ -18,7 +18,8 @@ import {
 
 const CANCELLATION = '/investigate/inference-request-cancellation'
 const TENANT = '/investigate/tenant-profile-cache'
-const PRACTICE_ITEM = 'kubernetes-bounded-event-workers'
+const CASE = 'kubernetes-bounded-event-workers'
+const NOTE = 'Your condition or concern (optional)'
 const DRAFT = `async def run_request(worker, audit):
     task = asyncio.create_task(worker.generate())
     try:
@@ -36,9 +37,17 @@ function notice(page: Page) {
   return page.locator('.identity-notice')
 }
 
+function call(page: Page) {
+  return page.getByRole('region', {name: 'Make your call'})
+}
+
+function direction(page: Page, index: number) {
+  return call(page).locator('.track-direction input').nth(index)
+}
+
 async function practise(page: Page) {
-  await page.goto(`/items/${PRACTICE_ITEM}`)
-  await answer(page)
+  await page.goto(`/cases/${CASE}`)
+  await keepCall(page)
 }
 
 async function keepTenantCheck(page: Page) {
@@ -74,31 +83,29 @@ function storedDrafts(page: Page) {
   return page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('licode.draft.')))
 }
 
-test('a guest signs in to submit, keeps the prepared answer, a kept check and a draft, then resumes on another device', async ({page, browser}) => {
+test('a guest signs in to keep a call, keeps the prepared call, a kept check and a draft, then resumes on another device', async ({page, browser}) => {
   const alice = person('alice')
   const tenant = await keepTenantCheck(page)
   const cancellation = await leaveDraft(page)
 
-  await page.goto(`/items/${PRACTICE_ITEM}`)
-  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await page.goto(`/cases/${CASE}`)
+  await expect(call(page).getByRole('button', {name: 'Sign in to keep my call'})).toBeVisible()
   await page.keyboard.press('2')
-  await page.getByRole('textbox', {name: 'Reason · optional'}).fill('the watch outlives its owner')
-  await page.getByRole('button', {name: 'Leaning'}).click()
-  await page.getByRole('button', {name: /^Sign in to submit/}).click()
+  await call(page).getByRole('textbox', {name: NOTE}).fill('the watch outlives its owner')
+  await call(page).getByRole('button', {name: 'Sign in to keep my call'}).click()
   await expect(page.getByRole('dialog')).toContainText('1 investigation, 1 kept check and 1 unsaved draft')
   await chooseInDialog(page, 'keep')
   await throughProvider(page, alice)
   await skipWelcome(page)
 
-  await expect(page).toHaveURL(new RegExp(`/items/${PRACTICE_ITEM}$`))
+  await expect(page).toHaveURL(new RegExp(`/cases/${CASE}$`))
   await expect(notice(page)).toContainText(`Signed in as ${alice}@example.test.`)
   await expect(notice(page)).toContainText('1 investigation and 1 kept check')
-  await expect(page.getByRole('button', {name: /^Request changes/})).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('textbox', {name: 'Reason · optional'})).toHaveValue('the watch outlives its owner')
-  await expect(page.getByRole('button', {name: 'Leaning'})).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', {name: /^Submit answer/}).click()
-  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
-  await expect(page.getByText('“the watch outlives its owner”')).toBeVisible()
+  await expect(direction(page, 1)).toBeChecked()
+  await expect(call(page).getByRole('textbox', {name: NOTE})).toHaveValue('the watch outlives its owner')
+  await call(page).getByRole('button', {name: 'Keep my call'}).click()
+  await expect(page.locator('#unwind-heading')).toBeFocused()
+  await expect(page.getByRole('region', {name: 'Your call'})).toContainText('the watch outlives its owner')
   await page.goto(cancellation)
   await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
 
@@ -110,9 +117,8 @@ test('a guest signs in to submit, keeps the prepared answer, a kept check and a 
   await expect(observation(phone).getByRole('heading', {name: 'Run 1 · Two tenants, same user id'})).toBeVisible()
   await phone.goto('/history')
   await expect(phone.getByText(/Kept · Two tenants, same user id/)).toBeVisible()
-  await expect(phone.getByRole('heading', {name: 'Practice · 1 call'})).toBeVisible()
-  await phone.goto(`/items/${PRACTICE_ITEM}`)
-  await expect(phone.getByRole('heading', {name: 'What happened'})).toBeVisible()
+  await phone.goto(`/cases/${CASE}`)
+  await expect(phone.getByRole('region', {name: 'Your call'})).toBeVisible()
   await phone.goto(cancellation)
   await expect(phone.getByRole('heading', {name: 'Your prediction'})).toBeVisible()
   await expect(phone.getByText(/Unsaved draft from/)).toHaveCount(0)
@@ -138,7 +144,7 @@ async function dialogFits(page: Page) {
   expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
 }
 
-test('the sign-in that guards Submit shows the prepared answer, and returns to Submit without a notice', async ({page}) => {
+test('the sign-in that guards Keep my call shows the prepared call, and returns to it without a notice', async ({page}) => {
   const dana = person('dana')
   await page.goto('/')
   await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
@@ -146,15 +152,15 @@ test('the sign-in that guards Submit shows the prepared answer, and returns to S
   await expect(page.locator('.sign-in-answer')).toHaveCount(0)
   await page.getByRole('dialog').getByRole('button', {name: 'Cancel'}).click()
 
-  await page.goto(`/items/${PRACTICE_ITEM}`)
-  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await page.goto(`/cases/${CASE}`)
+  await expect(call(page).getByRole('button', {name: 'Sign in to keep my call'})).toBeVisible()
   await page.keyboard.press('2')
-  await page.getByRole('button', {name: 'Leaning'}).click()
+  const chosen = await call(page).locator('.track-direction:has(input:checked) .track-direction-label').innerText()
   for (const [width, height] of [[1280, 800], [375, 812]]) {
     await page.setViewportSize({width, height})
-    await page.getByRole('button', {name: /^Sign in to submit/}).click()
-    const dialog = page.getByRole('dialog', {name: 'Sign in to submit'})
-    await expect(dialog.locator('.sign-in-answer')).toHaveText('Request changes · Leaning')
+    await call(page).getByRole('button', {name: 'Sign in to keep my call'}).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.locator('.sign-in-answer')).toHaveText(chosen)
     expect(await accentBackground(page, 'Continue with Google')).toBe(true)
     await dialogFits(page)
     if (width === 375) break
@@ -165,7 +171,7 @@ test('the sign-in that guards Submit shows the prepared answer, and returns to S
   await skipWelcome(page)
 
   await expect(page.getByRole('button', {name: `Account: ${dana}@example.test`})).toBeVisible()
-  await expect(page.getByRole('button', {name: /^Submit answer/})).toBeFocused()
+  await expect(call(page).getByRole('button', {name: 'Keep my call'})).toBeFocused()
   await expect(notice(page)).toHaveCount(0)
 })
 
@@ -192,25 +198,25 @@ test('a guest cannot submit an investigation call, and the prepared call survive
   await expect(call).toContainText('Request changes on proposed')
 })
 
-test('One Tap signs a guest in on the page, keeping the case and the prepared answer', async ({page}) => {
+test('One Tap signs a guest in on the page, keeping the case and the prepared call', async ({page}) => {
   const frank = person('frank')
   await offerOneTap(page, frank)
-  await page.goto(`/items/${PRACTICE_ITEM}`)
-  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await page.goto(`/cases/${CASE}`)
+  await expect(call(page).getByRole('button', {name: 'Sign in to keep my call'})).toBeVisible()
   await page.keyboard.press('3')
-  await page.getByRole('textbox', {name: 'Reason · optional'}).fill('I would want the caller first')
+  await call(page).getByRole('textbox', {name: NOTE}).fill('I would want the caller first')
   const prompt = page.getByRole('dialog', {name: 'Google One Tap'})
   await prompt.getByRole('button', {name: `Continue as ${frank}`}).click()
   await skipWelcome(page)
 
   await expect(page.getByRole('button', {name: `Account: ${frank}@example.test`})).toBeVisible()
-  await expect(page.getByRole('button', {name: /^Submit answer/})).toBeFocused()
+  await expect(call(page).getByRole('button', {name: 'Keep my call'})).toBeFocused()
   await expect(notice(page)).toHaveCount(0)
-  await expect(page).toHaveURL(new RegExp(`/items/${PRACTICE_ITEM}$`))
-  await expect(page.getByRole('button', {name: /^Need more context/})).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('textbox', {name: 'Reason · optional'})).toHaveValue('I would want the caller first')
-  await page.getByRole('button', {name: /^Submit answer/}).click()
-  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/cases/${CASE}$`))
+  await expect(direction(page, 2)).toBeChecked()
+  await expect(call(page).getByRole('textbox', {name: NOTE})).toHaveValue('I would want the caller first')
+  await call(page).getByRole('button', {name: 'Keep my call'}).click()
+  await expect(page.locator('#unwind-heading')).toBeFocused()
 })
 
 test('a dismissed One Tap does not return in the same session, and the sign-in button stays', async ({page}) => {
@@ -221,8 +227,8 @@ test('a dismissed One Tap does not return in the same session, and the sign-in b
   await expect(prompt).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
-  await page.goto(`/items/${PRACTICE_ITEM}`)
-  await expect(page.getByRole('heading', {name: 'Your answer'})).toBeVisible()
+  await page.goto(`/cases/${CASE}`)
+  await expect(call(page)).toBeVisible()
   await expect(prompt).toHaveCount(0)
 })
 
@@ -383,12 +389,12 @@ test('signing out everywhere ends other devices, and the owner can export and th
   await signIn(second, dana, 'plain')
   await practise(second)
   await second.goto('/settings/data')
-  await expect(second.getByText('1 practice call saved.')).toBeVisible()
+  await expect(second.getByText('1 call saved.')).toBeVisible()
   const download = second.waitForEvent('download')
   await second.getByRole('link', {name: 'Download my activity'}).click()
   const exported = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
   expect(exported.owner.account.email).toBe(`${dana}@example.test`)
-  expect(exported.practice.map((call: {item: string}) => call.item)).toEqual([PRACTICE_ITEM])
+  expect(exported.case_attempts.map((attempt: {case: string}) => attempt.case)).toEqual([CASE])
 
   await second.getByRole('region', {name: 'Danger zone'}).getByRole('button', {name: 'Delete…'}).click()
   const dialog = second.getByRole('dialog', {name: 'Delete my account and activity?'})

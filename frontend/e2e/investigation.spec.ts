@@ -87,29 +87,14 @@ async function edit(page: Page, source: string) {
   await expect(editor).toHaveCount(0)
 }
 
-test('a new user practises, follows the motif into a related investigation, keeps evidence, and finds both again', async ({page}) => {
+test('a new user investigates, keeps evidence, and finds it again', async ({page}) => {
   await asReviewer(page)
   await page.goto('/')
   await expect(page.getByRole('heading', {name: 'Make the call before you know how it ended.'})).toBeVisible()
   await expect(page.getByText('Pick up where you left off')).toHaveCount(0)
   await shot(page, 'journey-01-home-new', true)
 
-  await page.goto('/items/grpc-close-outside-pool-lock')
-  await page.getByRole('tab', {name: 'Caller'}).click()
-  await expect(page.getByRole('tabpanel', {name: 'Caller'})).not.toHaveText('Loading…')
-  await page.keyboard.press('[')
-  await expect(page.getByRole('tab', {name: 'Change', exact: true})).toHaveAttribute('aria-selected', 'true')
-  await page.keyboard.press('2')
-  await page.getByRole('button', {name: /^Submit answer/}).click()
-  await expect(page.getByRole('heading', {name: 'What happened'})).toBeVisible()
-  await page.getByRole('tab', {name: 'Close function'}).click()
-  await expect(page.getByRole('tabpanel', {name: 'Close function'})).not.toHaveText('Loading…')
-  await page.getByRole('button', {name: 'Try this in your own code'}).click()
-  await expect(page.getByText('The same question on a pending change')).toBeVisible()
-  await shot(page, 'journey-02-carry-related', true)
-  await page.getByRole('button', {name: 'Not now'}).click()
-  await page.getByRole('link', {name: 'Investigate →'}).click()
-
+  await page.goto(CANCELLATION)
   await expect(page).toHaveURL(/\/investigate\/inference-request-cancellation\?investigation=/)
   await expect(page.getByRole('heading', {name: 'Your prediction'})).toBeVisible()
   await page.getByLabel('The worker keeps running').check()
@@ -125,19 +110,15 @@ test('a new user practises, follows the motif into a related investigation, keep
   await nav(page).getByRole('link', {name: 'History'}).click()
   await expect(nav(page).getByRole('link', {name: 'History'})).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', {name: /Investigations · 1 · 1 kept check/})).toBeVisible()
-  await expect(page.getByRole('heading', {name: 'Practice · 1 call'})).toBeVisible()
   await expect(page.getByText('Kept · Cancel after the worker starts · contradicted')).toBeVisible()
-  await expect(page.getByText('You said Request changes.')).toBeVisible()
   await shot(page, 'journey-03-history', true)
 
   await page.getByRole('link', {name: 'LiCode home'}).click()
-  await expect(page.getByText('You carried this from practice')).toBeVisible()
   await expect(page.getByText('1 check kept')).toBeVisible()
   await nav(page).getByRole('link', {name: 'History'}).click()
   await page.getByRole('link', {name: 'Patterns'}).click()
   await expect(page).toHaveURL('/patterns')
   await expect(nav(page).getByRole('link', {name: 'History'})).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByText(/Practice · 1 call on historical changes/)).toBeVisible()
   await expect(page.getByText('Investigations with at least one step')).toBeVisible()
 })
 
@@ -235,13 +216,11 @@ test('an investigation-only user sees accurate Home, History, Patterns and kept 
   await call(page, 'Need more context')
 
   await page.goto('/patterns')
-  await expect(page.getByText('No practice calls yet.')).toBeVisible()
   await expect(page.getByText('No calls yet.')).toHaveCount(0)
   await expect(page.getByRole('row', {name: /Calls made/})).toContainText('1, 0 needing reaffirmation on the current code and runtime')
   await expect(page.getByRole('row', {name: /Predictions skipped/})).toContainText('1')
 
   await page.goto('/history')
-  await expect(page.getByText('No practice calls yet. Each one is set against a recorded outcome.')).toBeVisible()
   await expect(page.locator('.activity-row')).toContainText('Call made, evidence not kept')
   await expect(page.locator('.activity-row')).toContainText('Your call: Need more context')
 
@@ -249,7 +228,6 @@ test('an investigation-only user sees accurate Home, History, Patterns and kept 
   await expect(page).toHaveURL('/history')
   await page.goto('/')
   await expect(page.locator('.activity-row')).toHaveCount(1)
-  await expect(page.getByText('0 of 5 judged', {exact: true})).toBeVisible()
 })
 
 test('starting over keeps earlier work reachable, and the tenant case speaks only about tenants', async ({page}) => {

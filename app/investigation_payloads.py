@@ -37,11 +37,7 @@ def workbench_url(case_key: str, investigation_id: str, run_number: int | None) 
     return f"/investigate/{case_key}?{urlencode(query)}"
 
 
-def rehearsal_url(motif_name: str) -> str:
-    return f"/archive?{urlencode({'motif': motif_name})}"
-
-
-def case_payload(case: AuthoredCase, motif_name: str) -> dict[str, object]:
+def case_payload(case: AuthoredCase) -> dict[str, object]:
     """Everything the workbench shows before evidence exists. No observation or verdict is in here."""
     return {
         "key": case.key,
@@ -74,7 +70,6 @@ def case_payload(case: AuthoredCase, motif_name: str) -> dict[str, object]:
         "limitations": list(case.limitations),
         "proposed_source": case.proposed_source,
         "base_source": case.base_source,
-        "rehearsal": {"motif_name": motif_name, "archive_url": rehearsal_url(motif_name)},
     }
 
 

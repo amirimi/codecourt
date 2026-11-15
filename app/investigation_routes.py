@@ -14,8 +14,6 @@ from app.activity import (
     case_entries,
     investigation_summary,
     load_investigation,
-    practice_entries,
-    practice_in_progress,
     owner_investigations,
     started_summaries,
 )
@@ -23,7 +21,7 @@ from app.capacity import CapacityReached, refuse_event, refuse_investigation, us
 from app.cases import find_case
 from app.cases.model import AuthoredCase, sha256_text
 from app.checks import event_for
-from app.db import Investigation, Motif
+from app.db import Investigation
 from app.execution import BROWSER_LIMITS, Execution
 from app.identity import CurrentAuth, Database, OwnerId, require_account
 from app.investigation import (
@@ -58,10 +56,6 @@ def the_case(case_key: str) -> AuthoredCase:
     return case
 
 
-def motif_names(db: Session) -> dict[str, str]:
-    return {motif.key: motif.name for motif in db.scalars(select(Motif))}
-
-
 def earlier_investigations(db: Session, loaded: LoadedInvestigation) -> list[dict[str, object]]:
     """Other started investigations of the same case for this owner, so starting over never strands them."""
     others = db.scalars(
@@ -79,9 +73,8 @@ def earlier_investigations(db: Session, loaded: LoadedInvestigation) -> list[dic
 
 def workbench(db: Session, investigation: Investigation) -> dict[str, object]:
     loaded = load_investigation(db, investigation)
-    names = motif_names(db)
     return {
-        "case": case_payload(loaded.case, names[loaded.case.motif_key]),
+        "case": case_payload(loaded.case),
         "investigation": investigation_payload(
             loaded.case,
             investigation,
@@ -95,7 +88,7 @@ def workbench(db: Session, investigation: Investigation) -> dict[str, object]:
 
 @router.get("/investigate")
 def investigate_index(db: Database, owner_id: OwnerId):
-    return {"cases": case_entries(owner_investigations(db, owner_id), motif_names(db))}
+    return {"cases": case_entries(owner_investigations(db, owner_id))}
 
 
 @router.get("/history")
@@ -104,8 +97,6 @@ def history(db: Database, owner_id: OwnerId):
     return {
         "investigations": investigations,
         "kept_count": sum(len(summary["kept"]) for summary in investigations),
-        "practice": practice_entries(db, owner_id),
-        "practice_in_progress": practice_in_progress(db, owner_id),
     }
 
 

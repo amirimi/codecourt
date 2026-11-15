@@ -1,6 +1,6 @@
 import {PageLayout, Stack} from '@primer/react'
 import {useApi} from '../api'
-import {InvestigationRow, PracticeResumeRow, PracticeRow} from '../components/ActivityRow'
+import {InvestigationRow} from '../components/ActivityRow'
 import {Failure, Loading} from '../components/AsyncState'
 import {HistoryTabs} from '../components/HistoryTabs'
 import {InternalLink} from '../components/InternalLink'
@@ -14,7 +14,7 @@ export function HistoryScreen() {
   useDocumentTitle(titled('History'))
   if (loading) return <Loading label="Reading your history" />
   if (error || !data) return <Failure error={error ?? new Error('History is unavailable.')} />
-  const empty = data.investigations.length === 0 && data.practice.length === 0 && !data.practice_in_progress
+  const empty = data.investigations.length === 0
 
   return (
     <PublicationLayout width="large">
@@ -22,10 +22,7 @@ export function HistoryScreen() {
         <Stack gap="condensed">
           <HistoryTabs active="activity" />
           <h1 className="display display-large">Everything you have worked on.</h1>
-          <p className="lede">
-            Investigations and the evidence kept from them, then practice calls and the outcomes they were set against. The
-            two stay separate because they establish different things.
-          </p>
+          <p className="lede">Investigations and the evidence kept from them.</p>
         </Stack>
       </PageLayout.Header>
       <PageLayout.Content>
@@ -34,8 +31,7 @@ export function HistoryScreen() {
           {empty && (
             <div className="quiet">
               <p className="note">
-                Nothing yet. <InternalLink to="/investigate">Start an investigation</InternalLink> or{' '}
-                <InternalLink to="/archive">practise on a historical change</InternalLink>.
+                Nothing yet. <InternalLink to="/investigate">Start an investigation</InternalLink>.
               </p>
             </div>
           )}
@@ -54,23 +50,6 @@ export function HistoryScreen() {
               <ul className="activity-list">
                 {data.investigations.map((summary) => (
                   <InvestigationRow key={summary.id} summary={summary} action="Open" />
-                ))}
-              </ul>
-            )}
-          </section>
-          <section className="tool-surface" aria-labelledby="practice-heading">
-            <header className="tool-surface-head">
-              <h2 className="corpus-heading" id="practice-heading">
-                Practice · {data.practice.length} {data.practice.length === 1 ? 'call' : 'calls'}
-              </h2>
-            </header>
-            {data.practice.length === 0 && !data.practice_in_progress ? (
-              <p className="note tool-surface-empty">No practice calls yet. Each one is set against a recorded outcome.</p>
-            ) : (
-              <ul className="activity-list">
-                {data.practice_in_progress && <PracticeResumeRow entry={data.practice_in_progress} />}
-                {data.practice.map((entry) => (
-                  <PracticeRow key={entry.slug} entry={entry} />
                 ))}
               </ul>
             )}

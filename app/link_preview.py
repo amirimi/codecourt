@@ -18,15 +18,10 @@ from dataclasses import asdict, dataclass
 from html import escape
 from typing import Literal, assert_never
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
 from app import practice
 from app.cases import authored_cases, find_case
 from app.cases.model import AuthoredCase
-from app.db import Item, SessionLocal
 from app.patches import parse_patch
-from app.payloads import case_introduction
 from app.practice import Case, Track, find_track, track_of, tracks
 
 
@@ -43,9 +38,8 @@ SITE_DESCRIPTION = (
 SITE_HEADLINE = "Your agent writes fast. Your judgment decides what ships."
 SITE_SUBLINE = "Real changes from prominent open-source projects."
 
-CardKind = Literal["site", "item", "track", "case", "investigation"]
+CardKind = Literal["site", "track", "case", "investigation"]
 
-ITEM_PATH = re.compile(r"^/items/([^/]+)/?$")
 TRACK_PATH = re.compile(r"^/tracks/([^/]+)/?$")
 CASE_PATH = re.compile(r"^/cases/([^/]+)/?$")
 INVESTIGATION_PATH = re.compile(r"^/investigate/([^/]+)/?$")
@@ -89,10 +83,9 @@ def opening_lines(files: Sequence[dict[str, str]]) -> tuple[str, ...]:
     return marked([(line.line_type, line.value) for line in lines])
 
 
-def site_card(db: Session) -> Card:
-    """The card for every address that is not a case or a track, with the featured change's opening as its code."""
-    featured = db.scalar(select(Item).where(Item.featured.is_(True)))
-    assert featured is not None, "Seeding guarantees exactly one featured item."
+def site_card() -> Card:
+    """The card for every address that is not a case or a track, with the first track's first change as its code."""
+    featured = tracks()[0].cases[0]
     return Card(
         kind="site",
         key="site",
@@ -104,22 +97,6 @@ def site_card(db: Session) -> Card:
         code_label=featured.files[0]["path"],
         steps=0,
         image_alt="LiCode. Your agent writes fast. Your judgment decides what ships.",
-    )
-
-
-def item_card(item: Item) -> Card:
-    question = str(case_introduction(item)["heading"])
-    return Card(
-        kind="item",
-        key=item.slug,
-        title=question,
-        description=f"A real change from {item.repository}. Make the call before you see how it ended.",
-        headline=question,
-        subline=f"A real change from {item.repository}",
-        code=opening_lines(item.files),
-        code_label=item.files[0]["path"],
-        steps=0,
-        image_alt=f"LiCode case: {question}",
     )
 
 
@@ -172,12 +149,7 @@ def investigation_card(case: AuthoredCase) -> Card:
     )
 
 
-def matched_card(db: Session, path: str) -> Card | None:
-    if found := ITEM_PATH.match(path):
-        item = db.scalar(select(Item).where(Item.slug == found.group(1)))
-        if item is None:
-            return None
-        return item_card(item)
+def matched_card(path: str) -> Card | None:
     if found := TRACK_PATH.match(path):
         track = find_track(found.group(1))
         if track is None:
@@ -196,17 +168,16 @@ def matched_card(db: Session, path: str) -> Card | None:
     return None
 
 
-def card_for_path(db: Session, path: str) -> Card:
+def card_for_path(path: str) -> Card:
     """The card for an address. Anything that is not a known case or track gets the site card."""
-    found = matched_card(db, path)
+    found = matched_card(path)
     if found is not None:
         return found
-    return site_card(db)
+    return site_card()
 
 
-def all_cards(db: Session) -> list[Card]:
-    cards = [site_card(db)]
-    cards.extend(item_card(item) for item in db.scalars(select(Item).order_by(Item.sort_order)))
+def all_cards() -> list[Card]:
+    cards = [site_card()]
     for track in tracks():
         cards.append(track_card(track))
         cards.extend(case_card(case) for case in track.cases)
@@ -219,7 +190,7 @@ def page_title(card: Card) -> str:
     match card.kind:
         case "site":
             return SITE_TITLE
-        case "item" | "track" | "case" | "investigation":
+        case "track" | "case" | "investigation":
             return f"{plain(card.title)} · {SITE_NAME}"
         case _:
             assert_never(card.kind)
@@ -258,9 +229,7 @@ def head_tags(card: Card, path: str, origin: str | None) -> str:
 
 
 def main() -> None:
-    with SessionLocal() as db:
-        cards = all_cards(db)
-    print(json.dumps([{**asdict(card), "image_name": card.image_name} for card in cards], indent=2))
+    print(json.dumps([{**asdict(card), "image_name": card.image_name} for card in all_cards()], indent=2))
 
 
 if __name__ == "__main__":

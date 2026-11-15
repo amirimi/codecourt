@@ -16,7 +16,7 @@ function DeleteDialog({label, onClose}: {label: string; onClose: () => void}) {
   const [typed, setTyped] = useState('')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
-  let consequence = 'This deletes every practice call, carry, investigation and kept check saved for this browser.'
+  let consequence = 'This deletes every investigation and kept check saved for this browser.'
   if (me.account !== null) consequence = 'This deletes your account and everything saved in it, and signs out every device.'
 
   async function confirm() {
@@ -40,8 +40,7 @@ function DeleteDialog({label, onClose}: {label: string; onClose: () => void}) {
       ]}
     >
       <p>
-        {consequence} Your practice calls leave the response counts others see. Unsaved drafts in this browser are deleted
-        too. This cannot be undone.
+        {consequence} Unsaved drafts in this browser are deleted too. This cannot be undone.
       </p>
       <FormControl>
         <FormControl.Label>Type “{DELETE_CONFIRMATION}” to confirm</FormControl.Label>
@@ -81,11 +80,11 @@ export function DataSection() {
         <summary>What is shared and what is counted</summary>
         <ul className="limits">
           <li>
-            The export holds every practice call and reason, carry, your topics, and each investigation with its full event
-            log and kept records.
+            The export holds every call and its note, your topics, and each investigation with its full event log and kept
+            records.
           </li>
           <li>Unsaved edits stay in this browser's local storage until you save or discard them. They are not exported and never run.</li>
-          <li>Practice calls feed the aggregate response counts shown to everyone. Investigations are never shared.</li>
+          <li>Calls and investigations are never shown to anyone else.</li>
           <li>
             LiCode counts visits with Umami, a cookieless tool running on LiCode's own server. It sees which pages load and a
             few steps such as sharing, never who you are or what you answered.

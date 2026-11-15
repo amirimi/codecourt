@@ -1,4 +1,4 @@
-import {answer, asReviewer, expect, test} from './support'
+import {asReviewer, expect, keepCall, test} from './support'
 import type {Page} from '@playwright/test'
 
 interface Sent {
@@ -84,9 +84,9 @@ test('signing in, answering and sharing each record one event with only its own 
     expect.objectContaining({data: {step: 'topics', action: 'skip'}}),
   ])
 
-  await page.goto('/items/django-message-header-parser')
-  await answer(page, '2')
-  expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'practice'}})])
+  await page.goto('/cases/django-message-header-parser')
+  await keepCall(page, '2')
+  expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'track'}})])
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.getByRole('button', {name: 'Share this case'}).click()

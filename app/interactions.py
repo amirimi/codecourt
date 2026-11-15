@@ -1,8 +1,8 @@
 """Interaction records: the steps people take through a case, kept so LiCode can see where they stop.
 
 Each record names its owner, guest or account, so the steps before and after registration form one trail. The page
-records the steps only it sees, and the server records sign-in. Judgments and investigation steps already live in
-their own tables and are not copied here. A record holds no address, user agent or free text.
+records the steps only it sees, and the server records sign-in. Calls and investigation steps already live in their
+own tables and are not copied here. A record holds no address, user agent or free text.
 """
 
 from __future__ import annotations
@@ -24,11 +24,6 @@ MAX_DETAIL_VALUE = 200
 
 PageKind = Literal[
     "visit",
-    "case_opened",
-    "context_opened",
-    "outcome_viewed",
-    "next_case",
-    "carry_opened",
     "sign_in_prompted",
     "one_tap_shown",
     "one_tap_dismissed",

@@ -117,7 +117,12 @@ WITH members (track_key, case_key) AS (
         ('cancel-cleanly', 'fire-and-forget-audit'),
         ('cancel-cleanly', 'swallowed-cancellation'),
         ('cancel-cleanly', 'taskgroup-batch'),
-        ('cancel-cleanly', 'shutdown-before-cleanup')
+        ('cancel-cleanly', 'shutdown-before-cleanup'),
+        ('django-message-header-parser', 'django-message-header-parser'),
+        ('kubernetes-bounded-event-workers', 'kubernetes-bounded-event-workers'),
+        ('grpc-close-outside-pool-lock', 'grpc-close-outside-pool-lock'),
+        ('prometheus-fresh-label-map', 'prometheus-fresh-label-map'),
+        ('django-cache-sentinel-header', 'django-cache-sentinel-header')
 ),
 tracks AS (
     SELECT track_key, COUNT(*) AS cases FROM members GROUP BY track_key
@@ -160,7 +165,12 @@ WITH positions (track_key, position, case_key) AS (
         ('cancel-cleanly', 2, 'fire-and-forget-audit'),
         ('cancel-cleanly', 3, 'swallowed-cancellation'),
         ('cancel-cleanly', 4, 'taskgroup-batch'),
-        ('cancel-cleanly', 5, 'shutdown-before-cleanup')
+        ('cancel-cleanly', 5, 'shutdown-before-cleanup'),
+        ('django-message-header-parser', 1, 'django-message-header-parser'),
+        ('kubernetes-bounded-event-workers', 1, 'kubernetes-bounded-event-workers'),
+        ('grpc-close-outside-pool-lock', 1, 'grpc-close-outside-pool-lock'),
+        ('prometheus-fresh-label-map', 1, 'prometheus-fresh-label-map'),
+        ('django-cache-sentinel-header', 1, 'django-cache-sentinel-header')
 )
 SELECT
     p.track_key,

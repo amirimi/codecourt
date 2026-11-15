@@ -28,15 +28,12 @@ from app.capacity import fits_together, usage_of
 from app.db import (
     Account,
     AccountIdentity,
-    Carry,
     CaseAttempt,
     CaseReport,
     GitHubSnapshot,
     InteractionRecord,
     Investigation,
     InvestigationEvent,
-    Item,
-    Judgment,
     Owner,
 )
 from app.identity import HOME_PATH, Auth, issue, new_owner, owner_reference, revoke_owner
@@ -67,21 +64,19 @@ class ProviderIdentity:
 
 @dataclass(frozen=True)
 class Work:
-    practice_calls: int
+    calls: int
     investigations: int
     kept_checks: int
 
     @property
     def empty(self) -> bool:
-        return self.practice_calls == 0 and self.investigations == 0 and self.kept_checks == 0
+        return self.calls == 0 and self.investigations == 0 and self.kept_checks == 0
 
 
 @dataclass(frozen=True)
 class Claim:
     mode: ClaimMode
     moved: Work | None = None
-    dropped_practice_calls: int = 0
-    dropped_carries: int = 0
     guest_owner_ref: str | None = None
 
 
@@ -93,7 +88,7 @@ class SignedIn:
 
 
 def work_of(db: Session, owner_id: str) -> Work:
-    practice = db.scalar(select(func.count()).select_from(Judgment).where(Judgment.owner_id == owner_id))
+    calls = db.scalar(select(func.count()).select_from(CaseAttempt).where(CaseAttempt.owner_id == owner_id))
     started = db.scalar(
         select(func.count(func.distinct(InvestigationEvent.investigation_id)))
         .join(Investigation, Investigation.id == InvestigationEvent.investigation_id)
@@ -105,7 +100,11 @@ def work_of(db: Session, owner_id: str) -> Work:
         .join(Investigation, Investigation.id == InvestigationEvent.investigation_id)
         .where(Investigation.owner_id == owner_id, InvestigationEvent.kind == "kept")
     )
-    return Work(practice_calls=practice or 0, investigations=started or 0, kept_checks=kept or 0)
+    return Work(calls=calls or 0, investigations=started or 0, kept_checks=kept or 0)
+
+
+def work_counts(work: Work) -> dict[str, int]:
+    return {"calls": work.calls, "investigations": work.investigations, "kept_checks": work.kept_checks}
 
 
 def picture_url(claim: object) -> str | None:
@@ -284,35 +283,11 @@ def merge_into(db: Session, source: Owner, target: Owner) -> Claim:
     moved = work_of(db, source.id)
     db.execute(update(Investigation).where(Investigation.owner_id == source.id).values(owner_id=target.id))
     db.execute(update(InteractionRecord).where(InteractionRecord.owner_id == source.id).values(owner_id=target.id))
-    judged = select(Judgment.item_id).where(Judgment.owner_id == target.id)
-    db.execute(
-        update(Judgment)
-        .where(Judgment.owner_id == source.id, Judgment.item_id.not_in(judged))
-        .values(owner_id=target.id)
-    )
-    carried = select(Carry.motif_key).where(Carry.owner_id == target.id)
-    db.execute(
-        update(Carry)
-        .where(Carry.owner_id == source.id, Carry.motif_key.not_in(carried))
-        .values(owner_id=target.id)
-    )
-    dropped_calls = db.scalar(select(func.count()).select_from(Judgment).where(Judgment.owner_id == source.id)) or 0
-    dropped_carries = db.scalar(select(func.count()).select_from(Carry).where(Carry.owner_id == source.id)) or 0
     if target.resume_path == HOME_PATH:
         target.resume_path = source.resume_path
     db.flush()
     db.execute(delete(Owner).where(Owner.id == source.id))
-    return Claim(
-        mode="merged",
-        moved=Work(
-            practice_calls=moved.practice_calls - dropped_calls,
-            investigations=moved.investigations,
-            kept_checks=moved.kept_checks,
-        ),
-        dropped_practice_calls=dropped_calls,
-        dropped_carries=dropped_carries,
-        guest_owner_ref=owner_reference(source.id),
-    )
+    return Claim(mode="merged", moved=moved, guest_owner_ref=owner_reference(source.id))
 
 
 def claim_guest(
@@ -323,7 +298,7 @@ def claim_guest(
     now: datetime,
 ) -> tuple[Owner | None, Claim]:
     source = db.scalar(select(Owner).where(Owner.id == guest.owner_id).with_for_update())
-    if source is None or source.cohort is not None:
+    if source is None:
         return owner, Claim(mode="claimed_elsewhere")
     if source.account_id == account.id:
         return owner, Claim(mode="already_claimed")
@@ -395,30 +370,23 @@ def identity_export(identity: AccountIdentity) -> dict[str, object]:
 
 
 def report_exports(db: Session, owner_id: str) -> list[dict[str, object]]:
-    """Each report with the case it was about: a practice item's slug, or a case's key."""
+    """Each report with the key of the case it was about."""
     rows = db.execute(
-        select(CaseReport, Item.slug, CaseAttempt.case_key)
-        .outerjoin(Judgment, Judgment.id == CaseReport.judgment_id)
-        .outerjoin(Item, Item.id == Judgment.item_id)
-        .outerjoin(CaseAttempt, CaseAttempt.id == CaseReport.attempt_id)
+        select(CaseReport, CaseAttempt.case_key)
+        .join(CaseAttempt, CaseAttempt.id == CaseReport.attempt_id)
         .where(CaseReport.owner_id == owner_id)
         .order_by(CaseReport.created_at, CaseReport.id)
     ).tuples()
-    exported = []
-    for report, slug, case_key in rows:
-        case = slug
-        if case is None:
-            case = case_key
-        exported.append(
-            {
-                "case": case,
-                "reason": report.reason,
-                "note": report.note,
-                "created_at": iso(report.created_at),
-                "updated_at": iso(report.updated_at),
-            }
-        )
-    return exported
+    return [
+        {
+            "case": case_key,
+            "reason": report.reason,
+            "note": report.note,
+            "created_at": iso(report.created_at),
+            "updated_at": iso(report.updated_at),
+        }
+        for report, case_key in rows
+    ]
 
 
 def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]:
@@ -436,32 +404,6 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
             "topics": [saved.tag for saved in owner.account.tags],
             "identities": [identity_export(identity) for identity in owner.account.identities],
         }
-    practice = [
-        {
-            "item": item.slug,
-            "title": item.title,
-            "decision": judgment.decision,
-            "reason": judgment.reason,
-            "confidence": judgment.confidence,
-            "findings_read": judgment.findings_read,
-            "time_to_judgment_ms": judgment.time_to_judgment_ms,
-            "opened_contexts": judgment.opened_contexts,
-            "selected_lines": judgment.selected_lines,
-            "created_at": iso(judgment.created_at),
-        }
-        for judgment, item in db.execute(
-            select(Judgment, Item)
-            .join(Item, Item.id == Judgment.item_id)
-            .where(Judgment.owner_id == owner.id)
-            .order_by(Judgment.created_at)
-        ).tuples()
-    ]
-    carries = [
-        {"motif": carry.motif_key, "item": item.slug, "outcome": carry.outcome, "created_at": iso(carry.created_at)}
-        for carry, item in db.execute(
-            select(Carry, Item).join(Item, Item.id == Carry.item_id).where(Carry.owner_id == owner.id)
-        ).tuples()
-    ]
     investigations = []
     for investigation in db.scalars(
         select(Investigation).where(Investigation.owner_id == owner.id).order_by(Investigation.created_at)
@@ -494,8 +436,6 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
         "preferences": {
             "resume_path": owner.resume_path,
         },
-        "practice": practice,
-        "carries": carries,
         "investigations": investigations,
         "case_attempts": [
             {

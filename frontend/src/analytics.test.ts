@@ -66,7 +66,7 @@ describe('recording an event', () => {
   })
 
   it('does nothing when the tracker never loads', () => {
-    trackEvent({name: 'answer', kind: 'practice'})
+    trackEvent({name: 'answer', kind: 'track'})
     expect(() => flushPending()).not.toThrow()
   })
 

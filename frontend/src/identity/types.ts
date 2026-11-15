@@ -1,7 +1,7 @@
 export type OwnerKind = 'guest' | 'account'
 
 export interface Work {
-  practice_calls: number
+  calls: number
   investigations: number
   kept_checks: number
 }
@@ -41,8 +41,6 @@ export type ClaimMode = 'none' | 'declined' | 'attached' | 'merged' | 'already_c
 export interface Claim {
   mode: ClaimMode
   moved: Work | null
-  dropped_practice_calls: number
-  dropped_carries: number
   guest_owner_ref: string | null
 }
 
@@ -68,5 +66,5 @@ export function accountLabel(account: Account) {
 }
 
 export function hasWork(work: Work | null) {
-  return work !== null && work.practice_calls + work.investigations + work.kept_checks > 0
+  return work !== null && work.calls + work.investigations + work.kept_checks > 0
 }

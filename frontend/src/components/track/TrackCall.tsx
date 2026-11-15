@@ -140,7 +140,7 @@ export function KeptCall({trackCase, attempt}: {trackCase: TrackCase; attempt: T
       </p>
       <div className="result-actions">
         <ShareIconButton page={challengePage(`/cases/${trackCase.key}`, trackCase.title)} label="Share this case" />
-        <ReportCase key={attempt.id} target={{attempt_id: attempt.id}} initial={attempt.report} />
+        <ReportCase key={attempt.id} attemptId={attempt.id} initial={attempt.report} />
       </div>
     </section>
   )

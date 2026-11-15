@@ -68,8 +68,7 @@ export function SignInDialog({answer, onClose}: Props) {
           </SegmentedControl>
         )}
         <Text as="p" className="body-muted">
-          Keep it to add it to your account and reach it on any device. Where your account already has a call on the same
-          item or a carry for the same motif, the account's version stays. Leave it here if this browser is shared; it stays
+          Keep it to add it to your account and reach it on any device. Leave it here if this browser is shared. It stays
           with this browser and returns when you sign out.
         </Text>
         <p className="form-status" role="status">{status}</p>
@@ -91,7 +90,7 @@ export function SignInDialog({answer, onClose}: Props) {
       ]}
     >
       {prepared}
-      <Text as="p">Your practice calls, investigations and kept checks follow your account to any device.</Text>
+      <Text as="p">Your calls, investigations and kept checks follow your account to any device.</Text>
       <Text as="p" className="body-muted">
         From Google, LiCode keeps your name, your email and the address of your profile photo.
         {me.github_available &&

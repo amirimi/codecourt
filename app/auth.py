@@ -35,6 +35,7 @@ from app.accounts import (
     picture_url,
     providers_of,
     sign_in,
+    work_counts,
     work_of,
 )
 from app.config import CONFIG, GOOGLE_METADATA_URL, SignIn
@@ -154,7 +155,7 @@ def work_payload(db: Session, auth: Auth) -> dict[str, int] | None:
     if auth.kind != "guest":
         return None
     work = work_of(db, auth.owner_id)
-    return {"practice_calls": work.practice_calls, "investigations": work.investigations, "kept_checks": work.kept_checks}
+    return work_counts(work)
 
 
 def me_payload(db: Session, auth: Auth, notice: str | None) -> dict[str, object]:
@@ -237,18 +238,8 @@ async def login(request: Request, payload: LoginPayload, auth: CurrentAuth) -> d
 def claim_payload(claim: Claim) -> dict[str, object]:
     moved = None
     if claim.moved is not None:
-        moved = {
-            "practice_calls": claim.moved.practice_calls,
-            "investigations": claim.moved.investigations,
-            "kept_checks": claim.moved.kept_checks,
-        }
-    return {
-        "mode": claim.mode,
-        "moved": moved,
-        "dropped_practice_calls": claim.dropped_practice_calls,
-        "dropped_carries": claim.dropped_carries,
-        "guest_owner_ref": claim.guest_owner_ref,
-    }
+        moved = work_counts(claim.moved)
+    return {"mode": claim.mode, "moved": moved, "guest_owner_ref": claim.guest_owner_ref}
 
 
 def starting_guest(db: Session, token: str | None, guest_credential: str, now: datetime) -> Auth | None:

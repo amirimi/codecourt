@@ -252,7 +252,7 @@ test('an account with nothing selected saves nothing on opening Settings, and it
   expect(await onboarded(page)).toBe(true)
 })
 
-test('a topic chosen without GitHub moves Home to a matching change, and Review this change opens it', async ({page}) => {
+test('a topic chosen without GitHub moves Home to a matching track, and Review this change opens its case', async ({page}) => {
   const subject = person('suggested')
   const specimen = page.locator('.home-specimen')
   await page.goto('/settings/topics')
@@ -260,9 +260,9 @@ test('a topic chosen without GitHub moves Home to a matching change, and Review 
   await expect(page).toHaveURL(/\/settings\/topics$/)
   await Promise.all([saved(page), group(page, 'On LiCode').getByRole('button', {name: 'Go', exact: true}).click()])
   await page.getByRole('link', {name: 'LiCode home'}).click()
-  await expect(specimen).toContainText('prometheus/client_golang · Go')
+  await expect(specimen).toContainText('kubernetes/kubernetes · Go')
   await page.getByRole('button', {name: 'Review this change'}).click()
-  await expect(page).toHaveURL(/\/items\/prometheus-fresh-label-map/)
+  await expect(page).toHaveURL(/\/cases\/kubernetes-bounded-event-workers$/)
 })
 
 test('a typed topic lands in the row and saves, a typo offers the tag it most likely meant, and a removed one stays until a reload', async ({page}) => {

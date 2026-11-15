@@ -1,8 +1,7 @@
-"""One reading of everything an owner has done, across practice and investigation.
+"""One reading of an owner's investigations and kept checks.
 
-Practice judgments, carries, investigations and kept checks stay in their own tables. This module projects
-them into entries that Home, History, Investigate and Patterns share, so each page describes the same work
-with the same words. Practice results and investigation results are never merged into one score.
+Investigations and kept checks stay in their own tables. This module projects them into entries that Home, History,
+Investigate and Patterns share, so each page describes the same work with the same words.
 """
 
 from __future__ import annotations
@@ -15,13 +14,12 @@ from sqlalchemy.orm import Session
 
 from app.cases import authored_cases, find_case
 from app.cases.model import AuthoredCase
-from app.db import Carry, Investigation, Item, Judgment, Owner
+from app.db import Investigation
 from app.evidence import RunIdentity, interpret, stale_reasons
-from app.identity import HOME_PATH
 from app.investigation import InvestigationState, Prediction, current_identity, fold
 from app.investigation_payloads import check_summary, workbench_url
 from app.investigation_store import events_of
-from app.review import CARRY_OUTCOME_LABELS, DECISION_LABELS
+from app.review import DECISION_LABELS
 from app.runtime import pinned_environment
 
 
@@ -174,80 +172,6 @@ def prediction_phrase(state: InvestigationState) -> str | None:
             return "prediction skipped"
 
 
-PRACTICE_STAGES = {
-    "carry": "Outcome read, carry not answered",
-    "judged": "Answer submitted, next step open",
-    "case": "Opened, no call yet",
-}
-
-
-def practice_in_progress(db: Session, owner_id: str) -> dict[str, object] | None:
-    """The practice item this browser left open, read from the resume path without redirecting anyone to it."""
-    browser = db.get(Owner, owner_id)
-    if browser is None or not browser.resume_path or browser.resume_path == HOME_PATH:
-        return None
-    path = browser.resume_path.split("?")[0].strip("/").split("/")
-    if len(path) < 2 or path[0] != "items":
-        return None
-    item = db.scalar(select(Item).where(Item.slug == path[1]))
-    if item is None:
-        return None
-    url = browser.resume_path
-    step = "case"
-    if len(path) > 2 and path[2] == "carry":
-        step = "carry"
-    elif len(path) > 2:
-        url = url.replace(f"/items/{item.slug}/{path[2]}", f"/items/{item.slug}", 1)
-    if step == "case" and judged(db, owner_id, item):
-        step = "judged"
-    return {
-        "kind": "practice",
-        "slug": item.slug,
-        "title": item.title,
-        "repository": item.repository,
-        "provenance": f"Historical change · {item.repository}",
-        "outcome_type": "Recorded outcome",
-        "stage_label": PRACTICE_STAGES[step],
-        "url": url,
-    }
-
-
-def judged(db: Session, owner_id: str, item: Item) -> bool:
-    return db.scalar(select(Judgment.id).where(Judgment.owner_id == owner_id, Judgment.item_id == item.id)) is not None
-
-
-def practice_entries(db: Session, owner_id: str) -> list[dict[str, object]]:
-    rows = db.execute(
-        select(Judgment, Item)
-        .join(Item, Judgment.item_id == Item.id)
-        .where(Judgment.owner_id == owner_id)
-        .order_by(Judgment.created_at.desc())
-    ).all()
-    carries = {carry.item_id: carry for carry in db.scalars(select(Carry).where(Carry.owner_id == owner_id))}
-    entries = []
-    for judgment, item in rows:
-        carry = carries.get(item.id)
-        carried = None
-        if carry is not None:
-            carried = CARRY_OUTCOME_LABELS[carry.outcome]
-        entries.append(
-            {
-                "kind": "practice",
-                "slug": item.slug,
-                "title": item.title,
-                "repository": item.repository,
-                "provenance": f"Historical change · {item.repository}",
-                "outcome_type": "Recorded outcome",
-                "call": DECISION_LABELS[judgment.decision],
-                "outcome": item.outcome,
-                "carried": carried,
-                "url": f"/items/{item.slug}",
-                "at": judgment.created_at.isoformat(),
-            }
-        )
-    return entries
-
-
 def sort_key(summary: dict[str, object]) -> str:
     return str(summary["last_activity"])
 
@@ -257,7 +181,7 @@ def started_summaries(loaded: list[LoadedInvestigation]) -> list[dict[str, objec
     return sorted(summaries, key=sort_key, reverse=True)
 
 
-def case_entries(loaded: list[LoadedInvestigation], motif_names: dict[str, str]) -> list[dict[str, object]]:
+def case_entries(loaded: list[LoadedInvestigation]) -> list[dict[str, object]]:
     """Each authored case with this browser's latest started investigation of it, and how many came before."""
     entries = []
     for case in authored_cases():
@@ -274,7 +198,6 @@ def case_entries(loaded: list[LoadedInvestigation], motif_names: dict[str, str])
                 "provenance": case.provenance_label,
                 "repository": case.repository,
                 "language": case.language,
-                "motif_name": motif_names[case.motif_key],
                 "start_url": f"/investigate/{case.key}",
                 "latest": latest,
                 "investigation_count": len(mine),

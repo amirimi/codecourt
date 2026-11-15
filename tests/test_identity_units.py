@@ -126,7 +126,7 @@ def test_only_the_test_environment_accepts_another_provider():
         ("javascript:alert(1)", "/"),
         ("history", "/"),
         ("/api/auth/logout", "/"),
-        ("/items/x\r\nSet-Cookie: a=b", "/"),
+        ("/cases/x\r\nSet-Cookie: a=b", "/"),
     ],
 )
 def test_sign_in_returns_only_to_same_origin_pages(given, expected):

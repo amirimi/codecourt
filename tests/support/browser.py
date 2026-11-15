@@ -124,25 +124,17 @@ class Browser:
         assert response.status_code == expected, response.text
         return response.json()
 
-    def judge(self, slug: str, decision: str = "merge", reason: str | None = None, expected: int = 200) -> str:
-        """Submit a prepared answer in one request, as the page does. Only a signed-in browser can."""
-        confidence = None
-        if reason is not None:
-            confidence = 3
-        response = self.client.post(
-            f"/api/items/{slug}/judgments",
-            json={
-                "decision": decision,
-                "reason": reason,
-                "confidence": confidence,
-                "time_to_judgment_ms": 12_000,
-                "opened_contexts": [],
-            },
-        )
+    def call(self, case_key: str, direction: str = "carry", note: str | None = None, expected: int = 200) -> str:
+        """Keep a call on a case in one request, as the page does, and return the kept call's id. Only a signed-in
+        browser can."""
+        body: dict[str, object] = {"attempt_id": str(uuid4()), "direction": direction, "opened_views": [], "elapsed_ms": 12_000}
+        if note is not None:
+            body["note"] = note
+        response = self.client.post(f"/api/cases/{case_key}/attempts", json=body)
         assert response.status_code == expected, response.text
         if expected != 200:
             return ""
-        return response.json()["judgment_id"]
+        return response.json()["attempt"]["id"]
 
     def get(self, url: str, **kwargs) -> httpx.Response:
         return self.client.get(url, **kwargs)
@@ -274,7 +266,7 @@ def guest_client() -> tuple[httpx.Client, str]:
 
 
 def account_client() -> tuple[httpx.Client, str]:
-    """A browser signed in to a new account, as every judgment now needs: its client and its owner id."""
+    """A browser signed in to a new account, as every call needs: its client and its owner id."""
     browser = Browser()
     browser.sign_in(f"tester-{uuid4().hex[:12]}", keep=False)
     return browser.client, browser.owner_id

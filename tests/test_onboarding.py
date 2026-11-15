@@ -28,11 +28,11 @@ from tests.support.browser import Browser, database_url
 ASYNC_TRACK = "cancel-cleanly"
 REQUESTS_TRACK = "requests-credentials"
 REQUESTS_CASE = "netrc-hostname-lookup"
-DJANGO_CHANGE = "django-message-header-parser"
-DJANGO_CACHE_CHANGE = "django-cache-sentinel-header"
-KUBERNETES_CHANGE = "kubernetes-bounded-event-workers"
-GRPC_CHANGE = "grpc-close-outside-pool-lock"
-PROMETHEUS_CHANGE = "prometheus-fresh-label-map"
+DJANGO_TRACK = "django-message-header-parser"
+DJANGO_CACHE_TRACK = "django-cache-sentinel-header"
+KUBERNETES_TRACK = "kubernetes-bounded-event-workers"
+GRPC_TRACK = "grpc-close-outside-pool-lock"
+PROMETHEUS_TRACK = "prometheus-fresh-label-map"
 
 
 @pytest.fixture
@@ -250,7 +250,14 @@ def test_home_features_the_track_that_shares_the_most_topics_and_shows_them(brow
     choose(browser, ["asyncio", "python"])
     page = home(browser)
     assert page["track"]["key"] == ASYNC_TRACK
-    assert [other["key"] for other in page["other_tracks"]] == [REQUESTS_TRACK]
+    assert [other["key"] for other in page["other_tracks"]] == [
+        REQUESTS_TRACK,
+        DJANGO_TRACK,
+        DJANGO_CACHE_TRACK,
+        KUBERNETES_TRACK,
+        GRPC_TRACK,
+        PROMETHEUS_TRACK,
+    ]
     assert page["topics"] == [{"key": "asyncio", "label": "asyncio"}, {"key": "python", "label": "Python"}]
 
 
@@ -263,73 +270,66 @@ def test_the_latest_attempt_still_decides_the_featured_track(browsers):
     assert home(browser)["track"]["key"] == REQUESTS_TRACK
 
 
-def home_change(browser: Browser) -> str:
-    page = home(browser)
-    assert page["practice"]["waiting"]["slug"] == page["specimen"]["slug"]
-    return page["specimen"]["slug"]
+def featured(browser: Browser) -> str:
+    return home(browser)["track"]["key"]
 
 
-def next_change(browser: Browser, slug: str, query: str = "") -> str:
-    response = browser.get(f"/api/items/{slug}/reveal{query}")
-    assert response.status_code == 200, response.text
-    return response.json()["next_item"]["slug"]
+def finish(browser: Browser, track_key: str) -> None:
+    """Keep a call on the only case of a journey of one and report its Unwind shown, which finishes it."""
+    attempt_id = browser.call(track_key)
+    assert browser.post(f"/api/attempts/{attempt_id}/seen").status_code == 200
 
 
 def test_a_person_with_no_topics_and_no_github_keeps_the_catalog_order(browsers):
     browser = google_account(browsers)
-    assert home_change(browser) == DJANGO_CHANGE
-    browser.judge(DJANGO_CHANGE)
-    assert next_change(browser, DJANGO_CHANGE) == KUBERNETES_CHANGE
-    assert home_change(browser) == KUBERNETES_CHANGE
+    assert featured(browser) == REQUESTS_TRACK
+    assert [other["key"] for other in home(browser)["other_tracks"]] == [
+        ASYNC_TRACK,
+        DJANGO_TRACK,
+        KUBERNETES_TRACK,
+        GRPC_TRACK,
+        PROMETHEUS_TRACK,
+        DJANGO_CACHE_TRACK,
+    ]
 
 
-def test_home_and_the_next_change_follow_a_chosen_topic(browsers):
+def test_home_follows_a_chosen_topic_and_moves_on_once_a_journey_of_one_is_finished(browsers):
     browser = google_account(browsers)
     choose(browser, ["go"])
-    assert home_change(browser) == PROMETHEUS_CHANGE
-    browser.judge(PROMETHEUS_CHANGE)
-    assert next_change(browser, PROMETHEUS_CHANGE) == GRPC_CHANGE
-    browser.judge(GRPC_CHANGE)
-    assert next_change(browser, GRPC_CHANGE) == KUBERNETES_CHANGE
-    browser.judge(KUBERNETES_CHANGE)
-    assert next_change(browser, KUBERNETES_CHANGE) == DJANGO_CACHE_CHANGE
-
-
-def test_a_filter_still_limits_the_next_change(browsers):
-    browser = google_account(browsers)
-    choose(browser, ["go", "python"])
-    browser.judge(DJANGO_CHANGE)
-    assert next_change(browser, DJANGO_CHANGE) == PROMETHEUS_CHANGE
-    assert next_change(browser, DJANGO_CHANGE, "?language=Python") == DJANGO_CACHE_CHANGE
+    assert featured(browser) == KUBERNETES_TRACK
+    finish(browser, KUBERNETES_TRACK)
+    assert featured(browser) == GRPC_TRACK
+    finish(browser, GRPC_TRACK)
+    assert featured(browser) == PROMETHEUS_TRACK
 
 
 def test_tags_found_on_github_count_when_nothing_is_chosen(browsers):
     browser = github_account(browsers)
     read_in_full(browser)
     choose(browser, [])
-    browser.judge(DJANGO_CHANGE)
-    browser.judge(DJANGO_CACHE_CHANGE)
-    assert home_change(browser) == PROMETHEUS_CHANGE
+    assert featured(browser) == DJANGO_TRACK
+    finish(browser, DJANGO_TRACK)
+    assert featured(browser) == DJANGO_CACHE_TRACK
 
 
 def test_choosing_a_tag_tips_an_even_match_and_removing_it_tips_it_back(browsers):
     browser = github_account(browsers)
     read_in_full(browser)
     choose(browser, [])
-    assert home(browser)["track"]["key"] == REQUESTS_TRACK
-    choose(browser, ["asyncio"])
-    assert home(browser)["track"]["key"] == ASYNC_TRACK
+    assert featured(browser) == DJANGO_TRACK
+    choose(browser, ["caching"])
+    assert featured(browser) == DJANGO_CACHE_TRACK
     choose(browser, [])
-    assert home(browser)["track"]["key"] == REQUESTS_TRACK
+    assert featured(browser) == DJANGO_TRACK
 
 
 def test_disconnecting_github_leaves_only_the_chosen_topics(browsers):
     browser = google_account(browsers)
     browser.connect_github(f"octo-{uuid4().hex[:10]}")
     choose(browser, ["go"])
-    assert home_change(browser) == DJANGO_CHANGE
+    assert featured(browser) == DJANGO_TRACK
     assert browser.post("/api/account/github/disconnect").status_code == 200
-    assert home_change(browser) == PROMETHEUS_CHANGE
+    assert featured(browser) == KUBERNETES_TRACK
 
 
 def test_home_never_serves_a_changes_tags(browsers):
