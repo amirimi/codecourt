@@ -69,6 +69,22 @@ M2b_hunks:
     unharnessable, because the fix's tests never run a file the introducing change touched. Eight of the rest add or
     rewrite 67 to 563 lines, and click 3484 still shows 139 lines with 78 changed.
   consequence: Hunks help little for F1. The introducing changes are large by nature, and F3 carries those fixes.
+lineage_spike:
+  question: Does one function's history yield enough behaviour changes to source challenges from, with no model?
+  answer: >-
+    Code changes are plentiful and behaviour changes are not. 31 to 383 functions per development repository changed
+    code three or more times since 2019, but only 5 to 23% of code changes came with a test naming the function. 140
+    functions across the seven repositories have three tested changes since 2019: anyio 74, click 19, packaging 15,
+    attrs 14, marshmallow 12, quart 5, requests 1. should_strip_auth shows two real behaviour changes in four code
+    changes, its creation by 4718 and the default-port fix 4851, once inputs come from each change's own test diff.
+  evidence: >-
+    lineage-spike/, run on 2026-11-15. A code change is a change to the function's syntax tree without docstrings.
+    A tested change also edits a test line naming the function in the same commit. The table used the first-tier
+    harness, whose missing attributes made the 2019 trusted-domains change look like a raise.
+  consequence: >-
+    Function history works as the entry point only with inputs from each change's test diff, and only counting
+    observed or tested changes. It yields far fewer challenges than code history suggests, concentrated in a few
+    repositories.
 P5:
   question: Does a pull request opened with the publish token start CI, and can the curator read that run's conclusion?
   answer: pending
