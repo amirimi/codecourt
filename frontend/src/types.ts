@@ -795,7 +795,7 @@ export interface UnwindSource {
   kind: SourceKind
 }
 
-export type EventKind = 'merged' | 'released' | 'broke' | 'disclosed' | 'reverted'
+export type EventKind = 'reviewed' | 'merged' | 'released' | 'broke' | 'disclosed' | 'reverted'
 
 export interface UnwindEvent {
   date: string | null

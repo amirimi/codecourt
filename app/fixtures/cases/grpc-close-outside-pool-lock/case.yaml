@@ -1,0 +1,87 @@
+key: grpc-close-outside-pool-lock
+repository: grpc/grpc-go
+language: Go
+title: Close the xDS client after releasing the pool lock
+topic: Locks held across a close
+lesson: A close that reaches code you do not own may call back into you, so make that call with no lock held.
+area: Locking
+situation: "The pool closed a client while holding its own lock. This change releases the lock first, then closes the client."
+files:
+  - {path: xds/internal/xdsclient/pool.go, before: pool.before.go, after: pool.after.go}
+views:
+  - {key: caller, label: Caller, path: xds/internal/resolver/xds_resolver.go, file: resolver_close.go}
+directions:
+- key: carry
+  label: Carry the move
+  detail: Close the client after the pool lock is released.
+  echo: gRPC-Go merged this on 11 July 2025 and shipped it in 1.74.2 eleven days later.
+- key: narrow
+  label: Move every call after the unlock
+  detail: Run the cleanups after the unlock as well.
+  echo: The project moved only the close. The cleanups still run under the lock.
+- key: keep
+  label: Keep the close under the lock
+  detail: Treat the callback as theoretical.
+  echo: A test merged four days later reproduced the deadlock in two or three runs without this change.
+- key: hold
+  label: Hold for a test that deadlocks
+  detail: Ask for a test with nested xDS channels first.
+  echo: The test came after the merge, in pull request 8448 on 15 July 2025.
+unwind:
+- date: '2025-07-11'
+  kind: merged
+  tab: The move merges
+  title: The close moves after the unlock.
+  text: Pull request 8445 merges, and its author asks for it on the 1.74 release branch too.
+  cites:
+  - path: xds/internal/xdsclient/pool.go
+    side: new
+    text: '// Hence, this needs to be called without holding the lock.'
+  sources:
+  - label: Pull request 8445
+    url: https://github.com/grpc/grpc-go/pull/8445
+    file: pull-8445.md
+    quote: This prevents deadlocks with nested xds channels.
+- date: '2025-07-15'
+  kind: merged
+  tab: A test pins it
+  title: The same deadlock had been fixed before.
+  text: Pull request 8448 adds a test with nested xDS channels, and names a January 2025 fix for the same deadlock, in the code the pool later replaced.
+  aside: That fix, pull request 8011, also released a lock before closing the transport. The deadlock came back when clients moved into the pool.
+  cites:
+  - view: caller
+    text: r.xdsClientClose()
+  sources:
+  - label: Pull request 8448
+    url: https://github.com/grpc/grpc-go/pull/8448
+    file: pull-8448.md
+    quote: The fix for the bug was initially submitted in https://github.com/grpc/grpc-go/pull/8011 and later in
+      https://github.com/grpc/grpc-go/pull/8445.
+  - label: Pull request 8011
+    url: https://github.com/grpc/grpc-go/pull/8011
+    file: pull-8011.md
+    quote: This deadlock leads to xDS client creation being stalled and therefore everything on the gRPC channel is stalled.
+- date: '2025-07-17'
+  kind: merged
+  tab: The release branch takes it
+  title: The move reaches 1.74.
+  text: Pull request 8454 carries the change to the 1.74 branch, and 1.74.2 ships it on 22 July 2025.
+  sources:
+  - label: Pull request 8454
+    url: https://github.com/grpc/grpc-go/pull/8454
+    file: pull-8454.md
+    quote: 'Cherry-pick #8411, #8419, #8422, #8445 and #8451 to v1.74.x'
+provenance:
+  kind: adapted
+  source_label: grpc/grpc-go pull request 8445
+  source_url: https://github.com/grpc/grpc-go/pull/8445
+  note: "Cut from `xds/internal/xdsclient/pool.go` just before and just after the merge: `clientRefCountedClose` whole. The caller is the resolver's `Close`, which reaches it through `xdsClientClose`."
+record:
+  outcome: merged
+  base: 3d0cb79a78772b48422793c579395ba7da64d6f3
+  reviewed: eb4a783fd542a46437c1ae952a0141916fd3c7d2
+  checked_through: 2026-11-15
+  review_notes: []
+  later:
+    - {date: 2025-07-15, summary: "Pull request 8448 adds a test that reproduces the deadlock without this change.", url: "https://github.com/grpc/grpc-go/pull/8448"}
+    - {date: 2025-07-17, summary: "Pull request 8454 cherry-picks the change to v1.74.x.", url: "https://github.com/grpc/grpc-go/pull/8454"}
