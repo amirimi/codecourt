@@ -48,6 +48,7 @@ from curator.domain.evidence_text import (
     excerpt_text,
     kept_text,
     plain,
+    quote_fits,
     quote_text,
     ref_resolves,
     saved_source,
@@ -95,7 +96,6 @@ from curator.domain.prose_check import (
     numbers,
     placeholders,
     prose_sentences,
-    quote_sentences,
     states_absence,
     tokens,
     whole_word,
@@ -899,8 +899,7 @@ def gate_p7(context: GateContext) -> GateResult:
             if len(span) > MAX_SAVED_SOURCE:
                 problems.append(f"the quote of {quote.version_id} shown at entry runs past {MAX_SAVED_SOURCE} characters")
             continue
-        text = quote_text(span)
-        if limit is not None and (len(text) > limit.characters or quote_sentences(text) > limit.sentences):
+        if limit is not None and not quote_fits(span, limit):
             problems.append(f"a quote of {quote.version_id} runs past the adapter's quote limit")
         by_version.setdefault(quote.version_id, []).append(quote)
     for version_id, refs in by_version.items():
@@ -1326,7 +1325,7 @@ def gate_e6(context: GateContext) -> GateResult:
         beat = next(candidate for candidate in context.plan.beats if candidate.id == beat_id)
         sentences = [sentence for slot in beat.prose.values() for sentence in slot]
         if not any(claim_kinds_into(evidence, sentence, report)[0] for sentence in sentences):
-            problems.append(f"{beat_id} says what the report describes without an attributed claim into it")
+            problems.append(f"{beat_id}.text says what the report describes without an attributed claim into it")
     return verdict("E6", problems)
 
 

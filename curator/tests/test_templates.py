@@ -1,5 +1,6 @@
 """Fallback templates state only typed fields of the claims they bind (section 9, "Repair")."""
 
+from curator.domain.contracts import Claim
 from curator.domain.templates import beat_template, response_template
 from tests.test_compose import claims_of, first_material, number
 
@@ -23,3 +24,15 @@ def test_responses_state_what_the_consequence_observed_and_never_a_merge_date_al
     assert accept is not None and accept[0].template == "After a later change, the same call returned False."
     assert len(accept[0].claims) == 1
     assert keep_absent == accept
+
+
+def test_the_defer_response_binds_an_absence_its_role_allows_and_has_no_template_without_one():
+    first = first_material()
+    plain = tuple(claim for claim in claims_of(first) if claim.kind != "absence")
+    assert response_template(first.episode, first.cut, plain, "defer") is None
+    absence = Claim(id="claim_absence", kind="absence", text="No test calls it with these inputs.", refs=(), observations=(), event=None, query=None, available_by=None)
+    with_absence = (*plain, absence)
+    drafted = response_template(first.episode, first.cut, with_absence, "defer")
+    assert drafted is not None
+    assert drafted[0].claims == (len(with_absence),)
+    assert drafted[0].template == "No test at the reviewed revision passes the inputs this change was probed with."

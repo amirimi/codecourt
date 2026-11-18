@@ -3,32 +3,35 @@
 from datetime import UTC, datetime
 
 from curator.domain.consequence import Consequence, NoConsequence, consequences
-from curator.domain.contracts import Observation, Probe
+from curator.domain.contracts import Observation
 from curator.domain.lineage import FunctionChange, Lineage
 from curator.domain.table import Row, Table, cell_of
 
 
-def probe(target: str) -> Probe:
-    return Probe(id="p1", tier="harness", target=target, args=(), self_attrs={}, read="return", asserted=None, origin="test_diff", origin_ref=None, overlay=None)
-
-
-def observation(outcome: str, value: object = None, exception: str | None = None, repeats: int = 2) -> Observation:
+def observation(outcome: str, value: object = None, exception: str | None = None, repeats: int = 2, detail: str | None = None) -> Observation:
     return Observation.model_validate(
-        {"id": "o1", "probe_id": "p1", "revision": "r1", "outcome": outcome, "value": value, "exception": exception, "detail": None, "lines": [], "used": {}, "harness_sha256": "h", "image": "i", "repeats": repeats, "environment": None}
+        {"id": "o1", "probe_id": "p1", "revision": "r1", "outcome": outcome, "value": value, "exception": exception, "detail": detail, "lines": [], "used": {}, "harness_sha256": "h", "image": "i", "repeats": repeats, "environment": None}
     )
 
 
-def test_a_method_raising_attribute_error_in_the_harness_is_unobserved_and_a_function_raising_is_a_value():
-    assert cell_of(probe("pkg/mod.py::Mixin.strip"), observation("raised", exception="AttributeError"), 2) is None
-    assert cell_of(probe("pkg/mod.py::strip"), observation("raised", exception="AttributeError"), 2) == "raises AttributeError"
-    assert cell_of(probe("pkg/mod.py::Mixin.strip"), observation("raised", exception="ValueError"), 2) == "raises ValueError"
+def test_an_error_a_changed_signature_would_give_is_unobserved_and_any_other_is_a_value():
+    assert cell_of(observation("raised", exception="AttributeError"), 2) is None
+    assert cell_of(observation("raised", exception="TypeError"), 2) is None
+    assert cell_of(observation("raised", exception="ValueError"), 2) == "raises ValueError"
+
+
+def test_a_test_failing_with_a_type_error_about_its_arguments_is_unobserved_and_one_about_its_data_is_a_failure():
+    arguments = observation("failed", exception="TypeError", detail="strip() takes 1 positional argument but 2 were given")
+    data = observation("failed", exception="TypeError", detail="a bytes-like object is required, not 'str'")
+    assert cell_of(arguments, 2) is None
+    assert cell_of(data, 2) == "failed"
 
 
 def test_a_cell_run_fewer_times_than_the_policy_asks_or_that_the_harness_could_not_run_is_unobserved():
-    assert cell_of(probe("pkg/mod.py::strip"), observation("value", value=True, repeats=1), 2) is None
-    assert cell_of(probe("pkg/mod.py::strip"), observation("unharnessable"), 2) is None
-    assert cell_of(probe("pkg/mod.py::strip"), observation("value", value=True), 2) == "true"
-    assert cell_of(probe("pkg/mod.py::strip"), observation("absent"), 2) == "absent"
+    assert cell_of(observation("value", value=True, repeats=1), 2) is None
+    assert cell_of(observation("unharnessable"), 2) is None
+    assert cell_of(observation("value", value=True), 2) == "true"
+    assert cell_of(observation("absent"), 2) == "absent"
 
 
 def table(rows: dict[str, list[str | None]], revisions: tuple[str, ...]) -> Table:

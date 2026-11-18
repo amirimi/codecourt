@@ -3,8 +3,6 @@ and the plans it cannot show coming back unrendered with their reason."""
 
 from __future__ import annotations
 
-import ast
-import json
 import re
 from pathlib import Path
 
@@ -17,9 +15,9 @@ from curator.domain.families import LINEAGE
 from curator.domain.gates import GATES, GateContext
 from tests.acceptance import edits
 from tests.acceptance.edits import Run
-from tests.acceptance.pair import Journey, blob_id, pair
+from tests.acceptance.pair import Journey, pair
 from tests.conftest import CURATOR
-from tests.golden.blobs import COMPAT, HEAD_4851, REPOSITORY_ROOT
+from tests.golden.blobs import REPOSITORY_ROOT
 
 PAIR = pair()
 FIELD_WORD = re.compile(r"[\"'](carry|echo|unwind)[\"']|\b(carry|echo|unwind)\s*[:=]|\.(carry|echo|unwind)\b")

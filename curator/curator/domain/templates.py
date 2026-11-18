@@ -174,9 +174,21 @@ def later_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> tup
     return None
 
 
+def absence_template(claims: tuple[Claim, ...]) -> tuple[DraftSentence, ...] | None:
+    """The defer response from the absence the claims hold, the one kind of observed evidence its role may bind."""
+    claim = next((found for found in claims if found.kind == "absence"), None)
+    if claim is None:
+        return None
+    number = claim_number(claims, claim.id)
+    assert number is not None
+    return (DraftSentence(template="No test at the reviewed revision passes the inputs this change was probed with.", claims=(number,)),)
+
+
 def response_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...], role: str) -> tuple[DraftSentence, ...] | None:
-    """An option's response from what the table observed: for keep_existing the result before the change when the
-    probed code existed then, and otherwise the result after the consequence."""
+    """An option's response from what the table observed: for defer the absence its role may bind, for keep_existing
+    the result before the change when the probed code existed then, and otherwise the result after the consequence."""
+    if role == "defer":
+        return absence_template(claims)
     if role == "keep_existing":
         observed = keep_existing_template(episode, cut, claims)
         if observed is not None:

@@ -21,8 +21,10 @@ from curator.domain.contracts import (
     EvidenceRef,
     Excerpt,
     ExcerptSide,
+    SlotLimit,
 )
 from curator.domain.elision import rendered
+from curator.domain.prose_check import quote_sentences
 
 MAX_SAVED_SOURCE = 1500
 LIST_MARKER = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
@@ -139,6 +141,12 @@ def excerpt_sides(excerpt: Excerpt) -> tuple[ExcerptSide, ...]:
 def quote_text(span: str) -> str:
     """A quote as a reader sees it: one line, without the list marker a release note puts before it."""
     return LIST_MARKER.sub("", WHITESPACE.sub(" ", span).strip())
+
+
+def quote_fits(span: str, limit: SlotLimit) -> bool:
+    """Whether a quote, as a reader sees it, stays within the adapter's quote limit by LiCode's own sentence count."""
+    text = quote_text(span)
+    return len(text) <= limit.characters and quote_sentences(text) <= limit.sentences
 
 
 def plain(text: str) -> str:

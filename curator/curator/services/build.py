@@ -218,6 +218,25 @@ def code_versions(pipeline: Pipeline, episode: Episode, compared: CodeRevisions,
             version = blob_record(pipeline, path, revision, data, available)
             pipeline.store.record_version(version)
             added.append(version)
+    return origin_versions(pipeline, episode.model_copy(update={"versions": (*episode.versions, *added)}))
+
+
+def origin_versions(pipeline: Pipeline, episode: Episode) -> Episode:
+    """The episode with the blob each test probe's origin names: its test file at the change whose tests laid it over
+    the revision. The table makes those probes, and an observation claim about one cites its test's lines."""
+    held = {version.id for version in episode.versions}
+    added: list[ArtifactVersion] = []
+    for probe in episode.probes:
+        if probe.tier != "tests" or probe.origin_ref is None or probe.overlay is None or probe.origin_ref.version_id in held:
+            continue
+        path = probe.target.split("::", 1)[0]
+        data = pipeline.git.blob(probe.overlay.revision, path)
+        assert data is not None, f"the test file {path} of {probe.id} is missing at {probe.overlay.revision}"
+        version = blob_record(pipeline, path, probe.overlay.revision, data, (None, ()))
+        assert version.id == probe.origin_ref.version_id, f"the origin of {probe.id} names {probe.origin_ref.version_id}, not the blob {version.id}"
+        pipeline.store.record_version(version)
+        held.add(version.id)
+        added.append(version)
     return episode.model_copy(update={"versions": (*episode.versions, *added)})
 
 
