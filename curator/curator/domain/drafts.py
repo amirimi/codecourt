@@ -17,6 +17,7 @@ from pydantic import Field
 from curator.domain.contracts import Claim, Episode, EvidenceRef, Excerpt, FamilySpec, Frozen, Grounding, Sentence, SlotLimits, Verdict, sha256_text
 from curator.domain.distil import Excerpts
 from curator.domain.elision import marker_count
+from curator.domain.evidence_text import quote_fits
 from curator.domain.prose import PlaceholderContext, Refused, render, sentence_count
 
 
@@ -302,8 +303,8 @@ def quoted_span(first: int, last: int, source: str, claims: tuple[Claim, ...], t
     assert version is not None and version.text_sha256 is not None
     span = texts[version.text_sha256][start:end]
     limit = limits.limit("quote")
-    if limit is not None and (len(span) > limit.characters or sentence_count(" ".join(span.split())) > limit.sentences):
-        return None, [f"{where} quotes {len(span)} characters over claims {first} to {last}, past the quote limit"]
+    if limit is not None and not quote_fits(span, limit):
+        return None, [f"{where} quotes claims {first} to {last}, which LiCode counts past {limit.characters} characters or {limit.sentences} sentences, since it ends a sentence at every full stop before a space. Choose a shorter span"]
     return EvidenceRef(version_id=source, start=start, end=end, sha256=sha256_text(span)), []
 
 

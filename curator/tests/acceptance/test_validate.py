@@ -423,3 +423,11 @@ def test_an_unsure_journey_answer_passes_p8_in_shadow_and_fails_it_in_auto(polic
     modes = {**policy.modes, "psf-requests": {key: "auto" for key in policy.modes["psf-requests"]}}
     automatic = policy.model_copy(update={"families": families, "modes": modes})
     assert not edits.gate(edits.results(journey_review_answers("unsure"), automatic), "P8").passed
+
+
+def test_a_report_beat_with_no_claim_into_the_report_is_refused_in_its_text_slot(policy):
+    unattributed = (Sentence(template="`should_strip_auth` returns `True` for that input.", rendered="`should_strip_auth` returns `True` for that input.", claims=("cl_strip",)),)
+    prose = dict.fromkeys(edits.beat(PAIR.first, "b_report").prose, unattributed)
+    found = edits.gate(edits.results(first(edits.edit_beat(PAIR.first, "b_report", {"prose": prose})), policy), "E6")
+    assert not found.passed
+    assert "b_report.text says what the report describes" in found.detail

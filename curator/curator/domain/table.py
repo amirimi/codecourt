@@ -14,9 +14,7 @@ from dataclasses import dataclass
 from pydantic import JsonValue
 
 from curator.domain.contracts import Observation, Probe
-
-
-HARNESS_STAND_IN_ERROR = "AttributeError"
+from curator.domain.observed import signature_error
 
 
 @dataclass(frozen=True)
@@ -61,24 +59,22 @@ class Table:
         return tuple(flipped)
 
 
-def is_method(target: str) -> bool:
-    return "." in target.split("::", 1)[-1]
-
-
-def cell_of(probe: Probe, observation: Observation, repeats: int) -> str | None:
-    """What a table cell holds for one observation. A method's instance skips `__init__` in the harness, so an
-    `AttributeError` there says nothing about the code and is left unobserved, as is any cell run fewer times than
-    the policy's repeats."""
+def cell_of(observation: Observation, repeats: int) -> str | None:
+    """What a table cell holds for one observation. An error a changed signature would give says nothing about the
+    code, as the build reads it, so it is left unobserved. A method's instance skips `__init__` in the harness and
+    raises `AttributeError` there for that reason. A cell run fewer times than the policy's repeats is unobserved too."""
     if observation.repeats < repeats:
         return None
     match observation.outcome:
         case "value":
             return json.dumps(observation.value, sort_keys=True)
-        case "absent" | "passed" | "failed":
+        case "absent" | "passed":
             return observation.outcome
-        case "raised":
-            if probe.tier == "harness" and is_method(probe.target) and observation.exception == HARNESS_STAND_IN_ERROR:
+        case "failed" | "raised":
+            if signature_error(observation):
                 return None
+            if observation.outcome == "failed":
+                return "failed"
             return f"raises {observation.exception}"
         case "unharnessable" | "harness_error" | "timeout" | "errored":
             return None
