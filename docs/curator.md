@@ -1007,7 +1007,7 @@ app/fixtures/cases/<key>/
 
 A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTORY-v2.20.1.md`, and its URL in `case.yaml` is the permanent one: an issue or pull request address, or a `blob/<tag commit>/` address for release notes.
 
-`write` then places the case. It appends an F1 and F2 pair, in that order, to the first track whose paths match, or to the profile's `default_track`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `practice.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. It regenerates the two lists in `docs/track-stats.sql`.
+`write` then places the case. It appends an F1 and F2 pair, in that order, to the first track whose paths match, or to the profile's `default_track`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `journeys.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. It regenerates the two lists in `docs/track-stats.sql`.
 
 ## 13. Publication, audit and withdrawal
 

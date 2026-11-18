@@ -1,5 +1,5 @@
 /**
- * The one motion on a track case: keeping a call swaps Unwind into the code's place. Every block is measured before
+ * The one motion on a journey case: keeping a call swaps Unwind into the code's place. Every block is measured before
  * the page reorders and again after, then slides from where it was to where it is, so the reader sees the code move
  * below rather than vanish. Unwind fades in from where the call was, stacked above the code only while the motion runs,
  * so nothing it holds covers a dialog afterwards. Nothing moves for a reader who asks for reduced motion, and nothing

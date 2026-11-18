@@ -1,6 +1,6 @@
 """The check that a curator's drawing holds only drawing markup, and the copy of it the page may show before a call.
 
-A track case's illustration is inlined into the page, so its SVG may hold only shapes, text, groups and arrow markers,
+A journey case's illustration is inlined into the page, so its SVG may hold only shapes, text, groups and arrow markers,
 with geometry, ids, a fixed set of classes and accessibility attributes. No colour, style, link, script or foreign
 content survives, and the page colours the classes in both themes. A part classed `after-call`, such as a label naming
 a client certificate, exists only in the full drawing, so the copy served before a call cannot hint at the failure.

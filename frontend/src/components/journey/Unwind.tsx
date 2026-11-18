@@ -3,23 +3,23 @@ import {Button} from '@primer/react'
 import {ArrowLeftIcon, ArrowRightIcon, LightBulbIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {ShareButton} from '../share/ShareButton'
-import {trackPage} from '../share/shareLink'
+import {journeyPage} from '../share/shareLink'
 import {CaseSource} from './CaseSource'
 import {Illustration} from './Illustration'
 import {InlineCode} from './InlineCode'
-import {TrackProgressLine} from './TrackProgress'
+import {JourneyProgressLine} from './JourneyProgress'
 import {Citation} from './Citation'
 import {citeKey} from './cite'
 import {Glyph, Pictograph, eventIcon, outcomeIcon, sourceIcon} from './pictographs'
-import type {Track, TrackAttempt, TrackCase, TrackProgress, UnwindCite, UnwindEvent} from '../../types'
+import type {Journey, JourneyAttempt, JourneyCase, JourneyProgress, UnwindCite, UnwindEvent} from '../../types'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 interface Props {
-  track: Track
-  trackCase: TrackCase
-  attempt: TrackAttempt
-  progress: TrackProgress
+  journey: Journey
+  journeyCase: JourneyCase
+  attempt: JourneyAttempt
+  progress: JourneyProgress
   arriving: string | null
   event: number
   onEvent: (index: number) => void
@@ -32,7 +32,7 @@ export function eventDate(iso: string) {
   return `${day} ${MONTHS[month - 1]} ${year}`
 }
 
-function NextAction({track, progress}: {track: Track; progress: TrackProgress}) {
+function NextAction({journey, progress}: {journey: Journey; progress: JourneyProgress}) {
   const navigate = useNavigate()
   if (progress.next) {
     const next = progress.next
@@ -43,8 +43,8 @@ function NextAction({track, progress}: {track: Track; progress: TrackProgress}) 
     )
   }
   return (
-    <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => navigate(track.url)}>
-      See the finished track
+    <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => navigate(journey.url)}>
+      See the finished journey
     </Button>
   )
 }
@@ -76,7 +76,7 @@ function Timeline({events, current, onEvent}: {events: UnwindEvent[]; current: n
   )
 }
 
-function Story({event, dated, trackCase, onShowCite}: {event: UnwindEvent; dated: boolean; trackCase: TrackCase; onShowCite: (cite: UnwindCite) => void}) {
+function Story({event, dated, journeyCase, onShowCite}: {event: UnwindEvent; dated: boolean; journeyCase: JourneyCase; onShowCite: (cite: UnwindCite) => void}) {
   return (
     <div className="unwind-story">
       {dated && event.date && <p className="unwind-when">{eventDate(event.date)}</p>}
@@ -85,10 +85,10 @@ function Story({event, dated, trackCase, onShowCite}: {event: UnwindEvent; dated
         <InlineCode text={event.text} />
       </p>
       {event.cites.length > 0 && (
-        <ul className="track-cites" aria-label="Lines this rests on">
+        <ul className="journey-cites" aria-label="Lines this rests on">
           {event.cites.map((cite) => (
             <li key={citeKey(cite)}>
-              <Citation cite={cite} trackCase={trackCase} onShow={onShowCite} />
+              <Citation cite={cite} journeyCase={journeyCase} onShow={onShowCite} />
             </li>
           ))}
         </ul>
@@ -108,21 +108,21 @@ function Story({event, dated, trackCase, onShowCite}: {event: UnwindEvent; dated
   )
 }
 
-function SceneOf({event, drawing, trackCase, onShowCite}: {event: UnwindEvent; drawing: string | null; trackCase: TrackCase; onShowCite: (cite: UnwindCite) => void}) {
+function SceneOf({event, drawing, journeyCase, onShowCite}: {event: UnwindEvent; drawing: string | null; journeyCase: JourneyCase; onShowCite: (cite: UnwindCite) => void}) {
   if (!event.scene || !drawing) return null
   return (
     <Illustration
       key={event.scene.key}
-      label={trackCase.illustration?.label ?? event.scene.label}
+      label={journeyCase.illustration?.label ?? event.scene.label}
       svg={drawing}
       scenes={[event.scene]}
-      trackCase={trackCase}
+      journeyCase={journeyCase}
       onShowCite={onShowCite}
     />
   )
 }
 
-function Ending({attempt}: {attempt: TrackAttempt}) {
+function Ending({attempt}: {attempt: JourneyAttempt}) {
   return (
     <>
       <p className="unwind-echo">
@@ -143,7 +143,7 @@ function Ending({attempt}: {attempt: TrackAttempt}) {
  * words it is quoted for, so a reader who never clicks still reads them. The last event compares the call with what
  * happened and offers the next case.
  */
-export function Unwind({track, trackCase, attempt, progress, arriving, event, onEvent, onShowCite}: Props) {
+export function Unwind({journey, journeyCase, attempt, progress, arriving, event, onEvent, onShowCite}: Props) {
   const {unwind} = attempt
   const count = unwind.events.length
   const several = count > 1
@@ -171,7 +171,7 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
         </div>
       )}
       <article className="unwind-card" data-scene={shown.scene !== null} aria-labelledby="unwind-title">
-        <Story event={shown} dated={!several} trackCase={trackCase} onShowCite={onShowCite} />
+        <Story event={shown} dated={!several} journeyCase={journeyCase} onShowCite={onShowCite} />
         {(shown.aside || shown.scene || last) && (
           <aside className="unwind-aside">
             {shown.aside && (
@@ -179,24 +179,24 @@ export function Unwind({track, trackCase, attempt, progress, arriving, event, on
                 <InlineCode text={shown.aside} />
               </p>
             )}
-            <SceneOf event={shown} drawing={unwind.illustration} trackCase={trackCase} onShowCite={onShowCite} />
+            <SceneOf event={shown} drawing={unwind.illustration} journeyCase={journeyCase} onShowCite={onShowCite} />
             {last && <Ending attempt={attempt} />}
           </aside>
         )}
       </article>
       {last && (
         <div className="unwind-next">
-          <NextAction track={track} progress={progress} />
+          <NextAction journey={journey} progress={progress} />
         </div>
       )}
-      <div className="track-result-progress">
-        <TrackProgressLine progress={progress} arriving={arriving} size="small" />
+      <div className="journey-result-progress">
+        <JourneyProgressLine progress={progress} arriving={arriving} size="small" />
         {progress.finished && (
           <>
-            <p className="track-finished-line">
-              <strong>Track complete.</strong>
+            <p className="journey-finished-line">
+              <strong>Journey complete.</strong>
             </p>
-            <ShareButton page={trackPage(track.url, track.title, progress.total, track.language)} label="Share this track" text="Share" look="default" />
+            <ShareButton page={journeyPage(journey.url, journey.title, progress.total, journey.language)} label="Share this journey" text="Share" look="default" />
           </>
         )}
       </div>

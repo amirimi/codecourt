@@ -6,16 +6,16 @@ from app.practice import FIXTURES
 
 
 def copy_fixtures(tmp_path: Path) -> Path:
-    for name in ("cases", "tracks"):
+    for name in ("cases", "journeys"):
         shutil.copytree(FIXTURES / name, tmp_path / name)
-    for name in ("practice.yaml", "topic_aliases.json", "topic_aliases_extra.yaml"):
+    for name in ("journeys.yaml", "topic_aliases.json", "topic_aliases_extra.yaml"):
         shutil.copy(FIXTURES / name, tmp_path / name)
     return tmp_path
 
 
 def test_the_fixtures_on_main_pass_and_the_check_says_how_many_it_read(capsys):
     assert main([]) == 0
-    assert "14 cases in 7 tracks" in capsys.readouterr().out
+    assert "14 cases in 7 journeys" in capsys.readouterr().out
 
 
 def test_a_broken_case_fails_with_the_loaders_reason(tmp_path, capsys):

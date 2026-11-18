@@ -19,9 +19,9 @@ describe('page titles', () => {
   })
 
   it('set the tab once there is a title and keep the previous one while loading', () => {
-    document.title = 'Practice · LiCode'
+    document.title = 'Journeys · LiCode'
     const {rerender} = renderHook<void, {title: string | null}>(({title}) => useDocumentTitle(title), {initialProps: {title: null}})
-    expect(document.title).toBe('Practice · LiCode')
+    expect(document.title).toBe('Journeys · LiCode')
     rerender({title: titled('Cancel cleanly')})
     expect(document.title).toBe('Cancel cleanly · LiCode')
     rerender({title: null})

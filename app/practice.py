@@ -1,4 +1,4 @@
-"""Practice: every case LiCode teaches with, and the tracks that put them in order.
+"""Practice: every case LiCode teaches with, and the journeys that put them in order.
 
 Cases live in `app/fixtures/cases/`, one folder each, and are loaded and validated once before anything is served.
 Each case holds the code before and after one change, four ungraded directions the learner can take it,
@@ -13,10 +13,10 @@ A case may also carry an illustration the curator drew: one SVG and the scenes t
 scenes show the code before and after the change and mark nothing as failing. An after-call scene, such as the path a
 client certificate takes, belongs to exactly one Unwind event. Every step cites the line it depicts.
 
-A track in `app/fixtures/tracks/` lists case keys in order, all from one repository, and names its topics as
-canonical tags, the same tags a person's repositories yield. `app/fixtures/practice.yaml`
-lists the tracks in the order Practice shows them, and every case belongs to exactly one track. A case's key is its
-address, so a case keeps its address and its records whichever track holds it.
+A journey in `app/fixtures/journeys/` lists case keys in order, all from one repository, and names its topics as
+canonical tags, the same tags a person's repositories yield. `app/fixtures/journeys.yaml`
+lists the journeys in the order Practice shows them, and every case belongs to exactly one journey. A case's key is its
+address, so a case keeps its address and its records whichever journey holds it.
 
 A case adapted from a real change also carries its historical record: the revisions it was cut from, what became of
 the change, and when the history was last checked. Only its outcome and that date are ever served, and only after a
@@ -356,7 +356,7 @@ class NextStep:
 
 
 @dataclass(frozen=True)
-class Track:
+class Journey:
     key: str
     title: str
     repository: str
@@ -372,7 +372,7 @@ class Track:
         return next((case for case in self.cases if case.key == key), None)
 
     def position(self, key: str) -> int:
-        """Where a case of this track comes in it, counting from 1."""
+        """Where a case of this journey comes in it, counting from 1."""
         positions = [index for index, case in enumerate(self.cases, start=1) if case.key == key]
         assert len(positions) == 1, f"{key} is a case of {self.key}."
         return positions[0]
@@ -883,8 +883,8 @@ def one_of(values: set[str], noun: str, key: str) -> str:
     return next(iter(values))
 
 
-def track_topics(key: str, named: list[str], table: TagTable) -> tuple[str, ...]:
-    """A track's tags, refused unless each is canonical, so Home matches them against what people save."""
+def journey_topics(key: str, named: list[str], table: TagTable) -> tuple[str, ...]:
+    """A journey's tags, refused unless each is canonical, so Home matches them against what people save."""
     if not named:
         raise PracticeError(f"{key} names no topics.")
     for tag in named:
@@ -897,14 +897,14 @@ def track_topics(key: str, named: list[str], table: TagTable) -> tuple[str, ...]
     return tuple(dict.fromkeys(named))
 
 
-def load_track(key: str, document: dict, folders: dict[str, Case], table: TagTable) -> Track:
+def load_journey(key: str, document: dict, folders: dict[str, Case], table: TagTable) -> Journey:
     if document["key"] != key:
-        raise PracticeError(f"tracks/{key}.yaml holds a track named {document['key']}.")
+        raise PracticeError(f"journeys/{key}.yaml holds a journey named {document['key']}.")
     cases = tuple(folders[case_key] for case_key in document["cases"])
     if not cases:
         raise PracticeError(f"{key} lists no cases.")
     step = document["next_step"]
-    return Track(
+    return Journey(
         key=key,
         title=document["title"],
         repository=one_of({case.repository for case in cases}, "repositories", key),
@@ -913,13 +913,13 @@ def load_track(key: str, document: dict, folders: dict[str, Case], table: TagTab
         introduction=document["introduction"],
         service=load_service(document["service"], cases, key),
         next_step=NextStep(label=step["label"], url=step["url"], note=step["note"]),
-        topics=track_topics(key, document["topics"], table),
+        topics=journey_topics(key, document["topics"], table),
         cases=cases,
     )
 
 
 def placed_cases(listed: list[str], documents: dict[str, dict], folders: dict[str, Case]) -> None:
-    """Refuse a track that lists a missing case, and a case that no track or two tracks list."""
+    """Refuse a journey that lists a missing case, and a case that no journey or two journeys list."""
     placed = []
     for key in listed:
         for case_key in documents[key]["cases"]:
@@ -931,48 +931,48 @@ def placed_cases(listed: list[str], documents: dict[str, dict], folders: dict[st
         raise PracticeError(f"{repeated[0]} is listed more than once in Practice.")
     unplaced = sorted(set(folders) - set(placed))
     if unplaced:
-        raise PracticeError(f"No track lists {unplaced[0]}.")
+        raise PracticeError(f"No journey lists {unplaced[0]}.")
 
 
-def load_practice(root: Path) -> tuple[Track, ...]:
-    """Every track in the order Practice lists them, with each case loaded once and placed in exactly one track."""
-    listed = yaml.safe_load((root / "practice.yaml").read_text())["tracks"]
-    files = {path.stem: path for path in (root / "tracks").glob("*.yaml")}
+def load_practice(root: Path) -> tuple[Journey, ...]:
+    """Every journey in the order Practice lists them, with each case loaded once and placed in exactly one journey."""
+    listed = yaml.safe_load((root / "journeys.yaml").read_text())["journeys"]
+    files = {path.stem: path for path in (root / "journeys").glob("*.yaml")}
     if len(set(listed)) != len(listed):
-        raise PracticeError("practice.yaml lists a track twice.")
+        raise PracticeError("journeys.yaml lists a journey twice.")
     missing = [key for key in listed if key not in files]
     if missing:
-        raise PracticeError(f"practice.yaml names {missing[0]}, which has no track file.")
+        raise PracticeError(f"journeys.yaml names {missing[0]}, which has no journey file.")
     unlisted = sorted(set(files) - set(listed))
     if unlisted:
-        raise PracticeError(f"practice.yaml leaves out the track {unlisted[0]}.")
+        raise PracticeError(f"journeys.yaml leaves out the journey {unlisted[0]}.")
     documents = {key: yaml.safe_load(files[key].read_text()) for key in listed}
     folders = {path.name: load_case(path) for path in sorted((root / "cases").iterdir()) if path.is_dir()}
     placed_cases(listed, documents, folders)
     table = load_tag_table(root / "topic_aliases.json", root / "topic_aliases_extra.yaml")
-    return tuple(load_track(key, documents[key], folders, table) for key in listed)
+    return tuple(load_journey(key, documents[key], folders, table) for key in listed)
 
 
 @cache
-def tracks() -> tuple[Track, ...]:
-    """Every track in the order Practice lists them."""
+def journeys() -> tuple[Journey, ...]:
+    """Every journey in the order Practice lists them."""
     return load_practice(FIXTURES)
 
 
 def cases() -> tuple[Case, ...]:
     """Every case, in the order Practice lists them."""
-    return tuple(case for track in tracks() for case in track.cases)
+    return tuple(case for journey in journeys() for case in journey.cases)
 
 
-def find_track(key: str) -> Track | None:
-    return next((track for track in tracks() if track.key == key), None)
+def find_journey(key: str) -> Journey | None:
+    return next((journey for journey in journeys() if journey.key == key), None)
 
 
 def find_case(key: str) -> Case | None:
     return next((case for case in cases() if case.key == key), None)
 
 
-def track_of(case: Case) -> Track:
-    holding = [track for track in tracks() if track.case(case.key) is not None]
-    assert len(holding) == 1, f"{case.key} belongs to exactly one track."
+def journey_of(case: Case) -> Journey:
+    holding = [journey for journey in journeys() if journey.case(case.key) is not None]
+    assert len(holding) == 1, f"{case.key} belongs to exactly one journey."
     return holding[0]

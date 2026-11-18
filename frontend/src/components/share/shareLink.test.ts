@@ -7,7 +7,7 @@ import {
   postText,
   sharedUrl,
   sitePage,
-  trackPage,
+  journeyPage,
 } from './shareLink'
 
 const ORIGIN = 'https://licode.example.test'
@@ -19,7 +19,7 @@ describe('the shared page', () => {
     expect(page.kind).toBe('challenge')
   })
 
-  it('drops the backticks authored track questions use', () => {
+  it('drops the backticks authored journey questions use', () => {
     const page = challengePage('/cases/fire-and-forget-audit', 'The answer now returns before `audit.write` completes. Is that safe?')
     expect(page.text).toContain('before audit.write completes')
   })
@@ -30,9 +30,9 @@ describe('the shared page', () => {
     expect(page.text).toContain('… I made my call on LiCode. Make yours.')
   })
 
-  it('announces a finished track with no score', () => {
-    const page = trackPage('/tracks/cancel-cleanly', 'Cancel cleanly', 5, 'Python')
-    expect(postText(page)).toBe('I finished the Cancel cleanly track on LiCode, 5 cases in Python.')
+  it('announces a finished journey with no score', () => {
+    const page = journeyPage('/journeys/cancel-cleanly', 'Cancel cleanly', 5, 'Python')
+    expect(postText(page)).toBe('I finished the Cancel cleanly journey on LiCode, 5 cases in Python.')
     expect(page).not.toHaveProperty('score')
   })
 })
@@ -60,9 +60,9 @@ describe('shared addresses', () => {
     expect(url.searchParams.get('url')).toBe(sharedUrl(ORIGIN, page, 'x'))
   })
 
-  it('put a finished track under the track campaign', () => {
-    const track = trackPage('/tracks/cancel-cleanly', 'Cancel cleanly', 5, 'Python')
-    expect(new URL(sharedUrl(ORIGIN, track, 'native')).searchParams.get('utm_campaign')).toBe('track')
+  it('put a finished journey under the journey campaign', () => {
+    const journey = journeyPage('/journeys/cancel-cleanly', 'Cancel cleanly', 5, 'Python')
+    expect(new URL(sharedUrl(ORIGIN, journey, 'native')).searchParams.get('utm_campaign')).toBe('journey')
   })
 })
 

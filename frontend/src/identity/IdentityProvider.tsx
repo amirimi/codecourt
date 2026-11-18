@@ -3,7 +3,7 @@ import {useMutation, useQuery, useQueryClient, type Query, type QueryClient} fro
 import {useLocation, useNavigate} from 'react-router-dom'
 import {adoptSession, onDrift, requestIdentity} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
-import {trackEvent} from '../analytics'
+import {journeyEvent} from '../analytics'
 import {recordVisit} from '../interactions'
 import {forgetOwnerDrafts, moveOwnerDrafts} from '../investigation/draftStore'
 import {IDENTITY_CHANGED, SESSION_ENDED, noticeForOutcome} from './notices'
@@ -135,7 +135,7 @@ export function IdentityProvider({children}: {children: ReactNode}) {
         }
         if (!(outcome.status === 'connected' && isWelcome(landed))) setNotice(noticeForOutcome(outcome))
         if (outcome.status === 'signed_in') {
-          trackEvent({name: 'sign-in', method: 'redirect'})
+          journeyEvent({name: 'sign-in', method: 'redirect'})
           announce()
           welcomeIfNew(current, landed)
         }
@@ -178,7 +178,7 @@ export function IdentityProvider({children}: {children: ReactNode}) {
   function signedInWithOneTap({me: next, claim}: OneTapResult) {
     if (claim.mode === 'merged' && claim.guest_owner_ref) moveOwnerDrafts(claim.guest_owner_ref, next.owner.ref)
     setNotice(noticeForOutcome({status: 'signed_in', email: next.account?.email ?? null, claim}))
-    trackEvent({name: 'sign-in', method: 'one_tap'})
+    journeyEvent({name: 'sign-in', method: 'one_tap'})
     settle(next)
     welcomeIfNew(next, returnTo)
   }

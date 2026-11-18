@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {flushPending, scrub, trackEvent} from './analytics'
+import {flushPending, scrub, journeyEvent} from './analytics'
 
 const BASE = {website: 'w', hostname: 'licode.example.test', language: 'en', screen: '1x1', title: 'LiCode', referrer: ''}
 
@@ -50,7 +50,7 @@ describe('scrubbing what the tracker sends', () => {
 
   it('cancels an unknown event or any property outside its list', () => {
     expect(scrub('event', {...BASE, url: '/', name: 'mystery', data: {}})).toBe(false)
-    expect(scrub('event', {...BASE, url: '/', name: 'answer', data: {kind: 'track', email: 'a@b.c'}})).toBe(false)
+    expect(scrub('event', {...BASE, url: '/', name: 'answer', data: {kind: 'journey', email: 'a@b.c'}})).toBe(false)
   })
 })
 
@@ -66,18 +66,18 @@ describe('recording an event', () => {
   })
 
   it('does nothing when the tracker never loads', () => {
-    trackEvent({name: 'answer', kind: 'track'})
+    journeyEvent({name: 'answer', kind: 'journey'})
     expect(() => flushPending()).not.toThrow()
   })
 
   it('sends straight away once the tracker is there', () => {
     window.umami = {track: vi.fn((name: string, data: Record<string, string>) => void calls.push([name, data]))}
-    trackEvent({name: 'share', kind: 'challenge', destination: 'copy-link'})
+    journeyEvent({name: 'share', kind: 'challenge', destination: 'copy-link'})
     expect(calls).toEqual([['share', {kind: 'challenge', destination: 'copy-link'}]])
   })
 
   it('holds an event made before the tracker loads and sends it once it does', () => {
-    trackEvent({name: 'visit-from-share', campaign: 'site'})
+    journeyEvent({name: 'visit-from-share', campaign: 'site'})
     window.umami = {track: vi.fn((name: string, data: Record<string, string>) => void calls.push([name, data]))}
     flushPending()
     flushPending()

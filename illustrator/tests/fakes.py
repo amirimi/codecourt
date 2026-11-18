@@ -88,7 +88,7 @@ class FakeCheck:
     passed: bool = True
 
     def run(self) -> tuple[bool, str]:
-        return self.passed, "The fixtures load: 9 cases in 2 tracks."
+        return self.passed, "The fixtures load: 14 cases in 7 journeys."
 
 
 @dataclass

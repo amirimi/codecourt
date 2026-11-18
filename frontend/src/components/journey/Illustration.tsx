@@ -4,7 +4,7 @@ import {ChevronLeftIcon, ChevronRightIcon} from '@primer/octicons-react'
 import {mountDrawing, showStep} from '../../drawing'
 import {InlineCode} from './InlineCode'
 import {Citation} from './Citation'
-import type {IllustrationScene, TrackCase, UnwindCite} from '../../types'
+import type {IllustrationScene, JourneyCase, UnwindCite} from '../../types'
 
 export const STEP_MS = 2_400
 
@@ -12,7 +12,7 @@ interface Props {
   label: string
   svg: string
   scenes: IllustrationScene[]
-  trackCase: TrackCase
+  journeyCase: JourneyCase
   onShowCite: (cite: UnwindCite) => void
   onStep?: (cite: UnwindCite) => void
 }
@@ -44,7 +44,7 @@ function SceneChoice({scenes, current, onChoose}: {scenes: IllustrationScene[]; 
  * depicts and cites the line it rests on. It moves only when the learner steps or presses Replay, and Replay stops at
  * the last step.
  */
-export function Illustration({label, svg, scenes, trackCase, onShowCite, onStep}: Props) {
+export function Illustration({label, svg, scenes, journeyCase, onShowCite, onStep}: Props) {
   const prefix = `drawing-${useId().replace(/[^A-Za-z0-9]/g, '')}`
   const holder = useRef<HTMLDivElement>(null)
   const drawing = useRef<Element | null>(null)
@@ -118,7 +118,7 @@ export function Illustration({label, svg, scenes, trackCase, onShowCite, onStep}
             <p className="illustration-text">
               <InlineCode text={each.text} />
             </p>
-            <Citation cite={each.cite} trackCase={trackCase} onShow={onShowCite} />
+            <Citation cite={each.cite} journeyCase={journeyCase} onShow={onShowCite} />
           </div>
         ))}
       </figcaption>

@@ -1,8 +1,8 @@
-"""The rules for case calls and track progress, applied in one place so every route counts the same way.
+"""The rules for case calls and journey progress, applied in one place so every route counts the same way.
 
 A learner keeps one call per case, idempotent on the page's id for it, and a second call on the same case is refused.
 Seeing Unwind stamps the call once with the learner's local date, and that is what completes a case and counts a
-streak day. Calls are ungraded, so a track reports completion and never a score.
+streak day. Calls are ungraded, so a journey reports completion and never a score.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import CaseAttempt
-from app.practice import Case, Direction, Track
+from app.practice import Case, Direction, Journey
 
 
 UTC = ZoneInfo("UTC")
@@ -77,13 +77,13 @@ def streak_length(days: set[date], today: date) -> int:
     return length
 
 
-def next_case(track: Track, completed: frozenset[str], current: str | None) -> Case | None:
+def next_case(journey: Journey, completed: frozenset[str], current: str | None) -> Case | None:
     """The first incomplete case after the current one, then the first incomplete case from the start."""
-    remaining = [case for case in track.cases if case.key not in completed]
+    remaining = [case for case in journey.cases if case.key not in completed]
     position = 0
     if current is not None:
-        position = track.position(current)
-    later = [case for case in remaining if track.position(case.key) > position]
+        position = journey.position(current)
+    later = [case for case in remaining if journey.position(case.key) > position]
     if later:
         return later[0]
     if remaining:
@@ -151,13 +151,13 @@ def active_days(db: Session, owner_id: str) -> set[date]:
     return {day for day in days if day is not None}
 
 
-def progress(db: Session, owner_id: str, track: Track, zone: ZoneInfo, now: datetime, current: str | None) -> Progress:
-    keys = [case.key for case in track.cases]
+def progress(db: Session, owner_id: str, journey: Journey, zone: ZoneInfo, now: datetime, current: str | None) -> Progress:
+    keys = [case.key for case in journey.cases]
     attempts = list(db.scalars(select(CaseAttempt).where(CaseAttempt.owner_id == owner_id, CaseAttempt.case_key.in_(keys))))
     completed = frozenset(attempt.case_key for attempt in attempts if attempt.seen_at is not None)
     return Progress(
-        total=len(track.cases),
+        total=len(journey.cases),
         completed=completed,
         streak=streak_length(active_days(db, owner_id), local_date(now, zone)),
-        next_case=next_case(track, completed, current),
+        next_case=next_case(journey, completed, current),
     )

@@ -32,8 +32,8 @@ export function Failure({error}: {error: Error}) {
 export function WayOut() {
   return (
     <p className="way-out">
-      <InternalLink to="/">Home</InternalLink> · <InternalLink to="/archive">Practice</InternalLink> ·{' '}
-      <InternalLink to="/investigate">Investigate</InternalLink> · <InternalLink to="/history">History</InternalLink>
+      <InternalLink to="/">Home</InternalLink> · <InternalLink to="/journeys">Journeys</InternalLink> ·{' '}
+      <InternalLink to="/history">History</InternalLink>
     </p>
   )
 }

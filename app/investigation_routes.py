@@ -17,6 +17,7 @@ from app.activity import (
     owner_investigations,
     started_summaries,
 )
+from app.case_payloads import call_entries
 from app.capacity import CapacityReached, refuse_event, refuse_investigation, usage_of
 from app.cases import find_case
 from app.cases.model import AuthoredCase, sha256_text
@@ -93,11 +94,10 @@ def investigate_index(db: Database, owner_id: OwnerId):
 
 @router.get("/history")
 def history(db: Database, owner_id: OwnerId):
-    investigations = started_summaries(owner_investigations(db, owner_id))
-    return {
-        "investigations": investigations,
-        "kept_count": sum(len(summary["kept"]) for summary in investigations),
-    }
+    """Every kept call and every investigation with its kept checks, newest first, in one list."""
+    investigations = [{"kind": "investigation", **summary, "at": summary["last_activity"]} for summary in started_summaries(owner_investigations(db, owner_id))]
+    entries = sorted([*call_entries(db, owner_id), *investigations], key=lambda entry: str(entry["at"]), reverse=True)
+    return {"entries": entries}
 
 
 @router.get("/cases/{case_key}/investigation")

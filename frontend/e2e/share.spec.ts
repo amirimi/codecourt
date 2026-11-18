@@ -4,7 +4,7 @@ import type {Page} from '@playwright/test'
 const CASE = 'django-message-header-parser'
 const TITLE = 'Simplify header parameter parsing with the standard library'
 const ECHO = 'Django merged this in March 2025 and reverted the parser six months later.'
-const TRACK = 'cancel-cleanly'
+const JOURNEY = 'cancel-cleanly'
 const NO_NATIVE_SHARE = 'Object.defineProperty(Navigator.prototype, "share", {value: undefined, configurable: true})'
 
 async function withoutNativeShare(page: Page) {
@@ -17,11 +17,13 @@ async function calledCase(page: Page) {
   await keepCall(page)
 }
 
-async function finishTrack(page: Page) {
+async function finishJourney(page: Page) {
   const me = await (await page.request.get('/api/me')).json()
   const headers = {'X-CSRF-Token': me.csrf_token}
-  const track = await (await page.request.get(`/api/tracks/${TRACK}`)).json()
-  for (const step of track.progress.steps) {
+  for (;;) {
+    const journey = await (await page.request.get(`/api/journeys/${JOURNEY}`)).json()
+    const step = journey.progress.next
+    if (step === null) break
     const view = await (await page.request.get(`/api/cases/${step.key}`)).json()
     const submitted = await page.request.post(`/api/cases/${step.key}/attempts`, {
       headers,
@@ -86,20 +88,20 @@ test('a phone hands the challenge to the system share sheet', async ({page}) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
 
-test('a finished track is shared with no score to add', async ({page}) => {
+test('a finished journey is shared with no score to add', async ({page}) => {
   await withoutNativeShare(page)
   await asReviewer(page)
-  await finishTrack(page)
-  await page.goto(`/tracks/${TRACK}`)
-  await expect(page.getByRole('heading', {name: 'Track complete.'})).toBeVisible()
+  await finishJourney(page)
+  await page.goto(`/journeys/${JOURNEY}`)
+  await expect(page.getByRole('heading', {name: 'Journey complete.'})).toBeVisible()
 
-  const share = page.getByRole('button', {name: 'Share this track'})
+  const share = page.getByRole('button', {name: 'Share this journey'})
   await share.focus()
   await page.keyboard.press('Enter')
-  const menu = page.getByRole('menu', {name: 'Share this track'})
+  const menu = page.getByRole('menu', {name: 'Share this journey'})
   const plain = new URL((await menu.getByRole('menuitem', {name: 'Post on X'}).getAttribute('href'))!)
-  expect(plain.searchParams.get('text')).toBe('I finished the Cancel cleanly track on LiCode, 5 cases in Python.')
-  expect(new URL(plain.searchParams.get('url')!).pathname).toBe(`/tracks/${TRACK}`)
+  expect(plain.searchParams.get('text')).toBe('I finished the Cancel cleanly journey on LiCode, 5 cases in Python.')
+  expect(new URL(plain.searchParams.get('url')!).pathname).toBe(`/journeys/${JOURNEY}`)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('checkbox')).toHaveCount(0)
   await expect(page.getByText(/first time|first try/)).toHaveCount(0)

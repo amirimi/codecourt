@@ -9,7 +9,7 @@ from tests.support.browser import BASE_URL, Browser, database_url
 
 
 CASE = "netrc-hostname-lookup"
-TRACK = "requests-credentials"
+JOURNEY = "requests-credentials"
 TENANT = "tenant-profile-cache"
 REASON = "a private reason only alice wrote"
 SUBJECTS = ["alice-subject", "bob-subject"]
@@ -106,7 +106,7 @@ def test_the_owner_reaches_the_same_records(owners, path):
         "/api/archive",
         "/api/account/export",
         f"/api/cases/{CASE}",
-        f"/api/tracks/{TRACK}",
+        f"/api/journeys/{JOURNEY}",
     ],
 )
 def test_another_owner_sees_none_of_the_first_owners_activity(owners, path):

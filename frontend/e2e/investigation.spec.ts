@@ -1,11 +1,10 @@
 import {readFileSync} from 'node:fs'
 import {type Page} from '@playwright/test'
-import {asReviewer, expect, hold, test} from './support'
+import {asReviewer, expect, hold, openHistory, test} from './support'
 
 const CANCELLATION = '/investigate/inference-request-cancellation'
 const TENANT = '/investigate/tenant-profile-cache'
 const SHOTS = process.env.LICODE_SHOTS
-const nav = (page: Page) => page.getByRole('navigation', {name: 'Primary navigation'})
 const TYPO = `async def run_request(worker, audit):
     task = asyncio.create_task(worker.generate())
     try:
@@ -107,18 +106,15 @@ test('a new user investigates, keeps evidence, and finds it again', async ({page
   await page.locator('.next-step').getByRole('button', {name: 'Keep run 1'}).click()
   await expect(observation(page).getByRole('link', {name: 'open the record →'})).toBeVisible()
 
-  await nav(page).getByRole('link', {name: 'History'}).click()
-  await expect(nav(page).getByRole('link', {name: 'History'})).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('heading', {name: /Investigations · 1 · 1 kept check/})).toBeVisible()
+  await openHistory(page)
+  await expect(page.locator('.activity-row')).toHaveCount(1)
   await expect(page.getByText('Kept · Cancel after the worker starts · contradicted')).toBeVisible()
   await shot(page, 'journey-03-history', true)
 
   await page.getByRole('link', {name: 'LiCode home'}).click()
-  await expect(page.getByText('1 check kept')).toBeVisible()
-  await nav(page).getByRole('link', {name: 'History'}).click()
+  await openHistory(page)
   await page.getByRole('link', {name: 'Patterns'}).click()
   await expect(page).toHaveURL('/patterns')
-  await expect(nav(page).getByRole('link', {name: 'History'})).toHaveAttribute('aria-current', 'page')
   await expect(page.getByText('Investigations with at least one step')).toBeVisible()
 })
 

@@ -9,19 +9,19 @@ Each screen picks one of two visual registers with a single class, composes its 
 3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and patterns are destinations. The onboarding wizard is a moment.
 4. Deliver value before asking for input. Reading a case, its context and preparing an answer need nothing, and there is no tour and no modal. Submitting an answer is the one step that asks for sign-in, and the prepared answer survives it. A first sign-in then runs a wizard of at most two steps, GitHub and topics, which the prepared answer also survives and every step of which can be skipped.
 5. Labels name what the user gets, never what the action does to the system.
-6. Reveal the record, never grade it. A historical outcome is no answer key, so agreement and disagreement with it render identically and only the words differ. Outcomes get no colour coding, celebration, marking or animation. Track cases are authored with one defensible answer, so their result says right or wrong in words, in one colour and one layout for both.
+6. Reveal the record, never grade it. A historical outcome is no answer key, so agreement and disagreement with it render identically and only the words differ. Outcomes get no colour coding, celebration, marking or animation. Journey cases are authored with one defensible answer, so their result says right or wrong in words, in one colour and one layout for both.
 7. Honesty beats polish in every empty state. Below five responses the screen says so and shows counts, never a number that was not earned.
 
 LiCode has no leaderboards, public ranks, percentiles, peer comparisons, points, XP or badges. Every adapted case has inspectable public provenance, so a ranked score would be easy to game. That grammar would also present LiCode as a junior practice product.
 
-Progress stays personal. Sharing sends a link and a line of text, never the sender's name, photo or answers, and a score only when the learner adds it. A track shows one mark per case, a count such as "3/5 completed" and a small day streak, and nothing else. The marks are the one figure that carries progress, and the count and streak sit beneath them in the metadata voice. During a case the rail shows only "Case 3 of 5". Completing a case fills its mark over about 400 ms, and under reduced motion it fills at once. A lapsed streak simply disappears and no copy mentions a missed day.
+Progress stays personal. Sharing sends a link and a line of text, never the sender's name, photo or answers, and a score only when the learner adds it. A journey shows one mark per case, a count such as "3/5 completed" and a small day streak, and nothing else. The marks are the one figure that carries progress, and the count and streak sit beneath them in the metadata voice. During a case the rail shows only "Case 3 of 5". Completing a case fills its mark over about 400 ms, and under reduced motion it fills at once. A lapsed streak simply disappears and no copy mentions a missed day.
 
 ## Two visual registers
 
 One class on the `PageLayout` root decides which register a screen is in, and nothing else in a screen makes that choice.
 
 - **Tool** (`register-tool`) is GitHub density, unadapted GitHub diff colours, and sans throughout, with the code and the rail on panels. The case page and anything showing code sit here. Section labels are 12px semibold sentence case in the muted foreground, the way a GitHub sidebar labels Reviewers and Assignees.
-- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space. Home, patterns, archive, the track page, settings and the onboarding wizard sit here.
+- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space. Home, patterns, archive, the journey page, settings and the onboarding wizard sit here.
 
 Both registers share the theme's ground, so moving between them changes type and density without a flash of a different background.
 
@@ -53,10 +53,10 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 
 | Screen | Container | Header | Content | Pane |
 | --- | --- | --- | --- | --- |
-| Case, Investigation, Track case | `ReviewWorkspace` | the case introduction | code at its layout's width | review rail, sticky beside the code |
-| Archive | `xlarge` | masthead | track list | none |
-| Home | `xlarge` | none | two columns, the proposition beside the featured change's code, then the track band and the entries below on the same column lines | none |
-| Track | `large` | masthead | the destination, the progress or completion state, the service figure and the ordered cases | none |
+| Case, Investigation, Journey case | `ReviewWorkspace` | the case introduction | code at its layout's width | review rail, sticky beside the code |
+| Archive | `xlarge` | masthead | journey list | none |
+| Home | `xlarge` | none | two columns, the proposition beside the featured change's code, then the journey band and the entries below on the same column lines | none |
+| Journey | `large` | masthead | the destination, the progress or completion state, the service figure and the ordered cases | none |
 | Welcome | `medium` | none | the step bar, one headline and one line, the step's content, and a row of actions that sticks to the bottom | none |
 
 `ReviewWorkspace` sizes its two columns from the diff layout.
@@ -75,7 +75,7 @@ Below 768px only unified is offered.
 
 ## Link preview cards
 
-A pasted LiCode link unfurls into a card in the publication register, laid out at 1200×630 and rendered at 2400×1260 so its text stays sharp after a platform recompresses it. It is drawn in Midnight, with the `li/code` wordmark, the headline in the serif, and the opening lines of the change on a dark code band in GitHub's dark diff colours. A case card shows the case's title and a track card shows its title with empty step marks. Every other page shows the site card, "Your agent writes fast. Your judgment decides what ships." No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `li/` in white on an ink tile, readable at 16px on light and dark tabs.
+A pasted LiCode link unfurls into a card in the publication register, laid out at 1200×630 and rendered at 2400×1260 so its text stays sharp after a platform recompresses it. It is drawn in Midnight, with the `li/code` wordmark, the headline in the serif, and the opening lines of the change on a dark code band in GitHub's dark diff colours. A case card shows the case's title and a journey card shows its title with empty step marks. Every other page shows the site card, "Your agent writes fast. Your judgment decides what ships." No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `li/` in white on an ink tile, readable at 16px on light and dark tabs.
 
 ## One diff renderer
 

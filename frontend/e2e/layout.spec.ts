@@ -81,9 +81,9 @@ test('section labels read at AA contrast, and tool labels are sentence case', as
   expect(await weakText(page)).toEqual([])
 
   await asReviewer(page)
-  for (const path of ['/cases/kubernetes-bounded-event-workers', '/cases/netrc-hostname-lookup', '/tracks/cancel-cleanly']) {
+  for (const path of ['/cases/kubernetes-bounded-event-workers', '/cases/netrc-hostname-lookup', '/journeys/cancel-cleanly']) {
     await page.goto(path)
-    await expect(page.locator('.rail-heading, .eyebrow, .track-call').first()).toBeVisible()
+    await expect(page.locator('.rail-heading, .eyebrow, .journey-call').first()).toBeVisible()
     expect(await weakText(page)).toEqual([])
     expect((await labelStyles(page)).filter((style) => style !== 'none 600 12px')).toEqual([])
   }
@@ -112,8 +112,8 @@ test('colour names a role: teal points at code, amber marks history, indigo stay
   await page.setViewportSize({width: 1440, height: 900})
   await asReviewer(page)
   await page.goto('/cases/shared-ssl-context')
-  await expect(page.locator('.track-code .illustration')).toBeVisible()
-  expect(await roleOf(page, '.track-breadcrumb a')).toBe('--time')
+  await expect(page.locator('.journey-code .illustration')).toBeVisible()
+  expect(await roleOf(page, '.journey-breadcrumb a')).toBe('--time')
   expect(await roleOf(page, '.illustration .citation-link')).toBe('--code')
   const lit = page.locator('.illustration-drawing .node.is-lit rect').first()
   expect(await lit.evaluate((rect) => getComputedStyle(rect).stroke)).toBe(
@@ -134,7 +134,7 @@ test('colour names a role: teal points at code, amber marks history, indigo stay
   expect(await roleOf(page, '.unwind-heading .glyph')).toBe('--time')
   await page.locator('.unwind-tab').nth(2).click()
   expect(await roleOf(page, '.unwind .citation-link')).toBe('--code')
-  expect(await weakText(page, '.citation-link, .unwind-tab small, .track-breadcrumb a')).toEqual([])
+  expect(await weakText(page, '.citation-link, .unwind-tab small, .journey-breadcrumb a')).toEqual([])
 })
 
 test('on a wide screen the header keeps one row with the links, the gear and the account button in order', async ({page}) => {
@@ -144,7 +144,7 @@ test('on a wide screen the header keeps one row with the links, the gear and the
   const height = await header.evaluate((element) => element.getBoundingClientRect().height)
   expect(Math.round(height)).toBe(49)
   const links = await header.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link').allTextContents()
-  expect(links).toEqual(['Practice', 'Investigate', 'History'])
+  expect(links).toEqual(['Journeys'])
   const history = await header.getByRole('link', {name: 'History'}).boundingBox()
   const gear = await header.getByRole('link', {name: 'Settings'}).boundingBox()
   const signIn = await header.getByRole('button', {name: 'Sign in'}).boundingBox()

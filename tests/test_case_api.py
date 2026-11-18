@@ -4,17 +4,17 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from app.practice import find_track, tracks
+from app.practice import find_journey, journeys
 from tests.support.browser import Browser, database_url, delete_owners
 
 
-TRACK = "cancel-cleanly"
-CASES = [case.key for case in find_track(TRACK).cases]
+JOURNEY = "cancel-cleanly"
+CASES = [case.key for case in find_journey(JOURNEY).cases]
 FIRST = CASES[0]
 
 
 def a_direction(case_key: str, index: int = 0) -> str:
-    case = next(case for track in tracks() for case in track.cases if case.key == case_key)
+    case = next(case for journey in journeys() for case in journey.cases if case.key == case_key)
     return case.directions[index].key
 
 
@@ -47,7 +47,7 @@ def acknowledge(browser: Browser, attempt_id: str, zone: str = "UTC", expected: 
 
 
 def progress(browser: Browser, zone: str = "UTC") -> dict:
-    response = browser.get(f"/api/tracks/{TRACK}", headers={"X-LiCode-Timezone": zone})
+    response = browser.get(f"/api/journeys/{JOURNEY}", headers={"X-LiCode-Timezone": zone})
     assert response.status_code == 200, response.text
     return response.json()["progress"]
 
@@ -60,21 +60,21 @@ def learner():
     delete_owners(browser.owner_id)
 
 
-def test_a_case_is_read_at_its_own_address_and_the_track_case_address_is_gone(learner):
+def test_a_case_is_read_at_its_own_address_and_the_journey_case_address_is_gone(learner):
     payload = learner.get(f"/api/cases/{FIRST}").json()
     assert payload["case"]["key"] == FIRST
     assert payload["case"]["position"] == 1
-    assert payload["track"]["key"] == TRACK
+    assert payload["journey"]["key"] == JOURNEY
     assert payload["progress"]["steps"][0]["url"] == f"/cases/{FIRST}"
-    assert learner.get(f"/api/tracks/{TRACK}/cases/{FIRST}").status_code == 404
+    assert learner.get(f"/api/journeys/{JOURNEY}/cases/{FIRST}").status_code == 404
     assert learner.get("/api/cases/no-such-case").status_code == 404
     submit(learner, "no-such-case", "carry", expected=404)
 
 
-def test_a_guest_reads_the_track_and_a_case_but_cannot_keep_a_call():
+def test_a_guest_reads_the_journey_and_a_case_but_cannot_keep_a_call():
     guest = Browser()
     try:
-        assert guest.get(f"/api/tracks/{TRACK}").status_code == 200
+        assert guest.get(f"/api/journeys/{JOURNEY}").status_code == 200
         assert guest.get(f"/api/cases/{FIRST}").status_code == 200
         refused = submit(guest, FIRST, a_direction(FIRST), expected=401)
         assert refused["detail"]["code"] == "sign_in_required"
@@ -83,9 +83,9 @@ def test_a_guest_reads_the_track_and_a_case_but_cannot_keep_a_call():
         guest.forget()
 
 
-@pytest.mark.parametrize("case_key", [case.key for track in tracks() for case in track.cases])
+@pytest.mark.parametrize("case_key", [case.key for journey in journeys() for case in journey.cases])
 def test_nothing_from_after_the_call_reaches_the_page_before_it(learner, case_key):
-    case = next(case for track in tracks() for case in track.cases if case.key == case_key)
+    case = next(case for journey in journeys() for case in journey.cases if case.key == case_key)
     payload = learner.get(f"/api/cases/{case_key}").json()
     text = json.dumps(payload, ensure_ascii=False)
     assert payload["attempt"] is None
@@ -137,7 +137,7 @@ def test_the_certificate_scene_arrives_with_its_event_after_the_call(learner):
     assert certificate["steps"][2]["warn"] == ["ctx-shared", "ctx-cert", "server", "server-cert"]
 
 
-@pytest.mark.parametrize("case_key", [case.key for track in tracks() for case in track.cases if case.illustration is None])
+@pytest.mark.parametrize("case_key", [case.key for journey in journeys() for case in journey.cases if case.illustration is None])
 def test_a_case_without_a_drawing_sends_none_before_or_after_the_call(learner, case_key):
     assert learner.get(f"/api/cases/{case_key}").json()["case"]["illustration"] is None
     unwind = submit(learner, case_key, a_direction(case_key))["attempt"]["unwind"]
@@ -146,7 +146,7 @@ def test_a_case_without_a_drawing_sends_none_before_or_after_the_call(learner, c
 
 
 def test_keeping_a_call_returns_the_echo_the_unwind_and_the_note(learner):
-    case = find_track("requests-credentials").case("shared-ssl-context")
+    case = find_journey("requests-credentials").case("shared-ssl-context")
     chosen = case.directions[1]
     attempt = submit(learner, case.key, chosen.key, note="  Only if certificates never reach it  ")["attempt"]
     assert attempt["direction"] == chosen.key
@@ -262,7 +262,7 @@ def test_the_day_is_the_learners_and_a_missed_day_resets_only_the_streak(learner
     assert summary["completed"] == 2
 
 
-def test_finishing_the_track_reports_completion_and_the_next_step_with_no_score(learner):
+def test_finishing_the_journey_reports_completion_and_the_next_step_with_no_score(learner):
     for case_key in CASES:
         attempt = submit(learner, case_key, a_direction(case_key, 3))["attempt"]
         seen = acknowledge(learner, attempt["id"])
@@ -271,30 +271,30 @@ def test_finishing_the_track_reports_completion_and_the_next_step_with_no_score(
     assert summary["completed"] == 5
     assert summary["next"] is None
     assert "first_try_correct" not in progress(learner)
-    track = learner.get(f"/api/tracks/{TRACK}").json()["track"]
-    assert track["next_step"]["url"] == "/investigate/inference-request-cancellation"
+    journey = learner.get(f"/api/journeys/{JOURNEY}").json()["journey"]
+    assert journey["next_step"]["url"] == "/investigate/inference-request-cancellation"
 
 
-def test_home_features_the_track_being_worked_on_and_names_the_others(learner):
+def test_home_features_the_journey_being_worked_on_and_names_the_others(learner):
     home = learner.get("/api/home").json()
-    assert home["track"]["key"] == tracks()[0].key
-    assert [other["key"] for other in home["other_tracks"]] == [track.key for track in tracks()[1:]]
+    assert home["journey"]["key"] == journeys()[0].key
+    assert [other["key"] for other in home["other_journeys"]] == [journey.key for journey in journeys()[1:]]
 
     attempt = submit(learner, FIRST, a_direction(FIRST))["attempt"]
     acknowledge(learner, attempt["id"])
     home = learner.get("/api/home").json()
-    assert home["track"]["key"] == TRACK
-    assert home["track"]["progress"]["completed"] == 1
-    assert home["track"]["progress"]["next"]["url"] == f"/cases/{CASES[1]}"
-    assert TRACK not in [other["key"] for other in home["other_tracks"]]
+    assert home["journey"]["key"] == JOURNEY
+    assert home["journey"]["progress"]["completed"] == 1
+    assert home["journey"]["progress"]["next"]["url"] == f"/cases/{CASES[1]}"
+    assert JOURNEY not in [other["key"] for other in home["other_journeys"]]
 
 
-def test_archive_lists_every_track_with_its_progress(learner):
+def test_journeys_lists_every_journey_with_its_progress(learner):
     attempt = submit(learner, FIRST, a_direction(FIRST))["attempt"]
     acknowledge(learner, attempt["id"])
-    listed = learner.get("/api/archive").json()["tracks"]
-    assert [summary["key"] for summary in listed] == [track.key for track in tracks()]
-    ours = next(summary for summary in listed if summary["key"] == TRACK)
+    listed = learner.get("/api/journeys").json()["journeys"]
+    assert [summary["key"] for summary in listed] == [journey.key for journey in journeys()]
+    ours = next(summary for summary in listed if summary["key"] == JOURNEY)
     assert ours["progress"]["completed"] == 1
 
 
@@ -310,10 +310,49 @@ def test_the_export_holds_case_attempts_with_their_note_and_deletion_removes_the
         assert exported[0]["direction"] == a_direction(FIRST)
         assert exported[0]["note"] == "Only with an owner"
         assert exported[0]["opened_views"] == ["caller"]
-        assert "track" not in exported[0]
+        assert "journey" not in exported[0]
         assert "hint_open" not in exported[0]
         deleted = browser.post("/api/account/delete", json={"confirm": "delete my activity"})
         assert deleted.status_code == 200, deleted.text
         assert rows_of(owner_id) == []
     finally:
         delete_owners(owner_id)
+
+
+def test_no_payload_names_a_challenge_the_learner_has_not_reached(learner):
+    unreached = CASES[2:]
+    for path in ("/api/home", "/api/journeys", f"/api/journeys/{JOURNEY}", f"/api/cases/{FIRST}"):
+        text = learner.get(path).text
+        for key in unreached:
+            assert key not in text, (path, key)
+    progress = learner.get(f"/api/journeys/{JOURNEY}").json()["progress"]
+    assert progress["total"] == len(CASES)
+    assert [(step["key"], step["state"]) for step in progress["steps"]] == [(FIRST, "next")]
+
+    attempt = submit(learner, FIRST, a_direction(FIRST))["attempt"]
+    acknowledge(learner, attempt["id"])
+    steps = learner.get(f"/api/journeys/{JOURNEY}").json()["progress"]["steps"]
+    assert [(step["key"], step["state"]) for step in steps] == [(FIRST, "done"), (CASES[1], "next")]
+
+
+def test_entering_a_journey_opens_its_first_uncalled_challenge_and_old_addresses_go_nowhere_else(learner):
+    summary = next(entry for entry in learner.get("/api/journeys").json()["journeys"] if entry["key"] == JOURNEY)
+    assert summary["entry_url"] == f"/cases/{FIRST}"
+    attempt = submit(learner, FIRST, a_direction(FIRST))["attempt"]
+    acknowledge(learner, attempt["id"])
+    summary = next(entry for entry in learner.get("/api/journeys").json()["journeys"] if entry["key"] == JOURNEY)
+    assert summary["entry_url"] == f"/cases/{CASES[1]}"
+    assert learner.get(f"/api/tracks/{JOURNEY}").status_code == 404
+    assert learner.get("/api/archive").status_code == 404
+
+
+def test_history_lists_kept_calls_and_investigations_newest_first(learner):
+    submit(learner, FIRST, a_direction(FIRST))
+    investigation_id = learner.open("tenant-profile-cache")["investigation"]["id"]
+    learner.command(investigation_id, {"kind": "skip_prediction"})
+    entries = learner.get("/api/history").json()["entries"]
+    assert [entry["kind"] for entry in entries] == ["investigation", "call"]
+    call = entries[1]
+    assert call["title"] == find_journey(JOURNEY).cases[0].title
+    assert call["journey"] == find_journey(JOURNEY).title
+    assert call["url"] == f"/cases/{FIRST}"

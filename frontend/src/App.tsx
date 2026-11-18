@@ -5,7 +5,6 @@ import {AppHeader} from './components/AppHeader'
 import {IdentityNotice} from './components/account/IdentityNotice'
 import {ShortcutsDialog} from './components/ShortcutsDialog'
 import {WayOut} from './components/AsyncState'
-import {ArchiveScreen} from './screens/ArchiveScreen'
 import {CaseScreen} from './screens/CaseScreen'
 import {CheckScreen} from './screens/CheckScreen'
 import {HistoryScreen} from './screens/HistoryScreen'
@@ -17,7 +16,8 @@ import {AccountSection} from './screens/settings/AccountSection'
 import {DataSection} from './screens/settings/DataSection'
 import {SettingsLayout} from './screens/settings/SettingsLayout'
 import {TopicsSection} from './screens/settings/TopicsSection'
-import {TrackScreen} from './screens/TrackScreen'
+import {JourneyScreen} from './screens/JourneyScreen'
+import {JourneysScreen} from './screens/JourneysScreen'
 import {WelcomeScreen} from './screens/welcome/WelcomeScreen'
 import {RuntimeLayout} from './runtime/RuntimeProvider'
 import {titled, useDocumentTitle} from './pageTitle'
@@ -31,6 +31,12 @@ function NotFound() {
       <WayOut />
     </Stack>
   )
+}
+
+/** A former track's address. Each track became the journey of the same key. */
+function ToJourney() {
+  const {journeyKey = ''} = useParams()
+  return <Navigate to={`/journeys/${journeyKey}`} replace />
 }
 
 /** A former practice item's address. Each item became a case under the same key. */
@@ -67,7 +73,10 @@ export default function App() {
         <Route path="/items/:slug" element={<ToCase />} />
         <Route path="/items/:slug/reveal" element={<ToCase />} />
         <Route path="/items/:slug/carry" element={<ToCase />} />
-        <Route path="/tracks/:trackKey" element={<TrackScreen />} />
+        <Route path="/journeys" element={<JourneysScreen />} />
+        <Route path="/journeys/:journeyKey" element={<JourneyScreen />} />
+        <Route path="/tracks/:journeyKey" element={<ToJourney />} />
+        <Route path="/archive" element={<Navigate to="/journeys" replace />} />
         <Route path="/cases/:caseKey" element={<CaseScreen />} />
         <Route element={<RuntimeLayout />}>
           <Route path="/investigate" element={<InvestigateScreen />} />
@@ -76,7 +85,6 @@ export default function App() {
         </Route>
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/checks" element={<Navigate to="/history" replace />} />
-        <Route path="/archive" element={<ArchiveScreen />} />
         <Route path="/patterns" element={<PatternsScreen />} />
         <Route path="/personal" element={<Navigate to="/patterns" replace />} />
         <Route path="/welcome" element={<WelcomeScreen />} />

@@ -16,7 +16,7 @@ from app.accounts import github_identity
 from app.db import Account, AccountTag, Owner
 from app.dependency_reader import reading_pending
 from app.identity import now_utc
-from app.practice import tracks
+from app.practice import journeys
 from app.suggestions import Profile, profile_of
 from app.topic_counts import counted_tags, stored_counts
 from app.topics import SAVE_CAP, RepositorySignals, candidates, keep_chosen, label, repository_signals, tag_points, tag_table
@@ -52,8 +52,8 @@ def owner_profile(db: Session, owner_id: str) -> Profile:
 
 
 def catalog_tags() -> list[tuple[str, ...]]:
-    """The tags of every track, so a person can choose any tag a challenge matches."""
-    return [track.topics for track in tracks()]
+    """The tags of every journey, so a person can choose any tag a challenge matches."""
+    return [journey.topics for journey in journeys()]
 
 
 def tag_labels(tags: frozenset[str]) -> list[dict[str, str]]:

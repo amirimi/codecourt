@@ -1,13 +1,13 @@
 import {render, screen} from '@testing-library/react'
 import {describe, expect, it} from 'vitest'
-import {TrackProgressLine, completedLabel, streakLabel} from './TrackProgress'
-import type {TrackProgress, TrackStepState} from '../../types'
+import {JourneyProgressLine, completedLabel, streakLabel} from './JourneyProgress'
+import type {JourneyProgress, JourneyStepState} from '../../types'
 
-function progress(states: TrackStepState[], streak: number): TrackProgress {
+function progress(states: JourneyStepState[], total: number, streak: number): JourneyProgress {
   return {
-    total: states.length,
+    total,
     completed: states.filter((state) => state === 'done').length,
-    finished: states.every((state) => state === 'done'),
+    finished: states.length === total && states.every((state) => state === 'done'),
     streak,
     next: null,
     steps: states.map((state, index) => ({
@@ -21,9 +21,9 @@ function progress(states: TrackStepState[], streak: number): TrackProgress {
   }
 }
 
-describe('track progress', () => {
+describe('journey progress', () => {
   it('reads as a familiar count', () => {
-    expect(completedLabel(progress(['done', 'done', 'done', 'next', 'open'], 0))).toBe('3/5 completed')
+    expect(completedLabel(progress(['done', 'done', 'done', 'next'], 5, 0))).toBe('3/5 completed')
   })
 
   it('names a streak only once there is one', () => {
@@ -32,23 +32,24 @@ describe('track progress', () => {
     expect(streakLabel(4)).toBe('4-day streak')
   })
 
-  it('shows the count, the streak and each step state without any guilt line', () => {
-    render(<TrackProgressLine progress={progress(['done', 'done', 'next', 'open', 'open'], 2)} arriving={null} />)
+  it('shows the count, the streak, each reached step and an unnamed mark for each one ahead, without any guilt line', () => {
+    render(<JourneyProgressLine progress={progress(['done', 'done', 'next'], 5, 2)} arriving={null} />)
     expect(screen.getByRole('img', {name: '2/5 completed'})).toHaveAttribute('title', '2/5 completed')
     expect(screen.getByRole('img', {name: '2-day streak'})).toBeInTheDocument()
-    expect(screen.getByRole('list', {name: 'Track progress, 2/5 completed'})).toBeInTheDocument()
+    expect(screen.getByRole('list', {name: 'Journey progress, 2/5 completed'})).toBeInTheDocument()
     expect(screen.getAllByRole('listitem').map((item) => item.getAttribute('data-state'))).toEqual([
       'done',
       'done',
       'next',
-      'open',
-      'open',
+      'ahead',
+      'ahead',
     ])
+    expect(screen.getAllByRole('listitem').slice(3).map((item) => item.getAttribute('title'))).toEqual([null, null])
     expect(screen.queryByText(/missed|lost|broke/i)).toBeNull()
   })
 
   it('marks the step that has just been completed so it can fill in', () => {
-    render(<TrackProgressLine progress={progress(['done', 'next', 'open'], 0)} arriving="case-1" />)
+    render(<JourneyProgressLine progress={progress(['done', 'next'], 3, 0)} arriving="case-1" />)
     const [first, second] = screen.getAllByRole('listitem')
     expect(first).toHaveClass('is-arriving')
     expect(second).not.toHaveClass('is-arriving')

@@ -2,7 +2,7 @@ import {useState} from 'react'
 import {Button} from '@primer/react'
 import {ArrowRightIcon, EyeIcon, LockIcon, MarkGithubIcon, UnlinkIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
-import {trackEvent} from '../../analytics'
+import {journeyEvent} from '../../analytics'
 import {useIdentity} from '../../identity/IdentityProvider'
 import type {Account} from '../../identity/types'
 import {welcomePath, type WelcomeStep} from '../../identity/welcome'
@@ -46,7 +46,7 @@ export function GitHubStep({account, steps, next}: Props) {
   async function connect() {
     setBusy(true)
     setStatus('Opening GitHub…')
-    trackEvent({name: 'onboarding', step: 'github', action: 'continue'})
+    journeyEvent({name: 'onboarding', step: 'github', action: 'continue'})
     try {
       await connectGitHub(topics)
     } catch (caught) {
@@ -58,7 +58,7 @@ export function GitHubStep({account, steps, next}: Props) {
   }
 
   function skip() {
-    trackEvent({name: 'onboarding', step: 'github', action: 'skip'})
+    journeyEvent({name: 'onboarding', step: 'github', action: 'skip'})
     navigate(topics, {replace: true})
   }
 

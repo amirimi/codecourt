@@ -68,11 +68,11 @@ test('a kept check address never reaches the tracker with its id', async ({page}
 test('moving between pages records each page with the previous one as its referrer', async ({page}) => {
   await withTracker(page)
   await page.goto('/checks/0f8e7d6c-private-id?run=3')
-  await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link', {name: 'Practice'}).click()
-  await expect(page).toHaveURL(/\/archive$/)
+  await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link', {name: 'Journeys'}).click()
+  await expect(page).toHaveURL(/\/journeys$/)
   await expect.poll(async () => (await sent(page)).filter((entry) => entry.name === undefined).length).toBe(2)
   const [, archive] = await sent(page)
-  expect(archive).toMatchObject({url: `${new URL(page.url()).origin}/archive`, referrer: '/checks/:id'})
+  expect(archive).toMatchObject({url: `${new URL(page.url()).origin}/journeys`, referrer: '/checks/:id'})
 })
 
 test('signing in, answering and sharing each record one event with only its own properties', async ({page}) => {
@@ -86,7 +86,7 @@ test('signing in, answering and sharing each record one event with only its own 
 
   await page.goto('/cases/django-message-header-parser')
   await keepCall(page, '2')
-  expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'track'}})])
+  expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'journey'}})])
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.getByRole('button', {name: 'Share this case'}).click()
@@ -94,14 +94,14 @@ test('signing in, answering and sharing each record one event with only its own 
   expect(await named(page, 'share')).toEqual([expect.objectContaining({data: {kind: 'challenge', destination: 'copy-link'}})])
 })
 
-test('finishing a track records it once', async ({page}) => {
+test('finishing a journey records it once', async ({page}) => {
   await withTracker(page)
   await asReviewer(page)
   const me = await (await page.request.get('/api/me')).json()
   const headers = {'X-CSRF-Token': me.csrf_token}
-  const track = await (await page.request.get('/api/tracks/cancel-cleanly')).json()
-  const steps: Array<{key: string}> = track.progress.steps
-  for (const step of steps.slice(0, -1)) {
+  const waiting = async () => (await (await page.request.get('/api/journeys/cancel-cleanly')).json()).progress
+  for (let progress = await waiting(); progress.total - progress.completed > 1; progress = await waiting()) {
+    const step = progress.next
     const view = await (await page.request.get(`/api/cases/${step.key}`)).json()
     const submitted = await page.request.post(`/api/cases/${step.key}/attempts`, {
       headers,
@@ -109,11 +109,11 @@ test('finishing a track records it once', async ({page}) => {
     })
     await page.request.post(`/api/attempts/${(await submitted.json()).attempt.id}/seen`, {headers})
   }
-  await page.goto(`/cases/${steps[steps.length - 1].key}`)
+  await page.goto((await waiting()).next.url)
   await expect(page.getByRole('button', {name: 'Keep my call'})).toBeVisible()
   await page.keyboard.press('1')
   await page.getByRole('button', {name: 'Keep my call'}).click()
-  await expect(page.getByText('Track complete.')).toBeVisible()
-  expect(await named(page, 'track-finished')).toEqual([expect.objectContaining({data: {track: 'cancel-cleanly'}})])
-  expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'track'}})])
+  await expect(page.getByText('Journey complete.')).toBeVisible()
+  expect(await named(page, 'journey-finished')).toEqual([expect.objectContaining({data: {journey: 'cancel-cleanly'}})])
+  expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'journey'}})])
 })

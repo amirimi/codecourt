@@ -27,9 +27,9 @@ PageKind = Literal[
     "sign_in_prompted",
     "one_tap_shown",
     "one_tap_dismissed",
-    "track_case_opened",
-    "track_view_opened",
-    "track_answer_chosen",
+    "journey_case_opened",
+    "journey_view_opened",
+    "journey_answer_chosen",
 ]
 ServerKind = Literal["sign_in_completed"]
 Subject = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{0,119}$")]

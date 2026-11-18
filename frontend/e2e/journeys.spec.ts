@@ -2,15 +2,15 @@ import {asReviewer, expect, freshContext, person, test, throughProvider, chooseI
 import type {Page} from '@playwright/test'
 
 const SHOTS = process.env.LICODE_SHOTS
-const TRACK = '/tracks/cancel-cleanly'
+const JOURNEY = '/journeys/cancel-cleanly'
 const CASES = ['shield-keeps-worker', 'fire-and-forget-audit', 'swallowed-cancellation', 'taskgroup-batch', 'shutdown-before-cleanup']
 
 const call = (page: Page) => page.getByRole('region', {name: 'Make your call'})
 const kept = (page: Page) => page.getByRole('region', {name: 'Your call'})
 const unwind = (page: Page) => page.locator('.unwind')
-const trackEntry = (page: Page) => page.getByRole('region', {name: 'Cancel cleanly'})
+const journeyEntry = (page: Page) => page.getByRole('region', {name: 'Cancel cleanly'})
 const requestsEntry = (page: Page) => page.getByRole('region', {name: 'Where credentials go'})
-const REQUESTS = '/tracks/requests-credentials'
+const REQUESTS = '/journeys/requests-credentials'
 
 async function shot(page: Page, name: string, fullPage = false) {
   if (!SHOTS) return
@@ -39,7 +39,7 @@ async function keepWith(page: Page, key: string) {
 }
 
 async function signInFromCall(page: Page, subject: string, choice: Choice) {
-  const chosen = await call(page).locator('.track-direction:has(input:checked) .track-direction-label').innerText()
+  const chosen = await call(page).locator('.journey-direction:has(input:checked) .journey-direction-label').innerText()
   await call(page).getByRole('button', {name: 'Sign in to keep my call'}).click()
   await expect(page.getByRole('dialog').locator('.sign-in-answer')).toHaveText(chosen)
   await chooseInDialog(page, choice)
@@ -56,7 +56,7 @@ async function exportedCalls(page: Page) {
 
 async function blockOrder(page: Page) {
   return page.evaluate(() =>
-    ['.track-kept', '.unwind', '.track-code'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? -1),
+    ['.journey-kept', '.unwind', '.journey-code'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? -1),
   )
 }
 
@@ -66,12 +66,12 @@ async function movingInColumn(page: Page) {
       document.getAnimations().filter((animation) => {
         const target = (animation.effect as KeyframeEffect | null)?.target
         if (animation.playState !== 'running') return false
-        return target instanceof Element && target.closest('.track-column, .workspace-header') !== null
+        return target instanceof Element && target.closest('.journey-column, .workspace-header') !== null
       }).length,
   )
 }
 
-test('a learner starts the track, keeps a call on each case, leaves, returns and finishes it', async ({page}) => {
+test('a learner starts the journey, keeps a call on each case, leaves, returns and finishes it', async ({page}) => {
   test.setTimeout(120_000)
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto('/')
@@ -79,13 +79,11 @@ test('a learner starts the track, keeps a call on each case, leaves, returns and
   await expect(requestsEntry(page)).not.toContainText('streak')
   await shot(page, 'home-new')
   await requestsEntry(page).getByRole('link', {name: 'Cancel cleanly'}).click()
-  await expect(page).toHaveURL(new RegExp(`${TRACK}$`))
-  await page.getByRole('button', {name: 'Start with case 1'}).click()
 
   await expect(page).toHaveURL(new RegExp(`/cases/${CASES[0]}$`))
   await expect(page.getByRole('heading', {level: 1, name: 'Shield the model worker while a request waits'})).toBeVisible()
   await expect(page.getByRole('tab', {name: 'Change'})).toHaveAttribute('aria-selected', 'true')
-  await expect(call(page).locator('.track-call-count[aria-label="Case 1 of 5"]')).toBeAttached()
+  await expect(call(page).locator('.journey-call-count[aria-label="Case 1 of 5"]')).toBeAttached()
   await expect(call(page).getByRole('radio')).toHaveCount(4)
   await expect(page.getByRole('button', {name: 'Show a hint'})).toHaveCount(0)
   await expect(unwind(page)).toHaveCount(0)
@@ -146,12 +144,12 @@ test('a learner starts the track, keeps a call on each case, leaves, returns and
   expect(await exportedCalls(page)).toHaveLength(2)
 
   await page.goto('/')
-  await expect(trackEntry(page).getByRole('img', {name: '2/5 completed'})).toBeVisible()
-  await expect(trackEntry(page).getByRole('img', {name: '1-day streak'})).toBeVisible()
-  await expect(trackEntry(page)).toContainText('Where credentials go 0/4')
+  await expect(journeyEntry(page).getByRole('img', {name: '2/5 completed'})).toBeVisible()
+  await expect(journeyEntry(page).getByRole('img', {name: '1-day streak'})).toBeVisible()
+  await expect(journeyEntry(page)).toContainText('Where credentials go 0/4')
   await shot(page, 'home-returning')
   await page.reload()
-  await trackEntry(page).getByRole('button', {name: 'Continue with case 3'}).click()
+  await journeyEntry(page).getByRole('button', {name: 'Continue with case 3'}).click()
 
   for (const key of CASES.slice(2)) {
     await expect(page).toHaveURL(new RegExp(`/cases/${key}$`))
@@ -162,29 +160,29 @@ test('a learner starts the track, keeps a call on each case, leaves, returns and
     }
     if (key !== CASES[CASES.length - 1]) await next.click()
   }
-  await expect(unwind(page)).toContainText('Track complete.')
+  await expect(unwind(page)).toContainText('Journey complete.')
   await expect(unwind(page)).not.toContainText('first time')
   await shot(page, 'exercise-finish')
-  await unwind(page).getByRole('button', {name: 'See the finished track'}).click()
+  await unwind(page).getByRole('button', {name: 'See the finished journey'}).click()
 
-  await expect(page).toHaveURL(new RegExp(`${TRACK}$`))
-  await expect(page.getByRole('heading', {name: 'Track complete.'})).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`${JOURNEY}$`))
+  await expect(page.getByRole('heading', {name: 'Journey complete.'})).toBeVisible()
   await expect(page.getByText(/correct first time/)).toHaveCount(0)
   await expect(page.getByRole('button', {name: 'Investigate the shield case'})).toBeVisible()
-  await shot(page, 'track-complete', true)
+  await shot(page, 'journey-complete', true)
 
   const calls = await exportedCalls(page)
   expect(calls.map((entry) => entry.case)).toEqual(CASES)
   expect(calls.every((entry) => entry.correct === undefined)).toBe(true)
-  await page.goto('/archive')
-  await expect(trackEntry(page)).toContainText('Completed · Review a case')
+  await page.goto('/journeys')
+  await expect(journeyEntry(page)).toContainText('Completed · Review a case')
 })
 
 test('keeping a call swaps Unwind into the code’s place in one motion and lands at the top', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 640})
   await asReviewer(page)
   await page.goto('/cases/shared-ssl-context')
-  await expect(page.locator('.track-code .illustration')).toBeVisible()
+  await expect(page.locator('.journey-code .illustration')).toBeVisible()
   await expect(async () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await expect(call(page)).toHaveAttribute('data-docked', 'false', {timeout: 500})
@@ -202,7 +200,7 @@ test('keeping a call swaps Unwind into the code’s place in one motion and land
   await call(page).getByRole('button', {name: 'Keep my call'}).click()
   await expect(page.locator('#unwind-heading')).toBeFocused()
   const moved = await page.evaluate(() => (window as unknown as {moved: string[]}).moved)
-  expect(moved).toEqual(expect.arrayContaining(['track-code', 'track-call-slot', 'track-unwind-slot']))
+  expect(moved).toEqual(expect.arrayContaining(['journey-code', 'journey-call-slot', 'journey-unwind-slot']))
   expect(moved.some((name) => name.includes('workspace-header'))).toBe(true)
   await expect.poll(() => movingInColumn(page)).toBe(0)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
@@ -220,7 +218,7 @@ test('the drawing reads first, then points at its line in the code', async ({pag
   await page.setViewportSize({width: 1440, height: 900})
   await asReviewer(page)
   await page.goto('/cases/redirect-auth-root-uri')
-  const drawing = page.locator('.track-code .illustration')
+  const drawing = page.locator('.journey-code .illustration')
   const caption = drawing.locator('.illustration-caption[data-current="true"]')
   await expect(caption).toBeInViewport({ratio: 1})
   const captionBox = await caption.boundingBox()
@@ -238,7 +236,7 @@ test('the shared context case draws its path before the call and its certificate
   await page.setViewportSize({width: 1440, height: 900})
   await asReviewer(page)
   await page.goto('/cases/shared-ssl-context')
-  const before = page.locator('.track-code').getByRole('figure', {name: DRAWING})
+  const before = page.locator('.journey-code').getByRole('figure', {name: DRAWING})
   await expect(before).toBeVisible()
   const tabs = await page.getByRole('tablist', {name: 'Change and context'}).boundingBox()
   const drawn = await before.boundingBox()
@@ -251,8 +249,8 @@ test('the shared context case draws its path before the call and its certificate
   await expect(before).toContainText('Every verify=True request is handed that context.')
   await expect(before.locator('[data-part="adapter"]')).toHaveClass(/is-lit/)
   await expect(page.locator('.is-warn')).toHaveCount(0)
-  expect(await page.locator('.track-work').innerText()).not.toContain('client.pem')
-  expect(await page.locator('.track-work .illustration-drawing svg').evaluate((svg) => svg.outerHTML)).not.toContain('client.pem')
+  expect(await page.locator('.journey-work').innerText()).not.toContain('client.pem')
+  expect(await page.locator('.journey-work .illustration-drawing svg').evaluate((svg) => svg.outerHTML)).not.toContain('client.pem')
   await before.getByRole('button', {name: /^Show src\/requests\/adapters\.py:\d+ in the change$/}).click()
   await expect(page.locator('tr.is-flashing')).toHaveCount(1)
   await shot(page, 'illustration-before-call')
@@ -284,7 +282,7 @@ test('the shared context case draws its path before the call and its certificate
   await page.reload()
   await unwind(page).getByRole('button', {name: /A certificate crosses over/}).click()
   await noSidewaysScroll(page)
-  const code = await page.locator('.track-code .illustration').boundingBox()
+  const code = await page.locator('.journey-code .illustration').boundingBox()
   const list = await page.getByRole('tablist', {name: 'Change and context'}).boundingBox()
   expect(code && list && code.y > list.y).toBe(true)
   await unwind(page).locator('.illustration').scrollIntoViewIfNeeded()
@@ -296,32 +294,32 @@ interface ServicePart {
   signature: string
 }
 
-async function trackScreens(page: Page) {
+async function journeyScreens(page: Page) {
   await asReviewer(page)
   const home = await (await page.request.get('/api/home')).json()
-  const keys: string[] = [home.track.key, ...home.other_tracks.map((other: {key: string}) => other.key)]
-  return keys.map((key) => ({url: `/tracks/${key}`, api: `/api/tracks/${key}`}))
+  const keys: string[] = [home.journey.key, ...home.other_journeys.map((other: {key: string}) => other.key)]
+  return keys.map((key) => ({url: `/journeys/${key}`, api: `/api/journeys/${key}`}))
 }
 
 async function serviceFits(page: Page, service: ServicePart[]) {
   const figure = page.getByRole('figure', {name: /The service/})
-  const lines = figure.locator('.track-service-signature')
+  const lines = figure.locator('.journey-service-signature')
   await expect(lines).toHaveText(service.map((part) => part.signature))
-  await expect(figure.locator('.track-service-role')).toHaveCount(0)
+  await expect(figure.locator('.journey-service-role')).toHaveCount(0)
   await noSidewaysScroll(page)
   const band = await figure.locator('.tool-band').evaluate((element) => ({
     scrolls: element.scrollWidth <= element.clientWidth || getComputedStyle(element).overflowX === 'auto',
     right: element.getBoundingClientRect().right,
-    wrapped: [...element.querySelectorAll('.track-service-signature')].filter((line) => line.getClientRects().length > 1).length,
+    wrapped: [...element.querySelectorAll('.journey-service-signature')].filter((line) => line.getClientRects().length > 1).length,
   }))
   expect(band).toEqual({scrolls: true, right: expect.any(Number), wrapped: 0})
   expect(band.right).toBeLessThanOrEqual(page.viewportSize()!.width)
 }
 
-test('every track introduces its service as one line of code per part at both widths', async ({page}) => {
-  for (const screen of await trackScreens(page)) {
-    const {track} = (await (await page.request.get(screen.api)).json()) as {track: {service: ServicePart[]}}
-    const {service} = track
+test('every journey introduces its service as one line of code per part at both widths', async ({page}) => {
+  for (const screen of await journeyScreens(page)) {
+    const {journey} = (await (await page.request.get(screen.api)).json()) as {journey: {service: ServicePart[]}}
+    const {service} = journey
     if (service.length === 0) continue
     expect(service).toHaveLength(4)
     for (const [width, height] of [[1280, 860], [375, 812]]) {
@@ -333,14 +331,14 @@ test('every track introduces its service as one line of code per part at both wi
 })
 
 test('a signature longer than any today scrolls inside the band', async ({page}) => {
-  const [screen] = await trackScreens(page)
+  const [screen] = await journeyScreens(page)
   const long = `async def run_request(${Array.from({length: 12}, (_, index) => `argument_${index}: int`).join(', ')}) -> str:`
   let service: ServicePart[] = []
   await page.route(`**${screen.api}`, async (route) => {
     const response = await route.fetch()
-    const body = (await response.json()) as {track: {service: ServicePart[]}}
-    body.track.service[1].signature = long
-    service = body.track.service
+    const body = (await response.json()) as {journey: {service: ServicePart[]}}
+    body.journey.service[1].signature = long
+    service = body.journey.service
     await route.fulfill({response, json: body})
   })
   for (const [width, height] of [[1280, 860], [375, 812]]) {
@@ -350,18 +348,19 @@ test('a signature longer than any today scrolls inside the band', async ({page})
   }
 })
 
-test('the track page names the next case and every case stays open', async ({page}) => {
+test('the journey page names only the cases reached, and counts the rest', async ({page}) => {
   await page.setViewportSize({width: 1280, height: 860})
-  await page.goto(TRACK)
+  await page.goto(JOURNEY)
   await expect(page.getByRole('heading', {level: 1, name: 'Cancel cleanly'})).toBeVisible()
   await expect(page.getByRole('figure', {name: /The service/})).toContainText('run_request')
-  const cases = page.getByRole('list', {name: 'Cases in this track'}).getByRole('listitem')
-  await expect(cases).toHaveCount(5)
+  const cases = page.getByRole('list', {name: 'Cases in this journey'}).getByRole('listitem')
+  await expect(cases).toHaveCount(1)
   await expect(cases.nth(0)).toContainText('Next')
-  await shot(page, 'track-new', true)
-  await cases.nth(3).getByRole('link').click()
-  await expect(page).toHaveURL(new RegExp(`/cases/${CASES[3]}$`))
-  await expect(page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link', {name: 'Practice'})).toHaveAttribute(
+  await expect(page.getByRole('img', {name: '0/5 completed'}).first()).toBeVisible()
+  await shot(page, 'journey-new', true)
+  await cases.nth(0).getByRole('link').click()
+  await expect(page).toHaveURL(new RegExp(`/cases/${CASES[0]}$`))
+  await expect(page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link', {name: 'Journeys'})).toHaveAttribute(
     'aria-current',
     'page',
   )
@@ -376,10 +375,10 @@ test('progress stays quiet and fits a phone, and the swap respects reduced motio
   await page.goto('/')
   await expect(requestsEntry(page).getByRole('img', {name: '0/4 completed'})).toBeVisible()
   await noSidewaysScroll(page)
-  await page.goto(TRACK)
+  await page.goto(JOURNEY)
   await expect(page.getByRole('button', {name: 'Start with case 1'})).toBeVisible()
   await noSidewaysScroll(page)
-  await shot(page, 'mobile-track', true)
+  await shot(page, 'mobile-journey', true)
   await page.goto(`/cases/${CASES[0]}`)
   await choose(page, '1')
   await noSidewaysScroll(page)
@@ -391,10 +390,10 @@ test('progress stays quiet and fits a phone, and the swap respects reduced motio
   await noSidewaysScroll(page)
   await shot(page, 'mobile-unwind')
   await page.goto('/')
-  await expect(trackEntry(page).getByRole('img', {name: '1/5 completed'})).toBeVisible()
-  await expect(trackEntry(page).getByRole('img', {name: '1-day streak'})).toBeVisible()
+  await expect(journeyEntry(page).getByRole('img', {name: '1/5 completed'})).toBeVisible()
+  await expect(journeyEntry(page).getByRole('img', {name: '1-day streak'})).toBeVisible()
   await noSidewaysScroll(page)
-  await trackEntry(page).scrollIntoViewIfNeeded()
+  await journeyEntry(page).scrollIntoViewIfNeeded()
   await shot(page, 'mobile-home')
   await context.close()
 })
@@ -403,11 +402,11 @@ test('a learner works through Where credentials go and reads what happened to ea
   test.setTimeout(120_000)
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto('/')
-  await expect(requestsEntry(page)).toContainText('Other tracks: Cancel cleanly 0/5')
-  await requestsEntry(page).getByRole('button', {name: 'Start the track'}).click()
+  await expect(requestsEntry(page)).toContainText('Other journeys: Cancel cleanly 0/5')
+  await requestsEntry(page).getByRole('button', {name: 'Start the journey'}).click()
 
   await expect(page).toHaveURL(new RegExp('/cases/netrc-hostname-lookup$'))
-  await expect(call(page).locator('.track-call-count[aria-label="Case 1 of 4"]')).toBeAttached()
+  await expect(call(page).locator('.journey-call-count[aria-label="Case 1 of 4"]')).toBeAttached()
   await page.getByRole('tab', {name: 'Caller'}).click()
   await page.getByRole('tab', {name: 'Change'}).click()
   await choose(page, '1')
@@ -425,7 +424,7 @@ test('a learner works through Where credentials go and reads what happened to ea
   await expect(unwind(page)).toContainText('You carried what shipped in Requests 2.32.4 as the fix for CVE-2024-47081.')
   await expect(unwind(page).getByRole('img', {name: 'Worth keeping'})).toBeVisible()
   await unwind(page).getByText('Source', {exact: true}).click()
-  await expect(unwind(page).locator('.track-source').getByRole('link')).toHaveAttribute('href', 'https://github.com/psf/requests/pull/6965/files')
+  await expect(unwind(page).locator('.journey-source').getByRole('link')).toHaveAttribute('href', 'https://github.com/psf/requests/pull/6965/files')
   await shot(page, 'requests-record')
   await kept(page).getByRole('button', {name: 'Report this case'}).click()
   const report = page.getByRole('dialog', {name: 'Report this case'})
@@ -452,14 +451,14 @@ test('a learner works through Where credentials go and reads what happened to ea
   await expect(unwind(page)).toContainText('A maintainer drafted a version of this on 29 May 2024, and it never shipped.')
 
   await page.goto(REQUESTS)
-  const cases = page.getByRole('list', {name: 'Cases in this track'}).getByRole('listitem')
+  const cases = page.getByRole('list', {name: 'Cases in this journey'}).getByRole('listitem')
   await expect(cases).toHaveCount(4)
   await expect(cases.nth(1)).toContainText('Redirects')
   await page.goto('/')
   await expect(requestsEntry(page).getByRole('img', {name: '3/4 completed'})).toBeVisible()
-  await page.goto('/archive')
+  await page.goto('/journeys')
   await expect(requestsEntry(page)).toBeVisible()
-  await expect(trackEntry(page)).toBeVisible()
+  await expect(journeyEntry(page)).toBeVisible()
 })
 
 test('Unwind fits a phone', async ({browser}) => {

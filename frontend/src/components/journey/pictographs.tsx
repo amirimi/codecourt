@@ -24,7 +24,7 @@ import {
   ToolsIcon,
   UndoIcon,
 } from '@primer/octicons-react'
-import type {EventKind, SourceKind, TrackView, UnwindCite, UnwindOutcome, ViewKind} from '../../types'
+import type {EventKind, SourceKind, JourneyView, UnwindCite, UnwindOutcome, ViewKind} from '../../types'
 
 /**
  * The page's pictographs, each chosen from data the case already has. One pictograph means one thing everywhere, so
@@ -117,7 +117,7 @@ export function eventIcon(kind: EventKind): Icon {
   }
 }
 
-export function citeIcon(cite: UnwindCite, views: TrackView[]): Icon {
+export function citeIcon(cite: UnwindCite, views: JourneyView[]): Icon {
   switch (cite.kind) {
     case 'diff':
       return CHANGE_ICON

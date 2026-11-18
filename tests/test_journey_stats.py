@@ -1,4 +1,4 @@
-"""Every query in docs/track-stats.sql runs, and returns the figures a known set of learners produced.
+"""Every query in docs/journey-stats.sql runs, and returns the figures a known set of learners produced.
 
 The queries run against temporary copies of their tables that hold only this test's learners. PostgreSQL resolves
 a temporary table before a permanent one of the same name, so each query runs exactly as written.
@@ -11,13 +11,13 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from app.practice import find_track, tracks
+from app.practice import find_journey, journeys
 from tests.support.browser import Browser, database_url, delete_owners
 
 
-STATS = Path(__file__).parent.parent / "docs" / "track-stats.sql"
-TRACK = "cancel-cleanly"
-CASES = [case.key for case in find_track(TRACK).cases]
+STATS = Path(__file__).parent.parent / "docs" / "journey-stats.sql"
+JOURNEY = "cancel-cleanly"
+CASES = [case.key for case in find_journey(JOURNEY).cases]
 FIRST = CASES[0]
 COPIED = ("case_attempts", "interaction_records", "investigations", "investigation_events")
 
@@ -28,11 +28,11 @@ def queries() -> dict[str, str]:
 
 
 def direction(case_key: str, index: int = 0) -> str:
-    return find_track(TRACK).case(case_key).directions[index].key
+    return find_journey(JOURNEY).case(case_key).directions[index].key
 
 
 def step(browser: Browser, kind: str, case_key: str, **detail) -> None:
-    response = browser.post("/api/interactions", json={"kind": kind, "subject": case_key, "detail": {"track": TRACK, **detail}})
+    response = browser.post("/api/interactions", json={"kind": kind, "subject": case_key, "detail": {"journey": JOURNEY, **detail}})
     assert response.status_code == 204, response.text
 
 
@@ -58,14 +58,14 @@ def learners():
     finisher = signed_in()
     leaver = Browser()
     for browser in (explorer, finisher, leaver):
-        step(browser, "track_case_opened", FIRST)
-    step(explorer, "track_view_opened", FIRST, view="caller")
-    step(explorer, "track_answer_chosen", FIRST, answer=direction(FIRST, 1))
+        step(browser, "journey_case_opened", FIRST)
+    step(explorer, "journey_view_opened", FIRST, view="caller")
+    step(explorer, "journey_answer_chosen", FIRST, answer=direction(FIRST, 1))
     keep(explorer, FIRST, direction(FIRST, 1), views=["caller"])
     keep(explorer, CASES[1], direction(CASES[1]))
     for case_key in CASES:
         keep(finisher, case_key, direction(case_key))
-    step(leaver, "track_answer_chosen", FIRST, answer=direction(FIRST))
+    step(leaver, "journey_answer_chosen", FIRST, answer=direction(FIRST))
     owners = [explorer.owner_id, finisher.owner_id, leaver.owner_id]
     yield owners
     delete_owners(*owners)
@@ -100,7 +100,7 @@ def test_every_figure_matches_what_the_learners_did(learners):
         "context_opened",
         "time_to_call",
         "left_at",
-        "track_summary",
+        "journey_summary",
         "dropoff_by_position",
         "investigation_activity",
     }
@@ -110,16 +110,16 @@ def test_every_figure_matches_what_the_learners_did(learners):
     assert row(results["context_opened"], FIRST, "caller")[2] == 1
     assert row(results["time_to_call"], FIRST)[1] == 2
     assert results["left_at"] == [(FIRST, "chose a direction", 1)]
-    assert row(results["track_summary"], TRACK)[1:] == (3, 1)
-    completed = [entry[3] for entry in results["dropoff_by_position"] if entry[0] == TRACK]
+    assert row(results["journey_summary"], JOURNEY)[1:] == (3, 1)
+    completed = [entry[3] for entry in results["dropoff_by_position"] if entry[0] == JOURNEY]
     assert completed == [2, 2, 1, 1, 1]
 
 
-def test_the_stats_file_keeps_every_track_in_fixture_order():
+def test_the_stats_file_keeps_every_journey_in_fixture_order():
     text = STATS.read_text()
-    for track in tracks():
-        listed = re.findall(rf"\('{track.key}', (\d), '([a-z-]+)'\)", text)
-        assert [key for _, key in listed] == [case.key for case in track.cases]
-        assert [int(position) for position, _ in listed] == list(range(1, len(track.cases) + 1))
-        members = re.findall(rf"\('{track.key}', '([a-z-]+)'\)", text)
-        assert members == [case.key for case in track.cases]
+    for journey in journeys():
+        listed = re.findall(rf"\('{journey.key}', (\d), '([a-z-]+)'\)", text)
+        assert [key for _, key in listed] == [case.key for case in journey.cases]
+        assert [int(position) for position, _ in listed] == list(range(1, len(journey.cases) + 1))
+        members = re.findall(rf"\('{journey.key}', '([a-z-]+)'\)", text)
+        assert members == [case.key for case in journey.cases]

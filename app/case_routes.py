@@ -1,5 +1,5 @@
-"""Case and track routes. Reading is open to guests. Keeping a call and acknowledging need an account. A case is
-addressed by its key alone, and its track comes from the fixtures."""
+"""Case and journey routes. Reading is open to guests. Keeping a call and acknowledging need an account. A case is
+addressed by its key alone, and its journey comes from the fixtures."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ from sqlalchemy.exc import IntegrityError
 from app.case_reports import report_on
 from app.db import Owner
 from app.identity import AccountAuth, Database, OwnerId, now_utc
-from app.case_payloads import attempt_payload, case_screen_payload, case_url, progress_payload, track_payload
+from app.case_payloads import attempt_payload, case_screen_payload, case_url, progress_payload, journey_payload
 from app.case_progress import AttemptConflict, CallAlreadyKept, Submission, acknowledge, find_attempt, parse_zone, progress, submit
-from app.practice import Case, Track, find_case, find_track, track_of
+from app.practice import Case, Journey, find_case, find_journey, journey_of
 
 
 router = APIRouter(prefix="/api")
@@ -40,11 +40,11 @@ class AttemptBody(BaseModel):
     elapsed_ms: int = Field(ge=0, le=3_600_000)
 
 
-def the_track(track_key: str) -> Track:
-    track = find_track(track_key)
-    if track is None:
-        raise HTTPException(status_code=404, detail="Track not found")
-    return track
+def the_journey(journey_key: str) -> Journey:
+    journey = find_journey(journey_key)
+    if journey is None:
+        raise HTTPException(status_code=404, detail="Journey not found")
+    return journey
 
 
 def the_case(case_key: str) -> Case:
@@ -84,11 +84,11 @@ def second_call() -> HTTPException:
     return HTTPException(status_code=409, detail="You already kept a call on this case.")
 
 
-@router.get("/tracks/{track_key}")
-def track_screen(track_key: str, db: Database, owner_id: OwnerId, zone: LearnerZone) -> dict[str, object]:
-    track = the_track(track_key)
-    summary = progress(db, owner_id, track, zone, now_utc(), None)
-    return {"track": track_payload(track), "progress": progress_payload(track, summary)}
+@router.get("/journeys/{journey_key}")
+def journey_screen(journey_key: str, db: Database, owner_id: OwnerId, zone: LearnerZone) -> dict[str, object]:
+    journey = the_journey(journey_key)
+    summary = progress(db, owner_id, journey, zone, now_utc(), None)
+    return {"journey": journey_payload(journey), "progress": progress_payload(journey, summary)}
 
 
 @router.get("/cases/{case_key}")
@@ -131,6 +131,6 @@ def attempt_seen(attempt_id: str, db: Database, auth: AccountAuth, zone: Learner
     now = now_utc()
     acknowledge(attempt, zone, now)
     db.commit()
-    track = track_of(case)
-    summary = progress(db, auth.owner_id, track, zone, now, attempt.case_key)
-    return {"progress": progress_payload(track, summary)}
+    journey = journey_of(case)
+    summary = progress(db, auth.owner_id, journey, zone, now, attempt.case_key)
+    return {"progress": progress_payload(journey, summary)}

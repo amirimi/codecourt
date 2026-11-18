@@ -61,17 +61,17 @@ export function clearPreparedCall(investigationId: string) {
   remove(callKey(investigationId))
 }
 
-export interface PreparedTrackCall {
+export interface PreparedJourneyCall {
   direction: string | null
   note: string
   openedViews: string[]
   elapsedMs: number
 }
 
-const trackKey = (caseKey: string) => `licode.prepared-track.${caseKey}`
+const journeyKey = (caseKey: string) => `licode.prepared-journey.${caseKey}`
 
-export function loadPreparedTrack(caseKey: string): PreparedTrackCall | null {
-  const value = read(trackKey(caseKey))
+export function loadPreparedJourney(caseKey: string): PreparedJourneyCall | null {
+  const value = read(journeyKey(caseKey))
   if (typeof value !== 'object' || value === null) return null
   const prepared = value as Record<string, unknown>
   if (prepared.direction !== null && typeof prepared.direction !== 'string') return null
@@ -85,10 +85,10 @@ export function loadPreparedTrack(caseKey: string): PreparedTrackCall | null {
   }
 }
 
-export function savePreparedTrack(caseKey: string, prepared: PreparedTrackCall) {
-  write(trackKey(caseKey), prepared)
+export function savePreparedJourney(caseKey: string, prepared: PreparedJourneyCall) {
+  write(journeyKey(caseKey), prepared)
 }
 
-export function clearPreparedTrack(caseKey: string) {
-  remove(trackKey(caseKey))
+export function clearPreparedJourney(caseKey: string) {
+  remove(journeyKey(caseKey))
 }

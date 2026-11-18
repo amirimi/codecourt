@@ -1,7 +1,7 @@
 import {forwardRef, type ReactNode} from 'react'
 
 /**
- * Plain stand-ins for the Primer components the track pages use, for tests that render them. Vitest cannot load
+ * Plain stand-ins for the Primer components the journey pages use, for tests that render them. Vitest cannot load
  * Primer's stylesheets, so a test mocks `@primer/react` with this module and keeps the roles and names a reader
  * relies on.
  */

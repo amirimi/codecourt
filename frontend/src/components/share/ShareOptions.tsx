@@ -1,7 +1,7 @@
 import {useEffect, useState} from 'react'
 import {ActionList, FormControl, TextInput} from '@primer/react'
 import {CopyIcon, LinkIcon} from '@primer/octicons-react'
-import {trackEvent} from '../../analytics'
+import {journeyEvent} from '../../analytics'
 import {destinationUrl, postText, sharedUrl, type SharePage} from './shareLink'
 
 const CONFIRM_MS = 2_000
@@ -18,7 +18,7 @@ export function nativeShareAvailable() {
 
 /** Hand the post to the system share sheet. Closing the sheet without sharing is not an error. */
 export async function shareNatively(page: SharePage) {
-  trackEvent({name: 'share', kind: page.kind, destination: 'native'})
+  journeyEvent({name: 'share', kind: page.kind, destination: 'native'})
   try {
     await navigator.share({title: page.title, text: postText(page), url: sharedUrl(origin(), page, 'native')})
   } catch {
@@ -46,7 +46,7 @@ export function useShareCopy(page: SharePage) {
   async function copy(kind: 'link' | 'post') {
     let destination: 'copy-link' | 'copy-post' = 'copy-link'
     if (kind === 'post') destination = 'copy-post'
-    trackEvent({name: 'share', kind: page.kind, destination})
+    journeyEvent({name: 'share', kind: page.kind, destination})
     const url = sharedUrl(origin(), page, 'copy')
     let value = url
     if (kind === 'post') value = `${postText(page)} ${url}`
@@ -74,7 +74,7 @@ export function ShareOptions({page, label, onCopy}: {
         href={destinationUrl(origin(), page, 'linkedin')}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => trackEvent({name: 'share', kind: page.kind, destination: 'linkedin'})}
+        onClick={() => journeyEvent({name: 'share', kind: page.kind, destination: 'linkedin'})}
       >
         Post on LinkedIn
       </ActionList.LinkItem>
@@ -82,7 +82,7 @@ export function ShareOptions({page, label, onCopy}: {
         href={destinationUrl(origin(), page, 'x')}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => trackEvent({name: 'share', kind: page.kind, destination: 'x'})}
+        onClick={() => journeyEvent({name: 'share', kind: page.kind, destination: 'x'})}
       >
         Post on X
       </ActionList.LinkItem>

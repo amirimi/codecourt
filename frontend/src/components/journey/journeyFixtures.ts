@@ -1,6 +1,6 @@
-import type {IllustrationScene, Track, TrackAttempt, TrackCase, TrackIllustration, TrackProgress, TrackUnwind} from '../../types'
+import type {IllustrationScene, Journey, JourneyAttempt, JourneyCase, JourneyIllustration, JourneyProgress, JourneyUnwind} from '../../types'
 
-/** Small, realistic track data for component tests, shaped like the case payloads the server sends. */
+/** Small, realistic journey data for component tests, shaped like the case payloads the server sends. */
 
 export const DRAWING =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><title>Two parts</title>' +
@@ -31,11 +31,11 @@ export function aScene(key: string, steps: number): IllustrationScene {
   }
 }
 
-export function anIllustration(): TrackIllustration {
+export function anIllustration(): JourneyIllustration {
   return {label: 'How a request reaches its context', svg: DRAWING, scenes: [aScene('before', 2), aScene('after', 3)]}
 }
 
-export function aTrack(): Track {
+export function aTrack(): Journey {
   return {
     key: 'requests-credentials',
     title: 'Where credentials go',
@@ -43,13 +43,13 @@ export function aTrack(): Track {
     language: 'Python',
     destination: 'Follow credentials to the server that receives them.',
     introduction: 'Four real changes.',
-    url: '/tracks/requests-credentials',
+    url: '/journeys/requests-credentials',
     service: [],
-    next_step: {label: 'Investigate', url: '/investigate', note: ''},
+    next_step: {label: 'Choose another journey', url: '/journeys', note: ''},
   }
 }
 
-export function aTrackCase(): TrackCase {
+export function aTrackCase(): JourneyCase {
   return {
     key: 'shared-ssl-context',
     position: 1,
@@ -86,7 +86,7 @@ export function aTrackCase(): TrackCase {
   }
 }
 
-export function aProgress(): TrackProgress {
+export function aProgress(): JourneyProgress {
   return {
     total: 4,
     completed: 1,
@@ -97,7 +97,7 @@ export function aProgress(): TrackProgress {
   }
 }
 
-function adaptedUnwind(): TrackUnwind {
+function adaptedUnwind(): JourneyUnwind {
   return {
     heading: 'Merged, then reverted',
     outcome: 'merged_then_reverted',
@@ -148,7 +148,7 @@ function adaptedUnwind(): TrackUnwind {
   }
 }
 
-export function authoredUnwind(): TrackUnwind {
+export function authoredUnwind(): JourneyUnwind {
   return {
     heading: 'What this code does',
     outcome: 'authored',
@@ -177,7 +177,7 @@ export function authoredUnwind(): TrackUnwind {
   }
 }
 
-export function anAttempt(overrides: Partial<TrackAttempt> = {}): TrackAttempt {
+export function anAttempt(overrides: Partial<JourneyAttempt> = {}): JourneyAttempt {
   return {
     id: 'attempt-1',
     seen: true,

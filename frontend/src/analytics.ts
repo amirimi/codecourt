@@ -9,9 +9,9 @@ import {cleanPath} from './privacy'
 
 export type AnalyticsEvent =
   | {name: 'sign-in'; method: 'redirect' | 'one_tap'}
-  | {name: 'answer'; kind: 'track'}
-  | {name: 'track-finished'; track: string}
-  | {name: 'share'; kind: 'challenge' | 'track' | 'site'; destination: 'linkedin' | 'x' | 'copy-link' | 'copy-post' | 'native'}
+  | {name: 'answer'; kind: 'journey'}
+  | {name: 'journey-finished'; journey: string}
+  | {name: 'share'; kind: 'challenge' | 'journey' | 'site'; destination: 'linkedin' | 'x' | 'copy-link' | 'copy-post' | 'native'}
   | {name: 'visit-from-share'; campaign: string}
   | {name: 'onboarding'; step: 'github' | 'topics'; action: 'continue' | 'skip'}
 
@@ -20,7 +20,7 @@ type EventName = AnalyticsEvent['name']
 const ALLOWED: Record<EventName, readonly string[]> = {
   'sign-in': ['method'],
   answer: ['kind'],
-  'track-finished': ['track'],
+  'journey-finished': ['journey'],
   share: ['kind', 'destination'],
   'visit-from-share': ['campaign'],
   onboarding: ['step', 'action'],
@@ -106,7 +106,7 @@ function send(event: AnalyticsEvent, tracker: Tracker) {
 }
 
 /** Record an event now, or once the tracker has loaded. Without a tracker it is dropped. */
-export function trackEvent(event: AnalyticsEvent) {
+export function journeyEvent(event: AnalyticsEvent) {
   if (window.umami) {
     send(event, window.umami)
     return
@@ -128,5 +128,5 @@ export function installAnalytics() {
   window[SCRUB_FUNCTION] = scrub
   window.addEventListener('load', flushPending, {once: true})
   const campaign = new URLSearchParams(window.location.search)
-  if (campaign.get('utm_medium') === 'share') trackEvent({name: 'visit-from-share', campaign: campaign.get('utm_campaign') ?? 'unknown'})
+  if (campaign.get('utm_medium') === 'share') journeyEvent({name: 'visit-from-share', campaign: campaign.get('utm_campaign') ?? 'unknown'})
 }

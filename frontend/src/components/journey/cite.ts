@@ -1,4 +1,4 @@
-import type {TrackCase, UnwindCite} from '../../types'
+import type {JourneyCase, UnwindCite} from '../../types'
 
 /** How a citation reads on the page, as a link to the line it names in the change or in a context view. */
 
@@ -7,37 +7,37 @@ function fileName(path: string) {
 }
 
 /** The short form beside a citation's pictograph: the file or view and the line. */
-export function citeText(cite: UnwindCite, trackCase: TrackCase) {
+export function citeText(cite: UnwindCite, journeyCase: JourneyCase) {
   switch (cite.kind) {
     case 'diff':
       if (cite.side === 'old') return `${fileName(cite.path)}:${cite.line} before`
       return `${fileName(cite.path)}:${cite.line}`
     case 'view':
-      return `${viewLabel(cite.view, trackCase)}:${cite.line}`
+      return `${viewLabel(cite.view, journeyCase)}:${cite.line}`
   }
 }
 
-function fullText(cite: UnwindCite, trackCase: TrackCase) {
+function fullText(cite: UnwindCite, journeyCase: JourneyCase) {
   switch (cite.kind) {
     case 'diff':
       if (cite.side === 'old') return `${cite.path}:${cite.line} before`
       return `${cite.path}:${cite.line}`
     case 'view':
-      return `${viewLabel(cite.view, trackCase)} line ${cite.line}`
+      return `${viewLabel(cite.view, journeyCase)} line ${cite.line}`
   }
 }
 
-export function citeName(cite: UnwindCite, trackCase: TrackCase) {
+export function citeName(cite: UnwindCite, journeyCase: JourneyCase) {
   switch (cite.kind) {
     case 'diff':
-      return `Show ${fullText(cite, trackCase)} in the change`
+      return `Show ${fullText(cite, journeyCase)} in the change`
     case 'view':
-      return `Show line ${cite.line} of ${viewLabel(cite.view, trackCase)}`
+      return `Show line ${cite.line} of ${viewLabel(cite.view, journeyCase)}`
   }
 }
 
-function viewLabel(key: string, trackCase: TrackCase) {
-  return trackCase.views.find((view) => view.key === key)?.label ?? key
+function viewLabel(key: string, journeyCase: JourneyCase) {
+  return journeyCase.views.find((view) => view.key === key)?.label ?? key
 }
 
 export function citeKey(cite: UnwindCite) {

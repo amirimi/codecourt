@@ -25,14 +25,14 @@ from app.dependency_reader import Reading, keep_dependencies
 from tests.support.browser import Browser, database_url
 
 
-ASYNC_TRACK = "cancel-cleanly"
-REQUESTS_TRACK = "requests-credentials"
+ASYNC_JOURNEY = "cancel-cleanly"
+REQUESTS_JOURNEY = "requests-credentials"
 REQUESTS_CASE = "netrc-hostname-lookup"
-DJANGO_TRACK = "django-message-header-parser"
-DJANGO_CACHE_TRACK = "django-cache-sentinel-header"
-KUBERNETES_TRACK = "kubernetes-bounded-event-workers"
-GRPC_TRACK = "grpc-close-outside-pool-lock"
-PROMETHEUS_TRACK = "prometheus-fresh-label-map"
+DJANGO_JOURNEY = "django-message-header-parser"
+DJANGO_CACHE_JOURNEY = "django-cache-sentinel-header"
+KUBERNETES_JOURNEY = "kubernetes-bounded-event-workers"
+GRPC_JOURNEY = "grpc-close-outside-pool-lock"
+PROMETHEUS_JOURNEY = "prometheus-fresh-label-map"
 
 
 @pytest.fixture
@@ -103,7 +103,7 @@ def test_a_new_account_has_not_finished_onboarding(browsers):
     assert google_account(browsers).me["account"]["onboarded"] is False
 
 
-def test_a_google_account_without_github_is_offered_the_tags_tracks_use_with_nothing_selected(browsers):
+def test_a_google_account_without_github_is_offered_the_tags_journeys_use_with_nothing_selected(browsers):
     payload = offered(google_account(browsers))
     assert payload["source"] == "licode"
     assert payload["github_connected"] is False
@@ -243,93 +243,93 @@ def test_counts_are_shared_by_topic_and_never_reach_an_export(browsers):
     assert "998532" not in exported.text and "topic_counts" not in exported.text
 
 
-def test_home_features_the_track_that_shares_the_most_topics_and_shows_them(browsers):
+def test_home_features_the_journey_that_shares_the_most_topics_and_shows_them(browsers):
     browser = google_account(browsers)
-    assert home(browser)["track"]["key"] == REQUESTS_TRACK
+    assert home(browser)["journey"]["key"] == REQUESTS_JOURNEY
     assert home(browser)["topics"] == []
     choose(browser, ["asyncio", "python"])
     page = home(browser)
-    assert page["track"]["key"] == ASYNC_TRACK
-    assert [other["key"] for other in page["other_tracks"]] == [
-        REQUESTS_TRACK,
-        DJANGO_TRACK,
-        DJANGO_CACHE_TRACK,
-        KUBERNETES_TRACK,
-        GRPC_TRACK,
-        PROMETHEUS_TRACK,
+    assert page["journey"]["key"] == ASYNC_JOURNEY
+    assert [other["key"] for other in page["other_journeys"]] == [
+        REQUESTS_JOURNEY,
+        DJANGO_JOURNEY,
+        DJANGO_CACHE_JOURNEY,
+        KUBERNETES_JOURNEY,
+        GRPC_JOURNEY,
+        PROMETHEUS_JOURNEY,
     ]
     assert page["topics"] == [{"key": "asyncio", "label": "asyncio"}, {"key": "python", "label": "Python"}]
 
 
-def test_the_latest_attempt_still_decides_the_featured_track(browsers):
+def test_the_latest_attempt_still_decides_the_featured_journey(browsers):
     browser = google_account(browsers)
     choose(browser, ["asyncio"])
     direction = browser.get(f"/api/cases/{REQUESTS_CASE}").json()["case"]["directions"][0]["key"]
     attempt = {"attempt_id": str(uuid4()), "direction": direction, "opened_views": [], "elapsed_ms": 9_000}
     assert browser.post(f"/api/cases/{REQUESTS_CASE}/attempts", json=attempt).status_code == 200
-    assert home(browser)["track"]["key"] == REQUESTS_TRACK
+    assert home(browser)["journey"]["key"] == REQUESTS_JOURNEY
 
 
 def featured(browser: Browser) -> str:
-    return home(browser)["track"]["key"]
+    return home(browser)["journey"]["key"]
 
 
-def finish(browser: Browser, track_key: str) -> None:
+def finish(browser: Browser, journey_key: str) -> None:
     """Keep a call on the only case of a journey of one and report its Unwind shown, which finishes it."""
-    attempt_id = browser.call(track_key)
+    attempt_id = browser.call(journey_key)
     assert browser.post(f"/api/attempts/{attempt_id}/seen").status_code == 200
 
 
 def test_a_person_with_no_topics_and_no_github_keeps_the_catalog_order(browsers):
     browser = google_account(browsers)
-    assert featured(browser) == REQUESTS_TRACK
-    assert [other["key"] for other in home(browser)["other_tracks"]] == [
-        ASYNC_TRACK,
-        DJANGO_TRACK,
-        KUBERNETES_TRACK,
-        GRPC_TRACK,
-        PROMETHEUS_TRACK,
-        DJANGO_CACHE_TRACK,
+    assert featured(browser) == REQUESTS_JOURNEY
+    assert [other["key"] for other in home(browser)["other_journeys"]] == [
+        ASYNC_JOURNEY,
+        DJANGO_JOURNEY,
+        KUBERNETES_JOURNEY,
+        GRPC_JOURNEY,
+        PROMETHEUS_JOURNEY,
+        DJANGO_CACHE_JOURNEY,
     ]
 
 
 def test_home_follows_a_chosen_topic_and_moves_on_once_a_journey_of_one_is_finished(browsers):
     browser = google_account(browsers)
     choose(browser, ["go"])
-    assert featured(browser) == KUBERNETES_TRACK
-    finish(browser, KUBERNETES_TRACK)
-    assert featured(browser) == GRPC_TRACK
-    finish(browser, GRPC_TRACK)
-    assert featured(browser) == PROMETHEUS_TRACK
+    assert featured(browser) == KUBERNETES_JOURNEY
+    finish(browser, KUBERNETES_JOURNEY)
+    assert featured(browser) == GRPC_JOURNEY
+    finish(browser, GRPC_JOURNEY)
+    assert featured(browser) == PROMETHEUS_JOURNEY
 
 
 def test_tags_found_on_github_count_when_nothing_is_chosen(browsers):
     browser = github_account(browsers)
     read_in_full(browser)
     choose(browser, [])
-    assert featured(browser) == DJANGO_TRACK
-    finish(browser, DJANGO_TRACK)
-    assert featured(browser) == DJANGO_CACHE_TRACK
+    assert featured(browser) == DJANGO_JOURNEY
+    finish(browser, DJANGO_JOURNEY)
+    assert featured(browser) == DJANGO_CACHE_JOURNEY
 
 
 def test_choosing_a_tag_tips_an_even_match_and_removing_it_tips_it_back(browsers):
     browser = github_account(browsers)
     read_in_full(browser)
     choose(browser, [])
-    assert featured(browser) == DJANGO_TRACK
+    assert featured(browser) == DJANGO_JOURNEY
     choose(browser, ["caching"])
-    assert featured(browser) == DJANGO_CACHE_TRACK
+    assert featured(browser) == DJANGO_CACHE_JOURNEY
     choose(browser, [])
-    assert featured(browser) == DJANGO_TRACK
+    assert featured(browser) == DJANGO_JOURNEY
 
 
 def test_disconnecting_github_leaves_only_the_chosen_topics(browsers):
     browser = google_account(browsers)
     browser.connect_github(f"octo-{uuid4().hex[:10]}")
     choose(browser, ["go"])
-    assert featured(browser) == DJANGO_TRACK
+    assert featured(browser) == DJANGO_JOURNEY
     assert browser.post("/api/account/github/disconnect").status_code == 200
-    assert featured(browser) == KUBERNETES_TRACK
+    assert featured(browser) == KUBERNETES_JOURNEY
 
 
 def test_home_never_serves_a_changes_tags(browsers):

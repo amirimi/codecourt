@@ -10,21 +10,21 @@ import {ReviewWorkspace} from '../components/ReviewWorkspace'
 import {ViewTabs} from '../components/ViewTabs'
 import {SignInDialog} from '../components/account/SignInDialog'
 import {SourceView} from '../components/investigation/SourceView'
-import {Illustration} from '../components/track/Illustration'
-import {ChosenDirection, KeptCall, TrackCall} from '../components/track/TrackCall'
-import {Unwind} from '../components/track/Unwind'
-import {CHANGE_ICON, viewIcon} from '../components/track/pictographs'
+import {Illustration} from '../components/journey/Illustration'
+import {ChosenDirection, KeptCall, JourneyCall} from '../components/journey/JourneyCall'
+import {Unwind} from '../components/journey/Unwind'
+import {CHANGE_ICON, viewIcon} from '../components/journey/pictographs'
 import {useDiffLayout} from '../diffLayout'
 import {useBelowView} from '../dock'
 import {useSubmitFocus} from '../focus'
 import {typingInto} from '../keys'
 import {useIdentity} from '../identity/IdentityProvider'
-import {trackEvent} from '../analytics'
+import {journeyEvent} from '../analytics'
 import {recordStep} from '../interactions'
 import {jumpTo, lineAnchor, viewLineAnchor} from '../jump'
 import {swap, topsOf, unwindStart} from '../motion'
-import {clearPreparedTrack, loadPreparedTrack, savePreparedTrack} from '../practice/preparedAnswer'
-import type {CaseResponse, CitedLine, TrackAttempt, TrackProgress, UnwindCite, UnwindEvent} from '../types'
+import {clearPreparedJourney, loadPreparedJourney, savePreparedJourney} from '../practice/preparedAnswer'
+import type {CaseResponse, CitedLine, JourneyAttempt, JourneyProgress, UnwindCite, UnwindEvent} from '../types'
 import {titled, useDocumentTitle} from '../pageTitle'
 
 const CHANGE_VIEW = 'change'
@@ -39,7 +39,7 @@ interface PendingSwap {
   callTop: number
 }
 
-function stateOf(progress: TrackProgress, caseKey: string) {
+function stateOf(progress: JourneyProgress, caseKey: string) {
   return progress.steps.find((step) => step.key === caseKey)?.state
 }
 
@@ -86,7 +86,7 @@ function present(elements: Array<HTMLElement | null>) {
 }
 
 /**
- * A track case: the change and its context, then the call under them. Keeping the call swaps Unwind into the code's
+ * A journey case: the change and its context, then the call under them. Keeping the call swaps Unwind into the code's
  * place and moves the code below it, in one motion. A finished case opens in that order with no motion.
  */
 export function CaseScreen() {
@@ -95,7 +95,7 @@ export function CaseScreen() {
   const guest = me.owner.kind === 'guest'
   const diffLayout = useDiffLayout()
   const {data, error, loading, setData} = useApi<CaseResponse>(`/api/cases/${caseKey}`)
-  const trackKey = data?.track.key ?? ''
+  const journeyKey = data?.journey.key ?? ''
   let title: string | null = null
   if (data) title = titled(data.case.title)
   useDocumentTitle(title)
@@ -144,12 +144,12 @@ export function CaseScreen() {
   useEffect(() => {
     if (!data || restoredFor.current === caseKey) return
     restoredFor.current = caseKey
-    recordStep('track_case_opened', caseKey, {track: trackKey})
+    recordStep('journey_case_opened', caseKey, {journey: journeyKey})
     if (data.attempt) {
-      clearPreparedTrack(caseKey)
+      clearPreparedJourney(caseKey)
       return
     }
-    const prepared = loadPreparedTrack(caseKey)
+    const prepared = loadPreparedJourney(caseKey)
     if (!prepared) return
     startedAt.current = performance.now() - prepared.elapsedMs
     setChosen(prepared.direction)
@@ -160,7 +160,7 @@ export function CaseScreen() {
 
   useEffect(() => {
     if (!data || !answering || restoredFor.current !== caseKey) return
-    savePreparedTrack(caseKey, {
+    savePreparedJourney(caseKey, {
       direction: chosen,
       note,
       openedViews,
@@ -174,11 +174,11 @@ export function CaseScreen() {
     const attemptId = attempt.id
     seenFor.current = attemptId
     const wasDone = stateOf(data.progress, caseKey) === 'done'
-    requestJson<{progress: TrackProgress}>(`/api/attempts/${attemptId}/seen`, {method: 'POST'})
+    requestJson<{progress: JourneyProgress}>(`/api/attempts/${attemptId}/seen`, {method: 'POST'})
       .then((response) => {
         setData({...data, attempt: {...attempt, seen: true}, progress: response.progress})
         if (!wasDone) setArriving(caseKey)
-        if (response.progress.finished && !data.progress.finished) trackEvent({name: 'track-finished', track: trackKey})
+        if (response.progress.finished && !data.progress.finished) journeyEvent({name: 'journey-finished', journey: journeyKey})
       })
       .catch(() => {
         seenFor.current = null
@@ -199,14 +199,14 @@ export function CaseScreen() {
   function choose(key: string) {
     if (chosen === key) return
     setChosen(key)
-    recordStep('track_answer_chosen', caseKey, {track: trackKey, answer: key})
+    recordStep('journey_answer_chosen', caseKey, {journey: journeyKey, answer: key})
   }
 
   function openView(key: string) {
     setView(key)
     if (key === CHANGE_VIEW || openedViews.includes(key)) return
     if (answering) setOpenedViews((current) => [...current, key])
-    recordStep('track_view_opened', caseKey, {track: trackKey, view: key})
+    recordStep('journey_view_opened', caseKey, {journey: journeyKey, view: key})
   }
 
   function showCite(cite: UnwindCite) {
@@ -246,7 +246,7 @@ export function CaseScreen() {
     setSubmitting(true)
     setStatus('Keeping your call…')
     try {
-      const response = await requestJson<{attempt: TrackAttempt}>(`/api/cases/${caseKey}/attempts`, {
+      const response = await requestJson<{attempt: JourneyAttempt}>(`/api/cases/${caseKey}/attempts`, {
         method: 'POST',
         body: JSON.stringify({
           attempt_id: submissionId(chosen),
@@ -257,12 +257,12 @@ export function CaseScreen() {
         }),
       })
       pending.current = null
-      clearPreparedTrack(caseKey)
+      clearPreparedJourney(caseKey)
       setStatus('')
       measureBeforeSwap()
       setEvent(0)
       setData({...data, attempt: response.attempt})
-      trackEvent({name: 'answer', kind: 'track'})
+      journeyEvent({name: 'answer', kind: 'journey'})
     } catch (caught) {
       setStatus(errorMessage(caught, 'Your call could not be kept. Try again.'))
     } finally {
@@ -290,19 +290,19 @@ export function CaseScreen() {
 
   if (loading) return <Loading label="Loading the case" />
   if (error || !data) return <Failure error={error ?? new Error('This case is unavailable.')} />
-  const {track, case: trackCase, progress} = data
+  const {journey, case: journeyCase, progress} = data
   const shown = attempt?.unwind.events[event]
   const cited = [...(shown?.cites ?? []), ...stepCites(stepCite)]
   const stepView = citedView(stepCite)
 
-  let work = 'track-work'
-  if (trackCase.illustration) work = `${work} track-work--illustrated`
+  let work = 'journey-work'
+  if (journeyCase.illustration) work = `${work} journey-work--illustrated`
   const code = (
-    <div key="code" ref={codeRef} className="track-code">
+    <div key="code" ref={codeRef} className="journey-code">
       <div className={work}>
         <ViewTabs
           label="Change and context"
-          idPrefix="track"
+          idPrefix="journey"
           active={view}
           onChange={openView}
           shortcuts
@@ -313,19 +313,19 @@ export function CaseScreen() {
               icon: CHANGE_ICON,
               content: (
                 <DiffView
-                  patch={trackCase.patch}
-                  language={trackCase.language}
-                  repository={trackCase.repository}
-                  additions={trackCase.additions}
-                  deletions={trackCase.deletions}
-                  fileCount={trackCase.file_count}
+                  patch={journeyCase.patch}
+                  language={journeyCase.language}
+                  repository={journeyCase.repository}
+                  additions={journeyCase.additions}
+                  deletions={journeyCase.deletions}
+                  fileCount={journeyCase.file_count}
                   locked
                   selectedLines={diffLines(cited)}
                   diffLayout={diffLayout}
                 />
               ),
             },
-            ...trackCase.views.map((source) => ({
+            ...journeyCase.views.map((source) => ({
               key: source.key,
               label: source.label,
               icon: viewIcon(source.kind),
@@ -342,25 +342,25 @@ export function CaseScreen() {
             })),
           ]}
         />
-        {trackCase.illustration && (
+        {journeyCase.illustration && (
           <Illustration
-            label={trackCase.illustration.label}
-            svg={trackCase.illustration.svg}
-            scenes={trackCase.illustration.scenes}
-            trackCase={trackCase}
+            label={journeyCase.illustration.label}
+            svg={journeyCase.illustration.svg}
+            scenes={journeyCase.illustration.scenes}
+            journeyCase={journeyCase}
             onShowCite={showCite}
             onStep={setStepCite}
           />
         )}
       </div>
-      <div ref={codeEndRef} className="track-code-end" />
+      <div ref={codeEndRef} className="journey-code-end" />
     </div>
   )
   const call = (
-    <div key="call" ref={callRef} className="track-call-slot" data-docking={answering}>
+    <div key="call" ref={callRef} className="journey-call-slot" data-docking={answering}>
       {answering && (
-        <TrackCall
-          trackCase={trackCase}
+        <JourneyCall
+          journeyCase={journeyCase}
           total={progress.total}
           chosen={chosen}
           note={note}
@@ -375,17 +375,17 @@ export function CaseScreen() {
           onReveal={() => codeEndRef.current?.scrollIntoView({block: 'start'})}
         />
       )}
-      {attempt && <KeptCall trackCase={trackCase} attempt={attempt} />}
+      {attempt && <KeptCall journeyCase={journeyCase} attempt={attempt} />}
     </div>
   )
   let blocks = [code, call]
   if (attempt) {
     blocks = [
       call,
-      <div key="unwind" ref={unwindRef} className="track-unwind-slot">
+      <div key="unwind" ref={unwindRef} className="journey-unwind-slot">
         <Unwind
-          track={track}
-          trackCase={trackCase}
+          journey={journey}
+          journeyCase={journeyCase}
           attempt={attempt}
           progress={progress}
           arriving={arriving}
@@ -402,23 +402,23 @@ export function CaseScreen() {
     <ReviewWorkspace
       layout={diffLayout.layout}
       railLabel="Answer this case"
-      className="track-workspace"
+      className="journey-workspace"
       header={
         <div ref={introRef}>
           <Stack gap="condensed">
-            <p className="track-breadcrumb">
-              <InternalLink to={track.url}>{track.title}</InternalLink>
+            <p className="journey-breadcrumb">
+              <InternalLink to={journey.url}>{journey.title}</InternalLink>
             </p>
-            <CaseIntro introduction={trackCase.introduction} level="h1" />
+            <CaseIntro introduction={journeyCase.introduction} level="h1" />
           </Stack>
         </div>
       }
       code={
-        <div className="track-column">
+        <div className="journey-column">
           {blocks}
           {signingIn && (
             <SignInDialog
-              answer={<ChosenDirection trackCase={trackCase} chosen={chosen} />}
+              answer={<ChosenDirection journeyCase={journeyCase} chosen={chosen} />}
               onClose={() => setSigningIn(false)}
             />
           )}

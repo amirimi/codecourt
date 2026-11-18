@@ -13,22 +13,22 @@ describe('page shell route registers', () => {
     expect(routeRegisterClass('/checks')).toBe('register-publication')
   })
 
-  it('puts a case in the tool register and the track page in the publication register', () => {
+  it('puts a case in the tool register and the journey page in the publication register', () => {
     expect(routeRegisterClass('/cases/shield-keeps-worker')).toBe('register-tool')
-    expect(routeRegisterClass('/tracks/cancel-cleanly')).toBe('register-publication')
+    expect(routeRegisterClass('/journeys/cancel-cleanly')).toBe('register-publication')
   })
 
   it('speaks in the publication register everywhere the product speaks after a call', () => {
     expect(routeRegisterClass('/')).toBe('register-publication')
-    expect(routeRegisterClass('/archive')).toBe('register-publication')
+    expect(routeRegisterClass('/journeys')).toBe('register-publication')
     expect(routeRegisterClass('/patterns')).toBe('register-publication')
   })
 
   it('marks one navigation section for every nested route', () => {
     expect(activeSection('/')).toBeNull()
-    expect(activeSection('/archive')).toBe('practice')
-    expect(activeSection('/tracks/cancel-cleanly')).toBe('practice')
-    expect(activeSection('/cases/taskgroup-batch')).toBe('practice')
+    expect(activeSection('/journeys')).toBe('journeys')
+    expect(activeSection('/journeys/cancel-cleanly')).toBe('journeys')
+    expect(activeSection('/cases/taskgroup-batch')).toBe('journeys')
     expect(activeSection('/investigate')).toBe('investigate')
     expect(activeSection('/investigate/tenant-profile-cache')).toBe('investigate')
     expect(activeSection('/history')).toBe('history')

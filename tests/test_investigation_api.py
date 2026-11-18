@@ -110,11 +110,11 @@ def test_an_uncertain_prediction_then_both_checks_then_a_revision_and_a_kept_che
         assert latest_run(payload)["kept_as"] == check_id
 
         history = browser.client.get("/api/history").json()
-        listed = history["investigations"][0]["kept"]
+        listed = history["entries"][0]["kept"]
         assert [check["id"] for check in listed] == [check_id]
         assert listed[0]["status"] == "contradicted"
         assert listed[0]["stale_reasons"] == []
-        assert history["investigations"][0]["stage"] == "kept"
+        assert history["entries"][0]["stage"] == "kept"
     finally:
         browser.close()
 
@@ -326,11 +326,12 @@ def test_home_history_and_patterns_describe_an_investigation_only_session():
     try:
         empty = browser.client.get("/api/home").json()
         assert empty["continue"] == []
-        assert [case["key"] for case in empty["investigate"]] == [CASE, TENANT]
+        assert {"investigate", "kept_count"}.isdisjoint(empty)
+        assert [case["key"] for case in browser.client.get("/api/investigate").json()["cases"]] == [CASE, TENANT]
         assert browser.client.get("/api/patterns").json()["investigation"]["investigation_count"] == 0
 
         investigation_id = browser.open()["investigation"]["id"]
-        assert browser.client.get("/api/history").json()["investigations"] == []
+        assert browser.client.get("/api/history").json()["entries"] == []
         browser.command(investigation_id, {"kind": "predict", "expectation": "unsure"})
         browser.run(investigation_id, "cancel")
         browser.command(investigation_id, {"kind": "decide", "decision": "request_changes"})
@@ -345,8 +346,8 @@ def test_home_history_and_patterns_describe_an_investigation_only_session():
         assert patterns["investigation"]["calls"] == 1
         assert patterns["investigation"]["uncertain"] == 1
         history = browser.client.get("/api/history").json()
-        assert set(history) == {"investigations", "kept_count"}
-        assert history["investigations"][0]["outcome_type"] == "Scoped execution evidence"
+        assert set(history) == {"entries"}
+        assert history["entries"][0]["outcome_type"] == "Scoped execution evidence"
         assert browser.client.get("/api/settings").json()["activity"] == {"calls": 0, "investigations": 1, "kept_checks": 0}
     finally:
         browser.close()

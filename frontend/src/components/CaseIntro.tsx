@@ -1,7 +1,7 @@
 import {BookIcon, CodeIcon, FileDiffIcon, FileIcon, TagIcon, type Icon} from '@primer/octicons-react'
 import {Detail} from './Detail'
 import {InternalLink} from './InternalLink'
-import {InlineCode} from './track/InlineCode'
+import {InlineCode} from './journey/InlineCode'
 import type {CaseIntroduction} from '../types'
 
 type Level = 'h1' | 'h2' | 'h3'

@@ -52,7 +52,7 @@ To replay it by hand into a copy of the fixtures without the two hand-written re
 cp -r tests/golden/reference-build /tmp/store
 cp -r ../app/fixtures /tmp/fixtures
 rm -r /tmp/fixtures/cases/redirect-auth-root-uri /tmp/fixtures/cases/redirect-auth-default-ports
-sed -i '/redirect-auth-root-uri/d; /redirect-auth-default-ports/d' /tmp/fixtures/tracks/requests-credentials.yaml
+sed -i '/redirect-auth-root-uri/d; /redirect-auth-default-ports/d' /tmp/fixtures/journeys/requests-credentials.yaml
 uv run python -m curator --store /tmp/store build psf-requests 4851 --tree /tmp/fixtures --replay
 (cd .. && .venv/bin/python -m app.check_fixtures --root /tmp/fixtures)
 ```
