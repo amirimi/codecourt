@@ -19,7 +19,7 @@ from curator.domain.contracts import (
     Sentence,
 )
 from curator.domain.evidence_text import kept_text, sha256_of
-from curator.domain.families import F1, F2, REGISTRY
+from curator.domain.families import LINEAGE
 from curator.domain.gates import GATES
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.services.validate import first_failure
@@ -39,11 +39,7 @@ PAIR = pair()
 
 
 def first(journey: Journey) -> Run:
-    return Run(journey=journey, family=F1, catalogue=(), passed=frozenset())
-
-
-def second(journey: Journey) -> Run:
-    return Run(journey=journey, family=F2, catalogue=(), passed=frozenset({"cut_4718"}))
+    return Run(journey=journey, family=LINEAGE, catalogue=(), passed=frozenset())
 
 
 def said(text: str, claims: tuple[str, ...]) -> Sentence:
@@ -120,32 +116,6 @@ def rebuild_auth_marked(journey: Journey, marked: tuple[str, ...]) -> Journey:
 
 def marked_member_unnamed() -> Run:
     return first(rebuild_auth_marked(as_tests(PAIR.first), ()))
-
-
-def teaching_base_gives_another_value() -> Run:
-    return second(edits.edit_observation(PAIR.second, f"obs_c1_{BASE_4851[:8]}", {"value": True}))
-
-
-def excerpt_that_does_not_parse() -> Run:
-    found = edits.excerpt(PAIR.second, "ex_4851_caller")
-    blob = PAIR.second.evidence.texts[edits.version(PAIR.second, found.after.blob_version).object_sha256]
-    text = kept_text(blob, ((95, 95),), ())
-    side = found.after.model_copy(update={"kept": ((95, 95),), "sha256": sha256_of(text)})
-    return second(edits.edit_excerpt(PAIR.second, found.model_copy(update={"after": side}), {side.sha256: text}))
-
-
-def changed_member_left_out_unnamed() -> Run:
-    journey = PAIR.second
-    found = edits.excerpt(journey, "ex_4851_sessions")
-    texts = {}
-    sides = {}
-    for name, made, kept in (("before", found.before, ((16, 16), (93, 96), (118, 132))), ("after", found.after, ((16, 16), (93, 96), (118, 141)))):
-        assert made is not None
-        blob = journey.evidence.texts[edits.version(journey, made.blob_version).object_sha256]
-        text = kept_text(blob, kept, ())
-        sides[name] = made.model_copy(update={"kept": kept, "sha256": sha256_of(text)})
-        texts[sides[name].sha256] = text
-    return second(edits.edit_excerpt(journey, found.model_copy(update=sides), texts))
 
 
 def exhibit_version_dated_after_boundary() -> Run:
@@ -247,7 +217,10 @@ def payoff_names_shown_code() -> Run:
 
 
 def response_binds_a_kind_its_role_refuses() -> Run:
-    return first(edits.edit_option(PAIR.first, "accept_narrower", {"response": (said("The narrower rule was never tried here.", ("cl_strip",)),)}))
+    query = {"pattern": "example\\.com:443", "paths": (SESSIONS,), "revision": HEAD_4718, "found": False}
+    claim = Claim.model_validate({"id": "cl_absent", "kind": "absence", "text": "", "refs": (), "observations": (), "event": None, "query": query, "available_by": None})
+    journey = edits.add_claim(PAIR.first, claim)
+    return first(edits.edit_option(journey, "accept", {"response": (said("No test tried this input before the merge.", ("cl_absent",)),)}))
 
 
 def absence_without_absence_claim() -> Run:
@@ -256,7 +229,7 @@ def absence_without_absence_claim() -> Run:
 
 def published_case_at_the_same_cut() -> Run:
     entry = CatalogueEntry(case="redirect-auth-root-uri", repository="psf/requests", subject_url="https://github.com/psf/requests/pull/4718", reviewed=HEAD_4718, changed_lines=frozenset())
-    return Run(journey=PAIR.first, family=F1, catalogue=(entry,), passed=frozenset())
+    return Run(journey=PAIR.first, family=LINEAGE, catalogue=(entry,), passed=frozenset())
 
 
 def published_case_sharing_half_its_lines() -> Run:
@@ -265,7 +238,7 @@ def published_case_sharing_half_its_lines() -> Run:
     texts = PAIR.first.evidence.texts
     lines = changed_lines(texts[found.before.sha256], texts[found.after.sha256])
     entry = CatalogueEntry(case="elsewhere", repository="psf/requests", subject_url="https://github.com/psf/requests/pull/1", reviewed="0" * 40, changed_lines=lines)
-    return Run(journey=PAIR.first, family=F1, catalogue=(entry,), passed=frozenset())
+    return Run(journey=PAIR.first, family=LINEAGE, catalogue=(entry,), passed=frozenset())
 
 
 def no_probe_differs() -> Run:
@@ -313,19 +286,36 @@ def executed_line_left_unshown() -> Run:
     return first(edits.edit_observation(PAIR.first, "obs_d1_857e9b7a", {"lines": (*found.lines, 140)}))
 
 
+def response_binding_only_a_merge() -> Run:
+    sentence = Sentence(template="{pr:4718} merged on {date:E1}.", rendered="Pull request 4718 merged on 14 September 2018.", claims=("cl_merge_4718",))
+    return first(edits.edit_option(PAIR.first, "keep_existing", {"response": (sentence,)}))
+
+
+def kept_sides(kept_before: tuple[tuple[int, int], ...], kept_after: tuple[tuple[int, int], ...]) -> Run:
+    journey = PAIR.first
+    found = edits.excerpt(journey, "ex_4718_sessions")
+    texts = {}
+    sides = {}
+    for name, made, kept in (("before", found.before, kept_before), ("after", found.after, kept_after)):
+        assert made is not None
+        blob = journey.evidence.texts[edits.version(journey, made.blob_version).object_sha256]
+        text = kept_text(blob, kept, ())
+        sides[name] = made.model_copy(update={"kept": kept, "sha256": sha256_of(text)})
+        texts[sides[name].sha256] = text
+    return first(edits.edit_excerpt(journey, found.model_copy(update=sides), texts))
+
+
+def excerpt_that_does_not_parse() -> Run:
+    return kept_sides(((16, 16), (93, 96)), ((16, 16), (93, 96), (118, 133)))
+
+
+def changed_member_left_out_unnamed() -> Run:
+    return kept_sides(((16, 16), (93, 96), (231, 253)), ((16, 16), (93, 96), (118, 133)))
+
+
 def report_that_nothing_closes() -> Run:
-    journey = PAIR.second
-    return second(edits.with_episode(journey, journey.evidence.episode.model_copy(update={"relationships": ()})))
-
-
-def prerequisite_not_passed() -> Run:
-    return Run(journey=PAIR.second, family=F2, catalogue=(), passed=frozenset())
-
-
-def repair_without_its_report() -> Run:
-    repair = REGISTRY.get("F3")
-    assert repair is not None
-    return Run(journey=edits.edit_plan(PAIR.second, {"family": "F3"}), family=repair, catalogue=(), passed=frozenset())
+    journey = PAIR.first
+    return first(edits.with_episode(journey, journey.evidence.episode.model_copy(update={"relationships": ()})))
 
 
 FAILURES: tuple[tuple[str, Callable[[], Run]], ...] = (
@@ -337,7 +327,6 @@ FAILURES: tuple[tuple[str, Callable[[], Run]], ...] = (
     ("C1", one_excerpt_line_altered),
     ("C1", members_reordered),
     ("C2", statement_inside_function_removed),
-    ("C3", teaching_base_gives_another_value),
     ("C5", excerpt_that_does_not_parse),
     ("C6", changed_member_left_out_unnamed),
     ("C7", marked_member_unnamed),
@@ -367,12 +356,11 @@ FAILURES: tuple[tuple[str, Callable[[], Run]], ...] = (
     ("E6", report_joined_to_code_without_closes),
     ("E7", executed_line_left_unshown),
     ("E8", report_that_nothing_closes),
-    ("E9", prerequisite_not_passed),
-    ("E10", repair_without_its_report),
+    ("R1", response_binding_only_a_merge),
 )
 
 
-@pytest.mark.parametrize("run", [first(PAIR.first), second(PAIR.second)], ids=["merged", "correction"])
+@pytest.mark.parametrize("run", [first(PAIR.first)], ids=["merged"])
 def test_every_gate_holds_for_the_hand_built_pair(run, policy):
     found = edits.results(run, policy)
     assert [result.id for result in found] == [*UNIVERSAL_GATES, *run.family.gates]
@@ -408,13 +396,6 @@ def test_a_marker_in_a_harness_journey_fails_c2(policy):
 def test_naming_the_marked_member_lets_c1_c2_c5_and_c7_hold_in_a_tests_journey(policy):
     found = edits.results(first(rebuild_auth_marked(as_tests(PAIR.first), ("SessionRedirectMixin.rebuild_auth",))), policy)
     assert [gate_id for gate_id in ("C1", "C2", "C5", "C6", "C7") if not edits.gate(found, gate_id).passed] == []
-
-
-def test_naming_the_left_out_member_lets_c6_hold(policy):
-    run = changed_member_left_out_unnamed()
-    found = edits.excerpt(run.journey, "ex_4851_sessions").model_copy(update={"left_out": ("from .utils import",)})
-    journey = edits.edit_excerpt(run.journey, found, {})
-    assert edits.gate(edits.results(second(journey), policy), "C6").passed
 
 
 def test_an_absence_claim_lets_the_sentence_stand(policy):

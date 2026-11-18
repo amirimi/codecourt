@@ -15,7 +15,7 @@ export interface CaseIntroduction {
   heading: string
   situation: string
   area: string
-  background: string | null
+  context: string | null
   language: string
   file_count: number
   changed_lines: number

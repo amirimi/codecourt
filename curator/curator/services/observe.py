@@ -7,17 +7,12 @@ from __future__ import annotations
 import json
 import re
 import time
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from curator.domain.attribution import History, Limits, WalkEnd, combine, walk
 from curator.domain.budget import Meter
-from curator.domain.contracts import Attribution, EvidenceRef, Observation, Probe, PullSnapshot, sha256_text, short_id, version_id
-from curator.domain.policy import Policy
+from curator.domain.contracts import Observation, Probe, short_id
 from curator.domain.observed import deciding, same_value, target_path
-from curator.domain.profile import Profile
-from curator.domain.proposal import ProposedCall, added_lines, changed_members, proposed_calls
 from curator.services.ports import CommitInfo, GitObjects, ProbeRun, Sandbox, SourceReader
 
 
@@ -77,65 +72,6 @@ def probe_id(target: str, args: tuple[object, ...], read: str) -> str:
     return short_id("pr", target, json.dumps(list(args), sort_keys=True), read)
 
 
-def probe_from(call: ProposedCall, repository: str, path: str, head: str, source: str) -> Probe:
-    lines = source.splitlines()[call.start - 1:call.end]
-    reference = EvidenceRef(
-        version_id=version_id("git", repository, "blob", f"{path}@{head}", head),
-        start=call.start,
-        end=call.end,
-        sha256=sha256_text("\n".join(lines)),
-    )
-    return Probe(
-        id=probe_id(call.target, call.args, "return"),
-        tier="harness",
-        target=call.target,
-        args=call.args,
-        self_attrs={},
-        read="return",
-        asserted=call.asserted,
-        origin="test_diff",
-        origin_ref=reference,
-        overlay=None,
-    )
-
-
-def changed_targets(fix: PullSnapshot, base: str, head: str, git: GitObjects, profile: Profile) -> dict[str, str]:
-    """Each function the fix changed outside its tests, by simple name. A name two files share is left out."""
-    targets: dict[str, str] = {}
-    shared: set[str] = set()
-    for changed in fix.files:
-        if not changed.path.endswith(".py") or under(changed.path, profile.test_roots):
-            continue
-        after = decoded(git.blob(head, changed.path))
-        if after is None:
-            continue
-        for member in changed_members(decoded(git.blob(base, changed.path)), after):
-            simple = member.split(".")[-1]
-            if simple in targets:
-                shared.add(simple)
-            targets[simple] = f"{changed.path}::{member}"
-    return {name: target for name, target in targets.items() if name not in shared}
-
-
-def propose_probes(fix: PullSnapshot, base: str, head: str, git: GitObjects, profile: Profile, policy: Policy) -> tuple[Probe, ...]:
-    """Probes from every test file the fix changed, read at its head: its own rows first, at most the policy's count."""
-    targets = changed_targets(fix, base, head, git, profile)
-    if not targets:
-        return ()
-    probes: list[Probe] = []
-    for changed in fix.files:
-        if not changed.path.endswith(".py") or not under(changed.path, profile.test_roots):
-            continue
-        source = decoded(git.blob(head, changed.path))
-        if source is None:
-            continue
-        added = added_lines(decoded(git.blob(base, changed.path)), source)
-        for call in proposed_calls(source, targets, added, policy.budget.probes):
-            probes.append(probe_from(call, fix.repository, changed.path, head, source))
-    unique = {probe.id: probe for probe in probes}
-    return tuple(unique.values())[: policy.budget.probes]
-
-
 def observe(probes: tuple[Probe, ...], revisions: tuple[str, ...], sandbox: Sandbox, files: PackageFiles) -> tuple[Observation, ...]:
     """Every probe at every revision, one batch per revision."""
     targets = tuple(sorted({target_path(probe) for probe in probes}))
@@ -169,65 +105,6 @@ def classify(probes: tuple[Probe, ...], observations: tuple[Observation, ...], b
         elif deciding(before) and deciding(after):
             discriminating.append(probe)
     return Classified(discriminating=tuple(discriminating), controls=tuple(controls))
-
-
-@dataclass
-class BatchHistory:
-    """The walk's view of history for one probe. Batches run every walking probe at once and are shared."""
-
-    probe: Probe
-    shared: SharedHistory
-
-    def observe(self, commit: str) -> Observation:
-        return self.shared.batch(commit)[self.probe.id]
-
-    def parents(self, commit: str) -> tuple[str, ...]:
-        return self.shared.commit(commit).parents
-
-    def changed(self, commit: str, parent: str) -> tuple[str, ...]:
-        return self.shared.git.changed_paths(commit, parent)
-
-    def committed_at(self, commit: str) -> datetime:
-        return self.shared.commit(commit).committed_at
-
-    def confounded(self, commit: str, parent: str) -> bool:
-        return False
-
-
-@dataclass
-class SharedHistory:
-    probes: tuple[Probe, ...]
-    sandbox: Sandbox
-    files: PackageFiles
-    git: GitObjects
-    batches: dict[str, dict[str, Observation]] = field(default_factory=dict)
-    commits: dict[str, CommitInfo] = field(default_factory=dict)
-
-    def batch(self, commit: str) -> dict[str, Observation]:
-        if commit not in self.batches:
-            found = observe(self.probes, (commit,), self.sandbox, self.files)
-            self.batches[commit] = {item.probe_id: item for item in found}
-        return self.batches[commit]
-
-    def commit(self, sha: str) -> CommitInfo:
-        if sha not in self.commits:
-            info = self.git.commit(sha)
-            assert info is not None, f"the walk reached {sha}, which git cannot read"
-            self.commits[sha] = info
-        return self.commits[sha]
-
-    def view(self, probe: Probe) -> History:
-        return BatchHistory(probe=probe, shared=self)
-
-
-def attribute(probes: tuple[Probe, ...], start: str, sandbox: Sandbox, files: PackageFiles, git: GitObjects, sources: SourceReader, repository: str, limits: Limits) -> Attribution:
-    """Walks back from the fix's base for every discriminating probe, then maps the commit to its pull request."""
-    shared = SharedHistory(probes=probes, sandbox=sandbox, files=files, git=git)
-    ends: tuple[WalkEnd, ...] = tuple(walk(start, target_path(probe), frozenset(), shared.view(probe), limits) for probe in probes)
-    found = combine(ends, tuple(probe.id for probe in probes), len(shared.batches))
-    if found.commit is None:
-        return found
-    return found.model_copy(update={"pull": pull_for(found.commit, found.path, git, sources, repository)})
 
 
 def merge_number(info: CommitInfo) -> int | None:

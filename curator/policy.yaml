@@ -1,6 +1,6 @@
 # Budgets, enabled families, publication modes, the model and its prices. Starting values to measure in the unseen
 # run, and none is a measured result. A mode changes only by a pull request to this file.
-rulebook: 3
+rulebook: 4
 model:
   id: anthropic/claude-sonnet-5.5
   effort: medium
@@ -20,31 +20,27 @@ budget:
   tests_sandbox_seconds: 1200
   probe_seconds: 10
   probes: 16
-  attribution_commits: 300
-  attribution_months: 48
   model_requests: 30
   input_tokens: 160000
   output_tokens: 24000
   active_seconds: 900
   cost_usd: 1.50
 families:
-  F1: {enabled: true, auto_qualified: false}
-  F2: {enabled: true, auto_qualified: false}
-  F3: {enabled: false, auto_qualified: false}
+  lineage: {enabled: true, auto_qualified: false}
 modes:
-  psf-requests: {F1: shadow, F2: shadow, F3: shadow}
-  urllib3-urllib3: {F1: shadow, F2: shadow, F3: shadow}
-  encode-httpx: {F1: shadow, F2: shadow, F3: shadow}
-  pallets-werkzeug: {F1: shadow, F2: shadow, F3: shadow}
-  kludex-starlette: {F1: shadow, F2: shadow, F3: shadow}
-  pallets-click: {F1: shadow, F2: shadow, F3: shadow}
-  pypa-packaging: {F1: shadow, F2: shadow, F3: shadow}
-  python-attrs-attrs: {F1: shadow, F2: shadow, F3: shadow}
-  marshmallow-code-marshmallow: {F1: shadow, F2: shadow, F3: shadow}
-  agronholm-anyio: {F1: shadow, F2: shadow, F3: shadow}
-  pallets-quart: {F1: shadow, F2: shadow, F3: shadow}
-  pallets-jinja: {F1: shadow, F2: shadow, F3: shadow}
-  python-jsonschema-jsonschema: {F1: shadow, F2: shadow, F3: shadow}
+  psf-requests: {lineage: shadow}
+  urllib3-urllib3: {lineage: shadow}
+  encode-httpx: {lineage: shadow}
+  pallets-werkzeug: {lineage: shadow}
+  kludex-starlette: {lineage: shadow}
+  pallets-click: {lineage: shadow}
+  pypa-packaging: {lineage: shadow}
+  python-attrs-attrs: {lineage: shadow}
+  marshmallow-code-marshmallow: {lineage: shadow}
+  agronholm-anyio: {lineage: shadow}
+  pallets-quart: {lineage: shadow}
+  pallets-jinja: {lineage: shadow}
+  python-jsonschema-jsonschema: {lineage: shadow}
 document_hosts: [docs.python.org, peps.python.org, datatracker.ietf.org, www.rfc-editor.org]
 use:
   repository_code: excerpt

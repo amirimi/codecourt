@@ -3,7 +3,7 @@
 The build is replayed from the working store through a store that copies every object, version, exchange, git
 answer and job it touches into the target. The target then replays the same build alone.
 
-    uv run python -m tests.golden.freeze_build <working store> <fixture tree> psf-requests 4851 reference-build
+    uv run python -m tests.golden.freeze_build <working store> <fixture tree> psf-requests <path>::<function> reference-build
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from curator.adapters.store import FileStore
 from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse, Usage
-from curator.cli import replay_build
+from curator.cli import build_function, policy_and_profile, replay_adapters
 
 
 HERE = Path(__file__).parent
@@ -101,17 +101,18 @@ class CopyingStore:
         self.target.record_usage(run_id, stage, usage)
 
 
-def freeze(source: Path, tree: Path, profile: str, pull: int, name: str) -> None:
+def freeze(source: Path, tree: Path, profile_key: str, function: str, name: str) -> None:
     target = HERE / name
     if target.exists():
         shutil.rmtree(target)
     store = CopyingStore(source=FileStore(source), target=FileStore(target))
+    _, profile = policy_and_profile(profile_key)
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / "tree"
         shutil.copytree(tree, copy)
-        report = replay_build(store, profile, pull, copy)
-    print(f"froze {name}: passed {report.passed}")
+        report = build_function(replay_adapters(store, profile), profile_key, function, copy, 3.0)
+    print(f"froze {name}: passed {[build.passed for build in report.builds]}")
 
 
 if __name__ == "__main__":
-    freeze(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], int(sys.argv[4]), sys.argv[5])
+    freeze(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5])

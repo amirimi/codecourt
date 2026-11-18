@@ -26,6 +26,15 @@ class Consequence:
 
 
 @dataclass(frozen=True)
+class Finding:
+    """A behaviour change with its consequence, and the table and lineage it was read from, as a build takes it."""
+
+    lineage: Lineage
+    table: Table
+    consequence: Consequence
+
+
+@dataclass(frozen=True)
 class NoConsequence:
     cut: str
     flipped_at_cut: tuple[str, ...]

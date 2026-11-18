@@ -1,15 +1,13 @@
-"""The cut stage as a service: it reads the git facts a cut rule needs, measures C3 for a cut with a prerequisite, and
-gathers the versions the admitted view may hold. The rules and the admission themselves are pure, in `domain/cut.py`.
+"""The cut stage as a service: it reads the git facts a cut rule needs and gathers the versions the admitted view may
+hold. The rules and the admission themselves are pure, in `domain/cut.py`.
 The rule is looked up by the name the family record gives, so this module names no family."""
 
 from __future__ import annotations
 
-import json
 
-from curator.domain.contracts import ArtifactVersion, Capacity, CodeRevisions, Cut, Episode, FamilySpec, HistoryEvent, Observation, PullSnapshot
-from curator.domain.cut import CUT_RULES, CutChoice, CutFacts, TeachingBaseCheck, cut_record, reviewed_revision
-from curator.domain.distil import CodeInputs, Excerpts, blob_key, distil
-from curator.domain.elision import member_texts
+from curator.domain.contracts import ArtifactVersion, Capacity, CodeRevisions, Cut, Episode, FamilySpec, HistoryEvent, PullSnapshot
+from curator.domain.cut import CUT_RULES, CutFacts, cut_record, reviewed_revision
+from curator.domain.distil import CodeInputs, blob_key
 from curator.domain.outcome import Abstain
 from curator.domain.profile import Profile
 from curator.services.ports import GitObjects
@@ -34,42 +32,6 @@ def gather_code(git: GitObjects, code: CodeRevisions, extra: tuple[str, ...], pr
 
 def merge_event(episode: Episode, pull: PullSnapshot) -> HistoryEvent | None:
     return next((event for event in episode.events if event.kind == "merged" and event.number == pull.number), None)
-
-
-def observed(observation: Observation) -> str:
-    return f"{observation.outcome}:{json.dumps(observation.value, sort_keys=True)}:{observation.exception}"
-
-
-def probe_values(episode: Episode, revision: str) -> dict[str, str]:
-    return {observation.probe_id: observed(observation) for observation in episode.observations if observation.revision == revision}
-
-
-def shown_members(git: GitObjects, excerpts: Excerpts, revision: str) -> dict[str, str]:
-    texts: dict[str, str] = {}
-    for excerpt in excerpts.changes():
-        data = git.blob(revision, excerpt.path)
-        if data is None:
-            continue
-        for name, text in member_texts(data.decode(), excerpt.members).items():
-            texts[f"{excerpt.path}::{name}"] = text
-    return texts
-
-
-def teaching_check(episode: Episode, family: FamilySpec, facts: CutFacts, candidate: str, git: GitObjects, capacity: Capacity, profile: Profile) -> TeachingBaseCheck | Abstain:
-    """C3's evidence: the members the cut shows when it is taught from its own base, read at that base and at the
-    candidate, and every probe's result at both."""
-    code = CodeRevisions(reviewed=facts.reviewed, base=facts.base, teaching_base=facts.base)
-    provisional = cut_record(family, facts, CutChoice(code=code, prerequisite=None), ())
-    excerpts = distil(episode, provisional, capacity, gather_code(git, code, (), profile), None)
-    if isinstance(excerpts, Abstain):
-        return excerpts
-    return TeachingBaseCheck(
-        candidate=candidate,
-        members_at_base=shown_members(git, excerpts, facts.base),
-        members_at_candidate=shown_members(git, excerpts, candidate),
-        values_at_base=probe_values(episode, facts.base),
-        values_at_candidate=probe_values(episode, candidate),
-    )
 
 
 def related_to_prerequisite(episode: Episode, prerequisite: Cut, pull: PullSnapshot) -> set[str]:
@@ -111,10 +73,10 @@ def candidates(episode: Episode, pull: PullSnapshot, code: CodeRevisions, inputs
     )
 
 
-def cut(episode: Episode, family: FamilySpec, pull: PullSnapshot, prerequisite: Cut | None, git: GitObjects, capacity: Capacity, profile: Profile) -> Cut | Abstain:
-    """The family's cut on one merged pull request."""
-    rule = CUT_RULES.get(family.cut_rule)
-    assert rule is not None, f"no cut rule is named {family.cut_rule}"
+def cut(episode: Episode, family: FamilySpec, rule_name: str, pull: PullSnapshot, prerequisite: Cut | None, git: GitObjects, capacity: Capacity, profile: Profile) -> Cut | Abstain:
+    """The cut a rule makes on one merged pull request."""
+    rule = CUT_RULES.get(rule_name)
+    assert rule is not None, f"no cut rule is named {rule_name}"
     merged = merge_event(episode, pull)
     if merged is None or pull.merge_commit is None:
         return Abstain(reason="source_gap", stage="cut", detail=f"pull request {pull.number} has no merge event")
@@ -135,13 +97,7 @@ def cut(episode: Episode, family: FamilySpec, pull: PullSnapshot, prerequisite: 
         boundary=merged.at,
         boundary_event=merged.id,
         prerequisite=prerequisite,
-        teaching=None,
     )
-    if prerequisite is not None and prerequisite.code is not None and prerequisite.code.reviewed != base:
-        check = teaching_check(episode, family, facts, prerequisite.code.reviewed, git, capacity, profile)
-        if isinstance(check, Abstain):
-            return check
-        facts = facts.model_copy(update={"teaching": check})
     choice = rule(facts)
     inputs = gather_code(git, choice.code, (), profile)
     return cut_record(family, facts, choice, candidates(episode, pull, choice.code, inputs, prerequisite, merged))

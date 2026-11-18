@@ -39,7 +39,7 @@ from curator.domain.contracts import (
     Sentence,
 )
 from curator.domain.evidence_text import blob_native_id, kept_text, sha256_of
-from curator.domain.families import F1, F2
+from curator.domain.families import LINEAGE
 from tests.conftest import REFERENCE
 from tests.golden.blobs import (
     BASE_4851,
@@ -103,7 +103,6 @@ class Journey:
 @dataclass(frozen=True)
 class Pair:
     first: Journey
-    second: Journey
 
 
 def blob_text(commit: str, path: str) -> str:
@@ -372,7 +371,7 @@ def events() -> tuple[HistoryEvent, ...]:
 def cuts() -> tuple[Cut, Cut]:
     first = Cut(
         id="cut_4718",
-        family=F1.key,
+        family=LINEAGE.key,
         subject="av_pull_4718",
         subject_title="Strip Authorization header whenever root URL changes",
         code=CodeRevisions(reviewed=HEAD_4718, base=BEFORE_4718, teaching_base=BEFORE_4718),
@@ -384,7 +383,7 @@ def cuts() -> tuple[Cut, Cut]:
     )
     second = Cut(
         id="cut_4851",
-        family=F2.key,
+        family=LINEAGE.key,
         subject="av_pull_4851",
         subject_title="proper handling for default ports in auth stripping",
         code=CodeRevisions(reviewed=HEAD_4851, base=BASE_4851, teaching_base=HEAD_4718),
@@ -437,13 +436,13 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
                 said("Requests 2.20.0 shipped this rule, and a redirect that only drops a written `:443` lost `Authorization`.", ("cl_release_2_20_0", "cl_strip"), "{release:v2.20.0} shipped this rule, and a redirect that only drops a written `:443` lost `Authorization`."),
             )),
             option("accept_narrower", "Strip on a downgrade only", "Compare hostnames as before, and also strip when the scheme changes.", "counterfactual", (
-                said("The project merged the wider rule on 14 September 2018.", ("cl_merge_4718",), "The project merged the wider rule on {date:E1}."),
+                said("Pull request 4851 later kept the header when only a written default port differed.", ("cl_merge_4851", "cl_strip_fixed"), "{pr:4851} later kept the header when only a written default port differed."),
             )),
             option("keep_existing", "Keep the hostname check", "Strip `Authorization` only when the hostname changes.", "existing_code", (
-                said("The hostname check stopped at Requests 2.20.0, which shipped the new rule.", ("cl_release_2_20_0",), "The hostname check stopped at {release:v2.20.0}, which shipped the new rule."),
+                said("Issue 4850 later reported the header stripped on a redirect to the same host.", ("cl_report",), "{issue:4850} later reported the header stripped on a redirect to the same host."),
             )),
             option("defer", "Hold for more evidence", "Ask for a test of each redirect the new rule strips.", "counterfactual", (
-                said("Pull request 4718 merged on 14 September 2018.", ("cl_merge_4718",), "{pr:4718} merged on {date:E1}."),
+                said("Pull request 4851 later said the change broke default ports.", ("cl_fix_says",), "{pr:4851} later said the change broke default ports."),
             )),
         ),
     )
@@ -459,6 +458,7 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
             "topic": (said("Redirect credentials", ()),),
             "area": (said("Redirects", ()),),
             "situation": (said("`rebuild_auth` drops `Authorization` on a host change. This change also drops it when the scheme or port differs.", ()),),
+            "context": (said("A session follows redirects itself. Before each new request it asks `rebuild_auth` whether the old credentials still belong.", ()),),
         }, event=None, cites=(), decision=None),
         Beat(id="b_decide", phase="decide", exhibits=(), prose={}, event=None, cites=(), decision="dec_4718"),
         Beat(id="b_release", phase="reveal", exhibits=("x_q2200",), prose={
@@ -482,7 +482,7 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
     )
     return JourneyPlan(
         id="plan_4718",
-        family=F1.key,
+        family=LINEAGE.key,
         episode="ep_4851",
         cuts=("cut_4718",),
         exhibits=exhibits,
@@ -495,70 +495,8 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
     )
 
 
-def second_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
-    decision = Decision(
-        id="dec_4851",
-        cut="cut_4851",
-        question=None,
-        options=(
-            option("accept", "Merge the default-port check", "Treat a default port and no port as equal within one scheme.", "proposed_change", (
-                said("Pull request 4851 merged on 29 October 2018, and Requests 2.20.1 shipped it.", ("cl_merge_4851", "cl_release_2_20_1"), "{pr:4851} merged on {date:E4}, and {release:v2.20.1} shipped it."),
-            )),
-            option("accept_narrower", "Special-case https only", "Treat port 443 as no port on https, and leave http as it is.", "counterfactual", (
-                said("The project normalised both schemes at once through `DEFAULT_PORTS`.", ("cl_merge_4851",)),
-            )),
-            option("keep_existing", "Keep comparing ports as written", "A written default port still counts as a new port.", "existing_code", (
-                said("Before this change, `should_strip_auth` returned `True` for `https://example.com:443/foo` to `https://example.com/bar`.", ("cl_strip",)),
-            )),
-            option("defer", "Hold for a second review", "Ask for another reviewer before merging.", "counterfactual", (
-                said("Pull request 4851 merged on 29 October 2018, the day issue 4850 was reported.", ("cl_merge_4851", "cl_reported"), "{pr:4851} merged on {date:E4}, the day {issue:4850} was reported."),
-            )),
-        ),
-    )
-    exhibits = (
-        Exhibit(id="x_sessions", kind="code", ref="ex_4851_sessions", disclose="entry", available_by=REVIEW_4851),
-        Exhibit(id="x_utils", kind="code", ref="ex_4851_utils", disclose="entry", available_by=REVIEW_4851),
-        Exhibit(id="x_caller", kind="view", ref="ex_4851_caller", disclose="on_request", available_by=REVIEW_4851),
-        Exhibit(id="x_qfix", kind="quote", ref=quotes["fix"].sha256, disclose="after_decision", available_by=None),
-        Exhibit(id="x_q2201", kind="quote", ref=quotes["release_2_20_1"].sha256, disclose="after_decision", available_by=None),
-    )
-    default_line = line_ref(found, blob_id(SESSIONS, HEAD_4851), DEFAULT_PORT_LINE, DEFAULT_PORT_LINE)
-    beats = (
-        Beat(id="b_entry", phase="entry", exhibits=("x_sessions", "x_utils"), prose={
-            "topic": (said("Default ports", ()),),
-            "area": (said("Redirects", ()),),
-            "situation": (said("`should_strip_auth` compares ports as written. This change treats a written default port as no port.", ()),),
-        }, event=None, cites=(), decision=None),
-        Beat(id="b_explore", phase="explore", exhibits=("x_caller",), prose={}, event=None, cites=(), decision=None),
-        Beat(id="b_decide", phase="decide", exhibits=(), prose={}, event=None, cites=(), decision="dec_4851"),
-        Beat(id="b_merge", phase="reveal", exhibits=("x_qfix",), prose={
-            "tab": (said("Pull request 4851 merges", ("cl_merge_4851",), "{pr:4851} merges"),),
-            "title": (said("Default ports stop counting as a change.", ("cl_fix_says",)),),
-            "text": (said("Pull request 4851 merges on 29 October 2018, and `should_strip_auth` then returns `False` for that redirect.", ("cl_merge_4851", "cl_strip_fixed"), "{pr:4851} merges on {date:E4}, and `should_strip_auth` then returns `False` for that redirect."),),
-        }, event="Em4851", cites=(default_line,), decision=None),
-        Beat(id="b_release", phase="after", exhibits=("x_q2201",), prose={
-            "tab": (said("Requests 2.20.1 ships it", ("cl_release_2_20_1",), "{release:v2.20.1} ships it"),),
-            "title": (said("The new comparison reaches a release.", ("cl_release_2_20_1",)),),
-            "text": (said("Requests 2.20.1 ships the change on 8 November 2018.", ("cl_release_2_20_1",), "{release:v2.20.1} ships the change on {date:E5}."),),
-        }, event="Er2201", cites=(), decision=None),
-    )
-    return JourneyPlan(
-        id="plan_4851",
-        family=F2.key,
-        episode="ep_4851",
-        cuts=("cut_4851",),
-        exhibits=exhibits,
-        quotes=(quotes["fix"], quotes["release_2_20_1"]),
-        beats=beats,
-        decisions=(decision,),
-        central_claim="cl_strip",
-        payoff=(said("Normalise what a URL can spell two ways before comparing it.", ("cl_lesson",)),),
-        target="licode_case",
-    )
-
-
 def findings() -> tuple[Finding, ...]:
-    return tuple(Finding(rule=rule, verdict="yes", cites=(), note="") for rule in ("B1", "B2", "B3", "B4", "U1", "U2", "U3", "U4"))
+    return tuple(Finding(rule=rule, verdict="yes", cites=(), note="") for rule in ("B1", "B2", "B3", "B4", "B5", "U1", "U2", "U3", "U4"))
 
 
 def manifests(cut: Cut, excerpt_ids: tuple[str, ...]) -> tuple[InputManifest, ...]:
@@ -604,5 +542,4 @@ def pair() -> Pair:
         "fix": text_ref(found, "av_pull_4851", FIX_QUOTE),
     }
     first = Composition(plan=first_plan(found, quotes), findings=findings(), manifests=manifests(first_cut, ("ex_4718_sessions",)), usage=ZERO_USAGE, attempts=1)
-    second = Composition(plan=second_plan(found, quotes), findings=findings(), manifests=manifests(second_cut, ("ex_4851_sessions", "ex_4851_utils", "ex_4851_caller")), usage=ZERO_USAGE, attempts=1)
-    return Pair(first=Journey(composition=first, evidence=evidence), second=Journey(composition=second, evidence=evidence))
+    return Pair(first=Journey(composition=first, evidence=evidence))

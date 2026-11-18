@@ -6,7 +6,7 @@ from datetime import datetime
 
 from curator.adapters.git_objects import ReplayGit
 from curator.adapters.store import FileStore
-from curator.cli import policy_and_profile, table_builder
+from curator.cli import policy_and_profile, standalone_table_builder
 from curator.domain.consequence import Consequence, NoConsequence, consequences
 from curator.domain.lineage import FunctionChange, Lineage
 from tests.conftest import GOLDEN
@@ -27,7 +27,7 @@ def reference_lineage() -> Lineage:
 def reference_table():
     policy, profile = policy_and_profile("psf-requests")
     store = FileStore(REFERENCE / "store")
-    builder = table_builder(store, policy, profile, ReplayGit(store, profile.repository), True, "replay")
+    builder = standalone_table_builder(store, policy, profile, ReplayGit(store, profile.repository), True, "replay")
     return builder.build(reference_lineage(), profile.window.since)
 
 

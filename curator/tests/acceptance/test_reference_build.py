@@ -1,6 +1,6 @@
-"""M2's done-when, offline: the reference episode built from seed psf/requests#4851 through every stage, answered from
-the frozen golden store alone, renders two cases into a copy of the fixtures without the hand-written redirect cases,
-and LiCode's own loader and each case's evidence check accept them."""
+"""The reference build, offline: `should_strip_auth`'s table gives pull request 4718 a consequence in pull request 4851,
+and the build of that change, answered from the frozen golden store alone, renders one case into a copy of the
+fixtures without the hand-written redirect cases. LiCode's own loader and the case's evidence check accept it."""
 
 import shutil
 import subprocess
@@ -10,13 +10,13 @@ import pytest
 import yaml
 
 from curator.adapters.store import FileStore
-from curator.cli import APP_PYTHON, REPOSITORY_ROOT, replay_build
-from curator.services.build import BuildReport
+from curator.cli import APP_PYTHON, REPOSITORY_ROOT, FunctionReport, build_function, policy_and_profile, replay_adapters
 from tests.conftest import GOLDEN
 
 
 FROZEN = GOLDEN / "reference-build"
 HAND_WRITTEN = ("redirect-auth-root-uri", "redirect-auth-default-ports")
+FUNCTION = "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
 FIXTURES = REPOSITORY_ROOT / "app" / "fixtures"
 
 
@@ -32,46 +32,57 @@ def fixtures_without_redirect_cases(root: Path) -> Path:
     return tree
 
 
+def replayed(store: FileStore, tree: Path) -> FunctionReport:
+    _, profile = policy_and_profile("psf-requests")
+    return build_function(replay_adapters(store, profile), "psf-requests", FUNCTION, tree, 3.0)
+
+
 @pytest.fixture(scope="module")
-def built(tmp_path_factory) -> tuple[BuildReport, Path]:
+def built(tmp_path_factory) -> tuple[FunctionReport, Path]:
     root = tmp_path_factory.mktemp("reference")
     store = FileStore(root / "store")
     shutil.copytree(FROZEN, store.root)
     tree = fixtures_without_redirect_cases(root)
-    return replay_build(store, "psf-requests", 4851, tree), tree
+    return replayed(store, tree), tree
 
 
 def new_cases(tree: Path) -> list[str]:
     return sorted(path.parent.parent.name for path in (tree / "cases").glob("*/evidence/bundle.json"))
 
 
-def test_both_journeys_pass_every_gate_and_are_written(built):
+def test_one_behaviour_change_has_a_consequence_and_its_journey_passes_every_gate_and_is_written(built):
     report, _ = built
-    assert report.passed, [journey.stopped for journey in report.journeys]
-    assert [journey.family for journey in report.journeys] == ["F1", "F2"]
-    assert all(all(gate.passed for gate in journey.gates) for journey in report.journeys)
-    assert report.written == "requests-credentials"
+    assert len(report.builds) == 1, report.lines
+    build = report.builds[0]
+    assert build.passed, [journey.stopped for journey in build.journeys]
+    assert [journey.family for journey in build.journeys] == ["lineage"]
+    assert all(gate.passed for gate in build.journeys[0].gates)
+    assert build.written == "requests-credentials"
+    assert any("no_consequence" in line for line in report.lines)
 
 
-def test_the_cuts_are_the_reference_cuts(built):
+def test_the_cut_is_4718_as_merged_against_its_own_base(built):
     report, _ = built
-    first, second = (journey.cut.code for journey in report.journeys)
-    assert (first.reviewed[:8], first.base[:8], first.teaching_base[:8]) == ("857e9b7a", "dd754d13", "dd754d13")
-    assert (second.reviewed[:8], second.base[:8], second.teaching_base[:8]) == ("ea9436a5", "7c812e91", "857e9b7a")
+    journey = report.builds[0].journeys[0]
+    assert journey.cut is not None and journey.cut.code is not None
+    code = journey.cut.code
+    assert (code.reviewed[:8], code.base[:8], code.teaching_base[:8]) == ("857e9b7a", "dd754d13", "dd754d13")
 
 
-def test_the_pair_follows_the_existing_cases_in_its_track(built):
+def test_the_case_follows_the_existing_cases_in_its_track_and_holds_a_context(built):
     _, tree = built
     document = yaml.safe_load((tree / "journeys" / "requests-credentials.yaml").read_text())
-    assert len(new_cases(tree)) == 2
-    assert document["cases"][-2:] == new_cases(tree)
+    assert len(new_cases(tree)) == 1
+    assert document["cases"][-1:] == new_cases(tree)
+    case = yaml.safe_load((tree / "cases" / new_cases(tree)[0] / "case.yaml").read_text())
+    assert case["context"]
 
 
 def test_licode_loads_the_fixtures_with_the_new_cases(built):
     _, tree = built
     finished = subprocess.run([str(APP_PYTHON), "-m", "app.check_fixtures", "--root", str(tree)], cwd=REPOSITORY_ROOT, capture_output=True, text=True, check=False)
     assert finished.returncode == 0, finished.stderr
-    assert "15 cases in 8 journeys" in finished.stdout
+    assert "14 cases in 8 journeys" in finished.stdout
 
 
 def test_each_new_case_runs_its_own_evidence_check(built):
@@ -82,12 +93,12 @@ def test_each_new_case_runs_its_own_evidence_check(built):
         assert finished.returncode == 0, finished.stderr
 
 
-def test_with_the_cases_present_k1_drops_both_and_nothing_is_rewritten(built, tmp_path):
+def test_with_the_case_present_k1_drops_it_and_nothing_is_rewritten(built, tmp_path):
     _, tree = built
     before = {path: path.read_bytes() for path in tree.rglob("*") if path.is_file()}
     store = FileStore(tmp_path / "store")
     shutil.copytree(FROZEN, store.root)
-    again = replay_build(store, "psf-requests", 4851, tree)
+    again = replayed(store, tree).builds[0]
     after = {path: path.read_bytes() for path in tree.rglob("*") if path.is_file()}
     assert not again.passed
     assert {journey.stopped.reason for journey in again.journeys if journey.stopped is not None} >= {"K1"}

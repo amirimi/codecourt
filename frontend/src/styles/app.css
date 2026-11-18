@@ -1983,7 +1983,13 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   color: var(--text);
 }
 
-.case-intro-background,
+.case-intro-context {
+  max-width: 68ch;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .case-intro-original {
   color: var(--text-muted);
   font-size: 13px;
@@ -2393,6 +2399,7 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 }
 
 .case-intro-situation code,
+.case-intro-context code,
 .sign-in-answer code,
 .journey-source code,
 .journey-direction code,
@@ -3867,7 +3874,8 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'heading project'
-      'situation facts';
+      'situation facts'
+      'context .';
     column-gap: 48px;
     row-gap: 10px;
     align-items: start;
@@ -3879,6 +3887,10 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 
   .journey-workspace .case-intro-situation {
     grid-area: situation;
+  }
+
+  .journey-workspace .case-intro-context {
+    grid-area: context;
   }
 
   .journey-workspace .case-intro-project {
@@ -3905,6 +3917,12 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   color: var(--text-soft);
   font-size: 16px;
   line-height: 1.65;
+}
+
+.journey-workspace .case-intro-context {
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .journey-workspace .case-intro-facts,

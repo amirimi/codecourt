@@ -24,19 +24,16 @@ STUB = FamilySpec(
     central_claim_kinds=frozenset({"attributed_position"}),
     evidence=(),
     cut_rule="stub_cut",
+    consequence_rule="stub_cut",
     skeleton="stub_skeleton",
     option_roles=tuple(OptionRole(key=key, response_claims=RESPONSE_KINDS) for key in STUB_ROLES.values()),
-    requires=None,
     gates=(),
     outcome_words=(),
-    failure_shown=False,
-    fallback=None,
-    fallback_reasons=(),
 )
 
 
 def stub_run(central_claim: str, family: FamilySpec) -> Run:
-    journey = pair().second
+    journey = pair().first
     for role, stub_role in STUB_ROLES.items():
         journey = edits.edit_option(journey, role, {"role": stub_role})
     journey = edits.edit_plan(journey, {"family": family.key, "central_claim": central_claim})
@@ -44,7 +41,7 @@ def stub_run(central_claim: str, family: FamilySpec) -> Run:
 
 
 def test_a_stub_family_resting_on_an_attributed_position_passes_every_universal_gate_and_meets_no_evidence_gate(policy):
-    found = edits.results(stub_run("cl_fix_says", STUB), policy)
+    found = edits.results(stub_run("cl_report", STUB), policy)
     assert [result.id for result in found] == list(UNIVERSAL_GATES)
     assert not any(result.id.startswith("E") for result in found)
     assert [result for result in found if not result.passed] == []

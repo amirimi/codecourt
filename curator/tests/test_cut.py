@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from curator.domain.contracts import ArtifactVersion
-from curator.domain.cut import TeachingBaseCheck, admitted_view, c3_holds, reviewed_revision
+from curator.domain.cut import admitted_view, reviewed_revision
 from curator.domain.distil import compared_revisions, distil
 from curator.domain.elision import is_elided_from
 from curator.domain.outcome import Abstain
@@ -14,7 +14,7 @@ def test_the_reference_cuts_compare_the_revisions_section_15_names():
     first, second = reference().episode.cuts
     assert first.code is not None and second.code is not None
     assert (first.code.reviewed, first.code.base, first.code.teaching_base) == (HEAD_4718, DD754, DD754)
-    assert (second.code.reviewed, second.code.base, second.code.teaching_base) == (HEAD_4851, BASE_4851, HEAD_4718)
+    assert (second.code.reviewed, second.code.base, second.code.teaching_base) == (HEAD_4851, BASE_4851, BASE_4851)
     assert first.prerequisite is None and second.prerequisite == first.id
     assert first.boundary == datetime(2018, 9, 14, 12, 8, 5, tzinfo=UTC)
     assert first.subject_title == "Strip Authorization header whenever root URL changes"
@@ -30,7 +30,7 @@ def test_an_edited_body_with_no_history_is_excluded_and_the_rest_is_admitted_by_
             version = built.episode.version(version_id)
             assert version is not None and version.available_by is not None and version.available_by <= record.boundary
     natives = {built.episode.version(version_id).native_id for version_id in second.admitted}
-    assert {"4850", "4718", f"requests/utils.py@{HEAD_4718}"} <= natives
+    assert {"4850", "4718", f"requests/utils.py@{BASE_4851}"} <= natives
 
 
 def members(cut_id: str) -> dict[str, tuple[str, ...]]:
@@ -110,14 +110,6 @@ def test_the_admitted_view_reads_availability_and_never_admits_an_unknown_basis(
     )
     assert admitted == ("av_a", "av_b")
     assert dict(excluded) == {"av_c": "available only from 2020-01-02T00:00:00+00:00", "av_d": "availability unknown"}
-
-
-def test_c3_needs_identical_members_and_equal_probe_values():
-    holding = TeachingBaseCheck(candidate="c", members_at_base={"m": "x"}, members_at_candidate={"m": "x"}, values_at_base={"p": "1"}, values_at_candidate={"p": "1"})
-    assert c3_holds(holding)
-    assert not c3_holds(holding.model_copy(update={"members_at_candidate": {"m": "y"}}))
-    assert not c3_holds(holding.model_copy(update={"values_at_candidate": {"p": "2"}}))
-    assert not c3_holds(holding.model_copy(update={"members_at_base": {}, "members_at_candidate": {}}))
 
 
 def test_the_reviewed_revision_is_the_merge_second_parent_or_the_pull_head():

@@ -288,7 +288,7 @@ def case_introduction(case: Case) -> dict[str, object]:
         "heading": case.title,
         "situation": case.situation,
         "area": case.area,
-        "background": None,
+        "context": case.context,
         "language": case.language,
         "file_count": summary["file_count"],
         "changed_lines": int(summary["additions"]) + int(summary["deletions"]),

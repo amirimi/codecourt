@@ -73,6 +73,8 @@ provenance:
 
 A journey case asks no question in words, because its title, code, drawing and directions carry the decision. Every piece of prose beside the code holds at most two sentences, and startup refuses a third. That covers the `situation` in at most 120 characters, the `lesson` in at most 200, each `echo`, an event's `text` and `aside`, and a step's `text`. A sentence ends at a full stop, question mark or exclamation mark followed by a space and a capital letter or a backtick, outside inline code.
 
+An optional `context` of at most three sentences and 400 characters says what the code is for and how callers reach it. It shows under the situation, before the call, for a reader new to the project. The curator writes one for every case it makes, and a hand-written case may leave it out.
+
 ### Directions
 
 A case offers exactly four directions, and none is graded. Their keys are always `carry`, `narrow`, `keep` and `hold`, for carrying the change as proposed, a narrower version of it, keeping the original behaviour, and holding for something else. Each key names the direction's pictograph, so startup refuses any other. A `label` names the direction in at most 40 characters and a `detail` adds one line in at most 90. Neither may name the failure, because the page shows failing paths only after the call. The `echo`, at most 200 characters, compares the direction with what happened, or with what the code does for a case written for LiCode. Only a kept call sees it. Keys 1 to 4 choose in the order the directions are listed.
@@ -119,7 +121,7 @@ Class a part `after-call` when it would hint at the failure, such as a label nam
 
 `topic` names the case on the journey page before an answer. `lesson` is the habit the last event offers once the learner has kept a call, and `area` labels the case where it is introduced.
 
-Backticks in the `situation`, a direction's `label`, `detail` and `echo`, an event's `text` and `aside`, a quote, `lesson` and `note` render as code.
+Backticks in the `situation`, the `context`, a direction's `label`, `detail` and `echo`, an event's `text` and `aside`, a quote, `lesson` and `note` render as code.
 
 `provenance.kind` is `adapted` or `authored`. An adaptation gives `source_label`, `source_url` and a `note` saying what the original did and what the case simplified. `source_url` is the GitHub pull request, and **About this case** links to its changed files. Link a change you have read, and never claim an incident, an outcome or an author the source does not show. An authored case gives `reference_label` and `reference_url` for the documentation it rests on.
 

@@ -12,7 +12,6 @@ from curator.domain.drafts import DraftSentence
 from curator.domain.prose import event_labels
 
 EVENT_TABS = {"merged": "Merged", "released": "Released", "reported": "Reported", "disclosed": "Disclosed", "reverted": "Reverted"}
-EARLIER_ROLES = ("accept", "accept_narrower", "defer")
 
 
 def claim_number(claims: tuple[Claim, ...], claim_id: str) -> int | None:
@@ -139,16 +138,47 @@ def keep_existing_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]
     return None
 
 
+def later_phrase(probe: Probe, observation: Observation) -> str | None:
+    """The result after the consequence in plain words, since the call itself may stand in no shown code."""
+    match observation.outcome:
+        case "value" if probe.tier == "harness" and probe.read == "return":
+            return f"the same call returned {observation.value}"
+        case "raised" if probe.tier == "harness":
+            return f"the same call raised {observation.exception}"
+        case "passed" if probe.tier == "tests":
+            return "the same test passed"
+        case "failed" if probe.tier == "tests":
+            return "the same test failed"
+        case _:
+            return None
+
+
+def later_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> tuple[DraftSentence, ...] | None:
+    """A response from the first discriminating probe's result where the consequence changed it, so the fallback
+    states what history later observed and never a merge date alone (R1)."""
+    follower = next((found for found in episode.cuts if found.prerequisite == cut.id and found.code is not None), None)
+    if follower is None or follower.code is None:
+        return None
+    for probe_id in episode.discriminating:
+        probe = next((found for found in episode.probes if found.id == probe_id), None)
+        observation = next((item for item in episode.observations if item.probe_id == probe_id and item.revision == follower.code.reviewed), None)
+        if probe is None or observation is None:
+            continue
+        claim = next((found for found in claims if found.kind == "observation" and observation.id in found.observations), None)
+        phrase = later_phrase(probe, observation)
+        if claim is None or phrase is None:
+            continue
+        number = claim_number(claims, claim.id)
+        assert number is not None
+        return (DraftSentence(template=f"After a later change, {phrase}.", claims=(number,)),)
+    return None
+
+
 def response_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...], role: str) -> tuple[DraftSentence, ...] | None:
-    """An option's response from the claim its role allows: what was merged and when, or for keep_existing the observed
-    result before the change, when the probed code existed then."""
+    """An option's response from what the table observed: for keep_existing the result before the change when the
+    probed code existed then, and otherwise the result after the consequence."""
     if role == "keep_existing":
         observed = keep_existing_template(episode, cut, claims)
         if observed is not None:
             return observed
-    elif role not in EARLIER_ROLES:
-        return None
-    merge = next((event for event in episode.events if event.kind == "merged" and event.subject == cut.subject), None)
-    if merge is None:
-        return None
-    return beat_template(episode, merge, claims, "text", None)
+    return later_template(episode, cut, claims)

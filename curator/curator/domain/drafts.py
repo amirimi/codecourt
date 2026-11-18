@@ -22,7 +22,7 @@ from curator.domain.prose import PlaceholderContext, Refused, render, sentence_c
 
 Side = Literal["before", "after"]
 DIFF_CONTEXT = 3
-BlindRule = Literal["B1", "B2", "B3", "B4"]
+BlindRule = Literal["B1", "B2", "B3", "B4", "B5"]
 RevealRule = Literal["U1", "U2", "U3", "U4"]
 
 
@@ -44,6 +44,7 @@ class FrameAnswer(Frozen):
     topic: str
     area: str
     situation: str
+    context: str
     options: tuple[FrameOption, ...]
 
 
@@ -64,6 +65,7 @@ class FrameReply(Frozen):
     topics: tuple[str, ...]
     areas: tuple[str, ...]
     situations: tuple[str, ...]
+    contexts: tuple[str, ...]
     options: tuple[FrameDraftOption, ...]
 
 
@@ -330,5 +332,6 @@ def chosen_answer(reply: FrameReply, check: Callable[[str, str], list[str]]) -> 
         topic=first_passing(reply.topics, "topic", check),
         area=first_passing(reply.areas, "area", check),
         situation=first_passing(reply.situations, "situation", check),
+        context=first_passing(reply.contexts, "context", check),
         options=options,
     )

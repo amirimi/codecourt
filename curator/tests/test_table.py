@@ -33,7 +33,7 @@ def test_a_cell_run_fewer_times_than_the_policy_asks_or_that_the_harness_could_n
 
 def table(rows: dict[str, list[str | None]], revisions: tuple[str, ...]) -> Table:
     cells = {(row, revision): value for row, values in rows.items() for revision, value in zip(revisions, values, strict=True)}
-    return Table(lineage="pkg/mod.py::strip", revisions=revisions, rows=tuple(Row(key=row, label=row, introduced_by=revisions[1], tier="harness") for row in rows), cells=cells)
+    return Table(lineage="pkg/mod.py::strip", revisions=revisions, paths={}, rows=tuple(Row(key=row, label=row, introduced_by=revisions[1], tier="harness", args=(), test=None) for row in rows), cells=cells)
 
 
 def history(*changes: tuple[str, str | None]) -> Lineage:

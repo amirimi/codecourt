@@ -41,8 +41,6 @@ class EpisodeBudget(Frozen):
     tests_sandbox_seconds: int
     probe_seconds: int
     probes: int
-    attribution_commits: int
-    attribution_months: int
     model_requests: int
     input_tokens: int
     output_tokens: int

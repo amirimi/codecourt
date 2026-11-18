@@ -10,11 +10,9 @@ from __future__ import annotations
 import hashlib
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
 
-from curator.domain.attribution import History, Limits, WalkEnd, combine, walk
 from curator.domain.budget import Meter
-from curator.domain.contracts import Attribution, EvidenceRef, Observation, Probe, ProbeOverlay, PullSnapshot, short_id, version_id
+from curator.domain.contracts import EvidenceRef, Observation, Probe, ProbeOverlay, short_id, version_id
 from curator.domain.dependencies import (
     CONVENTIONAL_DIRECTORY,
     CONVENTIONAL_FILES,
@@ -29,12 +27,11 @@ from curator.domain.dependencies import (
     project_inputs,
 )
 from curator.domain.evidence_text import lines_of, sha256_of
-from curator.domain.observed import deciding, same_value
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
-from curator.domain.proposal import ChangedTest, changed_tests
-from curator.services.observe import PackageFiles, decoded, observe, pull_for, under
-from curator.services.ports import CommitInfo, Environments, GitObjects, Sandbox, SourceReader, SuiteRun, SuiteRunner
+from curator.domain.proposal import ChangedTest
+from curator.services.observe import PackageFiles, decoded, observe
+from curator.services.ports import Environments, GitObjects, Sandbox, SuiteRun, SuiteRunner
 
 
 READ = "outcome"
@@ -89,22 +86,6 @@ def probe_for_test(test: ChangedTest, repository: str, head: str, data: bytes, o
         origin_ref=reference,
         overlay=overlay,
     )
-
-
-def propose_tests(fix: PullSnapshot, base: str, head: str, git: GitObjects, profile: Profile, policy: Policy) -> tuple[Probe, ...]:
-    """The test functions the fix added, then those it changed, across its test files, at most the policy's count.
-    The overlay is every file the fix changed under the profile's test roots."""
-    overlay = ProbeOverlay(revision=head, paths=tuple(sorted(changed.path for changed in fix.files if under(changed.path, profile.test_roots))))
-    found: list[tuple[ChangedTest, bytes]] = []
-    for changed in fix.files:
-        if not changed.path.endswith(".py") or not under(changed.path, profile.test_roots):
-            continue
-        data = git.blob(head, changed.path)
-        if data is None:
-            continue
-        found.extend((test, data) for test in changed_tests(changed.path, decoded(git.blob(base, changed.path)), data.decode("utf-8", errors="replace")))
-    ordered = [item for item in found if item[0].added] + [item for item in found if not item[0].added]
-    return tuple(probe_for_test(test, fix.repository, head, data, overlay) for test, data in ordered[: policy.budget.probes])
 
 
 def unresolved_observations(probes: tuple[Probe, ...], revision: str, detail: str, image: str) -> tuple[Observation, ...]:
@@ -197,87 +178,6 @@ class SecondTier:
                 found.extend(self.run_in(probes, revision, lock))
         return tuple(found)
 
-    def always_relevant(self, revision: str) -> frozenset[str]:
-        return frozenset((*METADATA_FILES, *RUNNER_FILES, *CONVENTIONAL_FILES, *self.profile.test_requirements, *dependency_files(self.git, revision, self.profile)))
-
-
-@dataclass
-class SuiteHistoryView:
-    probe: Probe
-    shared: SuiteHistory
-
-    def observe(self, commit: str) -> Observation:
-        return self.shared.batch(commit)[self.probe.id]
-
-    def parents(self, commit: str) -> tuple[str, ...]:
-        return self.shared.commit(commit).parents
-
-    def changed(self, commit: str, parent: str) -> tuple[str, ...]:
-        return self.shared.tier.git.changed_paths(commit, parent)
-
-    def committed_at(self, commit: str) -> datetime:
-        return self.shared.commit(commit).committed_at
-
-    def confounded(self, commit: str, parent: str) -> bool:
-        return self.shared.confounded(commit, parent, self.probe)
-
-
-@dataclass
-class SuiteHistory:
-    """The walk's view of history for test probes. Batches run every walking probe at once and are shared."""
-
-    probes: tuple[Probe, ...]
-    tier: SecondTier
-    start: str
-    batches: dict[str, dict[str, Observation]] = field(default_factory=dict)
-    crossed: dict[tuple[str, str], dict[str, Observation]] = field(default_factory=dict)
-    commits: dict[str, CommitInfo] = field(default_factory=dict)
-
-    def batch(self, commit: str) -> dict[str, Observation]:
-        """The tests at one commit in its own environment. A test that environment cannot run, because it errors or
-        is not found, runs again in the environment of the walk's start, and that result stands when it decides."""
-        if commit not in self.batches:
-            found = {item.probe_id: item for item in self.tier.observe(self.probes, (commit,))}
-            stuck = tuple(probe for probe in self.probes if not deciding(found[probe.id]))
-            start, own = self.tier.lock_at(self.start), self.tier.lock_at(commit)
-            readable = not isinstance(self.tier.spec_at(commit), Unresolved)
-            if stuck and readable and not isinstance(start, Unresolved) and (isinstance(own, Unresolved) or own.id != start.id):
-                for item in self.tier.run_in(stuck, commit, start):
-                    if deciding(item):
-                        found[item.probe_id] = item
-            self.batches[commit] = found
-        return self.batches[commit]
-
-    def commit(self, sha: str) -> CommitInfo:
-        if sha not in self.commits:
-            info = self.tier.git.commit(sha)
-            assert info is not None, f"the walk reached {sha}, which git cannot read"
-            self.commits[sha] = info
-        return self.commits[sha]
-
-    def confounded(self, commit: str, parent: str, probe: Probe) -> bool:
-        """Whether the parent's code, run in the commit's environment, gives the commit's value."""
-        mine, theirs = self.tier.lock_at(commit), self.tier.lock_at(parent)
-        if isinstance(mine, Unresolved) or isinstance(theirs, Unresolved) or mine.id == theirs.id:
-            return False
-        key = (parent, mine.id)
-        if key not in self.crossed:
-            self.crossed[key] = {item.probe_id: item for item in self.tier.run_in(self.probes, parent, mine)}
-        return same_value(self.crossed[key][probe.id], self.batch(commit)[probe.id])
-
-    def view(self, probe: Probe) -> History:
-        return SuiteHistoryView(probe=probe, shared=self)
-
-
-def attribute_tests(probes: tuple[Probe, ...], start: str, tier: SecondTier, sources: SourceReader, repository: str, limits: Limits) -> Attribution:
-    """Walks back from the fix's base for every discriminating test, then maps the commit to its pull request."""
-    shared = SuiteHistory(probes=probes, tier=tier, start=start)
-    always = tier.always_relevant(start)
-    ends: tuple[WalkEnd, ...] = tuple(walk(start, probe.target.split("::", 1)[0], always, shared.view(probe), limits) for probe in probes)
-    found = combine(ends, tuple(probe.id for probe in probes), len(shared.batches))
-    if found.commit is None:
-        return found
-    return found.model_copy(update={"pull": pull_for(found.commit, found.path, tier.git, sources, repository)})
 
 
 def second_tier(tools: SuiteTools | None, git: GitObjects, profile: Profile, policy: Policy, meter: Meter) -> SecondTier | None:

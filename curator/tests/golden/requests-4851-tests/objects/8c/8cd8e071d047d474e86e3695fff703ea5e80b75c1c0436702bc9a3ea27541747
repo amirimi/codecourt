@@ -1,1 +1,0 @@
-Hi @bmerry, it looks like Firefox does adhere to this rule. I'm a bit worried that adding the stripping from HTTP->HTTPS is going to be breaking for some people. I think for this patch, we should focus on removing the immediate security risk, and then we can add a todo for Requests3 to make this more in line with how browsers are behaving.

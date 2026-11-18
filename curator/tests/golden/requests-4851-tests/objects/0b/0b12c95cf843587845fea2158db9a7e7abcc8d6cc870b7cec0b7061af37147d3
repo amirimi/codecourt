@@ -1,1 +1,0 @@
-{"message": "Merge pull request #4851 from requests/default_port_handling\n\nproper handling for default ports in auth stripping", "parents": ["7c812e919b3cd3267c2159be96ad63fff3dd1260", "ea9436a5d6a5934a906e91202349aabf9af75d15"], "sha": "eaab47f033cae3bd443abb6707dfc30ae3482c36", "tree": "1673095262910e58b569f43f3ffed52de950b76c"}

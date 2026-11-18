@@ -386,23 +386,19 @@ class OptionRole(Frozen):
 
 class FamilySpec(Frozen):
     """One family of journeys: what its central claim may rest on, and the named functions that build it.
-    `outcome_words` are the words gate T4 refuses before a decision. `failure_shown` says whether the reader already
-    meets the failure before deciding, which sets the blind review's B1. `fallback` names the family the same fix is
-    built as when this one stops for one of `fallback_reasons`."""
+    `outcome_words` are the words gate T4 refuses before a decision. `consequence_rule` names the cut rule of the
+    later change that is recorded beside the journey's cut for the evidence gates and never composed."""
 
     key: str
     title: str
     central_claim_kinds: frozenset[ClaimKind]
     evidence: tuple[str, ...]
     cut_rule: str
+    consequence_rule: str
     skeleton: str
     option_roles: tuple[OptionRole, ...]
-    requires: str | None
     gates: tuple[str, ...]
     outcome_words: tuple[str, ...]
-    failure_shown: bool
-    fallback: str | None
-    fallback_reasons: tuple[str, ...]
 
     def role(self, key: str) -> OptionRole | None:
         return next((role for role in self.option_roles if role.key == key), None)
@@ -472,7 +468,6 @@ class QualitySignals(Frozen):
     options_counterfactual: int
     mechanism_shown: float | None
     templated_slots: tuple[str, ...]
-    alternative_voiced: bool | None
     missing: dict[str, str]
 
 
@@ -529,6 +524,9 @@ SeedState = Literal["new", "building", "passed", "abstained", "paused"]
 
 
 class Seed(Frozen):
+    """One behaviour change with its consequence, from a function's table. `pull` is the consequence's pull request,
+    the change a reader meets is the pull request that holds `cut`, and `function` is the lineage key."""
+
     id: str
     profile: str
     pull: int
@@ -537,6 +535,9 @@ class Seed(Frozen):
     priority: float
     state: SeedState
     reason: str | None
+    function: str
+    cut: str
+    consequence: str
 
 
 class RunManifest(Frozen):

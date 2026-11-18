@@ -137,7 +137,7 @@ class TableBuilder:
                 key = row_key(lineage, args)
                 if key not in chosen and len(chosen) < self.limits.inputs:
                     label = ", ".join(json.dumps(value) for value in args)
-                    chosen[key] = (Row(key=key, label=label, introduced_by=change.sha, tier="harness"), args)
+                    chosen[key] = (Row(key=key, label=label, introduced_by=change.sha, tier="harness", args=args, test=None), args)
         return chosen
 
     def observe_harness(self, lineage: Lineage, found: Columns, chosen: dict[str, tuple[Row, tuple[JsonValue, ...]]]) -> None:
@@ -176,7 +176,7 @@ class TableBuilder:
         observed = self.timed(self.tier.observe(tuple(probes), found.revisions), started)
         by_id = {probe.id: probe for probe in probes}
         for probe in probes:
-            self.rows.append(Row(key=probe.id, label=probe.target, introduced_by=change.sha, tier="tests"))
+            self.rows.append(Row(key=probe.id, label=probe.target, introduced_by=change.sha, tier="tests", args=(), test=probe))
         for observation in observed:
             self.cells[(observation.probe_id, observation.revision)] = cell_of(by_id[observation.probe_id], observation, self.repeats)
 
@@ -188,7 +188,7 @@ class TableBuilder:
         if self.tier is not None:
             for change in self.unobserved_changes(found, chosen):
                 self.observe_tests(change, found)
-        return Table(lineage=lineage.key, revisions=found.revisions, rows=tuple(self.rows), cells=dict(self.cells))
+        return Table(lineage=lineage.key, revisions=found.revisions, paths=found.paths, rows=tuple(self.rows), cells=dict(self.cells))
 
 
 def table_lines(table: Table, lineage: Lineage) -> list[str]:

@@ -1,4 +1,4 @@
-"""The registry holds F1 and F2, and the contracts admit a family that rests on nothing F1 and F2 rest on."""
+"""The registry holds the lineage family, and the contracts admit a family that rests on nothing it rests on."""
 
 import re
 from datetime import UTC, date, datetime
@@ -26,20 +26,17 @@ STUB = FamilySpec(
     central_claim_kinds=frozenset({"attributed_position"}),
     evidence=(),
     cut_rule="stub_cut",
+    consequence_rule="stub_cut",
     skeleton="stub_skeleton",
     option_roles=(
         OptionRole(key="first_position", response_claims=frozenset({"attributed_position"})),
         OptionRole(key="second_position", response_claims=frozenset({"attributed_position"})),
         OptionRole(key="third_position", response_claims=frozenset({"recorded_fact"})),
     ),
-    requires=None,
     gates=(),
     outcome_words=(),
-    failure_shown=False,
-    fallback=None,
-    fallback_reasons=(),
 )
-FAMILY_NAME = re.compile(r"[\"'](F1|F2|F3)[\"']")
+FAMILY_NAME = re.compile(r"[\"']lineage[\"']")
 
 
 def option(role: str) -> Option:
@@ -65,22 +62,14 @@ def stub_plan(decisions: tuple[Decision, ...]) -> JourneyPlan:
     )
 
 
-def test_the_registry_holds_f1_and_f2_built_as_a_pair_and_f3_as_f2s_fallback():
-    assert REGISTRY.keys() == ("F1", "F2", "F3")
-    second, repair = REGISTRY.get("F2"), REGISTRY.get("F3")
-    assert second is not None and second.requires == "F1"
-    assert [family.key for family in REGISTRY.dependents("F1")] == ["F2"]
-    assert second.fallback == "F3" and second.fallback_reasons == ("E9", "review_refused_twice")
-    assert repair is not None and repair.requires is None and "attribution" not in repair.evidence
-    assert REGISTRY.fallbacks() == frozenset({"F3"})
-
-
-def test_f2_and_f3_refuse_outcome_words_and_f1_refuses_failure_words():
-    first, second, repair = REGISTRY.get("F1"), REGISTRY.get("F2"), REGISTRY.get("F3")
-    assert first is not None and second is not None and repair is not None
-    assert "bug" in first.outcome_words and not first.failure_shown
-    assert second.outcome_words == repair.outcome_words and "merged" in repair.outcome_words and "bug" not in repair.outcome_words
-    assert second.failure_shown and repair.failure_shown
+def test_the_registry_holds_the_lineage_family_alone_with_its_table_and_its_consequence_cut():
+    assert REGISTRY.keys() == ("lineage",)
+    family = REGISTRY.get("lineage")
+    assert family is not None
+    assert family.evidence == ("table", "report")
+    assert (family.cut_rule, family.consequence_rule) == ("introducing_change", "consequence")
+    assert "R1" in family.gates and "E3" in family.gates
+    assert "bug" in family.outcome_words
 
 
 def test_a_stub_family_resting_on_an_attributed_position_registers_without_touching_any_stage():
@@ -104,14 +93,15 @@ def test_an_episode_without_probes_or_attribution_is_a_valid_record():
 
 
 def test_a_family_that_policy_does_not_enable_gives_family_not_enabled(policy):
-    assert enablement(policy, "F1") is None
+    assert enablement(policy, "lineage") is None
     stopped = enablement(policy, "stub-position")
     assert stopped is not None and stopped.reason == "family_not_enabled"
 
 
 def test_no_stage_names_a_family():
+    """The registry names the family, and the command line has a command of the same name. No stage names it."""
     package = CURATOR / "curator"
     for path in sorted(package.rglob("*.py")):
-        if path.name == "families.py":
+        if path.name in ("families.py", "cli.py"):
             continue
         assert FAMILY_NAME.search(path.read_text()) is None, f"{path.relative_to(package)} names a family"

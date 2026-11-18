@@ -1,3 +1,0 @@
-@nateprewitt I've made the changes you suggested.
-
-@SethMichaelLarson so what behaviour does urllib3 have on https->http redirects to the same host?

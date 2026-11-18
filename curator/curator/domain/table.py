@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
+from pydantic import JsonValue
+
 from curator.domain.contracts import Observation, Probe
 
 
@@ -18,20 +20,27 @@ HARNESS_STAND_IN_ERROR = "AttributeError"
 
 @dataclass(frozen=True)
 class Row:
-    """One input or test, named by the change whose own tests introduced it."""
+    """One input or test, named by the change whose own tests introduced it. A harness row holds the arguments, and a
+    tests row the test probe itself."""
 
     key: str
     label: str
     introduced_by: str
     tier: str
+    args: tuple[JsonValue, ...]
+    test: Probe | None
 
 
 @dataclass(frozen=True)
 class Table:
     lineage: str
     revisions: tuple[str, ...]
+    paths: dict[str, str]
     rows: tuple[Row, ...]
     cells: dict[tuple[str, str], str | None]
+
+    def row(self, key: str) -> Row:
+        return next(row for row in self.rows if row.key == key)
 
     def cell(self, row: str, revision: str) -> str | None:
         return self.cells.get((row, revision))
