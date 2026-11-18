@@ -2,7 +2,7 @@ import pytest
 import yaml
 
 from curator.domain.families import REGISTRY
-from curator.domain.policy import Policy, PolicyError, check_policy
+from curator.domain.policy import Policy, PolicyError, check_policy, model_policy_sha256
 from tests.conftest import CURATOR
 
 
@@ -41,3 +41,13 @@ def test_a_policy_naming_an_unknown_family_is_refused():
 def test_the_requests_profile_places_a_session_change_in_its_track(requests_profile):
     assert requests_profile.track_for(("src/requests/sessions.py",)).key == "requests-credentials"
     assert requests_profile.track_for(("docs/index.rst",)).key == "requests-credentials"
+
+
+def test_editing_a_budget_or_a_family_keeps_the_job_keys_and_changing_the_model_changes_them():
+    before = model_policy_sha256(Policy.model_validate(raw_policy()))
+    document = raw_policy()
+    document["families"]["F1"]["enabled"] = not document["families"]["F1"]["enabled"]
+    document["budget"]["cost_usd"] = 9.0
+    assert model_policy_sha256(Policy.model_validate(document)) == before
+    document["model"]["id"] = "another/model"
+    assert model_policy_sha256(Policy.model_validate(document)) != before

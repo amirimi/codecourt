@@ -29,7 +29,7 @@ class Failing:
 
 
 def recorded(store, live):
-    return RecordedModel(store=store, live=live, run_id="run1", policy_sha256="p" * 64, model_id="anthropic/claude-sonnet-5.5")
+    return RecordedModel(store=store, live=live, run_id="run1", model_policy_sha256="p" * 64, model_id="anthropic/claude-sonnet-5.5")
 
 
 def test_a_reply_is_recorded_once_and_replayed_from_the_store_alone(tmp_path):

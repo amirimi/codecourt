@@ -129,8 +129,10 @@ def load_policy(path: Path, registry: FamilyRegistry) -> Policy:
     return check_policy(Policy.model_validate(yaml.safe_load(path.read_text())), registry)
 
 
-def policy_sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def model_policy_sha256(policy: Policy) -> str:
+    """The hash of the only policy fields a model request reads, so editing a budget, a family or a mode leaves every
+    recorded reply answering."""
+    return hashlib.sha256(policy.model.model_dump_json().encode()).hexdigest()
 
 
 def enablement(policy: Policy, family: str) -> Abstain | None:

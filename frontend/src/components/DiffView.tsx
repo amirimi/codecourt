@@ -58,6 +58,44 @@ function lineNumber(change: ChangeData, side: Side) {
   return line > 0 ? line : null
 }
 
+function indentOf(text: string) {
+  return text.length - text.trimStart().length
+}
+
+function bracketBalance(text: string) {
+  let balance = 0
+  for (const character of text) {
+    if ('([{'.includes(character)) balance += 1
+    if (')]}'.includes(character)) balance -= 1
+  }
+  return balance
+}
+
+function signatureStart(changes: ChangeData[], end: number) {
+  let start = end
+  let balance = bracketBalance(changes[end].content)
+  while (balance < 0 && start > 0) {
+    start -= 1
+    balance += bracketBalance(changes[start].content)
+  }
+  return start
+}
+
+export function enclosingHeaders(changes: ChangeData[], index: number) {
+  const kept: number[] = []
+  if (!changes[index].content.trim()) return kept
+  let level = indentOf(changes[index].content)
+  for (let cursor = index - 1; cursor >= 0 && level > 0; cursor -= 1) {
+    const text = changes[cursor].content
+    if (!text.trim() || indentOf(text) >= level) continue
+    const start = signatureStart(changes, cursor)
+    for (let line = start; line <= cursor; line += 1) kept.push(line)
+    level = indentOf(changes[start].content)
+    cursor = start
+  }
+  return kept
+}
+
 export function initiallyVisible(changes: ChangeData[]) {
   const visible = new Set<number>()
   changes.forEach((change, index) => {
@@ -65,6 +103,7 @@ export function initiallyVisible(changes: ChangeData[]) {
     const start = Math.max(0, index - CONTEXT_RADIUS)
     const end = Math.min(changes.length - 1, index + CONTEXT_RADIUS)
     for (let cursor = start; cursor <= end; cursor += 1) visible.add(cursor)
+    for (const header of enclosingHeaders(changes, index)) visible.add(header)
   })
   return visible.size ? visible : new Set(changes.map((_, index) => index))
 }

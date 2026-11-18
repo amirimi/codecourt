@@ -89,6 +89,7 @@ describe('DiffView', () => {
   it('never hides a changed line when it collapses distant context', () => {
     const changes = Array.from({length: 15}, (_, index) => ({
       type: index === 7 ? 'insert' : 'normal',
+      content: 'x = 1',
     })) as ChangeData[]
     const visible = initiallyVisible(changes)
 
@@ -96,6 +97,72 @@ describe('DiffView', () => {
     expect(visible.has(4)).toBe(true)
     expect(visible.has(10)).toBe(true)
     expect(visible.has(0)).toBe(false)
+  })
+
+  it('keeps a multi-line signature far above the change in view, with every enclosing header', () => {
+    const lines = [
+      'def define(',
+      '    maybe_cls=None,',
+      '    *,',
+      '    these=None,',
+      '):',
+      '    """Define an attrs class."""',
+      ...Array.from({length: 12}, (_, index) => `    setting_${index} = None`),
+      '    def do_it(cls, auto_attribs):',
+      ...Array.from({length: 8}, (_, index) => `        step_${index}(cls)`),
+      '        if auto_attribs is not None:',
+      '            return attrs(maybe_cls=cls)',
+    ]
+    const changes = lines.map((content, index) => ({
+      type: index === lines.length - 1 ? 'insert' : 'normal',
+      content,
+    })) as ChangeData[]
+    const visible = initiallyVisible(changes)
+
+    for (const index of [0, 1, 2, 3, 4]) expect(visible.has(index)).toBe(true)
+    expect(visible.has(lines.indexOf('    def do_it(cls, auto_attribs):'))).toBe(true)
+    expect(visible.has(lines.indexOf('        if auto_attribs is not None:'))).toBe(true)
+    expect(visible.has(5)).toBe(false)
+    expect(visible.has(10)).toBe(false)
+  })
+
+  it('keeps a Go function line in view above a change deep in its body', () => {
+    const lines = [
+      'func labels(code bool, method bool) Labels {',
+      ...Array.from({length: 10}, (_, index) => `\tstep${index}()`),
+      '\tif !code && !method {',
+      '\t\treturn emptyLabels',
+      '\t}',
+    ]
+    const changes = lines.map((content, index) => ({
+      type: index === 12 ? 'delete' : 'normal',
+      content,
+    })) as ChangeData[]
+    const visible = initiallyVisible(changes)
+
+    expect(visible.has(0)).toBe(true)
+    expect(visible.has(11)).toBe(true)
+    expect(visible.has(3)).toBe(false)
+  })
+
+  it('reads a closing bracket at the same indentation as part of the block, never as a header', () => {
+    const lines = [
+      'def build():',
+      '    options = {',
+      '        "a": 1,',
+      '    }',
+      ...Array.from({length: 6}, (_, index) => `    step_${index}()`),
+      '    return options',
+    ]
+    const changes = lines.map((content, index) => ({
+      type: index === 10 ? 'insert' : 'normal',
+      content,
+    })) as ChangeData[]
+    const visible = initiallyVisible(changes)
+
+    expect(visible.has(0)).toBe(true)
+    expect(visible.has(1)).toBe(false)
+    expect(visible.has(3)).toBe(false)
   })
 
   it('pins the specified GitHub diff palette exactly', () => {

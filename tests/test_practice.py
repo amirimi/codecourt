@@ -16,6 +16,7 @@ from app.practice import (
     cases,
     find_case,
     find_journey,
+    hunks,
     language_of,
     load_practice,
     sentence_count,
@@ -577,3 +578,11 @@ def test_a_case_without_a_direction_taken_is_refused(tmp_path, change, message):
 def test_every_case_names_the_direction_taken():
     assert {case.key: case.taken.key for case in cases()}["kubernetes-bounded-event-workers"] == "keep"
     assert all(case.direction(case.taken.key) is not None for case in cases())
+
+
+def test_a_case_diff_spans_both_versions_whole_so_a_distant_signature_reaches_the_page():
+    before = "def define(\n    maybe_cls=None,\n):\n" + "".join(f"    step_{index}()\n" for index in range(20)) + "    return 1\n"
+    after = before.replace("    return 1\n", "    return 2\n")
+    diff = hunks("attr/_next_gen.py", before, after)
+    assert diff.splitlines()[0] == "@@ -1,24 +1,24 @@"
+    assert " def define(" in diff.splitlines()
