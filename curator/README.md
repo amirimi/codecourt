@@ -34,6 +34,8 @@ Run from `curator/`. `--store` defaults to `$CURATOR_HOME`, else `~/.local/share
 | `uv run python -m curator build psf-requests 4851 --tree <fixtures>` | Builds one fix live and writes its pair into a fixture tree when every gate holds |
 | `uv run python -m curator build psf-requests 4851 --tree <fixtures> --replay` | The same build answered from the store alone: no network, no Docker, no model |
 | `uv run python -m curator discover <profile>` | Adds candidate fixes to the store and prints them in priority order |
+| `uv run python -m curator lineage <profile>` | Ranks every function of the profile's package by the interest of its history, from git alone. `--path` reads one file |
+| `uv run python -m curator table <profile> <path>::<function>` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its consequence or `no_consequence` |
 | `uv run python -m curator feasibility <profile>... [--tiers 1]` | Probe P4: how many discovered fixes either tier reaches. `--tiers 1` runs the harness alone |
 
 Publishing is not built. Nothing here opens a pull request, merges or deploys.

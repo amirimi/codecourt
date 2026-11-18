@@ -13,7 +13,7 @@ from pathlib import Path
 
 import httpx
 
-from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, ensure_clone
+from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, ensure_clone, full_clone
 from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
@@ -24,6 +24,7 @@ from curator.adapters.store import FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
 from curator.domain.budget import Meter
 from curator.domain.contracts import Seed
+from curator.domain.lineage import Lineage, interest
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
@@ -31,6 +32,9 @@ from curator.services.build import BuildReport, Pipeline, build
 from curator.services.compose import Composer, load_prompts
 from curator.services.discover import discover, seed_id
 from curator.services.feasibility import Reach, reach, summary_lines
+from curator.services.lineage import lineages, ranked_lineages
+from curator.services.observe import PackageFiles
+from curator.services.table import RepositoryBudget, TableBuilder, table_lines
 from curator.services.fetch import GitHubSources
 from curator.services.ports import Http, Store
 from curator.services.report import report_lines
@@ -105,7 +109,7 @@ def suite_tools(store: Store, run_id: str, policy: Policy, live: DockerTestRunne
 
 def live_runner(store: FileStore, policy: Policy, profile: Profile) -> DockerTestRunner:
     environments = DockerEnvironments(image=policy.tests_sandbox.image, home=store.root, cache_bytes=policy.tests_sandbox.cache_bytes)
-    trees = GitTrees(clone=store.root / "clones" / f"{profile.key}.full.git", repository=profile.repository)
+    trees = GitTrees(clone=full_clone_path(store, profile), repository=profile.repository)
     return DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=trees, runner=runner_sha256())
 
 
@@ -226,6 +230,69 @@ def run_feasibility(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def full_clone_path(store: FileStore, profile: Profile) -> Path:
+    return store.root / "clones" / f"{profile.key}.full.git"
+
+
+def git_over(store: FileStore, profile: Profile, replay: bool) -> ReplayGit | RecordingGit:
+    """Git for lineages and tables, over the full clone, since they read one blob per commit."""
+    if replay:
+        return ReplayGit(store, profile.repository)
+    return RecordingGit(live=LiveGit(full_clone(full_clone_path(store, profile), profile.repository)), store=store, repository=profile.repository)
+
+
+def run_lineage(arguments: argparse.Namespace) -> int:
+    _, profile = policy_and_profile(arguments.profile)
+    store = FileStore(arguments.store or home())
+    with WriterLock(store.root):
+        found = ranked_lineages(git_over(store, profile, arguments.replay), profile, tuple(arguments.path), profile.window.since)
+    for index, lineage in enumerate(found[: arguments.limit], start=1):
+        print(lineage_line(index, lineage, profile.window.since))
+    return 0
+
+
+def lineage_line(index: int, lineage: Lineage, horizon: date) -> str:
+    found = interest(lineage, horizon)
+    keys = [name for name, held in (("revert", found.revert), ("assertion", found.assertion_changed), ("quick", found.quick_follow_up)) if held]
+    return f"{index}\t{lineage.key}\t{','.join(keys) or '-'}\t{found.tested} tested\t{found.changed} changed"
+
+
+def table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, replay: bool, run_id: str) -> TableBuilder:
+    inner = None
+    tests = None
+    if not replay:
+        inner = DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow)
+        tests = live_runner(store, policy, profile)
+    sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
+    tier = second_tier(suite_tools(store, run_id, policy, tests), git, profile, policy, meter_for(policy))
+    return TableBuilder(
+        git=git,
+        profile=profile,
+        sandbox=sandbox,
+        files=PackageFiles(git=git, roots=profile.package_roots),
+        tier=tier,
+        limits=policy.lineage,
+        repeats=policy.sandbox.repeats,
+        budget=RepositoryBudget(seconds=policy.lineage.sandbox_seconds),
+    )
+
+
+def run_table(arguments: argparse.Namespace) -> int:
+    policy, profile = policy_and_profile(arguments.profile)
+    store = FileStore(arguments.store or home())
+    path, _, member = arguments.function.partition("::")
+    run_id = f"table-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
+    with WriterLock(store.root):
+        git = git_over(store, profile, arguments.replay)
+        head = git.head(profile.default_branch)
+        found = next((lineage for lineage in lineages(git, profile, head, (path,)) if lineage.member == member), None)
+        if found is None:
+            raise CommandStopped(f"{arguments.function} has no lineage at the head of {profile.default_branch}")
+        table = table_builder(store, policy, profile, git, arguments.replay, run_id).build(found, profile.window.since)
+    print("\n".join(table_lines(table, found)))
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     commands = argparse.ArgumentParser(prog="curator", description="Reconstruct episodes from public history and render them as LiCode cases.")
     commands.add_argument("--store", type=Path, default=None, help=f"The store directory. Defaults to ${HOME_VARIABLE}.")
@@ -245,6 +312,15 @@ def parser() -> argparse.ArgumentParser:
     probing.add_argument("--requests", type=int, default=400, help="The most GitHub requests discovery may send per repository.")
     probing.add_argument("--tiers", type=int, choices=(1, 2), default=2, help="1 runs the harness alone. 2 also runs the fix's own tests where the harness finds no discriminating probe.")
     probing.add_argument("--run", default="feasibility-p4", help="The run the recorded sandbox results are filed under.")
+    ranking = actions.add_parser("lineage", help="Rank a profile's functions by the interest of their history, from git alone.")
+    ranking.add_argument("profile")
+    ranking.add_argument("--path", action="append", default=[], help="Read only this file. Repeat for more.")
+    ranking.add_argument("--limit", type=int, default=25)
+    ranking.add_argument("--replay", action="store_true", help="Answer from the store alone.")
+    tabling = actions.add_parser("table", help="Observe one function's behaviour table and the consequence of each change.")
+    tabling.add_argument("profile")
+    tabling.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it.")
+    tabling.add_argument("--replay", action="store_true", help="Answer from the store alone: no network and no Docker.")
     return commands
 
 
@@ -258,6 +334,10 @@ def main(argv: list[str]) -> int:
                 return run_discover(arguments)
             case "feasibility":
                 return run_feasibility(arguments)
+            case "lineage":
+                return run_lineage(arguments)
+            case "table":
+                return run_table(arguments)
             case other:
                 raise CommandStopped(f"unknown command {other}")
     except CommandStopped as stopped:

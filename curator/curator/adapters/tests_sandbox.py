@@ -22,6 +22,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from curator.adapters.git_objects import full_clone
 from curator.domain.contracts import Frozen, Observation, ObservationOutcome, short_id
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, lock_id
 from curator.domain.policy import SuiteSandboxPolicy
@@ -201,10 +202,8 @@ class GitTrees:
     repository: str
 
     def ensure(self) -> None:
-        if (self.clone / "HEAD").is_file():
-            return
-        self.clone.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "clone", "--quiet", "--bare", f"https://github.com/{self.repository}.git", str(self.clone)], capture_output=True, timeout=1800, check=True)
+        if not (self.clone / "HEAD").is_file():
+            full_clone(self.clone, self.repository)
 
     def export(self, revision: str, directory: Path) -> None:
         self.ensure()

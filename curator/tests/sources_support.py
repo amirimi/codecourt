@@ -17,7 +17,7 @@ from curator.domain.budget import Meter
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.services.fetch import GitHubSources
-from curator.services.ports import CommitInfo, GitObjects, Http, HttpResponse, Store, TagRef
+from curator.services.ports import CommitInfo, FileCommit, GitObjects, Http, HttpResponse, Store, TagRef
 
 
 NOW = datetime(2026, 11, 13, 12, 0, tzinfo=UTC)
@@ -91,6 +91,12 @@ class FakeGit:
         return ()
 
     def paths(self, commit: str, prefix: str) -> tuple[str, ...]:
+        return ()
+
+    def head(self, branch: str) -> str:
+        return ""
+
+    def file_log(self, head: str, path: str) -> tuple[FileCommit, ...]:
         return ()
 
 

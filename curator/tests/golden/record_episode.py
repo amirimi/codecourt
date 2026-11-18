@@ -27,7 +27,7 @@ from curator.domain.policy import load_policy
 from curator.domain.profile import load_profile
 from curator.services.assemble import assemble
 from curator.services.fetch import GitHubSources
-from curator.services.ports import CommitInfo, HttpResponse, ReplayMiss, TagRef
+from curator.services.ports import CommitInfo, FileCommit, HttpResponse, ReplayMiss, TagRef
 from tests.golden.capture_sources import append_new, refuse_to_wait, token
 from tests.reference import RUN_ID, SEED, harness
 
@@ -112,6 +112,18 @@ class ReplayFirstGit:
             return self.replay.paths(commit, prefix)
         except ReplayMiss:
             return self.live.paths(commit, prefix)
+
+    def head(self, branch: str) -> str:
+        try:
+            return self.replay.head(branch)
+        except ReplayMiss:
+            return self.live.head(branch)
+
+    def file_log(self, head: str, path: str) -> tuple[FileCommit, ...]:
+        try:
+            return self.replay.file_log(head, path)
+        except ReplayMiss:
+            return self.live.file_log(head, path)
 
 
 def record(store: FileStore, profile_key: str, clone: Path) -> None:

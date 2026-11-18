@@ -1,0 +1,76 @@
+"""When the harness observes none of a change's inputs, the change's own tests run on the second tier."""
+
+from dataclasses import dataclass, field
+from datetime import date
+
+from curator.domain.contracts import Observation, Probe
+from curator.domain.policy import LineagePolicy
+from curator.domain.profile import load_profile
+from curator.services.lineage import lineages
+from curator.services.observe import PackageFiles
+from curator.services.ports import ProbeRun
+from curator.services.table import RepositoryBudget, TableBuilder
+from tests.conftest import CURATOR
+from tests.test_lineage import HistoryGit
+
+
+def observed(probe: Probe, revision: str, outcome: str) -> Observation:
+    return Observation.model_validate(
+        {"id": f"{probe.id}@{revision}", "probe_id": probe.id, "revision": revision, "outcome": outcome, "value": None, "exception": None, "detail": None, "lines": [], "used": {}, "harness_sha256": "h", "image": "i", "repeats": 2, "environment": None}
+    )
+
+
+@dataclass
+class BlindSandbox:
+    def observe(self, run: ProbeRun) -> tuple[Observation, ...]:
+        return tuple(observed(probe, run.revision, "unharnessable") for probe in run.probes)
+
+
+@dataclass
+class SuiteStandIn:
+    """Fails the change's own test before the change and passes it from the change on."""
+
+    passing_from: str
+    order: tuple[str, ...]
+    asked: list[tuple[str, ...]] = field(default_factory=list)
+
+    def observe(self, probes: tuple[Probe, ...], revisions: tuple[str, ...]) -> tuple[Observation, ...]:
+        self.asked.append(revisions)
+        found = []
+        for revision in revisions:
+            outcome = "failed"
+            if self.order.index(revision) >= self.order.index(self.passing_from):
+                outcome = "passed"
+            found.extend(observed(probe, revision, outcome) for probe in probes)
+        return tuple(found)
+
+
+def test_unobserved_inputs_fall_to_the_change_s_own_test_whose_outcome_flips_at_the_change():
+    order = ("c1", "c2", "c3")
+    git = HistoryGit(
+        texts={
+            "c1": "def strip(url):\n    return True\n",
+            "c2": "def strip(url):\n    return False\n",
+            "c3": "def strip(url):\n    return False\n\n\ndef other():\n    pass\n",
+        },
+        tests={"c2": ("", "def test_strip():\n    assert strip('https://a') is False\n")},
+        order=order,
+    )
+    profile = load_profile(CURATOR / "profiles" / "psf-requests.yaml").model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
+    found = next(item for item in lineages(git, profile, "c3", ()) if item.member == "strip")
+    tier = SuiteStandIn(passing_from="c2", order=order)
+    builder = TableBuilder(
+        git=git,
+        profile=profile,
+        sandbox=BlindSandbox(),
+        files=PackageFiles(git=git, roots=("pkg",)),
+        tier=tier,
+        limits=LineagePolicy(revisions=12, inputs=24, functions=10, sandbox_seconds=60),
+        repeats=2,
+        budget=RepositoryBudget(seconds=60),
+    )
+    table = builder.build(found, date(2019, 1, 1))
+    tests = [row for row in table.rows if row.tier == "tests"]
+    assert [row.label for row in tests] == ["tests/test_mod.py::test_strip"]
+    assert table.flips_at("c2") == (tests[0].key,)
+    assert tier.asked == [table.revisions]

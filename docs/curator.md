@@ -667,6 +667,19 @@ A run of eight or more other lines is replaced by one marker line, `# [N lines n
 
 The capacity is unchanged: 60 changed lines and 120 lines an excerpt. A change that still does not fit stops with `over_capacity`, and its fix is built as F3.
 
+### Lineage and tables
+
+Rulebook 4 draws challenges from one function's history. `curator lineage` reads it from a full bare clone of the repository, with no model and no sandbox. Then `curator table` observes the function's behaviour table on both tiers, and code picks the behaviour changes that have a consequence.
+
+1. `lineage` lists every function under the profile's package roots at the head of the default branch. A function changes in a commit when its syntax tree, docstrings removed, differs from the parent's. A change is tested when its commit edits a test line that names the function.
+2. The ranking orders functions by four keys in turn, each counted from the profile's `window.since`: a revert in the lineage, a tested change that deletes or changes an assertion naming the function, a tested change within 365 days of another, and the number of tested changes. A function with no tested change is left out.
+3. `table` takes the function's changes since the horizon, the latest 11 at most, after the revision before the first of them. Its rows are the literal arguments each tested change's own new test lines pass to the function, 24 at most.
+4. The harness observes every row at every revision. A method's instance skips `__init__` there, so an `AttributeError` it raises is left unobserved. When the harness observes none of a change's rows, the second tier runs that change's own test functions at every revision instead.
+5. A row flips at a revision when it holds an observed value there and at the revision before, and the two differ. A revision where a row flips is a behaviour change.
+6. A behaviour change's consequence is the first later revision where one of its rows flips again, or a later commit that names it after `This reverts commit`. A behaviour change with neither stops with `no_consequence` before any model request.
+
+`policy.yaml`'s `lineage` section caps the revisions and rows of a table, the tables of one run, and the sandbox seconds every table of one repository may spend together. The reference table is `should_strip_auth` in Requests: twelve rows flip where pull request 4718 created it, four flip again at pull request 4851, and 4851 has no consequence.
+
 ## 9. Planning the journey
 
 `plan` builds the journey in three steps. The family's skeleton fixes the beats, the events and what each discloses, by code. `frame` writes what the reader meets before the decision. `reveal` writes what follows it. A blind review checks the first half and a second review checks every later sentence against its evidence, and the adapter then renders the plan as a case folder. A refused sentence is repaired alone, by the rules under [Repair](#repair), and a journey stops only when a slot with no fallback is refused through both rounds. Each model request returns structured output held to a schema, and code checks every reference in it.
@@ -1300,6 +1313,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 16 | A journey whose cut and excerpts K1 refuses stops before composing | With the pair published, F1 stopped on K1 and F3 would have composed the same fix only to stop on K1 at validation |
 | 3, 19 | F3 is disabled in `policy.yaml`, and rulebook 4 replaces the families with one function's history | The owner read attrs 675, an F3 that passed every gate, and could not tell what it asked. Its reveal restated merge dates, as section 19 foresaw for an obvious approval |
 | 4 | The job key holds the hash of `policy.yaml`'s `model` section, the only policy fields a model request reads. The recorded replies were moved to the new keys, with no request made | Disabling F3 changed the whole file's hash, and every recorded reply stopped answering |
+| 8, 16 | `curator lineage` and `curator table` read a function's history and its behaviour table, and pick the behaviour changes with a consequence | The owner judged a standalone repair a waste of focus. Fable proposed one function's history as the unit, and the lineage spike measured it |
 
 ### Feasibility answers
 
