@@ -4,7 +4,7 @@ import {chooseInDialog, expect, person, signIn, test, throughGitHub, throughProv
 const CASE = '/cases/shield-keeps-worker'
 const SHOTS = process.env.LICODE_SHOTS
 
-const call = (page: Page) => page.getByRole('region', {name: 'Make your call'})
+const call = (page: Page) => page.getByRole('dialog', {name: 'Make your call'})
 const progress = (page: Page) => page.getByRole('list', {name: 'Setup'})
 const actions = (page: Page) => page.locator('.welcome-actions')
 const chip = (page: Page, name: string) => page.locator('.topic-groups').getByRole('button', {name, exact: true})
@@ -38,9 +38,9 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   const login = person('octo')
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto(CASE)
-  await expect(call(page).getByRole('button', {name: 'Sign in to keep my call'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await page.keyboard.press('2')
-  await call(page).getByRole('button', {name: 'Sign in to keep my call'}).click()
+  await call(page).getByRole('button', {name: 'Sign in to submit'}).click()
   await chooseInDialog(page, 'plain')
   await throughProvider(page, subject)
 
@@ -83,7 +83,7 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   await actions(page).getByRole('button', {name: 'Back to the case'}).click()
 
   await expect(page).toHaveURL(new RegExp(`${CASE}$`))
-  await expect(call(page).getByRole('button', {name: 'Keep my call'})).toBeFocused()
+  await expect(call(page).getByRole('button', {name: 'Submit'})).toBeFocused()
   await page.goto('/')
   await expect(page.getByLabel('Your topics', {exact: true})).toHaveText('asyncio · Command-line interface · HTTP · Python')
   await expect(page.getByText('For engineers who approve code, including code an AI wrote')).toHaveCount(0)

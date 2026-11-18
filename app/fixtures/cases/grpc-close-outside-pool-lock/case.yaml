@@ -27,6 +27,7 @@ directions:
   label: Hold for a test that deadlocks
   detail: Ask for a test with nested xDS channels first.
   echo: The test came after the merge, in pull request 8448 on 15 July 2025.
+taken: carry
 unwind:
 - date: '2025-07-11'
   kind: merged

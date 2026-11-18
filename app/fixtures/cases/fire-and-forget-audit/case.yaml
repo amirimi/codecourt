@@ -36,6 +36,7 @@ directions:
   label: Hold, or take another approach
   detail: Neither settles my concern.
   echo: marimo also turned on the `RUF006` lint rule, so a bare `create_task` can't come back.
+taken: narrow
 unwind:
 - date: '2026-04-20'
   kind: merged

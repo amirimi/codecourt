@@ -27,6 +27,7 @@ directions:
   label: Hold until it is measured
   detail: Ask for a benchmark of multipart uploads first.
   echo: A benchmark caught it four months after the merge, before any release shipped it.
+taken: narrow
 unwind:
 - date: '2025-03-27'
   kind: merged

@@ -110,9 +110,9 @@ test('finishing a journey records it once', async ({page}) => {
     await page.request.post(`/api/attempts/${(await submitted.json()).attempt.id}/seen`, {headers})
   }
   await page.goto((await waiting()).next.url)
-  await expect(page.getByRole('button', {name: 'Keep my call'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await page.keyboard.press('1')
-  await page.getByRole('button', {name: 'Keep my call'}).click()
+  await page.getByRole('dialog', {name: 'Make your call'}).getByRole('button', {name: 'Submit'}).click()
   await expect(page.getByText('Journey complete.')).toBeVisible()
   expect(await named(page, 'journey-finished')).toEqual([expect.objectContaining({data: {journey: 'cancel-cleanly'}})])
   expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'journey'}})])

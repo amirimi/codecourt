@@ -125,9 +125,6 @@ function SceneOf({event, drawing, journeyCase, onShowCite}: {event: UnwindEvent;
 function Ending({attempt}: {attempt: JourneyAttempt}) {
   return (
     <>
-      <p className="unwind-echo">
-        <InlineCode text={attempt.echo} />
-      </p>
       <div className="unwind-lesson">
         <Pictograph icon={LightBulbIcon} label="Worth keeping" />
         <p>
@@ -140,8 +137,8 @@ function Ending({attempt}: {attempt: JourneyAttempt}) {
 
 /**
  * What became of the change, one event at a time, after the learner keeps a call. Each source link is followed by the
- * words it is quoted for, so a reader who never clicks still reads them. The last event compares the call with what
- * happened and offers the next case.
+ * words it is quoted for, so a reader who never clicks still reads them. The last event names the lesson and offers the
+ * next case.
  */
 export function Unwind({journey, journeyCase, attempt, progress, arriving, event, onEvent, onShowCite}: Props) {
   const {unwind} = attempt

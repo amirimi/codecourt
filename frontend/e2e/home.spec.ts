@@ -73,7 +73,7 @@ test('opening a case is not work yet, and one kept call turns Home toward the re
   await asReviewer(page)
   await page.goto('/')
   await page.getByRole('button', {name: 'Review this change'}).click()
-  await expect(page.getByRole('region', {name: 'Make your call'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   const opening = page.url()
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1, name: HEADLINE})).toBeVisible()

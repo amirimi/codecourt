@@ -27,6 +27,7 @@ directions:
   label: Hold for a test of ordering
   detail: Ask what a caller sees when two writes race.
   echo: The existing race test was the one that failed, from the day after the merge.
+taken: keep
 unwind:
 - date: '2026-07-22'
   kind: merged

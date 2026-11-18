@@ -13,34 +13,46 @@ function call(overrides: Partial<Parameters<typeof JourneyCall>[0]> = {}) {
     chosen: null,
     note: '',
     guest: false,
+    open: true,
     submitting: false,
     focusSubmit: false,
     status: '',
     docked: false,
+    onOpen: vi.fn(),
     onChoose: vi.fn(),
     onNote: vi.fn(),
     onSubmit: vi.fn(),
-    onReveal: vi.fn(),
     ...overrides,
   }
   render(<JourneyCall {...props} />)
   return props
 }
 
-describe('the call under the code', () => {
+function popover() {
+  return screen.getByRole('dialog', {name: 'Make your call'})
+}
+
+describe('the call at the end of the code', () => {
+  it('shows only Make your call until it is pressed, then opens the popover', () => {
+    const props = call({open: false})
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('radio')).toBeNull()
+    fireEvent.click(screen.getByRole('button', {name: 'Make your call'}))
+    expect(props.onOpen).toHaveBeenCalledWith(true)
+  })
+
   it('asks no question in words, so the directions carry the call', () => {
     call()
-    expect(screen.getByRole('region', {name: 'Make your call'})).toBeInTheDocument()
+    expect(popover()).toBeInTheDocument()
     expect(screen.getByRole('group', {name: 'Directions'})).toBeInTheDocument()
     expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.queryByText(/\?/)).toBeNull()
   })
 
-  it('keeps a live button that points to the directions when none is chosen', () => {
+  it('keeps a live Submit that points to the directions when none is chosen', () => {
     const props = call()
-    const keep = screen.getByRole('button', {name: 'Keep my call'})
-    expect(keep).toBeEnabled()
-    fireEvent.click(keep)
+    const submit = screen.getByRole('button', {name: 'Submit'})
+    fireEvent.click(submit)
     expect(props.onSubmit).not.toHaveBeenCalled()
     expect(screen.getAllByRole('radio')[0]).toHaveFocus()
     expect(screen.getByRole('status')).toHaveTextContent('Choose a direction first.')
@@ -52,40 +64,32 @@ describe('the call under the code', () => {
     expect(screen.getByRole('list', {name: 'Case 1 of 4'})).toBeInTheDocument()
   })
 
-  it('focuses Keep my call once a restored call is due', () => {
+  it('focuses Submit once a restored call is due', () => {
     call({chosen: 'narrow', focusSubmit: true})
-    expect(screen.getByRole('button', {name: 'Keep my call'})).toHaveFocus()
+    expect(screen.getByRole('button', {name: 'Submit'})).toHaveFocus()
   })
 
-  it('keeps the chosen direction when the button is pressed', () => {
+  it('submits the chosen direction', () => {
     const props = call({chosen: 'narrow'})
-    fireEvent.click(screen.getByRole('button', {name: 'Keep my call'}))
+    fireEvent.click(screen.getByRole('button', {name: 'Submit'}))
     expect(props.onSubmit).toHaveBeenCalled()
   })
 
-  it('shows only labels while docked, each detail as its tooltip, and the note once a direction is chosen', () => {
-    call({docked: true, chosen: 'narrow'})
-    const section = screen.getByRole('region', {name: 'Make your call'})
-    expect(section).toHaveAttribute('data-docked', 'true')
-    expect(screen.getByRole('textbox', {name: 'Your condition or concern (optional)'})).toBeInTheDocument()
-    expect(screen.getByText('Limit who shares a context').closest('label')).toHaveAttribute('title', 'Reuse it for some callers, not all.')
+  it('closes on Escape and leaves the choice to its owner', () => {
+    const props = call({chosen: 'narrow'})
+    fireEvent.keyDown(popover(), {key: 'Escape'})
+    expect(props.onOpen).toHaveBeenCalledWith(false)
+    expect(props.onChoose).not.toHaveBeenCalled()
   })
 
-  it('offers a phone reader a way down to the directions while docked', () => {
-    const props = call({docked: true})
-    fireEvent.click(screen.getByRole('button', {name: 'Choose a direction'}))
-    expect(props.onReveal).toHaveBeenCalled()
-  })
-
-  it('drops the way down once a direction is chosen, so Keep my call takes its place', () => {
-    call({docked: true, chosen: 'narrow'})
-    expect(screen.queryByRole('button', {name: 'Choose a direction'})).toBeNull()
+  it('docks the button while the code is on screen', () => {
+    call({docked: true, open: false})
+    expect(screen.getByRole('region', {name: 'Call'})).toHaveAttribute('data-docked', 'true')
   })
 
   it('offers four directions, each with its detail, and keeps nothing until one is chosen', () => {
     const props = call()
-    const radios = screen.getAllByRole('radio')
-    expect(radios).toHaveLength(4)
+    expect(screen.getAllByRole('radio')).toHaveLength(4)
     expect(screen.getByRole('radio', {name: /Limit who shares a context/})).toHaveAccessibleName(
       'Limit who shares a context Reuse it for some callers, not all.',
     )
@@ -99,12 +103,16 @@ describe('the call under the code', () => {
     expect(note).toHaveAttribute('maxlength', '280')
     fireEvent.change(note, {target: {value: 'Only without certificates'}})
     expect(props.onNote).toHaveBeenCalledWith('Only without certificates')
-    expect(screen.getByRole('button', {name: 'Keep my call'})).toBeEnabled()
   })
 
-  it('asks a guest to sign in to keep the call', () => {
+  it('shows progress on Submit while the call is submitted', () => {
+    call({chosen: 'narrow', submitting: true})
+    expect(screen.getByRole('button', {name: 'Submit'})).toHaveClass('is-submitting')
+  })
+
+  it('asks a guest to sign in to submit', () => {
     call({guest: true, chosen: 'carry'})
-    expect(screen.getByRole('button', {name: 'Sign in to keep my call'})).toBeEnabled()
+    expect(screen.getByRole('button', {name: 'Sign in to submit'})).toBeEnabled()
   })
 
   it('names no answer as right and shows no hint', () => {
@@ -114,7 +122,7 @@ describe('the call under the code', () => {
 })
 
 describe('the kept call', () => {
-  it('reads back in one line with the note in quotes', () => {
+  it('sets the call beside what the project did, with its echo and no verdict', () => {
     render(
       <MemoryRouter>
         <KeptCall journeyCase={aTrackCase()} attempt={anAttempt({note: 'Only without certificates'})} />
@@ -123,6 +131,10 @@ describe('the kept call', () => {
     const line = screen.getByRole('region', {name: 'Your call'})
     expect(line).toHaveTextContent('Limit who shares a context')
     expect(line).toHaveTextContent('“Only without certificates”')
+    expect(line).toHaveTextContent('What the project did')
+    expect(line).toHaveTextContent('Keep the original behavior')
+    expect(line).toHaveTextContent('A maintainer drafted a version of this on 29 May 2024')
+    expect(line).not.toHaveTextContent(/match|correct|wrong/i)
     expect(screen.getByRole('button', {name: 'Report this case'})).toBeInTheDocument()
   })
 

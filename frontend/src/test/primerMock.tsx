@@ -101,3 +101,31 @@ export function VisuallyHidden(props: Props) {
 export function Checkbox(props: Props) {
   return <input type="checkbox" {...own(props)} />
 }
+
+interface OverlayProps {
+  open: boolean
+  onOpen: () => void
+  onClose: () => void
+  renderAnchor: (props: {onClick: () => void; 'aria-haspopup': boolean; 'aria-expanded': boolean}) => ReactNode
+  overlayProps?: Record<string, unknown>
+  children?: ReactNode
+}
+
+/** The popover in place, open or closed as its owner says, closing on Escape as Primer's does. */
+export function AnchoredOverlay({open, onOpen, onClose, renderAnchor, overlayProps = {}, children}: OverlayProps) {
+  return (
+    <>
+      {renderAnchor({onClick: onOpen, 'aria-haspopup': true, 'aria-expanded': open})}
+      {open && (
+        <div
+          {...overlayProps}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') onClose()
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </>
+  )
+}

@@ -555,6 +555,7 @@ export interface JourneyAttempt {
   direction_label: string
   note: string | null
   echo: string
+  taken: {key: string; label: string; heading: string}
   unwind: JourneyUnwind
   provenance: {kind: ProvenanceKind; label: string; note: string; link_label: string; link_url: string}
   lesson: string

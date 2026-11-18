@@ -29,6 +29,7 @@ directions:
   label: Hold, or take another approach
   detail: Neither settles my concern.
   echo: The project shipped first and reverted about 15 months later.
+taken: keep
 unwind:
 - date: '2024-05-20'
   kind: released

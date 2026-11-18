@@ -246,6 +246,7 @@ def attempt_payload(case: Case, attempt: CaseAttempt, report: CaseReport | None)
         "direction_label": direction.label,
         "note": attempt.note,
         "echo": direction.echo,
+        "taken": {"key": case.taken.key, "label": case.taken.label, "heading": taken_heading(case)},
         "unwind": unwind_payload(case),
         "provenance": {
             "kind": case.provenance.kind,
@@ -258,6 +259,17 @@ def attempt_payload(case: Case, attempt: CaseAttempt, report: CaseReport | None)
         "report": report_payload(report),
         "checks_url": checks_url(case),
     }
+
+
+def taken_heading(case: Case) -> str:
+    """What the second line of the comparison names: the project's direction, or the requirement's for a written case."""
+    match case.provenance.kind:
+        case "adapted":
+            return "What the project did"
+        case "authored":
+            return "What the requirement asks"
+        case _:
+            assert_never(case.provenance.kind)
 
 
 def checks_url(case: Case) -> str | None:

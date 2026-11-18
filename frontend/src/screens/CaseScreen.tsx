@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import {Stack} from '@primer/react'
 import {useParams} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
@@ -22,7 +22,7 @@ import {useIdentity} from '../identity/IdentityProvider'
 import {journeyEvent} from '../analytics'
 import {recordStep} from '../interactions'
 import {jumpTo, lineAnchor, viewLineAnchor} from '../jump'
-import {swap, topsOf, unwindStart} from '../motion'
+import {submissionPause} from '../motion'
 import {clearPreparedJourney, loadPreparedJourney, savePreparedJourney} from '../practice/preparedAnswer'
 import type {CaseResponse, CitedLine, JourneyAttempt, JourneyProgress, UnwindCite, UnwindEvent} from '../types'
 import {titled, useDocumentTitle} from '../pageTitle'
@@ -32,11 +32,6 @@ const CHANGE_VIEW = 'change'
 interface Pending {
   id: string
   direction: string
-}
-
-interface PendingSwap {
-  before: Map<HTMLElement, number>
-  callTop: number
 }
 
 function stateOf(progress: JourneyProgress, caseKey: string) {
@@ -81,13 +76,9 @@ function viewLines(cites: UnwindCite[], view: string): number[] {
   })
 }
 
-function present(elements: Array<HTMLElement | null>) {
-  return elements.filter((element): element is HTMLElement => element !== null)
-}
-
 /**
- * A journey case: the change and its context, then the call under them. Keeping the call swaps Unwind into the code's
- * place and moves the code below it, in one motion. A finished case opens in that order with no motion.
+ * A journey case: the change and its context, then Make your call under them. Submitting plays a brief submission, then
+ * the call appears beside what the project did, with Unwind and the code below. A finished case opens that way at once.
  */
 export function CaseScreen() {
   const {caseKey = ''} = useParams()
@@ -103,13 +94,10 @@ export function CaseScreen() {
   const restoredFor = useRef<string | null>(null)
   const pending = useRef<Pending | null>(null)
   const seenFor = useRef<string | null>(null)
-  const swapping = useRef<PendingSwap | null>(null)
-  const introRef = useRef<HTMLDivElement>(null)
-  const codeRef = useRef<HTMLDivElement>(null)
-  const callRef = useRef<HTMLDivElement>(null)
-  const unwindRef = useRef<HTMLDivElement>(null)
+  const revealing = useRef(false)
   const codeEndRef = useRef<HTMLDivElement>(null)
   const [chosen, setChosen] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [openedViews, setOpenedViews] = useState<string[]>([])
   const [view, setView] = useState(CHANGE_VIEW)
@@ -129,8 +117,9 @@ export function CaseScreen() {
     restoredFor.current = null
     pending.current = null
     seenFor.current = null
-    swapping.current = null
+    revealing.current = false
     setChosen(null)
+    setOpen(false)
     setNote('')
     setOpenedViews([])
     setView(CHANGE_VIEW)
@@ -185,15 +174,14 @@ export function CaseScreen() {
       })
   }, [data, attempt])
 
-  useLayoutEffect(() => {
-    const due = swapping.current
-    if (!due || !attempt) return
-    swapping.current = null
-    window.scrollTo({top: 0, behavior: 'instant'})
-    const code = codeRef.current
-    const entering = unwindRef.current
-    if (code && entering) swap(due.before, {code, entering, enteringFrom: unwindStart(due.callTop)})
-    document.getElementById('unwind-heading')?.focus({preventScroll: true})
+  useEffect(() => {
+    if (focusSubmit && answering) setOpen(true)
+  }, [focusSubmit])
+
+  useEffect(() => {
+    if (!revealing.current || !attempt) return
+    revealing.current = false
+    document.getElementById('comparison')?.focus()
   }, [attempt?.id])
 
   function choose(key: string) {
@@ -227,26 +215,36 @@ export function CaseScreen() {
     return next.id
   }
 
-  function measureBeforeSwap() {
-    const header = introRef.current?.closest<HTMLElement>('.workspace-header') ?? null
-    const call = callRef.current
-    swapping.current = {
-      before: topsOf(present([header, codeRef.current, call])),
-      callTop: call?.getBoundingClientRect().top ?? 0,
-    }
-  }
-
   async function submit() {
     if (!data || !answering || submitting || chosen === null) return
     if (guest) {
       recordStep('sign_in_prompted', caseKey)
+      setOpen(false)
       setSigningIn(true)
       return
     }
     setSubmitting(true)
-    setStatus('Keeping your call…')
+    setStatus('Submitting your call…')
     try {
-      const response = await requestJson<{attempt: JourneyAttempt}>(`/api/cases/${caseKey}/attempts`, {
+      const [response] = await Promise.all([submitCall(), submissionPause()])
+      pending.current = null
+      clearPreparedJourney(caseKey)
+      setStatus('')
+      setOpen(false)
+      setEvent(0)
+      revealing.current = true
+      setData({...data, attempt: response.attempt})
+      journeyEvent({name: 'answer', kind: 'journey'})
+    } catch (caught) {
+      setStatus(errorMessage(caught, 'Your call could not be submitted. Try again.'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function submitCall() {
+    if (chosen === null) throw new Error('A call is submitted only once a direction is chosen.')
+    return requestJson<{attempt: JourneyAttempt}>(`/api/cases/${caseKey}/attempts`, {
         method: 'POST',
         body: JSON.stringify({
           attempt_id: submissionId(chosen),
@@ -256,18 +254,6 @@ export function CaseScreen() {
           elapsed_ms: Math.round(performance.now() - startedAt.current),
         }),
       })
-      pending.current = null
-      clearPreparedJourney(caseKey)
-      setStatus('')
-      measureBeforeSwap()
-      setEvent(0)
-      setData({...data, attempt: response.attempt})
-      journeyEvent({name: 'answer', kind: 'journey'})
-    } catch (caught) {
-      setStatus(errorMessage(caught, 'Your call could not be kept. Try again.'))
-    } finally {
-      setSubmitting(false)
-    }
   }
 
   useEffect(() => {
@@ -282,6 +268,7 @@ export function CaseScreen() {
       const direction = data.case.directions[Number(keyEvent.key) - 1]
       if (!direction) return
       keyEvent.preventDefault()
+      setOpen(true)
       choose(direction.key)
     }
     document.addEventListener('keydown', onKeyDown)
@@ -298,7 +285,7 @@ export function CaseScreen() {
   let work = 'journey-work'
   if (journeyCase.illustration) work = `${work} journey-work--illustrated`
   const code = (
-    <div key="code" ref={codeRef} className="journey-code">
+    <div key="code" className="journey-code">
       <div className={work}>
         <ViewTabs
           label="Change and context"
@@ -357,7 +344,7 @@ export function CaseScreen() {
     </div>
   )
   const call = (
-    <div key="call" ref={callRef} className="journey-call-slot" data-docking={answering}>
+    <div key="call" className="journey-call-slot" data-docking={answering}>
       {answering && (
         <JourneyCall
           journeyCase={journeyCase}
@@ -365,14 +352,15 @@ export function CaseScreen() {
           chosen={chosen}
           note={note}
           guest={guest}
+          open={open}
           submitting={submitting}
           focusSubmit={focusSubmit}
           status={status}
           docked={docked}
+          onOpen={setOpen}
           onChoose={choose}
           onNote={setNote}
           onSubmit={() => void submit()}
-          onReveal={() => codeEndRef.current?.scrollIntoView({block: 'start'})}
         />
       )}
       {attempt && <KeptCall journeyCase={journeyCase} attempt={attempt} />}
@@ -382,7 +370,7 @@ export function CaseScreen() {
   if (attempt) {
     blocks = [
       call,
-      <div key="unwind" ref={unwindRef} className="journey-unwind-slot">
+      <div key="unwind" className="journey-unwind-slot">
         <Unwind
           journey={journey}
           journeyCase={journeyCase}
@@ -404,7 +392,7 @@ export function CaseScreen() {
       railLabel="Answer this case"
       className="journey-workspace"
       header={
-        <div ref={introRef}>
+        <div>
           <Stack gap="condensed">
             <p className="journey-breadcrumb">
               <InternalLink to={journey.url}>{journey.title}</InternalLink>

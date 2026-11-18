@@ -27,6 +27,7 @@ directions:
   label: Hold for a regression test
   detail: Ask for a test that writes from many requests at once.
   echo: The review asked for one. It arrived in June 2026, almost three years later.
+taken: carry
 unwind:
 - date: '2023-05-15'
   kind: broke

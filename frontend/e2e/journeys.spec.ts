@@ -5,7 +5,7 @@ const SHOTS = process.env.LICODE_SHOTS
 const JOURNEY = '/journeys/cancel-cleanly'
 const CASES = ['shield-keeps-worker', 'fire-and-forget-audit', 'swallowed-cancellation', 'taskgroup-batch', 'shutdown-before-cleanup']
 
-const call = (page: Page) => page.getByRole('region', {name: 'Make your call'})
+const call = (page: Page) => page.getByRole('dialog', {name: 'Make your call'})
 const kept = (page: Page) => page.getByRole('region', {name: 'Your call'})
 const unwind = (page: Page) => page.locator('.unwind')
 const journeyEntry = (page: Page) => page.getByRole('region', {name: 'Cancel cleanly'})
@@ -23,30 +23,27 @@ async function noSidewaysScroll(page: Page) {
 }
 
 async function choose(page: Page, key: string) {
-  if ((page.viewportSize()?.width ?? 0) < 768) {
-    const reveal = call(page).getByRole('button', {name: 'Choose a direction'})
-    await expect(reveal).toBeVisible()
-    await reveal.click()
-  }
-  await expect(call(page).getByRole('button', {name: /^Keep my call|^Sign in to keep my call/})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
+  if (!(await call(page).isVisible())) await page.getByRole('button', {name: 'Make your call'}).click()
+  await expect(call(page).getByRole('button', {name: /^Submit$|^Sign in to submit$/})).toBeVisible()
   await page.keyboard.press(key)
 }
 
 async function keepWith(page: Page, key: string) {
   await choose(page, key)
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
-  await expect(page.locator('#unwind-heading')).toBeFocused()
+  await call(page).getByRole('button', {name: 'Submit'}).click()
+  await expect(page.locator('#comparison')).toBeFocused()
 }
 
 async function signInFromCall(page: Page, subject: string, choice: Choice) {
   const chosen = await call(page).locator('.journey-direction:has(input:checked) .journey-direction-label').innerText()
-  await call(page).getByRole('button', {name: 'Sign in to keep my call'}).click()
+  await call(page).getByRole('button', {name: 'Sign in to submit'}).click()
   await expect(page.getByRole('dialog').locator('.sign-in-answer')).toHaveText(chosen)
   await chooseInDialog(page, choice)
   await throughProvider(page, subject)
   await skipWelcome(page)
   await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
-  await expect(call(page).getByRole('button', {name: 'Keep my call'})).toBeFocused()
+  await expect(call(page).getByRole('button', {name: 'Submit'})).toBeFocused()
 }
 
 async function exportedCalls(page: Page) {
@@ -57,17 +54,6 @@ async function exportedCalls(page: Page) {
 async function blockOrder(page: Page) {
   return page.evaluate(() =>
     ['.journey-kept', '.unwind', '.journey-code'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? -1),
-  )
-}
-
-async function movingInColumn(page: Page) {
-  return page.evaluate(
-    () =>
-      document.getAnimations().filter((animation) => {
-        const target = (animation.effect as KeyframeEffect | null)?.target
-        if (animation.playState !== 'running') return false
-        return target instanceof Element && target.closest('.journey-column, .workspace-header') !== null
-      }).length,
   )
 }
 
@@ -83,8 +69,11 @@ test('a learner starts the journey, keeps a call on each case, leaves, returns a
   await expect(page).toHaveURL(new RegExp(`/cases/${CASES[0]}$`))
   await expect(page.getByRole('heading', {level: 1, name: 'Shield the model worker while a request waits'})).toBeVisible()
   await expect(page.getByRole('tab', {name: 'Change'})).toHaveAttribute('aria-selected', 'true')
-  await expect(call(page).locator('.journey-call-count[aria-label="Case 1 of 5"]')).toBeAttached()
+  await expect(page.locator('.journey-call-count[aria-label="Case 1 of 5"]')).toBeAttached()
+  await expect(page.getByRole('radio')).toHaveCount(0)
+  await page.getByRole('button', {name: 'Make your call'}).click()
   await expect(call(page).getByRole('radio')).toHaveCount(4)
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('button', {name: 'Show a hint'})).toHaveCount(0)
   await expect(unwind(page)).toHaveCount(0)
   await page.getByRole('tab', {name: 'Caller'}).click()
@@ -97,13 +86,13 @@ test('a learner starts the journey, keeps a call on each case, leaves, returns a
 
   await expect(call(page).getByRole('radio', {name: /Shield it, but give it an owner/})).toBeChecked()
   await expect(call(page).getByRole('textbox', {name: 'Your condition or concern (optional)'})).toHaveValue('Only if shutdown still cancels it')
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
-  await expect(page.locator('#unwind-heading')).toBeFocused()
+  await call(page).getByRole('button', {name: 'Submit'}).click()
+  await expect(page.locator('#comparison')).toBeFocused()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(kept(page)).toContainText('Shield it, but give it an owner')
   await expect(kept(page)).toContainText('“Only if shutdown still cancels it”')
   await expect(page.getByRole('heading', {level: 2, name: 'What this code does'})).toBeVisible()
-  await expect(unwind(page)).toContainText('Once another component holds the worker, the request no longer owns it alone')
+  await expect(kept(page)).toContainText('Once another component holds the worker, the request no longer owns it alone')
   await expect(unwind(page).getByRole('img', {name: 'Worth keeping'})).toBeVisible()
   await expect(unwind(page).getByRole('img', {name: '1/5 completed'})).toBeVisible()
   await expect(unwind(page).getByRole('img', {name: '1-day streak'})).toBeVisible()
@@ -125,7 +114,7 @@ test('a learner starts the journey, keeps a call on each case, leaves, returns a
   await unwind(page).getByRole('button', {name: 'Next: case 2'}).click()
   await expect(page).toHaveURL(new RegExp(`/cases/${CASES[1]}$`))
   await choose(page, '3')
-  await call(page).getByRole('button', {name: 'Keep my call'}).dblclick()
+  await call(page).getByRole('button', {name: 'Submit'}).dblclick()
   await expect(page.getByRole('heading', {level: 2, name: 'Merged'})).toBeVisible()
   await expect(unwind(page).getByRole('img', {name: '2/5 completed'})).toBeVisible()
   await expect(unwind(page).getByText('Adapted from a public change')).toBeHidden()
@@ -140,7 +129,7 @@ test('a learner starts the journey, keeps a call on each case, leaves, returns a
   await expect(page.getByRole('heading', {level: 2, name: 'Merged'})).toBeVisible()
   const [line, story, code] = await blockOrder(page)
   expect(line < story && story < code).toBe(true)
-  expect(await movingInColumn(page)).toBe(0)
+  await expect(page.locator('.is-submitting')).toHaveCount(0)
   expect(await exportedCalls(page)).toHaveLength(2)
 
   await page.goto('/')
@@ -178,36 +167,24 @@ test('a learner starts the journey, keeps a call on each case, leaves, returns a
   await expect(journeyEntry(page)).toContainText('Completed · Review a case')
 })
 
-test('keeping a call swaps Unwind into the code’s place in one motion and lands at the top', async ({page}) => {
+test('submitting plays one brief submission, then sets the call beside what the project did, with focus on it', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 640})
   await asReviewer(page)
   await page.goto('/cases/shared-ssl-context')
   await expect(page.locator('.journey-code .illustration')).toBeVisible()
-  await expect(async () => {
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-    await expect(call(page)).toHaveAttribute('data-docked', 'false', {timeout: 500})
-  }).toPass()
-  await page.evaluate(() => {
-    const moved: string[] = []
-    const original = Element.prototype.animate
-    Object.assign(window, {moved})
-    Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
-      moved.push(this.className)
-      return original.apply(this, args)
-    }
-  })
+  await expect(page.getByRole('radio')).toHaveCount(0)
   await choose(page, '2')
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
-  await expect(page.locator('#unwind-heading')).toBeFocused()
-  const moved = await page.evaluate(() => (window as unknown as {moved: string[]}).moved)
-  expect(moved).toEqual(expect.arrayContaining(['journey-code', 'journey-call-slot', 'journey-unwind-slot']))
-  expect(moved.some((name) => name.includes('workspace-header'))).toBe(true)
-  await expect.poll(() => movingInColumn(page)).toBe(0)
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  const submit = call(page).getByRole('button', {name: 'Submit'})
+  await submit.click()
+  await expect(submit).toHaveClass(/is-submitting/)
+  await expect(page.locator('#comparison')).toBeFocused()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(kept(page)).toContainText('What the project did')
+  await expect(kept(page)).toContainText('Keep the original behavior')
+  await expect(kept(page)).toContainText('A maintainer drafted a version of this on 29 May 2024')
+  await expect(kept(page)).not.toContainText(/match|correct|wrong/i)
   const [line, story, code] = await blockOrder(page)
   expect(line < story && story < code).toBe(true)
-  const heading = await page.locator('#unwind-heading').boundingBox()
-  expect(heading && heading.y + heading.height < 900).toBe(true)
   await noSidewaysScroll(page)
   await shot(page, 'requests-unwind')
 })
@@ -256,8 +233,8 @@ test('the shared context case draws its path before the call and its certificate
   await shot(page, 'illustration-before-call')
 
   await choose(page, '1')
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
-  await expect(page.locator('#unwind-heading')).toBeFocused()
+  await call(page).getByRole('button', {name: 'Submit'}).click()
+  await expect(page.locator('#comparison')).toBeFocused()
   await unwind(page).getByRole('button', {name: /A certificate crosses over/}).click()
   const after = unwind(page).getByRole('figure', {name: DRAWING})
   await expect(after).toContainText('With a client certificate')
@@ -366,7 +343,7 @@ test('the journey page names only the cases reached, and counts the rest', async
   )
 })
 
-test('progress stays quiet and fits a phone, and the swap respects reduced motion', async ({browser}) => {
+test('progress stays quiet and fits a phone, and the submission respects reduced motion', async ({browser}) => {
   test.setTimeout(60_000)
   const context = await freshContext(browser)
   const page = await context.newPage()
@@ -383,10 +360,8 @@ test('progress stays quiet and fits a phone, and the swap respects reduced motio
   await choose(page, '1')
   await noSidewaysScroll(page)
   await signInFromCall(page, person('phone'), 'plain')
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
-  await expect(page.locator('#unwind-heading')).toBeFocused()
-  expect(await movingInColumn(page)).toBe(0)
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await call(page).getByRole('button', {name: 'Submit'}).click()
+  await expect(page.locator('#comparison')).toBeFocused()
   await noSidewaysScroll(page)
   await shot(page, 'mobile-unwind')
   await page.goto('/')
@@ -406,12 +381,12 @@ test('a learner works through Where credentials go and reads what happened to ea
   await requestsEntry(page).getByRole('button', {name: 'Start the journey'}).click()
 
   await expect(page).toHaveURL(new RegExp('/cases/netrc-hostname-lookup$'))
-  await expect(call(page).locator('.journey-call-count[aria-label="Case 1 of 4"]')).toBeAttached()
+  await expect(page.locator('.journey-call-count[aria-label="Case 1 of 4"]')).toBeAttached()
   await page.getByRole('tab', {name: 'Caller'}).click()
   await page.getByRole('tab', {name: 'Change'}).click()
   await choose(page, '1')
   await signInFromCall(page, person('credentials'), 'plain')
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
+  await call(page).getByRole('button', {name: 'Submit'}).click()
   await expect(page.getByRole('heading', {level: 2, name: 'Merged'})).toBeVisible()
   const events = unwind(page).getByRole('navigation', {name: 'Unwind events'}).getByRole('button')
   await expect(events).toHaveCount(3)
@@ -421,7 +396,7 @@ test('a learner works through Where credentials go and reads what happened to ea
   await expect(unwind(page).getByRole('img', {name: 'Worth keeping'})).toHaveCount(0)
   await unwind(page).getByRole('button', {name: 'What happened next'}).click()
   await unwind(page).getByRole('button', {name: 'What happened next'}).click()
-  await expect(unwind(page)).toContainText('You carried what shipped in Requests 2.32.4 as the fix for CVE-2024-47081.')
+  await expect(kept(page)).toContainText('You carried what shipped in Requests 2.32.4 as the fix for CVE-2024-47081.')
   await expect(unwind(page).getByRole('img', {name: 'Worth keeping'})).toBeVisible()
   await unwind(page).getByText('Source', {exact: true}).click()
   await expect(unwind(page).locator('.journey-source').getByRole('link')).toHaveAttribute('href', 'https://github.com/psf/requests/pull/6965/files')
@@ -440,7 +415,7 @@ test('a learner works through Where credentials go and reads what happened to ea
   await page.goto('/cases/shared-ssl-context')
   await choose(page, '2')
   await call(page).getByRole('textbox', {name: 'Your condition or concern (optional)'}).fill('Only if certificates never reach it')
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
+  await call(page).getByRole('button', {name: 'Submit'}).click()
   await expect(page.getByRole('heading', {level: 2, name: 'Merged, then reverted'})).toBeVisible()
   await unwind(page).getByRole('button', {name: /A certificate crosses over/}).click()
   await expect(unwind(page).locator('.unwind-quote')).toHaveCount(2)
@@ -448,7 +423,7 @@ test('a learner works through Where credentials go and reads what happened to ea
   await expect(page.getByRole('tab', {name: 'urllib3'})).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('#view-urllib3-line-17')).toHaveClass(/is-cited/)
   await unwind(page).getByRole('button', {name: /The reuse is reverted/}).click()
-  await expect(unwind(page)).toContainText('A maintainer drafted a version of this on 29 May 2024, and it never shipped.')
+  await expect(kept(page)).toContainText('A maintainer drafted a version of this on 29 May 2024, and it never shipped.')
 
   await page.goto(REQUESTS)
   const cases = page.getByRole('list', {name: 'Cases in this journey'}).getByRole('listitem')
@@ -470,7 +445,7 @@ test('Unwind fits a phone', async ({browser}) => {
   await noSidewaysScroll(page)
   await choose(page, '3')
   await signInFromCall(page, person('credentials-phone'), 'plain')
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
+  await call(page).getByRole('button', {name: 'Submit'}).click()
   await expect(page.getByRole('heading', {level: 2, name: 'Merged, then reverted'})).toBeVisible()
   await noSidewaysScroll(page)
   await shot(page, 'mobile-requests-unwind')

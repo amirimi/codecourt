@@ -40,6 +40,7 @@ directions:
   label: Hold, or take another approach
   detail: Neither settles my concern.
   echo: Issue 458 called swallowing `CancelledError` unconditionally a break in other people's applications.
+taken: narrow
 unwind:
 - date: '2024-02-04'
   kind: broke

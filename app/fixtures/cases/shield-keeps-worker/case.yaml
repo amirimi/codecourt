@@ -37,6 +37,7 @@ directions:
   label: Hold, or take another approach
   detail: Neither settles my concern.
   echo: The shield as written leaves the worker with no owner at all, so another approach has to give it one or cancel it.
+taken: keep
 unwind:
 - title: The worker outlives its request.
   scene: unwind-one

@@ -58,7 +58,7 @@ test('Home and case pages load no runtime, and Investigate starts loading it aft
   await page.goto('/')
   await expect(page.getByRole('heading', {name: 'Make the call before you know how it ended.'})).toBeVisible()
   await page.goto('/cases/kubernetes-bounded-event-workers')
-  await expect(page.getByRole('region', {name: 'Make your call'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await page.waitForLoadState('networkidle')
   expect(requests).toEqual([])
 

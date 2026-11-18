@@ -31,6 +31,7 @@ directions:
   label: Hold, or take another approach
   detail: Neither settles my concern.
   echo: The project merged this the day it opened, and released it ten days later.
+taken: carry
 unwind:
 - date: '2018-10-29'
   kind: merged

@@ -185,6 +185,7 @@ export function anAttempt(overrides: Partial<JourneyAttempt> = {}): JourneyAttem
     direction_label: 'Limit who shares a context',
     note: null,
     echo: 'A maintainer drafted a version of this on 29 May 2024, and it never shipped.',
+    taken: {key: 'keep', label: 'Keep the original behavior', heading: 'What the project did'},
     unwind: adaptedUnwind(),
     provenance: {
       kind: 'adapted',

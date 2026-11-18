@@ -36,6 +36,7 @@ directions:
   label: Hold for the error handler
   detail: Check that the handler still catches `ModelError`.
   echo: The diff already moves the handler to `except* ModelError`, which matches a `ModelError` inside the group.
+taken: carry
 unwind:
 - title: A failure now stops the batch.
   scene: failure

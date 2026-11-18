@@ -27,6 +27,7 @@ directions:
   label: Hold for the ticket it depends on
   detail: Settle middleware order first, as the ticket asks.
   echo: The approving review raised this too, and the dependency was never settled here.
+taken: keep
 unwind:
 - date: '2024-07-09'
   kind: reviewed

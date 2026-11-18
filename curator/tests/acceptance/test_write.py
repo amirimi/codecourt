@@ -83,6 +83,8 @@ def test_the_pair_written_into_the_fixtures_passes_check_fixtures_and_writing_tw
     track = yaml.safe_load((tree / "journeys" / "requests-credentials.yaml").read_text())
     assert track["cases"][-2:] == [draft.key for draft, _ in cases]
     assert (tree / "cases" / cases[0][0].key / "evidence" / "bundle.json").is_file()
+    written = yaml.safe_load((tree / "cases" / cases[0][0].key / "case.yaml").read_text())
+    assert written["taken"] == "carry"
     assert PYTHON is not None
     fixtures = adapter(requests_profile, PYTHON).check_fixtures(tree)
     assert fixtures.passed, fixtures.detail

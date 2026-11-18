@@ -127,9 +127,9 @@ test('colour names a role: teal points at code, amber marks history, indigo stay
     }),
   )
   await page.keyboard.press('1')
-  const keep = page.getByRole('region', {name: 'Make your call'}).getByRole('button', {name: 'Keep my call'})
+  const keep = page.getByRole('dialog', {name: 'Make your call'}).getByRole('button', {name: 'Submit'})
   await keep.click()
-  await expect(page.locator('#unwind-heading')).toBeFocused()
+  await expect(page.locator('#comparison')).toBeFocused()
   expect(await roleOf(page, '.unwind-tab small')).toBe('--time')
   expect(await roleOf(page, '.unwind-heading .glyph')).toBe('--time')
   await page.locator('.unwind-tab').nth(2).click()
