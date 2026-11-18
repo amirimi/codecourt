@@ -2,8 +2,9 @@
 
 The challenges builds wrote into a fixture tree are listed oldest first, and any already on the base branch or in an
 open curator pull request is skipped. The policy's number of them goes onto a new branch from the base, one commit
-each, placed into their tracks as `write` places them. LiCode's own checks then run on that checkout, and a failure
-discards the branch before anything is pushed. Otherwise the branch is pushed and one pull request is opened, which
+each, placed into their tracks as `write` places them, with the stats file's journey lists rewritten and the link-preview
+cards rendered. LiCode's own checks and the tests that read fixtures then run on that checkout, and a failure discards
+the branch before anything is pushed. Otherwise the branch is pushed and one pull request is opened, which
 the owner merges, edits or closes. The local worktree and branch are removed either way. Nothing here merges."""
 
 from __future__ import annotations
@@ -19,9 +20,10 @@ from curator.domain.profile import Profile
 from curator.domain.review_body import review_body
 from curator.services.ports import AppChecks, DeliveryRepository, PullRequests
 from curator.services.validate import first_failure
-from curator.services.write import case_folder, place
+from curator.services.write import case_folder, journey_stats, place
 
 FIXTURES = Path("app") / "fixtures"
+STATS = Path("docs") / "journey-stats.sql"
 
 
 @dataclass(frozen=True)
@@ -74,10 +76,11 @@ def title(chosen: list[Candidate]) -> str:
 
 
 def lay(root: Path, candidate: Candidate) -> None:
-    """Copy one challenge into the checkout's fixtures and place it in its track."""
+    """Copy one challenge into the checkout's fixtures, place it in its track, and list it in the stats file."""
     fixtures = root / FIXTURES
     shutil.copytree(candidate.folder, case_folder(fixtures, candidate.key))
     place(fixtures, candidate.profile, (candidate.key,), candidate.paths())
+    journey_stats(fixtures, root / STATS)
 
 
 def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, policy: DeliveryPolicy, profiles: dict[str, Profile], today: date) -> Delivery:
@@ -98,9 +101,15 @@ def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, che
 
 
 def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate], repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks) -> None:
-    """Commit each challenge, check the checkout, then push and open the pull request when the checks pass."""
+    """Commit each challenge with its cards, check the checkout, then push and open the pull request when the checks
+    pass."""
     for candidate in chosen:
         lay(root, candidate)
+        rendered = checks.render_cards(root)
+        if not rendered.passed:
+            delivery.lines.append(f"stopped before the push: the cards did not render: {rendered.detail}")
+            delivery.failed = True
+            return
         repository.commit(root, f"Add the curated case {candidate.key}")
     stopped = first_failure(checks.check(root, chosen[0].profile))
     if stopped is not None:

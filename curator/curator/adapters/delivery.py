@@ -17,6 +17,15 @@ from curator.domain.profile import Profile
 CASES = PurePosixPath("app") / "fixtures" / "cases"
 COMMAND_SECONDS = 600
 CURATOR_BRANCH = "curator/"
+DELIVERED_PATHS = ("app/fixtures", "docs/journey-stats.sql", "frontend/public/og")
+APP_PYTHON_VERSION = "3.12"
+FIXTURE_TESTS = (
+    "tests/test_check_fixtures.py",
+    "tests/test_journey_evidence.py",
+    "tests/test_journey_stats.py::test_the_stats_file_keeps_every_journey_in_fixture_order",
+    "tests/test_link_preview.py",
+    "tests/test_practice.py",
+)
 
 
 class DeliveryFailed(RuntimeError):
@@ -67,7 +76,7 @@ class GitWorktrees:
         return root
 
     def commit(self, root: Path, message: str) -> None:
-        run(["git", "add", "--all", "app/fixtures"], root, None)
+        run(["git", "add", "--all", *(path for path in DELIVERED_PATHS if (root / path).exists())], root, None)
         run(["git", "commit", "--quiet", "-m", message], root, None)
 
     def push(self, root: Path, name: str) -> None:
@@ -94,11 +103,41 @@ class GhPullRequests:
         return created.strip().splitlines()[-1]
 
 
+def tail(text: str) -> str:
+    return " ".join(text.strip().splitlines()[-3:])
+
+
 @dataclass(frozen=True)
 class WorktreeChecks:
-    """LiCode's fixture and evidence checks, run with the application code of the checkout being delivered."""
+    """LiCode's steps run with the checkout's own pinned requirements, in an environment `uv` keeps under `environment`,
+    so the owner's virtual environment is never changed. The card renderer borrows the owner's installed frontend
+    packages through a link in the worktree, which no commit stages."""
 
-    python: Path
+    environment: Path
+    node_modules: Path
+
+    def python(self, root: Path) -> Path:
+        interpreter = self.environment / "bin" / "python"
+        if not interpreter.is_file():
+            run(["uv", "venv", "--quiet", "--python", APP_PYTHON_VERSION, str(self.environment)], root, None)
+        run(["uv", "pip", "install", "--quiet", "--python", str(interpreter), "-r", "requirements.txt"], root, None)
+        return interpreter
+
+    def render_cards(self, root: Path) -> GateResult:
+        cards = self.environment.parent / "cards.json"
+        try:
+            cards.write_text(run([str(self.python(root)), "-m", "app.link_preview"], root, None))
+            linked = root / "frontend" / "node_modules"
+            if not linked.exists():
+                linked.symlink_to(self.node_modules, target_is_directory=True)
+            run(["node", "scripts/render-og.mjs", str(cards)], root / "frontend", None)
+        except DeliveryFailed as failed:
+            return GateResult(id="cards", passed=False, detail=str(failed))
+        return GateResult(id="cards", passed=True, detail="the link-preview cards rendered")
 
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]:
-        return LicodeCase(profile=profile, repository_root=root, python=self.python).check(root / "app" / "fixtures")
+        python = self.python(root)
+        gates = LicodeCase(profile=profile, repository_root=root, python=python).check(root / "app" / "fixtures")
+        finished = subprocess.run([str(python), "-m", "pytest", "-q", "-p", "no:cacheprovider", *FIXTURE_TESTS], cwd=root, capture_output=True, text=True, timeout=COMMAND_SECONDS, check=False)
+        tests = GateResult(id="L3", passed=finished.returncode == 0, detail=tail(finished.stdout or finished.stderr))
+        return (*gates, tests)

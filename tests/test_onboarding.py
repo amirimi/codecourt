@@ -12,6 +12,7 @@ their counts."""
 import gc
 import json
 import time
+from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -20,9 +21,11 @@ import pytest
 
 from app import account_topics
 from app.db import Account, SessionLocal
-from app.topics import CANDIDATE_CAP, SAVE_CAP
+from app.practice import Journey, journeys
+from app.topics import CANDIDATE_CAP, SAVE_CAP, licode_tags
 from app.dependency_reader import Reading, keep_dependencies
 from tests.support.browser import Browser, database_url
+from tests.support.catalogue import curated_journeys, hand_written
 
 
 ASYNC_JOURNEY = "cancel-cleanly"
@@ -80,6 +83,15 @@ def choose(browser: Browser, topics: list[str], expected: int = 200) -> dict:
     return response.json()
 
 
+def catalogue_topics(listed: Sequence[Journey]) -> list[tuple[str, ...]]:
+    return [tuple(journey.topics) for journey in listed]
+
+
+def hand_written_journeys() -> list[Journey]:
+    curated = set(curated_journeys())
+    return [journey for journey in journeys() if journey.key not in curated]
+
+
 def keys(payload: dict) -> list[str]:
     return [topic["key"] for topic in payload["topics"]]
 
@@ -108,7 +120,8 @@ def test_a_google_account_without_github_is_offered_the_tags_journeys_use_with_n
     payload = offered(google_account(browsers))
     assert payload["source"] == "licode"
     assert payload["github_connected"] is False
-    assert keys(payload) == [
+    assert keys(payload) == licode_tags(catalogue_topics(journeys()))[:CANDIDATE_CAP]
+    assert licode_tags(catalogue_topics(hand_written_journeys())) == [
         "python", "concurrency", "go", "http", "caching", "django", "observability", "performance", "asyncio", "authentication",
         "error-handling", "grpc", "http-client", "kubernetes", "locking", "monitoring", "prometheus", "requests", "security",
         "tls",
@@ -131,7 +144,8 @@ def test_a_github_account_is_offered_its_own_tags_first_with_the_strongest_selec
     assert payload["topics"][0] == {"key": "python", "label": "Python", "group": "repositories"}
     assert {"key": "cli", "label": "Command-line interface", "group": "repositories"} in payload["topics"]
     on_licode = [topic["key"] for topic in payload["topics"] if topic["group"] == "licode"]
-    assert on_licode == [
+    assert on_licode == [tag for tag in licode_tags(catalogue_topics(journeys())) if tag not in mine][: CANDIDATE_CAP - len(mine)]
+    assert [tag for tag in licode_tags(catalogue_topics(hand_written_journeys())) if tag not in mine] == [
         "concurrency", "caching", "observability", "performance", "authentication", "error-handling", "grpc", "http-client",
         "kubernetes", "locking", "monitoring", "prometheus", "requests", "security", "tls",
     ]
@@ -252,7 +266,7 @@ def test_home_features_the_journey_that_shares_the_most_topics_and_shows_them(br
     choose(browser, ["asyncio", "python"])
     page = home(browser)
     assert page["journey"]["key"] == ASYNC_JOURNEY
-    assert [other["key"] for other in page["other_journeys"]] == [
+    assert hand_written([other["key"] for other in page["other_journeys"]], frozenset(curated_journeys())) == [
         REQUESTS_JOURNEY,
         DJANGO_JOURNEY,
         DJANGO_CACHE_JOURNEY,
@@ -286,7 +300,8 @@ def finish(browser: Browser, journey_key: str) -> None:
 def test_a_person_with_no_topics_and_no_github_keeps_the_catalog_order(browsers):
     browser = google_account(browsers)
     assert featured(browser) == REQUESTS_JOURNEY
-    assert [other["key"] for other in home(browser)["other_journeys"]] == [
+    others = [other["key"] for other in home(browser)["other_journeys"]]
+    assert hand_written(others, frozenset(curated_journeys())) == [
         ASYNC_JOURNEY,
         DJANGO_JOURNEY,
         KUBERNETES_JOURNEY,
@@ -295,6 +310,7 @@ def test_a_person_with_no_topics_and_no_github_keeps_the_catalog_order(browsers)
         DJANGO_CACHE_JOURNEY,
         TENANT_JOURNEY,
     ]
+    assert set(curated_journeys()) <= set(others)
 
 
 def test_home_follows_a_chosen_topic_and_moves_on_once_a_journey_of_one_is_finished(browsers):

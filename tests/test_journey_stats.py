@@ -118,8 +118,8 @@ def test_every_figure_matches_what_the_learners_did(learners):
 def test_the_stats_file_keeps_every_journey_in_fixture_order():
     text = STATS.read_text()
     for journey in journeys():
-        listed = re.findall(rf"\('{journey.key}', (\d), '([a-z-]+)'\)", text)
+        listed = re.findall(rf"\('{journey.key}', (\d+), '([a-z0-9-]+)'\)", text)
         assert [key for _, key in listed] == [case.key for case in journey.cases]
         assert [int(position) for position, _ in listed] == list(range(1, len(journey.cases) + 1))
-        members = re.findall(rf"\('{journey.key}', '([a-z-]+)'\)", text)
+        members = re.findall(rf"\('{journey.key}', '([a-z0-9-]+)'\)", text)
         assert members == [case.key for case in journey.cases]
