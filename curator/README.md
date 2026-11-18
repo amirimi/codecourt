@@ -36,7 +36,7 @@ Run from `curator/`. `--store` defaults to `$CURATOR_HOME`, else `~/.local/share
 | `uv run python -m curator build <profile> <path>::<function> --tree <fixtures>` | Tables one function, then builds each behaviour change with a consequence live and writes the cases that pass every gate into a fixture tree. `--spend` caps the model's cost, 3 US dollars by default |
 | `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --replay` | The same build answered from the store alone: no network, no Docker, no model |
 | `uv run python -m curator run <profile> --tree <fixtures>` | The development run: ranks the profile's functions, then tables and builds the top ten until `--spend` is used up |
-| `uv run python -m curator deliver --tree <fixtures>` | Opens one pull request with the two oldest challenges in the tree that are not yet on `main` or in an open curator pull request, after LiCode's checks pass in a worktree. Run it with `GITHUB_TOKEN` unset, so `gh` uses your own session. Nothing merges |
+| `uv run python -m curator deliver --tree <fixtures>` | Opens one pull request with the two oldest challenges in the tree that are not yet on `main` or in an open curator pull request, after it rewrites the stats file, renders the cards, and LiCode's checks and fixture tests pass in a worktree. It needs `uv`, Node and the frontend's installed packages. Run it with `GITHUB_TOKEN` unset, so `gh` uses your own session. Nothing merges |
 
 Publishing is not built. Nothing here opens a pull request, merges or deploys.
 

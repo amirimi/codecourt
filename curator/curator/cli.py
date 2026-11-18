@@ -304,7 +304,8 @@ def run_deliver(arguments: argparse.Namespace) -> int:
     repository = GitWorktrees(repository=REPOSITORY_ROOT, remote=delivery_policy.remote, base=delivery_policy.base, worktrees=store.root / "deliveries")
     pulls = GhPullRequests(repository=delivery_policy.repository, base=delivery_policy.base, cwd=REPOSITORY_ROOT)
     try:
-        delivery = deliver(arguments.tree, repository, pulls, WorktreeChecks(python=APP_PYTHON), delivery_policy, every_profile(), date.today())
+        checks = WorktreeChecks(environment=store.root / "deliveries" / "app-environment", node_modules=REPOSITORY_ROOT / "frontend" / "node_modules")
+        delivery = deliver(arguments.tree, repository, pulls, checks, delivery_policy, every_profile(), date.today())
     except DeliveryFailed as failed:
         raise CommandStopped(str(failed)) from failed
     print("\n".join(delivery.lines))

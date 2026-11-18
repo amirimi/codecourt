@@ -5,7 +5,8 @@ The episode's cases are written in order, each into `cases/<key>/` with its draf
 shown files, or to the profile's default track, each track holding at most eight cases and a full one continuing as
 `<key>-2`, `<key>-3`. A missing track is created from the profile with a `service` of up to four `def` lines the new
 cases show, most shared first, and added to `journeys.yaml`. A case already placed is left where it is, so writing
-twice changes nothing. Regenerating `docs/track-stats.sql` is change A4 of milestone M4 and is not done here.
+twice changes nothing. `journey_stats` rewrites the two journey lists of LiCode's `docs/journey-stats.sql` from the
+tree's journeys, which delivery runs on the checkout it commits.
 """
 
 from __future__ import annotations
@@ -197,3 +198,33 @@ def write(cases: tuple[tuple[CaseDraft, Bundle], ...], tree: Path, profile: Prof
         write_case(draft, bundle, tree)
     paths = tuple(dict.fromkeys(excerpt.path for _, bundle in cases for excerpt in bundle.excerpts if excerpt.kind == "change"))
     return place(tree, profile, tuple(draft.key for draft, _ in cases), paths)
+
+
+MEMBERS_START = "WITH members (journey_key, case_key) AS (\n    VALUES\n"
+POSITIONS_START = "WITH positions (journey_key, position, case_key) AS (\n    VALUES\n"
+VALUES_END = "\n)"
+
+
+def journey_order(tree: Path) -> list[tuple[str, list[str]]]:
+    """Each journey with its cases, in the order `journeys.yaml` lists the journeys."""
+    found = []
+    for key in practice_tracks(tree):
+        cases = track_cases(tree, key)
+        assert cases is not None, f"journeys.yaml lists {key}, which has no journey file"
+        found.append((key, cases))
+    return found
+
+
+def replaced_values(text: str, start: str, rows: list[str]) -> str:
+    opened = text.index(start) + len(start)
+    closed = text.index(VALUES_END, opened)
+    return text[:opened] + ",\n".join(f"        {row}" for row in rows) + text[closed:]
+
+
+def journey_stats(tree: Path, stats: Path) -> None:
+    """The stats file's `members` and `positions` lists, one row per case of each journey in file order."""
+    journeys = journey_order(tree)
+    members = [f"('{key}', '{case}')" for key, cases in journeys for case in cases]
+    positions = [f"('{key}', {index}, '{case}')" for key, cases in journeys for index, case in enumerate(cases, start=1)]
+    text = replaced_values(replaced_values(stats.read_text(), MEMBERS_START, members), POSITIONS_START, positions)
+    write_file(stats, text)

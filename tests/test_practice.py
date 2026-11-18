@@ -23,6 +23,7 @@ from app.practice import (
     source_kind,
     journeys,
 )
+from tests.support.catalogue import curated_cases, curated_journeys
 
 
 JOURNEY = "cancel-cleanly"
@@ -47,7 +48,7 @@ def test_the_cancellation_journey_holds_five_ordered_cases_from_one_service():
 
 
 def test_practice_lists_its_journeys_in_order_and_every_case_folder_once():
-    assert [journey.key for journey in journeys()] == [REQUESTS, JOURNEY, *JOURNEYS_OF_ONE, *AUTHORED_JOURNEYS_OF_ONE]
+    assert [journey.key for journey in journeys()] == [REQUESTS, JOURNEY, *JOURNEYS_OF_ONE, *AUTHORED_JOURNEYS_OF_ONE, *curated_journeys()]
     keys = [case.key for case in cases()]
     assert keys == [case.key for journey in journeys() for case in journey.cases]
     assert sorted(keys) == sorted(path.name for path in (FIXTURES / "cases").iterdir() if path.is_dir())
@@ -435,7 +436,7 @@ def test_a_signature_no_case_shows_is_refused(tmp_path):
 
 def test_an_adaptation_links_the_files_its_pull_request_changed():
     adapted = [case for case in cases() if case.provenance.kind == "adapted"]
-    assert len(adapted) == 11
+    assert len([case for case in adapted if case.key not in curated_cases()]) == 11
     for case in adapted:
         assert re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+/files", case.provenance.link_url)
         assert case.provenance.link_label.endswith(" · Files changed")

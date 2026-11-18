@@ -253,6 +253,9 @@ class PullRequests(Protocol):
 
 
 class AppChecks(Protocol):
-    """LiCode's own checks of a checkout's fixtures, run with that checkout's application code."""
+    """LiCode's own steps on a checkout, run with that checkout's application code: rendering its link-preview cards,
+    then its fixture check, its evidence checks and the tests that read fixtures."""
+
+    def render_cards(self, root: Path) -> GateResult: ...
 
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]: ...

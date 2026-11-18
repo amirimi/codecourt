@@ -897,7 +897,7 @@ Five rules of rulebook 1 are no longer gates. The project's approval and its own
 | L1 | `python -m app.check_fixtures --root <tree>` passes | check |
 | L2 | `evidence/check.py` passes for each new case under LiCode's test | check |
 | L3 | Link preview cards are rendered, and no stale image remains | check |
-| L4 | The lists in `docs/track-stats.sql` match the fixtures | check |
+| L4 | The lists in `docs/journey-stats.sql` match the fixtures | check |
 
 ### Reasons that are not a gate
 
@@ -992,7 +992,7 @@ app/fixtures/cases/<key>/
 
 A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTORY-v2.20.1.md`, and its URL in `case.yaml` is the permanent one: an issue or pull request address, or a `blob/<tag commit>/` address for release notes.
 
-`write` then places the case. It appends the case to the first track whose paths match, or to the profile's `default_track`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `journeys.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. It regenerates the two lists in `docs/track-stats.sql`.
+`write` then places the case. It appends the case to the first track whose paths match, or to the profile's `default_track`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `journeys.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. Delivery then rewrites the two journey lists in `docs/journey-stats.sql` from the checkout's journeys.
 
 ## 13. Publication, audit and withdrawal
 
@@ -1003,12 +1003,12 @@ A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTOR
 `curator deliver --tree <dir>` takes the challenges builds wrote into a fixture tree. It skips any already on `main` or in an open curator pull request, then puts the oldest two on a branch, checks them with LiCode's own code, and opens one pull request. The owner reviews each challenge on LiCode and merges, edits or closes the pull request. Nothing reviews curator output in artifacts or HTML previews.
 
 1. Fetch `main` and create `curator/<date>-<first case>` in a worktree under the store, so the owner's checkout is never touched. Copy each challenge into `app/fixtures`, place it in its track as `write` does, and commit each as one commit.
-2. Run `python -m app.check_fixtures` and each case's evidence check with LiCode's interpreter, from the worktree. A failure stops the delivery with the check's output, and nothing is pushed.
+2. Rewrite the journey lists in `docs/journey-stats.sql` and render the link-preview cards with `python -m app.link_preview` and `frontend/scripts/render-og.mjs`, committing both with each challenge. Then run `python -m app.check_fixtures`, each case's evidence check, and the tests that read fixtures: `test_check_fixtures`, `test_journey_evidence`, `test_journey_stats`'s file check, `test_link_preview` and `test_practice`. They run from the worktree in an environment `uv` builds from its `requirements.txt` under the store, so the owner's virtual environment is never changed. A failure stops the delivery with its output, and nothing is pushed. The onboarding tests need the browser stack and run in CI.
 3. Push, and open one pull request with the owner's `gh` session. Its body lists, per challenge, the function, the change's pull request and the two commits its cut compares, the consequence's pull request and its two commits, the table's rows with what each returned at those four commits, every gate with its result, each review answer, the quality signals, the editorial flags, the templated slots and the model cost.
 4. Shadow: stop. The owner merges, edits or closes it. A merge deploys to production like any change, which serves as the review environment while the owner is its only user. An edit to a curated case counts as a defect against the rule that should have caught it. Closing the pull request, or a later one that removes a case, withdraws it.
 5. Auto, in M4: wait for the pull request's CI run on the pushed commit to conclude, at most 40 minutes. On success, merge with squash, naming the head commit so a later push cannot ride along. On failure or timeout, close the pull request and record `ci_failed`.
 
-`policy.yaml`'s `delivery` names the repository, the base branch, the remote and the number of challenges one pull request carries, two today. The local worktree and branch are removed after every delivery. Card images are not rendered yet, so a delivered case shows the existing fallback. Auto mode publishes at most two challenges per profile per week, and its pull request is opened with the publish token, because a pull request opened with the workflow's own token starts no CI.
+`policy.yaml`'s `delivery` names the repository, the base branch, the remote and the number of challenges one pull request carries, two today. The local worktree and branch are removed after every delivery. Auto mode publishes at most two challenges per profile per week, and its pull request is opened with the publish token, because a pull request opened with the workflow's own token starts no CI.
 
 ### Modes
 
@@ -1056,7 +1056,7 @@ Six changes to the app make curated cases publishable without hand edits. The co
 | A1 | `app/evidence_harness.py`, with tests that run the reference probes against the two redirect fixtures | M1 |
 | A2 | `tests/test_track_evidence.py` finds every `*/evidence/check.py` instead of a fixed list, and requires one for every case whose `evidence/bundle.json` holds probes | M4 |
 | A3 | `case.yaml` accepts `revision` (default 1), `corrections` (date, revision, text of at most 240 characters) and `withdrawn` (date, text). `case_attempts` gains a nullable `case_revision`, set on new calls. An attempt on an older revision shows the correction under Unwind's heading. A track file accepts `withdrawn`, a list of case keys that stay loadable, are served only to an owner who kept a call on them, and count in no listing, total, card or suggestion | M5 |
-| A4 | `python -m app.track_stats_lists --write` rewrites the `members` and `positions` lists in `docs/track-stats.sql` between two marker comments. The existing test stays, with its patterns widened from `[a-z-]+` and `\d` to `[a-z0-9-]+` and `\d+`, because a curated key holds a pull request number and a track may pass nine cases | M4 |
+| A4 | `curator deliver` rewrites the `members` and `positions` lists in `docs/journey-stats.sql` from the checkout's journeys. The existing test stays, with its patterns widened from `[a-z-]+` and `\d` to `[a-z0-9-]+` and `\d+`, because a curated key holds a pull request number and a track may pass nine cases | Done with shadow delivery |
 | A5 | A view accepts an optional `origin` URL, the blob at its commit, shown behind **Source** | M4 |
 | A6 | Event kinds `objected` and `revised`, each with a pictograph, in `app/practice.py`, `frontend/src/types.ts` and `pictographs.tsx` | M7 |
 
@@ -1300,6 +1300,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 9 | The defer response's fallback binds the absence the evidence holds, and with none the slot has no fallback | The fallback bound the consequence's observation, which P10 refuses for defer. Four seeds stopped on it |
 | 7, 8 | The episode holds each test row's origin, its test file at the change whose tests the table laid over the revision | An observation claim about a test row cited a blob no step recorded, and packaging 607 stopped on S1 and S2 after passing every other gate |
 | 13 | Shadow delivery runs before M4: `curator deliver` opens the pull request with the owner's `gh` session, from a worktree, after LiCode's checks pass there, and carries two challenges. The bundle records the function | The owner reviews curator output on LiCode, and rulebook 4 builds one challenge per behaviour change. The checks need only LiCode's interpreter, so the owner's stack is never restarted |
+| 12, 13 | Delivery rewrites the stats file's journey lists, renders the cards and runs the tests that read fixtures before the push. LiCode's tests pin only the hand-written catalogue and check curated cases, those holding `evidence/bundle.json`, by rule | The first delivery, #85, failed CI on the catalogue pins, the stats file and the missing cards |
 | 15 | The reference build is `should_strip_auth`'s table: 4718 with 4851 as its consequence gives one journey, and 4851 stops with `no_consequence` | The reference stays the Requests episode, reached from the function's history |
 
 ### Feasibility answers

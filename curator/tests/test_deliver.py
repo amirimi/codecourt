@@ -5,6 +5,7 @@ the base or in an open curator pull request is never sent again."""
 from __future__ import annotations
 
 import os
+import shutil
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -20,6 +21,7 @@ from curator.services.deliver import deliver
 from curator.services.write import write_case
 from tests.acceptance.fixture_tree import HAND_WRITTEN_PAIR, scratch_tree
 from tests.acceptance.test_write import episode_cases
+from tests.golden.blobs import REPOSITORY_ROOT
 
 TODAY = date(2026, 11, 18)
 POLICY = DeliveryPolicy(repository="o/licode", base="main", remote="origin", challenges=2)
@@ -48,6 +50,8 @@ class Repository:
         self.branches.append(name)
         root = self.scratch / f"branch-{len(self.branches)}"
         scratch_tree(root, HAND_WRITTEN_PAIR)
+        (root / "docs").mkdir()
+        shutil.copy(REPOSITORY_ROOT / "docs" / "journey-stats.sql", root / "docs" / "journey-stats.sql")
         return root
 
     def commit(self, root: Path, message: str) -> None:
@@ -81,6 +85,12 @@ PASSING = GateResult(id="L1", passed=True, detail="fixtures load")
 class Checks:
     result: GateResult
     roots: list[Path] = field(default_factory=list)
+    rendered: list[Path] = field(default_factory=list)
+    cards: bool = True
+
+    def render_cards(self, root: Path) -> GateResult:
+        self.rendered.append(root)
+        return GateResult(id="cards", passed=self.cards, detail="node: cannot find module @playwright/test")
 
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]:
         self.roots.append(root)
@@ -120,6 +130,9 @@ def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pu
     assert checks.roots == [tmp_path / "branch-1"]
     track = yaml.safe_load((tmp_path / "branch-1" / "app" / "fixtures" / "journeys" / "requests-credentials.yaml").read_text())
     assert track["cases"][-2:] == keys
+    assert checks.rendered == [tmp_path / "branch-1", tmp_path / "branch-1"]
+    stats = (tmp_path / "branch-1" / "docs" / "journey-stats.sql").read_text()
+    assert all(f"('requests-credentials', '{key}')" in stats for key in keys)
     assert delivery.url == "https://github.com/o/licode/pull/1" and not delivery.failed
 
 
@@ -171,3 +184,12 @@ def test_only_open_curator_pull_requests_carry_cases_and_a_case_is_its_folder_un
         {"headRefName": "feature", "files": [{"path": "app/fixtures/cases/b/case.yaml"}]},
     ]
     assert curator_cases(listed) == frozenset({"a"})
+
+
+def test_cards_that_do_not_render_stop_the_delivery_before_any_commit_or_push(tmp_path, requests_profile):
+    tree, _ = built(tmp_path, requests_profile, 1)
+    repository, pulls = Repository(scratch=tmp_path), Pulls()
+    delivery = deliver(tree, repository, pulls, Checks(result=PASSING, cards=False), POLICY, profiles(requests_profile), TODAY)
+    assert repository.commits == [] and repository.pushed == [] and pulls.opened == []
+    assert repository.discarded == repository.branches
+    assert delivery.failed and "@playwright/test" in delivery.lines[-1]

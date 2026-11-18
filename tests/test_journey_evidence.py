@@ -1,4 +1,4 @@
-"""Each Requests case's evidence script runs the case's own excerpt and checks the behaviour its explanation states."""
+"""Each Requests case's evidence script, and each curated case's, runs the case's own excerpt and checks the behaviour its explanation states."""
 
 import importlib.util
 from pathlib import Path
@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.practice import FIXTURES
+from tests.support.catalogue import curated_cases
 
 
 CASE_FOLDERS = FIXTURES / "cases"
@@ -21,11 +22,11 @@ def evidence(case: str):
     return module
 
 
-@pytest.mark.parametrize("case", CASES)
+@pytest.mark.parametrize("case", [*CASES, *sorted(curated_cases())])
 def test_the_case_behaves_as_its_explanation_says(case):
     evidence(case).run(CASE_FOLDERS / case)
 
 
 def test_every_case_with_a_behaviour_to_check_has_an_evidence_script():
     with_scripts = {path.parent.parent.name for path in CASE_FOLDERS.glob("*/evidence/check.py")}
-    assert with_scripts == set(CASES)
+    assert with_scripts == set(CASES) | curated_cases()
