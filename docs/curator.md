@@ -1295,6 +1295,8 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 8 | A table cell holds only what the build would count as deciding, so an error a changed signature would give is unobserved. A `TypeError` whose message is known counts as a changed signature only when the message is about the call's arguments | The table counted a test failing with a `TypeError` as a flip, and the build then refused the same observation as a possible signature change. Click's pager seed stopped with `no_discriminating_probe` although the test failed on bytes against text |
 | 9 | Compose checks a quote's length with LiCode's own sentence count, the one P7 applies | Compose counted two sentences where LiCode counted four, so the repair never said what P7 refused. Two packaging seeds stopped on P7 twice |
 | 10 | E6 refuses a report beat in its text slot | E6 named the beat, which locates to its quote, so a repair that fixed the text was discarded. Two seeds stopped on E6 twice |
+| 9 | The defer response's fallback binds the absence the evidence holds, and with none the slot has no fallback | The fallback bound the consequence's observation, which P10 refuses for defer. Four seeds stopped on it |
+| 7, 8 | The episode holds each test row's origin, its test file at the change whose tests the table laid over the revision | An observation claim about a test row cited a blob no step recorded, and packaging 607 stopped on S1 and S2 after passing every other gate |
 | 15 | The reference build is `should_strip_auth`'s table: 4718 with 4851 as its consequence gives one journey, and 4851 stops with `no_consequence` | The reference stays the Requests episode, reached from the function's history |
 
 ### Feasibility answers
