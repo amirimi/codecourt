@@ -7,6 +7,10 @@ def _get_config_var(name: str, warn: bool = False) -> Union[int, str, None]:
     return value
 
 
+def _normalize_string(string: str) -> str:
+    return string.replace(".", "_").replace("-", "_")
+
+
 def _generic_abi() -> List[str]:
     """
     Return the ABI tag based on EXT_SUFFIX.
