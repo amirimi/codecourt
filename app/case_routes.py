@@ -15,7 +15,7 @@ from app.case_reports import report_on
 from app.db import Owner
 from app.identity import AccountAuth, Database, OwnerId, now_utc
 from app.case_payloads import attempt_payload, case_screen_payload, case_url, progress_payload, journey_payload
-from app.case_progress import AttemptConflict, CallAlreadyKept, Submission, acknowledge, find_attempt, parse_zone, progress, submit
+from app.case_progress import AttemptConflict, CallAlreadyKept, Submission, acknowledge, find_attempt, parse_zone, progress, recorded_wait, submit
 from app.practice import Case, Journey, find_case, find_journey, journey_of
 
 
@@ -37,7 +37,7 @@ class AttemptBody(BaseModel):
     direction: str = Field(max_length=80)
     note: str | None = Field(default=None, max_length=MAX_NOTE)
     opened_views: list[str] = Field(max_length=8)
-    elapsed_ms: int = Field(ge=0, le=3_600_000)
+    elapsed_ms: int = Field(ge=0)
 
 
 def the_journey(journey_key: str) -> Journey:
@@ -72,7 +72,7 @@ def submission_of(case: Case, body: AttemptBody) -> Submission:
         direction=direction,
         note=cleaned_note(body.note),
         opened_views=opened,
-        elapsed_ms=body.elapsed_ms,
+        elapsed_ms=recorded_wait(body.elapsed_ms),
     )
 
 
