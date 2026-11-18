@@ -3,7 +3,8 @@ from illustrator.domain.plan import Cite
 
 def test_every_case_on_main_reads_with_its_events_and_sources(repository):
     keys = repository.practice_order()
-    assert len(keys) == 15
+    curated = {key for key in keys if (repository.folder(key) / "evidence" / "bundle.json").is_file()}
+    assert len(keys) - len(curated) == 15
     for key in keys:
         case = repository.read_case(key)
         assert case.files and case.events
