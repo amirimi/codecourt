@@ -311,35 +311,71 @@ def calls_member(function: ast.AST, member: str) -> list[ast.Call]:
     return found
 
 
-def table_rows(function: ast.FunctionDef | ast.AsyncFunctionDef) -> list[JsonValue]:
-    rows: list[JsonValue] = []
+def table_names(node: ast.expr) -> list[str] | None:
+    """A parametrize table's argument names, written as one comma-separated string or as a list of strings."""
+    names = literal(node)
+    if isinstance(names, str):
+        return [name.strip() for name in names.split(",") if name.strip()]
+    if isinstance(names, (list, tuple)) and all(isinstance(name, str) for name in names):
+        return [str(name) for name in names]
+    return None
+
+
+def table_bindings(function: ast.FunctionDef | ast.AsyncFunctionDef) -> list[dict[str, JsonValue]]:
+    """Each row of each parametrize table on a test, as the values its argument names take."""
+    bindings: list[dict[str, JsonValue]] = []
     for decorator in function.decorator_list:
-        if isinstance(decorator, ast.Call) and len(decorator.args) >= 2:
-            table = literal(decorator.args[1])
-            if isinstance(table, (list, tuple)):
-                rows.extend(as_list(row) for row in table)
-    return rows
+        if not isinstance(decorator, ast.Call) or len(decorator.args) < 2:
+            continue
+        names = table_names(decorator.args[0])
+        table = literal(decorator.args[1])
+        if names is None or not isinstance(table, (list, tuple)):
+            continue
+        for row in table:
+            values: list[JsonValue] = [row]
+            if len(names) > 1 and isinstance(row, (list, tuple)):
+                values = list(row)
+            if len(values) == len(names):
+                bindings.append(dict(zip(names, values, strict=True)))
+    return bindings
 
 
-def as_list(row: JsonValue) -> JsonValue:
-    if isinstance(row, tuple):
-        return list(row)
-    return row
+def call_arguments(call: ast.Call, binding: dict[str, JsonValue]) -> list[JsonValue] | None:
+    """A call's positional arguments, each a literal or a name a table row binds, or None when one is neither."""
+    found: list[JsonValue] = []
+    for argument in call.args:
+        if isinstance(argument, ast.Name) and argument.id in binding:
+            found.append(binding[argument.id])
+            continue
+        value = literal(argument)
+        if value is None and not (isinstance(argument, ast.Constant) and argument.value is None):
+            return None
+        found.append(value)
+    return found
+
+
+def normalised(value: JsonValue) -> JsonValue:
+    if isinstance(value, tuple):
+        return [normalised(item) for item in value]
+    if isinstance(value, list):
+        return [normalised(item) for item in value]
+    return value
 
 
 def passes_arguments(source: str, member: str, arguments: list[list[JsonValue]]) -> bool:
-    """Whether any call to the member passes one of the argument lists, as literals or as a parametrize row."""
+    """Whether any test calls the member with one of the argument lists, written as literals or taken from the rows of
+    a parametrize table by the names the call uses."""
+    wanted = [normalised(argument) for argument in arguments]
     for node in ast.walk(ast.parse(source)):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         calls = calls_member(node, member)
-        if not calls:
-            continue
+        bindings = [{}, *table_bindings(node)]
         for call in calls:
-            if [literal(argument) for argument in call.args] in arguments:
-                return True
-        if any(row in arguments for row in table_rows(node)):
-            return True
+            for binding in bindings:
+                found = call_arguments(call, binding)
+                if found is not None and normalised(found) in wanted:
+                    return True
     return False
 
 

@@ -1,0 +1,14 @@
+revisions: 3331e2ae (before) | 857e9b7a (created) | ea9436a5 2018-10-28 proper handling for default ports in auth stripping | fbe48fbb 2019-02-15 Add trusted domains | 177f4dd2 2019-02-17 [fix] fix failing doctests in requests/* [add] add --doctest-modules in pytest.i | 561e4b68 2026-05-03 Add inline types to Requests (#7272)
+http://example.com/foo -> http://another.example.com/: absent true true raises AttributeError true true  flips at ['857e9b7a', 'fbe48fbb', '177f4dd2']
+https://example.com/foo -> http://example.com/bar: absent true true true true true  flips at ['857e9b7a']
+http://example.com/foo -> https://example.com/bar: absent false false false false false  flips at ['857e9b7a']
+http://example.com:80/foo -> https://example.com/bar: absent false false false false false  flips at ['857e9b7a']
+http://example.com/foo -> https://example.com:443/bar: absent false false false false false  flips at ['857e9b7a']
+http://example.com:8080/foo -> https://example.com/bar: absent true true true true true  flips at ['857e9b7a']
+http://example.com/foo -> https://example.com:8443/bar: absent true true true true true  flips at ['857e9b7a']
+http://example.com:1234/foo -> https://example.com:4321/bar: absent true true true true true  flips at ['857e9b7a']
+https://example.com:443/foo -> https://example.com/bar: absent true false false false false  flips at ['857e9b7a', 'ea9436a5']
+http://example.com:80/foo -> http://example.com/bar: absent true false false false false  flips at ['857e9b7a', 'ea9436a5']
+https://example.com/foo -> https://example.com:443/bar: absent true false false false false  flips at ['857e9b7a', 'ea9436a5']
+http://example.com/foo -> http://example.com:80/bar: absent true false false false false  flips at ['857e9b7a', 'ea9436a5']
+inputs 12, revisions 6, flipped cells 18
