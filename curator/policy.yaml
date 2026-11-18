@@ -30,7 +30,7 @@ budget:
 families:
   F1: {enabled: true, auto_qualified: false}
   F2: {enabled: true, auto_qualified: false}
-  F3: {enabled: true, auto_qualified: false}
+  F3: {enabled: false, auto_qualified: false}
 modes:
   psf-requests: {F1: shadow, F2: shadow, F3: shadow}
   urllib3-urllib3: {F1: shadow, F2: shadow, F3: shadow}

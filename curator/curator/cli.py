@@ -25,7 +25,7 @@ from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner,
 from curator.domain.budget import Meter
 from curator.domain.contracts import Seed
 from curator.domain.families import REGISTRY
-from curator.domain.policy import Policy, load_policy, policy_sha256
+from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
 from curator.services.build import BuildReport, Pipeline, build
 from curator.services.compose import Composer, load_prompts
@@ -88,7 +88,7 @@ def live_model(policy: Policy) -> OpenRouterModel | None:
 
 
 def recorded_model(store: Store, policy: Policy, run_id: str, live: OpenRouterModel | None) -> RecordedModel:
-    return RecordedModel(store=store, live=live, run_id=run_id, policy_sha256=policy_sha256(CURATOR / "policy.yaml"), model_id=policy.model.id)
+    return RecordedModel(store=store, live=live, run_id=run_id, model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id)
 
 
 def suite_tools(store: Store, run_id: str, policy: Policy, live: DockerTestRunner | None) -> SuiteTools:

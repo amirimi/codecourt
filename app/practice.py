@@ -405,8 +405,12 @@ def language_of(path: str) -> str:
 
 
 def hunks(path: str, before: str, after: str) -> str:
-    """The hunks of a unified diff between two versions, without the file header the patch wrapper adds."""
-    lines = list(difflib.unified_diff(before.splitlines(keepends=True), after.splitlines(keepends=True), n=3))
+    """One hunk spanning both versions whole, without the file header the patch wrapper adds. The page folds the
+    unchanged stretches and keeps every enclosing signature in view, so the patch carries the full context."""
+    old_lines = before.splitlines(keepends=True)
+    new_lines = after.splitlines(keepends=True)
+    context = max(len(old_lines), len(new_lines))
+    lines = list(difflib.unified_diff(old_lines, new_lines, n=context))
     if not lines:
         raise PracticeError(f"{path} is identical before and after the change.")
     return "".join(lines[2:])

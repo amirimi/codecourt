@@ -154,15 +154,16 @@ def sha256_of(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def job_key(stage: str, input_hashes: tuple[str, ...], policy_sha256: str, prompt_sha256: str, model_id: str) -> str:
-    """Section 4's job key: the stage, its input hashes in canonical order, the policy, the prompt and the model."""
-    canonical = json.dumps([stage, sorted(input_hashes), policy_sha256, prompt_sha256, model_id])
+def job_key(stage: str, input_hashes: tuple[str, ...], model_policy_sha256: str, prompt_sha256: str, model_id: str) -> str:
+    """Section 4's job key: the stage, its input hashes in canonical order, the model's policy fields, the prompt and
+    the model."""
+    canonical = json.dumps([stage, sorted(input_hashes), model_policy_sha256, prompt_sha256, model_id])
     return sha256_of(canonical)
 
 
-def request_key(request: ModelRequest, output: type[Answer], policy_sha256: str, model_id: str) -> str:
+def request_key(request: ModelRequest, output: type[Answer], model_policy_sha256: str, model_id: str) -> str:
     inputs = (sha256_of(request.content + request.tail), sha256_of(output.__name__), sha256_of(str(request.max_tokens)))
-    return job_key(request.stage, inputs, policy_sha256, sha256_of(request.system), model_id)
+    return job_key(request.stage, inputs, model_policy_sha256, sha256_of(request.system), model_id)
 
 
 @dataclass(frozen=True)
@@ -173,11 +174,11 @@ class RecordedModel:
     store: Store
     live: Exchanger | None
     run_id: str
-    policy_sha256: str
+    model_policy_sha256: str
     model_id: str
 
     def ask(self, request: ModelRequest, output: type[Answer]) -> tuple[Answer, Usage]:
-        key = request_key(request, output, self.policy_sha256, self.model_id)
+        key = request_key(request, output, self.model_policy_sha256, self.model_id)
         found = self.store.find_job(key)
         if found is not None:
             stored = StoredReply.model_validate_json(found)

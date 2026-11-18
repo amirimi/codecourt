@@ -224,7 +224,7 @@ The store is reached through one protocol with five operations: `put_object(byte
 
 ### Jobs and replay
 
-A job key is the SHA-256 of the stage name, the hashes of its inputs in a canonical order, `policy.yaml`'s hash, the prompt file's hash and the model identifier. A stage first looks for its key under any run and reuses the stored result. A model reply is stored as the bytes received. A request that times out after it was sent is recorded as possibly billed. A run that stops resumes from the last committed job, and `replay` needs nothing but the store.
+A job key is the SHA-256 of the stage name, the hashes of its inputs in a canonical order, the hash of `policy.yaml`'s `model` section, the prompt file's hash and the model identifier. A stage first looks for its key under any run and reuses the stored result. A model reply is stored as the bytes received. A request that times out after it was sent is recorded as possibly billed. A run that stops resumes from the last committed job, and `replay` needs nothing but the store.
 
 ## 5. Contracts
 
@@ -1298,6 +1298,8 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 9 | A release whose notes are not found at its tag is told by no beat, and F1 reveals the merge in its place | A beat that quotes a tag fails S3, and click 3504's F3 stopped there |
 | 9, claims | The `input_untested` absence query reads a parametrize table by its argument names, so a test row passes an input when the call's named argument takes that row's value | The query compared each whole row, input and expected result together, with the input alone. requests 7309 passed every gate with a false absence: four rows at the reviewed revision passed exactly the probe's input |
 | 16 | A journey whose cut and excerpts K1 refuses stops before composing | With the pair published, F1 stopped on K1 and F3 would have composed the same fix only to stop on K1 at validation |
+| 3, 19 | F3 is disabled in `policy.yaml`, and rulebook 4 replaces the families with one function's history | The owner read attrs 675, an F3 that passed every gate, and could not tell what it asked. Its reveal restated merge dates, as section 19 foresaw for an obvious approval |
+| 4 | The job key holds the hash of `policy.yaml`'s `model` section, the only policy fields a model request reads. The recorded replies were moved to the new keys, with no request made | Disabling F3 changed the whole file's hash, and every recorded reply stopped answering |
 
 ### Feasibility answers
 

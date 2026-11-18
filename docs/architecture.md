@@ -52,7 +52,7 @@ An empty database is created from the baseline and upgraded. A database created 
 
 ## What the API withholds before a call
 
-A case's diff is built from its before and after files, wrapped as a standard multi-file git patch and validated with `unidiff` before it reaches the client.
+A case's diff is built from its before and after files as one hunk per file that spans both versions whole, wrapped as a standard multi-file git patch and validated with `unidiff` before it reaches the client. The client folds the unchanged stretches, so the patch carries every enclosing signature.
 
 A case's payload carries the diff, context, the four directions and, when drawn, the illustration without its after-call parts and with only its before-call scenes. Each direction's echo, the case's Unwind with its quotes and after-call scenes, the whole drawing, the lesson and the provenance exist only in an attempt's response, which requires a kept call.
 
