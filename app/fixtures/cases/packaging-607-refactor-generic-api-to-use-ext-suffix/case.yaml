@@ -1,0 +1,105 @@
+key: packaging-607-refactor-generic-api-to-use-ext-suffix
+repository: pypa/packaging
+language: Python
+title: refactor _generic_api to use EXT_SUFFIX
+topic: ABI tag from EXT_SUFFIX
+lesson: When code derives an identifier from an environment value, check what that value returns on every implementation,
+  because the same field can differ across them.
+area: Tags
+situation: '`_generic_abi` used to yield the `SOABI` value as the ABI tag. It now parses `EXT_SUFFIX` and returns a list of
+  tags.'
+context: '`generic_tags` builds interpreter, ABI and platform tag triples and calls `_generic_abi` when no abis are passed
+  in. `sys_tags` reaches it through `generic_tags()` whenever the interpreter name is not `cp`. The tests set `EXT_SUFFIX`
+  for several implementations.'
+files:
+- path: src/packaging/tags.py
+  before: tags.before.py
+  after: tags.after.py
+views:
+- key: caller
+  label: Caller
+  path: src/packaging/tags.py
+  file: caller.py
+- key: tests
+  label: Tests
+  path: tests/test_tags.py
+  file: tests.py
+directions:
+- key: carry
+  label: Parse EXT_SUFFIX for the ABI tag
+  detail: '`_generic_abi` splits `EXT_SUFFIX` per implementation and returns a list of tags.'
+  echo: Pull request 607 shipped in packaging 23.0 on 8 January 2023, and at its merged head the test `test__generic_abi_error`
+    passed.
+- key: narrow
+  label: Keep SOABI, add PyPy special case
+  detail: Only PyPy would get ABI parsing from `EXT_SUFFIX`; others would keep using `SOABI`.
+  echo: The project had pull request 607 merged on 23 December 2022, which refactored the ABI tag to use `EXT_SUFFIX`.
+- key: keep
+  label: Keep using SOABI
+  detail: '`_generic_abi` keeps yielding the normalized `SOABI` value when it is set.'
+  echo: The issue reported that the ABI tag equalled the SOABI value, which on CPython is `"cpython-38-x86_64-linux-gnu"`.
+- key: hold
+  label: Hold for another approach
+  detail: Hold the change and look for another way to get the ABI tag from the interpreter.
+  echo: Issue 606 reported that the ABI tag in `_generic_abi` equalled the SOABI value. Pull request 607 was merged on 23
+    December 2022, and packaging 23.0 followed sixteen days later.
+taken: carry
+unwind:
+- date: '2023-01-08'
+  kind: released
+  tab: The release that shipped it
+  title: The change shipped in a release
+  text: Packaging 23.0 shipped on 8 January 2023 and contained pull request 607. Its changelog lists the refactor of `tags._generic_api`
+    to use `EXT_SUFFIX`.
+  sources:
+  - label: Release notes
+    url: https://github.com/pypa/packaging/blob/e3f218269c0f2fd2aff228b310d7f474a3ffd487/CHANGELOG.rst
+    file: CHANGELOG-23.0.md
+    quote: Refactor ``tags._generic_api`` to use ``EXT_SUFFIX`` (:issue:`607`)
+- date: '2026-07-21'
+  kind: broke
+  tab: A follow-up is reported
+  title: A later pull request reported
+  text: Pull request 1347 was reported on 21 July 2026, and the pull request says it yields ABI tags lazily instead of building
+    lists. At its base, the test `test__generic_abi_error` passed.
+  sources:
+  - label: Pull request 1347
+    url: https://github.com/pypa/packaging/pull/1347
+    file: pull-1347.md
+    quote: I think this is slightly nicer, and it ties to https://github.com/pypa/packaging/pull/611 nicely.
+  cites:
+  - path: src/packaging/tags.py
+    side: new
+    text: ext_suffix = _get_config_var("EXT_SUFFIX", warn=True)
+- date: '2026-08-11'
+  kind: merged
+  tab: The follow-up merged
+  title: The follow-up was merged
+  text: Pull request 1347 was merged on 11 August 2026. It corrects the change from pull request 607.
+  sources:
+  - label: Pull request 1347
+    url: https://github.com/pypa/packaging/pull/1347
+    file: pull-1347.md
+    quote: Review after 26.3.
+provenance:
+  kind: adapted
+  source_label: pypa/packaging pull request 607
+  source_url: https://github.com/pypa/packaging/pull/607
+  note: 'Cut from `src/packaging/tags.py` at 97db7175 and d4632d9a. Shown: `_generic_abi`, `_get_config_var`, `_normalize_string`,
+    `generic_tags`, `interpreter_name`.'
+record:
+  outcome: merged_then_fixed
+  base: 97db7175675a618b78838ccdf4b78108d3eca6f3
+  reviewed: d4632d9a45364ea7dd53493953591b4cf67b93f0
+  checked_through: '2026-11-18'
+  review_notes: []
+  later:
+  - date: '2023-01-08'
+    summary: packaging 23.0 is released.
+    url: https://github.com/pypa/packaging/blob/e3f218269c0f2fd2aff228b310d7f474a3ffd487/CHANGELOG.rst
+  - date: '2026-07-21'
+    summary: Pull request 1347 is reported.
+    url: https://github.com/pypa/packaging/pull/1347
+  - date: '2026-08-11'
+    summary: Pull request 1347 is merged.
+    url: https://github.com/pypa/packaging/pull/1347

@@ -1,0 +1,25 @@
+key: packaging-versions
+title: How packaging compares versions
+destination: Review packaging changes and say which versions, markers and tags each one accepts.
+introduction: Changes to the parts of packaging that parse and compare versions, specifiers, markers and tags. Each shows
+  the real code with the plumbing cut away.
+service:
+- name: _normalize_string
+  signature: 'def _normalize_string(string: str) -> str:'
+- name: _get_config_var
+  signature: 'def _get_config_var(name: str, warn: bool = False) -> Union[int, str, None]:'
+- name: _generic_abi
+  signature: 'def _generic_abi() -> Iterator[str]:'
+- name: _generic_abi
+  signature: 'def _generic_abi() -> List[str]:'
+topics:
+- python
+- packaging
+- versioning
+- pip
+next_step:
+  label: Review historical changes
+  url: /archive
+  note: Real changes from other projects, with their recorded outcomes.
+cases:
+- packaging-607-refactor-generic-api-to-use-ext-suffix

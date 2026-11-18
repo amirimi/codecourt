@@ -1,0 +1,5979 @@
+{
+  "schema_version": 1,
+  "rulebook": 4,
+  "family": "lineage",
+  "case": "packaging-607-refactor-generic-api-to-use-ext-suffix",
+  "function": "src/packaging/tags.py::_generic_abi",
+  "revision": 1,
+  "plan": {
+    "schema_version": 1,
+    "id": "plan_c79fa235e5512904",
+    "family": "lineage",
+    "episode": "ep_f5119497989f48c8",
+    "cuts": [
+      "cut_2b243750e1ef6b84"
+    ],
+    "exhibits": [
+      {
+        "schema_version": 1,
+        "id": "exhibit_b337d8a30dc21cb6",
+        "kind": "code",
+        "ref": "xc_ce8de9d2598189bc",
+        "disclose": "entry",
+        "available_by": "2022-12-23T19:56:12Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_273a007d1a3cb5b2",
+        "kind": "view",
+        "ref": "xc_57b8019da99df26b",
+        "disclose": "on_request",
+        "available_by": "2022-12-23T19:56:12Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_e7f4c00c2ccf628a",
+        "kind": "view",
+        "ref": "xc_40e0f4079c766b55",
+        "disclose": "on_request",
+        "available_by": "2022-12-23T19:56:12Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_d1d19b677c14c20a",
+        "kind": "event",
+        "ref": "ev_ff7f372de084f6d6",
+        "disclose": "after_decision",
+        "available_by": "2023-01-08T18:18:22Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_848d03febbf81148",
+        "kind": "event",
+        "ref": "ev_1225c24f6aa7f3d8",
+        "disclose": "after_decision",
+        "available_by": "2026-07-21T16:11:03Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_014e17c7cbe5514e",
+        "kind": "event",
+        "ref": "ev_256f87b52d9ac588",
+        "disclose": "after_decision",
+        "available_by": "2026-08-11T21:43:07Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_b2854f9e0175ca68",
+        "kind": "quote",
+        "ref": "82002675dac3b6ca38154426c04ecf840a2aeeae831d3063356949d9b74cd9bf",
+        "disclose": "after_decision",
+        "available_by": null
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_01d034b6b57d0a6c",
+        "kind": "quote",
+        "ref": "5acdbeda057a613d179233a1014d018ae2fba53a4260ae361e3aacf279480994",
+        "disclose": "after_decision",
+        "available_by": "2026-07-21T16:52:27Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_c328fe948dd2e1c0",
+        "kind": "quote",
+        "ref": "d74f2d4b019069e816a84b471f388718ad36aa29aa591807d3805d0f202d3d96",
+        "disclose": "after_decision",
+        "available_by": "2026-07-21T16:52:27Z"
+      }
+    ],
+    "quotes": [
+      {
+        "schema_version": 1,
+        "version_id": "av_12f10060b5d2d9d0",
+        "start": 136,
+        "end": 203,
+        "sha256": "82002675dac3b6ca38154426c04ecf840a2aeeae831d3063356949d9b74cd9bf"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_ece44787b3467682",
+        "start": 132,
+        "end": 229,
+        "sha256": "5acdbeda057a613d179233a1014d018ae2fba53a4260ae361e3aacf279480994"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_ece44787b3467682",
+        "start": 231,
+        "end": 249,
+        "sha256": "d74f2d4b019069e816a84b471f388718ad36aa29aa591807d3805d0f202d3d96"
+      }
+    ],
+    "beats": [
+      {
+        "schema_version": 1,
+        "id": "cut_2b243750e1ef6b84:entry",
+        "phase": "entry",
+        "exhibits": [
+          "exhibit_b337d8a30dc21cb6"
+        ],
+        "prose": {
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "refactor _generic_api to use EXT_SUFFIX",
+              "rendered": "refactor _generic_api to use EXT_SUFFIX",
+              "claims": []
+            }
+          ],
+          "topic": [
+            {
+              "schema_version": 1,
+              "template": "ABI tag from EXT_SUFFIX",
+              "rendered": "ABI tag from EXT_SUFFIX",
+              "claims": []
+            }
+          ],
+          "area": [
+            {
+              "schema_version": 1,
+              "template": "Tags",
+              "rendered": "Tags",
+              "claims": []
+            }
+          ],
+          "situation": [
+            {
+              "schema_version": 1,
+              "template": "`_generic_abi` used to yield the `SOABI` value as the ABI tag. It now parses `EXT_SUFFIX` and returns a list of tags.",
+              "rendered": "`_generic_abi` used to yield the `SOABI` value as the ABI tag. It now parses `EXT_SUFFIX` and returns a list of tags.",
+              "claims": []
+            }
+          ],
+          "context": [
+            {
+              "schema_version": 1,
+              "template": "`generic_tags` builds interpreter, ABI and platform tag triples and calls `_generic_abi` when no abis are passed in. `sys_tags` reaches it through `generic_tags()` whenever the interpreter name is not `cp`. The tests set `EXT_SUFFIX` for several implementations.",
+              "rendered": "`generic_tags` builds interpreter, ABI and platform tag triples and calls `_generic_abi` when no abis are passed in. `sys_tags` reaches it through `generic_tags()` whenever the interpreter name is not `cp`. The tests set `EXT_SUFFIX` for several implementations.",
+              "claims": []
+            }
+          ]
+        },
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_2b243750e1ef6b84:explore",
+        "phase": "explore",
+        "exhibits": [
+          "exhibit_273a007d1a3cb5b2",
+          "exhibit_e7f4c00c2ccf628a"
+        ],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_2b243750e1ef6b84:decide",
+        "phase": "decide",
+        "exhibits": [],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": "decision_df100c32ca79f2dd"
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_2b243750e1ef6b84:reveal:ev_ff7f372de084f6d6",
+        "phase": "reveal",
+        "exhibits": [
+          "exhibit_d1d19b677c14c20a",
+          "exhibit_b2854f9e0175ca68"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "The release that shipped it",
+              "rendered": "The release that shipped it",
+              "claims": [
+                "claim_a59189ac66da0234"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "The change shipped in a release",
+              "rendered": "The change shipped in a release",
+              "claims": [
+                "claim_a59189ac66da0234",
+                "claim_101034edb8c17e47"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:23.0} shipped on {date:E2} and contained {pr:607}.",
+              "rendered": "Packaging 23.0 shipped on 8 January 2023 and contained pull request 607.",
+              "claims": [
+                "claim_a59189ac66da0234",
+                "claim_101034edb8c17e47",
+                "claim_46c4072a95db86ab"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "Its changelog lists the refactor of `tags._generic_api` to use `EXT_SUFFIX`.",
+              "rendered": "Its changelog lists the refactor of `tags._generic_api` to use `EXT_SUFFIX`.",
+              "claims": [
+                "claim_451d91f18a53ee30"
+              ]
+            }
+          ]
+        },
+        "event": "ev_ff7f372de084f6d6",
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_2b243750e1ef6b84:after:ev_1225c24f6aa7f3d8",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_848d03febbf81148",
+          "exhibit_01d034b6b57d0a6c"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "A follow-up is reported",
+              "rendered": "A follow-up is reported",
+              "claims": [
+                "claim_73cedbc1e1f842aa"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "A later pull request reported",
+              "rendered": "A later pull request reported",
+              "claims": [
+                "claim_73cedbc1e1f842aa"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{pr:1347} was reported on {date:E3}, and the pull request says it yields ABI tags lazily instead of building lists.",
+              "rendered": "Pull request 1347 was reported on 21 July 2026, and the pull request says it yields ABI tags lazily instead of building lists.",
+              "claims": [
+                "claim_73cedbc1e1f842aa",
+                "claim_e1f8319f10ac0093"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "At its base, the test `test__generic_abi_error` passed.",
+              "rendered": "At its base, the test `test__generic_abi_error` passed.",
+              "claims": [
+                "claim_4af777a86b4a90e9"
+              ]
+            }
+          ]
+        },
+        "event": "ev_1225c24f6aa7f3d8",
+        "cites": [
+          {
+            "schema_version": 1,
+            "version_id": "av_feb1c3da676b617e",
+            "start": 243,
+            "end": 243,
+            "sha256": "f564d8a230c61c6a3be6601607d86f8c379048dc10240ec4f71ecee08ca5c2bf"
+          }
+        ],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_2b243750e1ef6b84:after:ev_256f87b52d9ac588",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_014e17c7cbe5514e",
+          "exhibit_c328fe948dd2e1c0"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "The follow-up merged",
+              "rendered": "The follow-up merged",
+              "claims": [
+                "claim_bee2b6644302648b"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "The follow-up was merged",
+              "rendered": "The follow-up was merged",
+              "claims": [
+                "claim_bee2b6644302648b"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{pr:1347} was merged on {date:E4}.",
+              "rendered": "Pull request 1347 was merged on 11 August 2026.",
+              "claims": [
+                "claim_bee2b6644302648b"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "It corrects the change from {pr:607}.",
+              "rendered": "It corrects the change from pull request 607.",
+              "claims": [
+                "claim_9c495df44accc2b1"
+              ]
+            }
+          ]
+        },
+        "event": "ev_256f87b52d9ac588",
+        "cites": [],
+        "decision": null
+      }
+    ],
+    "decisions": [
+      {
+        "schema_version": 1,
+        "id": "decision_df100c32ca79f2dd",
+        "cut": "cut_2b243750e1ef6b84",
+        "question": null,
+        "options": [
+          {
+            "schema_version": 1,
+            "role": "accept",
+            "label": "Parse EXT_SUFFIX for the ABI tag",
+            "detail": "`_generic_abi` splits `EXT_SUFFIX` per implementation and returns a list of tags.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_feb1c3da676b617e",
+                "start": 246,
+                "end": 246,
+                "sha256": "68b73297f7083eb895526ac9b6c563e1c70d812ae4e355d62dfbcc370444f666"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_feb1c3da676b617e",
+                "start": 249,
+                "end": 249,
+                "sha256": "4e251af3eb1e896817c1607c3869c69d49594dd5f406499cc38f9363637db1e1"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_feb1c3da676b617e",
+                "start": 245,
+                "end": 245,
+                "sha256": "47197a21f52f54a2e264068fc6d6e954a08725d9896be67cb47cd69d863dfa6e"
+              }
+            ],
+            "grounding": "proposed_change",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "{pr:607} shipped in {release:23.0} on {date:E2}, and at its merged head the test `test__generic_abi_error` passed.",
+                "rendered": "Pull request 607 shipped in packaging 23.0 on 8 January 2023, and at its merged head the test `test__generic_abi_error` passed.",
+                "claims": [
+                  "claim_a59189ac66da0234",
+                  "claim_46c4072a95db86ab",
+                  "claim_411111816375ff43"
+                ]
+              }
+            ]
+          },
+          {
+            "schema_version": 1,
+            "role": "accept_narrower",
+            "label": "Keep SOABI, add PyPy special case",
+            "detail": "Only PyPy would get ABI parsing from `EXT_SUFFIX`; others would keep using `SOABI`.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_feb1c3da676b617e",
+                "start": 257,
+                "end": 257,
+                "sha256": "a86512ff6fc7a036ee9cb5ee7fd20130c60d5a20a38580ecd94abd195fcee09e"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_feb1c3da676b617e",
+                "start": 258,
+                "end": 258,
+                "sha256": "fcd8b39ceaae69d9f47677b89f9dfe4233f8d73763d88afd649d8511deb9178d"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_c898925eae416afa",
+                "start": 229,
+                "end": 229,
+                "sha256": "bdd69d1ee94f5eba3c17c7cc24ef5a70ed32112fb822958a3cbe249daf28973b"
+              }
+            ],
+            "grounding": "counterfactual",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "The project had {pr:607} merged on {date:E1}, which refactored the ABI tag to use `EXT_SUFFIX`.",
+                "rendered": "The project had pull request 607 merged on 23 December 2022, which refactored the ABI tag to use `EXT_SUFFIX`.",
+                "claims": [
+                  "claim_8f56bbfb2eb18d08",
+                  "claim_451d91f18a53ee30"
+                ]
+              }
+            ]
+          },
+          {
+            "schema_version": 1,
+            "role": "keep_existing",
+            "label": "Keep using SOABI",
+            "detail": "`_generic_abi` keeps yielding the normalized `SOABI` value when it is set.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_c898925eae416afa",
+                "start": 229,
+                "end": 229,
+                "sha256": "bdd69d1ee94f5eba3c17c7cc24ef5a70ed32112fb822958a3cbe249daf28973b"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_c898925eae416afa",
+                "start": 231,
+                "end": 231,
+                "sha256": "3626570e6f85ad0420325682d80a2b219f6aaf31bf62cac820fbfd993e1de59d"
+              }
+            ],
+            "grounding": "existing_code",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "The issue reported that the ABI tag equalled the SOABI value, which on CPython is `\"cpython-38-x86_64-linux-gnu\"`.",
+                "rendered": "The issue reported that the ABI tag equalled the SOABI value, which on CPython is `\"cpython-38-x86_64-linux-gnu\"`.",
+                "claims": [
+                  "claim_df76a8639169f0ca",
+                  "claim_70f7dbd070ee5352"
+                ]
+              }
+            ]
+          },
+          {
+            "schema_version": 1,
+            "role": "defer",
+            "label": "Hold for another approach",
+            "detail": "Hold the change and look for another way to get the ABI tag from the interpreter.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_feb1c3da676b617e",
+                "start": 261,
+                "end": 261,
+                "sha256": "ef4903f846f72691043972ec03dcc3abf13d733d60e05716a3eb7e4a23f57cee"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_feb1c3da676b617e",
+                "start": 263,
+                "end": 263,
+                "sha256": "02f4103bd2cc2e9dd769cd82a789e6d8833a309a4fc95b6edc0d48b7a4275fb1"
+              }
+            ],
+            "grounding": "counterfactual",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "{issue:606} reported that the ABI tag in `_generic_abi` equalled the SOABI value.",
+                "rendered": "Issue 606 reported that the ABI tag in `_generic_abi` equalled the SOABI value.",
+                "claims": [
+                  "claim_df76a8639169f0ca"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "{pr:607} was merged on {date:E1}, and {release:23.0} followed {interval:E1,E2}.",
+                "rendered": "Pull request 607 was merged on 23 December 2022, and packaging 23.0 followed sixteen days later.",
+                "claims": [
+                  "claim_8f56bbfb2eb18d08",
+                  "claim_a59189ac66da0234"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "central_claim": "claim_411111816375ff43",
+    "payoff": [
+      {
+        "schema_version": 1,
+        "template": "When code derives an identifier from an environment value, check what that value returns on every implementation, because the same field can differ across them.",
+        "rendered": "When code derives an identifier from an environment value, check what that value returns on every implementation, because the same field can differ across them.",
+        "claims": [
+          "claim_c35722f083a66abe"
+        ]
+      }
+    ],
+    "target": "licode_case",
+    "templated": []
+  },
+  "adapter": "licode_case@1",
+  "cuts": [
+    {
+      "schema_version": 1,
+      "id": "cut_2b243750e1ef6b84",
+      "family": "lineage",
+      "subject": "av_022bb490adceec93",
+      "subject_title": "refactor _generic_api to use EXT_SUFFIX",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "d4632d9a45364ea7dd53493953591b4cf67b93f0",
+        "base": "97db7175675a618b78838ccdf4b78108d3eca6f3",
+        "teaching_base": "97db7175675a618b78838ccdf4b78108d3eca6f3"
+      },
+      "boundary": "2022-12-23T19:56:12Z",
+      "boundary_basis": "ev_b1acfe552ac32c2a",
+      "admitted": [
+        "av_022bb490adceec93",
+        "av_15d8aa4a3282fd04",
+        "av_2a4871980c484f52",
+        "av_c898925eae416afa",
+        "av_feb1c3da676b617e"
+      ],
+      "excluded": [],
+      "prerequisite": null
+    },
+    {
+      "schema_version": 1,
+      "id": "cut_ee2a3eee18cc6347",
+      "family": "lineage",
+      "subject": "av_ece44787b3467682",
+      "subject_title": "refactor(tags): make _generic_abi and _cpython_abis iterators",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "298c5bcd53daf13591e505cde7f103b60ae4bc56",
+        "base": "902ca322a745e135c3d49af5ab66eca4fce084c5",
+        "teaching_base": "902ca322a745e135c3d49af5ab66eca4fce084c5"
+      },
+      "boundary": "2026-08-11T21:43:07Z",
+      "boundary_basis": "ev_256f87b52d9ac588",
+      "admitted": [
+        "av_022bb490adceec93",
+        "av_4abd76094d1eb1ad",
+        "av_502c536c1b4815d6",
+        "av_dc2af02e4cd46f51",
+        "av_ece44787b3467682"
+      ],
+      "excluded": [
+        [
+          "av_12f10060b5d2d9d0",
+          "availability unknown"
+        ]
+      ],
+      "prerequisite": "cut_2b243750e1ef6b84"
+    }
+  ],
+  "versions": [
+    {
+      "schema_version": 1,
+      "id": "av_ece44787b3467682",
+      "provider": "github",
+      "repository": "pypa/packaging",
+      "kind": "pull",
+      "native_id": "1347",
+      "version_key": "edit:2026-07-21T16:52:27Z",
+      "url": "https://github.com/pypa/packaging/pull/1347",
+      "author": "henryiii",
+      "agent": "unknown",
+      "object_sha256": "cd80f1420a1c1d266c8eca43e4a0f4e8401eff0394d8fa29e516ce382d713407",
+      "text_sha256": "3b17212eacd9f004c3496eec3907bc359954b13f7fcab28a44f86847922701eb",
+      "created_at": "2026-07-21T16:11:03Z",
+      "edited_at": "2026-07-21T16:52:27Z",
+      "fetched_at": "2026-11-18T14:17:44.125651Z",
+      "available_by": "2026-07-21T16:52:27Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_022bb490adceec93",
+      "provider": "github",
+      "repository": "pypa/packaging",
+      "kind": "pull",
+      "native_id": "607",
+      "version_key": "edit:2022-11-10T13:33:37Z",
+      "url": "https://github.com/pypa/packaging/pull/607",
+      "author": "mattip",
+      "agent": "unknown",
+      "object_sha256": "f3ff5ba97f80c7d711116eb1c86c62f5ddbd040a0017dd9ddb299bf1481fa097",
+      "text_sha256": "94b66af0f35471b4d4e7b6d2ee9fbcb6824aae5c26c02cf9a013ef821db273f0",
+      "created_at": "2022-11-02T08:19:49Z",
+      "edited_at": "2022-11-10T13:33:37Z",
+      "fetched_at": "2026-11-18T14:17:44.125651Z",
+      "available_by": "2022-11-10T13:33:37Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2a4871980c484f52",
+      "provider": "github",
+      "repository": "pypa/packaging",
+      "kind": "issue",
+      "native_id": "606",
+      "version_key": "b4d7a9e2e8242f29a890e71f73eebdbb54b90b41e8218f4361ec0d08fce52ab7",
+      "url": "https://github.com/pypa/packaging/issues/606",
+      "author": "mattip",
+      "agent": "unknown",
+      "object_sha256": "b721e989cffebf1a102bb6f4444cf82e2a8ba949a9a1b87836a282e3d0854895",
+      "text_sha256": "b4d7a9e2e8242f29a890e71f73eebdbb54b90b41e8218f4361ec0d08fce52ab7",
+      "created_at": "2022-11-01T22:27:09Z",
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.125651Z",
+      "available_by": "2022-11-01T22:27:09Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b9d483cd700491ed",
+      "provider": "github",
+      "repository": "pypa/packaging",
+      "kind": "issue",
+      "native_id": "635",
+      "version_key": "0e735430117e29d72b03b86ee6e58d401e4c20bf491f542b58fa98efa78590e6",
+      "url": "https://github.com/pypa/packaging/issues/635",
+      "author": "pradyunsg",
+      "agent": "unknown",
+      "object_sha256": "1014bbcce6a8838dcd3b1dab37a7834764a2a6539051a226339d31f1505917e5",
+      "text_sha256": "0e735430117e29d72b03b86ee6e58d401e4c20bf491f542b58fa98efa78590e6",
+      "created_at": "2022-12-08T23:17:48Z",
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.125651Z",
+      "available_by": "2022-12-08T23:17:48Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f2532d6bfc98d7f2",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "commit",
+      "native_id": "30554f503a5368aabf6ee571bd9cdf29d5f00c12",
+      "version_key": "04cd407432f783e18a95e015946324d7a0ea2abf32b67ca5533222a1495511f0",
+      "url": "https://github.com/pypa/packaging/commit/30554f503a5368aabf6ee571bd9cdf29d5f00c12",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "04cd407432f783e18a95e015946324d7a0ea2abf32b67ca5533222a1495511f0",
+      "text_sha256": "04cd407432f783e18a95e015946324d7a0ea2abf32b67ca5533222a1495511f0",
+      "created_at": "2022-12-23T19:56:12Z",
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.125651Z",
+      "available_by": "2022-12-23T19:56:12Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_022bb490adceec93"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8100447ce01a46ed",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "tag",
+      "native_id": "23.0",
+      "version_key": "17fdc67ea00186aaf8f38a1e212eafdbbe52bf3adcf79c1c10a0ed76e1085679",
+      "url": "https://github.com/pypa/packaging/releases/tag/23.0",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "17fdc67ea00186aaf8f38a1e212eafdbbe52bf3adcf79c1c10a0ed76e1085679",
+      "text_sha256": "17fdc67ea00186aaf8f38a1e212eafdbbe52bf3adcf79c1c10a0ed76e1085679",
+      "created_at": "2023-01-08T18:18:22Z",
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.125651Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_12f10060b5d2d9d0",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487",
+      "version_key": "d08786cfc728c9e8555bcd669a039f3399b5a98c142e950739f1c68288039983",
+      "url": "https://github.com/pypa/packaging/blob/e3f218269c0f2fd2aff228b310d7f474a3ffd487/CHANGELOG.rst",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d08786cfc728c9e8555bcd669a039f3399b5a98c142e950739f1c68288039983",
+      "text_sha256": "d08786cfc728c9e8555bcd669a039f3399b5a98c142e950739f1c68288039983",
+      "created_at": "2023-01-08T18:18:22Z",
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.125651Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c898925eae416afa",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "src/packaging/tags.py@97db7175675a618b78838ccdf4b78108d3eca6f3",
+      "version_key": "7a1215cd2b429849061c6b5aa35b4e6c1ccadbea4165f65ffc1457a5238e3a1a",
+      "url": "https://github.com/pypa/packaging/blob/97db7175675a618b78838ccdf4b78108d3eca6f3/src/packaging/tags.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "7a1215cd2b429849061c6b5aa35b4e6c1ccadbea4165f65ffc1457a5238e3a1a",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.344941Z",
+      "available_by": "2022-12-23T19:56:12Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_bd82e7b97d557615"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_feb1c3da676b617e",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "src/packaging/tags.py@d4632d9a45364ea7dd53493953591b4cf67b93f0",
+      "version_key": "7ce2a76557e2537a1cf423d2ce3254b0c9395537e039fa4d856a1b507d2c0258",
+      "url": "https://github.com/pypa/packaging/blob/d4632d9a45364ea7dd53493953591b4cf67b93f0/src/packaging/tags.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "7ce2a76557e2537a1cf423d2ce3254b0c9395537e039fa4d856a1b507d2c0258",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.345105Z",
+      "available_by": "2022-12-23T19:56:12Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_bd82e7b97d557615"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_92a8cff0a44e7c1c",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "tests/test_tags.py@97db7175675a618b78838ccdf4b78108d3eca6f3",
+      "version_key": "4e7f5fa8d5a6f7cfa01dbb22eb07e261e7262fb4b3cf2372003a7f20dc5f65ee",
+      "url": "https://github.com/pypa/packaging/blob/97db7175675a618b78838ccdf4b78108d3eca6f3/tests/test_tags.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "4e7f5fa8d5a6f7cfa01dbb22eb07e261e7262fb4b3cf2372003a7f20dc5f65ee",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.345224Z",
+      "available_by": "2022-12-23T19:56:12Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_bd82e7b97d557615"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_15d8aa4a3282fd04",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "tests/test_tags.py@d4632d9a45364ea7dd53493953591b4cf67b93f0",
+      "version_key": "e0b008472192639967846c6285d9f4430bd389b73156740203bedf52928cc598",
+      "url": "https://github.com/pypa/packaging/blob/d4632d9a45364ea7dd53493953591b4cf67b93f0/tests/test_tags.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "e0b008472192639967846c6285d9f4430bd389b73156740203bedf52928cc598",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.345322Z",
+      "available_by": "2022-12-23T19:56:12Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_bd82e7b97d557615"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_0c84b86d4638b542",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "tests/test_tags.py@30554f503a5368aabf6ee571bd9cdf29d5f00c12",
+      "version_key": "e0b008472192639967846c6285d9f4430bd389b73156740203bedf52928cc598",
+      "url": "https://github.com/pypa/packaging/blob/30554f503a5368aabf6ee571bd9cdf29d5f00c12/tests/test_tags.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "e0b008472192639967846c6285d9f4430bd389b73156740203bedf52928cc598",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.345434Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_dc2af02e4cd46f51",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "src/packaging/tags.py@298c5bcd53daf13591e505cde7f103b60ae4bc56",
+      "version_key": "cb460265422bb2c748c8c4a0dd8c9a0a15f9013905f5b1553ecf87d8078022ba",
+      "url": "https://github.com/pypa/packaging/blob/298c5bcd53daf13591e505cde7f103b60ae4bc56/src/packaging/tags.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "cb460265422bb2c748c8c4a0dd8c9a0a15f9013905f5b1553ecf87d8078022ba",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.490171Z",
+      "available_by": "2026-08-11T21:31:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_e92220296c71acbd"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_502c536c1b4815d6",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "src/packaging/tags.py@902ca322a745e135c3d49af5ab66eca4fce084c5",
+      "version_key": "9d644b1ba04664ae49e1b1d83ee6f8e2dc156e790e6f825d694841836c39f0a4",
+      "url": "https://github.com/pypa/packaging/blob/902ca322a745e135c3d49af5ab66eca4fce084c5/src/packaging/tags.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "9d644b1ba04664ae49e1b1d83ee6f8e2dc156e790e6f825d694841836c39f0a4",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.490351Z",
+      "available_by": "2026-08-11T21:31:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_e92220296c71acbd"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a9dbcdc128195260",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "tests/conftest.py@298c5bcd53daf13591e505cde7f103b60ae4bc56",
+      "version_key": "db1c9380b05876d19711a7ccb9d5e81de45f5cc93367b94137464ad49472514d",
+      "url": "https://github.com/pypa/packaging/blob/298c5bcd53daf13591e505cde7f103b60ae4bc56/tests/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "db1c9380b05876d19711a7ccb9d5e81de45f5cc93367b94137464ad49472514d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.490406Z",
+      "available_by": "2026-08-11T21:31:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_e92220296c71acbd"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b9b88767f9c11e3c",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "tests/conftest.py@902ca322a745e135c3d49af5ab66eca4fce084c5",
+      "version_key": "db1c9380b05876d19711a7ccb9d5e81de45f5cc93367b94137464ad49472514d",
+      "url": "https://github.com/pypa/packaging/blob/902ca322a745e135c3d49af5ab66eca4fce084c5/tests/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "db1c9380b05876d19711a7ccb9d5e81de45f5cc93367b94137464ad49472514d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.490448Z",
+      "available_by": "2026-08-11T21:31:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_e92220296c71acbd"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_4abd76094d1eb1ad",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "tests/test_tags.py@298c5bcd53daf13591e505cde7f103b60ae4bc56",
+      "version_key": "f396ceecab35ac1dcf5290f0ac11c2e02ebf5bc1f549432834b271f6579b90c4",
+      "url": "https://github.com/pypa/packaging/blob/298c5bcd53daf13591e505cde7f103b60ae4bc56/tests/test_tags.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f396ceecab35ac1dcf5290f0ac11c2e02ebf5bc1f549432834b271f6579b90c4",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.490584Z",
+      "available_by": "2026-08-11T21:31:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_e92220296c71acbd"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_acc0f2c003aea835",
+      "provider": "git",
+      "repository": "pypa/packaging",
+      "kind": "blob",
+      "native_id": "tests/test_tags.py@902ca322a745e135c3d49af5ab66eca4fce084c5",
+      "version_key": "dfb12f6fee48c89527cb8a2300452c4094fe035013ff896b541462b0401c1708",
+      "url": "https://github.com/pypa/packaging/blob/902ca322a745e135c3d49af5ab66eca4fce084c5/tests/test_tags.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "dfb12f6fee48c89527cb8a2300452c4094fe035013ff896b541462b0401c1708",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-11-18T14:17:44.490741Z",
+      "available_by": "2026-08-11T21:31:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_e92220296c71acbd"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-2-Clause"
+    }
+  ],
+  "excerpts": [
+    {
+      "schema_version": 1,
+      "id": "xc_ce8de9d2598189bc",
+      "kind": "change",
+      "path": "src/packaging/tags.py",
+      "name": "tags",
+      "view": null,
+      "before": {
+        "schema_version": 1,
+        "revision": "97db7175675a618b78838ccdf4b78108d3eca6f3",
+        "blob_version": "av_c898925eae416afa",
+        "kept": [
+          [
+            122,
+            123
+          ],
+          [
+            226,
+            261
+          ],
+          [
+            461,
+            468
+          ]
+        ],
+        "markers": [],
+        "sha256": "d2a98a7a8ffb20e9dfbb9563fa627ac29348eb9522e4286c323bdcd239cba011"
+      },
+      "after": {
+        "schema_version": 1,
+        "revision": "d4632d9a45364ea7dd53493953591b4cf67b93f0",
+        "blob_version": "av_feb1c3da676b617e",
+        "kept": [
+          [
+            113,
+            119
+          ],
+          [
+            226,
+            297
+          ],
+          [
+            497,
+            507
+          ]
+        ],
+        "markers": [],
+        "sha256": "469563d9ded05905c91a211aa550b17430c7d280a326115d4a78b58e30b20180"
+      },
+      "members": [
+        "_generic_abi",
+        "_get_config_var",
+        "_normalize_string",
+        "generic_tags",
+        "interpreter_name"
+      ],
+      "left_out": [],
+      "marked": []
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_57b8019da99df26b",
+      "kind": "view",
+      "path": "src/packaging/tags.py",
+      "name": "caller",
+      "view": "caller",
+      "before": null,
+      "after": {
+        "schema_version": 1,
+        "revision": "d4632d9a45364ea7dd53493953591b4cf67b93f0",
+        "blob_version": "av_feb1c3da676b617e",
+        "kept": [
+          [
+            526,
+            546
+          ]
+        ],
+        "markers": [],
+        "sha256": "04d2415d1d4ff5a903071099b20f370a9aacf32f0d3201cc7661cef15760f462"
+      },
+      "members": [
+        "sys_tags"
+      ],
+      "left_out": [],
+      "marked": []
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_40e0f4079c766b55",
+      "kind": "view",
+      "path": "tests/test_tags.py",
+      "name": "tests",
+      "view": "tests",
+      "before": null,
+      "after": {
+        "schema_version": 1,
+        "revision": "d4632d9a45364ea7dd53493953591b4cf67b93f0",
+        "blob_version": "av_15d8aa4a3282fd04",
+        "kept": [
+          [
+            118,
+            118
+          ],
+          [
+            127,
+            130
+          ],
+          [
+            823,
+            897
+          ]
+        ],
+        "markers": [],
+        "sha256": "7c7eeb1311a5d2c93a0723e20cbde5a5968edbeb6a68cdf0356d81882d17f612"
+      },
+      "members": [
+        "TestInterpreterName.test_interpreter_short_names",
+        "TestGenericTags.test__generic_abi_macos",
+        "TestGenericTags.test__generic_abi_linux_cpython",
+        "TestGenericTags.test__generic_abi_jp",
+        "TestGenericTags.test__generic_abi_graal",
+        "TestGenericTags.test__generic_abi_none",
+        "TestGenericTags.test__generic_abi_error",
+        "TestGenericTags.test__generic_abi_linux_pypy",
+        "TestGenericTags.test__generic_abi_old_windows",
+        "TestGenericTags.test__generic_abi_windows",
+        "TestGenericTags.test__generic_abi_agree"
+      ],
+      "left_out": [],
+      "marked": []
+    }
+  ],
+  "relationships": [
+    {
+      "schema_version": 1,
+      "source": "av_022bb490adceec93",
+      "target": "av_2a4871980c484f52",
+      "kind": "closes",
+      "state": "explicit",
+      "method": "closing_keyword",
+      "basis": [
+        "av_022bb490adceec93"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_022bb490adceec93",
+      "target": "av_b9d483cd700491ed",
+      "kind": "references",
+      "state": "explicit",
+      "method": "timeline",
+      "basis": [
+        "av_022bb490adceec93"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_022bb490adceec93",
+      "target": "av_f2532d6bfc98d7f2",
+      "kind": "contains",
+      "state": "explicit",
+      "method": "ancestry",
+      "basis": [
+        "av_022bb490adceec93"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_022bb490adceec93",
+      "target": "av_f2532d6bfc98d7f2",
+      "kind": "introduces",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_b83b4c41da05472c",
+        "ob_81fcd4a4cfa58525"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_ece44787b3467682",
+      "target": "av_f2532d6bfc98d7f2",
+      "kind": "corrects",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_b83b4c41da05472c",
+        "ob_81fcd4a4cfa58525"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_8100447ce01a46ed",
+      "target": "av_f2532d6bfc98d7f2",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_8100447ce01a46ed"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_8100447ce01a46ed",
+      "target": "av_022bb490adceec93",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_8100447ce01a46ed",
+        "av_f2532d6bfc98d7f2"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_12f10060b5d2d9d0",
+      "target": "av_022bb490adceec93",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_8100447ce01a46ed",
+        "av_f2532d6bfc98d7f2"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev_b1acfe552ac32c2a",
+      "kind": "merged",
+      "at": "2022-12-23T19:56:12Z",
+      "at_basis": "api_event",
+      "subject": "av_022bb490adceec93",
+      "number": 607,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_ff7f372de084f6d6",
+      "kind": "released",
+      "at": "2023-01-08T18:18:22Z",
+      "at_basis": "git_committer",
+      "subject": "av_12f10060b5d2d9d0",
+      "number": null,
+      "release": "23.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_1225c24f6aa7f3d8",
+      "kind": "reported",
+      "at": "2026-07-21T16:11:03Z",
+      "at_basis": "api_event",
+      "subject": "av_ece44787b3467682",
+      "number": 1347,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_256f87b52d9ac588",
+      "kind": "merged",
+      "at": "2026-08-11T21:43:07Z",
+      "at_basis": "api_event",
+      "subject": "av_ece44787b3467682",
+      "number": 1347,
+      "release": null
+    }
+  ],
+  "probes": [
+    {
+      "schema_version": 1,
+      "id": "pr_baf30f6e2c9b2127",
+      "tier": "harness",
+      "target": "src/packaging/tags.py::_generic_abi",
+      "args": [],
+      "self_attrs": {},
+      "read": "return",
+      "asserted": null,
+      "origin": "test_diff",
+      "origin_ref": null,
+      "overlay": null
+    },
+    {
+      "schema_version": 1,
+      "id": "pt_fd0cd776563ef2ae",
+      "tier": "tests",
+      "target": "tests/test_tags.py::TestGenericTags::test__generic_abi_error",
+      "args": [],
+      "self_attrs": {},
+      "read": "outcome",
+      "asserted": null,
+      "origin": "test_diff",
+      "origin_ref": {
+        "schema_version": 1,
+        "version_id": "av_0c84b86d4638b542",
+        "start": 860,
+        "end": 866,
+        "sha256": "f3987db8b953182ca872ff24676eddaf8e006d3125a61b78419a85037c3852fc"
+      },
+      "overlay": {
+        "schema_version": 1,
+        "revision": "30554f503a5368aabf6ee571bd9cdf29d5f00c12",
+        "paths": [
+          "tests/test_tags.py"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "schema_version": 1,
+      "id": "ob_82f79c4f379f43d3",
+      "probe_id": "pr_baf30f6e2c9b2127",
+      "revision": "902ca322a745e135c3d49af5ab66eca4fce084c5",
+      "outcome": "unharnessable",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [
+        314,
+        494
+      ],
+      "used": {
+        "src/packaging/tags.py": [
+          [
+            313,
+            319
+          ],
+          [
+            322,
+            323
+          ],
+          [
+            365,
+            395
+          ],
+          [
+            479,
+            520
+          ],
+          [
+            960,
+            961
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_bf7e93f2ea8d7c8a",
+      "probe_id": "pr_baf30f6e2c9b2127",
+      "revision": "298c5bcd53daf13591e505cde7f103b60ae4bc56",
+      "outcome": "value",
+      "value": {
+        "$type": "generator"
+      },
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/packaging/tags.py": [
+          [
+            313,
+            319
+          ],
+          [
+            322,
+            323
+          ],
+          [
+            365,
+            393
+          ],
+          [
+            477,
+            519
+          ],
+          [
+            959,
+            960
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_b83b4c41da05472c",
+      "probe_id": "pt_fd0cd776563ef2ae",
+      "revision": "902ca322a745e135c3d49af5ab66eca4fce084c5",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/packaging/tags.py": [
+          [
+            314,
+            317
+          ],
+          [
+            319,
+            319
+          ],
+          [
+            494,
+            496
+          ]
+        ],
+        "tests/conftest.py": [
+          [
+            18,
+            20
+          ]
+        ]
+      },
+      "harness_sha256": "be896116830b7fe243e74f80b3036927008aaaf09c20884702acb2bd0226cf87",
+      "image": "sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04",
+      "environment": "env_63c71efdb8725339",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_81fcd4a4cfa58525",
+      "probe_id": "pt_fd0cd776563ef2ae",
+      "revision": "298c5bcd53daf13591e505cde7f103b60ae4bc56",
+      "outcome": "failed",
+      "value": null,
+      "exception": "Failed",
+      "detail": "DID NOT RAISE SystemError",
+      "lines": [],
+      "used": {
+        "tests/conftest.py": [
+          [
+            18,
+            20
+          ]
+        ]
+      },
+      "harness_sha256": "be896116830b7fe243e74f80b3036927008aaaf09c20884702acb2bd0226cf87",
+      "image": "sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04",
+      "environment": "env_63c71efdb8725339",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_0285266308064cc3",
+      "probe_id": "pr_baf30f6e2c9b2127",
+      "revision": "97db7175675a618b78838ccdf4b78108d3eca6f3",
+      "outcome": "value",
+      "value": {
+        "$type": "generator"
+      },
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/packaging/tags.py": [
+          [
+            122,
+            123
+          ],
+          [
+            228,
+            231
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_dcf89a825ea4cb84",
+      "probe_id": "pr_baf30f6e2c9b2127",
+      "revision": "d4632d9a45364ea7dd53493953591b4cf67b93f0",
+      "outcome": "unharnessable",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [
+        114,
+        243
+      ],
+      "used": {
+        "src/packaging/tags.py": [
+          [
+            113,
+            119
+          ],
+          [
+            122,
+            123
+          ],
+          [
+            135,
+            168
+          ],
+          [
+            228,
+            266
+          ],
+          [
+            522,
+            523
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_6873e7b82211ebb3",
+      "probe_id": "pt_fd0cd776563ef2ae",
+      "revision": "97db7175675a618b78838ccdf4b78108d3eca6f3",
+      "outcome": "failed",
+      "value": null,
+      "exception": "Failed",
+      "detail": "DID NOT RAISE <class 'SystemError'>",
+      "lines": [],
+      "used": {},
+      "harness_sha256": "be896116830b7fe243e74f80b3036927008aaaf09c20884702acb2bd0226cf87",
+      "image": "sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04",
+      "environment": "env_c6cbfecc32906702",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_a8624c2c1259afd5",
+      "probe_id": "pt_fd0cd776563ef2ae",
+      "revision": "d4632d9a45364ea7dd53493953591b4cf67b93f0",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/packaging/tags.py": [
+          [
+            114,
+            117
+          ],
+          [
+            119,
+            119
+          ],
+          [
+            243,
+            245
+          ]
+        ]
+      },
+      "harness_sha256": "be896116830b7fe243e74f80b3036927008aaaf09c20884702acb2bd0226cf87",
+      "image": "sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04",
+      "environment": "env_9170367aba933136",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_ea7bebf7ba684e91",
+      "probe_id": "pr_baf30f6e2c9b2127",
+      "revision": "excerpt:d2a98a7a8ffb20e9dfbb9563fa627ac29348eb9522e4286c323bdcd239cba011",
+      "outcome": "value",
+      "value": {
+        "$type": "generator"
+      },
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/packaging/tags.py": [
+          [
+            1,
+            2
+          ],
+          [
+            5,
+            8
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_a13f4e5394793399",
+      "probe_id": "pr_baf30f6e2c9b2127",
+      "revision": "excerpt:469563d9ded05905c91a211aa550b17430c7d280a326115d4a78b58e30b20180",
+      "outcome": "unharnessable",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [
+        2,
+        25
+      ],
+      "used": {
+        "src/packaging/tags.py": [
+          [
+            1,
+            7
+          ],
+          [
+            10,
+            48
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    }
+  ],
+  "attribution": {
+    "schema_version": 1,
+    "result": "regressed",
+    "commit": "30554f503a5368aabf6ee571bd9cdf29d5f00c12",
+    "pull": 607,
+    "probes": [
+      "pt_fd0cd776563ef2ae"
+    ],
+    "probed": 9,
+    "path": [
+      "e78164be7cc250197a9b910955c5860257c86675",
+      "76bc450c18c909f5167f518cd310db550da0e0cb",
+      "41b0ad532bc3520cf0b800de1e94e1bfa94fe0a3",
+      "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+      "30554f503a5368aabf6ee571bd9cdf29d5f00c12",
+      "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+      "256686340e6b9247fae23045715d54bac9b3204c",
+      "391a25e6c39a7e43f13f25ac805279104430f3e7",
+      "f8630ea2b7c810de81841459dcdb481d5b7a1318"
+    ]
+  },
+  "claims": [
+    {
+      "schema_version": 1,
+      "id": "claim_8f56bbfb2eb18d08",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 607, at 2022-12-23T19:56:12+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_b1acfe552ac32c2a",
+      "query": null,
+      "available_by": "2022-12-23T19:56:12Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a59189ac66da0234",
+      "kind": "recorded_fact",
+      "text": "Event released: release 23.0, at 2023-01-08T18:18:22+00:00 (git_committer).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_ff7f372de084f6d6",
+      "query": null,
+      "available_by": "2023-01-08T18:18:22Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_73cedbc1e1f842aa",
+      "kind": "recorded_fact",
+      "text": "Event reported: pull request 1347, at 2026-07-21T16:11:03+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_1225c24f6aa7f3d8",
+      "query": null,
+      "available_by": "2026-07-21T16:11:03Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_bee2b6644302648b",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 1347, at 2026-08-11T21:43:07+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_256f87b52d9ac588",
+      "query": null,
+      "available_by": "2026-08-11T21:43:07Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_563f2daf254eafec",
+      "kind": "recorded_fact",
+      "text": "pull request 607 closes issue 606 (explicit, by closing_keyword).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2c1f07bdb2c97db2",
+      "kind": "recorded_fact",
+      "text": "pull request 607 references issue 635 (explicit, by timeline).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5a21033e3ce28cea",
+      "kind": "recorded_fact",
+      "text": "pull request 607 introduces commit 30554f50 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9c495df44accc2b1",
+      "kind": "recorded_fact",
+      "text": "pull request 1347 corrects commit 30554f50 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_101034edb8c17e47",
+      "kind": "recorded_fact",
+      "text": "23.0 releases commit 30554f50 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_46c4072a95db86ab",
+      "kind": "recorded_fact",
+      "text": "23.0 releases pull request 607 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1a2bea50892cfb61",
+      "kind": "recorded_fact",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 releases pull request 607 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_035f74a69b12acee",
+      "kind": "observation",
+      "text": "At the head of pull request 1347 as merged, the correction's test `test__generic_abi_error` failed with Failed: DID NOT RAISE SystemError.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_0c84b86d4638b542",
+          "start": 860,
+          "end": 866,
+          "sha256": "f3987db8b953182ca872ff24676eddaf8e006d3125a61b78419a85037c3852fc"
+        }
+      ],
+      "observations": [
+        "ob_81fcd4a4cfa58525"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4af777a86b4a90e9",
+      "kind": "observation",
+      "text": "At the base of pull request 1347, the correction's test `test__generic_abi_error` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_0c84b86d4638b542",
+          "start": 860,
+          "end": 866,
+          "sha256": "f3987db8b953182ca872ff24676eddaf8e006d3125a61b78419a85037c3852fc"
+        }
+      ],
+      "observations": [
+        "ob_b83b4c41da05472c"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3198633ad09773a2",
+      "kind": "observation",
+      "text": "At the base of pull request 607, the correction's test `test__generic_abi_error` failed with Failed: DID NOT RAISE <class 'SystemError'>.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_0c84b86d4638b542",
+          "start": 860,
+          "end": 866,
+          "sha256": "f3987db8b953182ca872ff24676eddaf8e006d3125a61b78419a85037c3852fc"
+        }
+      ],
+      "observations": [
+        "ob_6873e7b82211ebb3"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_411111816375ff43",
+      "kind": "observation",
+      "text": "At the head of pull request 607 as merged, the correction's test `test__generic_abi_error` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_0c84b86d4638b542",
+          "start": 860,
+          "end": 866,
+          "sha256": "f3987db8b953182ca872ff24676eddaf8e006d3125a61b78419a85037c3852fc"
+        }
+      ],
+      "observations": [
+        "ob_a8624c2c1259afd5"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_534c699dab9f464c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Changelog",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 0,
+          "end": 9,
+          "sha256": "ead07c84baac57a9542f388a07a2a5209456ce790b04251bc9bd7d179ea85cb1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_64610a7ea8a020c1",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 23.0 - 2023-01-08\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 21,
+          "end": 56,
+          "sha256": "d025f7cd695bae53851102b500d4373491e3d363b393b6627d57b94f71c1e68a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c268396e9c7d762b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Allow ``\"extra\"`` to be ``None`` in the marker environment (:issue:`650`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 60,
+          "end": 133,
+          "sha256": "424694c781d3a8e424e183bd72a8765a521feca77a27b5308e23d91f077beca4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_451d91f18a53ee30",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Refactor ``tags._generic_api`` to use ``EXT_SUFFIX`` (:issue:`607`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 136,
+          "end": 203,
+          "sha256": "82002675dac3b6ca38154426c04ecf840a2aeeae831d3063356949d9b74cd9bf"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5fcc2d97938908f0",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Correctly handle trailing whitespace on URL requirements (:issue:`642`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 206,
+          "end": 277,
+          "sha256": "97f3d9e29f2f9a60fd8b0c8d24c0b5cc80bac13762268aeac4bfed9520075baa"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0fa918c2c73d0a8c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix typing for ``specifiers.BaseSpecifier.filter()`` (:issue:`643`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 280,
+          "end": 347,
+          "sha256": "aee679191a2c6ee7885333402fa390494fffbd2e5446b99b32586b8551e51c56"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a4c2c29fe89c4477",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Use stable Python 3.11 in tests (:issue:`641`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 350,
+          "end": 396,
+          "sha256": "73ebacafea810437d1f4b25fb3e89470fbda33ce2181ca698f58e891e17d7648"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5b0d86d99116986e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Correctly handle non-normalised specifiers in requirements (:issue:`634`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 399,
+          "end": 472,
+          "sha256": "a12308905d613d619507ae8139faa12e4f3322ca3533f2f01d60622d85748b47"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f52140648814f53d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Move to ``src/`` layout (:issue:`626`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 475,
+          "end": 513,
+          "sha256": "6ab633eca4c02bd694d4a7fd0e0a3f1973e934b76a400c7ab805f5eafadeb9bc"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ccfcde723acafbfc",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Remove ``__about__`` file, in favour of keeping constants in ``__init__`` (:issue:`626`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 516,
+          "end": 604,
+          "sha256": "f38be56512515ab69a7480a5ad7cc9443aac5ca4e234b51f7143bf8b0f2fcb32"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ccf9f11b46065719",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 22.0 - 2022-12-07\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 606,
+          "end": 641,
+          "sha256": "8427e9b0207c54ce680a4f054d35cf7566496230593f5977cd538472a24ef221"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b2347e8d2b08e768",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Explicitly declare support for Python 3.11 (:issue:`587`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 645,
+          "end": 702,
+          "sha256": "5d3129eee4f385066588bcce976977a4049a02a420d451c6b2f7c2f6cbc4045a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_86fda07965a540c4",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Remove support for Python 3.6 (:issue:`500`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 705,
+          "end": 749,
+          "sha256": "df594b35487ccf3edba19a77e0dd9bac2371d517a12ba0b2f91d06746572c470"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_faab8101fce8fd41",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Remove ``LegacySpecifier`` and ``LegacyVersion`` (:issue:`407`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 752,
+          "end": 815,
+          "sha256": "fc378900286c59ae75b2a519a98c8da57694c74ce9fd6893587d8067bcaae5a1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_48c093e293fe96bd",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add ``__hash__`` and ``__eq__`` to ``Requirement`` (:issue:`499`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 818,
+          "end": 883,
+          "sha256": "96f048d2eea67e86635c07a54e2763de53709ea578fe65599435d72b9b8673f1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c6c50f55bbf0b070",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add a ``cpNNN-none-any`` tag (:issue:`541`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 886,
+          "end": 929,
+          "sha256": "7ffe7e9b88ff98d76776f7f64654e8c0c717cac292218b8e0ef5fdfdbe527f67"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6d20a85968ca6449",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Adhere to :pep:`685` when evaluating markers with extras (:issue:`545`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 932,
+          "end": 1003,
+          "sha256": "4ee15aea315afcd0e2d78b00adb108c58b2774e2784dd162a91dbde3a4dada6c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e8646693269bb2db",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Allow accepting locally installed prereleases with ``SpecifierSet``  (:issue:`515`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1006,
+          "end": 1089,
+          "sha256": "e5e0509ddd882cce9ba1970a4becccfa585afe2538984fcb52cdd07e6e7831c7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_522e38e91a8aeeb8",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Allow pre-release versions in marker evaluation (:issue:`523`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1092,
+          "end": 1154,
+          "sha256": "f5ad24da03d60917dc9400f8b789096bab61373d8ebc6e2856112a3475a72de4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_729b5cf242a1c754",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Correctly parse ELF for musllinux on Big Endian (:issue:`538`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1157,
+          "end": 1219,
+          "sha256": "10fe617eda2a2e67699a7ccc12bf8f7ad3e0c140aa05939383239e650b875254"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_91b75f063c1f5afa",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Document ``packaging.utils.NormalizedName`` (:issue:`565`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1222,
+          "end": 1280,
+          "sha256": "6ab28bbafccc1a3286c3264041d704755566523d07cc42a0856d02f5ea98ed00"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d2c851ee692e0f39",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Document exceptions raised by functions in ``packaging.utils`` (:issue:`544`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1283,
+          "end": 1360,
+          "sha256": "063a4ea2194de765968a02cd2f945bba9de601ac6de94faae023271f5871e18d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b54ceb42fdf4be45",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix compatible version specifier incorrectly strip trailing ``0`` (:issue:`493`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1363,
+          "end": 1443,
+          "sha256": "65bb595a97ee785479f6d25c4a5707f31e8d4b3632de2cb4be82ba172b09ff26"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7908898d01bb6f8b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix macOS platform tags with old macOS SDK (:issue:`513`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1446,
+          "end": 1503,
+          "sha256": "d766a5f605efc9a591b8168bbe750558eb4d9eed2ff59cb82ce901ef07ab4b29"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e3b8d14763943044",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Forbid prefix version matching on pre-release/post-release segments (:issue:`563`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1506,
+          "end": 1588,
+          "sha256": "13160bdc3404393b1a28725e322e07ebf893d13c64f26525a2f9943b75a12222"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_98c3a5648198baf1",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Normalize specifier version for prefix matching (:issue:`561`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1591,
+          "end": 1653,
+          "sha256": "b8a6e1c881b0af7166352c2c24ec0e1a0efe5f4ae497408dcc0f577519cdcde4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_52a98510a6676d83",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Improve documentation for ``packaging.specifiers`` and ``packaging.version``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1656,
+          "end": 1733,
+          "sha256": "18e2cc18bb30c54cff2a7caae71803ec3030874ef7bbe153878a035aedc9fcdd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3566496f6e5b5453",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: (:issue:`572`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1734,
+          "end": 1748,
+          "sha256": "013b1a86259155788e244c1ca2ee72c24ee3d6737a6e15492bf9e4429113a20f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_590da3d2462e136f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: ``Marker.evaluate`` will now assume evaluation environment with empty ``extra``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1751,
+          "end": 1831,
+          "sha256": "4f15a9a9e385fdc12be32e2fbfb0576f3825b91b4c01baefd4ca99084b47cdaf"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_619a7f03a970e321",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Evaluating markers like ``\"extra == 'xyz'\"`` without passing any extra in the\n  ``environment`` will no longer raise an exception (:issue:`550`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1834,
+          "end": 1978,
+          "sha256": "3b2a4641597ab021e9935a64ccda0b0a5d02883425ec936aa5b04b601c8363e5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_60d3f53ec5297d1a",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Remove dependency on ``pyparsing``, by replacing it with a hand-written parser.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 1981,
+          "end": 2060,
+          "sha256": "d82e9e2a5b1ee295a3648582bafa3a9d6cb7c2f99ed512c28f57ebf3da6f507c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b91639a574af698b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: This package now has no runtime dependencies (:issue:`468`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2063,
+          "end": 2122,
+          "sha256": "3401b8f9047fb0e1bfb61df88fc5564f01134388f73d3d9302c9d8aad73aae5c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_803c671d3e0d26d9",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Update return type hint for ``Specifier.filter`` and ``SpecifierSet.filter``\n  to use ``Iterator`` instead of ``Iterable`` (:issue:`584`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2125,
+          "end": 2262,
+          "sha256": "84492f56b2137f1b8868ae10ad1c76d41b37eda5eb505c31dbf751f6a0109544"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_eaba8f956a51bd18",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 21.3 - 2021-11-17\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2264,
+          "end": 2299,
+          "sha256": "47be80269273cbd9fa78c30f2422c98872c2ae07d7ff380a41448bc2c5a700e5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_82015d5b727e16cf",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add a ``pp3-none-any`` tag (:issue:`311`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2303,
+          "end": 2344,
+          "sha256": "02f9d0341f7afb0a6c69388908de1f3de21e2ae700986001120c8498ca34bc1a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ebe528412960f1e5",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Replace the blank pyparsing 3 exclusion with a 3.0.5 exclusion (:issue:`481`, :issue:`486`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2347,
+          "end": 2438,
+          "sha256": "ba9ce0c5008f043a2e772a15d4e9a01f8f03969a8c29d73cd2b091e631788fd8"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b6e72ab1cc05b1f7",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix a spelling mistake (:issue:`479`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2441,
+          "end": 2478,
+          "sha256": "e8e6125053439e5fdb05d9c8d0cbdb4b83bd9e334c160fef940febfba70b87d7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d7da72b615fa07fc",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 21.2 - 2021-10-29\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2480,
+          "end": 2515,
+          "sha256": "0cd08175f431f98d8614794990725f5ef819079290428fd76c50550fb4c0403f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fc762c5dc7d27130",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Update documentation entry for 21.1.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2519,
+          "end": 2555,
+          "sha256": "cc191388d6ac87784c9af0d6caa49fb324b6fcc44e6c73a925108dc75e32ed4e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_cf82377cd156dc09",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 21.1 - 2021-10-29\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2557,
+          "end": 2592,
+          "sha256": "984e37b4396b6aa4d24aaf01ecacc50691b1df74c6684ac5248cd3a4196d3c1d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_589a2e283a2661f1",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Update pin to pyparsing to exclude 3.0.0.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2596,
+          "end": 2637,
+          "sha256": "ba2f2cd98480dc8bb4815a82835499cfda0e1d0631089833bbb36336d747172d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_485cb525db2142fe",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 21.0 - 2021-07-03\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2639,
+          "end": 2674,
+          "sha256": "01e3ae14d4df7de70b93da29fc194ceb94c7d3fb0cfd2517443aa46ee856c1ff"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_bb8e05914ea07b9e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: PEP 656: musllinux support (:issue:`411`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2678,
+          "end": 2719,
+          "sha256": "f8ebf59a54b9e671a298bd038c03936d7adcfce96a5d8dc81b3a00007d8941b2"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4a30cb63125fd3b9",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Drop support for Python 2.7, Python 3.4 and Python 3.5.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2722,
+          "end": 2777,
+          "sha256": "21037c52a8f0e21eff85c60147b71340e0a350912fddfcd4292de16619cb5aac"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d4a27c21c794a723",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Replace distutils usage with sysconfig (:issue:`396`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2780,
+          "end": 2833,
+          "sha256": "0e520eb76165f1d1260845b3705b8a2a62959ffb318fcef4d4e4ba34c45fa1cb"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_bc9c7fb0567d3c8a",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add support for zip files in ``parse_sdist_filename`` (:issue:`429`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2836,
+          "end": 2904,
+          "sha256": "695a10cfb71457215d81ef6087a9a4f0b70afb9b34ced1be3ff7f5ed104d68d2"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8956fae2c6870383",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Use cached ``_hash`` attribute to short-circuit tag equality comparisons (:issue:`417`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2907,
+          "end": 2994,
+          "sha256": "5849da424b231849483b76189888f2a8becfa5b38aca8dc7ed86e879e900738b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8a9a510ad5c3bb74",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Specify the default value for the ``specifier`` argument to ``SpecifierSet`` (:issue:`437`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 2997,
+          "end": 3088,
+          "sha256": "90fcb71191a513396eafce86e2732211d74ba468f8c2f6fd773e8e6b93607ffe"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6bff9ce8c39c2281",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Proper keyword-only \"warn\" argument in packaging.tags (:issue:`403`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3091,
+          "end": 3159,
+          "sha256": "af6b6a7f030f34f7a75b9edba9d77bbf4a4c45d1d030296f6f96fe10bf150e15"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_960f52f7ec22547d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Correctly remove prerelease suffixes from ~= check (:issue:`366`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3162,
+          "end": 3227,
+          "sha256": "e60413153f1f317ed0fd3ff4742d79c4349dc178ec92f30830508368d4537ca6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9b576da696035bfa",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix type hints for ``Version.post`` and ``Version.dev`` (:issue:`393`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3230,
+          "end": 3300,
+          "sha256": "5cda314ee7617bcb38d683913e8111fb232d939cde3002c6f1f94bdfdd9eeaea"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9a99a71caaa426be",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Use typing alias ``UnparsedVersion`` (:issue:`398`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3303,
+          "end": 3354,
+          "sha256": "d134c5511af8e67e8ad8345ab324acf2abf82cb76ebadc7c5791e2d34bb37196"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6b182074668f61be",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Improve type inference for ``packaging.specifiers.filter()`` (:issue:`430`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3357,
+          "end": 3432,
+          "sha256": "0036d1f836ce7c6b84a3c57e35868ce30d435da138f8dff07edc273d6be347ed"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4a470c0b50b38312",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Tighten the return type of ``canonicalize_version()`` (:issue:`402`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3435,
+          "end": 3503,
+          "sha256": "4c550a956157253a0241ef6e0a2b715134c40727b83902421b606c64d375b430"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9450d2fb9eadd373",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.9 - 2021-01-29\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3505,
+          "end": 3540,
+          "sha256": "5e660b1e3ec951710816aa302544fea98884a14f0f5b3c52b465cc8beef8fd1c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_80e7dc16905e702c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Run `isort <https://pypi.org/project/isort/>`_ over the code base (:issue:`377`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3544,
+          "end": 3624,
+          "sha256": "b9e785930576f81a00c386529c184e617e8b117d31e41cc9ed1cf0c7a9768219"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_819b32596ebb0b3d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add support for the ``macosx_10_*_universal2`` platform tags (:issue:`379`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3627,
+          "end": 3702,
+          "sha256": "b2e34f8375cd54d37fcef6e1193a5d70b1803e01915f19cf2d46d40cf5f596e4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a082a7d6876c2773",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Introduce ``packaging.utils.parse_wheel_filename()`` and ``parse_sdist_filename()``\n  (:issue:`387` and :issue:`389`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3705,
+          "end": 3822,
+          "sha256": "58f3abc358ea38ba61044b20277059a3ade7279a8ff9b0ba7efa58793329d154"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fecffdcad91b740f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.8 - 2020-12-11\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3824,
+          "end": 3859,
+          "sha256": "aea7e810c13624ea5d7c01fb46bf27b9b36eff8cb7afde3768cff17e5ae32d17"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_16df245ea96b0d6e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Revert back to setuptools for compatibility purposes for some Linux distros (:issue:`363`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3863,
+          "end": 3953,
+          "sha256": "dfc20b17eaf0466697e670963b6f6402189afadc118a3926e037e2baf292a773"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e3064da2715d0d4a",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Do not insert an underscore in wheel tags when the interpreter version number\n  is more than 2 digits (:issue:`372`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 3956,
+          "end": 4072,
+          "sha256": "00f008ef0e86b5cb2b8bf6ba4c7d863f991f85a5cb092e8f1c20ad253a0868fd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_76a2d36a1433f710",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.7 - 2020-11-28\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4074,
+          "end": 4109,
+          "sha256": "c6dd0452fb0ec7339c1cf3f009f129eed98385424aa965845b6f82a1f65a6d2a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c015b77e2d4c8c7c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: No unreleased changes.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4111,
+          "end": 4133,
+          "sha256": "539d2dfa534efc465a533388345a4f86177e814e1fac67fb2d515eac86a1dc26"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_93da38f78abf8c5c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.6 - 2020-11-28\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4135,
+          "end": 4170,
+          "sha256": "b54331239bbba9773900a353d6cd7f961ac11b30b840f880825f445b31e5680b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0fae59a2e5b0b47d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: note:: This release was subsequently yanked, and these changes were included in 20.7.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4175,
+          "end": 4260,
+          "sha256": "ee517f2e91aec475e93f61ca05af412cb40a7002e480ed25756ee6c8b83f84d2"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_471c6d06ab235cbf",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix flit configuration, to include LICENSE files (:issue:`357`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4264,
+          "end": 4327,
+          "sha256": "6163320d9c0abb7c579534d8e7cb29beecd1c728763218a1461f92af11f739dd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ce34086f217a9bf0",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Make `intel` a recognized CPU architecture for the `universal` macOS platform tag (:issue:`361`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4330,
+          "end": 4426,
+          "sha256": "e8ad0c48e81552102ddf8eb49e719697b46b092c30f3fcd828197c7145d6a6cc"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b9e3c0aa23d0fa9e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add some missing type hints to `packaging.requirements` (issue:`350`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4429,
+          "end": 4498,
+          "sha256": "7cb601bdbdf18f48d6822566b104a324afe59d69e0d77f341bd0ca2985b50d91"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6f6d41ddcf9a4893",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.5 - 2020-11-27\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4500,
+          "end": 4535,
+          "sha256": "32a35ab9895685e97ff630565cfb96b8aa9edbd49fdd1b0ac0e097efa34d15bd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c29589f975e4f338",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Officially support Python 3.9 (:issue:`343`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4539,
+          "end": 4583,
+          "sha256": "d5c0b3eb0e1b773ea293231d99978d19ee5d38c4db8c75c8525f59517506322f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1bbbaa7f6e907eb3",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Deprecate the ``LegacyVersion`` and ``LegacySpecifier`` classes (:issue:`321`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4586,
+          "end": 4664,
+          "sha256": "d386acdc5616e00a32582cc74dc502387c0dbe0100fb8348354493d10fd3b880"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_20c963a58fd1add8",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Handle ``OSError`` on non-dynamic executables when attempting to resolve\n  the glibc version string.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4667,
+          "end": 4767,
+          "sha256": "de918548d4701a68961a5b68313059dd07e1119e66987ed8dd0cb1ad66d492f9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f321e33c6a2fbfb4",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.4 - 2020-05-19\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4769,
+          "end": 4804,
+          "sha256": "8e213dfce88511acbe3cf044e33095123938461c3468c8d6f5eb6f282af2cd4f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_41266ce60385805e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Canonicalize version before comparing specifiers.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4808,
+          "end": 4857,
+          "sha256": "4d069ab7f90c2e953f35b71bdaedbb87d0459433f59a3b82055d22f418abb5c7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7e5f98e0ed15054f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: (:issue:`282`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4858,
+          "end": 4872,
+          "sha256": "cbb2681f2646f9044b906d8ad1ee5c0d4072654e24767b697d4fd2d0ec841d40"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_44b032065b902073",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Change type hint for ``canonicalize_name`` to return\n  ``packaging.utils.NormalizedName``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4875,
+          "end": 4965,
+          "sha256": "94e3637f596cdc6d26a0e4fb5fc0a3849c422cbd2af3ea6c910954b159ac7e88"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0bbb30569c51670f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: This enables the use of static typing tools (like mypy) to detect mixing of\n  normalized and un-normalized names.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 4968,
+          "end": 5081,
+          "sha256": "41923ea4b94c121cd93514b0cc74a748050899fe1cc9fec698715c289e86d65f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a9dc5008a066b6e5",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.3 - 2020-03-05\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5083,
+          "end": 5118,
+          "sha256": "c0a0f95f7afb6bed41214a0ef5cbec213bb8b96a4c374b8687d7af1f618714d8"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_57f4d125a6e189e2",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix changelog for 20.2.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5122,
+          "end": 5145,
+          "sha256": "268a042a6e5d3f0b21e2df00edee62cd136bece57ad3bc00843e5b3ccc9355d1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_68f0b080cbd701b5",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.2 - 2020-03-05\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5147,
+          "end": 5182,
+          "sha256": "b1970d923c41e0eaa04713669d46f4e55ed2b99e9388216c1ac4f35a89d5204c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_429e62d4018d3d0c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix a bug that caused a 32-bit OS that runs on a 64-bit ARM CPU (e.g. ARM-v8,\n  aarch64), to report the wrong bitness.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5186,
+          "end": 5304,
+          "sha256": "53adf30e67fd81cc92ac60b8b2d876bec4de2e97681908fb96535acc7a8f540e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8aecafa75dce468b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.1 - 2020-01-24\n~~~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5306,
+          "end": 5343,
+          "sha256": "3a4161b0aa8ac7709d59d87b2a563a9da990bffaafe4a5c967eee2e2b943b1db"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0213607cc9293785",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix a bug caused by reuse of an exhausted iterator.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5347,
+          "end": 5398,
+          "sha256": "e8697b7224926d64aa1d4efa2d16e870257f085eebb322c2c2b44d03450e148c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_405cb9cf0acab685",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: (:issue:`257`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5399,
+          "end": 5413,
+          "sha256": "de9992b2ad8b642f8aeb753872738dd5625f18e2717b16ebf93e5ce9de31a98b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e80a75eb9a551573",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 20.0 - 2020-01-06\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5415,
+          "end": 5450,
+          "sha256": "f79f300ab3ac2cdfa8faa7e74f3e0ab91c865d334114c21b9d0e820294247b51"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e494802c52f932ed",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add type hints (:issue:`191`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5454,
+          "end": 5483,
+          "sha256": "d1e654982559aec30d6a51364307c9a7f0f30fe11770e14e259793c0e5d3cf5a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c7e87c5b56dc2015",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add proper trove classifiers for PyPy support (:issue:`198`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5487,
+          "end": 5547,
+          "sha256": "e66c5542cd00bffe8d3d27a9bca3ebb8e8d27f6f0a0b279b85d4766e1b82911a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6deae42448db7de0",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Scale back depending on ``ctypes`` for manylinux support detection (:issue:`171`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5551,
+          "end": 5632,
+          "sha256": "d19573112355a053967164a2cb7d59f8d53946f1743554890400e2fcd415b997"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c32ab0b5084fe9d0",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Use ``sys.implementation.name`` where appropriate for ``packaging.tags`` (:issue:`193`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5636,
+          "end": 5723,
+          "sha256": "dd1fd00fd9ee87fd3e64ed762fd0425ed66c806c6788b292562ee32795b88243"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a344edb77003f2fa",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Expand upon the API provided by ``packaging.tags``: ``interpreter_name()``, ``mac_platforms()``, ``compatible_tags()``, ``cpython_tags()``, ``generic_tags()`` (:issue:`187`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5727,
+          "end": 5900,
+          "sha256": "8ed026ddcf7e9ee41f17a3ca511dd0058748c0377da22540ca7d0d645389863e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9f258aff23177eb7",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Officially support Python 3.8 (:issue:`232`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5904,
+          "end": 5948,
+          "sha256": "1ec648b40dca49d0589610fa681d960d0226bacd0fc3369e9ce9ed3ebdf19843"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3e84a64966318dcc",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add ``major``, ``minor``, and ``micro`` aliases to ``packaging.version.Version`` (:issue:`225`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 5952,
+          "end": 6047,
+          "sha256": "7fcc79af8fc62704193635475d75d95a4937fcc7eaf05089e2e94ea087d33022"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d5a8da03ee8cf5eb",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Properly mark ``packaging`` has being fully typed by adding a `py.typed` file (:issue:`226`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6051,
+          "end": 6143,
+          "sha256": "01b6d22964eba4fd80813b9834eaf30d62b654eb36d841a574bb4f97f09372c0"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_de2e97d007c0f245",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 19.2 - 2019-09-18\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6145,
+          "end": 6180,
+          "sha256": "8133bed000ee62d112d26daadab1c86f74927eff4f925eba3d0b4dd30c074007"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f4bde3d338495bad",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Remove dependency on ``attrs`` (:issue:`178`, :issue:`179`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6184,
+          "end": 6243,
+          "sha256": "529d0ea37c18760e6b32314778e027ece280a66d541db47980de4fd0f0064264"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9901c4c8ec323faa",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Use appropriate fallbacks for CPython ABI tag (:issue:`181`, :issue:`185`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6247,
+          "end": 6321,
+          "sha256": "f0a81b804cff1d3e837f74e2439c1dbb99c940554081945ef87df9c66f46f919"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6329439532e99fbf",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add manylinux2014 support (:issue:`186`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6325,
+          "end": 6365,
+          "sha256": "5717c48d40cdcdd8d6b416f97aa85356e85544a4198c53b50f219366134b4c1a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d59092e71cc481ea",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Improve ABI detection (:issue:`181`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6369,
+          "end": 6405,
+          "sha256": "cca3b1932e4bb64fae30801464e4e31a639995459f9c484b14b31d8e506f3a9b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_586c659f93051641",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Properly handle debug wheels for Python 3.8 (:issue:`172`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6409,
+          "end": 6467,
+          "sha256": "e6a0e7ca5a5fa3625b78cf51ca0a03399dfc9d2fe4e046a61a4689ffbc7c8e9f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a8247244a8b5f2d3",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Improve detection of debug builds on Windows (:issue:`194`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6471,
+          "end": 6530,
+          "sha256": "4275b7a933b945210ddbeba272708a5241981670453b20297e5741bdad4f3f2b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_377ae05a4f5ac23d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 19.1 - 2019-07-30\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6532,
+          "end": 6567,
+          "sha256": "3956ed18ae04847d488553871e1163b25d5c1cbdb0ee91d644b4a4ef1cf8cd06"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_65c4797e1f067e27",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add the ``packaging.tags`` module.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6571,
+          "end": 6605,
+          "sha256": "e10ee6152c9e86de56dde0f1e7a867c2439ce2d0ee73c1b0053b924105e418f3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ae1660d08254ca50",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: (:issue:`156`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6606,
+          "end": 6620,
+          "sha256": "03505f33b1cddc7fff994fdd0731d994860269fd9196484b3849dbc7908d3959"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_834b2097099006b1",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Correctly handle two-digit versions in ``python_version`` (:issue:`119`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6624,
+          "end": 6696,
+          "sha256": "01f825dc0920605e9b6a71625c6142a10d67fe738e7858eda4d82a5ac5915410"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a13b263abe4a42e2",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 19.0 - 2019-01-20\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6699,
+          "end": 6734,
+          "sha256": "f8ab81f4f0886e171faebb054ba5c8109af30e008c3558d5abe8e83cc09c807a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_20058edd2880913b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix string representation of PEP 508 direct URL requirements with markers.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6738,
+          "end": 6812,
+          "sha256": "ff05ead12a9687669c607d0d659484d038be2e4540e0633c6bcadcb4d8a9c9f0"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_57ce7316843d7401",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Better handling of file URLs",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6816,
+          "end": 6844,
+          "sha256": "925690d51701c51d7e1fba19e02a29a0c025e16f508881c45bea153ac1f911a9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_650c6a33969b39d7",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: This allows for using ``file:///absolute/path``, which was previously\n  prevented due to the missing ``netloc``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6848,
+          "end": 6960,
+          "sha256": "acc51e9f257bcfe09c572892f4b5b84fd7e8b17db29dd3c54dc3d39d6fddc017"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b0445c6ac3b7d7d2",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: This allows for all file URLs that ``urlunparse`` turns back into the\n  original URL to be valid.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 6964,
+          "end": 7061,
+          "sha256": "947a12fc359a4b61abef9928e4c7f804d642b072732c4d0fa9f4fdcf5a4fd013"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6a389458a3004f77",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 18.0 - 2018-09-26\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7064,
+          "end": 7099,
+          "sha256": "f7e6bf6d220b607a8e57eeca3743503db238743bcaa9873653a58eaeb13dbbb4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3f65c6357282d1e3",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Improve error messages when invalid requirements are given.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7103,
+          "end": 7162,
+          "sha256": "a5e02151507fc469f3994956f9c6858755c2fa6a72e3e0efcbd2ff0a426c2560"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_92033fb4446f33cb",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: (:issue:`129`)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7163,
+          "end": 7177,
+          "sha256": "d6057b8a187803a4a8f94f2bed9279bd7591588a78f5673f693539e0efc65c12"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fa1737321f717c35",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 17.1 - 2017-02-28\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7180,
+          "end": 7215,
+          "sha256": "7ba4a6cb574fb0ba1b33fc987a6cc7dc8fb57445019b86aa24c32ef9a41f40ac"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_387cae9799dea02e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix ``utils.canonicalize_version`` when supplying non PEP 440 versions.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7219,
+          "end": 7290,
+          "sha256": "eaa15894c76bcf8fafa8ee50fa35324a15443aafcd1dfe6a02c4b41a3f2f92d9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_89869129a6bec313",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 17.0 - 2017-02-28\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7293,
+          "end": 7328,
+          "sha256": "408a8ca71078e81d2ee7e2073c740a30ff50c0e3f21373e687074432362a3fd1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_29c7415f56f6cead",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Drop support for python 2.6, 3.2, and 3.3.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7332,
+          "end": 7374,
+          "sha256": "eccd761bf35368494106232de708adb091ef9fb7de9191800fdb5f05d2412213"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3384bd17ebf7d557",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Define minimal pyparsing version to 2.0.2 (:issue:`91`).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7378,
+          "end": 7434,
+          "sha256": "fdfdd5f0a6ffd02f8b3d757cef38348de6c0748082fcd55cfa2e548e5fc23255"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_82f41b329c486d6d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add ``epoch``, ``release``, ``pre``, ``dev``, and ``post`` attributes to\n  ``Version`` and ``LegacyVersion`` (:issue:`34`).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7438,
+          "end": 7561,
+          "sha256": "1260d1ecb9cb53432755c2641bf6a6642e5e0b9e8c949c9b93f0c40e016f69ed"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d6ff95105d333ffa",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add ``Version().is_devrelease`` and ``LegacyVersion().is_devrelease`` to\n  make it easy to determine if a release is a development release.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7565,
+          "end": 7704,
+          "sha256": "33899349a1ee3ceeccab658622ea78b96780e9e93cca8695a9cac0df7694bdad"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_22c8ddb954df1761",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add ``utils.canonicalize_version`` to canonicalize version strings or\n  ``Version`` instances (:issue:`121`).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7708,
+          "end": 7817,
+          "sha256": "a736b72b820e29714b7532fc2d29bcb18811aa5924b5461ceb4001150ebf97b6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_46298dad87bf26a0",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 16.8 - 2016-10-29\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7820,
+          "end": 7855,
+          "sha256": "4b994c8230d6191f4dc2fccb9a73eb5a80e6427f749fb0fb3de9c9d3c85b7683"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_23c488b884ea4f68",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix markers that utilize ``in`` so that they render correctly.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7859,
+          "end": 7921,
+          "sha256": "e6f9d02c30d8d85b496786e4f7030c7f81a0204de8afd85ce25e4720684d5ccf"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_353d70f8ea68f19c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix an erroneous test on Python RC releases.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7925,
+          "end": 7969,
+          "sha256": "b770f66863e100e7ab4a47e064073e70fa3a9338c2c853a4f38f0a526516c6f7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a5aec89a1785f518",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 16.7 - 2016-04-23\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 7972,
+          "end": 8007,
+          "sha256": "e2a1dff1e029d5686093078a4709fbf4f18db4deb544cd445bcbde4b304dbc6c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6101a2d2fe09fe76",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add support for the deprecated ``python_implementation`` marker which was\n  an undocumented setuptools marker in addition to the newer markers.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8011,
+          "end": 8154,
+          "sha256": "99ec0e63aade2063230b461edd8507a331ab528f3a3aae916725c168506148dd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2ff941fb336c4ad7",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 16.6 - 2016-03-29\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8157,
+          "end": 8192,
+          "sha256": "4bcc6dc5c7caaea63738181afedb1060f23bf8fee2875c0b60b37c36f7e9627a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5644cc6b0ca4bd67",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add support for the deprecated, PEP 345 environment markers in addition to\n  the newer markers.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8196,
+          "end": 8291,
+          "sha256": "33ec592268aef65c77cd084258a99b6b03f121cef8e1595908e84d4b7300221a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ef361fb8bc669880",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 16.5 - 2016-02-26\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8294,
+          "end": 8329,
+          "sha256": "633a420f2e12f4c8fa4dc7d7e2fa8d6298fe4a99e31ddaa5d4f3a84c4425718f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6b81fba9c7d04cb5",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix a regression in parsing requirements with whitespaces between the comma\n  separators.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8333,
+          "end": 8422,
+          "sha256": "efa9b258882c3a10c0d30b5aec95293d5d46cfa31c8fa3b00ced5611805dc9ba"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7d2706a3823ef5da",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 16.4 - 2016-02-22\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8425,
+          "end": 8460,
+          "sha256": "4324a4ead176e764ffa2c5527ca9b60ce3330e475908284da1cf21670c7e9a44"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fe9b6713c4f9ad54",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix a regression in parsing requirements like ``foo (==4)``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8464,
+          "end": 8524,
+          "sha256": "66c1e29a5f1b89501ca3eef5332709af7337069da4688cd9e2c60ca845825e5c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_61e8e4d7163d7ae0",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 16.3 - 2016-02-21\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8527,
+          "end": 8562,
+          "sha256": "941a01524d3745d1f99c7e9bbfff4f81c776a6ea65375c47253409f223803cf9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_db6c7ef8cbf191ad",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix a bug where ``packaging.requirements:Requirement`` was overly strict when\n  matching legacy requirements.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8566,
+          "end": 8675,
+          "sha256": "45bc6e0fcae7ae31f81a4654639e151c999b03d9222a5240d6f9f6d761bf9a2d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f51b506627f0eb03",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 16.2 - 2016-02-09\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8678,
+          "end": 8713,
+          "sha256": "5068801cb4a0d473fd6cde6b397ad1205bf84271e35cb73dcb252f89524619db"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_eff153faffed912f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add a function that implements the name canonicalization from PEP 503.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8717,
+          "end": 8787,
+          "sha256": "8818fc698504917b8d1b8e152ce25de3650d5ce8ba08853fa99bc5b30ed20107"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d68e26b0b46393ac",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 16.1 - 2016-02-07\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8790,
+          "end": 8825,
+          "sha256": "10767760307a7996943cd9a12fd3c8a66d2914288b61a64b735a2d4bfed61702"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_559d4979952b1bbb",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Implement requirement specifiers from PEP 508.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8829,
+          "end": 8875,
+          "sha256": "e26a49084429f38a60faae506f4e9e54cde8d06620d7fbf4f0498f5f7807861e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_839d3b9991034083",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 16.0 - 2016-01-19\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8878,
+          "end": 8913,
+          "sha256": "1db18b2f38758e5e06ceb2b70e39cdc13378c5599aff7bd45cdd4ea92889ef1f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3ddd7c989ee6dbf1",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Relicense so that packaging is available under *either* the Apache License,\n  Version 2.0 or a 2 Clause BSD license.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 8917,
+          "end": 9033,
+          "sha256": "9653da6dfa956367dd3b25668af7140417300d8297ee744702ff962169926cf3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5f1f203e61466187",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Support installation of packaging when only distutils is available.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9037,
+          "end": 9104,
+          "sha256": "968becbe867f61d4231a5347ce8969f5c5042e3c8d2d22773ed0a0c7fb59ad1c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_67912fd34ae1811d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix ``==`` comparison when there is a prefix and a local version in play.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9108,
+          "end": 9181,
+          "sha256": "3d62a0f3af30df6ed7054ed0edfd8ffd3df0618666c50c3cf9ba050b6d23167f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_00f95188ea4f8b1e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: (:issue:`41`).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9184,
+          "end": 9198,
+          "sha256": "31bab8e026371ccaf3dad103f6c323a2598f388ba103c777e586a56c764d87d9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2c5e96674dd88628",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Implement environment markers from PEP 508.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9202,
+          "end": 9245,
+          "sha256": "b77e35ca3a296a2cba6f62f6b85d19123300189ca3e19522ac037ecfe92e6abe"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_56fd3311c1a5342e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 15.3 - 2015-08-01\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9248,
+          "end": 9283,
+          "sha256": "98a55b6de7e4639185767309682b4f4f6d69ac6541e636d77d9ba3e65916d157"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4d8c4e92c0afec02",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Normalize post-release spellings for rev/r prefixes.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9287,
+          "end": 9339,
+          "sha256": "3a2a83f3e77ac61b0645a78dca2e387f50d974c749aa521ffb21ec3c32cf849b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2e7e576688759fab",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: :issue:`35`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9340,
+          "end": 9351,
+          "sha256": "36c9a36ac8e5a5ca6a07b67f773cfc1c55024f4bbcd70ff1c02cdaa7bfbd29d7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_050d4fac50db032e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 15.2 - 2015-05-13\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9354,
+          "end": 9389,
+          "sha256": "58a0d72bb2e838c80f7ddbe24347708b84c764ed11853db59637e37b77515787"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_cd11759c954de178",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix an error where the arbitrary specifier (``===``) was not correctly\n  allowing pre-releases when it was being used.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9393,
+          "end": 9511,
+          "sha256": "36a6a60af9042983cf75f0a945bd77d5a24bbef142f3f47e29108064a6ed4ca0"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_84f3cca5a0da89fd",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Expose the specifier and version parts through properties on the\n  ``Specifier`` classes.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9515,
+          "end": 9604,
+          "sha256": "1098486bc44a196fffe2e618bad612724efda911c49c1721149bf9916479ed20"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a33f1cb38017e707",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Allow iterating over the ``SpecifierSet`` to get access to all of the\n  ``Specifier`` instances.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9608,
+          "end": 9704,
+          "sha256": "1acbb8306f5969a8236ff4756b5df46e307707836455c42e6dad711e824378d9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_cd7ad14a5118e036",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Allow testing if a version is contained within a specifier via the ``in``\n  operator.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9708,
+          "end": 9793,
+          "sha256": "fe7d77250db91e10b223fd336e0a2de9055678239603e49da5139a39b4597715"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8224a990c0d66774",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 15.1 - 2015-04-13\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9796,
+          "end": 9831,
+          "sha256": "1bc0fb693e6c7d94d77aad0d9145dc70313e72070772b7d22a4f4d863090075f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9dc4861210f2fe41",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Fix a logic error that was causing inconsistent answers about whether or not\n  a pre-release was contained within a ``SpecifierSet`` or not.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9835,
+          "end": 9975,
+          "sha256": "1f4af0c417d9c7531c78495ed8ce9ec486a7965e04aadf91ba809b0f59d46ed3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_401e508b9a5c4e10",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 15.0 - 2015-01-02\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 9978,
+          "end": 10013,
+          "sha256": "ee8f77cde1cf33c6bd0fe5537f37e8899eed924bbe0ee11ea067183f9aa670d9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4ee5d7a8be014ca6",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add ``Version().is_postrelease`` and ``LegacyVersion().is_postrelease`` to\n  make it easy to determine if a release is a post release.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10017,
+          "end": 10151,
+          "sha256": "3fb4dd335fca4071fe668c7a3aa6790ed3b5a9b6841d9db75f6f66eab882b458"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1f877053c900db7b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add ``Version().base_version`` and ``LegacyVersion().base_version`` to make\n  it easy to get the public version without any pre or post release markers.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10155,
+          "end": 10307,
+          "sha256": "540970477e842cf5a562f916e5daccce3ee8f0dec36816124289342c1c1fb342"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_391f53ab717e7f93",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Support the update to PEP 440 which removed the implied ``!=V.*`` when using\n  either ``>V`` or ``<V`` and which instead special cased the handling of\n  pre-releases, post-releases, and local versions when using ``>V`` or ``<V``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10311,
+          "end": 10540,
+          "sha256": "dc41d4d21ceb3659c046a12cdd6da1090ba4b4853b2b17aa63764e7601aeaadf"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_aa5330f71717b139",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 14.5 - 2014-12-17\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10543,
+          "end": 10578,
+          "sha256": "7b168c4e4bf8de43cb568d2e1ea11b4d8269e86e51e49e03a8adff09a4fe0cfd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d77e1c09630b8e52",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Normalize release candidates as ``rc`` instead of ``c``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10582,
+          "end": 10638,
+          "sha256": "7adbb24c8119f1f92404db582a7f6c801f75be16c269a12eb7b420ec6be6362d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3f30517f680afc56",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Expose the ``VERSION_PATTERN`` constant, a regular expression matching\n  a valid version.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10642,
+          "end": 10731,
+          "sha256": "00113eece55a379ed7767c118e2d2ccec50cdf41186287b316dcffbaa47c9989"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4a02ad0e37887724",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 14.4 - 2014-12-15\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10734,
+          "end": 10769,
+          "sha256": "a29dfae2b6bcc35cafad13ddc0f60bc1241d6715d30d5920beee01d0b8919cc6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e9810d587be72261",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Ensure that versions are normalized before comparison when used in a\n  specifier with a less than (``<``) or greater than (``>``) operator.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10773,
+          "end": 10912,
+          "sha256": "09da623e6f71456919a7628ebc6b228b4f9fc9fca04849ebed2d75a8326a2d2d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9150911c99adcb3e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 14.3 - 2014-11-19\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10915,
+          "end": 10950,
+          "sha256": "60ec99c925188bee6547a5853d7ae97024ef8cdc175e2c53432672e8cbde02ee"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_26b902b37a88337b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: **BACKWARDS INCOMPATIBLE** Refactor specifier support so that it can sanely\n  handle legacy specifiers as well as PEP 440 specifiers.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 10954,
+          "end": 11087,
+          "sha256": "904efbdd7705865cc6bffa95c5e29f690ce7ffbb4901cda33f399d7af281cd0b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0070169e3f321bd3",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: **BACKWARDS INCOMPATIBLE** Move the specifier support out of\n  ``packaging.version`` into ``packaging.specifiers``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11091,
+          "end": 11206,
+          "sha256": "d49e80ac4c8cc809bf8c243118158a828ac64ef800f79f6a486e6b8fffec6d4c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_edb37725a8fed0b7",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 14.2 - 2014-09-10\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11209,
+          "end": 11244,
+          "sha256": "0f7615d797d54aa531ed4aa3247f8982997188000886199f65e15450d2291891"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f3ef1ac8937f5b59",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add prerelease support to ``Specifier``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11248,
+          "end": 11288,
+          "sha256": "0e1138573f1404a1b27c437cf18edef8f52d3ede1e3074905c21f40fc2df5cea"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b08166d3a9109db2",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Remove the ability to do ``item in Specifier()`` and replace it with\n  ``Specifier().contains(item)`` in order to allow flags that signal if a\n  prerelease should be accepted or not.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11291,
+          "end": 11473,
+          "sha256": "c4479cb4f11bba1cda5fe1c4c6cba24550b02cf1c07a4055831c966d23aacffe"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5a11332a0b14403c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add a method ``Specifier().filter()`` which will take an iterable and returns\n  an iterable with items that do not match the specifier filtered out.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11476,
+          "end": 11624,
+          "sha256": "851622238d5e1478a1f1af4dd03f3d9fc9ed06a68475440bb6f0c20a2ac2950e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_aed75d9befba5c3b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 14.1 - 2014-09-08\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11627,
+          "end": 11662,
+          "sha256": "3c0746c93ee6c253a263febb617faa198e7ca3f787ed7bd90cb8ed2668a06908"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d1e172665d24732f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Allow ``LegacyVersion`` and ``Version`` to be sorted together.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11666,
+          "end": 11728,
+          "sha256": "138875f6efdd14be125a7176c25217af83f97e337d9aaabf82cb21843dcb3608"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_34c6f5fa6e1c1dc5",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Add ``packaging.version.parse()`` to enable easily parsing a version string\n  as either a ``Version`` or a ``LegacyVersion`` depending on it's PEP 440\n  validity.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11731,
+          "end": 11893,
+          "sha256": "b9687106c1e006e9279a30ab2dbe48f3e52c57af4d3d5c61c38c02fd5c73dd4d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_54564db720aad854",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: 14.0 - 2014-09-05\n~~~~~~~~~~~~~~~~~",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11896,
+          "end": 11931,
+          "sha256": "5ea34d08c5d2740a43aa2e15e8d942b4a884d43703e81fc5685b54ceb7af4c03"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6283ccf8e83502e7",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: Initial release.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11935,
+          "end": 11951,
+          "sha256": "92562188e43f6439ddf4b7e96e23d65b74beb562ee67c17975fbd03b2a732baa"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c949a0dd6aeb6d55",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@e3f218269c0f2fd2aff228b310d7f474a3ffd487 says: _`master`: https://github.com/pypa/packaging/",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_12f10060b5d2d9d0",
+          "start": 11957,
+          "end": 12002,
+          "sha256": "5cc08fea2ffc20a739ca3ff95ce006ee36c3b911a852fcea3b2af40bc7a6a287"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e1f8319f10ac0093",
+      "kind": "attributed_position",
+      "text": "pull request 1347 says: Yield ABI tags lazily instead of building lists, so a consumer that only needs the first tag (e.g. next(iter(...))) can stop early.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ece44787b3467682",
+          "start": 0,
+          "end": 131,
+          "sha256": "d725701cef827657bdc06ea1402c87c72da5095f4261684d1acfc6473b014ab4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-21T16:52:27Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_137b2194abdc8280",
+      "kind": "attributed_position",
+      "text": "pull request 1347 says: I think this is slightly nicer, and it ties to https://github.com/pypa/packaging/pull/611 nicely.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ece44787b3467682",
+          "start": 132,
+          "end": 229,
+          "sha256": "5acdbeda057a613d179233a1014d018ae2fba53a4260ae361e3aacf279480994"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-21T16:52:27Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a0a9b636d63541a1",
+      "kind": "attributed_position",
+      "text": "pull request 1347 says: Review after 26.3.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ece44787b3467682",
+          "start": 231,
+          "end": 249,
+          "sha256": "d74f2d4b019069e816a84b471f388718ad36aa29aa591807d3805d0f202d3d96"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-21T16:52:27Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3753755b8091ee0c",
+      "kind": "attributed_position",
+      "text": "pull request 1347 says: Assisted-by: ClaudeCode:claude-opus-4.8",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ece44787b3467682",
+          "start": 251,
+          "end": 290,
+          "sha256": "3b147bbc4da52e1369e88eea991f59c6137a1cf02be71fa083acdfe2e6a2800a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-21T16:52:27Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_df76a8639169f0ca",
+      "kind": "attributed_position",
+      "text": "issue 606 says: In [_generic_abi()](https://github.com/pypa/packaging/blob/0031046f7fad649580bc3127d1cef9157da0dd79/packaging/tags.py#L228) (which is used on non-CPython), the abi tag is equivalent to the SOABI sysconfig value.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2a4871980c484f52",
+          "start": 0,
+          "end": 211,
+          "sha256": "745e7b1e470324a277dc6f24fd862bcd159a73bcaf90aced8f01ecc6d3dc2aae"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2022-11-01T22:27:09Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_70f7dbd070ee5352",
+      "kind": "attributed_position",
+      "text": "issue 606 says: But this is `\"cpython-38-x86_64-linux-gnu\"` on CPython.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2a4871980c484f52",
+          "start": 212,
+          "end": 267,
+          "sha256": "8c323e4b31d19c4580f3057ebe9a1634139ef85804499df15fd7fc77060c03b8"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2022-11-01T22:27:09Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ca9352122d61118c",
+      "kind": "attributed_position",
+      "text": "issue 606 says: The equivalent code path for CPython goes to [_cpython_abis()](https://github.com/pypa/packaging/blob/0031046f7fad649580bc3127d1cef9157da0dd79/packaging/tags.py#L135) which does not use SOABI at all.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2a4871980c484f52",
+          "start": 268,
+          "end": 467,
+          "sha256": "ba6c557fd942379b07de1f489a5e0e35519fc11b05529a781ca3c73881ecc88b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2022-11-01T22:27:09Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8cea4ae2ffc71ecc",
+      "kind": "attributed_position",
+      "text": "issue 606 says: Currently, PyPy must keep its SOABI to `\"pypy38-pp73\"` in order to allow pip to function.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2a4871980c484f52",
+          "start": 468,
+          "end": 557,
+          "sha256": "657e012b83418395b2ba7455e7d32d796581d461fbf3c8eb814a2a5ccd1928f6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2022-11-01T22:27:09Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7e555e0175603604",
+      "kind": "attributed_position",
+      "text": "issue 606 says: The EXTSUFFIX is `\"\".pypy38-pp73-x86_64-linux-gnu.so\"`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2a4871980c484f52",
+          "start": 558,
+          "end": 613,
+          "sha256": "e0ef1d985590993775bac228ef545d3cf6ea9cc3b0f58d49785c44a0d6076a69"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2022-11-01T22:27:09Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4205577067acb962",
+      "kind": "attributed_position",
+      "text": "issue 606 says: This was fixed for wheel in pypa/wheel#372 and should be fixed here as well.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2a4871980c484f52",
+          "start": 614,
+          "end": 690,
+          "sha256": "5bbd91001e918e1b0a9f3b36c78432fdcd7fa4541745824fced79e4e14a1a71f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2022-11-01T22:27:09Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a73c3d40148f7ec8",
+      "kind": "attributed_position",
+      "text": "issue 606 says: It seems CMake uses the SOABI, so building projects with PyPy there requires work-arounds.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2a4871980c484f52",
+          "start": 692,
+          "end": 782,
+          "sha256": "c67d85c64d188d146a5a379adfa1df0299922a8ba6042af45440545524bcbf69"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2022-11-01T22:27:09Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4fbf1a755b34fe08",
+      "kind": "attributed_position",
+      "text": "issue 606 says: Here is the PyPy issue https://foss.heptapod.net/pypy/pypy/-/issues/3816",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2a4871980c484f52",
+          "start": 783,
+          "end": 855,
+          "sha256": "c18654375cb044a8c9977ea6b8fd9b2e209cc663012199b68cdd680dfc5bab54"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2022-11-01T22:27:09Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c35722f083a66abe",
+      "kind": "interpretation",
+      "text": "The lesson the journey draws from its central claim. Allowed only in the payoff.",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    }
+  ],
+  "gates": [
+    {
+      "schema_version": 1,
+      "id": "W1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "W2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P9",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P10",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P11",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "K1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "R1",
+      "passed": true,
+      "detail": "holds"
+    }
+  ],
+  "review": [
+    {
+      "schema_version": 1,
+      "rule": "B1",
+      "verdict": "yes",
+      "cites": [],
+      "note": "No text names a failure, a correction or a revert, and no option is graded. The situation only states the change in behaviour."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B2",
+      "verdict": "yes",
+      "cites": [
+        "`_generic_abi` used to yield the `SOABI` value as the ABI tag. It now parses `EXT_SUFFIX` and returns a list of tags."
+      ],
+      "note": "The before code yields the normalized SOABI, and the after code parses EXT_SUFFIX and returns a list. Both statements are true."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B3",
+      "verdict": "yes",
+      "cites": [
+        "Only PyPy would get ABI parsing from `EXT_SUFFIX`; others would keep using `SOABI`.",
+        "`_generic_abi` keeps yielding the normalized `SOABI` value when it is set."
+      ],
+      "note": "Each option is something a reviewer could request or take, and each detail matches the code shown."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B4",
+      "verdict": "yes",
+      "cites": [
+        "Hold the change and look for another way to get the ABI tag from the interpreter."
+      ],
+      "note": "Three options differ in what ships (full parse, PyPy only, no change), and the hold option defers the decision."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B5",
+      "verdict": "yes",
+      "cites": [
+        "`generic_tags` builds interpreter, ABI and platform tag triples and calls `_generic_abi` when no abis are passed in."
+      ],
+      "note": "The context explains what the function is for and how it is reached, and the situation says what changes: where the ABI tag comes from."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S1",
+      "verdict": "yes",
+      "cites": [
+        "2"
+      ],
+      "note": "Release event supports the tab label."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S2",
+      "verdict": "yes",
+      "cites": [
+        "2",
+        "9"
+      ],
+      "note": "Release 23.0 contains commit 30554f50."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S3",
+      "verdict": "yes",
+      "cites": [
+        "2",
+        "9",
+        "10"
+      ],
+      "note": "Release date and containment of PR 607 are supported."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S4",
+      "verdict": "yes",
+      "cites": [
+        "19"
+      ],
+      "note": "Changelog line quoted supports it."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S5",
+      "verdict": "yes",
+      "cites": [
+        "3"
+      ],
+      "note": "Reported event supports the label."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S6",
+      "verdict": "yes",
+      "cites": [
+        "3"
+      ],
+      "note": "Supported by the reported event."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S7",
+      "verdict": "yes",
+      "cites": [
+        "3",
+        "191"
+      ],
+      "note": "Report date and the PR's stated purpose are supported."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S8",
+      "verdict": "yes",
+      "cites": [
+        "13"
+      ],
+      "note": "Claim 13 states the test passed at the base."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S9",
+      "verdict": "yes",
+      "cites": [
+        "4"
+      ],
+      "note": "Merge event supports it."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S10",
+      "verdict": "yes",
+      "cites": [
+        "4"
+      ],
+      "note": "Merge event supports it."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S11",
+      "verdict": "yes",
+      "cites": [
+        "4"
+      ],
+      "note": "Merge date matches."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S12",
+      "verdict": "yes",
+      "cites": [
+        "8"
+      ],
+      "note": "Claim 8 says PR 1347 corrects commit 30554f50, which 23.0 releases; PR 607 linkage is a plain reading, though it is slightly inferential."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S13",
+      "verdict": "yes",
+      "cites": [
+        "2",
+        "10",
+        "15"
+      ],
+      "note": "Release, containment, and test result at merged head are all held."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S14",
+      "verdict": "yes",
+      "cites": [
+        "1",
+        "19"
+      ],
+      "note": "Merge date and the changelog refactor line support it."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S15",
+      "verdict": "yes",
+      "cites": [
+        "195",
+        "196"
+      ],
+      "note": "Issue text supports both parts."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S16",
+      "verdict": "yes",
+      "cites": [
+        "195"
+      ],
+      "note": "Issue 606 says this about _generic_abi."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S17",
+      "verdict": "yes",
+      "cites": [
+        "1",
+        "2"
+      ],
+      "note": "Dec 23 2022 to Jan 8 2023 is sixteen days."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S18",
+      "verdict": "yes",
+      "cites": [
+        "203"
+      ],
+      "note": "General rule bound to the interpretation claim; no episode fact asserted."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U1",
+      "verdict": "yes",
+      "cites": [
+        "The release that shipped it",
+        "Pull request 607 shipped in packaging 23.0"
+      ],
+      "note": "No non-payoff sentence exceeds its claims."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U2",
+      "verdict": "yes",
+      "cites": [
+        "The project had pull request 607 merged on 23 December 2022",
+        "The issue reported that the ABI tag equalled the SOABI value"
+      ],
+      "note": "Responses state what happened relative to each option without grading."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U3",
+      "verdict": "unsure",
+      "cites": [
+        "check what that value returns on every implementation"
+      ],
+      "note": "The central claim is that a test passed at the merged head; the payoff lesson about implementation differences is related to the issue but is not clearly derived from that claim."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U4",
+      "verdict": "yes",
+      "cites": [
+        "When code derives an identifier from an environment value, check what that value returns on every implementation"
+      ],
+      "note": "It is an actionable general rule applicable in other codebases."
+    }
+  ],
+  "quality": {
+    "schema_version": 1,
+    "accepted_by_project": null,
+    "approved_by_other": null,
+    "own_tests_agree": null,
+    "input_untested": false,
+    "independent_report": false,
+    "days_to_report": 1289,
+    "review_comments": 0,
+    "reviewers": 0,
+    "lines_at_entry": 90,
+    "lines_on_request": 101,
+    "changed_lines": 58,
+    "options_from_participants": 0,
+    "options_counterfactual": 2,
+    "mechanism_shown": 0.5333,
+    "templated_slots": [],
+    "missing": {
+      "accepted_by_project": "no stored review record names the pull request",
+      "approved_by_other": "no stored review record names the pull request",
+      "own_tests_agree": "no probe carries what its test asserts"
+    }
+  },
+  "flags": [
+    {
+      "schema_version": 1,
+      "flag": "answer_given_away",
+      "text": "# The test comment `# issue gh-606` and the test `test__generic_abi_linux_pypy` with `\".pypy39-pp73-x86_64-linux-gnu.so\"` appear before the decision, showing the PyPy problem that motivated the change.\"}"
+    },
+    {
+      "schema_version": 1,
+      "flag": "incoherent_order",
+      "text": "[decision_df100c32ca79f2dd.keep_existing.response] The issue reported that the ABI tag equalled the SOABI value, which on CPython is `\"cpython-38-x86_64-linux-gnu\"`."
+    }
+  ],
+  "usage": {
+    "schema_version": 1,
+    "requests": 71,
+    "bytes": 12420,
+    "input_tokens": 103963,
+    "output_tokens": 7632,
+    "seconds": 105.667,
+    "sandbox_seconds": 0.00571520697849337,
+    "cost_usd": 0.258919
+  },
+  "model": "anthropic/claude-sonnet-5.5",
+  "horizon": "2026-11-18"
+}
