@@ -15,7 +15,7 @@ from pathlib import Path
 from pydantic import JsonValue
 
 from curator.domain.contracts import GitAnswer
-from curator.services.ports import CommitInfo, GitObjects, ReplayMiss, Store, TagRef
+from curator.services.ports import CommitInfo, FileCommit, GitObjects, ReplayMiss, Store, TagRef
 
 
 SAFE_CONFIG = (
@@ -59,6 +59,24 @@ def ensure_clone(home: Path, repository: str) -> Path:
         if finished.returncode != 0:
             raise GitFailed(f"cloning {repository} failed: {finished.stderr.decode(errors='replace').strip()}")
         git(clone, ["fetch", "--quiet", "--tags", "origin"], allow_failure=True)
+    return clone
+
+
+def full_clone(clone: Path, repository: str) -> Path:
+    """A full bare clone, made on first use and brought up to date after. A function's history reads one blob per
+    commit, which a blobless clone would fetch one request at a time."""
+    if not (clone / "HEAD").is_file():
+        clone.parent.mkdir(parents=True, exist_ok=True)
+        finished = subprocess.run(
+            ["git", *SAFE_CONFIG, "clone", "--quiet", "--bare", "--no-recurse-submodules", f"https://github.com/{repository}.git", str(clone)],
+            capture_output=True,
+            timeout=GIT_SECONDS * 6,
+            check=False,
+        )
+        if finished.returncode != 0:
+            raise GitFailed(f"cloning {repository} in full failed: {finished.stderr.decode(errors='replace').strip()}")
+        return clone
+    git(clone, ["fetch", "--quiet", "--tags", "origin", "+refs/heads/*:refs/heads/*"], allow_failure=True)
     return clone
 
 
@@ -136,6 +154,22 @@ class LiveGit:
         output = self.run(["ls-tree", "-r", "--name-only", commit, "--", prefix])
         return tuple(line for line in output.splitlines() if line)
 
+    def head(self, branch: str) -> str:
+        return self.run(["rev-parse", "--verify", f"refs/heads/{branch}"]).strip()
+
+    def file_log(self, head: str, path: str) -> tuple[FileCommit, ...]:
+        """The commits on `head` that changed a file, oldest first, following renames."""
+        output = self.run(["log", "--follow", "--format=@@%H", "--name-only", head, "--", path])
+        found: list[FileCommit] = []
+        sha = ""
+        for line in output.splitlines():
+            if line.startswith("@@"):
+                sha = line[2:]
+            elif line.strip() and sha:
+                found.append(FileCommit(sha=sha, path=line.strip()))
+                sha = ""
+        return tuple(reversed(found))
+
 
 def commit_answer(info: CommitInfo | None) -> JsonValue:
     if info is None:
@@ -163,6 +197,15 @@ def tags_answer(tags: tuple[TagRef, ...]) -> JsonValue:
 def tags_from(answer: JsonValue) -> tuple[TagRef, ...]:
     assert isinstance(answer, list)
     return tuple(TagRef(name=str(pair[0]), commit=str(pair[1])) for pair in answer if isinstance(pair, list))
+
+
+def file_log_answer(found: tuple[FileCommit, ...]) -> JsonValue:
+    return [[item.sha, item.path] for item in found]
+
+
+def file_log_from(answer: JsonValue) -> tuple[FileCommit, ...]:
+    assert isinstance(answer, list)
+    return tuple(FileCommit(sha=str(pair[0]), path=str(pair[1])) for pair in answer if isinstance(pair, list))
 
 
 def strings(answer: JsonValue) -> tuple[str, ...]:
@@ -229,6 +272,16 @@ class RecordingGit:
         self.keep("paths", (commit, prefix), list(found), None)
         return found
 
+    def head(self, branch: str) -> str:
+        found = self.live.head(branch)
+        self.keep("head", (branch,), found, None)
+        return found
+
+    def file_log(self, head: str, path: str) -> tuple[FileCommit, ...]:
+        found = self.live.file_log(head, path)
+        self.keep("file_log", (head, path), file_log_answer(found), None)
+        return found
+
 
 @dataclass
 class ReplayGit:
@@ -278,3 +331,9 @@ class ReplayGit:
 
     def paths(self, commit: str, prefix: str) -> tuple[str, ...]:
         return strings(self.answer("paths", (commit, prefix)).answer)
+
+    def head(self, branch: str) -> str:
+        return str(self.answer("head", (branch,)).answer)
+
+    def file_log(self, head: str, path: str) -> tuple[FileCommit, ...]:
+        return file_log_from(self.answer("file_log", (head, path)).answer)

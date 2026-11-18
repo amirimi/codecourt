@@ -59,6 +59,11 @@ sandbox:
   cpus: "1"
   batch_seconds: 120
   repeats: 2
+lineage:
+  revisions: 12
+  inputs: 24
+  functions: 10
+  sandbox_seconds: 3600
 tests_sandbox:
   image: sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04
   memory: 2g

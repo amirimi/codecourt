@@ -76,6 +76,16 @@ class SuiteSandboxPolicy(Frozen):
     interpreters: tuple[Interpreter, ...]
 
 
+class LineagePolicy(Frozen):
+    """Rulebook 4's caps on a repository's tables: revisions and inputs a table, tables a run, and the sandbox time
+    every table of one repository may spend together."""
+
+    revisions: int
+    inputs: int
+    functions: int
+    sandbox_seconds: int
+
+
 class Policy(Frozen):
     rulebook: int
     model: ModelPolicy
@@ -88,6 +98,7 @@ class Policy(Frozen):
     osi_licenses: tuple[str, ...]
     sandbox: SandboxPolicy
     tests_sandbox: SuiteSandboxPolicy
+    lineage: LineagePolicy
     batch_episodes: int
     auto_episodes_per_week: int
 

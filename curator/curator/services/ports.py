@@ -88,6 +88,14 @@ class TagRef:
     commit: str
 
 
+@dataclass(frozen=True)
+class FileCommit:
+    """One commit that changed a file, with the path the file had there, since renames are followed."""
+
+    sha: str
+    path: str
+
+
 class GitObjects(Protocol):
     """Read access to one repository's object graph. A commit absent from every ref is fetched by hash."""
 
@@ -108,6 +116,10 @@ class GitObjects(Protocol):
     def commits_between(self, base: str, head: str) -> tuple[str, ...]: ...
 
     def paths(self, commit: str, prefix: str) -> tuple[str, ...]: ...
+
+    def head(self, branch: str) -> str: ...
+
+    def file_log(self, head: str, path: str) -> tuple[FileCommit, ...]: ...
 
 
 @dataclass(frozen=True)

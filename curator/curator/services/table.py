@@ -1,0 +1,208 @@
+"""`curator table`: one function's behaviour table, observed on both sandbox tiers (rulebook 4, "The table").
+
+The revisions are the function's changes since the profile's horizon, the latest first kept within the policy's cap,
+after the revision before the first kept one. The inputs come from each tested change's own test diff. The harness
+observes them at every revision. Where it observes none of a change's inputs, the second tier runs that change's own
+test functions at every revision instead."""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass, field
+from datetime import date
+
+from pydantic import JsonValue
+
+from curator.domain.consequence import Consequence, NoConsequence, consequences
+from curator.domain.contracts import Observation, Probe, ProbeOverlay, short_id
+from curator.domain.lineage import FunctionChange, Lineage
+from curator.domain.policy import LineagePolicy
+from curator.domain.profile import Profile
+from curator.domain.proposal import added_lines, changed_tests, proposed_calls
+from curator.domain.table import Row, Table, cell_of
+from curator.services.lineage import decoded, is_test_path
+from curator.services.observe import PackageFiles, observe, probe_id
+from curator.services.ports import GitObjects, Sandbox
+from curator.services.tests_tier import SecondTier, probe_for_test
+
+
+class RepositoryBudgetSpent(RuntimeError):
+    pass
+
+
+@dataclass
+class RepositoryBudget:
+    """The sandbox time every table of one repository may spend together."""
+
+    seconds: float
+    spent: float = 0.0
+
+    def charge(self, seconds: float) -> None:
+        self.spent += seconds
+        if self.spent > self.seconds:
+            raise RepositoryBudgetSpent(f"the repository's tables spent {self.spent:.0f} of {self.seconds:.0f} sandbox seconds")
+
+
+@dataclass(frozen=True)
+class Columns:
+    revisions: tuple[str, ...]
+    paths: dict[str, str]
+    changes: tuple[FunctionChange, ...]
+
+
+def columns(git: GitObjects, lineage: Lineage, horizon: date, limit: int) -> Columns:
+    kept = lineage.since(horizon)[-(limit - 1):]
+    if not kept:
+        return Columns(revisions=(), paths={}, changes=())
+    first = git.commit(kept[0].sha)
+    assert first is not None, f"the lineage names {kept[0].sha}, which git cannot read"
+    paths = {change.sha: change.path for change in kept}
+    shas = tuple(change.sha for change in kept)
+    if not first.parents:
+        return Columns(revisions=shas, paths=paths, changes=kept)
+    before = first.parents[0]
+    paths[before] = kept[0].path
+    return Columns(revisions=(before, *shas), paths=paths, changes=kept)
+
+
+def test_files(git: GitObjects, profile: Profile, sha: str) -> tuple[tuple[str, str | None, str], ...]:
+    """Each test file a commit changed, as its path, its text before and its text after."""
+    info = git.commit(sha)
+    assert info is not None
+    parent = next(iter(info.parents), None)
+    if parent is None:
+        return ()
+    found: list[tuple[str, str | None, str]] = []
+    for path in git.changed_paths(sha, parent):
+        after = decoded(git.blob(sha, path))
+        if is_test_path(path, profile) and after is not None:
+            found.append((path, decoded(git.blob(parent, path)), after))
+    return tuple(found)
+
+
+def change_inputs(git: GitObjects, profile: Profile, lineage: Lineage, change: FunctionChange, limit: int) -> tuple[tuple[JsonValue, ...], ...]:
+    """The literal arguments a change's own new test lines pass to the function."""
+    name = lineage.member.rsplit(".", 1)[-1]
+    found: list[tuple[JsonValue, ...]] = []
+    for _, before, after in test_files(git, profile, change.sha):
+        for call in proposed_calls(after, {name: name}, added_lines(before, after), limit):
+            if call.added and call.args not in found:
+                found.append(call.args)
+    return tuple(found)
+
+
+def row_key(lineage: Lineage, args: tuple[JsonValue, ...]) -> str:
+    return short_id("row", lineage.member, json.dumps(list(args), sort_keys=True))
+
+
+def harness_probe(target: str, args: tuple[JsonValue, ...]) -> Probe:
+    return Probe(
+        id=probe_id(target, args, "return"),
+        tier="harness",
+        target=target,
+        args=args,
+        self_attrs={},
+        read="return",
+        asserted=None,
+        origin="test_diff",
+        origin_ref=None,
+        overlay=None,
+    )
+
+
+@dataclass
+class TableBuilder:
+    git: GitObjects
+    profile: Profile
+    sandbox: Sandbox
+    files: PackageFiles
+    tier: SecondTier | None
+    limits: LineagePolicy
+    repeats: int
+    budget: RepositoryBudget
+    rows: list[Row] = field(default_factory=list)
+    cells: dict[tuple[str, str], str | None] = field(default_factory=dict)
+
+    def timed(self, observed: tuple[Observation, ...], started: float) -> tuple[Observation, ...]:
+        self.budget.charge(time.perf_counter() - started)
+        return observed
+
+    def harness_rows(self, lineage: Lineage, found: Columns) -> dict[str, tuple[Row, tuple[JsonValue, ...]]]:
+        chosen: dict[str, tuple[Row, tuple[JsonValue, ...]]] = {}
+        for change in found.changes:
+            if not change.tested:
+                continue
+            for args in change_inputs(self.git, self.profile, lineage, change, self.limits.inputs):
+                key = row_key(lineage, args)
+                if key not in chosen and len(chosen) < self.limits.inputs:
+                    label = ", ".join(json.dumps(value) for value in args)
+                    chosen[key] = (Row(key=key, label=label, introduced_by=change.sha, tier="harness"), args)
+        return chosen
+
+    def observe_harness(self, lineage: Lineage, found: Columns, chosen: dict[str, tuple[Row, tuple[JsonValue, ...]]]) -> None:
+        for revision in found.revisions:
+            target = f"{found.paths[revision]}::{lineage.member}"
+            probes = tuple(harness_probe(target, args) for _, args in chosen.values())
+            if not probes:
+                continue
+            started = time.perf_counter()
+            observed = {observation.probe_id: observation for observation in self.timed(observe(probes, (revision,), self.sandbox, self.files), started)}
+            for (row, _), probe in zip(chosen.values(), probes, strict=True):
+                self.cells[(row.key, revision)] = cell_of(probe, observed[probe.id], self.repeats)
+
+    def unobserved_changes(self, found: Columns, chosen: dict[str, tuple[Row, tuple[JsonValue, ...]]]) -> tuple[FunctionChange, ...]:
+        missing: list[FunctionChange] = []
+        for change in found.changes:
+            if not change.tested:
+                continue
+            rows = [row for row, _ in chosen.values() if row.introduced_by == change.sha]
+            if all(self.cells.get((row.key, revision)) is None for row in rows for revision in found.revisions):
+                missing.append(change)
+        return tuple(missing)
+
+    def observe_tests(self, change: FunctionChange, found: Columns) -> None:
+        assert self.tier is not None
+        edited = test_files(self.git, self.profile, change.sha)
+        overlay = ProbeOverlay(revision=change.sha, paths=tuple(sorted(path for path, _, _ in edited)))
+        probes: list[Probe] = []
+        for path, before, after in edited:
+            data = after.encode()
+            probes.extend(probe_for_test(test, self.profile.repository, change.sha, data, overlay) for test in changed_tests(path, before, after))
+        probes = probes[: self.limits.inputs]
+        if not probes:
+            return
+        started = time.perf_counter()
+        observed = self.timed(self.tier.observe(tuple(probes), found.revisions), started)
+        by_id = {probe.id: probe for probe in probes}
+        for probe in probes:
+            self.rows.append(Row(key=probe.id, label=probe.target, introduced_by=change.sha, tier="tests"))
+        for observation in observed:
+            self.cells[(observation.probe_id, observation.revision)] = cell_of(by_id[observation.probe_id], observation, self.repeats)
+
+    def build(self, lineage: Lineage, horizon: date) -> Table:
+        found = columns(self.git, lineage, horizon, self.limits.revisions)
+        chosen = self.harness_rows(lineage, found)
+        self.observe_harness(lineage, found, chosen)
+        self.rows.extend(row for row, _ in chosen.values())
+        if self.tier is not None:
+            for change in self.unobserved_changes(found, chosen):
+                self.observe_tests(change, found)
+        return Table(lineage=lineage.key, revisions=found.revisions, rows=tuple(self.rows), cells=dict(self.cells))
+
+
+def table_lines(table: Table, lineage: Lineage) -> list[str]:
+    """The table as text: the revisions, each row's cells and flips, then each behaviour change and its consequence."""
+    lines = [f"{table.lineage}: {len(table.rows)} rows over {len(table.revisions)} revisions"]
+    lines.append("revisions: " + " ".join(revision[:8] for revision in table.revisions))
+    for row in table.rows:
+        cells = " | ".join(table.cell(row.key, revision) or "unobserved" for revision in table.revisions)
+        flips = [revision[:8] for revision in table.revisions if row.key in table.flips_at(revision)]
+        lines.append(f"{row.label}: {cells}  flips at {flips}")
+    for found in consequences(table, lineage):
+        match found:
+            case Consequence():
+                lines.append(f"{found.cut[:8]}: {found.kind} by {found.consequence[:8]}, {len(found.rows)} of {len(found.flipped_at_cut)} rows")
+            case NoConsequence():
+                lines.append(f"{found.cut[:8]}: no_consequence, {len(found.flipped_at_cut)} rows flipped")
+    return lines
