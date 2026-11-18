@@ -75,13 +75,14 @@ class SuiteSandboxPolicy(Frozen):
 
 
 class LineagePolicy(Frozen):
-    """Rulebook 4's caps on a repository's tables: revisions and inputs a table, tables a run, and the sandbox time
-    every table of one repository may spend together."""
+    """Rulebook 4's caps on a repository's tables: revisions and inputs a table, tables a run, the sandbox time every
+    table of one repository may spend together, and the links a trajectory's chain follows before it ends unknown."""
 
     revisions: int
     inputs: int
     functions: int
     sandbox_seconds: int
+    chain: int
 
 
 class DeliveryPolicy(Frozen):

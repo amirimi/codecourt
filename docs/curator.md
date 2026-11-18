@@ -64,7 +64,7 @@ Rulebook version 4 changed seven rules after the owner read a standalone repair,
 
 - Candidates start from one function's history, ranked from git alone, and never from a fix ([Lineage and tables](#lineage-and-tables)).
 - One family, `lineage`, replaces F1, F2 and F3, with the fallback chain, gates C3, E9 and E10, the walk, the 48-month window and the `alternative_voiced` signal ([section 3](#3-families)).
-- A behaviour change is framed only when a later change flips its rows again or reverts it, and stops with `no_consequence` before any model request otherwise.
+- Every behaviour change gets a trajectory by fixed rules: `reverted`, `fixed`, `changed_again`, `held` or `unknown`. Only a change that was fixed or reverted is framed, and every other change stops with its trajectory as the reason before any model request.
 - Every option's response binds an observation, an absence or a quoted position, and gate R1 refuses one that states only a merge or a release ([section 10](#10-gates)). The fallback templates follow.
 - The entry gains a context of at most three sentences on what the code is for and how callers reach it, and the blind review gains B5 ([section 9](#9-planning-the-journey)).
 - LiCode's diff keeps every enclosing signature in view, so the patch a case serves spans each file whole.
@@ -645,16 +645,17 @@ The capacity is unchanged: 60 changed lines and 120 lines an excerpt. A change t
 
 ### Lineage and tables
 
-Rulebook 4 draws challenges from one function's history. `curator lineage` reads it from a full bare clone of the repository, with no model and no sandbox. Then `curator table` observes the function's behaviour table on both tiers, and code picks the behaviour changes that have a consequence.
+Rulebook 4 draws challenges from one function's history. `curator lineage` reads it from a full bare clone of the repository, with no model and no sandbox. Then `curator table` observes the function's behaviour table on both tiers, and code gives every behaviour change its trajectory.
 
 1. `lineage` lists every function under the profile's package roots at the head of the default branch. A function changes in a commit when its syntax tree, docstrings removed, differs from the parent's. A change is tested when its commit edits a test line that names the function.
 2. The ranking orders functions by four keys in turn, each counted from the profile's `window.since`: a revert in the lineage, a tested change that deletes or changes an assertion naming the function, a tested change within 365 days of another, and the number of tested changes. A function with no tested change is left out.
 3. `table` takes the function's changes since the horizon, the latest 11 at most, after the revision before the first of them. Its rows are the literal arguments each tested change's own new test lines pass to the function, 24 at most.
-4. The harness observes every row at every revision. A cell holds only what the build counts as deciding, so an error a changed signature would give is left unobserved. A method's instance skips `__init__` in the harness and raises `AttributeError` there for that reason. When the harness observes none of a change's rows, the second tier runs that change's own test functions at every revision instead.
+4. The harness observes every row at every revision. A cell holds only what the build counts as deciding, so an error a changed signature would give is left unobserved. A method's instance skips `__init__` in the harness and raises `AttributeError` there for that reason. A failing test's cell names its exception, such as `failed IndexError`, so a change from one failure to another shows. When the harness observes none of a change's rows, the second tier runs that change's own test functions at every revision instead.
 5. Every row is also observed at each revision's first parent. A row flips at a revision when it holds an observed value there and at that parent, and the two differ. A revision where a row flips is a behaviour change. Commits between two of the function's changes can change what a row returns without touching the function, and comparing with the parent leaves them out, so a flip is the change that a pull request's own base and head show.
-6. A behaviour change's consequence is the first later revision where one of its rows flips again, or a later commit that names it after `This reverts commit`. A behaviour change with neither stops with `no_consequence` before any model request.
+6. A row's behaviour began at a change C when it flips there. Each such row is followed on its own to the first later revision L that touches it: the row flips at L and its value at L's parent still equals its value at C. L reverts C when it is a commit that names C after `This reverts commit`, fixes it when the touched row comes from L's own test diff, and changes it again otherwise. A row no later change touches holds when it keeps its value at the newest column, and is unknown when it is unobserved there. C takes the strongest trajectory any row reaches, in the order `reverted`, `fixed`, `changed_again`, then `held` unless a row is `unknown`, and its consequence is the L that gave it.
+7. A fix or a revert is a change of its own, so the same rules give it a trajectory, and the chain runs on until a link is `held`, `changed_again` or `unknown`. A chain longer than `policy.yaml`'s `lineage.chain`, four, ends `unknown`. Only a change that was fixed or reverted seeds a build. `curator table` and `curator run` print each change's trajectory and chain, and a run ends with the count of each per repository. The counts check the rules and set no target.
 
-`policy.yaml`'s `lineage` section caps the revisions and rows of a table, the tables of one run, and the sandbox seconds every table of one repository may spend together. The reference table is `should_strip_auth` in Requests: twelve rows flip where pull request 4718 created it, four flip again at pull request 4851, and 4851 has no consequence.
+`policy.yaml`'s `lineage` section caps the revisions and rows of a table, the tables of one run, the sandbox seconds every table of one repository may spend together, and the links of a chain. The reference table is `should_strip_auth` in Requests: twelve rows flip where pull request 4718 created it, four of 4851's own test rows flip again at pull request 4851, so 4718 is `fixed` by 4851, and 4851 is `held`.
 
 ## 9. Planning the journey
 
@@ -752,7 +753,7 @@ A template that names a pull request, issue, event or advisory outside the episo
 The second review receives each sentence with its claims, each claim with its evidence text or observation, and the quotes. For every sentence it answers whether the claims support it, citing the claim. For the journey it answers:
 
 - U1. No sentence outside the payoff says more than its claims hold. The payoff binds the `interpretation` claim and is judged by U3 and U4.
-- U2. Each response compares its option with what happened and grades nothing.
+- U2. Each response says what its own option would have shipped, kept or waited for, compares that with what happened, and grades nothing. A response that only restates what the change did or when it merged is `no`.
 - U3. The payoff follows from the central claim.
 - U4. The payoff could be acted on in another codebase.
 
@@ -901,7 +902,7 @@ Five rules of rulebook 1 are no longer gates. The project's approval and its own
 
 ### Reasons that are not a gate
 
-A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, `no_consequence`, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
+A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, the trajectories `changed_again`, `held` and `unknown`, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
 
 ## 11. Journey quality
 
@@ -1302,7 +1303,9 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 13 | Shadow delivery runs before M4: `curator deliver` opens the pull request with the owner's `gh` session, from a worktree, after LiCode's checks pass there, and carries two challenges. The bundle records the function | The owner reviews curator output on LiCode, and rulebook 4 builds one challenge per behaviour change. The checks need only LiCode's interpreter, so the owner's stack is never restarted |
 | 12, 13 | Delivery rewrites the stats file's journey lists, renders the cards and runs the tests that read fixtures before the push. LiCode's tests pin only the hand-written catalogue and check curated cases, those holding `evidence/bundle.json`, by rule | The first delivery, #85, failed CI on the catalogue pins, the stats file and the missing cards |
 | 12 | LiCode's tests that edit the catalogue copy it without curated evidence bundles | The app container's `/tmp` holds 64 MB, and #87 filled it, because about sixty tests each copied the 187 KB bundle the app never reads |
-| 15 | The reference build is `should_strip_auth`'s table: 4718 with 4851 as its consequence gives one journey, and 4851 stops with `no_consequence` | The reference stays the Requests episode, reached from the function's history |
+| 8 | Every behaviour change gets a trajectory by fixed rules, followed row by row, and a fix or a revert is followed on to today as a chain. A failing test's cell names its exception. Only `fixed` and `reverted` seed a build | Packaging 607, the first delivered challenge, told a refactor (#1347) as its correction and missed the real fix (#1301), whose test failed with `Failed` before 607 and with `IndexError` after it |
+| 9 | A report that is a pull request's own description is told as opened, and U2 refuses a response that says nothing about its own option. The reveal prompt asks each response to start from what its option would have shipped, kept or waited for | Packaging 607's reveal said a pull request "was reported", and its `narrow` response restated the merge date |
+| 15 | The reference build is `should_strip_auth`'s table: 4718 `fixed` by 4851 gives one journey, and 4851 stops as `held` | The reference stays the Requests episode, reached from the function's history |
 
 ### Feasibility answers
 

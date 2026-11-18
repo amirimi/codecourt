@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from curator.domain.claims import release_of, release_section, version_label
+from curator.domain.claims import release_of, release_section, told_kind, version_label
 from curator.domain.contracts import ArtifactVersion, Claim, Cut, Episode, Excerpt, FamilySpec, Frozen, HistoryEvent, SlotLimits
 from curator.domain.distil import Excerpts
 from curator.domain.drafts import FrameAnswer, excerpt_label, in_diff, numbered_lines
@@ -171,7 +171,7 @@ def earlier_events(material: Material) -> list[str]:
     lines = []
     for event in sorted(material.episode.events, key=lambda entry: entry.at):
         if event.subject in admitted and event.at < material.cut.boundary:
-            lines.append(f"- {event.at.date().isoformat()}: {event.kind}, {event_name(material, event)}")
+            lines.append(f"- {event.at.date().isoformat()}: {told_kind(material.episode, event)}, {event_name(material, event)}")
     return lines
 
 
@@ -286,7 +286,7 @@ def event_lines(material: Material) -> list[str]:
     for label, event_id in labels.items():
         event = material.episode.event(event_id)
         assert event is not None
-        lines.append(f"- {label}: {event.kind}, {event_name(material, event)}, on {event.at.date().isoformat()}")
+        lines.append(f"- {label}: {told_kind(material.episode, event)}, {event_name(material, event)}, on {event.at.date().isoformat()}")
     return lines
 
 

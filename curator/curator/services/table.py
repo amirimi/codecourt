@@ -14,7 +14,7 @@ from datetime import date
 
 from pydantic import JsonValue
 
-from curator.domain.consequence import Consequence, NoConsequence, consequences
+from curator.domain.consequence import Consequence, NoConsequence, trajectories
 from curator.domain.contracts import Observation, Probe, ProbeOverlay, short_id
 from curator.domain.lineage import FunctionChange, Lineage
 from curator.domain.policy import LineagePolicy
@@ -209,18 +209,24 @@ class TableBuilder:
         return Table(lineage=lineage.key, revisions=found.revisions, parents=found.parents, paths=found.paths, rows=tuple(self.rows), cells=dict(self.cells))
 
 
-def table_lines(table: Table, lineage: Lineage) -> list[str]:
-    """The table as text: the revisions, each row's cells and flips, then each behaviour change and its consequence."""
+def chain_text(found: Consequence) -> str:
+    links = ", then ".join(f"{link.trajectory} by {link.sha[:8]}" for link in found.chain)
+    return f"{links}, ends {found.end}"
+
+
+def table_lines(table: Table, lineage: Lineage, limit: int) -> list[str]:
+    """The table as text: the revisions, each row's cells and flips, then each behaviour change's trajectory and, for
+    a fix or a revert, its chain to today."""
     lines = [f"{table.lineage}: {len(table.rows)} rows over {len(table.revisions)} revisions"]
     lines.append("revisions: " + " ".join(revision[:8] for revision in table.revisions))
     for row in table.rows:
         cells = " | ".join(table.cell(row.key, revision) or "unobserved" for revision in table.revisions)
         flips = [revision[:8] for revision in table.revisions if row.key in table.flips_at(revision)]
         lines.append(f"{row.label}: {cells}  flips at {flips}")
-    for found in consequences(table, lineage):
+    for found in trajectories(table, lineage, limit):
         match found:
             case Consequence():
-                lines.append(f"{found.cut[:8]}: {found.kind} by {found.consequence[:8]}, {len(found.rows)} of {len(found.flipped_at_cut)} rows")
+                lines.append(f"{found.cut[:8]}: {chain_text(found)}, {len(found.rows)} of {len(found.flipped_at_cut)} rows")
             case NoConsequence():
-                lines.append(f"{found.cut[:8]}: no_consequence, {len(found.flipped_at_cut)} rows flipped")
+                lines.append(f"{found.cut[:8]}: {found.trajectory}, {len(found.flipped_at_cut)} rows flipped")
     return lines

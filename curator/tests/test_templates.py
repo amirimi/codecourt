@@ -1,5 +1,6 @@
 """Fallback templates state only typed fields of the claims they bind (section 9, "Repair")."""
 
+from curator.domain.claims import event_text, told_kind
 from curator.domain.contracts import Claim
 from curator.domain.templates import beat_template, response_template
 from tests.test_compose import claims_of, first_material, number
@@ -36,3 +37,13 @@ def test_the_defer_response_binds_an_absence_its_role_allows_and_has_no_template
     assert drafted is not None
     assert drafted[0].claims == (len(with_absence),)
     assert drafted[0].template == "No test at the reviewed revision passes the inputs this change was probed with."
+
+
+def test_a_report_that_is_a_pull_request_s_own_description_is_told_as_opened():
+    first = first_material()
+    reported = next(event for event in first.episode.events if event.kind == "reported")
+    assert told_kind(first.episode, reported) == "reported"
+    pull = next(version for version in first.episode.versions if version.kind == "pull")
+    own = reported.model_copy(update={"subject": pull.id})
+    assert told_kind(first.episode, own) == "opened"
+    assert event_text(first.episode, own).startswith("Event opened: pull request")

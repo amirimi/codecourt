@@ -32,7 +32,7 @@ Run from `curator/`. `--store` defaults to `$CURATOR_HOME`, else `~/.local/share
 | Command | Does |
 | --- | --- |
 | `uv run python -m curator lineage <profile>` | Ranks every function of the profile's package by the interest of its history, from git alone. `--path` reads one file |
-| `uv run python -m curator table <profile> <path>::<function>` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its consequence or `no_consequence` |
+| `uv run python -m curator table <profile> <path>::<function>` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its trajectory, and for a fix or a revert its chain to today |
 | `uv run python -m curator build <profile> <path>::<function> --tree <fixtures>` | Tables one function, then builds each behaviour change with a consequence live and writes the cases that pass every gate into a fixture tree. `--spend` caps the model's cost, 3 US dollars by default |
 | `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --replay` | The same build answered from the store alone: no network, no Docker, no model |
 | `uv run python -m curator run <profile> --tree <fixtures>` | The development run: ranks the profile's functions, then tables and builds the top ten until `--spend` is used up |

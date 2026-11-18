@@ -47,10 +47,12 @@ def built(tmp_path_factory) -> tuple[FunctionReport, Path]:
 
 
 def new_cases(tree: Path) -> list[str]:
-    return sorted(path.parent.parent.name for path in (tree / "cases").glob("*/evidence/bundle.json"))
+    """The cases the build wrote: those in the tree that the repository's fixtures do not already hold."""
+    existing = {path.name for path in (FIXTURES / "cases").iterdir()}
+    return sorted(path.name for path in (tree / "cases").iterdir() if path.name not in existing)
 
 
-def test_one_behaviour_change_has_a_consequence_and_its_journey_passes_every_gate_and_is_written(built):
+def test_4718_is_fixed_by_4851_which_held_and_its_journey_passes_every_gate_and_is_written(built):
     report, _ = built
     assert len(report.builds) == 1, report.lines
     build = report.builds[0]
@@ -58,7 +60,7 @@ def test_one_behaviour_change_has_a_consequence_and_its_journey_passes_every_gat
     assert [journey.family for journey in build.journeys] == ["lineage"]
     assert all(gate.passed for gate in build.journeys[0].gates)
     assert build.written == "requests-credentials"
-    assert any("no_consequence" in line for line in report.lines)
+    assert report.lines == ["857e9b7a\tfixed\tfixed by ea9436a5, ends held", "ea9436a5\theld\t4 rows flipped"]
 
 
 def test_the_cut_is_4718_as_merged_against_its_own_base(built):
@@ -82,7 +84,9 @@ def test_licode_loads_the_fixtures_with_the_new_cases(built):
     _, tree = built
     finished = subprocess.run([str(APP_PYTHON), "-m", "app.check_fixtures", "--root", str(tree)], cwd=REPOSITORY_ROOT, capture_output=True, text=True, check=False)
     assert finished.returncode == 0, finished.stderr
-    assert "14 cases in 8 journeys" in finished.stdout
+    cases = len([path for path in (FIXTURES / "cases").iterdir() if path.is_dir()]) - len(HAND_WRITTEN) + len(new_cases(tree))
+    journeys = len(yaml.safe_load((FIXTURES / "journeys.yaml").read_text())["journeys"])
+    assert f"{cases} cases in {journeys} journeys" in finished.stdout
 
 
 def test_each_new_case_runs_its_own_evidence_check(built):

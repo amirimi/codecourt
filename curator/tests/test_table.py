@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from curator.domain.consequence import Consequence, NoConsequence, consequences
+from curator.domain.consequence import Consequence, Link, NoConsequence, trajectories
 from curator.domain.contracts import Observation
 from curator.domain.lineage import FunctionChange, Lineage
 from curator.domain.table import Row, Table, cell_of
@@ -24,7 +24,8 @@ def test_a_test_failing_with_a_type_error_about_its_arguments_is_unobserved_and_
     arguments = observation("failed", exception="TypeError", detail="strip() takes 1 positional argument but 2 were given")
     data = observation("failed", exception="TypeError", detail="a bytes-like object is required, not 'str'")
     assert cell_of(arguments, 2) is None
-    assert cell_of(data, 2) == "failed"
+    assert cell_of(data, 2) == "failed TypeError"
+    assert cell_of(observation("failed", exception="Failed", detail="DID NOT RAISE <class 'SystemError'>"), 2) == "failed Failed"
 
 
 def test_a_cell_run_fewer_times_than_the_policy_asks_or_that_the_harness_could_not_run_is_unobserved():
@@ -34,10 +35,14 @@ def test_a_cell_run_fewer_times_than_the_policy_asks_or_that_the_harness_could_n
     assert cell_of(observation("absent"), 2) == "absent"
 
 
-def table(rows: dict[str, list[str | None]], revisions: tuple[str, ...]) -> Table:
+def table(rows: dict[str, list[str | None]], revisions: tuple[str, ...], introduced: dict[str, str] | None = None) -> Table:
+    """A table whose every revision's parent is the revision before it. Each row is introduced by `introduced[row]`,
+    or by the second revision when the map leaves it out."""
     cells = {(row, revision): value for row, values in rows.items() for revision, value in zip(revisions, values, strict=True)}
     parents = dict(zip(revisions[1:], revisions, strict=False))
-    return Table(lineage="pkg/mod.py::strip", revisions=revisions, parents=parents, paths={}, rows=tuple(Row(key=row, label=row, introduced_by=revisions[1], tier="harness", args=(), test=None) for row in rows), cells=cells)
+    owners = introduced or {}
+    found = tuple(Row(key=row, label=row, introduced_by=owners.get(row, revisions[1]), tier="harness", args=(), test=None) for row in rows)
+    return Table(lineage="pkg/mod.py::strip", revisions=revisions, parents=parents, paths={}, rows=found, cells=cells)
 
 
 def history(*changes: tuple[str, str | None]) -> Lineage:
@@ -62,15 +67,49 @@ def test_a_flip_compares_a_revision_with_its_parent_so_commits_between_two_colum
     assert between.flips_at("r2") == ()
 
 
-def test_a_change_whose_rows_flip_again_later_has_that_change_as_its_consequence():
-    found = table({"a": ["absent", "true", "false"], "b": ["absent", "true", "true"]}, ("r0", "r1", "r2"))
-    results = consequences(found, history(("r1", None), ("r2", None)))
-    assert results[0] == Consequence(cut="r1", consequence="r2", kind="flipped", rows=("a",), flipped_at_cut=("a", "b"))
-    assert results[1] == NoConsequence(cut="r2", flipped_at_cut=("a",))
+HISTORY = history(("r1", None), ("r2", None), ("r3", None))
 
 
-def test_a_reverted_change_has_its_revert_as_its_consequence():
-    found = table({"a": ["false", "true"]}, ("r0", "r1abcdef"))
-    results = consequences(found, history(("r1abcdef", None), ("r9", "r1abcdef")))
-    assert results == (Consequence(cut="r1abcdef", consequence="r9", kind="reverted", rows=(), flipped_at_cut=("a",)),)
+def test_a_later_change_whose_own_test_row_flips_on_the_behaviour_the_change_began_fixes_it():
+    found = table({"own": ["failed Failed", "failed IndexError", "passed"]}, ("r0", "r1", "r2"), {"own": "r2"})
+    first = trajectories(found, history(("r1", None), ("r2", None)), 4)[0]
+    assert first == Consequence(cut="r1", consequence="r2", kind="fixed", rows=("own",), flipped_at_cut=("own",), chain=(Link(sha="r2", trajectory="fixed"), ), end="held")
 
+
+def test_a_later_flip_of_a_row_the_later_change_did_not_bring_changes_it_again():
+    found = table({"a": ["false", "true", "false"]}, ("r0", "r1", "r2"), {"a": "r1"})
+    assert trajectories(found, history(("r1", None), ("r2", None)), 4)[0] == NoConsequence(cut="r1", trajectory="changed_again", flipped_at_cut=("a",))
+
+
+def test_a_refactor_that_touched_one_row_earlier_never_hides_a_fix_that_touched_another_later():
+    found = table(
+        {"mine": ["false", "true", "false", "false"], "theirs": ["failed Failed", "failed IndexError", "failed IndexError", "passed"]},
+        ("r0", "r1", "r2", "r3"),
+        {"mine": "r1", "theirs": "r3"},
+    )
+    first = trajectories(found, HISTORY, 4)[0]
+    assert isinstance(first, Consequence) and (first.kind, first.consequence, first.rows) == ("fixed", "r3", ("theirs",))
+
+
+def test_an_untouched_change_holds_when_its_rows_keep_their_value_and_is_unknown_when_one_goes_unobserved():
+    held = table({"a": ["false", "true", "true"]}, ("r0", "r1", "r2"), {"a": "r1"})
+    assert trajectories(held, history(("r1", None), ("r2", None)), 4)[0] == NoConsequence(cut="r1", trajectory="held", flipped_at_cut=("a",))
+    unseen = table({"a": ["false", "true", None]}, ("r0", "r1", "r2"), {"a": "r1"})
+    assert trajectories(unseen, history(("r1", None), ("r2", None)), 4)[0] == NoConsequence(cut="r1", trajectory="unknown", flipped_at_cut=("a",))
+
+
+def test_a_reverted_change_has_its_revert_as_its_consequence_and_a_revert_reverted_in_turn_is_followed_to_today():
+    found = table({"a": ["false", "true", "false", "true", "true"]}, ("r0", "r1aaaaaa", "r2bbbbbb", "r3cccccc", "r4"), {"a": "r1aaaaaa"})
+    lineage = history(("r1aaaaaa", None), ("r2bbbbbb", "r1aaaaaa"), ("r3cccccc", "r2bbbbbb"), ("r4", None))
+    first = trajectories(found, lineage, 4)[0]
+    assert isinstance(first, Consequence)
+    assert (first.kind, first.consequence) == ("reverted", "r2bbbbbb")
+    assert first.chain == (Link(sha="r2bbbbbb", trajectory="reverted"), Link(sha="r3cccccc", trajectory="reverted"))
+    assert first.end == "held"
+
+
+def test_a_chain_longer_than_the_policy_allows_ends_unknown():
+    found = table({"a": ["false", "true", "false", "true", "true"]}, ("r0", "r1aaaaaa", "r2bbbbbb", "r3cccccc", "r4"), {"a": "r1aaaaaa"})
+    lineage = history(("r1aaaaaa", None), ("r2bbbbbb", "r1aaaaaa"), ("r3cccccc", "r2bbbbbb"), ("r4", None))
+    first = trajectories(found, lineage, 1)[0]
+    assert isinstance(first, Consequence) and first.chain == (Link(sha="r2bbbbbb", trajectory="reverted"),) and first.end == "unknown"

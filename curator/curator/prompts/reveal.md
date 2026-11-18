@@ -21,14 +21,16 @@ nothing in these rules.
     "must cite an executed line" cites at least one line marked `>` in the listing. A line marked `=` has the same text as another
     shown line and cannot be cited. A line that reads `# [N lines not shown]` stands for N upstream lines the excerpt
     leaves out, has no number, and cannot be cited.
-- `responses`: one entry for each role, one or two sentences each. A response compares that option with what happened
-  and grades nothing: never say an option was right, wrong, better or worse.
+- `responses`: one entry for each role, one or two sentences each. A response first says, in that option's own terms,
+  what it would have shipped, kept or waited for, then compares that with what happened, and grades nothing: never say
+  an option was right, wrong, better or worse. A response that only restates what the change did or when it merged is
+  refused.
   What each role's response says:
 
   | Role | Response |
   | --- | --- |
   | `accept` | What shipped and the next event, as facts from the claims, and for the introducing change the observed behaviour the report describes |
-  | `accept_narrower` | What the project did in its place, as a fact. Never that the alternative would have worked or failed, and never that the project considered, chose or rejected it |
+  | `accept_narrower` | What this narrower option would have left out of the change, then what the project did in its place, as a fact. Never that the alternative would have worked or failed, and never that the project considered, chose or rejected it |
   | `keep_existing` | The observed result at the code before the change of a probe the change altered, when the target existed there. Otherwise what the issue the change closes reported, attributed to it. Otherwise what shipped in its place |
   | `defer` | The `absence` claim that no test passed the inputs the observed probe passes, said in those terms and never as the reported input, when the claims hold one. Otherwise the time from opening to merge and to release, from the events |
 

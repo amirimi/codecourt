@@ -7,7 +7,7 @@ from datetime import datetime
 from curator.adapters.git_objects import ReplayGit
 from curator.adapters.store import FileStore
 from curator.cli import policy_and_profile, standalone_table_builder
-from curator.domain.consequence import Consequence, NoConsequence, consequences
+from curator.domain.consequence import Consequence, NoConsequence, trajectories
 from curator.domain.lineage import FunctionChange, Lineage
 from tests.conftest import GOLDEN
 
@@ -50,13 +50,15 @@ def test_the_trusted_domains_cell_that_raised_in_the_harness_is_unobserved_and_m
     assert table.flips_at(trusted) == ()
 
 
-def test_4718_has_4851_as_its_consequence_and_4851_has_none():
+def test_4718_is_fixed_by_4851_and_the_chain_ends_held():
+    policy, _ = policy_and_profile("psf-requests")
     table = reference_table()
-    found = consequences(table, reference_lineage())
-    assert len(found) == 2
-    first, second = found
+    found = trajectories(table, reference_lineage(), policy.lineage.chain)
+    first = next(item for item in found if item.cut.startswith(CREATED))
     assert isinstance(first, Consequence)
-    assert first.cut.startswith(CREATED) and first.consequence.startswith(CORRECTED) and first.kind == "flipped"
+    assert first.consequence.startswith(CORRECTED) and first.kind == "fixed"
     assert len(first.rows) == 4
-    assert isinstance(second, NoConsequence)
-    assert second.cut.startswith(CORRECTED)
+    assert [link.sha[:8] for link in first.chain] == [CORRECTED]
+    corrected = next(item for item in found if item.cut.startswith(CORRECTED))
+    assert isinstance(corrected, NoConsequence)
+    assert first.end == corrected.trajectory
