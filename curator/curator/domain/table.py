@@ -2,8 +2,9 @@
 
 Rows are the inputs each tested change's own tests pass to the function, or the change's own test functions where no
 literal input reaches the harness. Columns are the revisions that changed the function, after the one before the
-first of them. A cell holds what was observed, or nothing when no tier observed it. A row flips at a revision when it
-holds an observed value there and at the revision before, and the two differ."""
+first of them. Each column's first parent is observed too, because commits that leave the function alone can still
+change what a row returns between two columns. A cell holds what was observed, or nothing when no tier observed it. A
+row flips at a revision when it holds an observed value there and at that revision's parent, and the two differ."""
 
 from __future__ import annotations
 
@@ -35,6 +36,7 @@ class Row:
 class Table:
     lineage: str
     revisions: tuple[str, ...]
+    parents: dict[str, str]
     paths: dict[str, str]
     rows: tuple[Row, ...]
     cells: dict[tuple[str, str], str | None]
@@ -46,11 +48,10 @@ class Table:
         return self.cells.get((row, revision))
 
     def flips_at(self, revision: str) -> tuple[str, ...]:
-        """The rows whose observed value at this revision differs from their observed value at the one before."""
-        index = self.revisions.index(revision)
-        if index == 0:
+        """The rows whose observed value at this revision differs from their observed value at its parent."""
+        previous = self.parents.get(revision)
+        if previous is None:
             return ()
-        previous = self.revisions[index - 1]
         flipped: list[str] = []
         for row in self.rows:
             now = self.cell(row.key, revision)

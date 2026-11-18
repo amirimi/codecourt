@@ -47,10 +47,10 @@ from curator.domain.relations import correcting_changes
 from curator.domain.outcome import Abstain
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
-from curator.services.observe import MeteredSandbox, PackageFiles, classify, observe
+from curator.services.observe import MeteredSandbox, PackageFiles, classify
 from curator.services.ports import CommitInfo, GitObjects, Sandbox, SourceReader, Store, TagRef
 from curator.services.table import harness_probe
-from curator.services.tests_tier import SecondTier, SuiteTools, second_tier
+from curator.services.tests_tier import SecondTier, SuiteTools, observe_probes, second_tier
 
 
 MENTION = re.compile(r"(?<![\w/])#(\d+)\b")
@@ -274,27 +274,12 @@ def table_probes(context: Context) -> tuple[Probe, ...]:
     return tuple(probes)
 
 
-def observe_at_fix(context: Context, probes: tuple[Probe, ...], revisions: Revisions) -> tuple[Observation, ...]:
-    """Harness rows in one batch, and tests rows in one batch per overlay, since each change lays its own test files
-    over the revision."""
-    harness = tuple(probe for probe in probes if probe.tier == "harness")
-    found: list[Observation] = []
-    if harness:
-        found.extend(observe(harness, (revisions.base, revisions.head), context.sandbox, context.files))
-    overlays = list(dict.fromkeys(probe.overlay for probe in probes if probe.tier == "tests"))
-    for overlay in overlays:
-        assert context.tier is not None, "a tests row was observed, so the second tier runs"
-        batch = tuple(probe for probe in probes if probe.tier == "tests" and probe.overlay == overlay)
-        found.extend(context.tier.observe(batch, (revisions.base, revisions.head)))
-    return tuple(found)
-
-
 def table_attribution(context: Context, discriminating: tuple[Probe, ...], pull: int | None) -> Attribution:
     """The behaviour began at the cut commit, where the table saw it flip. A row absent before the cut means the
     change created the function."""
     finding = context.finding
     cut = finding.consequence.cut
-    before = finding.table.revisions[finding.table.revisions.index(cut) - 1]
+    before = finding.table.parents[cut]
     created = any(finding.table.cell(row, before) == "absent" for row in finding.consequence.flipped_at_cut)
     result = "regressed"
     if created:
@@ -326,7 +311,7 @@ def build_table(context: Context, assembly: Assembly) -> Abstain | None:
     """Steps 2 to 4 from the function's table: the probes, the attribution, and the change that began the behaviour."""
     probes = table_probes(context)
     revisions = assembly.fix_revisions
-    observations = observe_at_fix(context, probes, revisions)
+    observations = observe_probes(probes, (revisions.base, revisions.head), context.sandbox, context.files, context.tier)
     classified = classify(probes, observations, revisions.base, revisions.head)
     assembly.probes = probes
     assembly.observations = observations

@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from curator.domain.contracts import ArtifactVersion, Probe, ProbeOverlay, PullSnapshot, SourceResult
-from curator.services.assemble import Revisions, observe_at_fix, owning_pull
+from curator.domain.contracts import ArtifactVersion, PullSnapshot, SourceResult
+from curator.services.assemble import owning_pull
 
 
 def snapshot(number: int, merge_commit: str, head: str, commits: tuple[str, ...], merged: bool) -> PullSnapshot:
@@ -51,26 +51,3 @@ def test_a_pull_that_holds_the_commit_is_taken_when_none_merged_it_and_an_unmerg
     sources = Pulls({2: snapshot(2, "m2", "abc", (), False), 5: snapshot(5, "m5", "h5", ("abc",), True)})
     assert owning_pull(sources, "o/r", "abc") == 5
     assert owning_pull(Pulls({2: snapshot(2, "m2", "abc", (), False)}), "o/r", "abc") is None
-
-
-def test_tests_rows_from_two_changes_reach_the_second_tier_in_one_batch_per_overlay():
-    @dataclass
-    class Tier:
-        batches: list
-
-        def observe(self, probes, revisions):
-            assert len({probe.overlay for probe in probes}) == 1
-            self.batches.append(tuple(probe.id for probe in probes))
-            return ()
-
-    @dataclass
-    class Context:
-        tier: Tier
-
-    def test_probe(identifier: str, revision: str) -> Probe:
-        return Probe(id=identifier, tier="tests", target=f"tests/test_a.py::{identifier}", args=(), self_attrs={}, read="outcome", asserted=None, origin="test_diff", origin_ref=None, overlay=ProbeOverlay(revision=revision, paths=("tests/test_a.py",)))
-
-    tier = Tier(batches=[])
-    probes = (test_probe("a", "c1"), test_probe("b", "c2"), test_probe("c", "c1"))
-    observe_at_fix(Context(tier=tier), probes, Revisions(merge="m", head="h", base="b"))
-    assert tier.batches == [("a", "c"), ("b",)]

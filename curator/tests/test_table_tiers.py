@@ -100,3 +100,41 @@ def test_cells_follow_each_observation_s_probe_whatever_order_a_batch_returns():
     builder = TableBuilder(git=git, profile=profile, sandbox=ReversingSandbox(), files=PackageFiles(git=git, roots=("pkg",)), tier=None, limits=LineagePolicy(revisions=12, inputs=24, functions=10, sandbox_seconds=60), repeats=2, budget=RepositoryBudget(seconds=60))
     table = builder.build(found, date(2019, 1, 1))
     assert {row.label: table.cell(row.key, "c2") for row in table.rows} == {'"a"': '"a"', '"b"': '"b"'}
+
+
+@dataclass
+class ByRevisionSandbox:
+    """Returns one value per revision, whatever the input, and records each revision it was asked at."""
+
+    values: dict[str, str]
+    asked: list[str] = field(default_factory=list)
+
+    def observe(self, run: ProbeRun) -> tuple[Observation, ...]:
+        self.asked.append(run.revision)
+        found = []
+        for probe in run.probes:
+            item = observed(probe, run.revision, "value")
+            found.append(item.model_copy(update={"value": self.values[run.revision]}))
+        return tuple(found)
+
+
+def test_a_commit_that_leaves_the_function_alone_but_changes_its_result_makes_no_flip_at_the_next_change():
+    order = ("c1", "c2", "c3")
+    git = HistoryGit(
+        texts={
+            "c1": "def strip(url):\n    return helper(url)\n\n\ndef helper(url):\n    return 'a'\n",
+            "c2": "def strip(url):\n    return helper(url)\n\n\ndef helper(url):\n    return 'b'\n",
+            "c3": "def strip(url):\n    found = helper(url)\n    return found\n\n\ndef helper(url):\n    return 'b'\n",
+        },
+        tests={"c3": ("", "def test_strip():\n    assert strip('x') == 'b'\n")},
+        order=order,
+    )
+    profile = load_profile(CURATOR / "profiles" / "psf-requests.yaml").model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
+    found = next(item for item in lineages(git, profile, "c3", ()) if item.member == "strip")
+    sandbox = ByRevisionSandbox(values={"c1": "a", "c2": "b", "c3": "b"})
+    builder = TableBuilder(git=git, profile=profile, sandbox=sandbox, files=PackageFiles(git=git, roots=("pkg",)), tier=None, limits=LineagePolicy(revisions=12, inputs=24, functions=10, sandbox_seconds=60), repeats=2, budget=RepositoryBudget(seconds=60))
+    table = builder.build(found, date(2019, 1, 1))
+    assert table.revisions == ("c1", "c3")
+    assert table.parents == {"c3": "c2"}
+    assert "c2" in sandbox.asked
+    assert table.flips_at("c3") == ()

@@ -584,7 +584,7 @@ A harness row of the table is one probe: the literal arguments a tested change's
 
 ### Attribution
 
-The table names the commit where the behaviour began: the cut, where its rows flipped. The attribution is `introduced_with_target` when a row was `absent` at the revision before, which means the change created the function, and `regressed` otherwise. The cut commit's pull request comes from the commit-to-pulls endpoint, the lowest number first, and a commit that belongs to none stops with `fix_without_introducer`. No walk runs, and no window applies.
+The table names the commit where the behaviour began: the cut, where its rows flipped. The attribution is `introduced_with_target` when a row was `absent` at the cut's parent, which means the change created the function, and `regressed` otherwise. The cut commit's pull request is the merged one whose merge commit or head it is, read from the commit-to-pulls endpoint. When none is, it is the lowest-numbered merged one that holds it among its commits, and a commit that belongs to none stops with `fix_without_introducer`. No walk runs, and no window applies.
 
 ## 8. From episode to cut
 
@@ -651,7 +651,7 @@ Rulebook 4 draws challenges from one function's history. `curator lineage` reads
 2. The ranking orders functions by four keys in turn, each counted from the profile's `window.since`: a revert in the lineage, a tested change that deletes or changes an assertion naming the function, a tested change within 365 days of another, and the number of tested changes. A function with no tested change is left out.
 3. `table` takes the function's changes since the horizon, the latest 11 at most, after the revision before the first of them. Its rows are the literal arguments each tested change's own new test lines pass to the function, 24 at most.
 4. The harness observes every row at every revision. A method's instance skips `__init__` there, so an `AttributeError` it raises is left unobserved. When the harness observes none of a change's rows, the second tier runs that change's own test functions at every revision instead.
-5. A row flips at a revision when it holds an observed value there and at the revision before, and the two differ. A revision where a row flips is a behaviour change.
+5. Every row is also observed at each revision's first parent. A row flips at a revision when it holds an observed value there and at that parent, and the two differ. A revision where a row flips is a behaviour change. Commits between two of the function's changes can change what a row returns without touching the function, and comparing with the parent leaves them out, so a flip is the change that a pull request's own base and head show.
 6. A behaviour change's consequence is the first later revision where one of its rows flips again, or a later commit that names it after `This reverts commit`. A behaviour change with neither stops with `no_consequence` before any model request.
 
 `policy.yaml`'s `lineage` section caps the revisions and rows of a table, the tables of one run, and the sandbox seconds every table of one repository may spend together. The reference table is `should_strip_auth` in Requests: twelve rows flip where pull request 4718 created it, four flip again at pull request 4851, and 4851 has no consequence.
@@ -1289,6 +1289,9 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 9, 10 | Every option's response binds an observation, an absence or a quoted position, R1 refuses one that binds only recorded facts, and the fallback template states the consequence's observed result | The attrs 675 reveal restated merge dates in three of four responses |
 | 9, 12 | The entry gains a context of at most three sentences and 400 characters, written by `frame` and judged by B5, and the adapter writes it as the case's `context` | The attrs 675 question needed two facts about the decorator that no slot could hold |
 | 16 | `policy.yaml` drops the attribution limits and gains `lineage`: 12 revisions and 24 rows a table, 10 tables a run, 3,600 sandbox seconds per repository | The walk is gone, and a table's sandbox time serves every challenge on its function |
+| 8 | A table observes each revision's first parent, and a row flips where the revision and its parent differ | Comparing with the function's previous change counted the commits between the two. In the first development run, 22 of 25 seeds stopped with `no_discriminating_probe` because the consequence's own base already held the new result |
+| 7 | A commit's pull request is the merged one whose merge commit or head it is, before any that only holds it | A commit can sit in an unrelated pull request, such as a merge of branches, and the lowest number picked one |
+| 8 | The second tier runs one change's test files at a time, so tests rows from several changes run in one batch per overlay | A consequence whose rows came from two changes stopped on an assertion |
 | 15 | The reference build is `should_strip_auth`'s table: 4718 with 4851 as its consequence gives one journey, and 4851 stops with `no_consequence` | The reference stays the Requests episode, reached from the function's history |
 
 ### Feasibility answers

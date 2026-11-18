@@ -156,7 +156,7 @@ class SecondTier:
 
     def overlay(self, probes: tuple[Probe, ...]) -> dict[str, bytes | None]:
         overlays = {probe.overlay for probe in probes if probe.overlay is not None}
-        assert len(overlays) == 1, "every test probe of an episode shares the fix's overlay"
+        assert len(overlays) == 1, "a run lays one change's test files over the revision"
         overlay = overlays.pop()
         return {path: self.git.blob(overlay.revision, path) for path in overlay.paths}
 
@@ -169,13 +169,17 @@ class SecondTier:
         return found
 
     def observe(self, probes: tuple[Probe, ...], revisions: tuple[str, ...]) -> tuple[Observation, ...]:
+        """Every probe at every revision, one run per overlay, since each change lays its own test files over the
+        revision."""
         found: list[Observation] = []
-        for revision in revisions:
-            lock = self.lock_at(revision)
-            if isinstance(lock, Unresolved):
-                found.extend(unresolved_observations(probes, revision, lock.detail, self.image))
-            else:
-                found.extend(self.run_in(probes, revision, lock))
+        for overlay in dict.fromkeys(probe.overlay for probe in probes):
+            batch = tuple(probe for probe in probes if probe.overlay == overlay)
+            for revision in revisions:
+                lock = self.lock_at(revision)
+                if isinstance(lock, Unresolved):
+                    found.extend(unresolved_observations(batch, revision, lock.detail, self.image))
+                else:
+                    found.extend(self.run_in(batch, revision, lock))
         return tuple(found)
 
 

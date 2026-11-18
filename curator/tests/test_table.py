@@ -33,7 +33,8 @@ def test_a_cell_run_fewer_times_than_the_policy_asks_or_that_the_harness_could_n
 
 def table(rows: dict[str, list[str | None]], revisions: tuple[str, ...]) -> Table:
     cells = {(row, revision): value for row, values in rows.items() for revision, value in zip(revisions, values, strict=True)}
-    return Table(lineage="pkg/mod.py::strip", revisions=revisions, paths={}, rows=tuple(Row(key=row, label=row, introduced_by=revisions[1], tier="harness", args=(), test=None) for row in rows), cells=cells)
+    parents = dict(zip(revisions[1:], revisions, strict=False))
+    return Table(lineage="pkg/mod.py::strip", revisions=revisions, parents=parents, paths={}, rows=tuple(Row(key=row, label=row, introduced_by=revisions[1], tier="harness", args=(), test=None) for row in rows), cells=cells)
 
 
 def history(*changes: tuple[str, str | None]) -> Lineage:
@@ -49,6 +50,13 @@ def test_a_flip_needs_an_observed_value_on_both_sides():
     assert found.flips_at("r1") == ("a",)
     assert found.flips_at("r2") == ()
     assert found.flips_at("r3") == ()
+
+
+def test_a_flip_compares_a_revision_with_its_parent_so_commits_between_two_columns_are_not_counted():
+    found = table({"a": ["false", "true", "false"]}, ("r0", "r1", "r2"))
+    between = Table(lineage=found.lineage, revisions=found.revisions, parents={"r1": "r0", "r2": "p2"}, paths={}, rows=found.rows, cells={**found.cells, ("a", "p2"): "false"})
+    assert between.flips_at("r1") == ("a",)
+    assert between.flips_at("r2") == ()
 
 
 def test_a_change_whose_rows_flip_again_later_has_that_change_as_its_consequence():

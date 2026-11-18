@@ -2,7 +2,7 @@
 
 The revisions are the function's changes since the profile's horizon, the latest first kept within the policy's cap,
 after the revision before the first kept one. The inputs come from each tested change's own test diff. The harness
-observes them at every revision. Where it observes none of a change's inputs, the second tier runs that change's own
+observes them at every revision and at each revision's parent. Where it observes none of a change's inputs, the second tier runs that change's own
 test functions at every revision instead."""
 
 from __future__ import annotations
@@ -47,23 +47,42 @@ class RepositoryBudget:
 @dataclass(frozen=True)
 class Columns:
     revisions: tuple[str, ...]
+    parents: dict[str, str]
     paths: dict[str, str]
     changes: tuple[FunctionChange, ...]
+
+    def observed(self) -> tuple[str, ...]:
+        """Every revision a cell is read at: the columns and each column's parent."""
+        return tuple(dict.fromkeys((*self.revisions, *self.parents.values())))
+
+
+def parent_path(git: GitObjects, parent: str, path: str, previous: str) -> str:
+    """The function's file at a change's parent: the change's own path, or the earlier name when the change renamed it."""
+    if git.blob(parent, path) is not None:
+        return path
+    return previous
 
 
 def columns(git: GitObjects, lineage: Lineage, horizon: date, limit: int) -> Columns:
     kept = lineage.since(horizon)[-(limit - 1):]
     if not kept:
-        return Columns(revisions=(), paths={}, changes=())
-    first = git.commit(kept[0].sha)
-    assert first is not None, f"the lineage names {kept[0].sha}, which git cannot read"
+        return Columns(revisions=(), parents={}, paths={}, changes=())
     paths = {change.sha: change.path for change in kept}
+    parents: dict[str, str] = {}
+    previous = kept[0].path
+    for change in kept:
+        info = git.commit(change.sha)
+        assert info is not None, f"the lineage names {change.sha}, which git cannot read"
+        if info.parents:
+            parent = info.parents[0]
+            parents[change.sha] = parent
+            paths.setdefault(parent, parent_path(git, parent, change.path, previous))
+        previous = change.path
     shas = tuple(change.sha for change in kept)
-    if not first.parents:
-        return Columns(revisions=shas, paths=paths, changes=kept)
-    before = first.parents[0]
-    paths[before] = kept[0].path
-    return Columns(revisions=(before, *shas), paths=paths, changes=kept)
+    before = parents.get(kept[0].sha)
+    if before is None:
+        return Columns(revisions=shas, parents=parents, paths=paths, changes=kept)
+    return Columns(revisions=(before, *shas), parents=parents, paths=paths, changes=kept)
 
 
 def test_files(git: GitObjects, profile: Profile, sha: str) -> tuple[tuple[str, str | None, str], ...]:
@@ -141,7 +160,7 @@ class TableBuilder:
         return chosen
 
     def observe_harness(self, lineage: Lineage, found: Columns, chosen: dict[str, tuple[Row, tuple[JsonValue, ...]]]) -> None:
-        for revision in found.revisions:
+        for revision in found.observed():
             target = f"{found.paths[revision]}::{lineage.member}"
             probes = tuple(harness_probe(target, args) for _, args in chosen.values())
             if not probes:
@@ -157,7 +176,7 @@ class TableBuilder:
             if not change.tested:
                 continue
             rows = [row for row, _ in chosen.values() if row.introduced_by == change.sha]
-            if all(self.cells.get((row.key, revision)) is None for row in rows for revision in found.revisions):
+            if all(self.cells.get((row.key, revision)) is None for row in rows for revision in found.observed()):
                 missing.append(change)
         return tuple(missing)
 
@@ -173,7 +192,7 @@ class TableBuilder:
         if not probes:
             return
         started = time.perf_counter()
-        observed = self.timed(self.tier.observe(tuple(probes), found.revisions), started)
+        observed = self.timed(self.tier.observe(tuple(probes), found.observed()), started)
         by_id = {probe.id: probe for probe in probes}
         for probe in probes:
             self.rows.append(Row(key=probe.id, label=probe.target, introduced_by=change.sha, tier="tests", args=(), test=probe))
@@ -188,7 +207,7 @@ class TableBuilder:
         if self.tier is not None:
             for change in self.unobserved_changes(found, chosen):
                 self.observe_tests(change, found)
-        return Table(lineage=lineage.key, revisions=found.revisions, paths=found.paths, rows=tuple(self.rows), cells=dict(self.cells))
+        return Table(lineage=lineage.key, revisions=found.revisions, parents=found.parents, paths=found.paths, rows=tuple(self.rows), cells=dict(self.cells))
 
 
 def table_lines(table: Table, lineage: Lineage) -> list[str]:
