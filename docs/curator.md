@@ -1000,13 +1000,15 @@ A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTOR
 
 ### Delivery
 
-1. Fetch `main`, create `curator/<date>-<first case>`, and commit each episode's files as one commit.
-2. Start the local stack, run `python -m app.check_fixtures` and the card render script, commit the rendered images, then run the tests that read fixtures: `test_practice.py`, `test_track_evidence.py`, `test_track_stats.py`, `test_link_preview.py` and `test_check_fixtures.py`.
-3. Push, and open one pull request. Its body lists, per case, the family, the cut's two commits, the family's evidence (for the lineage family the table's rows with observed values), every gate with its result, each review answer, the quality signals and editorial flags, the cost, and in shadow mode every `unsure`.
-4. Shadow: stop. The owner merges, edits or closes it. An edit to a curated case counts as a defect against the rule that should have caught it.
-5. Auto: wait for the pull request's CI run on the pushed commit to conclude, at most 40 minutes. On success, merge with squash, naming the head commit so a later push cannot ride along. On failure or timeout, close the pull request and record `ci_failed`.
+`curator deliver --tree <dir>` takes the challenges builds wrote into a fixture tree. It skips any already on `main` or in an open curator pull request, then puts the oldest two on a branch, checks them with LiCode's own code, and opens one pull request. The owner reviews each challenge on LiCode and merges, edits or closes the pull request. Nothing reviews curator output in artifacts or HTML previews.
 
-A batch holds at most two episodes, and auto mode publishes at most two episodes per profile per week. The pull request is opened with the publish token, because a pull request opened with the workflow's own token starts no CI.
+1. Fetch `main` and create `curator/<date>-<first case>` in a worktree under the store, so the owner's checkout is never touched. Copy each challenge into `app/fixtures`, place it in its track as `write` does, and commit each as one commit.
+2. Run `python -m app.check_fixtures` and each case's evidence check with LiCode's interpreter, from the worktree. A failure stops the delivery with the check's output, and nothing is pushed.
+3. Push, and open one pull request with the owner's `gh` session. Its body lists, per challenge, the function, the change's pull request and the two commits its cut compares, the consequence's pull request and its two commits, the table's rows with what each returned at those four commits, every gate with its result, each review answer, the quality signals, the editorial flags, the templated slots and the model cost.
+4. Shadow: stop. The owner merges, edits or closes it. A merge deploys to production like any change, which serves as the review environment while the owner is its only user. An edit to a curated case counts as a defect against the rule that should have caught it. Closing the pull request, or a later one that removes a case, withdraws it.
+5. Auto, in M4: wait for the pull request's CI run on the pushed commit to conclude, at most 40 minutes. On success, merge with squash, naming the head commit so a later push cannot ride along. On failure or timeout, close the pull request and record `ci_failed`.
+
+`policy.yaml`'s `delivery` names the repository, the base branch, the remote and the number of challenges one pull request carries, two today. The local worktree and branch are removed after every delivery. Card images are not rendered yet, so a delivered case shows the existing fallback. Auto mode publishes at most two challenges per profile per week, and its pull request is opened with the publish token, because a pull request opened with the workflow's own token starts no CI.
 
 ### Modes
 
@@ -1297,6 +1299,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 10 | E6 refuses a report beat in its text slot | E6 named the beat, which locates to its quote, so a repair that fixed the text was discarded. Two seeds stopped on E6 twice |
 | 9 | The defer response's fallback binds the absence the evidence holds, and with none the slot has no fallback | The fallback bound the consequence's observation, which P10 refuses for defer. Four seeds stopped on it |
 | 7, 8 | The episode holds each test row's origin, its test file at the change whose tests the table laid over the revision | An observation claim about a test row cited a blob no step recorded, and packaging 607 stopped on S1 and S2 after passing every other gate |
+| 13 | Shadow delivery runs before M4: `curator deliver` opens the pull request with the owner's `gh` session, from a worktree, after LiCode's checks pass there, and carries two challenges. The bundle records the function | The owner reviews curator output on LiCode, and rulebook 4 builds one challenge per behaviour change. The checks need only LiCode's interpreter, so the owner's stack is never restarted |
 | 15 | The reference build is `should_strip_auth`'s table: 4718 with 4851 as its consequence gives one journey, and 4851 stops with `no_consequence` | The reference stays the Requests episode, reached from the function's history |
 
 ### Feasibility answers

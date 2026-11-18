@@ -1,0 +1,173 @@
+"""Shadow delivery: the challenges a build wrote go onto one branch from the base, one commit each, and open one pull
+request only after LiCode's checks pass. Nothing new makes no branch, a third challenge waits, and a case already on
+the base or in an open curator pull request is never sent again."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+
+import yaml
+
+from curator.domain.contracts import Bundle, CaseDraft, GateResult
+from curator.domain.policy import DeliveryPolicy
+from curator.domain.profile import Profile
+from curator.adapters.delivery import curator_cases
+from curator.domain.review_body import review_body
+from curator.services.deliver import deliver
+from curator.services.write import write_case
+from tests.acceptance.fixture_tree import HAND_WRITTEN_PAIR, scratch_tree
+from tests.acceptance.test_write import episode_cases
+
+TODAY = date(2026, 11, 18)
+POLICY = DeliveryPolicy(repository="o/licode", base="main", remote="origin", challenges=2)
+
+
+@dataclass
+class Repository:
+    """A base branch without the hand-written pair, each branch a fresh copy of it, and every call recorded."""
+
+    scratch: Path
+    commits: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)
+    pushed: list[str] = field(default_factory=list)
+    discarded: list[str] = field(default_factory=list)
+    branches: list[str] = field(default_factory=list)
+
+    def base_cases(self) -> frozenset[str]:
+        return frozenset(path.name for path in (self.base() / "app" / "fixtures" / "cases").iterdir())
+
+    def base(self) -> Path:
+        root = self.scratch / "base"
+        if not root.is_dir():
+            scratch_tree(root, HAND_WRITTEN_PAIR)
+        return root
+
+    def branch(self, name: str) -> Path:
+        self.branches.append(name)
+        root = self.scratch / f"branch-{len(self.branches)}"
+        scratch_tree(root, HAND_WRITTEN_PAIR)
+        return root
+
+    def commit(self, root: Path, message: str) -> None:
+        cases = tuple(sorted(path.name for path in (root / "app" / "fixtures" / "cases").iterdir()))
+        self.commits.append((message, cases))
+
+    def push(self, root: Path, name: str) -> None:
+        self.pushed.append(name)
+
+    def discard(self, root: Path, name: str) -> None:
+        self.discarded.append(name)
+
+
+@dataclass
+class Pulls:
+    carried: frozenset[str] = frozenset()
+    opened: list[tuple[str, str, str]] = field(default_factory=list)
+
+    def open_cases(self) -> frozenset[str]:
+        return self.carried
+
+    def open(self, branch: str, title: str, body: str) -> str:
+        self.opened.append((branch, title, body))
+        return f"https://github.com/o/licode/pull/{len(self.opened)}"
+
+
+PASSING = GateResult(id="L1", passed=True, detail="fixtures load")
+
+
+@dataclass
+class Checks:
+    result: GateResult
+    roots: list[Path] = field(default_factory=list)
+
+    def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]:
+        self.roots.append(root)
+        return (self.result,)
+
+
+def built(scratch: Path, profile: Profile, count: int) -> tuple[Path, list[str]]:
+    """A store's fixture tree holding `count` built challenges, the first written first."""
+    tree = scratch_tree(scratch / "built", HAND_WRITTEN_PAIR)
+    draft, bundle = episode_cases(profile)[0]
+    keys = []
+    for index in range(count):
+        key = draft.key
+        if index:
+            key = f"{draft.key}-{index + 1}"
+        folder = write_case(CaseDraft.model_validate({**draft.model_dump(), "key": key}), Bundle.model_validate({**bundle.model_dump(), "case": key}), tree)
+        stamp = 1_700_000_000 + index
+        os.utime(folder / "evidence" / "bundle.json", (stamp, stamp))
+        keys.append(key)
+    return tree, keys
+
+
+def profiles(profile: Profile) -> dict[str, Profile]:
+    return {profile.repository: profile}
+
+
+def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pull_request(tmp_path, requests_profile):
+    tree, keys = built(tmp_path, requests_profile, 2)
+    repository, pulls, checks = Repository(scratch=tmp_path), Pulls(), Checks(result=PASSING)
+    delivery = deliver(tree, repository, pulls, checks, POLICY, profiles(requests_profile), TODAY)
+    branch = f"curator/2026-11-18-{keys[0]}"
+    assert repository.branches == [branch]
+    assert [message for message, _ in repository.commits] == [f"Add the curated case {key}" for key in keys]
+    assert keys[0] in repository.commits[0][1] and keys[1] not in repository.commits[0][1]
+    assert repository.pushed == [branch]
+    assert [opened[0] for opened in pulls.opened] == [branch]
+    assert checks.roots == [tmp_path / "branch-1"]
+    track = yaml.safe_load((tmp_path / "branch-1" / "app" / "fixtures" / "journeys" / "requests-credentials.yaml").read_text())
+    assert track["cases"][-2:] == keys
+    assert delivery.url == "https://github.com/o/licode/pull/1" and not delivery.failed
+
+
+def test_a_second_delivery_with_nothing_new_makes_no_branch(tmp_path, requests_profile):
+    tree, keys = built(tmp_path, requests_profile, 1)
+    repository = Repository(scratch=tmp_path)
+    delivery = deliver(tree, repository, Pulls(carried=frozenset(keys)), Checks(result=PASSING), POLICY, profiles(requests_profile), TODAY)
+    assert repository.branches == []
+    assert delivery.lines == ["nothing new to deliver"]
+
+
+def test_a_failing_check_stops_before_the_push_and_discards_the_branch(tmp_path, requests_profile):
+    tree, _ = built(tmp_path, requests_profile, 1)
+    repository, pulls = Repository(scratch=tmp_path), Pulls()
+    failing = Checks(result=GateResult(id="L1", passed=False, detail="case.yaml: unknown field"))
+    delivery = deliver(tree, repository, pulls, failing, POLICY, profiles(requests_profile), TODAY)
+    assert repository.pushed == [] and pulls.opened == []
+    assert repository.discarded == repository.branches
+    assert delivery.failed
+    assert "case.yaml: unknown field" in delivery.lines[-1]
+
+
+def test_a_third_challenge_waits_for_the_next_delivery_and_is_named(tmp_path, requests_profile):
+    tree, keys = built(tmp_path, requests_profile, 3)
+    repository = Repository(scratch=tmp_path)
+    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), TODAY)
+    assert len(repository.commits) == 2
+    assert f"{keys[2]}\tleft for the next delivery" in delivery.lines
+
+
+def test_the_body_holds_each_challenge_s_evidence_for_the_owner(requests_profile):
+    _, bundle = episode_cases(requests_profile)[0]
+    body = review_body((bundle,))
+    assert f"## {bundle.case}" in body
+    assert f"- Function: `{bundle.function}`" in body
+    assert "- Change: pull request 4718" in body
+    assert "- Consequence: pull request 4851" in body
+    assert "| Row | Change base | Change head | Consequence base | Consequence head |" in body
+    assert f"Gates: {sum(gate.passed for gate in bundle.gates)} of {len(bundle.gates)} passed" in body
+    assert "Review answers" in body
+    for line in ("- Quality signals:", "- Editorial flags:", "- Templated slots:", "- Model cost:"):
+        assert line in body
+    assert len(body) < 60_000
+
+
+def test_only_open_curator_pull_requests_carry_cases_and_a_case_is_its_folder_under_the_fixtures():
+    listed = [
+        {"headRefName": "curator/2026-11-18-a", "files": [{"path": "app/fixtures/cases/a/case.yaml"}, {"path": "app/fixtures/journeys/t.yaml"}]},
+        {"headRefName": "feature", "files": [{"path": "app/fixtures/cases/b/case.yaml"}]},
+    ]
+    assert curator_cases(listed) == frozenset({"a"})

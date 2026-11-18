@@ -36,9 +36,10 @@ def bundle_for(journey: Journey, draft: CaseDraft) -> Bundle:
     evidence, plan = journey.evidence, journey.composition.plan
     episode = evidence.episode
     return Bundle(
-        rulebook=2,
+        rulebook=4,
         family=plan.family,
         case=draft.key,
+        function="src/requests/sessions.py::SessionRedirectMixin.should_strip_auth",
         revision=1,
         plan=plan,
         adapter=draft.adapter,

@@ -14,6 +14,7 @@ from typing import Protocol, TypeVar
 from pydantic import BaseModel
 
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
+from curator.domain.profile import Profile
 
 from curator.domain.contracts import (
     ArtifactVersion,
@@ -227,3 +228,31 @@ class BudgetPaused(RuntimeError):
 
 class ReplayMiss(RuntimeError):
     """Replay was asked for something the store never recorded."""
+
+
+class DeliveryRepository(Protocol):
+    """The LiCode repository a delivery branches from: the cases on its base, and one worktree per delivery branch."""
+
+    def base_cases(self) -> frozenset[str]: ...
+
+    def branch(self, name: str) -> Path: ...
+
+    def commit(self, root: Path, message: str) -> None: ...
+
+    def push(self, root: Path, name: str) -> None: ...
+
+    def discard(self, root: Path, name: str) -> None: ...
+
+
+class PullRequests(Protocol):
+    """The owner's pull requests: the cases open curator pull requests already carry, and opening a new one."""
+
+    def open_cases(self) -> frozenset[str]: ...
+
+    def open(self, branch: str, title: str, body: str) -> str: ...
+
+
+class AppChecks(Protocol):
+    """LiCode's own checks of a checkout's fixtures, run with that checkout's application code."""
+
+    def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]: ...

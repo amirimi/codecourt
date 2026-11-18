@@ -1,0 +1,113 @@
+"""`curator deliver`: shadow delivery of built challenges as one pull request (docs/curator.md section 13).
+
+The challenges builds wrote into a fixture tree are listed oldest first, and any already on the base branch or in an
+open curator pull request is skipped. The policy's number of them goes onto a new branch from the base, one commit
+each, placed into their tracks as `write` places them. LiCode's own checks then run on that checkout, and a failure
+discards the branch before anything is pushed. Otherwise the branch is pushed and one pull request is opened, which
+the owner merges, edits or closes. The local worktree and branch are removed either way. Nothing here merges."""
+
+from __future__ import annotations
+
+import shutil
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+
+from curator.domain.contracts import Bundle
+from curator.domain.policy import DeliveryPolicy
+from curator.domain.profile import Profile
+from curator.domain.review_body import review_body
+from curator.services.ports import AppChecks, DeliveryRepository, PullRequests
+from curator.services.validate import first_failure
+from curator.services.write import case_folder, place
+
+FIXTURES = Path("app") / "fixtures"
+
+
+@dataclass(frozen=True)
+class Candidate:
+    key: str
+    folder: Path
+    bundle: Bundle
+    profile: Profile
+
+    def paths(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(excerpt.path for excerpt in self.bundle.excerpts if excerpt.kind == "change"))
+
+
+@dataclass
+class Delivery:
+    lines: list[str] = field(default_factory=list)
+    url: str | None = None
+    failed: bool = False
+
+
+def built_keys(tree: Path) -> list[tuple[float, str]]:
+    """Each case in the tree that a build wrote, with the time its bundle was written."""
+    found = [(bundle.stat().st_mtime, bundle.parent.parent.name) for bundle in (tree / "cases").glob("*/evidence/bundle.json")]
+    return sorted(found)
+
+
+def profile_of(bundle: Bundle, profiles: dict[str, Profile]) -> Profile:
+    repositories = {version.repository for version in bundle.versions if version.kind == "pull"}
+    assert len(repositories) == 1, f"the bundle of {bundle.case} names pull requests from {sorted(repositories)}"
+    repository = repositories.pop()
+    assert repository in profiles, f"no profile covers {repository}, which {bundle.case} comes from"
+    return profiles[repository]
+
+
+def candidates(tree: Path, delivered: frozenset[str], profiles: dict[str, Profile]) -> list[Candidate]:
+    found = []
+    for _, key in built_keys(tree):
+        if key in delivered:
+            continue
+        folder = case_folder(tree, key)
+        bundle = Bundle.model_validate_json((folder / "evidence" / "bundle.json").read_text())
+        found.append(Candidate(key=key, folder=folder, bundle=bundle, profile=profile_of(bundle, profiles)))
+    return found
+
+
+def title(chosen: list[Candidate]) -> str:
+    if len(chosen) == 1:
+        return f"Curated challenge for review: {chosen[0].key}"
+    return f"Curated challenges for review: {chosen[0].key} and {len(chosen) - 1} more"
+
+
+def lay(root: Path, candidate: Candidate) -> None:
+    """Copy one challenge into the checkout's fixtures and place it in its track."""
+    fixtures = root / FIXTURES
+    shutil.copytree(candidate.folder, case_folder(fixtures, candidate.key))
+    place(fixtures, candidate.profile, (candidate.key,), candidate.paths())
+
+
+def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, policy: DeliveryPolicy, profiles: dict[str, Profile], today: date) -> Delivery:
+    delivery = Delivery()
+    waiting = candidates(tree, repository.base_cases() | pulls.open_cases(), profiles)
+    if not waiting:
+        delivery.lines.append("nothing new to deliver")
+        return delivery
+    chosen, left = waiting[: policy.challenges], waiting[policy.challenges :]
+    delivery.lines.extend(f"{candidate.key}\tleft for the next delivery" for candidate in left)
+    branch = f"curator/{today.isoformat()}-{chosen[0].key}"
+    root = repository.branch(branch)
+    try:
+        opened(delivery, root, branch, chosen, repository, pulls, checks)
+    finally:
+        repository.discard(root, branch)
+    return delivery
+
+
+def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate], repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks) -> None:
+    """Commit each challenge, check the checkout, then push and open the pull request when the checks pass."""
+    for candidate in chosen:
+        lay(root, candidate)
+        repository.commit(root, f"Add the curated case {candidate.key}")
+    stopped = first_failure(checks.check(root, chosen[0].profile))
+    if stopped is not None:
+        delivery.lines.append(f"stopped before the push: {stopped.reason}: {stopped.detail}")
+        delivery.failed = True
+        return
+    repository.push(root, branch)
+    delivery.url = pulls.open(branch, title(chosen), review_body(tuple(candidate.bundle for candidate in chosen)))
+    delivery.lines.extend(f"{candidate.key}\tdelivered" for candidate in chosen)
+    delivery.lines.append(f"opened {delivery.url}")

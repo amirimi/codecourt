@@ -74,5 +74,9 @@ tests_sandbox:
     - {version: 3.10.22, released: 2021-10-04}
     - {version: 3.11.18, released: 2022-10-24}
     - {version: 3.12.16, released: 2023-10-02}
-batch_episodes: 2
+delivery:
+  repository: amirimi/licode-prototype
+  base: main
+  remote: origin
+  challenges: 2
 auto_episodes_per_week: 2

@@ -102,6 +102,7 @@ class Journey:
 @dataclass
 class BuildReport:
     seed: str
+    function: str
     journeys: list[Journey] = field(default_factory=list)
     stopped: Abstain | None = None
     written: str | None = None
@@ -288,13 +289,14 @@ def excerpt_observations(draft: CaseDraft, excerpts: tuple[Excerpt, ...], probes
     return tuple(found)
 
 
-def bundle_of(journey: Journey, family: FamilySpec, pipeline: Pipeline, usage: Usage) -> Bundle:
+def bundle_of(journey: Journey, family: FamilySpec, pipeline: Pipeline, usage: Usage, function: str) -> Bundle:
     assert journey.composition is not None and journey.evidence is not None and journey.draft is not None and journey.quality is not None
     episode = journey.evidence.episode
     return Bundle(
         rulebook=pipeline.policy.rulebook,
         family=family.key,
         case=journey.draft.key,
+        function=function,
         revision=1,
         plan=journey.composition.plan,
         adapter=f"{pipeline.adapter.name}@1",
@@ -419,7 +421,7 @@ def enabled_families(pipeline: Pipeline) -> tuple[tuple[FamilySpec, ...], Abstai
 
 def build(pipeline: Pipeline, seed: Seed, finding: Finding, meter: Meter, composer: Composer, tree: Path | None) -> BuildReport:
     """The seed's journeys, one per enabled family. With a tree, every journey that passed is written into it."""
-    report = BuildReport(seed=seed.id)
+    report = BuildReport(seed=seed.id, function=seed.function)
     families, refused = enabled_families(pipeline)
     if refused is not None:
         report.stopped = refused
@@ -438,7 +440,7 @@ def build(pipeline: Pipeline, seed: Seed, finding: Finding, meter: Meter, compos
             break
     report.usage = meter.usage()
     if tree is not None and report.passed:
-        deliver_into(pipeline, report, tree)
+        write_passed(pipeline, report, tree)
     return report
 
 
@@ -453,7 +455,7 @@ def drafted_cases(pipeline: Pipeline, report: BuildReport) -> tuple[tuple[CaseDr
     found = []
     for journey in report.delivered():
         assert journey.draft is not None
-        found.append((journey.draft, bundle_of(journey, family_of(pipeline, journey), pipeline, report.usage)))
+        found.append((journey.draft, bundle_of(journey, family_of(pipeline, journey), pipeline, report.usage, report.function)))
     return tuple(found)
 
 
@@ -466,7 +468,7 @@ def adapter_gates(pipeline: Pipeline, report: BuildReport, tree: Path) -> tuple[
         return pipeline.adapter.check(trial)
 
 
-def deliver_into(pipeline: Pipeline, report: BuildReport, tree: Path) -> None:
+def write_passed(pipeline: Pipeline, report: BuildReport, tree: Path) -> None:
     """Writes every journey that passed into the tree only when the application accepts them, recording L1 and L2 on
     each."""
     checks = adapter_gates(pipeline, report, tree)

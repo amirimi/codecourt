@@ -499,6 +499,7 @@ class Bundle(Frozen):
     rulebook: int
     family: str
     case: str
+    function: str
     revision: int
     plan: JourneyPlan
     adapter: str
