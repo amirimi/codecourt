@@ -48,7 +48,7 @@ class Located(Frozen):
     claims: tuple[int, ...]
 
 
-SLOTS_BEFORE = ("situation", "label", "detail")
+SLOTS_BEFORE = ("situation", "context", "label", "detail")
 SLOTS_AFTER = ("tab", "title", "text", "aside", "quote", "response", "payoff")
 
 
@@ -180,9 +180,7 @@ def labels_text(material: Material) -> str:
 
 
 def premise_line(material: Material) -> str:
-    """Whether the reader meets the failure before deciding, which sets what the opening may say (B1)."""
-    if material.family.failure_shown:
-        return "Reader's premise: the reader already knows the reported failure before deciding. Naming it is allowed."
+    """The reader meets no failure before deciding, which sets what the opening may say (B1)."""
     return "Reader's premise: the reader has met no failure. Nothing may name one."
 
 
@@ -256,6 +254,7 @@ def blind_brief(material: Material, answer: FrameAnswer, skeleton: Skeleton) -> 
         f"Topic: {answer.topic}",
         f"Area: {answer.area}",
         f"Situation: {answer.situation}",
+        f"Context: {answer.context}",
         "## The code",
         code_section(material, marked=False),
         "## The options",
@@ -356,7 +355,7 @@ def reveal_brief(material: Material, skeleton: Skeleton, claims: tuple[Claim, ..
         "Limits:",
         limits_text(limits, SLOTS_AFTER),
         "</request>",
-        f"## What the reader saw before deciding\n\nTopic: {answer.topic}\n\nSituation: {answer.situation}",
+        f"## What the reader saw before deciding\n\nTopic: {answer.topic}\n\nSituation: {answer.situation}\n\nContext: {answer.context}",
         "## The code, lines a discriminating probe executed marked `>`",
         code_section(material, marked=True),
         "## Events",

@@ -1,7 +1,7 @@
 """`plan`: the journey for one cut, composed in order (section 9).
 
 The family's skeleton lays out the beats by code. `frame` then writes the entry and the options from the admitted view
-alone, with its input manifest recorded, and the blind review answers B1 to B4. `reveal` writes every later beat, each
+alone, with its input manifest recorded, and the blind review answers B1 to B5. `reveal` writes every later beat, each
 option's response and the payoff from numbered claims, and the second review answers for every sentence and U1 to U4.
 Code checks every reference in each reply first. Each refusal is located to its slot, and up to two repair rounds
 rewrite only the refused slots while every other slot keeps its text. A frame slot still refused stops the candidate
@@ -77,7 +77,8 @@ REVEAL_TOKENS = 16_000
 REVIEW_TOKENS = 8_000
 EXPECTED_OUTPUT_SHARE = 4
 CHARACTERS_PER_TOKEN = 3
-BLIND_RULES = ("B1", "B2", "B3", "B4")
+BLIND_RULES = ("B1", "B2", "B3", "B4", "B5")
+ENTRY_SLOTS = ("topic", "area", "situation", "context")
 REVEAL_RULES = ("U1", "U2", "U3", "U4")
 REVEAL_FIELDS = ("tab", "title", "text", "aside")
 REPAIR_ROUNDS = 2
@@ -179,7 +180,7 @@ def entry_prose(material: Material, answer: FrameAnswer, limits: SlotLimits) -> 
     context = frame_context(material)
     title = material.cut.subject_title or ""
     prose: dict[str, tuple[Sentence, ...]] = {"title": (Sentence(template=title, rendered=title, claims=()),)}
-    for slot, text in (("topic", answer.topic), ("area", answer.area), ("situation", answer.situation)):
+    for slot, text in (("topic", answer.topic), ("area", answer.area), ("situation", answer.situation), ("context", answer.context)):
         sentence, problems = rendered_slot(text, context, slot, limits, "the entry")
         assert sentence is not None and not problems, "a framed slot passed its checks"
         prose[slot] = (sentence,)
@@ -205,12 +206,12 @@ def review_findings(answers: tuple[tuple[str, Verdict, tuple[str, ...], str], ..
 
 
 def frame_slots(skeleton: Skeleton) -> tuple[str, ...]:
-    return ("topic", "area", "situation", *(f"{role}.{field}" for role in skeleton.roles for field in ("label", "detail")))
+    return (*ENTRY_SLOTS, *(f"{role}.{field}" for role in skeleton.roles for field in ("label", "detail")))
 
 
 def frame_wheres(skeleton: Skeleton) -> dict[str, str]:
     """How each frame check names a slot, mapped to the slot."""
-    wheres = {f"the entry {slot}": slot for slot in ("topic", "area", "situation")}
+    wheres = {f"the entry {slot}": slot for slot in ENTRY_SLOTS}
     for role in skeleton.roles:
         for field in ("label", "detail"):
             wheres[f"the {role} option {field}"] = f"{role}.{field}"
@@ -254,7 +255,7 @@ def code_reference_problems(material: Material, where: str, text: str) -> list[s
 
 
 def answer_texts(answer: FrameAnswer, skeleton: Skeleton) -> dict[str, str]:
-    texts = {"topic": answer.topic, "area": answer.area, "situation": answer.situation}
+    texts = {"topic": answer.topic, "area": answer.area, "situation": answer.situation, "context": answer.context}
     for role in skeleton.roles:
         option = next((option for option in answer.options if option.role == role), None)
         if option is not None:
@@ -270,7 +271,7 @@ def frame_code_refusals(material: Material, limits: SlotLimits, skeleton: Skelet
     return located_problems(problems, frame_wheres(skeleton))
 
 
-BLIND_DEFAULTS = {"B2": ("situation",)}
+BLIND_DEFAULTS = {"B2": ("situation",), "B5": ("context",)}
 
 
 def blind_refusals(findings: tuple[Finding, ...], answer: FrameAnswer, skeleton: Skeleton) -> Refusals:
@@ -321,6 +322,7 @@ def merged_answer(previous: FrameAnswer, drafted: FrameAnswer, slots: frozenset[
         topic=picked("topic", slots, previous.topic, drafted.topic),
         area=picked("area", slots, previous.area, drafted.area),
         situation=picked("situation", slots, previous.situation, drafted.situation),
+        context=picked("context", slots, previous.context, drafted.context),
         options=tuple(options),
     )
 
@@ -510,7 +512,7 @@ def reveal_wheres(material: Material, skeleton: Skeleton) -> dict[str, str]:
         wheres[f".{role}.response"] = f"{role}.response"
         wheres[f".{role}.label"] = "frame"
         wheres[f".{role}.detail"] = "frame"
-    for slot in ("topic", "area", "situation"):
+    for slot in ENTRY_SLOTS:
         wheres[f":entry.{slot}"] = "frame"
     return wheres
 

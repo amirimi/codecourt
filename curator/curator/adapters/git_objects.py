@@ -44,24 +44,6 @@ def git(clone: Path, arguments: list[str], allow_failure: bool) -> subprocess.Co
     return finished
 
 
-def ensure_clone(home: Path, repository: str) -> Path:
-    """The blobless clone of a repository under the curator's home, created on first use and fetched after."""
-    clone = home / "clones" / repository.replace("/", "-").lower()
-    if not (clone / ".git").is_dir() and not (clone / "HEAD").is_file():
-        clone.parent.mkdir(parents=True, exist_ok=True)
-        finished = subprocess.run(
-            ["git", *SAFE_CONFIG, "clone", "--quiet", "--filter=blob:none", "--no-checkout", "--no-recurse-submodules",
-             f"https://github.com/{repository}.git", str(clone)],
-            capture_output=True,
-            timeout=GIT_SECONDS,
-            check=False,
-        )
-        if finished.returncode != 0:
-            raise GitFailed(f"cloning {repository} failed: {finished.stderr.decode(errors='replace').strip()}")
-        git(clone, ["fetch", "--quiet", "--tags", "origin"], allow_failure=True)
-    return clone
-
-
 def full_clone(clone: Path, repository: str) -> Path:
     """A full bare clone, made on first use and brought up to date after. A function's history reads one blob per
     commit, which a blobless clone would fetch one request at a time."""

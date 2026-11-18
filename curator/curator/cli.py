@@ -8,12 +8,13 @@ import os
 import subprocess
 import sys
 import time
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import httpx
 
-from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, ensure_clone, full_clone
+from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, full_clone
 from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
@@ -23,18 +24,18 @@ from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha
 from curator.adapters.store import FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
 from curator.domain.budget import Meter
+from curator.domain.consequence import Consequence, Finding, NoConsequence, consequences
 from curator.domain.contracts import Seed
 from curator.domain.lineage import Lineage, interest
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
+from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, build
 from curator.services.compose import Composer, load_prompts
-from curator.services.discover import discover, seed_id
-from curator.services.feasibility import Reach, reach, summary_lines
 from curator.services.lineage import lineages, ranked_lineages
 from curator.services.observe import PackageFiles
-from curator.services.table import RepositoryBudget, TableBuilder, table_lines
+from curator.services.table import RepositoryBudget, RepositoryBudgetSpent, TableBuilder, table_lines
 from curator.services.fetch import GitHubSources
 from curator.services.ports import Http, Store
 from curator.services.report import report_lines
@@ -133,100 +134,158 @@ def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | Recordi
     )
 
 
-def seed_of(pipeline: Pipeline, number: int) -> Seed:
-    found = pipeline.sources.pull(pipeline.profile.repository, number)
+def seed_for(pipeline: Pipeline, finding: Finding) -> Seed | None:
+    """The seed of one behaviour change: the consequence's pull request, or None when its commit belongs to none."""
+    repository = pipeline.profile.repository
+    number = owning_pull(pipeline.sources, repository, finding.consequence.consequence)
+    if number is None:
+        return None
+    found = pipeline.sources.pull(repository, number)
     if found.pull is None or found.pull.merged_at is None:
-        raise CommandStopped(f"pull request {number} is {found.status} or was not merged")
-    return Seed(id=seed_id(pipeline.profile, number), profile=pipeline.profile.key, pull=number, title=found.pull.title, merged_at=found.pull.merged_at, priority=1.0, state="building", reason=None)
+        return None
+    return Seed(
+        id=f"seed_{pipeline.profile.key}_{finding.consequence.cut[:12]}",
+        profile=pipeline.profile.key,
+        pull=number,
+        title=found.pull.title,
+        merged_at=found.pull.merged_at,
+        priority=1.0,
+        state="building",
+        reason=None,
+        function=finding.lineage.key,
+        cut=finding.consequence.cut,
+        consequence=finding.consequence.consequence,
+    )
 
 
-def composed_build(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, inner: DockerSandbox | None, tests: DockerTestRunner | None, live: OpenRouterModel | None, profile_key: str, pull: int, tree: Path) -> BuildReport:
+@dataclass(frozen=True)
+class Adapters:
+    """What one command runs on, live or answered from the store."""
+
+    store: FileStore
+    http: Http
+    token: str
+    git: ReplayGit | RecordingGit
+    inner: DockerSandbox | None
+    tests: DockerTestRunner | None
+    live: OpenRouterModel | None
+
+
+@dataclass
+class FunctionReport:
+    function: str
+    lines: list[str] = field(default_factory=list)
+    builds: list[BuildReport] = field(default_factory=list)
+
+    def cost(self) -> float:
+        return sum(report.usage.cost_usd for report in self.builds if report.usage is not None)
+
+
+def meter_within(policy: Policy, remaining: float) -> Meter:
+    """An episode's meter, its cost cap lowered to what the run has left."""
+    limits = policy.budget.model_copy(update={"cost_usd": min(policy.budget.cost_usd, remaining)})
+    return Meter(limits=limits, price=policy.price())
+
+
+def build_function(adapters: Adapters, profile_key: str, function: str, tree: Path, remaining: float) -> FunctionReport:
+    """One function's table, then a build for each behaviour change with a consequence."""
     policy, profile = policy_and_profile(profile_key)
     run_id = f"build-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
-    meter = meter_for(policy)
-    model = recorded_model(store, policy, run_id, live)
-    sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
-    pipeline = pipeline_over(store, http, token, git, sandbox, suite_tools(store, run_id, policy, tests), model, policy, profile, meter, tree)
-    composer = Composer(model=model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity())
-    return build(pipeline, seed_of(pipeline, pull), meter, composer, tree)
+    store, git = adapters.store, adapters.git
+    path, _, member = function.partition("::")
+    found = next((item for item in lineages(git, profile, git.head(profile.default_branch), (path,)) if item.member == member), None)
+    if found is None:
+        raise CommandStopped(f"{function} has no lineage at the head of {profile.default_branch}")
+    model = recorded_model(store, policy, run_id, adapters.live)
+    sandbox = RecordedSandbox(inner=adapters.inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
+    suite = suite_tools(store, run_id, policy, adapters.tests)
+    table = table_builder(store, policy, profile, git, sandbox, suite, run_id).build(found, profile.window.since)
+    report = FunctionReport(function=function)
+    for result in consequences(table, found):
+        match result:
+            case NoConsequence():
+                report.lines.append(f"{result.cut[:8]}\tno_consequence\t{len(result.flipped_at_cut)} rows flipped")
+            case Consequence():
+                left = remaining - report.cost()
+                if left <= 0:
+                    report.lines.append(f"{result.cut[:8]}\tbudget_paused\tthe run's model money is spent")
+                    continue
+                meter = meter_within(policy, left)
+                pipeline = pipeline_over(store, adapters.http, adapters.token, git, sandbox, suite, model, policy, profile, meter, tree)
+                finding = Finding(lineage=found, table=table, consequence=result)
+                seed = seed_for(pipeline, finding)
+                if seed is None:
+                    report.lines.append(f"{result.cut[:8]}\tfix_without_introducer\tthe consequence {result.consequence[:8]} belongs to no merged pull request")
+                    continue
+                composer = Composer(model=model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity())
+                report.builds.append(build(pipeline, seed, finding, meter, composer, tree))
+    return report
 
 
-def replay_build(store: Store, profile_key: str, pull: int, tree: Path) -> BuildReport:
-    """A build answered from the store alone: no network, no Docker, no model."""
-    _, profile = policy_and_profile(profile_key)
-    return composed_build(store, ReplayHttp(store), "replay", ReplayGit(store, profile.repository), None, None, None, profile_key, pull, tree)
+def replay_adapters(store: FileStore, profile: Profile) -> Adapters:
+    """Adapters answered from the store alone: no network, no Docker, no model."""
+    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=None)
 
 
-def live_build(store: FileStore, profile_key: str, pull: int, tree: Path) -> BuildReport:
-    policy, profile = policy_and_profile(profile_key)
-    with httpx.Client(follow_redirects=False) as client:
-        http = LiveHttp(store=store, client=client, clock=utc_now)
-        git = RecordingGit(live=LiveGit(ensure_clone(store.root, profile.repository)), store=store, repository=profile.repository)
-        inner = DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow)
-        return composed_build(store, http, github_token(), git, inner, live_runner(store, policy, profile), live_model(policy), profile_key, pull, tree)
+def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile) -> Adapters:
+    git = RecordingGit(live=LiveGit(full_clone(full_clone_path(store, profile), profile.repository)), store=store, repository=profile.repository)
+    return Adapters(
+        store=store,
+        http=LiveHttp(store=store, client=client, clock=utc_now),
+        token=github_token(),
+        git=git,
+        inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow),
+        tests=live_runner(store, policy, profile),
+        live=live_model(policy),
+    )
+
+
+def function_lines(report: FunctionReport) -> list[str]:
+    lines = [report.function, *report.lines]
+    for build_report in report.builds:
+        lines.extend(report_lines(build_report))
+    return lines
 
 
 def run_build(arguments: argparse.Namespace) -> int:
+    policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
-    with WriterLock(store.root):
-        if arguments.replay:
-            report = replay_build(store, arguments.profile, arguments.pull, arguments.tree)
-        else:
-            report = live_build(store, arguments.profile, arguments.pull, arguments.tree)
-    print("\n".join(report_lines(report)))
+    with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
+        adapters = replay_adapters(store, profile)
+        if not arguments.replay:
+            adapters = live_adapters(store, client, policy, profile)
+        report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend)
+    print("\n".join(function_lines(report)))
     return exit_code(report)
 
 
-def exit_code(report: BuildReport) -> int:
-    if report.passed:
+def exit_code(report: FunctionReport) -> int:
+    if any(build_report.passed for build_report in report.builds):
         return 0
     return 1
 
 
-def run_discover(arguments: argparse.Namespace) -> int:
+def run_profile(arguments: argparse.Namespace) -> int:
+    """The development run: the top-ranked functions of one profile, each built until the run's model money is spent."""
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
-    meter = Meter(limits=policy.budget.model_copy(update={"http_requests": arguments.requests}), price=policy.price())
+    spent = 0.0
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
-        rest = rest_over(LiveHttp(store=store, client=client, clock=utc_now), store, github_token())
-        seeds = discover(profile, arguments.since or profile.window.since, meter, rest, store)
-    for seed in seeds:
-        print(f"{seed.pull}\t{seed.priority:.2f}\t{seed.title}")
-    return 0
-
-
-def live_sources(store: FileStore, client: httpx.Client, token: str, policy: Policy, profile: Profile, meter: Meter, git: RecordingGit) -> GitHubSources:
-    rest = rest_over(LiveHttp(store=store, client=client, clock=utc_now), store, token)
-    return GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
-
-
-def feasibility_of(profile_key: str, store: FileStore, client: httpx.Client, token: str, count: int, requests: int, tiers: int, run_id: str) -> list[Reach]:
-    policy, profile = policy_and_profile(profile_key)
-    discovery_meter = Meter(limits=policy.budget.model_copy(update={"http_requests": requests}), price=policy.price())
-    seeds = discover(profile, profile.window.since, discovery_meter, rest_over(LiveHttp(store=store, client=client, clock=utc_now), store, token), store)
-    git = RecordingGit(live=LiveGit(ensure_clone(store.root, profile.repository)), store=store, repository=profile.repository)
-    sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id=run_id, harness=harness_sha256(HARNESS))
-    tools = None
-    if tiers == 2:
-        tools = suite_tools(store, run_id, policy, live_runner(store, policy, profile))
-    results: list[Reach] = []
-    for seed in seeds[:count]:
-        meter = meter_for(policy)
-        sources = live_sources(store, client, token, policy, profile, meter, git)
-        found = reach(seed, sources, git, sandbox, second_tier(tools, git, profile, policy, meter), profile, policy)
-        print(f"{profile.repository}#{seed.pull}\t{found.tier}\t{found.outcome}\t{found.probes} probes\t{found.discriminating} discriminating\t{found.detail}", flush=True)
-        results.append(found)
-    return results
-
-
-def run_feasibility(arguments: argparse.Namespace) -> int:
-    store = FileStore(arguments.store or home())
-    results: list[Reach] = []
-    with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
-        token = github_token()
-        for profile_key in arguments.profiles:
-            results.extend(feasibility_of(profile_key, store, client, token, arguments.per_repository, arguments.requests, arguments.tiers, arguments.run))
-    print("\n".join(summary_lines(results)))
+        adapters = live_adapters(store, client, policy, profile)
+        ranked = ranked_lineages(adapters.git, profile, (), profile.window.since)[: policy.lineage.functions]
+        print(f"{profile.repository}\t{len(ranked)} functions ranked for tables")
+        for lineage in ranked:
+            if spent >= arguments.spend:
+                print(f"{lineage.key}\tbudget_paused\tspent {spent:.2f} of {arguments.spend:.2f} US dollars")
+                continue
+            try:
+                report = build_function(adapters, arguments.profile, lineage.key, arguments.tree, arguments.spend - spent)
+            except RepositoryBudgetSpent as stopped:
+                print(f"{lineage.key}\tbudget_paused\t{stopped}")
+                break
+            spent += report.cost()
+            print("\n".join(function_lines(report)), flush=True)
+    print(f"{profile.repository}\tspent {spent:.2f} US dollars on the model")
     return 0
 
 
@@ -257,24 +316,27 @@ def lineage_line(index: int, lineage: Lineage, horizon: date) -> str:
     return f"{index}\t{lineage.key}\t{','.join(keys) or '-'}\t{found.tested} tested\t{found.changed} changed"
 
 
-def table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, replay: bool, run_id: str) -> TableBuilder:
+def table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, run_id: str) -> TableBuilder:
+    return TableBuilder(
+        git=git,
+        profile=profile,
+        sandbox=sandbox,
+        files=PackageFiles(git=git, roots=profile.package_roots),
+        tier=second_tier(suite, git, profile, policy, meter_for(policy)),
+        limits=policy.lineage,
+        repeats=policy.sandbox.repeats,
+        budget=RepositoryBudget(seconds=policy.lineage.sandbox_seconds),
+    )
+
+
+def standalone_table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, replay: bool, run_id: str) -> TableBuilder:
     inner = None
     tests = None
     if not replay:
         inner = DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow)
         tests = live_runner(store, policy, profile)
     sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
-    tier = second_tier(suite_tools(store, run_id, policy, tests), git, profile, policy, meter_for(policy))
-    return TableBuilder(
-        git=git,
-        profile=profile,
-        sandbox=sandbox,
-        files=PackageFiles(git=git, roots=profile.package_roots),
-        tier=tier,
-        limits=policy.lineage,
-        repeats=policy.sandbox.repeats,
-        budget=RepositoryBudget(seconds=policy.lineage.sandbox_seconds),
-    )
+    return table_builder(store, policy, profile, git, sandbox, suite_tools(store, run_id, policy, tests), run_id)
 
 
 def run_table(arguments: argparse.Namespace) -> int:
@@ -288,7 +350,7 @@ def run_table(arguments: argparse.Namespace) -> int:
         found = next((lineage for lineage in lineages(git, profile, head, (path,)) if lineage.member == member), None)
         if found is None:
             raise CommandStopped(f"{arguments.function} has no lineage at the head of {profile.default_branch}")
-        table = table_builder(store, policy, profile, git, arguments.replay, run_id).build(found, profile.window.since)
+        table = standalone_table_builder(store, policy, profile, git, arguments.replay, run_id).build(found, profile.window.since)
     print("\n".join(table_lines(table, found)))
     return 0
 
@@ -297,21 +359,16 @@ def parser() -> argparse.ArgumentParser:
     commands = argparse.ArgumentParser(prog="curator", description="Reconstruct episodes from public history and render them as LiCode cases.")
     commands.add_argument("--store", type=Path, default=None, help=f"The store directory. Defaults to ${HOME_VARIABLE}.")
     actions = commands.add_subparsers(dest="command", required=True)
-    discovering = actions.add_parser("discover", help="Add seeds to the store and print them in priority order.")
-    discovering.add_argument("profile")
-    discovering.add_argument("--since", type=date.fromisoformat, default=None)
-    discovering.add_argument("--requests", type=int, default=400, help="The most GitHub requests discovery may send.")
-    building = actions.add_parser("build", help="Take one merged pull request through every stage and write its cases into a fixture tree.")
+    building = actions.add_parser("build", help="Build every behaviour change of one function that has a consequence, and write the cases that pass into a fixture tree.")
     building.add_argument("profile")
-    building.add_argument("pull", type=int)
+    building.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it.")
     building.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
     building.add_argument("--replay", action="store_true", help="Answer from the store alone: no network, no Docker, no model.")
-    probing = actions.add_parser("feasibility", help="Probe P4: how many discovered fixes have a target either sandbox tier reaches.")
-    probing.add_argument("profiles", nargs="+")
-    probing.add_argument("--per-repository", type=int, default=25)
-    probing.add_argument("--requests", type=int, default=400, help="The most GitHub requests discovery may send per repository.")
-    probing.add_argument("--tiers", type=int, choices=(1, 2), default=2, help="1 runs the harness alone. 2 also runs the fix's own tests where the harness finds no discriminating probe.")
-    probing.add_argument("--run", default="feasibility-p4", help="The run the recorded sandbox results are filed under.")
+    building.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost.")
+    running = actions.add_parser("run", help="The development run: rank a profile's functions, then table and build the top ones until the model money is spent.")
+    running.add_argument("profile")
+    running.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
+    running.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost across the run.")
     ranking = actions.add_parser("lineage", help="Rank a profile's functions by the interest of their history, from git alone.")
     ranking.add_argument("profile")
     ranking.add_argument("--path", action="append", default=[], help="Read only this file. Repeat for more.")
@@ -330,10 +387,8 @@ def main(argv: list[str]) -> int:
         match arguments.command:
             case "build":
                 return run_build(arguments)
-            case "discover":
-                return run_discover(arguments)
-            case "feasibility":
-                return run_feasibility(arguments)
+            case "run":
+                return run_profile(arguments)
             case "lineage":
                 return run_lineage(arguments)
             case "table":

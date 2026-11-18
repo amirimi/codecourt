@@ -206,10 +206,20 @@ def test_a_case_whose_directions_break_a_rule_is_refused(tmp_path, change, messa
         (lambda document: document.update(situation="x" * 121), "situation runs past 120"),
         (lambda document: document.update(situation=THREE_SENTENCES), "situation runs past two sentences"),
         (lambda document: document.update(lesson=THREE_SENTENCES), "lesson runs past two sentences"),
+        (lambda document: document.update(context="x" * 401), "context runs past 400"),
+        (lambda document: document.update(context=f"{THREE_SENTENCES} Four sentences."), "context runs past three sentences"),
     ],
 )
 def test_a_case_whose_prose_runs_long_is_refused(tmp_path, change, message):
     refused(tmp_path, "taskgroup-batch", change, message)
+
+
+def test_a_case_may_hold_a_context_of_three_sentences_and_one_without_has_none(tmp_path):
+    root = copy_corpus(tmp_path)
+    rewrite_case(root, "taskgroup-batch", lambda document: document.update(context=THREE_SENTENCES))
+    loaded = {case.key: case for journey in load_practice(root) for case in journey.cases}
+    assert loaded["taskgroup-batch"].context == THREE_SENTENCES
+    assert loaded["shield-keeps-worker"].context is None
 
 
 @pytest.mark.parametrize(

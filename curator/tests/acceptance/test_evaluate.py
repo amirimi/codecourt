@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from curator.domain.contracts import ZERO_USAGE, EditorialFlag, QualityRecord, Usage
 from curator.domain.evidence_text import sha256_of
-from curator.domain.families import F1
+from curator.domain.families import LINEAGE
 from curator.services.evaluate import (
     EditorialAnswer,
     delivery_mode,
@@ -55,9 +55,6 @@ def test_signals_are_computed_for_the_pair_with_input_untested_for_the_merged_ch
     assert (found.options_counterfactual, found.options_from_participants) == (2, 0)
     assert found.changed_lines > 0 and found.lines_at_entry > 0
     assert found.accepted_by_project is None and "accepted_by_project" in found.missing
-    second = signals(PAIR.second.composition.plan, PAIR.second.evidence)
-    assert second.lines_on_request > 0
-    assert second.own_tests_agree is True
 
 
 def test_the_untested_input_becomes_an_absence_claim_that_resolves(policy):
@@ -70,14 +67,14 @@ def test_the_untested_input_becomes_an_absence_claim_that_resolves(policy):
     assert claim.query is not None and claim.query.paths == (TESTS,) and claim.query.found is False
     journey = edits.add_claim(journey, claim)
     journey = edits.edit_plan(journey, {"central_claim": claim.id})
-    lenient = F1.model_copy(update={"central_claim_kinds": frozenset({"absence"})})
+    lenient = LINEAGE.model_copy(update={"central_claim_kinds": frozenset({"absence"})})
     found = edits.results(Run(journey=journey, family=lenient, catalogue=(), passed=frozenset()), policy)
     assert edits.gate(found, "W2").passed
     assert blob_id(TESTS, HEAD_4718) in {version.id for version in journey.evidence.episode.versions}
 
 
 def test_an_editorial_flag_changes_no_gate_result(policy):
-    run = Run(journey=PAIR.first, family=F1, catalogue=(), passed=frozenset())
+    run = Run(journey=PAIR.first, family=LINEAGE, catalogue=(), passed=frozenset())
     before = edits.results(run, policy)
     model = FlaggingModel()
     flags, _ = editorial_read(PAIR.first.composition.plan, PAIR.first.evidence, model)

@@ -104,7 +104,7 @@ from curator.domain.prose_check import (
 )
 
 BLIND_STAGES = ("frame", "review_blind")
-BLIND_RULES = ("B1", "B2", "B3", "B4")
+BLIND_RULES = ("B1", "B2", "B3", "B4", "B5")
 JOURNEY_RULES = ("U1", "U2", "U3", "U4")
 LATER_TEXT_KINDS = frozenset({"commit", "pull", "issue", "issue_comment", "review", "review_comment", "advisory", "document"})
 BODY_PREFIX = 500
@@ -429,39 +429,6 @@ def plan_cuts(context: GateContext) -> tuple[Cut, ...]:
     return tuple(cut for cut_id in dict.fromkeys(ids) if (cut := context.evidence.episode.cut(cut_id)) is not None)
 
 
-def teaching_base_problems(context: GateContext, cut: Cut) -> list[str]:
-    code = cut.code
-    assert code is not None and code.teaching_base != code.base, "only a cut whose teaching base moved is compared"
-    evidence = context.evidence
-    problems = []
-    excerpts = cut_excerpts(context, cut)
-    for excerpt in excerpts:
-        if excerpt.before is None:
-            continue
-        if excerpt.before.revision != code.teaching_base:
-            problems.append(f"{excerpt.path} is cut from {excerpt.before.revision[:8]}, not the teaching base")
-            continue
-        base = blob_version(evidence.episode, excerpt.path, code.base)
-        base_text = None
-        if base is not None:
-            base_text = version_text(evidence, base)
-        shown = excerpt_text(evidence, excerpt.before)
-        sources = None
-        if shown is not None:
-            sources = code_shape.member_sources(shown)
-        if base_text is None or sources is None:
-            problems.append(f"{excerpt.path} cannot be compared at {code.base[:8]}")
-            continue
-        problems.extend(f"{key} in {excerpt.path} differs at {code.base[:8]}" for key, source in sources.items() if source not in base_text)
-    paths = {excerpt.path for excerpt in excerpts}
-    for probe in bearing_probes(evidence, paths):
-        at_base = upstream_observation(evidence, probe.id, code.base)
-        at_teaching = upstream_observation(evidence, probe.id, code.teaching_base)
-        if at_base is None or at_teaching is None or outcome_key(at_base) != outcome_key(at_teaching):
-            problems.append(f"probe {probe.id} does not give the same value at both bases")
-    return problems
-
-
 def bearing_probes(evidence: Evidence, paths: set[str]) -> tuple[Probe, ...]:
     """The probes whose values bear on the shown files: a harness probe whose target is shown, and every
     discriminating test, because a test reaches the shown code through whatever else it runs."""
@@ -488,14 +455,6 @@ def executed_in(evidence: Evidence, probe: Probe, found: Observation) -> set[tup
         if version is not None:
             lines |= {(version.id, line) for line in ran}
     return lines
-
-
-def gate_c3(context: GateContext) -> GateResult:
-    problems = []
-    for cut in plan_cuts(context):
-        if cut.code is not None and cut.code.teaching_base != cut.code.base:
-            problems.extend(teaching_base_problems(context, cut))
-    return verdict("C3", problems)
 
 
 def gate_c5(context: GateContext) -> GateResult:
@@ -1445,50 +1404,19 @@ def gate_e8(context: GateContext) -> GateResult:
     return verdict("E8", [])
 
 
-def gate_e9(context: GateContext) -> GateResult:
-    cut = plan_cut(context.plan, context.evidence)
-    if cut is None or cut.prerequisite is None:
-        return verdict("E9", ["the plan's cut names no prerequisite cut"])
-    prerequisite = context.evidence.episode.cut(cut.prerequisite)
-    if prerequisite is None:
-        return verdict("E9", [f"the prerequisite cut {cut.prerequisite} is not in the episode"])
-    if context.family.requires is not None and prerequisite.family != context.family.requires:
-        return verdict("E9", [f"the prerequisite cut belongs to {prerequisite.family}, not {context.family.requires}"])
-    if prerequisite.id not in context.passed_cuts:
-        return verdict("E9", [f"the plan of the prerequisite cut {prerequisite.id} has not passed its gates"])
-    return verdict("E9", [])
+HISTORY_CLAIMS = frozenset({"observation", "absence", "attributed_position"})
 
 
-def entry_report_versions(context: GateContext) -> set[str]:
-    """The versions a repair may open with: the episode's report and the fix's own description."""
-    found = set()
-    report = report_version(context)
-    if report is not None:
-        found.add(report.id)
-    cut = plan_cut(context.plan, context.evidence)
-    if cut is not None:
-        found.add(cut.subject)
-    return found
-
-
-def gate_e10(context: GateContext) -> GateResult:
-    """A repair shows its report at entry, and no pair from the same fix has passed its gates."""
-    plan, evidence = context.plan, context.evidence
-    cut = plan_cut(plan, evidence)
-    if cut is None:
-        return verdict("E10", ["the plan names no cut"])
+def gate_r1(context: GateContext) -> GateResult:
+    """Every option's response binds a claim from the table or a quoted participant, so no response restates only a
+    merge or a release."""
     problems = []
-    entry = next((beat for beat in plan.beats if beat.phase == "entry"), None)
-    shown = []
-    if entry is not None:
-        shown = [exhibit for exhibit_id in entry.exhibits if (exhibit := plan.exhibit(exhibit_id)) is not None and exhibit.kind == "quote" and exhibit.disclose == "entry"]
-    quoted = {quote.version_id for exhibit in shown if (quote := quote_for(plan, exhibit)) is not None}
-    if not quoted & entry_report_versions(context):
-        problems.append("the entry shows neither the report nor the fix's description")
-    paired = [other for other in evidence.episode.cuts if other.subject == cut.subject and other.prerequisite is not None and other.id in context.passed_cuts]
-    if paired:
-        problems.append(f"the pair's correction {paired[0].id} already passed its gates")
-    return verdict("E10", problems)
+    for decision in context.plan.decisions:
+        for option in decision.options:
+            kinds = {claim.kind for sentence in option.response for claim_id in sentence.claims if (claim := context.evidence.claim(claim_id)) is not None}
+            if not kinds & HISTORY_CLAIMS:
+                problems.append(f"the {option.role} response binds no observation, absence or quoted position")
+    return verdict("R1", problems)
 
 
 def excerpt_lines(text: str | None) -> int:
@@ -1567,7 +1495,6 @@ GATES: dict[str, Gate] = {
     "S3": gate_s3,
     "C1": gate_c1,
     "C2": gate_c2,
-    "C3": gate_c3,
     "C5": gate_c5,
     "C6": gate_c6,
     "C7": gate_c7,
@@ -1596,13 +1523,12 @@ GATES: dict[str, Gate] = {
     "E6": gate_e6,
     "E7": gate_e7,
     "E8": gate_e8,
-    "E9": gate_e9,
-    "E10": gate_e10,
+    "R1": gate_r1,
     "L0": gate_l0,
 }
 
 
-DRAFT_GATES = ("P2", "P3", "P4", "P5", "P6", "P7", "P9", "P10", "P11", "E4", "E6")
+DRAFT_GATES = ("P2", "P3", "P4", "P5", "P6", "P7", "P9", "P10", "P11", "E4", "E6", "R1")
 
 
 def draft_problems(plan: JourneyPlan, evidence: Evidence, family: FamilySpec, policy: Policy, capacity: Capacity, limits: SlotLimits) -> list[str]:

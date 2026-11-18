@@ -1,26 +1,32 @@
-"""The reference episode's inputs, shared by the recorder and the offline tests: the seed, the section 2 probe table on
-`rebuild_auth`, and the runs whose git answers and sandbox batches the golden store holds."""
+"""The reference episode's inputs, shared by the recorder and the offline tests: the seed and its finding from the
+`should_strip_auth` table, the section 2 probe table on `rebuild_auth`, and the runs whose git answers and sandbox
+batches the golden store holds."""
 
 from __future__ import annotations
 
+import json
 import shutil
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from curator.adapters.git_objects import ReplayGit
 from curator.adapters.http import ReplayHttp
 from curator.adapters.sandbox import harness_sha256
+from curator.cli import standalone_table_builder
 from curator.adapters.store import FileStore
-from curator.domain.attribution import Limits
 from curator.domain.budget import Meter
-from curator.domain.contracts import Attribution, Episode, Observation, Probe, Seed
+from curator.domain.consequence import Consequence, Finding, consequences
+from curator.domain.contracts import Episode, Observation, Probe, Seed
 from curator.domain.families import REGISTRY
+from curator.domain.lineage import FunctionChange, Lineage
 from curator.domain.outcome import Abstain
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.services.assemble import Assembled, assemble
-from curator.services.observe import PackageFiles, attribute, observe, probe_id
+from curator.services.observe import PackageFiles, observe, probe_id
 from curator.services.ports import GitObjects, Sandbox
+from tests.conftest import GOLDEN
 from tests.evidence_support import HARNESS
 from tests.sources_support import sources_over
 
@@ -59,7 +65,11 @@ SEED = Seed(
     priority=1.0,
     state="new",
     reason=None,
+    function="src/requests/sessions.py::SessionRedirectMixin.should_strip_auth",
+    cut=INTRODUCING_HEAD,
+    consequence=FIX_HEAD,
 )
+LINEAGE_REFERENCE = GOLDEN / "lineage-should-strip-auth"
 
 
 def rebuild_auth_probe(old: str, new: str) -> Probe:
@@ -75,16 +85,23 @@ class Reference:
     episode: Episode | Abstain
     table: tuple[Observation, ...]
     controls: tuple[Observation, ...]
-    rebuild_attribution: Attribution
 
 
-def limits(policy: Policy) -> Limits:
-    return Limits(commits=policy.budget.attribution_commits, months=policy.budget.attribution_months, repeats=policy.sandbox.repeats)
+def reference_lineage() -> Lineage:
+    document = json.loads((LINEAGE_REFERENCE / "lineage.json").read_text())
+    changes = tuple(FunctionChange(**{**change, "committed_at": datetime.fromisoformat(change["committed_at"])}) for change in document["changes"])
+    return Lineage(path=document["path"], member=document["member"], changes=changes)
 
 
-def discriminating_rows() -> tuple[Probe, ...]:
-    """The table's rows on `rebuild_auth` whose value differs between the fix's base and head."""
-    return tuple(probe for probe, (_, cells) in zip(TABLE_PROBES, TABLE, strict=True) if cells.split()[3] != cells.split()[4])
+def reference_finding(policy: Policy, profile: Profile) -> Finding:
+    """The `should_strip_auth` table replayed from its golden store, and 4718's behaviour change with 4851 as its
+    consequence."""
+    from_store = FileStore(LINEAGE_REFERENCE / "store")
+    builder = standalone_table_builder(from_store, policy, profile, ReplayGit(from_store, profile.repository), True, "replay")
+    lineage = reference_lineage()
+    table = builder.build(lineage, profile.window.since)
+    found = next(item for item in consequences(table, lineage) if isinstance(item, Consequence))
+    return Finding(lineage=lineage, table=table, consequence=found)
 
 
 def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox, profile: Profile, policy: Policy) -> Reference:
@@ -93,7 +110,7 @@ def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox
     shutil.copytree(golden, store.root)
     sources = sources_over(ReplayHttp(store), store, git, policy, profile)
     meter = Meter(limits=policy.budget, price=policy.price())
-    assembled = assemble(SEED, tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, meter, None)
+    assembled = assemble(SEED, reference_finding(policy, profile), tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, meter, None)
     episode = assembled
     if isinstance(assembled, Assembled):
         assert not assembled.stopped, assembled.stopped
@@ -103,8 +120,7 @@ def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox
     controls: tuple[Observation, ...] = ()
     if isinstance(episode, Episode):
         controls = observe(episode.probes, (INTRODUCING_HEAD,), sandbox, files)
-    rebuild = attribute(discriminating_rows(), FIX_BASE, sandbox, files, git, sources, REPOSITORY, limits(policy))
-    return Reference(episode=episode, table=table, controls=controls, rebuild_attribution=rebuild)
+    return Reference(episode=episode, table=table, controls=controls)
 
 
 def harness() -> str:

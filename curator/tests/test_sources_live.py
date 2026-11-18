@@ -4,7 +4,7 @@ GitHub CLI signed in. They write to temporary stores and never to the golden fil
 import json
 import subprocess
 import time
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -14,7 +14,6 @@ from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import LiveHttp, utc_now
 from curator.adapters.store import FileStore
 from curator.domain.budget import Meter
-from curator.services.discover import discover
 from tests.conftest import GOLDEN
 
 
@@ -47,9 +46,3 @@ def test_the_live_edit_state_of_issue_4850_matches_the_feasibility_capture(live_
     assert [edit.text for edit in state.edits] == [node["diff"] for node in captured["userContentEdits"]["nodes"]]
 
 
-def test_live_discovery_finds_the_reference_fix_among_the_requests_seeds(live_rest, policy, requests_profile):
-    rest, store = live_rest
-    meter = Meter(limits=policy.budget.model_copy(update={"http_requests": 600}), price=policy.price())
-    seeds = discover(requests_profile, date(2017, 1, 1), meter, rest, store)
-    assert 4851 in {seed.pull for seed in seeds}
-    assert len(seeds) >= 30

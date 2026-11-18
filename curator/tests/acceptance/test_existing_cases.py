@@ -23,7 +23,7 @@ from curator.domain.contracts import (
     JourneyPlan,
 )
 from curator.domain.evidence_text import blob_native_id, sha256_of
-from curator.domain.families import F1
+from curator.domain.families import LINEAGE
 from curator.domain.gates import GATES, GateContext
 from tests.golden.blobs import (
     BLOBS_STORE,
@@ -84,7 +84,7 @@ def case_context(case: str, policy) -> GateContext:
     episode = Episode(id="ep", profile="psf-requests", seed=case, versions=tuple(versions), relationships=(), events=(), probes=(), observations=(), discriminating=(), attribution=None, cuts=(), outcomes=(), horizon=date(2026, 11, 13))
     plan = JourneyPlan(
         id=f"plan_{case}",
-        family=F1.key,
+        family=LINEAGE.key,
         episode="ep",
         cuts=(),
         exhibits=tuple(Exhibit(id=f"x_{excerpt.id}", kind="code", ref=excerpt.id, disclose="entry", available_by=MOMENT) for excerpt in excerpts),
@@ -98,7 +98,7 @@ def case_context(case: str, policy) -> GateContext:
     return GateContext(
         composition=Composition(plan=plan, findings=(), manifests=(), usage=ZERO_USAGE, attempts=1),
         evidence=Evidence(episode=episode, excerpts=tuple(excerpts), excerpt_observations=(), claims=(), texts=texts),
-        family=F1,
+        family=LINEAGE,
         policy=policy,
         capacity=CAPACITY,
         limits=LIMITS,

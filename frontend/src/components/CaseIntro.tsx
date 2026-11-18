@@ -65,6 +65,11 @@ export function CaseIntro({introduction, level, to}: Props) {
       <p className="case-intro-situation">
         <InlineCode text={introduction.situation} />
       </p>
+      {introduction.context && (
+        <p className="case-intro-context">
+          <InlineCode text={introduction.context} />
+        </p>
+      )}
       <p className="case-intro-facts">
         <span className="visually-hidden">{factsLine(introduction)}</span>
         {facts(introduction).map(([icon, value, label]) => (
@@ -74,14 +79,9 @@ export function CaseIntro({introduction, level, to}: Props) {
           </span>
         ))}
       </p>
-      {(introduction.background || introduction.question) && (
+      {introduction.question && (
         <Detail icon={BookIcon} label="Background">
-          {introduction.background && (
-            <p className="case-intro-background">Useful background: {introduction.background}</p>
-          )}
-          {introduction.question && (
-            <p className="case-intro-original">Original title: {introduction.original_title}</p>
-          )}
+          <p className="case-intro-original">Original title: {introduction.original_title}</p>
         </Detail>
       )}
     </div>

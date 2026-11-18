@@ -1,7 +1,0 @@
-Yes
-```python
->>> print(urllib.parse.urlparse('http://example.com/').port)
-None
->>> print(urllib.parse.urlparse('http://example.com:80/').port)
-80
-```

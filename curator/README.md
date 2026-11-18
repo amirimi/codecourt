@@ -31,41 +31,31 @@ Run from `curator/`. `--store` defaults to `$CURATOR_HOME`, else `~/.local/share
 
 | Command | Does |
 | --- | --- |
-| `uv run python -m curator build psf-requests 4851 --tree <fixtures>` | Builds one fix live and writes its pair into a fixture tree when every gate holds |
-| `uv run python -m curator build psf-requests 4851 --tree <fixtures> --replay` | The same build answered from the store alone: no network, no Docker, no model |
-| `uv run python -m curator discover <profile>` | Adds candidate fixes to the store and prints them in priority order |
 | `uv run python -m curator lineage <profile>` | Ranks every function of the profile's package by the interest of its history, from git alone. `--path` reads one file |
 | `uv run python -m curator table <profile> <path>::<function>` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its consequence or `no_consequence` |
-| `uv run python -m curator feasibility <profile>... [--tiers 1]` | Probe P4: how many discovered fixes either tier reaches. `--tiers 1` runs the harness alone |
+| `uv run python -m curator build <profile> <path>::<function> --tree <fixtures>` | Tables one function, then builds each behaviour change with a consequence live and writes the cases that pass every gate into a fixture tree. `--spend` caps the model's cost, 3 US dollars by default |
+| `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --replay` | The same build answered from the store alone: no network, no Docker, no model |
+| `uv run python -m curator run <profile> --tree <fixtures>` | The development run: ranks the profile's functions, then tables and builds the top ten until `--spend` is used up |
 
 Publishing is not built. Nothing here opens a pull request, merges or deploys.
 
 ## The reference build
 
-The reference episode is psf/requests pull request 4851. Its passing build is frozen in `tests/golden/reference-build`, and the acceptance test replays it offline:
+The reference build is `should_strip_auth` in psf/requests: its table gives pull request 4718 a consequence in pull request 4851, and that one journey passes every gate. The build is frozen in `tests/golden/reference-build`, and the acceptance test replays it offline:
 
 ```sh
 uv run pytest -q tests/acceptance/test_reference_build.py
 ```
 
-To replay it by hand into a copy of the fixtures without the two hand-written redirect cases, which would otherwise drop the pair under K1:
+To replay it by hand into a copy of the fixtures without the two hand-written redirect cases, which would otherwise drop the case under K1:
 
 ```sh
 cp -r tests/golden/reference-build /tmp/store
 cp -r ../app/fixtures /tmp/fixtures
 rm -r /tmp/fixtures/cases/redirect-auth-root-uri /tmp/fixtures/cases/redirect-auth-default-ports
 sed -i '/redirect-auth-root-uri/d; /redirect-auth-default-ports/d' /tmp/fixtures/journeys/requests-credentials.yaml
-uv run python -m curator --store /tmp/store build psf-requests 4851 --tree /tmp/fixtures --replay
+uv run python -m curator --store /tmp/store build psf-requests src/requests/sessions.py::SessionRedirectMixin.should_strip_auth --tree /tmp/fixtures --replay
 (cd .. && .venv/bin/python -m app.check_fixtures --root /tmp/fixtures)
-```
-
-## The second tier on the reference episode
-
-`tests/golden/requests-4851-tests` holds the reference episode assembled with the harness switched off, so the fix's own test does the work. The acceptance test replays it, and the recording tool rebuilds it with Docker and the network:
-
-```sh
-uv run pytest -q tests/acceptance/test_tests_tier.py
-uv run python -m tests.golden.record_tests_tier <blobless clone of psf/requests> <curator home>
 ```
 
 ## Tests

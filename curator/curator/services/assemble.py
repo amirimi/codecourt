@@ -1,10 +1,10 @@
 """`assemble`: a seed becomes an episode by the deterministic steps of docs/curator.md section 8, with no model.
 
-Step 1 reads the fix and what it closes or names. The family's record then names its evidence builders, which run in
-order: for F1 and F2, `probes` proposes and observes probes at the fix's base and head (step 2), and `attribution`
-walks the discriminating probes back to the commit that began the behaviour, reads its pull request, records
-`introduces` and `corrects`, and finds the report (steps 3 to 5). Step 6 maps each merge to the first release that
-holds it. The cut stage later fills `Episode.cuts`, and `derive_outcomes` gives each cut's record outcome (step 7)."""
+Step 1 reads the fix, which is the consequence's pull request, and what it closes or names. The family's record then
+names its evidence builders, which run in order. `table` takes the rows of the function's table that flip again at the
+consequence as probes, observes them at the fix's base and head, and reads the pull request that holds the cut commit
+as the change that began the behaviour, with no walk (steps 2 to 4). `report` finds the report (step 5). Step 6 maps
+each merge to the first release that holds it. The cut stage later fills `Episode.cuts`, and `derive_outcomes` gives each cut's record outcome (step 7)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from curator.domain.attribution import Limits
 from curator.domain.budget import BudgetExhausted, Meter
 from curator.domain.contracts import (
     ArtifactVersion,
@@ -43,21 +42,20 @@ from curator.domain.contracts import (
     short_id,
     version_id,
 )
-from curator.domain.dependencies import Unresolved
+from curator.domain.consequence import Finding
 from curator.domain.relations import correcting_changes
 from curator.domain.outcome import Abstain
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
-from curator.services.observe import MeteredSandbox, PackageFiles, attribute, classify, observe, propose_probes
+from curator.services.observe import MeteredSandbox, PackageFiles, classify
 from curator.services.ports import CommitInfo, GitObjects, Sandbox, SourceReader, Store, TagRef
-from curator.services.tests_tier import SecondTier, SuiteTools, attribute_tests, propose_tests, second_tier
+from curator.services.table import harness_probe
+from curator.services.tests_tier import SecondTier, SuiteTools, observe_probes, second_tier
 
 
 MENTION = re.compile(r"(?<![\w/])#(\d+)\b")
 REVERT = re.compile(r'^Revert "')
 READABLE = ("complete", "partial")
-ATTRIBUTED = ("regressed", "introduced_with_target")
-SECOND_TIER_REASONS = ("no_discriminating_probe", "unharnessable")
 CLOSING_SECONDS = 120
 
 
@@ -81,6 +79,7 @@ class Context:
     meter: Meter
     files: PackageFiles
     tier: SecondTier | None
+    finding: Finding
 
 
 @dataclass
@@ -261,88 +260,84 @@ def record_merge(context: Context, assembly: Assembly, pull: PullSnapshot, revis
     assembly.merges.append((pull, revisions))
 
 
-def build_probes(context: Context, assembly: Assembly) -> Abstain | None:
-    """Step 2: probes from the fix's tests, observed at the fix's base and head. When the harness reaches no
-    discriminating probe and the second tier runs, the fix's own tests are tried there."""
-    stopped = harness_probes(context, assembly)
-    if stopped is None or stopped.reason not in SECOND_TIER_REASONS or context.tier is None:
-        return stopped
-    return test_probes(context, assembly, context.tier)
+def table_probes(context: Context) -> tuple[Probe, ...]:
+    """Every harness row of the table as a probe on the file the consequence changed, so the rows that did not flip
+    stand as controls, and the tests rows that flip again at the consequence."""
+    finding = context.finding
+    target = f"{finding.table.paths[finding.consequence.consequence]}::{finding.lineage.member}"
+    probes: list[Probe] = []
+    for row in finding.table.rows:
+        if row.test is None:
+            probes.append(harness_probe(target, row.args))
+        elif row.key in finding.consequence.rows:
+            probes.append(row.test)
+    return tuple(probes)
 
 
-def test_probes(context: Context, assembly: Assembly, tier: SecondTier) -> Abstain | None:
+def table_attribution(context: Context, discriminating: tuple[Probe, ...], pull: int | None) -> Attribution:
+    """The behaviour began at the cut commit, where the table saw it flip. A row absent before the cut means the
+    change created the function."""
+    finding = context.finding
+    cut = finding.consequence.cut
+    before = finding.table.parents[cut]
+    created = any(finding.table.cell(row, before) == "absent" for row in finding.consequence.flipped_at_cut)
+    result = "regressed"
+    if created:
+        result = "introduced_with_target"
+    return Attribution(result=result, commit=cut, pull=pull, probes=tuple(probe.id for probe in discriminating), probed=len(finding.table.revisions), path=finding.table.revisions)
+
+
+def owning_pull(sources: SourceReader, repository: str, sha: str) -> int | None:
+    """The merged pull request that landed a commit: the one whose merge commit or head it is, else the one that holds
+    it among its commits. A commit can also sit in an unrelated pull request, such as a merge of branches, so the lowest
+    number alone is not trusted."""
+    held: list[int] = []
+    for number in sorted(sources.commit_pulls(repository, sha)):
+        pull = sources.pull(repository, number).pull
+        if pull is None or pull.merged_at is None:
+            continue
+        if sha in (pull.merge_commit, pull.head):
+            return number
+        if sha in pull.commits:
+            held.append(number)
+    return next(iter(held), None)
+
+
+def introducing_number(context: Context) -> int | None:
+    return owning_pull(context.sources, context.profile.repository, context.finding.consequence.cut)
+
+
+def build_table(context: Context, assembly: Assembly) -> Abstain | None:
+    """Steps 2 to 4 from the function's table: the probes, the attribution, and the change that began the behaviour."""
+    probes = table_probes(context)
     revisions = assembly.fix_revisions
-    probes = propose_tests(assembly.fix, revisions.base, revisions.head, context.git, context.profile, context.policy)
-    if not probes:
-        return stop("no_discriminating_probe", "tests", f"pull request {assembly.fix.number} adds or changes no test function")
-    for revision in (revisions.base, revisions.head):
-        lock = tier.lock_at(revision)
-        if isinstance(lock, Unresolved):
-            return stop("environment_unresolved", "tests", f"{revision[:8]}: {lock.detail}")
-    observations = tier.observe(probes, (revisions.base, revisions.head))
+    observations = observe_probes(probes, (revisions.base, revisions.head), context.sandbox, context.files, context.tier)
     classified = classify(probes, observations, revisions.base, revisions.head)
     assembly.probes = probes
     assembly.observations = observations
     assembly.discriminating = classified.discriminating
-    if classified.discriminating:
-        return None
-    return stop("no_discriminating_probe", "tests", f"none of {len(probes)} tests fails at {revisions.base[:8]} and passes at {revisions.head[:8]}")
-
-
-def harness_probes(context: Context, assembly: Assembly) -> Abstain | None:
-    revisions = assembly.fix_revisions
-    probes = propose_probes(assembly.fix, revisions.base, revisions.head, context.git, context.profile, context.policy)
-    if not probes:
-        return stop("no_discriminating_probe", "probes", f"the tests of pull request {assembly.fix.number} call no changed function with literals")
-    observations = observe(probes, (revisions.base, revisions.head), context.sandbox, context.files)
-    classified = classify(probes, observations, revisions.base, revisions.head)
-    assembly.probes = probes
-    assembly.observations = observations
-    assembly.discriminating = classified.discriminating
-    if classified.discriminating:
-        return None
-    at_head = [item for item in observations if item.revision == revisions.head]
-    if all(item.outcome in ("unharnessable", "absent") for item in at_head):
-        return stop("unharnessable", "probes", f"the harness could not run any of {len(probes)} probes at {revisions.head}")
-    return stop("no_discriminating_probe", "probes", f"none of {len(probes)} probes differs between {revisions.base} and {revisions.head}")
+    if not classified.discriminating:
+        return stop("no_discriminating_probe", "table", f"none of {len(probes)} rows differs between {revisions.base[:8]} and {revisions.head[:8]}")
+    number = introducing_number(context)
+    assembly.attribution = table_attribution(context, classified.discriminating, number)
+    if number is None:
+        return stop("fix_without_introducer", "table", f"{context.finding.consequence.cut} belongs to no pull request")
+    introducing = read_pull(context, number)
+    if isinstance(introducing, Abstain):
+        return introducing
+    introduced = revisions_of(context, introducing)
+    if isinstance(introduced, Abstain):
+        return introduced
+    record_merge(context, assembly, introducing, introduced)
+    close_issues(context, assembly, introducing)
+    relate_behaviour(context, assembly, introducing, context.finding.consequence.cut)
+    return None
 
 
 def observation_basis(assembly: Assembly) -> tuple[str, ...]:
     revisions = assembly.fix_revisions
     chosen = {probe.id for probe in assembly.discriminating}
     return tuple(item.id for item in assembly.observations if item.probe_id in chosen and item.revision in (revisions.base, revisions.head))
-
-
-def build_attribution(context: Context, assembly: Assembly) -> Abstain | None:
-    """Steps 3 and 4: attribute, read the introducing pull request with what it closes, and relate it to the
-    behaviour."""
-    found = attribution_of(context, assembly)
-    assembly.attribution = found
-    if found.result not in ATTRIBUTED:
-        return stop(found.result, "attribution", f"the walk from {assembly.fix_revisions.base} gave {found.result}")
-    if found.pull is None or found.commit is None:
-        return stop("fix_without_introducer", "attribution", f"{found.commit} belongs to no pull request")
-    introducing = read_pull(context, found.pull)
-    if isinstance(introducing, Abstain):
-        return introducing
-    revisions = revisions_of(context, introducing)
-    if isinstance(revisions, Abstain):
-        return revisions
-    record_merge(context, assembly, introducing, revisions)
-    close_issues(context, assembly, introducing)
-    relate_behaviour(context, assembly, introducing, found.commit)
-    return None
-
-
-def attribution_of(context: Context, assembly: Assembly) -> Attribution:
-    start = assembly.fix_revisions.base
-    budget = context.policy.budget
-    if all(probe.tier == "tests" for probe in assembly.discriminating):
-        assert context.tier is not None, "test probes were observed, so the second tier runs"
-        limits = Limits(commits=budget.attribution_commits, months=budget.attribution_months, repeats=context.policy.tests_sandbox.repeats)
-        return attribute_tests(assembly.discriminating, start, context.tier, context.sources, context.profile.repository, limits)
-    limits = Limits(commits=budget.attribution_commits, months=budget.attribution_months, repeats=context.policy.sandbox.repeats)
-    return attribute(assembly.discriminating, start, context.sandbox, context.files, context.git, context.sources, context.profile.repository, limits)
 
 
 def names_pull(context: Context, fix: PullSnapshot, number: int) -> bool:
@@ -416,7 +411,7 @@ def find_report(context: Context, assembly: Assembly) -> Abstain | None:
     return stop("no_report", "report", f"pull request {fix.number} closes no issue, no advisory names it, and it has no description")
 
 
-BUILDERS: dict[str, Builder] = {"probes": build_probes, "report": find_report, "attribution": build_attribution}
+BUILDERS: dict[str, Builder] = {"table": build_table, "report": find_report}
 
 
 @dataclass
@@ -554,7 +549,7 @@ def run_steps(context: Context) -> Assembled | Abstain:
     return Assembled(episode=episode_from(context, started), stopped=stopped)
 
 
-def assemble(seed: Seed, families: tuple[FamilySpec, ...], store: Store, sandbox: Sandbox, sources: SourceReader, git: GitObjects, profile: Profile, policy: Policy, meter: Meter, suite: SuiteTools | None) -> Assembled | Abstain:
+def assemble(seed: Seed, finding: Finding, families: tuple[FamilySpec, ...], store: Store, sandbox: Sandbox, sources: SourceReader, git: GitObjects, profile: Profile, policy: Policy, meter: Meter, suite: SuiteTools | None) -> Assembled | Abstain:
     """A seed as an episode with the families its evidence stopped, or the reason it stopped. A spent budget gives
     `budget_paused`."""
     context = Context(
@@ -569,6 +564,7 @@ def assemble(seed: Seed, families: tuple[FamilySpec, ...], store: Store, sandbox
         meter=meter,
         files=PackageFiles(git=git, roots=profile.package_roots),
         tier=second_tier(suite, git, profile, policy, meter),
+        finding=finding,
     )
     try:
         return run_steps(context)

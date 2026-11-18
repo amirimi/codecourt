@@ -12,7 +12,7 @@ import yaml
 
 from curator.adapters.licode_case import catalogue
 from curator.domain.contracts import ZERO_USAGE, Bundle, CaseDraft
-from curator.domain.families import F1, F2
+from curator.domain.families import LINEAGE
 from curator.domain.profile import Profile, TrackProfile
 from curator.services.evaluate import signals
 from curator.services.write import place, write, write_case
@@ -64,7 +64,7 @@ def bundle_for(journey: Journey, draft: CaseDraft) -> Bundle:
 def episode_cases(profile: Profile) -> tuple[tuple[CaseDraft, Bundle], ...]:
     case = adapter(profile, Path("python"))
     written = []
-    for journey in (PAIR.first, PAIR.second):
+    for journey in (PAIR.first,):
         draft = case.render(journey.composition.plan, journey.evidence)
         assert isinstance(draft, CaseDraft)
         written.append((draft, bundle_for(journey, draft)))
@@ -81,7 +81,7 @@ def test_the_pair_written_into_the_fixtures_passes_check_fixtures_and_writing_tw
     cases = episode_cases(requests_profile)
     assert write(cases, tree, requests_profile) == "requests-credentials"
     track = yaml.safe_load((tree / "journeys" / "requests-credentials.yaml").read_text())
-    assert track["cases"][-2:] == [draft.key for draft, _ in cases]
+    assert track["cases"][-1:] == [draft.key for draft, _ in cases]
     assert (tree / "cases" / cases[0][0].key / "evidence" / "bundle.json").is_file()
     written = yaml.safe_load((tree / "cases" / cases[0][0].key / "case.yaml").read_text())
     assert written["taken"] == "carry"
@@ -103,12 +103,10 @@ def test_each_written_case_passes_its_evidence_check_against_the_real_harness(tm
     assert result.passed, result.detail
 
 
-def test_with_the_hand_written_cases_present_k1_drops_both(tmp_path, policy):
+def test_with_the_hand_written_cases_present_k1_drops_the_journey(tmp_path, policy):
     tree = scratch_tree(tmp_path, ())
-    published = catalogue(tree)
-    for journey, family, passed in ((PAIR.first, F1, frozenset()), (PAIR.second, F2, frozenset({"cut_4718"}))):
-        found = edits.results(Run(journey=journey, family=family, catalogue=published, passed=passed), policy)
-        assert not edits.gate(found, "K1").passed
+    found = edits.results(Run(journey=PAIR.first, family=LINEAGE, catalogue=catalogue(tree), passed=frozenset()), policy)
+    assert not edits.gate(found, "K1").passed
 
 
 def test_a_full_track_continues_in_a_second_track_titled_ii(tmp_path, requests_profile):
@@ -118,7 +116,7 @@ def test_a_full_track_continues_in_a_second_track_titled_ii(tmp_path, requests_p
         write_case(draft, bundle, tree)
     path = tree / "journeys" / "requests-credentials.yaml"
     document = yaml.safe_load(path.read_text())
-    document["cases"] = [f"case-{index}" for index in range(7)]
+    document["cases"] = [f"case-{index}" for index in range(8)]
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     keys = tuple(draft.key for draft, _ in cases)
     assert place(tree, requests_profile, keys, ("requests/sessions.py",)) == "requests-credentials-2"

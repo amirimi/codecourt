@@ -17,6 +17,10 @@ so make each candidate a complete answer on its own and vary them in length and 
 - `situations`: longest first, the last at most 90 characters. Each is at most two sentences and says what the code did
   before the change and what the change does. Both statements must be true of the cited lines. Write it for an
   engineer who has not seen this project.
+- `contexts`: longest first, the last at most 300 characters. Each is at most three sentences and says what the code
+  is for and how callers reach it, so a reader new to the project can follow the decision. Rest every statement on the
+  shown code or a shown view, such as the caller, and name a function only as the shown code spells it. Say nothing
+  the situation already says.
 - `options`: exactly one option for each role listed in the request, each with three `labels`, three `details`, one
   `grounding` and its `cites`. The cites hold for every detail.
 
@@ -42,18 +46,10 @@ Every option cites at least one shown line. A cite names the excerpt by its labe
 A line that reads `# [N lines not shown]` stands for N upstream lines the excerpt leaves out. It has no line number,
 so no cite can name it, and nothing may be said about the lines it stands for.
 
-## When the reader reads a report first
-
-When the request includes the report the reader reads first, the reader already knows what was reported, and the
-question is whether this change is the right repair for it. Describe the change against the report. `keep_existing`
-leaves the reported behaviour in place.
-
 ## What you must never write
 
-- The request's premise line says whether the reader already knows the reported failure. When the reader has met no
-  failure, nothing may name a failure, a verdict, or anything that happened after the merge. You do not know whether
-  the change was later corrected, and the reader must not be told. When the reader knows the failure, you may describe
-  it, and nothing may say what the project decided about the change or anything that happened after the merge.
+- Nothing may name a failure, a verdict, or anything that happened after the merge. You do not know whether the change
+  was later corrected, and the reader must not be told.
 - None of the words the request lists, nor their other forms, outside the change's own title and outside code in
   backticks.
 - No identifier, number, version, issue or pull request number that the material does not hold.
@@ -64,7 +60,7 @@ leaves the reported behaviour in place.
 ## Style
 
 Plain, exact sentences. A span in backticks must occur in the shown code. Stay within the character limits the request
-gives for each slot, and at most two sentences in any slot.
+gives for each slot, and at most two sentences in any slot but `contexts`, which may hold three.
 
 A slot over its character limit is refused whole, so count the characters of every slot and stay at least ten under
 each limit.

@@ -15,7 +15,7 @@ INTRODUCTION_KEYS = {
     "heading",
     "situation",
     "area",
-    "background",
+    "context",
     "language",
     "file_count",
     "changed_lines",

@@ -56,6 +56,8 @@ MAX_STEPS = 6
 MAX_STEP_TITLE = 60
 MAX_STEP_TEXT = 160
 MAX_SITUATION = 120
+MAX_CONTEXT = 400
+MAX_CONTEXT_SENTENCES = 3
 MAX_LESSON = 200
 MAX_SENTENCES = 2
 INLINE_CODE = re.compile(r"`[^`]*`")
@@ -72,6 +74,7 @@ CASE_FIELDS = frozenset(
         "lesson",
         "area",
         "situation",
+        "context",
         "files",
         "views",
         "directions",
@@ -328,6 +331,7 @@ class Case:
     lesson: str
     area: str
     situation: str
+    context: str | None
     files: tuple[dict[str, str], ...]
     views: tuple[View, ...]
     directions: tuple[Direction, ...]
@@ -563,6 +567,17 @@ def optional_prose(document: dict, field: str, limit: int, where: str) -> str | 
     if document.get(field) is None:
         return None
     return prose(document, field, limit, where)
+
+
+def optional_context(document: dict, key: str) -> str | None:
+    """What the code is for and how callers reach it, shown under the situation before the call: at most three
+    sentences and the field's characters."""
+    if document.get("context") is None:
+        return None
+    value = bounded(document, "context", MAX_CONTEXT, key)
+    if sentence_count(value) > MAX_CONTEXT_SENTENCES:
+        raise PracticeError(f"{key} context runs past three sentences.")
+    return value
 
 
 def optional_bounded(document: dict, field: str, limit: int, where: str) -> str | None:
@@ -869,6 +884,7 @@ def load_case(directory: Path) -> Case:
         lesson=prose(document, "lesson", MAX_LESSON, key),
         area=document["area"],
         situation=prose(document, "situation", MAX_SITUATION, key),
+        context=optional_context(document, key),
         files=files,
         views=views,
         directions=directions,

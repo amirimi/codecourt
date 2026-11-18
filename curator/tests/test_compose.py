@@ -8,7 +8,7 @@ from curator.domain.drafts import BlindFinding, BlindReview, DraftSentence, Fram
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
 from curator.services.compose import material_claims, plan
-from tests.composing import LIMITS, composer, material, scripted
+from tests.composing import composer, material, scripted
 from tests.reference_episode import reference
 
 
@@ -35,6 +35,7 @@ def frame_answer(cite_line: int, situation: str, label: str = "Carry the propose
         topics=("Redirect credentials",),
         areas=("Redirects",),
         situations=(situation,),
+        contexts=(CONTEXT,),
         options=(
             option("accept", label, "Strip on any change of scheme, host or port.", "proposed_change", cite),
             option("accept_narrower", "Strip only on a scheme change", "Strip only when https becomes plain http.", "counterfactual", cite),
@@ -45,7 +46,8 @@ def frame_answer(cite_line: int, situation: str, label: str = "Carry the propose
 
 
 SITUATION = "Requests stripped Authorization only on a host change. This change compares scheme, host and port."
-BLIND_YES = BlindReview(findings=tuple(BlindFinding(rule=rule, verdict="yes", cites=(), note="Holds.") for rule in ("B1", "B2", "B3", "B4")))
+CONTEXT = "A session follows redirects itself. Before it sends the next request, it decides whether the old credentials still belong."
+BLIND_YES = BlindReview(findings=tuple(BlindFinding(rule=rule, verdict="yes", cites=(), note="Holds.") for rule in ("B1", "B2", "B3", "B4", "B5")))
 
 
 def sentence(template: str, claims: tuple[int, ...]) -> tuple[DraftSentence, ...]:
@@ -69,8 +71,8 @@ def reveal_answer(claims: tuple[Claim, ...], report_template: str) -> RevealAnsw
             RevealBeat(beat="R3", tab=sentence("The follow-up ships", (fixed,)), title=sentence("{release:v2.20.1} ships the follow-up.", (fixed,)), text=sentence("Its notes name default ports.", (later,)), aside=(), quote_first=later, quote_last=later, cites=()),
         ),
         responses=(
-            RevealResponse(role="accept", sentences=sentence("You carried what shipped in {release:v2.20.0}.", (released,))),
-            RevealResponse(role="accept_narrower", sentences=sentence("The project shipped the full comparison in {release:v2.20.0}.", (released,))),
+            RevealResponse(role="accept", sentences=sentence("You carried what shipped in {release:v2.20.0}, where the explicit port call returned true.", (released, observed))),
+            RevealResponse(role="accept_narrower", sentences=sentence("The project shipped the full comparison in {release:v2.20.0}, and its follow-up notes named default ports.", (released, later))),
             RevealResponse(role="keep_existing", sentences=sentence("At the reviewed revision the explicit port call returned true.", (observed,))),
             RevealResponse(role="defer", sentences=sentence("No test passed an explicit default port against none.", (absence,))),
         ),

@@ -3,8 +3,8 @@
 
 A cut rule chooses the subject's revisions from facts a service gathered from git, and the admitted view keeps every
 candidate version whose `available_by` is at or before the boundary on a basis other than `unknown`. Cut rules are
-looked up by the name a family record gives in `cut_rule`. Whether `teaching_base` may move to the prerequisite's
-reviewed revision is decided by C3 here, from member texts and probe values the service measured at both revisions.
+looked up by the name a family record gives in `cut_rule` or `consequence_rule`. Every cut is compared with its own
+base.
 """
 
 from __future__ import annotations
@@ -13,17 +13,6 @@ from collections.abc import Callable
 from datetime import datetime
 
 from curator.domain.contracts import ArtifactVersion, CodeRevisions, Cut, FamilySpec, Frozen, short_id
-
-
-class TeachingBaseCheck(Frozen):
-    """What C3 compares: every shown member's text, and every probe's observed result, at the cut's base and at the
-    revision the teaching base would move to."""
-
-    candidate: str
-    members_at_base: dict[str, str]
-    members_at_candidate: dict[str, str]
-    values_at_base: dict[str, str]
-    values_at_candidate: dict[str, str]
 
 
 class CutFacts(Frozen):
@@ -36,7 +25,6 @@ class CutFacts(Frozen):
     boundary: datetime
     boundary_event: str
     prerequisite: Cut | None
-    teaching: TeachingBaseCheck | None
 
 
 class CutChoice(Frozen):
@@ -56,47 +44,23 @@ def reviewed_revision(merge_parents: tuple[str, ...], pull_head: str | None) -> 
     return pull_head
 
 
-def c3_holds(check: TeachingBaseCheck) -> bool:
-    """Every shown member is byte-identical at both revisions, and every probe gives the same result at both."""
-    if not check.members_at_base or set(check.members_at_base) != set(check.members_at_candidate):
-        return False
-    if any(check.members_at_candidate[name] != text for name, text in check.members_at_base.items()):
-        return False
-    if set(check.values_at_base) != set(check.values_at_candidate):
-        return False
-    return all(check.values_at_candidate[probe] == value for probe, value in check.values_at_base.items())
-
-
 def introducing_change(facts: CutFacts) -> CutChoice:
-    """The cut of family F1: the introducing pull request as merged, compared with its own base."""
+    """The journey's cut: the pull request that began the behaviour, as merged, compared with its own base."""
     assert facts.prerequisite is None, "the introducing change's cut assumes no earlier cut"
     return CutChoice(code=CodeRevisions(reviewed=facts.reviewed, base=facts.base, teaching_base=facts.base), prerequisite=None)
 
 
-def correcting_change(facts: CutFacts) -> CutChoice:
-    """The cut of family F2: the fix, shown against the previous journey's reviewed revision when C3 holds, else its own base."""
+def consequence(facts: CutFacts) -> CutChoice:
+    """The consequence's cut: the later pull request, compared with its own base, assuming the journey's cut. It is
+    recorded for the evidence gates and never composed."""
     prerequisite = facts.prerequisite
-    assert prerequisite is not None and prerequisite.code is not None, "the correction's cut needs the introducing cut"
-    teaching_base = facts.base
-    check = facts.teaching
-    if check is not None and check.candidate == prerequisite.code.reviewed and c3_holds(check):
-        teaching_base = check.candidate
-    return CutChoice(
-        code=CodeRevisions(reviewed=facts.reviewed, base=facts.base, teaching_base=teaching_base),
-        prerequisite=prerequisite.id,
-    )
-
-
-def correction_alone(facts: CutFacts) -> CutChoice:
-    """The cut of family F3: the fix as proposed, compared with its own base, after no earlier journey."""
-    assert facts.prerequisite is None, "a correction shown alone assumes no earlier cut"
-    return CutChoice(code=CodeRevisions(reviewed=facts.reviewed, base=facts.base, teaching_base=facts.base), prerequisite=None)
+    assert prerequisite is not None, "the consequence's cut assumes the journey's cut"
+    return CutChoice(code=CodeRevisions(reviewed=facts.reviewed, base=facts.base, teaching_base=facts.base), prerequisite=prerequisite.id)
 
 
 CUT_RULES: dict[str, CutRule] = {
     "introducing_change": introducing_change,
-    "correcting_change": correcting_change,
-    "correction_alone": correction_alone,
+    "consequence": consequence,
 }
 
 

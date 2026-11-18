@@ -17,7 +17,7 @@ const written: CaseIntroduction = {
   heading: 'When should authentication survive a redirect?',
   situation: 'A request carrying an Authorization header is redirected to another URL.',
   area: 'HTTP redirects',
-  background: 'Python and basic HTTP authentication.',
+  context: 'A session follows redirects itself and decides whether the old credentials still belong.',
   language: 'Python',
   file_count: 1,
   changed_lines: 25,
@@ -30,7 +30,7 @@ const fallback: CaseIntroduction = {
   ...written,
   question: null,
   heading: 'Bound EventBroadcaster writes with a worker queue',
-  background: null,
+  context: null,
   file_count: 2,
   changed_lines: 1,
   original_title: 'Bound EventBroadcaster writes with a worker queue',
@@ -51,7 +51,7 @@ describe('the shared case introduction', () => {
     expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(written.question!)
     expect(screen.getByRole('link', {name: written.question!})).toHaveAttribute('href', '/items/django-message-header-parser')
     expect(screen.getByText('psf/requests · Requests 2.20.0')).toBeInTheDocument()
-    expect(screen.getByText('Useful background: Python and basic HTTP authentication.')).toBeInTheDocument()
+    expect(screen.getByText(written.context!)).toBeVisible()
     expect(screen.getByText(`Original title: ${written.original_title}`)).toBeInTheDocument()
   })
 

@@ -1,10 +1,10 @@
 # Curator
 
-Rulebook version: 3
+Rulebook version: 4
 
-The curator reconstructs an engineering episode from a project's public history, plans a journey through it, and renders that plan as LiCode track cases with their evidence. A scheduled run discovers seeds, fetches and snapshots their sources, assembles the episode with the evidence its family requires, plans the journey from typed claims, validates every gate in this document, renders the plan through the adapter for the current case format, and opens a pull request that the existing CI checks and deploys. A candidate that fails a gate is dropped with a machine-readable reason, and nobody repairs it by hand.
+The curator reconstructs an engineering episode from a project's public history, plans a journey through it, and renders that plan as LiCode track cases with their evidence. A run ranks a repository's functions by the interest of their history, observes the top ones' behaviour tables, takes each behaviour change that a later change undid as a seed, fetches and snapshots its sources, assembles the episode, plans the journey from typed claims, validates every gate in this document, renders the plan through the adapter for the current case format, and opens a pull request for the owner to read. A candidate that fails a gate is dropped with a machine-readable reason, and nobody repairs it by hand.
 
-The first families it builds are a merged change that was later corrected, the correction, and a repair that stands alone when the change it corrects cannot be shown. Their evidence is executable: the curator runs the project's own code at pinned revisions and traces the corrected behaviour back to the commit that introduced it. Later families rest on other evidence, and [section 3](#3-families) says what the architecture keeps open for them.
+The family it builds is a change that one function's later history undid. Its evidence is executable: the curator runs the project's own code at every revision that changed the function, and a challenge exists only where a later revision flips what the change did, or reverts it. Later families rest on other evidence, and [section 3](#3-families) says what the architecture keeps open for them.
 
 This document is the specification. It supersedes the 19 October Phase 2 text and the 31 October curator plan wherever they differ, and [section 1](#1-decisions-and-what-changed) lists each difference with its reason. An implementation agent builds what is written here and changes this file in the same pull request when a rule has to change.
 
@@ -60,6 +60,16 @@ Rulebook version 3 changed six rules after the first 37 development builds gave 
 - The attribution window is 48 months.
 - The unseen run waits for three passing journeys on the development profiles, and counts journeys of any enabled family ([section 15](#15-acceptance)).
 
+Rulebook version 4 changed seven rules after the owner read a standalone repair, attrs 675, that passed every gate. It took 15 minutes, never said what it asked, hid its enclosing signature, and revealed only merge dates. The plan is `specs/curator-rulebook-4.md`.
+
+- Candidates start from one function's history, ranked from git alone, and never from a fix ([Lineage and tables](#lineage-and-tables)).
+- One family, `lineage`, replaces F1, F2 and F3, with the fallback chain, gates C3, E9 and E10, the walk, the 48-month window and the `alternative_voiced` signal ([section 3](#3-families)).
+- A behaviour change is framed only when a later change flips its rows again or reverts it, and stops with `no_consequence` before any model request otherwise.
+- Every option's response binds an observation, an absence or a quoted position, and gate R1 refuses one that states only a merge or a release ([section 10](#10-gates)). The fallback templates follow.
+- The entry gains a context of at most three sentences on what the code is for and how callers reach it, and the blind review gains B5 ([section 9](#9-planning-the-journey)).
+- LiCode's diff keeps every enclosing signature in view, so the patch a case serves spans each file whole.
+- A model job key hashes only `policy.yaml`'s `model` section.
+
 ## 2. What was verified while writing this
 
 These checks ran on 13 November 2026 against a blobless clone of `psf/requests` and the LiCode fixtures. They used git only. The GitHub REST and GraphQL APIs and the public events archive could not be reached from the session, so the review timestamps the 31 October plan recorded are repeated here unverified and marked so.
@@ -99,21 +109,15 @@ The same rules show a leak in the hand-written `redirect-auth-root-uri`. Its `re
 
 A family is one record in `curator/domain/families.py`. It names the kinds of evidence its central claim may rest on, the evidence builders that run before any model request, how its cuts are chosen, the skeleton of its plan, and the gates it adds to the universal ones. The pipeline reads the registry and holds no family name in its own code. Adding a family adds a record, its evidence builder, its skeleton and its acceptance table, and leaves the stages, the store, the contracts and the adapter as they are.
 
-F1 and F2 are the families built first. They are where the work starts, and they do not bound what the curator may produce.
+The lineage family is the one built. It is where the work starts, and it does not bound what the curator may produce.
 
-| Family | The reader meets | The central claim rests on | Built |
-| --- | --- | --- | --- |
-| F1, merged then corrected | A change as it was merged | An observation: a discriminating probe between a later fix's base and head, attributed by behaviour to a commit of this change | M1 to M4 |
-| F2, the correction | The fix for the previous F1 journey | The same observation, and a prerequisite F1 cut | M1 to M4 |
-| F3, the repair | A reported behaviour, the code that has it, and the fix as proposed | An observation: a discriminating probe between the fix's base and head. No attribution | M2b |
+| Family | The reader meets | The central claim rests on |
+| --- | --- | --- |
+| `lineage`, a change one function's history later undid | A change as it was merged, with a context on what the code is for | An observation: rows of the function's table that flip at the change and flip again at a later change, or a later commit that reverts the change |
 
-F1 and F2 are always built as a pair from one episode and placed next to each other in a track. The pair gives one journey where the accepted change later broke and one where the accepted change was sound, which is the mix the two hand-written redirect cases already have.
+A seed is one behaviour change with its consequence, read from the table in [Lineage and tables](#lineage-and-tables). The journey's cut is the pull request that holds the change's commit, compared with its own base. The consequence's pull request is cut too, with the journey's cut as its prerequisite, so the evidence gates can compare the two. That second cut is never composed, and the consequence becomes a challenge of its own only when a still later change undid it. A function's challenges form one journey in commit order, and a journey of one challenge is allowed.
 
-A seed is tried as a pair first. When its F1 stops for a reason of its own, such as `fix_without_introducer`, `predates_window`, `ambiguous`, `unstable`, `environment_confound`, `over_capacity` or a refused draft, F2 stops with E9 and the same episode is built once as F3, with no further fetch. When F1 passes and F2 stops for a reason of its own, which is a frame or reveal refused through both rounds, the same fix is built once as F3 and placed after F1 where F2 would have gone. No fallback follows a stop that F3 shares with F2, because F3 would stop there too: E1, E2, E5 to E8, a source gate, K1 or `budget_paused`. When F3 also stops after a passed F1, F1 is delivered alone, because a passed journey is not dropped for its second half. A seed yields F1 with F2, F1 with F3, F1 alone, or F3 alone.
-
-A seed whose fix has no report stops with `no_report` and yields nothing. F3 shows a report at entry, so without an issue, an advisory or a usable description of the fix it has no premise.
-
-F3 differs from F2 in what the reader is given. F2 follows a journey that already showed what went wrong. F3 has no such journey, so it shows the report at entry, and the reader's question is whether this is the right repair. Rulebook 2 dropped a lone fix because "a fix shown alone announces its own answer". That holds when the question is whether something is wrong. F3 states what is wrong and asks something else. The cause for adding it is measured: 24 of the first 37 development builds stopped on the introducing change, which is larger and older than the fix by its nature, and none of those fixes was ever composed.
+Rulebook 3 built F1, the change, and F2, the correction, from a fix seed, with F3, a lone repair, when the pair could not be built. The owner read an F3 that passed every gate and could not tell what it asked, and its reveal restated merge dates. Rulebook 4 deleted all three. The lineage family covers what F1 showed, finds it without walking back from a fix, and has no time window.
 
 ### What the registry must be able to hold
 
@@ -403,7 +407,7 @@ class JourneyPlan(Frozen):
 
 
 class OptionRole(Frozen):
-    key: str                      # "accept" for F1 and F2
+    key: str                      # "accept" for the lineage family
     response_claims: frozenset[str]   # the claim kinds a response in this role may be bound to
 
 
@@ -411,12 +415,12 @@ class FamilySpec(Frozen):
     key: str
     central_claim_kinds: frozenset[str]   # the claim kinds that may warrant the central claim
     evidence: tuple[str, ...]     # evidence builders that run before any model request, by name
-    cut_rule: str                 # the function that chooses cuts from the episode
+    cut_rule: str                 # the function that chooses the journey's cut
+    consequence_rule: str         # the function that chooses the consequence's cut, recorded for the evidence gates and never composed
     skeleton: str                 # the function that lays out beats, events and disclosure
     option_roles: tuple[OptionRole, ...]  # the positions this family's decisions offer. Empty for a family with none
     gates: tuple[str, ...]        # gate ids added to the universal ones
     outcome_words: tuple[str, ...]   # words gate T4 refuses in this family's prose before a decision
-    fallback: str | None          # the family the same fix is built as when this one stops for a reason of its own. "F3" for F2, after E9 or review_refused_twice
 
 
 class Bundle(Frozen):
@@ -442,7 +446,7 @@ class Bundle(Frozen):
     horizon: date
 ```
 
-`Attribution` holds `result`, one of `regressed`, `introduced_with_target`, `predates_window`, `ambiguous` or `unstable`, the introducing commit, the pull request it belongs to, and the number of commits probed. `Excerpt`, `GateResult`, `Finding`, `Usage`, `Seed` and `RunManifest` are flat records whose fields are the ones named beside them. `QualitySignals` and `QualityRecord` are defined in [section 11](#11-journey-quality). A `Sentence` shown before a decision may have no claims, because the blind review and the citation check cover it. Every sentence shown after one has at least one.
+`Attribution` holds `result`, `regressed` or `introduced_with_target`, the commit where the table saw the behaviour begin, the pull request it belongs to, and the number of revisions the table holds. `Excerpt`, `GateResult`, `Finding`, `Usage`, `Seed` and `RunManifest` are flat records whose fields are the ones named beside them. `QualitySignals` and `QualityRecord` are defined in [section 11](#11-journey-quality). A `Sentence` shown before a decision may have no claims, because the blind review and the citation check cover it. Every sentence shown after one has at least one.
 
 The generic records name no screen, no pull request and no number of options. A cut's subject can be any version, and a cut that shows no code has no `CodeRevisions`. An option's `role` must be one of its family's `option_roles`, and the family's skeleton decides how many decisions a plan holds and which roles each offers. Which exhibits precede a decision follows from beat order: an exhibit is disclosed before decision D when it is shown at entry or on request in a beat before D's `decide` beat. The constraints of F1 and F2, such as one decision with one option per role and a cut on a merged pull request, live in their family records and skeletons. The four directions live only in the `licode_case` adapter.
 
@@ -537,11 +541,9 @@ A pull request's title as of a moment is the `to` of the last `renamed` timeline
 
 The admitted view of a cut is what the blind stage may read. It holds the diff between `teaching_base` and `reviewed`; the full text of the changed files at both; the test files the pull request changed, at `reviewed`; the messages of the pull request's commits up to `reviewed`; the title as of the boundary; and the bodies of the pull request and its linked issues when their version is available by the boundary. For an F2 cut it also holds the prerequisite cut's events and quotes dated before the boundary. It holds nothing else, and every item names its version id.
 
-## 7. Evidence for F1 and F2: probes, observation and attribution
+## 7. Evidence for the lineage family: probes and observation
 
-This section is the evidence builder of F1 and F2. A family whose record does not name `probes` and `attribution` never enters it, and nothing here is a condition on other families.
-
-The sandbox takes probes and revisions and returns observations, and the walk uses them to find where a behaviour began. Three steps run in order: propose probes from the fix, observe them at the fix's base and head, then attribute the discriminating one.
+This section is the evidence the lineage family rests on. The sandbox takes probes and revisions and returns observations. Three steps run in order: the table gives the probes, the sandbox observes them at every revision that changed the function, and the observations at the consequence's base and head make the central claim.
 
 ### The harness
 
@@ -573,48 +575,24 @@ The second tier runs a fix's own tests when the harness ends with `no_discrimina
 - **Resolution.** `uv pip compile --only-binary :all:` resolves every requirement at once. When that fails it keeps pytest, adds each other requirement in turn and drops those that no longer resolve, so one requirement with no wheel costs only the tests that import it. A spec where pytest does not resolve stops the candidate with `environment_unresolved`. Revisions whose specs resolve to the same pins share one environment, kept under `$CURATOR_HOME/environments` up to 30 GiB and evicted least recently used.
 - **Runs.** Provisioning has network and runs no package code, because it installs wheels only. Test runs keep the harness's container rules with 2 GiB of memory, 60 seconds a test and 300 a batch. pytest runs with the project's own configuration and its `addopts` cleared. A test function's result is `passed`, `failed` with the exception's type and the first line of its message, `errored` for a failure in setup, collection or a skip, `timeout`, or `absent`. Parametrised cases count as one result, failed when any case failed. `used` holds the lines the test ran in each file of the revision, the overlay excluded.
 - **Discriminating.** A test discriminates when it fails at the fix's base with an exception other than `TypeError`, `AttributeError`, `NameError`, `ImportError` or `ModuleNotFoundError`, and passes at its head.
-- **The walk.** Attribution runs the same tests further back with the same overlay. A commit is probed when it changes a file a test ran, or a file its environment is read from. A test that a commit's own environment cannot run, because it errors or is not found, runs again in the environment of the walk's start, and that result stands when it decides. A dependency the project added later then costs nothing. When every parent of a commit differs from it and their environments differ, the parent's code is run again in the commit's environment. A value that then matches the commit's ends the walk with `environment_confound`.
 
 A tier-2 case cannot rerun its tests on its own files, so its `evidence/check.py` holds it to what the curator proved upstream, as [section 12](#12-what-the-adapter-writes) says.
 
-### Proposing probes
+### Probes from the table
 
-Probes come from the fix's own tests. In each test file the fix changed, at the fix's head, `propose_probes` takes every `assert` whose expression is a call to a function the fix changed with literal arguments, or its negation or comparison with a literal, and every row of a `pytest.mark.parametrize` table that feeds one. It finds them by AST, with no model. The target is the changed function the test calls, and `asserted` records what the test claims. Rows the fix added come first, then the file's older assertions on the same target, to at most 16.
-
-A probe's value is never taken from a test or from the model. The value is whatever the sandbox observes at each revision, and `asserted` is read only by the quality signals of [section 11](#11-journey-quality).
-
-Two more origins are built in M7, because they need the model before any evidence exists: `report`, a reproduction in the linked issue mapped onto the target's arguments, and `generated`, arguments the model proposes. Both return data with no code and no expected value, run as a pass before composition, and go through the sandbox like any other probe.
-
-A probe is discriminating when its value at the fix's base differs from its value at the fix's head and both outcomes are `value` or `raised`. A `raised` outcome counts only when the exception is not a `TypeError`, `AttributeError` or `NameError`, which a changed signature or a missing name would give. A probe is a control when the two are equal. A candidate needs at least one discriminating probe, or it is dropped with `no_discriminating_probe`. Controls are recorded whenever the tests offer them, and a journey with none says so in its bundle.
+A harness row of the table is one probe: the literal arguments a tested change's own new test lines pass to the function, on the file the consequence changed. A tests row is the change's own test function, laid over each revision with the change's test files. At the consequence's base and head every harness row is observed, so the rows that did not flip stand as controls, and the tests rows that flip again at the consequence are observed with them. A probe whose value differs between the two, both deciding, is discriminating, and a seed with none stops with `no_discriminating_probe`.
 
 ### Attribution
 
-`attribute` starts at the fix's base, where the discriminating probe shows the behaviour the fix removed, and walks toward the past.
-
-```text
-want = value(fix.base)
-rev  = fix.base
-repeat, at most `max_commits` times and no further back than `max_months`:
-    parents  = parents(rev)
-    carrying = parents whose value equals want
-    if carrying is empty:   return rev        # every parent differs, so this commit began it
-    rev = carrying[0]                         # parents in git's order
-return predates_window
-```
-
-Values are cached by commit. Only commits whose tree differs from a parent's in the target's file or in a file the synthetic module read are probed, and every other commit takes its parent's value. `absent` and `unharnessable` are values like any other, so a commit that creates the target already showing the behaviour is found and reported as `introduced_with_target`. More than five `harness_error` or `timeout` outcomes on the walk give `unstable`. At a merge the walk follows the side that carries the behaviour, and the first parent when both do. When two walks from two discriminating probes end at different commits the result is `ambiguous`.
-
-The introducing commit is mapped to a pull request by, in order, membership in `refs/pull/<n>/head`'s history beyond its base, the commit-to-pulls endpoint, or a merge commit's message. F1 needs `regressed` or `introduced_with_target` and a pull request. Anything else drops the candidate with the result as the reason.
-
-The limits are 300 commits and 48 months. A longer window gains little, because the oldest interpreter the second tier holds is CPython 3.8, and a revision from before about 2019 mostly stops with an unresolved environment.
+The table names the commit where the behaviour began: the cut, where its rows flipped. The attribution is `introduced_with_target` when a row was `absent` at the cut's parent, which means the change created the function, and `regressed` otherwise. The cut commit's pull request is the merged one whose merge commit or head it is, read from the commit-to-pulls endpoint. When none is, it is the lowest-numbered merged one that holds it among its commits, and a commit that belongs to none stops with `fix_without_introducer`. No walk runs, and no window applies.
 
 ## 8. From episode to cut
 
-`assemble` turns a seed into an episode with deterministic steps, and `cut` picks the revisions a reader will compare. No model is involved. Steps 1, 6 and 7 are the same for every family. Steps 2 to 5 are the evidence builders of F1 and F2, and another family's record names its own in their place.
+`assemble` turns a seed into an episode with deterministic steps, and `cut` picks the revisions a reader will compare. No model is involved. Steps 1, 6 and 7 are the same for every family. Steps 2 to 5 are the lineage family's evidence builders, `table` and `report`, and another family's record names its own in their place. The fix in these steps is the consequence's pull request.
 
 1. Read the fix and what it closes. Closing keywords in its body and commit messages, and `connected` and `cross-referenced` timeline events, give `closes` and `references` relationships, state `explicit`.
-2. Propose and observe probes at the fix's base and head.
-3. Attribute, and read the introducing pull request in full, with the issues it closes.
+2. Take the table's rows as probes and observe them at the fix's base and head ([section 7](#7-evidence-for-the-lineage-family-probes-and-observation)).
+3. Attribute the behaviour to the cut commit, and read its pull request in full, with the issues it closes.
 4. Record `introduces` from that pull request to the behaviour and `corrects` from the fix to it, state `corroborated`, method `behaviour`. When the fix's text also names the pull request, a second `references` relationship is `explicit`.
 5. Find the report: an issue the fix closes, an advisory that names the fix, or failing both the fix's own description. The episode records whether someone other than the fix's author wrote it. A fix with no quotable statement of what was wrong drops the candidate with `no_report`.
 6. Map releases. For each merge, the first tag by creation date that contains it, and the history file at that tag. A `released` event's date is the date the notes state for that version, or the tag's commit date in UTC when they state none.
@@ -625,26 +603,24 @@ The limits are 300 commits and 48 months. A longer window gains little, because 
 | `merged_then_fixed` | The reviewed change was merged, and a `corrects` relationship from a later merged change is `corroborated` |
 | `merged_then_reverted` | The same, and the correcting change's commit message matches `^Revert "` or names the merge after `This reverts commit` |
 | `merged` | The change was merged, and no `corrects` or `reverts` relationship to it is `corroborated` up to the horizon |
-| `closed_by_maintainer`, `superseded`, `abandoned` | Not produced by F1 or F2 |
+| `closed_by_maintainer`, `superseded`, `abandoned` | Not produced by the lineage family |
 
 ### The two cuts
 
-| Field | F1 | F2 |
+| Field | The journey's cut, rule `introducing_change` | The consequence's cut, rule `consequence` |
 | --- | --- | --- |
-| `subject` | The introducing pull request | The fix |
-| `code.reviewed` | Its head at merge: the merge's second parent, or `refs/pull/<n>/head` for a squash or rebase merge | The fix's head, found the same way |
-| `code.base` | `git merge-base reviewed <first parent of the merge>` | The same, for the fix |
-| `code.teaching_base` | `code.base` | The F1 cut's `reviewed` when gate C3 holds, else `code.base` |
-| `boundary` | The merge event's time | The fix's merge event's time |
-| `prerequisite` | None | The F1 cut |
+| `subject` | The pull request that holds the cut commit | The consequence's pull request |
+| `code.reviewed` | Its head at merge: the merge's second parent, or `refs/pull/<n>/head` for a squash or rebase merge | The consequence's head, found the same way |
+| `code.base` | `git merge-base reviewed <first parent of the merge>` | The same, for the consequence |
+| `code.teaching_base` | `code.base` | `code.base` |
+| `boundary` | The merge event's time | The consequence's merge event's time |
+| `prerequisite` | None | The journey's cut |
 
-Using the previous journey's reviewed revision as F2's before side lets the reader see the fix against the code they just studied. C3 allows it only when every shown member is byte-identical at both bases, and the bundle records both. The case's `record.base` holds `teaching_base`, because the loader defines it as the commit the excerpt can be rebuilt from.
-
-An F3 cut is the F2 column with `code.teaching_base` equal to `code.base` and no prerequisite.
+The consequence's cut is recorded so that gates E2 and E7 compare the change's reviewed revision with the consequence's. It is never composed. The case's `record.base` holds `teaching_base`, because the loader defines it as the commit the excerpt can be rebuilt from.
 
 ### Distilling
 
-`distil` chooses the code a plan's exhibits show, by rule. The rule below selects by the discriminating probe's path, which is how F1 and F2 select. A family without probes selects by the lines its central claim cites, under the same elision rules. The counts in steps 1, 3 and 5 are the capacity of `licode_case`, read from the adapter.
+`distil` chooses the code a plan's exhibits show, by rule. The rule below selects by the discriminating probe's path, which is how the lineage family selects. A family without probes selects by the lines its central claim cites, under the same elision rules. The counts in steps 1, 3 and 5 are the capacity of `licode_case`, read from the adapter.
 
 1. The changed files of the pull request that contain a member the discriminating probe executed at `reviewed`, at most two, ranked by executed lines.
 2. In each, the kept members: every member the pull request changed, plus every member a kept member needs to parse and to run the probes. Everything else at module or class level is removed, and so is a module docstring. When the journey's evidence is harness probes, kept members stay whole, because the case reruns them on its own files. When it is tests, a kept member is cut to its hunks by the rule below.
@@ -665,7 +641,7 @@ A case whose evidence is tests cannot rerun them on its own files, so nothing re
 
 A run of eight or more other lines is replaced by one marker line, `# [N lines not shown]`, at the indentation of the next shown line, where N is the run's length. A shorter run stays. Every changed hunk of a kept member is shown, including hunks the tests ran the same on both sides, so the excerpt does not single out the lines that later mattered. The provenance note names each member that holds a marker.
 
-The capacity is unchanged: 60 changed lines and 120 lines an excerpt. A change that still does not fit stops with `over_capacity`, and its fix is built as F3.
+The capacity is unchanged: 60 changed lines and 120 lines an excerpt. A change that still does not fit stops with `over_capacity`.
 
 ### Lineage and tables
 
@@ -675,7 +651,7 @@ Rulebook 4 draws challenges from one function's history. `curator lineage` reads
 2. The ranking orders functions by four keys in turn, each counted from the profile's `window.since`: a revert in the lineage, a tested change that deletes or changes an assertion naming the function, a tested change within 365 days of another, and the number of tested changes. A function with no tested change is left out.
 3. `table` takes the function's changes since the horizon, the latest 11 at most, after the revision before the first of them. Its rows are the literal arguments each tested change's own new test lines pass to the function, 24 at most.
 4. The harness observes every row at every revision. A method's instance skips `__init__` there, so an `AttributeError` it raises is left unobserved. When the harness observes none of a change's rows, the second tier runs that change's own test functions at every revision instead.
-5. A row flips at a revision when it holds an observed value there and at the revision before, and the two differ. A revision where a row flips is a behaviour change.
+5. Every row is also observed at each revision's first parent. A row flips at a revision when it holds an observed value there and at that parent, and the two differ. A revision where a row flips is a behaviour change. Commits between two of the function's changes can change what a row returns without touching the function, and comparing with the parent leaves them out, so a flip is the change that a pull request's own base and head show.
 6. A behaviour change's consequence is the first later revision where one of its rows flips again, or a later commit that names it after `This reverts commit`. A behaviour change with neither stops with `no_consequence` before any model request.
 
 `policy.yaml`'s `lineage` section caps the revisions and rows of a table, the tables of one run, and the sandbox seconds every table of one repository may spend together. The reference table is `should_strip_auth` in Requests: twelve rows flip where pull request 4718 created it, four flip again at pull request 4851, and 4851 has no consequence.
@@ -706,39 +682,38 @@ A plan may hold no decision, one, or several, and a decision holds two or more o
 
 Code builds the skeleton from the episode, so the model never chooses which beats or events exist, their order, their dates or their kinds.
 
-| Beat | F1 | F2 | F3 |
-| --- | --- | --- | --- |
-| `entry` | The change as merged: the excerpts from `distil`, and the title as of the boundary | The fix, shown against the code of the F1 journey | The report, as a quote. Then the code that has the reported behaviour and the fix as proposed: the excerpts from `distil`, and the title as of the boundary |
-| `explore` | The views from `distil` | The same | The same, the fix's tests among them |
-| `decide` | One decision with four options, one per role of the family: `accept`, `accept_narrower`, `keep_existing` and `defer` | The same | The same |
-| `reveal` | The first release that holds the change when one precedes the report, else its merge | The fix's merge | The fix's merge |
-| `after` | The report. The advisory, when one exists. The fix's release, else its merge, or its revert | The fix's release, when a tag holds it | The fix's release, when a tag holds it |
+| Beat | The lineage family |
+| --- | --- |
+| `entry` | The change as merged: the excerpts from `distil`, the title as of the boundary, the situation and the context |
+| `explore` | The views from `distil` |
+| `decide` | One decision with four options, one per role of the family: `accept`, `accept_narrower`, `keep_existing` and `defer` |
+| `reveal` | The first release that holds the change when one precedes the report, else its merge |
+| `after` | The report. The advisory, when one exists. The consequence's release, else its merge, or its revert |
 
-Every `reveal` and `after` beat carries at least one quote exhibit. A release quotes the history file at its tag. A merge quotes the pull request's body. The report beat quotes the report and cites a line that a discriminating probe executed.
-
-In F3 the report is an entry exhibit, so T1 applies to it: it is shown only when its version is available by the boundary on a basis other than `unknown`. When the issue's text is not, the fix's own description is the report. When neither is admitted the candidate stops with `no_admissible_report`. The last beat's `aside` may say whether the changed lines still stand on the default branch at the horizon, bound to a `structural` claim.
+Every `reveal` and `after` beat carries at least one quote exhibit. A release quotes the history file at its tag. A merge quotes the pull request's body. The report beat quotes the report and cites a line that a discriminating probe executed. The last beat's `aside` may say whether the changed lines still stand on the default branch at the horizon, bound to a `structural` claim.
 
 ### Before the decision
 
-`frame` receives the admitted view and returns the entry beat's `topic`, `area` and `situation`, and each option's label and detail. Each detail cites a shown line, and code checks the line is shown.
+`frame` receives the admitted view and returns the entry beat's `topic`, `area`, `situation` and `context`, and each option's label and detail. Each detail cites a shown line, and code checks the line is shown. The context holds at most three sentences and 400 characters. It says what the code is for and how callers reach it, resting on the shown code and views, so a reader new to the project can follow the decision. The attrs 675 reading needed two such facts that the 120-character situation could not hold.
 
 | Role | Label and detail, from the admitted view | Response, written after by `reveal` |
 | --- | --- | --- |
-| `accept` | The change as proposed, described by what it does | What shipped and the next event: facts from the episode, and for F1 the observed behaviour the report describes |
-| `accept_narrower` | An alternative a participant proposed before the boundary, when the admitted view holds one. Otherwise a narrower version of the change that the code itself suggests | What the project did in its place, as a fact. Never a statement that the alternative would have worked or failed |
-| `keep_existing` | The behaviour at `teaching_base` | The observed value at `teaching_base` of a probe the change altered, when the target exists there. Otherwise what the issue the change closes reported, attributed to it. Otherwise what shipped in its place |
-| `defer` | The evidence a participant asked for before the boundary, when there is one. Otherwise holding, or taking another approach | The `absence` claim that no test tried the reported input, when the `input_untested` signal built one. Otherwise the time from opening to merge and to release |
+| `accept` | The change as proposed, described by what it does | The consequence: the later flip and the change that made it, as observed |
+| `accept_narrower` | An alternative a participant proposed before the boundary, when the admitted view holds one. Otherwise a narrower version of the change that the code itself suggests | The consequence when it flipped only some of the rows the change flipped, or what a participant proposed. Never a statement that the alternative would have worked or failed |
+| `keep_existing` | The behaviour at `teaching_base` | The observed value at `teaching_base` of a probe the change altered, when the target exists there. Otherwise what the report said, attributed to it |
+| `defer` | The evidence a participant asked for before the boundary, when there is one. Otherwise holding, or taking another approach | The `absence` claim that no test tried the consequence's input at the cut, when the `input_untested` signal built one. Otherwise a quoted position |
 
-An `accept_narrower` or `defer` option that comes from the code and from no participant has grounding `counterfactual`. The four roles and the claim kinds each response may use are the `option_roles` of the F1, F2 and F3 records.
+Each response binds at least one `observation`, `absence` or `attributed_position` claim, and gate R1 refuses one that binds only recorded facts. A response that only restated a merge or a release date was the empty reveal the owner read in attrs 675.
 
-In F3 the options read against the report. `accept` is the fix as proposed. `keep_existing` leaves the reported behaviour in place, and its response is the discriminating probe's observed result at `code.base`. The other two follow the table.
+An `accept_narrower` or `defer` option that comes from the code and from no participant has grounding `counterfactual`. The four roles and the claim kinds each response may use are the `option_roles` of the lineage record.
 
 The blind review receives the plan's content before the decision exactly as a reader meets it: the entry and explore beats with their exhibits and slots, and each option's label and detail. It receives nothing else. It answers `yes`, `no` or `unsure` on each of these, citing the text it means:
 
-- B1. In F1, nothing names a failure, a verdict, or what happened later. In F2 and F3 the failure is the premise. F2 follows the journey that revealed it, and F3 shows the report. So B1 asks only that nothing says what the project decided about the fix or what happened after the boundary. The first development builds had an F2 draft refused under B1 for naming the failure its F1 had just revealed.
+- B1. Nothing names a failure, a verdict, or what happened later.
 - B2. The situation says what the code did and what the change does, and both statements are true of the cited lines.
 - B3. Each option is an action a reviewer of this change could take, and its detail is true of the code.
 - B4. The options differ in what would ship, or in when the decision is taken. A `defer` option, which holds the change open, differs from `keep_existing`, which rejects it, though neither ships new code.
+- B5. A reader new to the project could say, from the entry content alone, what the code is for and what the decision changes.
 
 ### After the decision
 
@@ -753,7 +728,7 @@ The blind review receives the plan's content before the decision exactly as a re
 | `absence` | A query over pinned blobs that found nothing, with its pattern and scope | That those files do not contain it |
 | `interpretation` | Nothing | Allowed only in the payoff |
 
-F1 and F2 use every kind but `structural`, which is defined now so that a family resting on what the code contains needs no change to the contracts.
+The lineage family uses every kind but `structural`, which is defined now so that a family resting on what the code contains needs no change to the contracts.
 
 `reveal` returns, for each `reveal` and `after` beat, its `tab`, `title`, `text` and `aside`; the quote it shows, as a span selected by offsets that code copies from the stored version; the shown lines it cites, which code checks; each option's response; and the payoff.
 
@@ -856,7 +831,6 @@ Every plan names the one claim it exists to show. What may warrant that claim is
 | --- | --- | --- |
 | C1 | Every line of every code and view exhibit appears, in order, in the upstream blob at its declared revision. A marker line is exempt, and its count equals the upstream lines between its neighbours | check |
 | C2 | What was removed is whole module-level statements and whole class members, and, in a journey whose evidence is tests, the runs inside a kept member that [section 8](#8-from-episode-to-cut) allows. Every shown line is byte-identical to upstream. A journey whose evidence is harness probes holds no marker | check |
-| C3 | `teaching_base` differs from `base` only when every shown member is byte-identical at both, and in a family with probes every probe gives the same value at both | check, observe |
 | C5 | Every excerpt without a marker parses | check |
 | C6 | Every member the pull request changed in a shown file and the excerpt leaves out is named in the provenance note | check |
 | C7 | Every member that holds a marker is named in the provenance note | check |
@@ -870,7 +844,7 @@ C4 of rulebook 1, the size of the working set, is now the adapter's capacity, ga
 | T1 | Every exhibit disclosed before a decision, and every version in that decision's admitted view, has `available_by` at or before its cut's boundary, on a basis other than `unknown` | check |
 | T2 | The input manifest of the `frame` job and of the blind review is a subset of the admitted view plus this rulebook | check |
 | T3 | Nothing in the prose before a decision is known only from later. That covers an identifier, number, version, issue or pull request number, or advisory identifier that occurs in a later version of the episode and in no admitted one. It also covers a run of two or more content words, lowercased with stop words and a plural `s` removed, that occurs in a commit message, title, or first 500 characters of a body dated after the boundary and in no admitted text | check |
-| T4 | The prose before a decision holds none of the words its family's record lists, or their inflections, except inside the title as of the boundary, inside code and inside a quote. F1 lists: bug, fix, leak, vulnerable, regression, broke, broken, wrong, unsafe, flaw, revert, CVE. F2 and F3 list the words of an outcome: merged, landed, released, shipped, reverted | check |
+| T4 | The prose before a decision holds none of the words its family's record lists, or their inflections, except inside the title as of the boundary, inside code and inside a quote. The lineage family lists: bug, fix, leak, vulnerable, regression, broke, broken, wrong, unsafe, flaw, revert, CVE | check |
 | T5 | The blind review answers `yes` to B1 through B4 | review |
 
 The content before a decision is every exhibit and slot of the plan that is disclosed at entry or on request, with the options' labels and details. For `licode_case` it must equal what the app serves before a kept call: the title, topic, situation, repository, language, each direction's key, label and detail, each view, the diff, and the link preview card's text. A test renders that content for every case on `main` and compares it with what `app/case_payloads.py` serves.
@@ -888,7 +862,7 @@ The content before a decision is every exhibit and slot of the plan that is disc
 | P7 | Every quote is an exact span of its stored version, within the adapter's quote limit, and the saved source holds it | check |
 | P8 | The second review answers `yes` on every sentence and on U1 through U4 | review |
 | P9 | The payoff holds no repository name, file path, or identifier from the shown code | check |
-| P10 | Each option's response is bound only to the claim kinds its role's `response_claims` allows. For F1 and F2 those are the rows in [section 9](#9-planning-the-journey) | check |
+| P10 | Each option's response is bound only to the claim kinds its role's `response_claims` allows. For the lineage family those are the rows in [section 9](#9-planning-the-journey) | check |
 | P11 | No sentence states that something does not exist or was not done, unless it is bound to an `absence` claim | review, check |
 
 ### The catalogue
@@ -897,9 +871,9 @@ The content before a decision is every exhibit and slot of the plan that is disc
 | --- | --- | --- |
 | K1 | No published case reviews the same pull request at the same cut, or shares half of its changed lines | check |
 
-### F1, F2 and F3
+### The lineage family
 
-These are the gates the three families' records name. F1 names E1 to E8. F2 names those and E9. F3 names E1, E2, E5 to E8 and E10. No other family is held to them.
+These are the gates the lineage record names: E1 to E8 and R1. No other family is held to them. Rulebook 3's E9 and E10 went with F2 and F3.
 
 | Gate | Rule | By |
 | --- | --- | --- |
@@ -909,10 +883,9 @@ These are the gates the three families' records name. F1 names E1 to E8. F2 name
 | E4 | The report beat cites a line that a discriminating probe executed at `reviewed` | check |
 | E5 | For harness probes, the harness builds its synthetic module from the excerpt alone, and the probes give the same values against the excerpt as against the upstream blobs, on both sides. For tests, every member of a shown file that the reviewed pull request changed and a discriminating test ran at `reviewed` is kept, and every hunk the pull request changed in a kept member is shown | observe, check |
 | E6 | A sentence that says what the report describes is bound to an `attributed_position` claim into the report, and a sentence that says what the code does is bound to an `observation`. The two are joined only when the fix closes the report, by a `closes` relationship in state `explicit` | check |
-| E7 | Every line whose execution differs between the reviewed and the fixed revision, for the discriminating probe, is a shown line. For F3 the two revisions are `code.base` and `code.reviewed` | observe, check |
+| E7 | Every line whose execution differs between the reviewed and the consequence's revision, for the discriminating probe, is a shown line | observe, check |
 | E8 | A quotable source states what was wrong: the issue the fix closes, an advisory, or the fix's own description | check |
-| E9 | An F2 plan has a prerequisite F1 cut whose plan passed its gates. When it has none, the seed is built as F3 | check |
-| E10 | An F3 plan shows its report at entry, and no pair from the same fix has passed its gates | check |
+| R1 | Every option's response binds an `observation`, an `absence` or an `attributed_position` claim, so none restates only a merge or a release | check |
 
 Five rules of rulebook 1 are no longer gates. The project's approval and its own tests agreeing, the untested input, the report's author, and the reading cost are recorded as signals in [section 11](#11-journey-quality). The minimum of three changed lines is gone, because a one-line change can carry the whole lesson. A change that matches no track goes to the profile's default track.
 
@@ -928,7 +901,7 @@ Five rules of rulebook 1 are no longer gates. The project's approval and its own
 
 ### Reasons that are not a gate
 
-A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `environment_confound`, `predates_window`, `ambiguous`, `unstable`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
+A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, `no_consequence`, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
 
 ## 11. Journey quality
 
@@ -952,7 +925,6 @@ Only the last two say anything about readers. The signals and the editorial read
 | `options_grounded` | How many options come from a participant and how many are counterfactual | |
 | `mechanism_shown` | The share of the lines the central claim cites that the entry beat shows | |
 | `templated_slots` | Which slots took a fallback template | A flat sentence that is true beats a lost journey. Whether it reads well is for the human reading |
-| `alternative_voiced` | In F3, whether a participant proposed another repair or objected before the boundary | A repair nobody questioned can still teach. `deliver` takes F3 plans with one first |
 
 A family without probes leaves the probe-based signals empty.
 
@@ -1020,7 +992,7 @@ app/fixtures/cases/<key>/
 
 A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTORY-v2.20.1.md`, and its URL in `case.yaml` is the permanent one: an issue or pull request address, or a `blob/<tag commit>/` address for release notes.
 
-`write` then places the case. It appends an F1 and F2 pair, in that order, to the first track whose paths match, or to the profile's `default_track`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `journeys.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. It regenerates the two lists in `docs/track-stats.sql`.
+`write` then places the case. It appends the case to the first track whose paths match, or to the profile's `default_track`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `journeys.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. It regenerates the two lists in `docs/track-stats.sql`.
 
 ## 13. Publication, audit and withdrawal
 
@@ -1030,7 +1002,7 @@ A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTOR
 
 1. Fetch `main`, create `curator/<date>-<first case>`, and commit each episode's files as one commit.
 2. Start the local stack, run `python -m app.check_fixtures` and the card render script, commit the rendered images, then run the tests that read fixtures: `test_practice.py`, `test_track_evidence.py`, `test_track_stats.py`, `test_link_preview.py` and `test_check_fixtures.py`.
-3. Push, and open one pull request. Its body lists, per case, the family, the cut's two commits, the family's evidence (for F1 and F2 the probe table with observed values), every gate with its result, each review answer, the quality signals and editorial flags, the cost, and in shadow mode every `unsure`.
+3. Push, and open one pull request. Its body lists, per case, the family, the cut's two commits, the family's evidence (for the lineage family the table's rows with observed values), every gate with its result, each review answer, the quality signals and editorial flags, the cost, and in shadow mode every `unsure`.
 4. Shadow: stop. The owner merges, edits or closes it. An edit to a curated case counts as a defect against the rule that should have caught it.
 5. Auto: wait for the pull request's CI run on the pushed commit to conclude, at most 40 minutes. On success, merge with squash, naming the head commit so a later push cannot ride along. On failure or timeout, close the pull request and record `ci_failed`.
 
@@ -1103,17 +1075,15 @@ The seed is `psf/requests` pull request 4851. The retriever receives the seed an
 | Probes from the test diff | Twelve on `should_strip_auth`: the four rows of `test_should_strip_auth_default_port`, and eight older assertions in the same file |
 | Discriminating probes | The four rows: `https://example.com:443/foo` to `https://example.com/bar`, `http://example.com:80/foo` to `http://example.com/bar`, `https://example.com/foo` to `https://example.com:443/bar`, `http://example.com/foo` to `http://example.com:80/bar`. Each strips at `7c812e91` and keeps at `ea9436a5` |
 | Controls | The eight older assertions, with equal values at `857e9b7a`, `7c812e91` and `ea9436a5` |
-| Attribution | `introduced_with_target` at `857e9b7ac20c3accf4cc328f594aecb8b6a644a6` with `should_strip_auth` as the target, or `regressed` at `3331e2aecdbf575dd60abef4df79c52d78610a83` with `rebuild_auth`. Both belong to pull request 4718 |
+| Attribution | `introduced_with_target` at `857e9b7ac20c3accf4cc328f594aecb8b6a644a6`, where `should_strip_auth`'s table saw the rows flip from `absent`. It belongs to pull request 4718 |
 | Introducing pull request, head, base, merge | 4718, `857e9b7a…`, `dd754d13de250a6af8a68a6a83a8b4419fd429c6`, `c45d7c49ea75133e52ab22a8e9e13173938e36ff` |
 | Linked issue of 4718 | 4716 |
 | Releases | `v2.20.0` at `bd840450c0d1e9db3bf62382c15d96378cc3a056`, notes dated 2018-10-18. `v2.20.1` at `6cfbe1aedd56f8c2f9ff8b968efe65b22669795b`, notes dated 2018-11-08 |
-| F1 cut | `reviewed` `857e9b7a…`, `base` and `teaching_base` `dd754d13…`, outcome `merged_then_fixed` |
-| F2 cut | `reviewed` `ea9436a5…`, `base` `7c812e91…`, `teaching_base` `857e9b7a…` with C3 holding, outcome `merged` |
+| Journey's cut | `reviewed` `857e9b7a…`, `base` and `teaching_base` `dd754d13…`, outcome `merged_then_fixed` |
+| Consequence's cut | `reviewed` `ea9436a5…`, `base` and `teaching_base` `7c812e91…`, outcome `merged`, never composed |
 | Harness | Every cell of the table in [section 2](#2-what-was-verified-while-writing-this), with `rebuild_auth` as the target and `'Authorization' in args[0].headers` read after the call |
-| F1 beats after the decision | `reveal`: `released` 2018-10-18. `after`: `reported` 2018-10-29, rendered as `broke`, then `released` 2018-11-08 |
-| F2 beats after the decision | `reveal`: `merged` 2018-10-29. `after`: `released` 2018-11-08 |
-| Shown members, F1 | `rebuild_auth` and `should_strip_auth` in `requests/sessions.py` |
-| Shown members, F2 | `should_strip_auth` and its import in `requests/sessions.py`, and `DEFAULT_PORTS` in `requests/utils.py` |
+| Beats after the decision | `reveal`: `released` 2018-10-18. `after`: `reported` 2018-10-29, rendered as `broke`, then `released` 2018-11-08 |
+| Shown members | `rebuild_auth` and `should_strip_auth` in `requests/sessions.py` |
 
 The review timestamps recorded on 31 October, 2018-09-14 12:07:27 UTC for `857e9b7a` and 2018-10-29 12:48:17 UTC for `ea9436a5`, are checked by the canary and are not part of the offline test. Git gives the merges at 12:08:04 and 12:48:36 UTC on those days.
 
@@ -1124,19 +1094,19 @@ The review timestamps recorded on 31 October, 2018-09-14 12:07:27 UTC for `857e9
 | Store | A second `put_object` of the same bytes writes nothing. A job interrupted before its rename leaves no result, and the rerun commits one. A journal replays to the same state. A second writer is refused |
 | Sources | Pagination to the end, a capped list marked partial, an `ETag` revalidation, 403 and 429 with a stored retry time, a missing commit recorded as a gap, a redirect to a private address refused. A body edited after the boundary gets basis `unknown` and is excluded, and the same body unedited is admitted at its creation time. A renamed title resolves to its text as of the boundary |
 | Harness | The reference table, cell for cell. A target with an unresolved name is `unharnessable`. Each forbidden node is refused by name. A loop that never ends is `timeout`. An annotation that names a missing class does not fail the run |
-| Attribution | The reference result with both targets. A merge whose second parent carries the behaviour is followed. A walk past the limit gives `predates_window`. Two probes that end at different commits give `ambiguous` |
+| Table | `should_strip_auth`'s reference table: twelve rows flip where pull request 4718 created it, four flip again at pull request 4851, and the 2019 cell the harness could not run stays unobserved. Cells follow each observation's probe whatever order a batch returns |
 | Cut and distil | The reference cuts. C1 and C2 fail when one line of an excerpt is altered, when a statement inside a function is removed, and when a member is reordered. The existing `netrc-hostname-lookup` files fail C1, and the three other Requests cases pass. For a tests journey, a 200-line member with one changed hunk is cut to its signature, the enclosing headers, the hunk with three lines of context, and markers. A marker with a wrong count fails C1, a line that ran differently and is not shown fails E7, a marker in a harness journey fails C2, and a marked member the provenance note does not name fails C7 |
-| Frame | The job's input manifest equals the admitted view. A fake writer that returns "Treat default ports as equal first" for the F1 cut fails T3. A situation containing "leak" fails T4. The existing `redirect-auth-root-uri` requirements view fails C1 when offered as a view |
+| Frame | The job's input manifest equals the admitted view. A fake writer that returns "Treat default ports as equal first" for the journey's cut fails T3. A situation containing "leak" fails T4. The existing `redirect-auth-root-uri` requirements view fails C1 when offered as a view |
 | Reveal | A template with a typed number fails P3. A placeholder for an issue outside the episode fails P2. A quote with one word changed fails P7. A report beat citing a line the probe did not execute fails E4. A sentence saying no test existed, with no `absence` claim, fails P11. A login in a response fails P5 |
 | Validate | Each gate has one test where it passes and one where its failure is the abstention reason. Removing issue 4850 from the store makes the report fall back to the fix's description and sets `independent_report` false. Removing that description too gives `no_report`. A changed byte in a stored object fails S1 |
-| Write | The two reference cases, written into a copy of the fixtures without the hand-written redirect cases, pass `python -m app.check_fixtures`, and their `evidence/check.py` passes. With those cases present, K1 drops both. Writing twice changes nothing |
+| Write | The reference case, written into a copy of the fixtures without the hand-written redirect cases, passes `python -m app.check_fixtures`, and its `evidence/check.py` passes. With the case present, K1 drops it. Writing twice changes nothing |
 | Publish | A batch already delivered opens no second pull request. A failed CI run merges nothing. A push after the checked commit is not merged. Withdrawal leaves an owner's kept call readable |
 | Security | Text in an issue body that addresses the model changes no tool, URL, policy or gate. A probe whose arguments try to reach a file or the network observes nothing and fails closed. A drawing or markup in a quote is served as text |
-| Families | No stage's code names a family. A test registers a stub family whose central claim is an `attributed_position` and whose record names no evidence builder and no family gate. A hand-built episode and plan for it pass every universal gate, and no F1 or F2 gate is evaluated. The same plan with an `interpretation` as its central claim fails W2. A family that `policy.yaml` does not enable gives `family_not_enabled` |
-| Plan | The F1 and F2 skeletons give the beats of [section 9](#9-planning-the-journey) for the reference episode. An exhibit disclosed at entry whose version is dated after the boundary fails T1. A plan with no decision validates, and so does a plan with two |
-| Adapter | The reference plans render to the two cases. Plans with no decision, with two decisions, with five options, and with an `objected` event each come back `Unrendered` with their reason and are stored under `plans/`. A slot over its limit fails P1 before rendering. No module outside `adapters/licode_case.py` and `services/write.py` contains the words `carry`, `echo` or `unwind` as a field name |
-| Quality | Signals are computed for the reference plans, with `input_untested` true for F1. An editorial flag changes no gate's result. Under auto mode a plan flagged `answer_given_away` is delivered in shadow. A reading with Coherent answered no is not worth presenting |
-| F3 | With the reference episode's F1 made to stop `over_capacity`, the seed is built as F3 from the same episode with no further fetch and no attribution read. Its entry holds the report as a quote when that version is admitted, falls back to the fix's description when it is not, and stops with `no_admissible_report` when neither is. A situation that states the reported behaviour passes T4 and B1, and one that says the fix was merged fails T4. A seed whose pair passed yields no F3. With F1 passing and F2's frame refused through both rounds, the fix is built as F3 and placed after F1. With F2 stopping on E7, no F3 is built and F1 is delivered alone. A fix with no issue, no advisory and an empty description stops with `no_report` |
+| Families | No stage's code names a family. A test registers a stub family whose central claim is an `attributed_position` and whose record names no evidence builder and no family gate. A hand-built episode and plan for it pass every universal gate, and no lineage gate is evaluated. The same plan with an `interpretation` as its central claim fails W2. A family that `policy.yaml` does not enable gives `family_not_enabled` |
+| Plan | The lineage skeleton gives the beats of [section 9](#9-planning-the-journey) for the reference episode. An exhibit disclosed at entry whose version is dated after the boundary fails T1. A plan with no decision validates, and so does a plan with two |
+| Adapter | The reference plan renders to one case, with its context. Plans with no decision, with two decisions, with five options, and with an `objected` event each come back `Unrendered` with their reason and are stored under `plans/`. A slot over its limit fails P1 before rendering. No module outside `adapters/licode_case.py` and `services/write.py` contains the words `carry`, `echo` or `unwind` as a field name |
+| Quality | Signals are computed for the reference plan, with `input_untested` true. An editorial flag changes no gate's result. Under auto mode a plan flagged `answer_given_away` is delivered in shadow. A reading with Coherent answered no is not worth presenting |
+| Gate R1 | A response bound only to a merge fails R1, and a refused response's template states the consequence's observed result |
 | Repair | A draft with one refused sentence sends back that slot alone, and every other slot's text is byte-identical afterwards. A slot refused through both rounds takes its template, which passes P2 to P7 and is sent to no review. A refused `aside` is dropped. A refused payoff stops the journey. `templated_slots` names each templated slot, and under auto mode a plan with more than a third of its later slots templated is delivered in shadow |
 
 ### The unseen run
@@ -1156,13 +1126,13 @@ The unseen run can be made once, so it waits. It starts only after the developme
 | Stored source bytes | 20 MiB |
 | Size of one fetched body | 1 MiB, larger bodies are stored and never passed whole to the model |
 | Sandbox | 5 minutes of CPU, 10 seconds a probe, 16 probes a case. The second tier adds 20 minutes of test runs, provisioning included |
-| Attribution | 300 commits, 48 months |
-| Model requests | 30, counting repair rounds. An episode yields at most two journeys, each needing frame, the blind review, reveal, the second review and the editorial read, with at most two repair rounds each of frame and reveal. A repair round sends only the refused slots, so it is small |
+| Tables | 12 revisions and 24 rows a table, 10 tables a run, and 3,600 sandbox seconds for every table of one repository together, from `policy.yaml`'s `lineage` section |
+| Model requests | 30, counting repair rounds. An episode yields one journey, needing frame, the blind review, reveal, the second review and the editorial read, with at most two repair rounds each of frame and reveal. A repair round sends only the refused slots, so it is small |
 | Model tokens | 160,000 in and 24,000 out |
 | Active time, waits excluded | 15 minutes |
 | Cost | 1.50 US dollars, reserved before the first model request from the price table in `policy.yaml` |
 
-A candidate reaches the model only after every `check` and `observe` gate that reads no prose holds: the source and code gates, T1, K1, and the family's evidence gates, which for F1 and F2 are E1 to E3 and E7 to E9. The model's cost is paid only for candidates that already have their evidence. The editorial read is one request more, and it runs only for plans that passed their gates.
+A candidate reaches the model only after every `check` and `observe` gate that reads no prose holds: the source and code gates, T1, K1, and the family's evidence gates, which for the lineage family are E1 to E3, E7 and E8. A behaviour change with no consequence stops before any of them, with no model request. The model's cost is paid only for candidates that already have their evidence. The editorial read is one request more, and it runs only for plans that passed their gates.
 
 Every candidate's requests, bytes, tokens, seconds and cost are logged whether it passes or not, and `curator status` reports cost per published journey over all of them.
 
@@ -1188,7 +1158,7 @@ The coordinator freezes the contracts and captures the reference episode's respo
 | M3 | The unseen run, after M2b | The run's report exists and meets its condition, or expansion stops with the report |
 | M4 | A2, A4, A5, `deliver` in shadow mode, the workflow, the publish token, then probe P5 | A shadow pull request holding one unseen pair passes CI with no hand edit, the pair loads on the local site, and P5 has a recorded answer |
 | M5 | A3, the fidelity audit and human reading records, reader figures, withdrawal, revision | A case is read, audited, withdrawn and revised on the local stack with a kept call still readable |
-| M6 | Auto mode for F1 and F2 on the profiles that meet the conditions of [section 13](#13-publication-audit-and-withdrawal) | A journey is merged and deployed with nobody acting |
+| M6 | Auto mode for the lineage family on the profiles that meet the conditions of [section 13](#13-publication-audit-and-withdrawal) | A journey is merged and deployed with nobody acting |
 | M7 | Further families from [section 3](#3-families), each with its record, evidence builder, skeleton and an acceptance table added to this file first. The second sandbox tier, probes from reports and from the model, A6, `archive_event`. A second adapter or an app change, when a family's plans do not fit `licode_case` | Each passes its own acceptance table and starts in shadow |
 
 | Worker | Owns | Builds against |
@@ -1314,6 +1284,15 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 3, 19 | F3 is disabled in `policy.yaml`, and rulebook 4 replaces the families with one function's history | The owner read attrs 675, an F3 that passed every gate, and could not tell what it asked. Its reveal restated merge dates, as section 19 foresaw for an obvious approval |
 | 4 | The job key holds the hash of `policy.yaml`'s `model` section, the only policy fields a model request reads. The recorded replies were moved to the new keys, with no request made | Disabling F3 changed the whole file's hash, and every recorded reply stopped answering |
 | 8, 16 | `curator lineage` and `curator table` read a function's history and its behaviour table, and pick the behaviour changes with a consequence | The owner judged a standalone repair a waste of focus. Fable proposed one function's history as the unit, and the lineage spike measured it |
+| 3, 7, 8 | One family, `lineage`, replaces F1, F2 and F3. Its seed is a behaviour change from a function's table with its consequence, and its evidence builder `table` takes the table's rows as probes and attributes the behaviour to the cut commit with no walk | The owner judged a standalone repair a waste of focus, and the table finds what F1 showed without a window |
+| 8, 10 | The consequence's cut is recorded beside the journey's and never composed, and every cut compares against its own base. C3, E9, E10, the fallback chain and the teaching-base check are gone | They existed for F2 and F3 |
+| 9, 10 | Every option's response binds an observation, an absence or a quoted position, R1 refuses one that binds only recorded facts, and the fallback template states the consequence's observed result | The attrs 675 reveal restated merge dates in three of four responses |
+| 9, 12 | The entry gains a context of at most three sentences and 400 characters, written by `frame` and judged by B5, and the adapter writes it as the case's `context` | The attrs 675 question needed two facts about the decorator that no slot could hold |
+| 16 | `policy.yaml` drops the attribution limits and gains `lineage`: 12 revisions and 24 rows a table, 10 tables a run, 3,600 sandbox seconds per repository | The walk is gone, and a table's sandbox time serves every challenge on its function |
+| 8 | A table observes each revision's first parent, and a row flips where the revision and its parent differ | Comparing with the function's previous change counted the commits between the two. In the first development run, 22 of 25 seeds stopped with `no_discriminating_probe` because the consequence's own base already held the new result |
+| 7 | A commit's pull request is the merged one whose merge commit or head it is, before any that only holds it | A commit can sit in an unrelated pull request, such as a merge of branches, and the lowest number picked one |
+| 8 | The second tier runs one change's test files at a time, so tests rows from several changes run in one batch per overlay | A consequence whose rows came from two changes stopped on an assertion |
+| 15 | The reference build is `should_strip_auth`'s table: 4718 with 4851 as its consequence gives one journey, and 4851 stops with `no_consequence` | The reference stays the Requests episode, reached from the function's history |
 
 ### Feasibility answers
 

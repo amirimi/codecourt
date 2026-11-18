@@ -81,6 +81,7 @@ TWO = 2
 LIMITS = SlotLimits(
     slots={
         "situation": SlotLimit(characters=120, sentences=TWO),
+        "context": SlotLimit(characters=400, sentences=3),
         "label": SlotLimit(characters=40, sentences=TWO),
         "detail": SlotLimit(characters=90, sentences=TWO),
         "response": SlotLimit(characters=200, sentences=TWO),
@@ -432,6 +433,7 @@ def render_case(rendering: Rendering, key: str, number: int) -> dict:
         "lesson": joined(plan.payoff),
         "area": entry_slot(plan, "area"),
         "situation": entry_slot(plan, "situation"),
+        "context": entry_slot(plan, "context"),
         "files": files,
         "views": view_entries,
         "directions": render_directions(rendering),

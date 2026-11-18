@@ -20,7 +20,7 @@ from curator.services.assemble import assemble, derive_outcomes
 from curator.services.observe import PackageFiles, classify, observe
 from tests.conftest import REFERENCE
 from tests.evidence_support import built_image, docker_sandbox
-from tests.reference import FIX_BASE, FIX_HEAD, INTRODUCING_HEAD, REPOSITORY, RUN_ID, SEED, TABLE, TABLE_PROBES, TABLE_REVISIONS, Reference, harness, run_reference
+from tests.reference import FIX_BASE, FIX_HEAD, INTRODUCING_HEAD, REPOSITORY, RUN_ID, SEED, TABLE, TABLE_PROBES, TABLE_REVISIONS, Reference, harness, reference_finding, run_reference
 from curator.domain.contracts import ArtifactVersion
 from curator.services.ports import SourceReader
 from tests.sources_support import sources_over
@@ -72,10 +72,10 @@ def test_the_table_observations_name_the_files_the_synthetic_module_read(referen
     assert found.image.startswith("sha256:") and found.lines
 
 
-def test_the_fix_gives_twelve_probes_on_should_strip_auth_its_four_rows_first(episode):
+def test_the_table_gives_twelve_probes_on_should_strip_auth_the_consequence_s_four_rows_last(episode):
     assert len(episode.probes) == 12
     assert {probe.target for probe in episode.probes} == {"requests/sessions.py::SessionRedirectMixin.should_strip_auth"}
-    assert [tuple(probe.args) for probe in episode.probes[:4]] == DISCRIMINATING
+    assert sorted(tuple(probe.args) for probe in episode.probes[-4:]) == sorted(DISCRIMINATING)
     assert all(probe.origin == "test_diff" and probe.self_attrs == {} for probe in episode.probes)
 
 
@@ -95,11 +95,6 @@ def test_attribution_with_should_strip_auth_is_introduced_with_target_in_pull_47
     attribution = episode.attribution
     assert attribution is not None
     assert (attribution.result, attribution.commit, attribution.pull) == ("introduced_with_target", INTRODUCING_HEAD, 4718)
-
-
-def test_attribution_with_rebuild_auth_is_regressed_at_the_first_commit_of_pull_4718(reference):
-    attribution = reference.rebuild_attribution
-    assert (attribution.result, attribution.commit, attribution.pull) == ("regressed", "3331e2aecdbf575dd60abef4df79c52d78610a83", 4718)
 
 
 def test_the_relationships_of_the_reference_episode(episode):
@@ -141,8 +136,8 @@ def test_the_episode_leaves_cuts_and_outcomes_to_the_cut_stage(episode):
 def test_derived_outcomes_are_merged_then_fixed_for_4718_and_merged_for_4851(episode):
     pulls = {version.native_id: version.id for version in episode.versions if version.kind == "pull"}
     boundary = datetime(2018, 9, 14, 12, 8, 5, tzinfo=UTC)
-    first = Cut(id="cut_f1", family="F1", subject=pulls["4718"], subject_title=None, code=CodeRevisions(reviewed=INTRODUCING_HEAD, base="dd754d13de250a6af8a68a6a83a8b4419fd429c6", teaching_base="dd754d13de250a6af8a68a6a83a8b4419fd429c6"), boundary=boundary, boundary_basis="ev", admitted=(), excluded=(), prerequisite=None)
-    second = first.model_copy(update={"id": "cut_f2", "family": "F2", "subject": pulls["4851"], "prerequisite": "cut_f1"})
+    first = Cut(id="cut_f1", family="lineage", subject=pulls["4718"], subject_title=None, code=CodeRevisions(reviewed=INTRODUCING_HEAD, base="dd754d13de250a6af8a68a6a83a8b4419fd429c6", teaching_base="dd754d13de250a6af8a68a6a83a8b4419fd429c6"), boundary=boundary, boundary_basis="ev", admitted=(), excluded=(), prerequisite=None)
+    second = first.model_copy(update={"id": "cut_f2", "family": "lineage", "subject": pulls["4851"], "prerequisite": "cut_f1"})
     outcomes = {item.cut: item.outcome for item in derive_outcomes(episode, (first, second))}
     assert outcomes == {"cut_f1": "merged_then_fixed", "cut_f2": "merged"}
 
@@ -192,7 +187,7 @@ def real_sources(store: FileStore, profile, policy) -> SourceReader:
 def assemble_with(sources: SourceReader, store: FileStore, profile, policy) -> Episode | Abstain:
     git = ReplayGit(store=store, repository=REPOSITORY)
     sandbox = RecordedSandbox(inner=None, store=store, run_id=RUN_ID, harness=harness())
-    found = assemble(SEED, tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
+    found = assemble(SEED, reference_finding(policy, profile), tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
     if isinstance(found, Abstain):
         return found
     assert not found.stopped, found.stopped
