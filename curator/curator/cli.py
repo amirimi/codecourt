@@ -30,6 +30,7 @@ from curator.domain.lineage import Lineage, interest
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
+from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, build
 from curator.services.compose import Composer, load_prompts
 from curator.services.lineage import lineages, ranked_lineages
@@ -136,7 +137,7 @@ def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | Recordi
 def seed_for(pipeline: Pipeline, finding: Finding) -> Seed | None:
     """The seed of one behaviour change: the consequence's pull request, or None when its commit belongs to none."""
     repository = pipeline.profile.repository
-    number = next(iter(sorted(pipeline.sources.commit_pulls(repository, finding.consequence.consequence))), None)
+    number = owning_pull(pipeline.sources, repository, finding.consequence.consequence)
     if number is None:
         return None
     found = pipeline.sources.pull(repository, number)

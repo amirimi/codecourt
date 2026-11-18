@@ -275,14 +275,17 @@ def table_probes(context: Context) -> tuple[Probe, ...]:
 
 
 def observe_at_fix(context: Context, probes: tuple[Probe, ...], revisions: Revisions) -> tuple[Observation, ...]:
+    """Harness rows in one batch, and tests rows in one batch per overlay, since each change lays its own test files
+    over the revision."""
     harness = tuple(probe for probe in probes if probe.tier == "harness")
-    tests = tuple(probe for probe in probes if probe.tier == "tests")
     found: list[Observation] = []
     if harness:
         found.extend(observe(harness, (revisions.base, revisions.head), context.sandbox, context.files))
-    if tests:
+    overlays = list(dict.fromkeys(probe.overlay for probe in probes if probe.tier == "tests"))
+    for overlay in overlays:
         assert context.tier is not None, "a tests row was observed, so the second tier runs"
-        found.extend(context.tier.observe(tests, (revisions.base, revisions.head)))
+        batch = tuple(probe for probe in probes if probe.tier == "tests" and probe.overlay == overlay)
+        found.extend(context.tier.observe(batch, (revisions.base, revisions.head)))
     return tuple(found)
 
 
@@ -299,9 +302,24 @@ def table_attribution(context: Context, discriminating: tuple[Probe, ...], pull:
     return Attribution(result=result, commit=cut, pull=pull, probes=tuple(probe.id for probe in discriminating), probed=len(finding.table.revisions), path=finding.table.revisions)
 
 
+def owning_pull(sources: SourceReader, repository: str, sha: str) -> int | None:
+    """The merged pull request that landed a commit: the one whose merge commit or head it is, else the one that holds
+    it among its commits. A commit can also sit in an unrelated pull request, such as a merge of branches, so the lowest
+    number alone is not trusted."""
+    held: list[int] = []
+    for number in sorted(sources.commit_pulls(repository, sha)):
+        pull = sources.pull(repository, number).pull
+        if pull is None or pull.merged_at is None:
+            continue
+        if sha in (pull.merge_commit, pull.head):
+            return number
+        if sha in pull.commits:
+            held.append(number)
+    return next(iter(held), None)
+
+
 def introducing_number(context: Context) -> int | None:
-    numbers = context.sources.commit_pulls(context.profile.repository, context.finding.consequence.cut)
-    return next(iter(sorted(numbers)), None)
+    return owning_pull(context.sources, context.profile.repository, context.finding.consequence.cut)
 
 
 def build_table(context: Context, assembly: Assembly) -> Abstain | None:
