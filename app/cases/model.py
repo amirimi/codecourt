@@ -103,6 +103,7 @@ class PredictionOption:
 class AuthoredCase:
     key: str
     title: str
+    challenge: str
     repository: str
     provenance_label: str
     provenance_note: str
@@ -189,6 +190,7 @@ def load_authored_case(directory: Path, logic: CaseLogic) -> AuthoredCase:
     return AuthoredCase(
         key=document["key"],
         title=document["title"],
+        challenge=document["challenge"],
         repository=document["repository"],
         provenance_label=document["provenance_label"],
         provenance_note=document["provenance_note"],

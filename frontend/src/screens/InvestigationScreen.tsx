@@ -267,7 +267,7 @@ export function InvestigationScreen() {
               <span className="note">
                 {investigationCase.purpose} Investigation started{' '}
                 {new Date(investigation.created_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})}.{' '}
-                <InternalLink to="/investigate">All investigations</InternalLink>
+                <InternalLink to={investigationCase.challenge_url}>Back to the case</InternalLink>
               </span>
               {statuses.header && (
                 <span className="note" role="status">

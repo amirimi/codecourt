@@ -2,8 +2,8 @@ import {readFileSync, readdirSync, statSync} from 'node:fs'
 import {join, relative} from 'node:path'
 import {describe, expect, it} from 'vitest'
 
-/** The investigation workbench and its list keep their own words until investigations become challenges. */
-const WORKBENCH = ['screens/InvestigateScreen.tsx', 'screens/InvestigationScreen.tsx', 'screens/CheckScreen.tsx', 'components/investigation/', 'runtime/']
+/** The investigation workbench, reached only from its challenge, keeps its own words. */
+const WORKBENCH = ['screens/InvestigationScreen.tsx', 'screens/CheckScreen.tsx', 'components/investigation/', 'runtime/']
 const ROOT = join(__dirname)
 const LABEL = /(?:>|['"`])\s*(Practice|Investigate|Track)\b/
 

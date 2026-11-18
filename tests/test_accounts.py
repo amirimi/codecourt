@@ -163,7 +163,7 @@ def test_a_second_device_resumes_the_same_work(no_accounts):
     phone.sign_in("alice", keep=False)
 
     assert phone.me["owner"]["ref"] == laptop.me["owner"]["ref"]
-    for page in ("/api/home", "/api/history", "/api/patterns", "/api/settings", "/api/investigate"):
+    for page in ("/api/home", "/api/history", "/api/patterns", "/api/settings"):
         assert phone.get(page).json() == laptop.get(page).json(), page
     assert kept_call(phone) == kept_call(laptop) is not None
 

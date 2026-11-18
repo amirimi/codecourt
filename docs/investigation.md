@@ -6,7 +6,7 @@ The engineer opens an authored case, predicts or skips, runs checks as often as 
 
 ## The workbench
 
-The engineer opens a case from Investigate or Home, reads the change and its context, and records a prediction or skips it. Each run executes the case's harness in a fresh Python interpreter in the engineer's browser and appends an observation. The engineer may revise their expectation, edit the reviewed function to try a variant, and run again before making a call.
+The engineer keeps a call on a case in a journey, opens its checks from **Run its checks**, and records a prediction or skips it. The investigation names that case as its `challenge`, and **Back to the case** returns to it. Each run executes the case's harness in a fresh Python interpreter in the engineer's browser and appends an observation. The engineer may revise their expectation, edit the reviewed function to try a variant, and run again before making a call.
 
 The left column holds what is being examined, which is the question, the code, the checks and the observation. The right column holds the engineer's reasoning, which is a next-step line, the expectation, the call, and earlier or kept work. Below 768px the prediction moves up under the question, and a sticky bar jumps between Code, Evidence and Call without unmounting anything.
 
@@ -95,9 +95,9 @@ The exported `.py` file is the script the browser executed, with the recorded ob
 
 ## Browser execution
 
-An Investigate page downloads the pinned runtime from LiCode's origin, checks each file's SHA-256 against `frontend/runtime/pyodide.json`, and hands the bytes to a sandboxed frame. The frame prepares a Worker with a fresh interpreter. A run asks the server for the script composed from the saved snapshot, executes it in that Worker, and submits what it printed through `apply`. The frame then replaces the Worker, and the next interpreter starts while the engineer reads the result.
+A workbench page downloads the pinned runtime from LiCode's origin, checks each file's SHA-256 against `frontend/runtime/pyodide.json`, and hands the bytes to a sandboxed frame. The frame prepares a Worker with a fresh interpreter. A run asks the server for the script composed from the saved snapshot, executes it in that Worker, and submits what it printed through `apply`. The frame then replaces the Worker, and the next interpreter starts while the engineer reads the result.
 
-**Runtime.** Pyodide 314.0.7 runs CPython 3.14.2 compiled to WebAssembly, with the core runtime only. The build copies its five files from the npm package, refuses any whose digest differs from the manifest, and writes gzip copies. The server serves them under `/runtime/pyodide/314.0.7/` with a one-year immutable cache, so a revisit downloads nothing. A cold visit downloads 6.4 MB compressed. Loading starts after an Investigate page renders, and Home and case pages never load it. Run stays disabled while the checks panel shows "Preparing Python…" with the bytes received, then the file check, then the interpreter start. A fresh interpreter takes about 1.25 s to start, and a check then runs in about 40 ms.
+**Runtime.** Pyodide 314.0.7 runs CPython 3.14.2 compiled to WebAssembly, with the core runtime only. The build copies its five files from the npm package, refuses any whose digest differs from the manifest, and writes gzip copies. The server serves them under `/runtime/pyodide/314.0.7/` with a one-year immutable cache, so a revisit downloads nothing. A cold visit downloads 6.4 MB compressed. Loading starts after a workbench page renders, and Home and case pages never load it. Run stays disabled while the checks panel shows "Preparing Python…" with the bytes received, then the file check, then the interpreter start. A fresh interpreter takes about 1.25 s to start, and a check then runs in about 40 ms.
 
 **Browsers.** `asyncio.run` needs JavaScript Promise Integration, which Chrome and Edge 137, Firefox 153 and Safari 27 ship. Other browsers are told that checks cannot run there, and kept records stay readable and downloadable.
 
@@ -123,7 +123,7 @@ An edit must define exactly the case's function within 40 lines and 2,000 charac
 
 ## Storage caps
 
-Every investigation page replays its whole event log, and Home, History, Investigate, Patterns and Settings replay every investigation the owner has. `app/capacity.py` bounds that work. Real use stays far below each cap.
+Every investigation page replays its whole event log, and Home, History, Patterns and Settings replay every investigation the owner has. `app/capacity.py` bounds that work. Real use stays far below each cap.
 
 | Cap | Value | Typical use |
 | --- | --- | --- |

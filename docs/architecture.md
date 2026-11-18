@@ -22,7 +22,8 @@ The backend splits by responsibility.
 | `app/accounts.py` | Accounts, the sign-in transaction, guest claims and merges, export and deletion |
 | `app/interactions.py`, `app/interaction_routes.py` | Interaction records, their accepted kinds and the per-owner cap |
 | `app/capacity.py` | The caps on steps per investigation, steps per person and investigations per person |
-| `app/activity.py` | The investigation projection that Home, History, the investigation list and Patterns share |
+| `app/activity.py` | The investigation projection that Home, History and Patterns share |
+| `app/challenges.py` | Which investigation each challenge opens after its call, checked when the app starts |
 | `app/cases/` | The authored case model, one logic module per case, and the registry |
 | `app/analytics.py` | The Umami tracker tag, written into every page when analytics is configured |
 | `app/practice.py` | Cases and journeys: the loader and its validation, the order Journeys lists them in, and the diffs built from each case's two versions |
@@ -60,7 +61,7 @@ A case's payload carries the diff, context, the four directions and, when drawn,
 `tests/` holds the Python suite, `frontend/src/**/*.test.ts(x)` the Vitest suites, and `frontend/e2e/` the Playwright journeys. [Run the tests](../CONTRIBUTING.md#run-the-tests) lists the commands.
 
 - **Accounts.** A guest claim into a new and an existing account, declining and returning to the guest, a second device, sign-out and sign-out everywhere, idle and absolute expiry, cancelled callbacks, ID tokens with the wrong audience, issuer, nonce, signature or expiry, replayed and planted callbacks, competing and repeated claims, legacy and unknown cookies, a claim refused at the storage caps, export and deletion. One Tap credentials with each of those flaws, a wrong or reused nonce, and a browser already signed in are refused. Guests are refused case calls and investigation calls with `sign_in_required`. Interaction records are checked for accepted kinds, the cap, the move at a claim, export and deletion. These tests use the controlled OpenID provider.
-- **Ownership.** One owner cannot read, change, export or reproduce another's investigations, commands, kept checks, records and scripts, and sees none of them in Home, History, Patterns, Settings, the investigation list, Journeys, a journey, a case or the export.
+- **Ownership.** One owner cannot read, change, export or reproduce another's investigations, commands, kept checks, records and scripts, and sees none of them in Home, History, Patterns, Settings, Journeys, a journey, a case or the export.
 - **Migrations.** Upgrading an empty database, a populated database from the previous release, a drifted one and a mismatched one, two migrators at once, a downgrade followed by another upgrade, and the removal of practice items with their judgments, carries, reports and seeded cohort.
 - **Investigation.** Native CPython execution of both harnesses and their exports, what the browser reports and every way it is refused (another script, another runtime, oversized output, a malformed observation, a reproduction that contradicts its exit status), how a report reads as an outcome, legacy server runs and calls against the browser runtime, the fidelity fixture against native CPython, harness failures of every kind, each case's edit allow-list, claim interpretation, staleness, call binding and reaffirmation, legacy call inference, the event rules, kept records, and standalone reproduction of exports.
 - **HTTP.** The reproduced approval sequence, both cases through shared routes, Home, History, Patterns and Settings for an investigation-only session, Start over, and legacy data.

@@ -1,5 +1,6 @@
 key: inference-request-cancellation
 title: Shield the model worker while a request waits
+challenge: shield-keeps-worker
 repository: example/inference-service
 provenance_label: Authored example
 provenance_note: Written for LiCode to exercise one cancellation path. It is not a reconstructed incident, and nothing here happened in a real service.

@@ -327,7 +327,7 @@ def test_home_history_and_patterns_describe_an_investigation_only_session():
         empty = browser.client.get("/api/home").json()
         assert empty["continue"] == []
         assert {"investigate", "kept_count"}.isdisjoint(empty)
-        assert [case["key"] for case in browser.client.get("/api/investigate").json()["cases"]] == [CASE, TENANT]
+        assert browser.client.get("/api/investigate").status_code == 404
         assert browser.client.get("/api/patterns").json()["investigation"]["investigation_count"] == 0
 
         investigation_id = browser.open()["investigation"]["id"]
@@ -361,9 +361,6 @@ def test_starting_over_lists_the_earlier_investigation_on_the_new_one():
         second = browser.client.post(f"/api/cases/{CASE}/investigations").json()["investigation"]
         assert [entry["id"] for entry in second["earlier"]] == [first]
         assert second["earlier"][0]["url"] == f"/investigate/{CASE}?investigation={first}"
-        index = browser.client.get("/api/investigate").json()["cases"][0]
-        assert index["latest"]["id"] == first
-        assert index["investigation_count"] == 1
     finally:
         browser.close()
 

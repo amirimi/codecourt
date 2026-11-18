@@ -39,6 +39,7 @@ from app.investigation_routes import router as investigation_router
 from app.interaction_routes import router as interaction_router
 from app.analytics import tracker_tag
 from app.link_preview import card_for_path, head_tags
+from app.challenges import check_challenges
 from app.practice import journeys
 from app.runtime_routes import router as runtime_router
 
@@ -54,7 +55,7 @@ OAUTH_TRANSACTION_SECONDS = 600
 async def lifespan(_: FastAPI):
     require_current(engine)
     tag_table()
-    journeys()
+    check_challenges(journeys())
     yield
 
 

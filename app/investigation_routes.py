@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 
 from app.activity import (
     LoadedInvestigation,
-    case_entries,
     investigation_summary,
     load_investigation,
     owner_investigations,
@@ -85,11 +84,6 @@ def workbench(db: Session, investigation: Investigation) -> dict[str, object]:
             earlier_investigations(db, loaded),
         ),
     }
-
-
-@router.get("/investigate")
-def investigate_index(db: Database, owner_id: OwnerId):
-    return {"cases": case_entries(owner_investigations(db, owner_id))}
 
 
 @router.get("/history")

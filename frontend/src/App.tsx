@@ -9,7 +9,6 @@ import {CaseScreen} from './screens/CaseScreen'
 import {CheckScreen} from './screens/CheckScreen'
 import {HistoryScreen} from './screens/HistoryScreen'
 import {HomeScreen} from './screens/HomeScreen'
-import {InvestigateScreen} from './screens/InvestigateScreen'
 import {InvestigationScreen} from './screens/InvestigationScreen'
 import {PatternsScreen} from './screens/PatternsScreen'
 import {AccountSection} from './screens/settings/AccountSection'
@@ -77,9 +76,9 @@ export default function App() {
         <Route path="/journeys/:journeyKey" element={<JourneyScreen />} />
         <Route path="/tracks/:journeyKey" element={<ToJourney />} />
         <Route path="/archive" element={<Navigate to="/journeys" replace />} />
+        <Route path="/investigate" element={<Navigate to="/journeys" replace />} />
         <Route path="/cases/:caseKey" element={<CaseScreen />} />
         <Route element={<RuntimeLayout />}>
-          <Route path="/investigate" element={<InvestigateScreen />} />
           <Route path="/investigate/:caseKey" element={<InvestigationScreen />} />
           <Route path="/checks/:checkId" element={<CheckScreen />} />
         </Route>

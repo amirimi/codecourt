@@ -1,0 +1,55 @@
+key: tenant-profile-cache
+repository: example/accounts-service
+language: Python
+title: Cache profile lookups to cut store round trips
+topic: Cache keys across tenants
+lesson: A cache key must name everything that decides the value, and here that includes the tenant.
+area: Caching
+situation: Every profile lookup reads the store. This change keeps loaded profiles in memory, keyed by user id.
+files:
+  - path: service/lookup.py
+    before: lookup.before.py
+    after: lookup.after.py
+views:
+  - key: caller
+    label: Caller
+    path: service/profiles.py
+    file: profiles.py
+  - key: requirement
+    label: Requirement
+    path: service/REQUIREMENTS.md
+    file: requirement.md
+directions:
+- key: carry
+  label: Carry the cache
+  detail: Serve repeated lookups from memory, keyed by user id.
+  echo: User ids repeat across tenants, so a second tenant asking for user 7 gets the first tenant's profile, which breaks T1.
+- key: narrow
+  label: Cache it, keyed by tenant too
+  detail: Key each entry by tenant and user id.
+  echo: That keeps the saving T2 allows and meets T1, because no two tenants share a key.
+- key: keep
+  label: Keep reading the store
+  detail: Read the store on every lookup.
+  echo: That is the code before this change. It meets T1 and gives up the saving.
+- key: hold
+  label: Hold, or take another approach
+  detail: Neither settles my concern.
+  echo: The cache as written mixes tenants, so another approach has to put the tenant in the key or keep reading the store.
+unwind:
+- title: Two tenants share one cache entry.
+  text: The cache is keyed by user id alone, and user ids repeat across tenants. When globex asks for user 7 after acme did, it gets acme's profile from memory, which breaks T1.
+  cites:
+  - path: service/lookup.py
+    side: new
+    text: return cache[user_id]
+  sources:
+  - label: OWASP Multi-Tenant Security Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
+    file: owasp-multi-tenant.md
+    quote: Include the tenant identifier in every cache key whose value or authorization varies by tenant.
+provenance:
+  kind: authored
+  note: Built to exercise one caching path, and it reconstructs no incident. The same code opens the tenant cache investigation.
+  reference_label: OWASP Multi-Tenant Security Cheat Sheet
+  reference_url: https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html

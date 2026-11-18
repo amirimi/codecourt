@@ -53,8 +53,8 @@ def test_changed_cases_come_from_git_status_and_a_missing_file_on_main_is_none()
 
 
 def test_the_fixture_check_runs_licodes_own_check_in_the_app_container():
-    runner = Runner({"docker compose": "The fixtures load: 14 cases in 7 journeys.\n"})
-    assert DockerFixtureCheck(Path("."), runner).run() == (True, "The fixtures load: 14 cases in 7 journeys.")
+    runner = Runner({"docker compose": "The fixtures load: 15 cases in 8 journeys.\n"})
+    assert DockerFixtureCheck(Path("."), runner).run() == (True, "The fixtures load: 15 cases in 8 journeys.")
     assert runner.calls[0][0] == ["docker", "compose", "exec", "-T", "app", "python", "-m", "app.check_fixtures"]
     assert DockerFixtureCheck(Path("."), Runner({"docker compose": "FAIL"})).run()[0] is False
 

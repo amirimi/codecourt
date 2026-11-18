@@ -70,6 +70,7 @@ def case_payload(case: AuthoredCase) -> dict[str, object]:
         "limitations": list(case.limitations),
         "proposed_source": case.proposed_source,
         "base_source": case.base_source,
+        "challenge_url": f"/cases/{case.challenge}",
     }
 
 

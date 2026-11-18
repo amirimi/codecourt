@@ -72,6 +72,7 @@ export interface PredictionOption {
 export interface InvestigationCase {
   key: string
   title: string
+  challenge_url: string
   repository: string
   provenance_label: string
   provenance_note: string
@@ -558,6 +559,7 @@ export interface JourneyAttempt {
   provenance: {kind: ProvenanceKind; label: string; note: string; link_label: string; link_url: string}
   lesson: string
   report: CaseReport | null
+  checks_url: string | null
 }
 
 export type ReportReason = 'record_wrong' | 'too_much_context' | 'other'

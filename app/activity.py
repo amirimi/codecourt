@@ -12,7 +12,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.cases import authored_cases, find_case
+from app.cases import find_case
 from app.cases.model import AuthoredCase
 from app.db import Investigation
 from app.evidence import RunIdentity, interpret, stale_reasons
@@ -179,31 +179,6 @@ def sort_key(summary: dict[str, object]) -> str:
 def started_summaries(loaded: list[LoadedInvestigation]) -> list[dict[str, object]]:
     summaries = [investigation_summary(entry) for entry in loaded if entry.started]
     return sorted(summaries, key=sort_key, reverse=True)
-
-
-def case_entries(loaded: list[LoadedInvestigation]) -> list[dict[str, object]]:
-    """Each authored case with this browser's latest started investigation of it, and how many came before."""
-    entries = []
-    for case in authored_cases():
-        mine = [entry for entry in loaded if entry.case.key == case.key and entry.started]
-        latest = None
-        if mine:
-            latest = investigation_summary(max(mine, key=last_moment))
-        entries.append(
-            {
-                "key": case.key,
-                "title": case.title,
-                "purpose": case.purpose,
-                "question": case.question,
-                "provenance": case.provenance_label,
-                "repository": case.repository,
-                "language": case.language,
-                "start_url": f"/investigate/{case.key}",
-                "latest": latest,
-                "investigation_count": len(mine),
-            }
-        )
-    return entries
 
 
 def first_settling_status(loaded: LoadedInvestigation, snapshot: str) -> str | None:

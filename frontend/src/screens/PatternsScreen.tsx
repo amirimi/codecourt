@@ -14,7 +14,7 @@ function InvestigationSection({data}: {data: InvestigationPatterns}) {
         <Stack gap="condensed">
           <p className="eyebrow">Investigations · scoped execution evidence</p>
           <p className="note">
-            No investigation steps yet. <InternalLink to="/investigate">Open an authored case →</InternalLink>
+            No investigation steps yet. <InternalLink to="/journeys">Choose a journey →</InternalLink>
           </p>
         </Stack>
       </div>

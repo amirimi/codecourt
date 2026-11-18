@@ -12,7 +12,7 @@ FIXTURES = Path(__file__).parent.parent / "fixtures"
 
 @cache
 def authored_cases() -> tuple[AuthoredCase, ...]:
-    """Every authored case in the order Investigate lists them."""
+    """Every authored investigation, in a fixed order."""
     return (
         load_authored_case(FIXTURES / "cancellation", cancellation.LOGIC),
         load_authored_case(FIXTURES / "tenant_cache", tenant_cache.LOGIC),
