@@ -1,6 +1,6 @@
 # Authoring cases
 
-An author picks a change that passes the [selection tests](#choosing-a-case), writes its case folder, lists it in a [track](#tracks), renders the [link preview cards](#link-preview-cards) again and restarts the app. A change that belongs to no larger story goes in a track of its own. Adding a case or a track requires no Python or React change.
+An author picks a change that passes the [selection tests](#choosing-a-case), writes its case folder, lists it in a [journey](#journeys), renders the [link preview cards](#link-preview-cards) again and restarts the app. A change that belongs to no larger story goes in a journey of its own. Adding a case or a journey requires no Python or React change.
 
 ## Choosing a case
 
@@ -22,15 +22,15 @@ Sources rank by how much they teach, strongest first:
 4. A security or bug fix, whose framing as a fix hints at the answer
 5. A pull request the maintainers rejected, whose outcome often rests on taste or project policy
 
-An authored case is allowed for teaching a language rule a track builds on, and it says so in its provenance. The 2026-10-11 audit applied these tests and deleted five cases that failed them.
+An authored case is allowed for teaching a language rule a journey builds on, and it says so in its provenance. The 2026-10-11 audit applied these tests and deleted five cases that failed them.
 
-## Tracks
+## Journeys
 
-Every case lives in its own folder under `app/fixtures/cases/`, named by its key, and the key is the case's address, `/cases/<key>`. A track is a file under `app/fixtures/tracks/`, named by its key. `app/fixtures/practice.yaml` lists the tracks in the order Practice shows them, so adding a case or a track needs no code change.
+Every case lives in its own folder under `app/fixtures/cases/`, named by its key, and the key is the case's address, `/cases/<key>`. A journey is a file under `app/fixtures/journeys/`, named by its key. `app/fixtures/journeys.yaml` lists the journeys in the order Journeys shows them, so adding a case or a journey needs no code change.
 
-A track file gives the `key`, `title`, a one-line `destination`, a two-sentence `introduction`, the `service` parts every case reuses, the `topics` it teaches, the `next_step` the completion state offers, and `cases` in the order the learner takes them. Every case belongs to exactly one track, and a track's cases share one `repository` and one `language`.
+A journey file gives the `key`, `title`, a one-line `destination`, a two-sentence `introduction`, the `service` parts every case reuses, the `topics` it teaches, the `next_step` the completion state offers, and `cases` in the order the learner takes them. Every case belongs to exactly one journey, and a journey's cases share one `repository` and one `language`.
 
-A track names at least one topic as a canonical tag, the same tags people's repositories yield, such as `python`, `asyncio` or `http-client`. Home leads with the unfinished track that shares the most tags with the learner, and a person without GitHub picks from the tags tracks use. Startup refuses a tag that is not in GitHub's topic format, a stop word, or an alias, and names the canonical form, so `golang` fails with a message naming `go`. Prefer the tag people already use on GitHub for a subject, because only matching tags connect a track to a person.
+A journey names at least one topic as a canonical tag, the same tags people's repositories yield, such as `python`, `asyncio` or `http-client`. Home leads with the unfinished journey that shares the most tags with the learner, and a person without GitHub picks from the tags journeys use. Startup refuses a tag that is not in GitHub's topic format, a stop word, or an alias, and names the canonical form, so `golang` fails with a message naming `go`. Prefer the tag people already use on GitHub for a subject, because only matching tags connect a journey to a person.
 
 Each case folder holds `case.yaml`, plain source files and a `sources/` folder. The author writes the code before and after the change, and the server builds the diff. The learner reads the change, chooses one of four directions and keeps the call, and the case then unwinds. The example shows one direction and one event.
 
@@ -71,7 +71,7 @@ provenance:
 
 ### Prose
 
-A track case asks no question in words, because its title, code, drawing and directions carry the decision. Every piece of prose beside the code holds at most two sentences, and startup refuses a third. That covers the `situation` in at most 120 characters, the `lesson` in at most 200, each `echo`, an event's `text` and `aside`, and a step's `text`. A sentence ends at a full stop, question mark or exclamation mark followed by a space and a capital letter or a backtick, outside inline code.
+A journey case asks no question in words, because its title, code, drawing and directions carry the decision. Every piece of prose beside the code holds at most two sentences, and startup refuses a third. That covers the `situation` in at most 120 characters, the `lesson` in at most 200, each `echo`, an event's `text` and `aside`, and a step's `text`. A sentence ends at a full stop, question mark or exclamation mark followed by a space and a capital letter or a backtick, outside inline code.
 
 ### Directions
 
@@ -115,7 +115,7 @@ Class a part `after-call` when it would hint at the failure, such as a label nam
 
 `when` is `before_call` or `after_call`, and a case needs at least one before-call scene. A scene's `label` is at most 32 characters, its `hide` lists the parts it leaves out, and it holds one to six steps. A step's `title` is at most 60 characters and its `text` at most 160. Its `lit` and `warn` list the parts it lights and marks failing, and say its whole state, because steps are not cumulative. Every step cites one line, as an event does. Each after-call scene belongs to exactly one event.
 
-`topic` names the case on the track page before an answer. `lesson` is the habit the last event offers once the learner has kept a call, and `area` labels the case where Practice introduces it.
+`topic` names the case on the journey page before an answer. `lesson` is the habit the last event offers once the learner has kept a call, and `area` labels the case where it is introduced.
 
 Backticks in the `situation`, a direction's `label`, `detail` and `echo`, an event's `text` and `aside`, a quote, `lesson` and `note` render as code.
 
@@ -137,15 +137,15 @@ record:
 
 `outcome` is `merged`, `merged_then_fixed`, `merged_then_reverted`, `closed_by_maintainer`, `superseded` or `abandoned`. `base` is the commit the change applied to and `reviewed` is the revision the case shows, each as 40 hex characters, so anyone can rebuild the excerpt. `checked_through` is the date the history was last read. `review_notes` and `later` are for authors and stay out of the page, and they are where an author gathers the history before writing its events.
 
-When a case's Unwind claims a behaviour of its code, add `evidence/check.py` to its folder. Its `run(case)` executes the case's own before and after files and asserts what Unwind says. `tests/test_track_evidence.py` runs every script and fails if a listed case lacks one.
+When a case's Unwind claims a behaviour of its code, add `evidence/check.py` to its folder. Its `run(case)` executes the case's own before and after files and asserts what Unwind says. `tests/test_journey_evidence.py` runs every script and fails if a listed case lacks one.
 
-The app loads every case and track when it starts and refuses to start unless each case offers exactly four directions with unique keys, each within its limits and with an echo. Every event must have a source, every quote must appear in its saved source, and every citation's text must appear exactly once where it points. An adapted case's events must be dated and in date order, an authored case must have exactly one undated event, and every link must use HTTPS. Startup also refuses a field it does not know, such as a leftover `hint` or `answers`, a changed file that is the same in both versions, a case folder that no track or two tracks list, a track file `practice.yaml` leaves out, a track whose cases name two repositories or two languages, and an illustration that breaks a rule under [Illustration](#illustration).
+The app loads every case and journey when it starts and refuses to start unless each case offers exactly four directions with unique keys, each within its limits and with an echo. Every event must have a source, every quote must appear in its saved source, and every citation's text must appear exactly once where it points. An adapted case's events must be dated and in date order, an authored case must have exactly one undated event, and every link must use HTTPS. Startup also refuses a field it does not know, such as a leftover `hint` or `answers`, a changed file that is the same in both versions, a case folder that no journey or two journeys list, a journey file `journeys.yaml` leaves out, a journey whose cases name two repositories or two languages, and an illustration that breaks a rule under [Illustration](#illustration).
 
-After adding a track or adding or reordering cases, update the `members` list in `track_summary` and the `positions` list in `dropoff_by_position` in `docs/track-stats.sql`. A test fails until they list every track and case in order.
+After adding a journey or adding or reordering cases, update the `members` list in `journey_summary` and the `positions` list in `dropoff_by_position` in `docs/journey-stats.sql`. A test fails until they list every journey and case in order.
 
 ## Link preview cards
 
-Every case, track and authored investigation has a link preview card, and so does the site. `app/link_preview.py` builds each card from what the page shows before an answer, and names its image after a digest of the card. Changing a title, a destination, or the opening lines of a change therefore changes an image name. The site card shows the first track's first case, so reordering tracks changes it too, and `tests/test_link_preview.py` fails until the images are rendered again:
+Every case, journey and authored investigation has a link preview card, and so does the site. `app/link_preview.py` builds each card from what the page shows before an answer, and names its image after a digest of the card. Changing a title, a destination, or the opening lines of a change therefore changes an image name. The site card shows the first journey's first case, so reordering journeys changes it too, and `tests/test_link_preview.py` fails until the images are rendered again:
 
 ```sh
 docker compose exec -T app python -m app.link_preview > /tmp/cards.json
@@ -157,4 +157,4 @@ The script draws every card from `frontend/og/card.html` into `frontend/public/o
 
 ## Reload after editing
 
-The fixture directory is mounted read-only into the running app container. Cases and tracks are read once at start, so `docker compose restart app` loads an edit. For a completely fresh PostgreSQL volume, run `docker compose down -v` followed by `docker compose up --build`.
+The fixture directory is mounted read-only into the running app container. Cases and journeys are read once at start, so `docker compose restart app` loads an edit. For a completely fresh PostgreSQL volume, run `docker compose down -v` followed by `docker compose up --build`.

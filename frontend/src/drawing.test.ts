@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {mountDrawing, showStep} from './drawing'
-import {DRAWING, aScene} from './components/track/trackFixtures'
+import {DRAWING, aScene} from './components/journey/journeyFixtures'
 
 describe('a mounted drawing', () => {
   it('prefixes every id, keeps the curator’s name as its part, and follows the arrow to the prefixed marker', () => {

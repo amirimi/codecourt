@@ -1,7 +1,7 @@
 """Write: the hand-built pair, rendered and written into a scratch copy of the fixtures from which the two hand-written
 redirect cases were removed, passes LiCode's fixture check, and writing twice changes nothing. With the hand-written
 cases present, K1 drops both. Placement fills a track to eight and continues in `<key>-2`, and a missing track is
-created with its `service` and its `practice.yaml` entry."""
+created with its `service` and its `journeys.yaml` entry."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def test_the_pair_written_into_the_fixtures_passes_check_fixtures_and_writing_tw
     tree = scratch_tree(tmp_path, HAND_WRITTEN_PAIR)
     cases = episode_cases(requests_profile)
     assert write(cases, tree, requests_profile) == "requests-credentials"
-    track = yaml.safe_load((tree / "tracks" / "requests-credentials.yaml").read_text())
+    track = yaml.safe_load((tree / "journeys" / "requests-credentials.yaml").read_text())
     assert track["cases"][-2:] == [draft.key for draft, _ in cases]
     assert (tree / "cases" / cases[0][0].key / "evidence" / "bundle.json").is_file()
     assert PYTHON is not None
@@ -114,17 +114,17 @@ def test_a_full_track_continues_in_a_second_track_titled_ii(tmp_path, requests_p
     cases = episode_cases(requests_profile)
     for draft, bundle in cases:
         write_case(draft, bundle, tree)
-    path = tree / "tracks" / "requests-credentials.yaml"
+    path = tree / "journeys" / "requests-credentials.yaml"
     document = yaml.safe_load(path.read_text())
     document["cases"] = [f"case-{index}" for index in range(7)]
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     keys = tuple(draft.key for draft, _ in cases)
     assert place(tree, requests_profile, keys, ("requests/sessions.py",)) == "requests-credentials-2"
-    second = yaml.safe_load((tree / "tracks" / "requests-credentials-2.yaml").read_text())
+    second = yaml.safe_load((tree / "journeys" / "requests-credentials-2.yaml").read_text())
     assert second["title"] == "Where credentials go II"
     assert second["cases"] == list(keys)
     assert second["topics"] == list(requests_profile.tracks[0].topics)
-    assert yaml.safe_load((tree / "practice.yaml").read_text())["tracks"][-1] == "requests-credentials-2"
+    assert yaml.safe_load((tree / "journeys.yaml").read_text())["journeys"][-1] == "requests-credentials-2"
 
 
 @needs_app
@@ -140,10 +140,10 @@ def test_a_missing_track_is_created_with_its_service_and_listed_in_practice(tmp_
     profile = requests_profile.model_copy(update={"tracks": (redirects, *requests_profile.tracks)})
     tree = scratch_tree(tmp_path, ())
     assert write(episode_cases(profile), tree, profile) == "requests-redirects"
-    created = yaml.safe_load((tree / "tracks" / "requests-redirects.yaml").read_text())
+    created = yaml.safe_load((tree / "journeys" / "requests-redirects.yaml").read_text())
     assert 1 <= len(created["service"]) <= 4
     assert all(part["signature"].startswith("def ") for part in created["service"])
-    assert yaml.safe_load((tree / "practice.yaml").read_text())["tracks"][-1] == "requests-redirects"
+    assert yaml.safe_load((tree / "journeys.yaml").read_text())["journeys"][-1] == "requests-redirects"
     assert PYTHON is not None
     fixtures = adapter(profile, PYTHON).check_fixtures(tree)
     assert fixtures.passed, fixtures.detail

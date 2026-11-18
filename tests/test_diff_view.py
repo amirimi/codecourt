@@ -1,5 +1,5 @@
 from app.patches import cited_line_keys, git_patch, parse_patch, patch_summary
-from app.practice import tracks
+from app.practice import journeys
 
 
 GO_PATCH = """@@ -10,3 +10,3 @@ func labels(code bool) Labels {
@@ -60,7 +60,7 @@ def test_cited_line_keys_cover_context_and_changed_gutters():
 
 
 def test_every_case_file_is_a_valid_patch():
-    for case in (case for track in tracks() for case in track.cases):
+    for case in (case for journey in journeys() for case in journey.cases):
         parsed = parse_patch(case.files)
         assert parsed
         assert len(parsed) == len(case.files)

@@ -2,18 +2,18 @@ import {fireEvent, render, screen, within} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
 import {describe, expect, it, vi} from 'vitest'
 import {Unwind, eventDate} from './Unwind'
-import {anAttempt, aProgress, aTrack, aTrackCase, authoredUnwind} from './trackFixtures'
-import type {TrackAttempt} from '../../types'
+import {anAttempt, aProgress, aTrack, aTrackCase, authoredUnwind} from './journeyFixtures'
+import type {JourneyAttempt} from '../../types'
 
 vi.mock('@primer/react', () => import('../../test/primerMock'))
 
-function unwind(event: number, attempt: TrackAttempt = anAttempt()) {
+function unwind(event: number, attempt: JourneyAttempt = anAttempt()) {
   const props = {onEvent: vi.fn(), onShowCite: vi.fn()}
   render(
     <MemoryRouter>
       <Unwind
-        track={aTrack()}
-        trackCase={aTrackCase()}
+        journey={aTrack()}
+        journeyCase={aTrackCase()}
         attempt={attempt}
         progress={aProgress()}
         arriving={null}

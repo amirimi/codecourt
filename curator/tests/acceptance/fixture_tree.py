@@ -33,7 +33,7 @@ def scratch_tree(root: Path, removed: tuple[str, ...]) -> Path:
     shutil.copytree(FIXTURES, tree)
     for key in removed:
         shutil.rmtree(tree / "cases" / key)
-    for path in (tree / "tracks").glob("*.yaml"):
+    for path in (tree / "journeys").glob("*.yaml"):
         document = yaml.safe_load(path.read_text())
         kept = [key for key in document["cases"] if key not in removed]
         if kept != document["cases"]:

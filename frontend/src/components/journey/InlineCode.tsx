@@ -1,6 +1,6 @@
 import {Fragment} from 'react'
 
-/** Authored track copy marks identifiers with backticks, the way a review comment would. */
+/** Authored journey copy marks identifiers with backticks, the way a review comment would. */
 export function InlineCode({text}: {text: string}) {
   return (
     <>

@@ -10,7 +10,7 @@ Read a change, decide whether you would merge it, then see whether it was revert
 
 ## Demo
 
-Open [licode.agentfolio.cloud](https://licode.agentfolio.cloud) and choose Practice or Investigate from Home. You can read cases and prepare answers as a guest. Submitting an answer needs a Google or GitHub sign-in, which also keeps your work across devices.
+Open [licode.agentfolio.cloud](https://licode.agentfolio.cloud) and start the journey Home offers, or choose one from Journeys. You can read cases and prepare answers as a guest. Submitting an answer needs a Google or GitHub sign-in, which also keeps your work across devices.
 
 ![LiCode Home for a first-time visitor, with the proposition, the opening lines of a real change, and a way into each activity](docs/assets/investigation/journey-01-home-new.png)
 
@@ -28,7 +28,7 @@ Open <http://localhost:8000> once both containers report healthy. The first star
 
 ## What you can do
 
-- **Follow a track:** Each track is one or more short cases on one theme. Cancel cleanly asks what keeps running once something is cancelled in a simplified asyncio service. Where credentials go reviews four real psf/requests changes and asks which server receives which credentials. Five more tracks each hold one real change from Django, Kubernetes, grpc-go or client_golang. A quiet line of marks shows "3/5 completed" and your day streak.
+- **Follow a journey:** Each journey is one or more short cases on one theme. Cancel cleanly asks what keeps running once something is cancelled in a simplified asyncio service. Where credentials go reviews four real psf/requests changes and asks which server receives which credentials. Five more journeys each hold one real change from Django, Kubernetes, grpc-go or client_golang. A quiet line of marks shows "3/5 completed" and your day streak.
 - **Make the call:** Read a change as GitHub shows it, with the code around it from the same commit one tab away. Press 1 to 4 to choose one of four ungraded directions, then add a note if you want.
 - **See what happened:** Unwind takes the place of the code and walks through what followed the change, each event quoting its source and citing the lines it rests on. It ends on how your direction compares and the lesson worth keeping.
 - **Investigate a pending change:** Predict what it does, run checks against its real code in a fresh Python interpreter sandboxed in your browser, and edit the reviewed function to test a variant. Your call binds to the exact code you saw, so an edit asks you to reaffirm it.

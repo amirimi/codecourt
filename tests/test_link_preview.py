@@ -19,7 +19,7 @@ from app.link_preview import (
     page_title,
     site_card,
 )
-from app.practice import tracks
+from app.practice import journeys
 from tests.support.browser import BASE_URL
 
 
@@ -75,21 +75,21 @@ def site() -> Card:
     return site_card()
 
 
-TRACK = tracks()[0]
-TRACK_CASE = TRACK.cases[0]
+JOURNEY = journeys()[0]
+JOURNEY_CASE = JOURNEY.cases[0]
 INVESTIGATION = authored_cases()[0]
 
 
-def test_a_track_card_carries_its_title_and_destination():
-    found = card(f"/tracks/{TRACK.key}")
-    assert (found.kind, found.title, found.description) == ("track", TRACK.title, TRACK.destination)
+def test_a_journey_card_carries_its_title_and_destination():
+    found = card(f"/journeys/{JOURNEY.key}")
+    assert (found.kind, found.title, found.description) == ("journey", JOURNEY.title, JOURNEY.destination)
 
 
 def test_a_case_card_names_its_title_without_backticks():
-    found = card(f"/cases/{TRACK_CASE.key}")
+    found = card(f"/cases/{JOURNEY_CASE.key}")
     assert found.kind == "case"
-    assert found.title == TRACK_CASE.title.replace("`", "")
-    assert found.description == f"Case 1 of {len(TRACK.cases)} in {TRACK.title}. Make the call on LiCode."
+    assert found.title == JOURNEY_CASE.title.replace("`", "")
+    assert found.description == f"Case 1 of {len(JOURNEY.cases)} in {JOURNEY.title}. Make the call on LiCode."
 
 
 def test_an_investigation_card_asks_its_question():
@@ -104,10 +104,10 @@ def test_an_investigation_card_asks_its_question():
         "/archive",
         "/history",
         "/items/no-such-change",
-        f"/items/{TRACK_CASE.key}",
-        "/tracks/no-such-track",
-        f"/tracks/{TRACK.key}/no-such-case",
-        f"/tracks/{TRACK.key}/{TRACK_CASE.key}",
+        f"/items/{JOURNEY_CASE.key}",
+        "/journeys/no-such-journey",
+        f"/journeys/{JOURNEY.key}/no-such-case",
+        f"/journeys/{JOURNEY.key}/{JOURNEY_CASE.key}",
         "/cases/no-such-case",
         "/investigate/no-such-case",
         "/nowhere",
@@ -130,8 +130,8 @@ def card_text(found: Card) -> str:
 
 
 def test_no_case_card_reveals_an_echo_its_unwind_or_its_lesson():
-    for track in tracks():
-        for case in track.cases:
+    for journey in journeys():
+        for case in journey.cases:
             text = card_text(card(f"/cases/{case.key}"))
             for direction in case.directions:
                 assert direction.echo not in text
@@ -143,9 +143,9 @@ def test_no_case_card_reveals_an_echo_its_unwind_or_its_lesson():
 
 
 def test_tags_are_absolute_and_drop_the_query_string():
-    tags = parsed(head_tags(card(f"/cases/{TRACK_CASE.key}"), f"/cases/{TRACK_CASE.key}", ORIGIN))
-    assert tags.meta["og:url"] == f"{ORIGIN}/cases/{TRACK_CASE.key}"
-    assert tags.meta["og:image"].startswith(f"{ORIGIN}/og/case-{TRACK_CASE.key}-")
+    tags = parsed(head_tags(card(f"/cases/{JOURNEY_CASE.key}"), f"/cases/{JOURNEY_CASE.key}", ORIGIN))
+    assert tags.meta["og:url"] == f"{ORIGIN}/cases/{JOURNEY_CASE.key}"
+    assert tags.meta["og:image"].startswith(f"{ORIGIN}/og/case-{JOURNEY_CASE.key}-")
     assert tags.meta["og:image:width"] == str(IMAGE_WIDTH)
     assert tags.meta["og:image:height"] == str(IMAGE_HEIGHT)
     assert tags.meta["twitter:card"] == "summary_large_image"
@@ -188,7 +188,7 @@ def png_size(path: Path) -> tuple[int, int]:
 
 def test_every_card_has_a_rendered_image_of_the_right_size_and_weight():
     cards = all_cards()
-    assert len(cards) == 1 + sum(1 + len(track.cases) for track in tracks()) + len(authored_cases())
+    assert len(cards) == 1 + sum(1 + len(journey.cases) for journey in journeys()) + len(authored_cases())
     for found in cards:
         image = PUBLIC / "og" / found.image_name
         assert image.is_file(), f"{found.image_name} is missing. Run the card render script."
@@ -210,7 +210,7 @@ def test_an_image_name_changes_when_its_text_changes():
 
 @pytest.mark.parametrize(
     "path",
-    ["/", f"/cases/{TRACK_CASE.key}?from=home", f"/tracks/{TRACK.key}"],
+    ["/", f"/cases/{JOURNEY_CASE.key}?from=home", f"/journeys/{JOURNEY.key}"],
 )
 def test_served_pages_carry_their_card(path):
     tags = page(path)
@@ -238,7 +238,7 @@ def test_the_icons_are_served_as_images(path, media):
     assert b"<html" not in response.content[:200].lower()
 
 
-@pytest.mark.parametrize("path", ["/", f"/cases/{TRACK_CASE.key}", f"/tracks/{TRACK.key}"])
+@pytest.mark.parametrize("path", ["/", f"/cases/{JOURNEY_CASE.key}", f"/journeys/{JOURNEY.key}"])
 def test_a_page_answers_a_head_request(path):
     response = httpx.head(f"{BASE_URL}{path}", timeout=10)
     assert response.status_code == 200
@@ -250,8 +250,8 @@ def test_a_page_answers_a_head_request(path):
     [
         ("/", "LiCode: don't rubber-stamp AI slop"),
         ("/archive", "LiCode: don't rubber-stamp AI slop"),
-        (f"/tracks/{TRACK.key}", f"{TRACK.title} · LiCode"),
-        (f"/cases/{TRACK_CASE.key}", f"{TRACK_CASE.title.replace('`', '')} · LiCode"),
+        (f"/journeys/{JOURNEY.key}", f"{JOURNEY.title} · LiCode"),
+        (f"/cases/{JOURNEY_CASE.key}", f"{JOURNEY_CASE.title.replace('`', '')} · LiCode"),
         (f"/investigate/{INVESTIGATION.key}", f"{INVESTIGATION.question} · LiCode"),
     ],
 )
@@ -261,8 +261,8 @@ def test_a_served_page_has_one_title_naming_it(path, expected):
 
 
 def test_no_page_title_reveals_an_outcome_or_an_answer():
-    for track in tracks():
-        for case in track.cases:
+    for journey in journeys():
+        for case in journey.cases:
             title = page_title(card_for_path(f"/cases/{case.key}"))
             assert all(direction.echo not in title for direction in case.directions)
             assert all(event.title not in title for event in case.unwind)

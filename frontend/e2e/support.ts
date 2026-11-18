@@ -197,3 +197,15 @@ export async function hold(page: Page, url: RegExp | string, point: HoldPoint): 
   }
 }
 
+
+/** History sits in the account menu once signed in, and beside the gear for a guest. */
+export async function openHistory(page: Page) {
+  const account = page.locator('header').getByRole('button', {name: /^Account: /})
+  if ((await account.count()) > 0) {
+    await account.click()
+    await page.getByRole('menuitem', {name: 'History'}).click()
+  } else {
+    await page.locator('header').getByRole('link', {name: 'History'}).click()
+  }
+  await expect(page).toHaveURL(/\/history$/)
+}

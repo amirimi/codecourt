@@ -17,7 +17,7 @@ npm run test:e2e
 ```
 
 - The Python suite runs inside the app container against its database. It calls the app directly at `127.0.0.1:8000` inside the container, and `tests/test_gateway.py` calls Caddy at `http://gateway:8080`, which `LICODE_TEST_GATEWAY_URL` overrides.
-- `npm run test:e2e` drives the running stack and its overlay with Playwright at `http://127.0.0.1:8000`, through the Caddy gateway. Set `PLAYWRIGHT_BASE_URL` to use another port. It launches Chrome from `/usr/bin/google-chrome` or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` when either exists, and otherwise needs `npx playwright install chromium` once. The `light` project runs every journey with a light system scheme. The `dark` project runs the layout, Home, Track and onboarding journeys again in Midnight, and `--project=light` skips it.
+- `npm run test:e2e` drives the running stack and its overlay with Playwright at `http://127.0.0.1:8000`, through the Caddy gateway. Set `PLAYWRIGHT_BASE_URL` to use another port. It launches Chrome from `/usr/bin/google-chrome` or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` when either exists, and otherwise needs `npx playwright install chromium` once. The `light` project runs every journey with a light system scheme. The `dark` project runs the layout, Home, Journey and onboarding journeys again in Midnight, and `--project=light` skips it.
 - Set `LICODE_SHOTS` to a directory to save the investigation screenshots used in the docs.
 - `python -m tests.fidelity` rewrites `frontend/e2e/fidelity.json` from native CPython. Run it after changing a harness or an edit it lists, then run the fidelity journey, which records every entry through the product in Pyodide.
 
@@ -38,7 +38,7 @@ Vite serves the client with hot reload on port 5173 and proxies `/api` and `/run
 
 ## Render the link preview cards
 
-After changing a case, a track or `frontend/og/card.html`, render the cards again from the running stack and commit the images:
+After changing a case, a journey or `frontend/og/card.html`, render the cards again from the running stack and commit the images:
 
 ```sh
 docker compose exec -T app python -m app.link_preview > /tmp/cards.json
@@ -50,7 +50,7 @@ node scripts/render-og.mjs /tmp/cards.json
 
 ## Edit the cases
 
-Cases live in `app/fixtures/cases/` and tracks in `app/fixtures/tracks/`. The app container mounts that directory read-only and reads it at start, so `docker compose restart app` loads an edit without rebuilding. For a fresh database volume, run `docker compose down -v` and start again. The [authoring guide](docs/authoring.md) has the case format and the rules startup enforces.
+Cases live in `app/fixtures/cases/` and journeys in `app/fixtures/journeys/`. The app container mounts that directory read-only and reads it at start, so `docker compose restart app` loads an edit without rebuilding. For a fresh database volume, run `docker compose down -v` and start again. The [authoring guide](docs/authoring.md) has the case format and the rules startup enforces.
 
 ## Configuration
 
@@ -96,7 +96,7 @@ The [architecture guide](docs/architecture.md#migrations) explains how the runne
 app/              FastAPI backend, accounts, seeding, statistics and the investigation engine
 app/migrations/   Alembic revisions and the frozen baseline
 app/cases/        Per-case logic for the authored investigations
-app/fixtures/     The cases, the tracks that order them, and the two authored investigations
+app/fixtures/     The cases, the journeys that order them, and the two authored investigations
 frontend/src/     React and TypeScript client built on Primer React
 frontend/e2e/     Playwright browser journeys
 tests/            pytest suite
@@ -110,13 +110,13 @@ The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The fro
 
 | Guide | Covers |
 | --- | --- |
-| [Product guide](docs/product.md) | Every practice screen, from Home through tracks, cases and Unwind to patterns |
+| [Product guide](docs/product.md) | Every practice screen, from Home through journeys, cases and Unwind to patterns |
 | [Pending-change investigation](docs/investigation.md) | The workbench, bound calls, staleness, execution limits and exported checks |
 | [Design](docs/design.md) | UI principles, the two visual registers, page layouts and the shared diff renderer |
 | [Accounts and ownership](docs/accounts.md) | Guest and account credentials, claiming guest work at sign-in, export and deletion |
 | [Architecture](docs/architecture.md) | Backend modules, migrations, what the API withholds before a call, and what the tests cover |
-| [Authoring cases](docs/authoring.md) | The case and track formats and the rules startup enforces |
-| [Track statistics](docs/track-stats.sql) | One query per figure about how people move through a track |
+| [Authoring cases](docs/authoring.md) | The case and journey formats and the rules startup enforces |
+| [Journey statistics](docs/journey-stats.sql) | One query per figure about how people move through a journey |
 | [Deployment](docs/deploy.md) | CI/CD, the request path through Cloudflare, the server layout, release order, Google sign-in setup and rollback |
 
 ## Planned and not built

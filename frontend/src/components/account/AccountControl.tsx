@@ -60,6 +60,7 @@ export function AccountControl() {
           </div>
           <ActionList>
             <ActionList.Divider />
+            <ActionList.Item onSelect={() => navigate('/history')}>History</ActionList.Item>
             <ActionList.Item onSelect={() => navigate('/settings')}>Settings</ActionList.Item>
             <ActionList.Item onSelect={() => shareSite()}>Share LiCode</ActionList.Item>
             <ActionList.Divider />

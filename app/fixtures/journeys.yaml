@@ -1,4 +1,4 @@
-tracks:
+journeys:
 - requests-credentials
 - cancel-cleanly
 - django-message-header-parser

@@ -1,4 +1,4 @@
--- Track statistics, read straight from the database.
+-- Journey statistics, read straight from the database.
 --
 -- Run one query at a time, for example:
 --   docker compose exec database psql -U licode -d licode
@@ -6,8 +6,8 @@
 --
 -- Sources. `case_attempts` holds one kept call per person and case, naming the direction they took. `seen_at` is set
 -- once the learner saw Unwind, which is what completes a case. An attempt names only its case, so a query that needs
--- a case's track lists each track's cases in the order of its file in app/fixtures/tracks/. `interaction_records`
--- holds the steps only the page sees, with kinds track_case_opened, track_view_opened and track_answer_chosen and the
+-- a case's journey lists each journey's cases in the order of its file in app/fixtures/journeys/. `interaction_records`
+-- holds the steps only the page sees, with kinds journey_case_opened, journey_view_opened and journey_answer_chosen and the
 -- case key as subject. Interaction records stop at 2,000 per person, so figures that rest on them are best effort.
 --
 -- Directions are ungraded, so no query here scores a call. Opening a caller, requirement or other view is part of
@@ -18,7 +18,7 @@
 -- Per case: people who started it (opened it or kept a call), people who kept a call, and people who completed it by
 -- seeing Unwind.
 WITH started AS (
-    SELECT session_id, subject AS case_key FROM interaction_records WHERE kind = 'track_case_opened'
+    SELECT session_id, subject AS case_key FROM interaction_records WHERE kind = 'journey_case_opened'
     UNION
     SELECT session_id, case_key FROM case_attempts
 )
@@ -77,12 +77,12 @@ WITH steps AS (
         session_id,
         subject AS case_key,
         CASE kind
-            WHEN 'track_case_opened' THEN 1
-            WHEN 'track_view_opened' THEN 2
-            WHEN 'track_answer_chosen' THEN 3
+            WHEN 'journey_case_opened' THEN 1
+            WHEN 'journey_view_opened' THEN 2
+            WHEN 'journey_answer_chosen' THEN 3
         END AS stage
     FROM interaction_records
-    WHERE kind IN ('track_case_opened', 'track_view_opened', 'track_answer_chosen')
+    WHERE kind IN ('journey_case_opened', 'journey_view_opened', 'journey_answer_chosen')
     UNION ALL
     SELECT session_id, case_key, CASE WHEN seen_at IS NULL THEN 4 ELSE 5 END FROM case_attempts
 ),
@@ -104,10 +104,10 @@ GROUP BY case_key, stage
 ORDER BY case_key, stage;
 
 
--- name: track_summary
--- Per track: people who started it and people who finished every case. Keep one row in `members` for each case its
--- track file lists.
-WITH members (track_key, case_key) AS (
+-- name: journey_summary
+-- Per journey: people who started it and people who finished every case. Keep one row in `members` for each case its
+-- journey file lists.
+WITH members (journey_key, case_key) AS (
     VALUES
         ('requests-credentials', 'netrc-hostname-lookup'),
         ('requests-credentials', 'redirect-auth-root-uri'),
@@ -124,38 +124,38 @@ WITH members (track_key, case_key) AS (
         ('prometheus-fresh-label-map', 'prometheus-fresh-label-map'),
         ('django-cache-sentinel-header', 'django-cache-sentinel-header')
 ),
-tracks AS (
-    SELECT track_key, COUNT(*) AS cases FROM members GROUP BY track_key
+journeys AS (
+    SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
 ),
 started AS (
-    SELECT session_id, detail ->> 'track' AS track_key FROM interaction_records WHERE kind = 'track_case_opened'
+    SELECT session_id, detail ->> 'journey' AS journey_key FROM interaction_records WHERE kind = 'journey_case_opened'
     UNION
-    SELECT a.session_id, m.track_key FROM case_attempts a JOIN members m ON m.case_key = a.case_key
+    SELECT a.session_id, m.journey_key FROM case_attempts a JOIN members m ON m.case_key = a.case_key
 ),
 completed AS (
-    SELECT a.session_id, m.track_key, COUNT(DISTINCT a.case_key) AS cases
+    SELECT a.session_id, m.journey_key, COUNT(DISTINCT a.case_key) AS cases
     FROM case_attempts a
     JOIN members m ON m.case_key = a.case_key
     WHERE a.seen_at IS NOT NULL
-    GROUP BY a.session_id, m.track_key
+    GROUP BY a.session_id, m.journey_key
 ),
 finishers AS (
-    SELECT c.session_id, c.track_key
+    SELECT c.session_id, c.journey_key
     FROM completed c
-    JOIN tracks t ON t.track_key = c.track_key AND c.cases = t.cases
+    JOIN journeys t ON t.journey_key = c.journey_key AND c.cases = t.cases
 )
 SELECT
-    t.track_key,
-    (SELECT COUNT(DISTINCT s.session_id) FROM started s WHERE s.track_key = t.track_key) AS started,
-    (SELECT COUNT(*) FROM finishers f WHERE f.track_key = t.track_key) AS finished
-FROM tracks t
-ORDER BY t.track_key;
+    t.journey_key,
+    (SELECT COUNT(DISTINCT s.session_id) FROM started s WHERE s.journey_key = t.journey_key) AS started,
+    (SELECT COUNT(*) FROM finishers f WHERE f.journey_key = t.journey_key) AS finished
+FROM journeys t
+ORDER BY t.journey_key;
 
 
 -- name: dropoff_by_position
--- Per case position: people who completed the case, so the drop between rows shows where a track loses people.
--- Keep the positions equal to the order in each track's file.
-WITH positions (track_key, position, case_key) AS (
+-- Per case position: people who completed the case, so the drop between rows shows where a journey loses people.
+-- Keep the positions equal to the order in each journey's file.
+WITH positions (journey_key, position, case_key) AS (
     VALUES
         ('requests-credentials', 1, 'netrc-hostname-lookup'),
         ('requests-credentials', 2, 'redirect-auth-root-uri'),
@@ -173,14 +173,14 @@ WITH positions (track_key, position, case_key) AS (
         ('django-cache-sentinel-header', 1, 'django-cache-sentinel-header')
 )
 SELECT
-    p.track_key,
+    p.journey_key,
     p.position,
     p.case_key,
     COUNT(DISTINCT a.session_id) AS completed
 FROM positions p
 LEFT JOIN case_attempts a ON a.case_key = p.case_key AND a.seen_at IS NOT NULL
-GROUP BY p.track_key, p.position, p.case_key
-ORDER BY p.track_key, p.position;
+GROUP BY p.journey_key, p.position, p.case_key
+ORDER BY p.journey_key, p.position;
 
 
 -- name: investigation_activity

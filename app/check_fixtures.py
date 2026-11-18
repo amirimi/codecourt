@@ -1,4 +1,4 @@
-"""Check every case and track the way the app does when it starts, with no database and no server.
+"""Check every case and journey the way the app does when it starts, with no database and no server.
 
 The curator and the illustrator run this against their drafts before opening a pull request, and CI runs the same
 loader. A draft that fails here would stop the app from starting, so the message is the loader's own.
@@ -18,12 +18,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--root", type=Path, default=FIXTURES, help="The fixture directory to check.")
     arguments = parser.parse_args(argv)
     try:
-        tracks = load_practice(arguments.root)
+        journeys = load_practice(arguments.root)
     except PracticeError as error:
         print(f"The fixtures are refused: {error}", file=sys.stderr)
         return 1
-    cases = sum(len(track.cases) for track in tracks)
-    print(f"The fixtures load: {cases} cases in {len(tracks)} tracks.")
+    cases = sum(len(journey.cases) for journey in journeys)
+    print(f"The fixtures load: {cases} cases in {len(journeys)} journeys.")
     return 0
 
 

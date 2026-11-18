@@ -42,7 +42,7 @@ function call(page: Page) {
 }
 
 function direction(page: Page, index: number) {
-  return call(page).locator('.track-direction input').nth(index)
+  return call(page).locator('.journey-direction input').nth(index)
 }
 
 async function practise(page: Page) {
@@ -155,7 +155,7 @@ test('the sign-in that guards Keep my call shows the prepared call, and returns 
   await page.goto(`/cases/${CASE}`)
   await expect(call(page).getByRole('button', {name: 'Sign in to keep my call'})).toBeVisible()
   await page.keyboard.press('2')
-  const chosen = await call(page).locator('.track-direction:has(input:checked) .track-direction-label').innerText()
+  const chosen = await call(page).locator('.journey-direction:has(input:checked) .journey-direction-label').innerText()
   for (const [width, height] of [[1280, 800], [375, 812]]) {
     await page.setViewportSize({width, height})
     await call(page).getByRole('button', {name: 'Sign in to keep my call'}).click()
@@ -483,14 +483,14 @@ async function keptFromGitHub(page: Page) {
 test('a guest signs in with GitHub, finds what LiCode kept behind the row, and cannot disconnect the only way in', async ({page}) => {
   const login = person('octo')
   await page.setViewportSize({width: 1280, height: 860})
-  await page.goto('/archive')
+  await page.goto('/journeys')
   await page.getByRole('button', {name: 'Sign in', exact: true}).click()
   await expect(page.getByRole('dialog')).toContainText('From GitHub')
   await page.getByRole('dialog').getByRole('button', {name: 'Continue with GitHub'}).click()
   await throughGitHub(page, login)
   await skipWelcome(page)
 
-  await expect(page).toHaveURL(/\/archive$/)
+  await expect(page).toHaveURL(/\/journeys$/)
   await page.getByRole('button', {name: `Account: @${login}`}).click()
   await page.getByRole('menuitem', {name: 'Settings'}).click()
   await expect(page).toHaveURL(/\/settings$/)
@@ -542,7 +542,7 @@ test('the old Connections and Stack addresses land on Account', async ({page}) =
   }
 })
 
-test('the account menu names who is signed in, reaches Settings and sharing, and repeats no header link', async ({page}) => {
+test('the account menu names who is signed in, reaches History, Settings and sharing, and repeats no header link', async ({page}) => {
   const subject = person('menu')
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto('/')
@@ -551,7 +551,7 @@ test('the account menu names who is signed in, reaches Settings and sharing, and
   const menu = page.getByRole('menu')
   await expect(page.getByText(`${subject}@example.test`, {exact: true}).last()).toBeVisible()
   const items = await menu.getByRole('menuitem').allTextContents()
-  expect(items).toEqual(['Settings', 'Share LiCode', 'Sign out'])
+  expect(items).toEqual(['History', 'Settings', 'Share LiCode', 'Sign out'])
   const links = await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link').allTextContents()
   expect(links.filter((link) => items.includes(link))).toEqual([])
   await menu.getByRole('menuitem', {name: 'Settings'}).click()

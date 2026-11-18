@@ -19,12 +19,12 @@ FOUND_STRENGTH = 1.0
 Profile = Mapping[str, float]
 
 
-class TopicalTrack(Protocol):
+class TopicalJourney(Protocol):
     @property
     def topics(self) -> Sequence[str]: ...
 
 
-TrackT = TypeVar("TrackT", bound=TopicalTrack)
+JourneyT = TypeVar("JourneyT", bound=TopicalJourney)
 StandingT = TypeVar("StandingT")
 
 
@@ -36,6 +36,6 @@ def score(tags: Iterable[str], profile: Profile) -> float:
     return sum((profile.get(tag, 0.0) for tag in tags), 0.0)
 
 
-def by_shared_topics(standing: list[tuple[TrackT, StandingT]], profile: Profile) -> list[tuple[TrackT, StandingT]]:
-    """Tracks sharing more of the profile first, keeping Practice's order between equals."""
+def by_shared_topics(standing: list[tuple[JourneyT, StandingT]], profile: Profile) -> list[tuple[JourneyT, StandingT]]:
+    """Journeys sharing more of the profile first, keeping Practice's order between equals."""
     return sorted(standing, key=lambda entry: -score(entry[0].topics, profile))

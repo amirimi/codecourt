@@ -1,7 +1,7 @@
 """Link preview cards: what a chat or social app shows when someone pastes a LiCode link.
 
 Crawlers read the first HTML response and never run JavaScript, so the server writes these tags into `index.html`.
-`card_for_path` picks a case, track or site card from the address. A card carries only what its page shows before an
+`card_for_path` picks a case, journey or site card from the address. A card carries only what its page shows before an
 answer. Every card has an image rendered ahead of time from `frontend/og/card.html`, named by a digest of the card's
 content, so a changed card gets a new image address and no crawler cache can pair new text with an old picture.
 
@@ -22,7 +22,7 @@ from app import practice
 from app.cases import authored_cases, find_case
 from app.cases.model import AuthoredCase
 from app.patches import parse_patch
-from app.practice import Case, Track, find_track, track_of, tracks
+from app.practice import Case, Journey, find_journey, journey_of, journeys
 
 
 TEMPLATE_VERSION = 3
@@ -38,9 +38,9 @@ SITE_DESCRIPTION = (
 SITE_HEADLINE = "Your agent writes fast. Your judgment decides what ships."
 SITE_SUBLINE = "Real changes from prominent open-source projects."
 
-CardKind = Literal["site", "track", "case", "investigation"]
+CardKind = Literal["site", "journey", "case", "investigation"]
 
-TRACK_PATH = re.compile(r"^/tracks/([^/]+)/?$")
+JOURNEY_PATH = re.compile(r"^/journeys/([^/]+)/?$")
 CASE_PATH = re.compile(r"^/cases/([^/]+)/?$")
 INVESTIGATION_PATH = re.compile(r"^/investigate/([^/]+)/?$")
 
@@ -84,8 +84,8 @@ def opening_lines(files: Sequence[dict[str, str]]) -> tuple[str, ...]:
 
 
 def site_card() -> Card:
-    """The card for every address that is not a case or a track, with the first track's first change as its code."""
-    featured = tracks()[0].cases[0]
+    """The card for every address that is not a case or a journey, with the first journey's first change as its code."""
+    featured = journeys()[0].cases[0]
     return Card(
         kind="site",
         key="site",
@@ -100,32 +100,32 @@ def site_card() -> Card:
     )
 
 
-def track_card(track: Track) -> Card:
+def journey_card(journey: Journey) -> Card:
     return Card(
-        kind="track",
-        key=track.key,
-        title=track.title,
-        description=track.destination,
-        headline=track.title,
-        subline=track.destination,
+        kind="journey",
+        key=journey.key,
+        title=journey.title,
+        description=journey.destination,
+        headline=journey.title,
+        subline=journey.destination,
         code=(),
-        code_label=f"{len(track.cases)} cases · {track.language}",
-        steps=len(track.cases),
-        image_alt=f"LiCode track: {track.title}",
+        code_label=f"{len(journey.cases)} cases · {journey.language}",
+        steps=len(journey.cases),
+        image_alt=f"LiCode journey: {journey.title}",
     )
 
 
 def case_card(case: Case) -> Card:
     title = plain(case.title)
-    track = track_of(case)
-    position = track.position(case.key)
+    journey = journey_of(case)
+    position = journey.position(case.key)
     return Card(
         kind="case",
         key=case.key,
         title=title,
-        description=f"Case {position} of {len(track.cases)} in {track.title}. Make the call on LiCode.",
+        description=f"Case {position} of {len(journey.cases)} in {journey.title}. Make the call on LiCode.",
         headline=title,
-        subline=f"{track.title} · case {position} of {len(track.cases)}",
+        subline=f"{journey.title} · case {position} of {len(journey.cases)}",
         code=opening_lines(case.files),
         code_label=case.files[0]["path"],
         steps=0,
@@ -150,11 +150,11 @@ def investigation_card(case: AuthoredCase) -> Card:
 
 
 def matched_card(path: str) -> Card | None:
-    if found := TRACK_PATH.match(path):
-        track = find_track(found.group(1))
-        if track is None:
+    if found := JOURNEY_PATH.match(path):
+        journey = find_journey(found.group(1))
+        if journey is None:
             return None
-        return track_card(track)
+        return journey_card(journey)
     if found := CASE_PATH.match(path):
         case = practice.find_case(found.group(1))
         if case is None:
@@ -169,7 +169,7 @@ def matched_card(path: str) -> Card | None:
 
 
 def card_for_path(path: str) -> Card:
-    """The card for an address. Anything that is not a known case or track gets the site card."""
+    """The card for an address. Anything that is not a known case or journey gets the site card."""
     found = matched_card(path)
     if found is not None:
         return found
@@ -178,9 +178,9 @@ def card_for_path(path: str) -> Card:
 
 def all_cards() -> list[Card]:
     cards = [site_card()]
-    for track in tracks():
-        cards.append(track_card(track))
-        cards.extend(case_card(case) for case in track.cases)
+    for journey in journeys():
+        cards.append(journey_card(journey))
+        cards.extend(case_card(case) for case in journey.cases)
     cards.extend(investigation_card(case) for case in authored_cases())
     return cards
 
@@ -190,7 +190,7 @@ def page_title(card: Card) -> str:
     match card.kind:
         case "site":
             return SITE_TITLE
-        case "track" | "case" | "investigation":
+        case "journey" | "case" | "investigation":
             return f"{plain(card.title)} · {SITE_NAME}"
         case _:
             assert_never(card.kind)

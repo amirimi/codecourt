@@ -8,14 +8,14 @@ import psycopg
 import pytest
 
 from app.case_reports import MAX_REPORTS_PER_OWNER
-from app.practice import find_track
+from app.practice import find_journey
 from tests.support.browser import Browser, database_url, delete_owners
 
 
 QUERIES = Path(__file__).parent.parent / "docs" / "case-reports.sql"
-TRACK = "cancel-cleanly"
-CASE = find_track(TRACK).cases[0].key
-OTHER_CASE = find_track(TRACK).cases[1].key
+JOURNEY = "cancel-cleanly"
+CASE = find_journey(JOURNEY).cases[0].key
+OTHER_CASE = find_journey(JOURNEY).cases[1].key
 
 
 def signed_in() -> Browser:
@@ -42,7 +42,7 @@ def attempt(browser: Browser, client_id: str | None = None, case_key: str = CASE
         f"/api/cases/{case_key}/attempts",
         json={
             "attempt_id": client_id or str(uuid4()),
-            "direction": find_track(TRACK).case(case_key).directions[0].key,
+            "direction": find_journey(JOURNEY).case(case_key).directions[0].key,
             "opened_views": [],
             "elapsed_ms": 9_000,
         },
@@ -76,7 +76,7 @@ def test_a_report_is_kept_once_and_replaced_in_place(people):
     assert stored(alice.owner_id) == [(attempt_id, "other", "The diff is cut short.")]
 
 
-def test_a_track_report_follows_its_attempt_into_every_payload(people):
+def test_a_journey_report_follows_its_attempt_into_every_payload(people):
     alice = people()
     client_id = str(uuid4())
     first = attempt(alice, client_id)

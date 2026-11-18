@@ -1,6 +1,6 @@
 """Topics from repository tags: normalising tags through aliases and stop words, the two-year window, points that
 age with a repository's last push and scale with how common a topic is on GitHub, the floor below which a tag is never
-suggested, the main list and the collapsed rest, and filling the list with the tags tracks use."""
+suggested, the main list and the collapsed rest, and filling the list with the tags journeys use."""
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta, timezone
@@ -47,7 +47,7 @@ TABLE = TagTable(
     stop_words=frozenset({"oss", "good-first-issue"}),
     stop_prefixes=("hacktoberfest",),
 )
-TRACKS = (("python", "asyncio", "concurrency"), ("python", "requests", "tls"))
+JOURNEYS = (("python", "asyncio", "concurrency"), ("python", "requests", "tls"))
 
 
 def repository(language: str | None, *tags: str, days_ago: int = 10, uses: tuple[str, ...] = ()) -> RepositorySignals:
@@ -65,7 +65,7 @@ def offer(snapshot: Sequence[RepositorySignals], counts: Mapping[str, int] | Non
     points = tag_points(TABLE, snapshot, NOW)
     if counts is None:
         counts = {tag: 1_000_000 for tag in points.points}
-    return candidates(TABLE, points, TRACKS, counts)
+    return candidates(TABLE, points, JOURNEYS, counts)
 
 
 def group(offered: Candidates, name: str) -> list[str]:
@@ -149,7 +149,7 @@ def test_the_strongest_five_start_selected():
     assert offered.preselected == tuple(tags(offered.topics)[:PRESELECTED])
 
 
-def test_tags_that_tracks_use_fill_the_list_and_never_repeat_a_repository_tag():
+def test_tags_that_journeys_use_fill_the_list_and_never_repeat_a_repository_tag():
     offered = offer((repository("Python", "llm"),))
     assert [(entry.tag, entry.group) for entry in offered.topics] == [
         ("llm", "repositories"),
@@ -161,7 +161,7 @@ def test_tags_that_tracks_use_fill_the_list_and_never_repeat_a_repository_tag():
     ]
 
 
-def test_without_a_snapshot_only_the_tags_tracks_use_are_offered_and_none_start_selected():
+def test_without_a_snapshot_only_the_tags_journeys_use_are_offered_and_none_start_selected():
     offered = offer(())
     assert tags(offered.topics) == ["python", "asyncio", "concurrency", "requests", "tls"]
     assert {entry.group for entry in offered.topics} == {"licode"}
@@ -298,7 +298,7 @@ def test_with_nothing_counted_the_strongest_fill_the_main_list_and_the_rest_wait
     assert offered.preselected == tuple(names[:PRESELECTED])
 
 
-def test_a_track_tag_below_the_floor_is_still_offered_on_licode():
+def test_a_journey_tag_below_the_floor_is_still_offered_on_licode():
     offered = offer((repository(None, "tls"),), {"tls": 400})
     assert "tls" in group(offered, "licode")
 

@@ -2,7 +2,7 @@ from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 from app.case_progress import local_date, next_case, parse_zone, streak_length
-from app.practice import find_track
+from app.practice import find_journey
 
 
 LOS_ANGELES = ZoneInfo("America/Los_Angeles")
@@ -43,10 +43,10 @@ def test_a_missed_day_resets_the_streak():
 
 
 def test_the_next_case_follows_the_current_one_and_then_wraps_to_the_first_left():
-    track = find_track("cancel-cleanly")
-    keys = [case.key for case in track.cases]
-    assert next_case(track, frozenset(), None).key == keys[0]
-    assert next_case(track, frozenset({keys[0]}), None).key == keys[1]
-    assert next_case(track, frozenset({keys[0], keys[2]}), keys[2]).key == keys[3]
-    assert next_case(track, frozenset(keys[1:]), keys[4]).key == keys[0]
-    assert next_case(track, frozenset(keys), keys[4]) is None
+    journey = find_journey("cancel-cleanly")
+    keys = [case.key for case in journey.cases]
+    assert next_case(journey, frozenset(), None).key == keys[0]
+    assert next_case(journey, frozenset({keys[0]}), None).key == keys[1]
+    assert next_case(journey, frozenset({keys[0], keys[2]}), keys[2]).key == keys[3]
+    assert next_case(journey, frozenset(keys[1:]), keys[4]).key == keys[0]
+    assert next_case(journey, frozenset(keys), keys[4]) is None

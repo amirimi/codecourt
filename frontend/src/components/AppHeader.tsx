@@ -1,4 +1,4 @@
-import {GearIcon} from '@primer/octicons-react'
+import {GearIcon, HistoryIcon} from '@primer/octicons-react'
 import {useLocation} from 'react-router-dom'
 import {activeSection, isToolRoute, type Section} from '../layout'
 import {InternalLink} from './InternalLink'
@@ -8,10 +8,13 @@ import {useIdentity} from '../identity/IdentityProvider'
 
 /** The places a person deliberately goes. The wordmark is the only way Home, and the account menu holds the rest. */
 const destinations: Array<{path: string; label: string; section: Section}> = [
-  {path: '/archive', label: 'Practice', section: 'practice'},
-  {path: '/investigate', label: 'Investigate', section: 'investigate'},
-  {path: '/history', label: 'History', section: 'history'},
+  {path: '/journeys', label: 'Journeys', section: 'journeys'},
 ]
+
+function iconClass(on: boolean) {
+  if (on) return 'chrome-nav-link chrome-nav-icon on'
+  return 'chrome-nav-link chrome-nav-icon'
+}
 
 export function AppHeader() {
   const location = useLocation()
@@ -41,14 +44,14 @@ export function AppHeader() {
       </nav>
       <div className="chrome-tools">
         {me.account === null && (
-          <InternalLink
-            to="/settings"
-            className={active === 'settings' ? 'chrome-nav-link chrome-nav-icon on' : 'chrome-nav-link chrome-nav-icon'}
-            ariaCurrent={active === 'settings'}
-            label="Settings"
-          >
-            <GearIcon size={16} />
-          </InternalLink>
+          <>
+            <InternalLink to="/history" className={iconClass(active === 'history')} ariaCurrent={active === 'history'} label="History">
+              <HistoryIcon size={16} />
+            </InternalLink>
+            <InternalLink to="/settings" className={iconClass(active === 'settings')} ariaCurrent={active === 'settings'} label="Settings">
+              <GearIcon size={16} />
+            </InternalLink>
+          </>
         )}
         <AccountControl />
       </div>

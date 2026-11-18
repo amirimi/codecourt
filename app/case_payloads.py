@@ -1,4 +1,4 @@
-"""Response shapes for cases and tracks. Before a call is kept, nothing here carries an echo, Unwind or the lesson."""
+"""Response shapes for cases and journeys. Before a call is kept, nothing here carries an echo, Unwind or the lesson."""
 
 from __future__ import annotations
 
@@ -14,31 +14,37 @@ from app.case_reports import report_on, report_payload
 from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
 from app.patches import excerpt, patch_summary
-from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Track, ViewCitation, track_of, tracks
+from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Journey, ViewCitation, find_case, journey_of, journeys
 from app.suggestions import Profile, by_shared_topics
 
 
-StepState = Literal["done", "next", "open"]
+StepState = Literal["done", "next"]
 
 
 def case_url(case: Case) -> str:
     return f"/cases/{case.key}"
 
 
-def step_state(case: Case, summary: Progress) -> StepState:
-    if case.key in summary.completed:
-        return "done"
-    if summary.next_case is not None and summary.next_case.key == case.key:
-        return "next"
-    return "open"
+def reached(journey: Journey, summary: Progress) -> list[tuple[Case, StepState]]:
+    """Every challenge this learner completed and the first one they have not, in journey order. No payload lists any
+    other, so a journey discloses only its count of the challenges ahead."""
+    steps: list[tuple[Case, StepState]] = []
+    waiting = False
+    for case in journey.cases:
+        if case.key in summary.completed:
+            steps.append((case, "done"))
+        elif not waiting:
+            steps.append((case, "next"))
+            waiting = True
+    return steps
 
 
-def progress_payload(track: Track, summary: Progress) -> dict[str, object]:
+def progress_payload(journey: Journey, summary: Progress) -> dict[str, object]:
     next_case = None
     if summary.next_case is not None:
         next_case = {
             "key": summary.next_case.key,
-            "position": track.position(summary.next_case.key),
+            "position": journey.position(summary.next_case.key),
             "title": summary.next_case.title,
             "url": case_url(summary.next_case),
         }
@@ -51,43 +57,50 @@ def progress_payload(track: Track, summary: Progress) -> dict[str, object]:
         "steps": [
             {
                 "key": case.key,
-                "position": track.position(case.key),
+                "position": journey.position(case.key),
                 "title": case.title,
                 "topic": case.topic,
                 "url": case_url(case),
-                "state": step_state(case, summary),
+                "state": state,
             }
-            for case in track.cases
+            for case, state in reached(journey, summary)
         ],
     }
 
 
-def track_payload(track: Track) -> dict[str, object]:
+def journey_payload(journey: Journey) -> dict[str, object]:
     return {
-        "key": track.key,
-        "title": track.title,
-        "repository": track.repository,
-        "language": track.language,
-        "destination": track.destination,
-        "introduction": track.introduction,
-        "url": f"/tracks/{track.key}",
-        "service": [{"name": part.name, "signature": part.signature} for part in track.service],
-        "next_step": {"label": track.next_step.label, "url": track.next_step.url, "note": track.next_step.note},
+        "key": journey.key,
+        "title": journey.title,
+        "repository": journey.repository,
+        "language": journey.language,
+        "destination": journey.destination,
+        "introduction": journey.introduction,
+        "url": f"/journeys/{journey.key}",
+        "service": [{"name": part.name, "signature": part.signature} for part in journey.service],
+        "next_step": {"label": journey.next_step.label, "url": journey.next_step.url, "note": journey.next_step.note},
     }
 
 
-def summary_payload(track: Track, summary: Progress) -> dict[str, object]:
-    return {**track_payload(track), "progress": progress_payload(track, summary)}
+def entry_url(journey: Journey, summary: Progress) -> str:
+    """Entering a journey opens the first challenge the learner has not finished, or the journey once all are."""
+    if summary.next_case is None:
+        return f"/journeys/{journey.key}"
+    return case_url(summary.next_case)
 
 
-def every_track(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[tuple[Track, Progress]]:
-    return [(track, progress(db, owner_id, track, zone, now, None)) for track in tracks()]
+def summary_payload(journey: Journey, summary: Progress) -> dict[str, object]:
+    return {**journey_payload(journey), "entry_url": entry_url(journey, summary), "progress": progress_payload(journey, summary)}
+
+
+def every_journey(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[tuple[Journey, Progress]]:
+    return [(journey, progress(db, owner_id, journey, zone, now, None)) for journey in journeys()]
 
 
 def featured(
-    db: Session, owner_id: str, standing: list[tuple[Track, Progress]], profile: Profile
-) -> tuple[Track, Progress]:
-    """The unfinished track of the latest attempt, else the unfinished one sharing most of the learner's profile, else the
+    db: Session, owner_id: str, standing: list[tuple[Journey, Progress]], profile: Profile
+) -> tuple[Journey, Progress]:
+    """The unfinished journey of the latest attempt, else the unfinished one sharing most of the learner's profile, else the
     first. A journey of one finishes with its only call, so the next one leads Home after it."""
     latest = db.scalar(
         select(CaseAttempt.case_key)
@@ -95,30 +108,31 @@ def featured(
         .order_by(CaseAttempt.created_at.desc())
         .limit(1)
     )
-    for track, summary in standing:
-        if latest is not None and track.case(latest) is not None and not summary.finished:
-            return track, summary
-    for track, summary in by_shared_topics(standing, profile):
+    for journey, summary in standing:
+        if latest is not None and journey.case(latest) is not None and not summary.finished:
+            return journey, summary
+    for journey, summary in by_shared_topics(standing, profile):
         if not summary.finished:
-            return track, summary
+            return journey, summary
     return standing[0]
 
 
-def home_tracks(db: Session, owner_id: str, profile: Profile, zone: ZoneInfo, now: datetime) -> dict[str, object]:
-    """Home shows one track in full and names the others, so the band keeps one primary action. The learner's profile
-    decides which track leads when no attempt does, and their saved topics head the page."""
-    standing = every_track(db, owner_id, zone, now)
-    track, summary = featured(db, owner_id, standing, profile)
+def home_journeys(db: Session, owner_id: str, profile: Profile, zone: ZoneInfo, now: datetime) -> dict[str, object]:
+    """Home shows one journey in full and names the others, so the band keeps one primary action. The learner's profile
+    decides which journey leads when no attempt does, and their saved topics head the page."""
+    standing = every_journey(db, owner_id, zone, now)
+    journey, summary = featured(db, owner_id, standing, profile)
     others = [
-        {"key": other.key, "title": other.title, "url": f"/tracks/{other.key}", "completed": len(state.completed), "total": state.total}
+        {"key": other.key, "title": other.title, "url": entry_url(other, state), "completed": len(state.completed), "total": state.total}
         for other, state in by_shared_topics(standing, profile)
-        if other.key != track.key
+        if other.key != journey.key
     ]
     return {
-        "track": summary_payload(track, summary),
-        "other_tracks": others,
+        "journey": summary_payload(journey, summary),
+        "other_journeys": others,
+        "in_progress": [other for other in others if 0 < other["completed"] < other["total"]],
         "topics": tag_labels(owner_tags(db, owner_id)),
-        "specimen": specimen_payload(summary.next_case or track.cases[0]),
+        "specimen": specimen_payload(summary.next_case or journey.cases[0]),
     }
 
 
@@ -127,8 +141,8 @@ def specimen_payload(case: Case) -> dict[str, object]:
     return {"key": case.key, "url": case_url(case), "introduction": case_introduction(case), **excerpt(case.files)}
 
 
-def all_track_summaries(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[dict[str, object]]:
-    return [summary_payload(track, summary) for track, summary in every_track(db, owner_id, zone, now)]
+def all_journey_summaries(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[dict[str, object]]:
+    return [summary_payload(journey, summary) for journey, summary in every_journey(db, owner_id, zone, now)]
 
 
 def citation_payload(cite: Citation) -> dict[str, object]:
@@ -262,11 +276,11 @@ def case_introduction(case: Case) -> dict[str, object]:
     }
 
 
-def case_payload(track: Track, case: Case) -> dict[str, object]:
+def case_payload(journey: Journey, case: Case) -> dict[str, object]:
     return {
         "introduction": case_introduction(case),
         "key": case.key,
-        "position": track.position(case.key),
+        "position": journey.position(case.key),
         "title": case.title,
         "topic": case.topic,
         "situation": case.situation,
@@ -292,14 +306,36 @@ def case_payload(track: Track, case: Case) -> dict[str, object]:
 
 
 def case_screen_payload(db: Session, owner_id: str, case: Case, zone: ZoneInfo, now: datetime) -> dict[str, object]:
-    track = track_of(case)
+    journey = journey_of(case)
     kept = kept_call(db, owner_id, case.key)
     kept_payload = None
     if kept is not None:
         kept_payload = attempt_payload(case, kept, report_on(db, kept))
     return {
-        "track": track_payload(track),
-        "case": case_payload(track, case),
+        "journey": journey_payload(journey),
+        "case": case_payload(journey, case),
         "attempt": kept_payload,
-        "progress": progress_payload(track, progress(db, owner_id, track, zone, now, case.key)),
+        "progress": progress_payload(journey, progress(db, owner_id, journey, zone, now, case.key)),
     }
+
+
+def call_entries(db: Session, owner_id: str) -> list[dict[str, object]]:
+    """Every call this owner kept, for History, with the journey it belongs to and the direction it took."""
+    entries = []
+    for attempt in db.scalars(select(CaseAttempt).where(CaseAttempt.owner_id == owner_id)):
+        case = find_case(attempt.case_key)
+        assert case is not None, "A kept call names a case the fixtures hold."
+        direction = case.direction(attempt.direction_key)
+        assert direction is not None, "A kept call names one of its case's directions."
+        entries.append(
+            {
+                "kind": "call",
+                "id": attempt.id,
+                "title": case.title,
+                "journey": journey_of(case).title,
+                "direction": direction.label,
+                "url": case_url(case),
+                "at": attempt.created_at.isoformat(),
+            }
+        )
+    return entries

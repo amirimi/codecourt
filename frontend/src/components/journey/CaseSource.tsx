@@ -1,10 +1,10 @@
 import {FileIcon} from '@primer/octicons-react'
 import {Detail} from '../Detail'
-import type {TrackAttempt} from '../../types'
+import type {JourneyAttempt} from '../../types'
 import {InlineCode} from './InlineCode'
 
 interface Props {
-  provenance: TrackAttempt['provenance']
+  provenance: JourneyAttempt['provenance']
   checkedThrough: string | null
 }
 
@@ -13,14 +13,14 @@ interface Props {
 export function CaseSource({provenance, checkedThrough}: Props) {
   return (
     <Detail icon={FileIcon} label="Source">
-      <div className="track-source">
-        <p className="track-source-kind" data-kind={provenance.kind}>
+      <div className="journey-source">
+        <p className="journey-source-kind" data-kind={provenance.kind}>
           {provenance.label}
         </p>
         <p className="note">
           <InlineCode text={provenance.note} />
         </p>
-        <a className="track-source-link" href={provenance.link_url} target="_blank" rel="noreferrer">
+        <a className="journey-source-link" href={provenance.link_url} target="_blank" rel="noreferrer">
           {provenance.link_label}
         </a>
         {checkedThrough && <p className="unwind-checked">History checked through {checkedThrough}.</p>}

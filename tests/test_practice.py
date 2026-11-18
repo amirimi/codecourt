@@ -13,16 +13,16 @@ from app.practice import (
     ViewCitation,
     cases,
     find_case,
-    find_track,
+    find_journey,
     language_of,
     load_practice,
     sentence_count,
     source_kind,
-    tracks,
+    journeys,
 )
 
 
-TRACK = "cancel-cleanly"
+JOURNEY = "cancel-cleanly"
 REQUESTS = "requests-credentials"
 JOURNEYS_OF_ONE = [
     "django-message-header-parser",
@@ -33,28 +33,28 @@ JOURNEYS_OF_ONE = [
 ]
 
 
-def test_the_cancellation_track_holds_five_ordered_cases_from_one_service():
-    track = find_track(TRACK)
-    assert track is not None
-    assert [track.position(case.key) for case in track.cases] == [1, 2, 3, 4, 5]
-    assert len({case.key for case in track.cases}) == 5
-    assert track.repository == "example/inference-service"
-    assert track.next_step.url.startswith("/investigate/")
+def test_the_cancellation_journey_holds_five_ordered_cases_from_one_service():
+    journey = find_journey(JOURNEY)
+    assert journey is not None
+    assert [journey.position(case.key) for case in journey.cases] == [1, 2, 3, 4, 5]
+    assert len({case.key for case in journey.cases}) == 5
+    assert journey.repository == "example/inference-service"
+    assert journey.next_step.url.startswith("/investigate/")
 
 
-def test_practice_lists_its_tracks_in_order_and_every_case_folder_once():
-    assert [track.key for track in tracks()] == [REQUESTS, TRACK, *JOURNEYS_OF_ONE]
+def test_practice_lists_its_journeys_in_order_and_every_case_folder_once():
+    assert [journey.key for journey in journeys()] == [REQUESTS, JOURNEY, *JOURNEYS_OF_ONE]
     keys = [case.key for case in cases()]
-    assert keys == [case.key for track in tracks() for case in track.cases]
+    assert keys == [case.key for journey in journeys() for case in journey.cases]
     assert sorted(keys) == sorted(path.name for path in (FIXTURES / "cases").iterdir() if path.is_dir())
 
 
 @pytest.mark.parametrize("key", JOURNEYS_OF_ONE)
-def test_each_rewritten_change_is_a_case_alone_in_its_own_track(key):
-    track = find_track(key)
+def test_each_rewritten_change_is_a_case_alone_in_its_own_journey(key):
+    journey = find_journey(key)
     case = find_case(key)
-    assert track is not None and case is not None
-    assert [entry.key for entry in track.cases] == [key]
+    assert journey is not None and case is not None
+    assert [entry.key for entry in journey.cases] == [key]
     assert case.provenance.kind == "adapted"
     assert case.record is not None
 
@@ -64,9 +64,9 @@ def test_go_sources_are_read_as_go():
     assert {case.language for case in cases() if case.files[0]["path"].endswith(".go")} == {"Go"}
 
 
-def test_every_case_names_the_repository_and_language_of_its_track():
-    for track in tracks():
-        assert {(case.repository, case.language) for case in track.cases} == {(track.repository, track.language)}
+def test_every_case_names_the_repository_and_language_of_its_journey():
+    for journey in journeys():
+        assert {(case.repository, case.language) for case in journey.cases} == {(journey.repository, journey.language)}
 
 
 def test_every_case_offers_four_directions_each_with_an_echo():
@@ -113,7 +113,7 @@ def test_no_case_carries_a_hint_or_an_answer_key():
 
 def test_adaptations_link_their_source_and_authored_cases_link_a_reference():
     kinds = {}
-    for case in find_track(TRACK).cases:
+    for case in find_journey(JOURNEY).cases:
         provenance = case.provenance
         kinds[case.key] = provenance.kind
         assert provenance.link_url.startswith("https://")
@@ -123,13 +123,13 @@ def test_adaptations_link_their_source_and_authored_cases_link_a_reference():
     assert list(kinds.values()).count("authored") == 3
 
 
-def test_the_requests_track_adapts_four_real_changes_and_records_what_became_of_each():
-    track = find_track(REQUESTS)
-    assert track is not None
-    assert track.repository == "psf/requests"
-    outcomes = [case.record.outcome for case in track.cases if case.record is not None]
+def test_the_requests_journey_adapts_four_real_changes_and_records_what_became_of_each():
+    journey = find_journey(REQUESTS)
+    assert journey is not None
+    assert journey.repository == "psf/requests"
+    outcomes = [case.record.outcome for case in journey.cases if case.record is not None]
     assert outcomes == ["merged", "merged_then_fixed", "merged", "merged_then_reverted"]
-    for case in track.cases:
+    for case in journey.cases:
         assert case.provenance.kind == "adapted"
         assert all(source.url.startswith("https://") for event in case.unwind for source in event.sources)
         assert case.topic and case.lesson and case.area
@@ -142,9 +142,9 @@ def test_every_record_names_its_outcome_in_words():
 
 
 def copy_corpus(tmp_path: Path) -> Path:
-    for name in ("cases", "tracks"):
+    for name in ("cases", "journeys"):
         shutil.copytree(FIXTURES / name, tmp_path / name)
-    shutil.copy(FIXTURES / "practice.yaml", tmp_path / "practice.yaml")
+    shutil.copy(FIXTURES / "journeys.yaml", tmp_path / "journeys.yaml")
     shutil.copy(FIXTURES / "topic_aliases.json", tmp_path / "topic_aliases.json")
     shutil.copy(FIXTURES / "topic_aliases_extra.yaml", tmp_path / "topic_aliases_extra.yaml")
     return tmp_path
@@ -160,13 +160,13 @@ def rewrite_case(root: Path, key: str, change) -> None:
     rewrite(root / "cases" / key / "case.yaml", change)
 
 
-def rewrite_track(root: Path, key: str, change) -> None:
-    rewrite(root / "tracks" / f"{key}.yaml", change)
+def rewrite_journey(root: Path, key: str, change) -> None:
+    rewrite(root / "journeys" / f"{key}.yaml", change)
 
 
 def test_the_copied_corpus_loads_as_the_fixtures_do(tmp_path):
     root = copy_corpus(tmp_path)
-    assert [track.key for track in load_practice(root)] == [track.key for track in tracks()]
+    assert [journey.key for journey in load_practice(root)] == [journey.key for journey in journeys()]
 
 
 def refused(tmp_path: Path, key: str, change, message: str) -> None:
@@ -334,87 +334,87 @@ def test_a_citation_of_text_the_case_does_not_hold_is_refused(tmp_path, cite, me
     refused(tmp_path, "shared-ssl-context", lambda document: document["unwind"][0].update(cites=[cite]), message)
 
 
-def test_a_case_no_track_lists_is_refused(tmp_path):
+def test_a_case_no_journey_lists_is_refused(tmp_path):
     root = copy_corpus(tmp_path)
-    rewrite_track(root, TRACK, lambda document: document["cases"].remove("shutdown-before-cleanup"))
-    with pytest.raises(PracticeError, match="No track lists shutdown-before-cleanup"):
+    rewrite_journey(root, JOURNEY, lambda document: document["cases"].remove("shutdown-before-cleanup"))
+    with pytest.raises(PracticeError, match="No journey lists shutdown-before-cleanup"):
         load_practice(root)
 
 
-def test_a_case_two_tracks_list_is_refused(tmp_path):
+def test_a_case_two_journeys_list_is_refused(tmp_path):
     root = copy_corpus(tmp_path)
-    rewrite_track(root, REQUESTS, lambda document: document["cases"].append("taskgroup-batch"))
+    rewrite_journey(root, REQUESTS, lambda document: document["cases"].append("taskgroup-batch"))
     with pytest.raises(PracticeError, match="taskgroup-batch is listed more than once"):
         load_practice(root)
 
 
-def test_a_track_that_lists_a_missing_case_is_refused(tmp_path):
+def test_a_journey_that_lists_a_missing_case_is_refused(tmp_path):
     root = copy_corpus(tmp_path)
-    rewrite_track(root, TRACK, lambda document: document["cases"].append("no-such-case"))
+    rewrite_journey(root, JOURNEY, lambda document: document["cases"].append("no-such-case"))
     with pytest.raises(PracticeError, match="no-such-case, which has no case folder"):
         load_practice(root)
 
 
 @pytest.mark.parametrize(("field", "value", "message"), [("repository", "example/other-service", "two repositories"), ("language", "Go", "two languages")])
-def test_a_track_whose_cases_disagree_on_their_codebase_is_refused(tmp_path, field, value, message):
+def test_a_journey_whose_cases_disagree_on_their_codebase_is_refused(tmp_path, field, value, message):
     root = copy_corpus(tmp_path)
     rewrite_case(root, "taskgroup-batch", lambda document: document.update({field: value}))
     with pytest.raises(PracticeError, match=message):
         load_practice(root)
 
 
-def test_every_track_names_its_topics_from_the_vocabulary():
-    assert find_track(TRACK).topics == ("python", "asyncio", "concurrency", "error-handling")
-    assert find_track(REQUESTS).topics == ("python", "requests", "http", "http-client", "authentication", "tls")
+def test_every_journey_names_its_topics_from_the_vocabulary():
+    assert find_journey(JOURNEY).topics == ("python", "asyncio", "concurrency", "error-handling")
+    assert find_journey(REQUESTS).topics == ("python", "requests", "http", "http-client", "authentication", "tls")
 
 
-def test_a_track_that_names_an_alias_is_refused_with_its_canonical_tag(tmp_path):
+def test_a_journey_that_names_an_alias_is_refused_with_its_canonical_tag(tmp_path):
     root = copy_corpus(tmp_path)
-    rewrite_track(root, TRACK, lambda document: document["topics"].append("golang"))
-    with pytest.raises(PracticeError, match=f"{TRACK} names the topic 'golang', whose canonical tag is 'go'"):
+    rewrite_journey(root, JOURNEY, lambda document: document["topics"].append("golang"))
+    with pytest.raises(PracticeError, match=f"{JOURNEY} names the topic 'golang', whose canonical tag is 'go'"):
         load_practice(root)
 
 
-def test_a_track_that_names_a_stop_word_or_a_malformed_tag_is_refused(tmp_path):
+def test_a_journey_that_names_a_stop_word_or_a_malformed_tag_is_refused(tmp_path):
     for tag in ("hacktoberfest", "Not A Tag"):
         root = copy_corpus(tmp_path / tag.replace(" ", "-"))
-        rewrite_track(root, TRACK, lambda document: document["topics"].append(tag))
+        rewrite_journey(root, JOURNEY, lambda document: document["topics"].append(tag))
         with pytest.raises(PracticeError, match="which is not a topic tag"):
             load_practice(root)
 
 
-def test_a_track_without_topics_is_refused(tmp_path):
+def test_a_journey_without_topics_is_refused(tmp_path):
     root = copy_corpus(tmp_path)
-    rewrite_track(root, TRACK, lambda document: document.update(topics=[]))
-    with pytest.raises(PracticeError, match=f"{TRACK} names no topics"):
+    rewrite_journey(root, JOURNEY, lambda document: document.update(topics=[]))
+    with pytest.raises(PracticeError, match=f"{JOURNEY} names no topics"):
         load_practice(root)
 
 
-def test_a_track_practice_leaves_out_is_refused(tmp_path):
+def test_a_journey_practice_leaves_out_is_refused(tmp_path):
     root = copy_corpus(tmp_path)
-    rewrite(root / "practice.yaml", lambda document: document["tracks"].remove(TRACK))
-    with pytest.raises(PracticeError, match=f"practice.yaml leaves out the track {TRACK}"):
+    rewrite(root / "journeys.yaml", lambda document: document["journeys"].remove(JOURNEY))
+    with pytest.raises(PracticeError, match=f"journeys.yaml leaves out the journey {JOURNEY}"):
         load_practice(root)
 
 
-def test_a_track_practice_names_without_a_file_is_refused(tmp_path):
+def test_a_journey_practice_names_without_a_file_is_refused(tmp_path):
     root = copy_corpus(tmp_path)
-    rewrite(root / "practice.yaml", lambda document: document["tracks"].append("no-such-track"))
-    with pytest.raises(PracticeError, match="no-such-track, which has no track file"):
+    rewrite(root / "journeys.yaml", lambda document: document["journeys"].append("no-such-journey"))
+    with pytest.raises(PracticeError, match="no-such-journey, which has no journey file"):
         load_practice(root)
 
 
-@pytest.mark.parametrize("key", [TRACK, REQUESTS])
+@pytest.mark.parametrize("key", [JOURNEY, REQUESTS])
 def test_every_service_part_shows_a_line_of_code_in_place_of_a_role(key):
-    document = yaml.safe_load((FIXTURES / "tracks" / f"{key}.yaml").read_text())
+    document = yaml.safe_load((FIXTURES / "journeys" / f"{key}.yaml").read_text())
     assert len(document["service"]) == 4
     assert all(set(part) == {"name", "signature"} for part in document["service"])
-    assert [part.signature for part in find_track(key).service] == [part["signature"] for part in document["service"]]
+    assert [part.signature for part in find_journey(key).service] == [part["signature"] for part in document["service"]]
 
 
 def test_a_signature_no_case_shows_is_refused(tmp_path):
     root = copy_corpus(tmp_path)
-    rewrite_track(root, TRACK, lambda document: document["service"][2].update(signature="class ModelWorker:"))
+    rewrite_journey(root, JOURNEY, lambda document: document["service"][2].update(signature="class ModelWorker:"))
     with pytest.raises(PracticeError, match="worker"):
         load_practice(root)
 

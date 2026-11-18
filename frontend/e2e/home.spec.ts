@@ -11,9 +11,9 @@ async function noSideScroll(page: Page, width: number) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 }
 
-async function endsWithTheTrackBand(page: Page) {
+async function endsWithTheJourneyBand(page: Page) {
   await expect(page.locator('.entry-card')).toHaveCount(0)
-  return page.locator('.track-entry').evaluate((band) => {
+  return page.locator('.journey-entry').evaluate((band) => {
     const bottom = band.getBoundingClientRect().bottom
     return [...document.querySelectorAll('main *')].every(
       (element) => band.contains(element) || element.getBoundingClientRect().bottom <= bottom + 1,
@@ -34,11 +34,11 @@ test('a first visit states what LiCode is, shows a real change with its question
   await expect(figure.getByRole('button', {name: 'Split'})).toHaveCount(0)
   await expect(page.getByRole('button', {name: 'Review this change'})).toBeInViewport()
   await expect(page.locator('main [data-component="Button"][data-variant="primary"]')).toHaveCount(1)
-  await expect(page.getByRole('link', {name: 'Browse all'}).first()).toBeVisible()
-  await expect(page.getByRole('link', {name: 'Run checks instead'})).toBeVisible()
+  await expect(page.getByRole('link', {name: 'All journeys'}).first()).toBeVisible()
+  await expect(page.getByRole('link', {name: 'Run checks instead'})).toHaveCount(0)
   await expect(page.getByRole('heading', {name: 'What one round gives you'})).toHaveCount(0)
   await expect(page.getByRole('button', {name: 'Go'})).toHaveCount(0)
-  expect(await endsWithTheTrackBand(page)).toBe(true)
+  expect(await endsWithTheJourneyBand(page)).toBe(true)
   const text = (await page.locator('main').innerText()).toLowerCase()
   for (const word of ['difficulty', 'minutes']) {
     expect(text).not.toContain(word)
@@ -82,7 +82,7 @@ test('opening a case is not work yet, and one kept call turns Home toward the re
   await keepCall(page)
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1, name: 'Your work is where you left it.'})).toBeVisible()
-  await expect(page.locator('.entry-card')).toHaveCount(1)
+  await expect(page.locator('.entry-card')).toHaveCount(0)
   await expect(specimen(page)).toHaveCount(0)
 })
 
@@ -96,5 +96,5 @@ test('at 375px the proposition and the way in come first and nothing scrolls sid
   const figureBox = await specimen(page).boundingBox()
   expect(headlineBox && figureBox && headlineBox.y < figureBox.y).toBe(true)
   await noSideScroll(page, 375)
-  expect(await endsWithTheTrackBand(page)).toBe(true)
+  expect(await endsWithTheJourneyBand(page)).toBe(true)
 })

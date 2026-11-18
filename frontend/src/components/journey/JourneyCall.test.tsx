@@ -1,14 +1,14 @@
 import {fireEvent, render, screen} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
 import {describe, expect, it, vi} from 'vitest'
-import {KeptCall, TrackCall} from './TrackCall'
-import {anAttempt, aTrackCase} from './trackFixtures'
+import {KeptCall, JourneyCall} from './JourneyCall'
+import {anAttempt, aTrackCase} from './journeyFixtures'
 
 vi.mock('@primer/react', () => import('../../test/primerMock'))
 
-function call(overrides: Partial<Parameters<typeof TrackCall>[0]> = {}) {
+function call(overrides: Partial<Parameters<typeof JourneyCall>[0]> = {}) {
   const props = {
-    trackCase: aTrackCase(),
+    journeyCase: aTrackCase(),
     total: 4,
     chosen: null,
     note: '',
@@ -23,7 +23,7 @@ function call(overrides: Partial<Parameters<typeof TrackCall>[0]> = {}) {
     onReveal: vi.fn(),
     ...overrides,
   }
-  render(<TrackCall {...props} />)
+  render(<JourneyCall {...props} />)
   return props
 }
 
@@ -48,7 +48,7 @@ describe('the call under the code', () => {
 
   it('marks each direction with the pictograph of its kind of move and its count as marks', () => {
     call()
-    expect(document.querySelectorAll('.track-direction .glyph')).toHaveLength(4)
+    expect(document.querySelectorAll('.journey-direction .glyph')).toHaveLength(4)
     expect(screen.getByRole('list', {name: 'Case 1 of 4'})).toBeInTheDocument()
   })
 
@@ -117,7 +117,7 @@ describe('the kept call', () => {
   it('reads back in one line with the note in quotes', () => {
     render(
       <MemoryRouter>
-        <KeptCall trackCase={aTrackCase()} attempt={anAttempt({note: 'Only without certificates'})} />
+        <KeptCall journeyCase={aTrackCase()} attempt={anAttempt({note: 'Only without certificates'})} />
       </MemoryRouter>,
     )
     const line = screen.getByRole('region', {name: 'Your call'})
@@ -129,7 +129,7 @@ describe('the kept call', () => {
   it('leaves the quotes out when there is no note', () => {
     render(
       <MemoryRouter>
-        <KeptCall trackCase={aTrackCase()} attempt={anAttempt({note: null})} />
+        <KeptCall journeyCase={aTrackCase()} attempt={anAttempt({note: null})} />
       </MemoryRouter>,
     )
     expect(screen.getByRole('region', {name: 'Your call'})).not.toHaveTextContent('“')

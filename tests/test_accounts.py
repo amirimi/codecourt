@@ -97,7 +97,7 @@ def test_a_guest_keeps_investigations_and_kept_checks_when_signing_up(no_account
     assert guest.token != guest_token
     assert stored(investigation_id) == record
     assert guest.get(f"/api/checks/{check_id}").status_code == 200
-    assert [entry["id"] for entry in guest.get("/api/history").json()["investigations"]] == [investigation_id]
+    assert [entry["id"] for entry in guest.get("/api/history").json()["entries"]] == [investigation_id]
     revoked = httpx.get(f"{BASE_URL}/api/history", cookies={"licode_session": guest_token}, timeout=10)
     assert revoked.status_code == 401
 
@@ -147,10 +147,10 @@ def test_declining_leaves_the_guest_work_in_this_browser_for_after_sign_out(no_a
     outcome = guest.sign_in("bob", keep=False)
 
     assert outcome["claim"]["mode"] == "declined"
-    assert guest.get("/api/history").json()["investigations"] == []
+    assert guest.get("/api/history").json()["entries"] == []
     signed_out = guest.sign_out()
     assert signed_out["owner"] == {"ref": guest_ref, "kind": "guest"}
-    assert len(guest.get("/api/history").json()["investigations"]) == 1
+    assert len(guest.get("/api/history").json()["entries"]) == 1
 
 
 def test_a_second_device_resumes_the_same_work(no_accounts):
@@ -223,7 +223,7 @@ def test_cancelled_and_invalid_sign_ins_leave_the_guest_and_its_work(no_accounts
         expected = "cancelled"
     assert outcome == {"status": expected}
     assert guest.me["owner"] == before
-    assert len(guest.get("/api/history").json()["investigations"]) == 1
+    assert len(guest.get("/api/history").json()["entries"]) == 1
     with psycopg.connect(database_url()) as connection:
         assert connection.execute("SELECT count(*) FROM account_identities WHERE subject = 'mallory-subject'").fetchone() == (0,)
 

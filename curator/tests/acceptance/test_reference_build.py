@@ -25,7 +25,7 @@ def fixtures_without_redirect_cases(root: Path) -> Path:
     shutil.copytree(FIXTURES, tree)
     for key in HAND_WRITTEN:
         shutil.rmtree(tree / "cases" / key)
-    track = tree / "tracks" / "requests-credentials.yaml"
+    track = tree / "journeys" / "requests-credentials.yaml"
     document = yaml.safe_load(track.read_text())
     document["cases"] = [key for key in document["cases"] if key not in HAND_WRITTEN]
     track.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
@@ -62,7 +62,7 @@ def test_the_cuts_are_the_reference_cuts(built):
 
 def test_the_pair_follows_the_existing_cases_in_its_track(built):
     _, tree = built
-    document = yaml.safe_load((tree / "tracks" / "requests-credentials.yaml").read_text())
+    document = yaml.safe_load((tree / "journeys" / "requests-credentials.yaml").read_text())
     assert len(new_cases(tree)) == 2
     assert document["cases"][-2:] == new_cases(tree)
 
@@ -71,7 +71,7 @@ def test_licode_loads_the_fixtures_with_the_new_cases(built):
     _, tree = built
     finished = subprocess.run([str(APP_PYTHON), "-m", "app.check_fixtures", "--root", str(tree)], cwd=REPOSITORY_ROOT, capture_output=True, text=True, check=False)
     assert finished.returncode == 0, finished.stderr
-    assert "9 cases in 2 tracks" in finished.stdout
+    assert "14 cases in 7 journeys" in finished.stdout
 
 
 def test_each_new_case_runs_its_own_evidence_check(built):

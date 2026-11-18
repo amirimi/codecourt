@@ -1,14 +1,14 @@
 import {act, fireEvent, render, screen} from '@testing-library/react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {Illustration} from './Illustration'
-import {DRAWING, aScene, aTrackCase} from './trackFixtures'
+import {DRAWING, aScene, aTrackCase} from './journeyFixtures'
 import type {IllustrationScene} from '../../types'
 
 vi.mock('@primer/react', () => import('../../test/primerMock'))
 
 function drawn(scenes: IllustrationScene[] = [aScene('before', 2), aScene('after', 3)]) {
   const onShowCite = vi.fn()
-  render(<Illustration label="How a request reaches its context" svg={DRAWING} scenes={scenes} trackCase={aTrackCase()} onShowCite={onShowCite} />)
+  render(<Illustration label="How a request reaches its context" svg={DRAWING} scenes={scenes} journeyCase={aTrackCase()} onShowCite={onShowCite} />)
   return onShowCite
 }
 

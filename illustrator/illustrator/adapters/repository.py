@@ -12,7 +12,7 @@ from illustrator.domain.case import Case, Direction, Event, Source, View, change
 from illustrator.domain.rulebook import Rulebook, parse_rulebook
 
 
-PRACTICE = Path("app") / "fixtures" / "practice.yaml"
+PRACTICE = Path("app") / "fixtures" / "journeys.yaml"
 RULEBOOK = Path("docs") / "illustrating.md"
 DRAWING = "illustration.svg"
 CODE_SUFFIXES = (".py", ".go")
@@ -72,10 +72,10 @@ class Repository:
 
     def practice_order(self) -> tuple[str, ...]:
         """Every case key, in the order Practice lists the tracks and each track lists its cases."""
-        tracks = yaml.safe_load((self.root / PRACTICE).read_text())["tracks"]
+        tracks = yaml.safe_load((self.root / PRACTICE).read_text())["journeys"]
         keys: list[str] = []
         for track in tracks:
-            keys.extend(yaml.safe_load((self.fixtures / "tracks" / f"{track}.yaml").read_text())["cases"])
+            keys.extend(yaml.safe_load((self.fixtures / "journeys" / f"{track}.yaml").read_text())["cases"])
         return tuple(keys)
 
     def case_yaml(self, key: str) -> str:

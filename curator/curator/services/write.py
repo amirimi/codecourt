@@ -4,7 +4,7 @@ The episode's cases are written in order, each into `cases/<key>/` with its draf
 `evidence/bundle.json`. They are then placed together: appended, in order, to the first track whose paths match the
 shown files, or to the profile's default track, each track holding at most eight cases and a full one continuing as
 `<key>-2`, `<key>-3`. A missing track is created from the profile with a `service` of up to four `def` lines the new
-cases show, most shared first, and added to `practice.yaml`. A case already placed is left where it is, so writing
+cases show, most shared first, and added to `journeys.yaml`. A case already placed is left where it is, so writing
 twice changes nothing. Regenerating `docs/track-stats.sql` is change A4 of milestone M4 and is not done here.
 """
 
@@ -77,11 +77,11 @@ def track_title(base: TrackProfile, index: int) -> str:
 
 
 def practice_tracks(tree: Path) -> list[str]:
-    return list(yaml.safe_load((tree / "practice.yaml").read_text())["tracks"])
+    return list(yaml.safe_load((tree / "journeys.yaml").read_text())["journeys"])
 
 
 def track_cases(tree: Path, key: str) -> list[str] | None:
-    path = tree / "tracks" / f"{key}.yaml"
+    path = tree / "journeys" / f"{key}.yaml"
     if not path.is_file():
         return None
     return list(yaml.safe_load(path.read_text())["cases"])
@@ -138,20 +138,20 @@ def create_track(tree: Path, base: TrackProfile, index: int, keys: tuple[str, ..
         "next_step": NEXT_STEP,
         "cases": list(keys),
     }
-    write_file(tree / "tracks" / f"{key}.yaml", yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
+    write_file(tree / "journeys" / f"{key}.yaml", yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
     listed = practice_tracks(tree)
     if key not in listed:
-        practice = tree / "practice.yaml"
+        practice = tree / "journeys.yaml"
         text = practice.read_text()
         if not text.endswith("\n"):
             text += "\n"
         write_file(practice, f"{text}  - {key}\n")
         if practice_tracks(tree) != [*listed, key]:
-            write_file(practice, yaml.safe_dump({"tracks": [*listed, key]}, sort_keys=False))
+            write_file(practice, yaml.safe_dump({"journeys": [*listed, key]}, sort_keys=False))
 
 
 def append_cases(tree: Path, key: str, keys: tuple[str, ...]) -> None:
-    path = tree / "tracks" / f"{key}.yaml"
+    path = tree / "journeys" / f"{key}.yaml"
     original = path.read_text()
     document = yaml.safe_load(original)
     wanted = [*document["cases"], *keys]

@@ -13,7 +13,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.account_topics import owner_profile
 from app.accounts import work_counts, work_of
 from app.auth import router as auth_router
-from app.case_payloads import all_track_summaries, home_tracks
+from app.case_payloads import all_journey_summaries, home_journeys
 from app.case_reports import router as case_report_router
 from app.case_routes import LearnerZone, router as case_router
 from app.github_sign_in import router as github_router
@@ -34,12 +34,12 @@ from app.identity import (
     now_utc,
 )
 from app.migrate import require_current
-from app.activity import case_entries, investigation_patterns, owner_investigations, started_summaries
+from app.activity import investigation_patterns, owner_investigations, started_summaries
 from app.investigation_routes import router as investigation_router
 from app.interaction_routes import router as interaction_router
 from app.analytics import tracker_tag
 from app.link_preview import card_for_path, head_tags
-from app.practice import tracks
+from app.practice import journeys
 from app.runtime_routes import router as runtime_router
 
 
@@ -54,7 +54,7 @@ OAUTH_TRANSACTION_SECONDS = 600
 async def lifespan(_: FastAPI):
     require_current(engine)
     tag_table()
-    tracks()
+    journeys()
     yield
 
 
@@ -170,17 +170,15 @@ def home_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
     investigations = started_summaries(loaded)
     return {
         "continue": [summary for summary in investigations if summary["unfinished"]],
-        "investigate": case_entries(loaded),
-        "kept_count": sum(len(summary["kept"]) for summary in investigations),
         "investigation_count": len(investigations),
         "call_count": work_of(db, owner_id).calls,
-        **home_tracks(db, owner_id, owner_profile(db, owner_id), zone, now_utc()),
+        **home_journeys(db, owner_id, owner_profile(db, owner_id), zone, now_utc()),
     }
 
 
-@app.get("/api/archive")
-def archive_screen_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
-    return {"tracks": all_track_summaries(db, owner_id, zone, now_utc())}
+@app.get("/api/journeys")
+def journeys_screen_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
+    return {"journeys": all_journey_summaries(db, owner_id, zone, now_utc())}
 
 
 @app.get("/api/patterns")

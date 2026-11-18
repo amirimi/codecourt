@@ -18,7 +18,7 @@ export function describeWork(work: Work) {
   return listed(workParts(work)) || 'no saved work'
 }
 
-/** What a guest would lose track of by signing in without keeping: saved work, and drafts kept only here. */
+/** What a guest would lose journey of by signing in without keeping: saved work, and drafts kept only here. */
 export function describeHoldings(work: Work | null, drafts: number) {
   const parts: string[] = []
   if (work !== null) parts.push(...workParts(work))

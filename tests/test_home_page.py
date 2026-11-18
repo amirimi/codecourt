@@ -5,11 +5,11 @@ import pytest
 from unidiff import PatchSet
 
 from app.patches import EXCERPT_LINES, SPECIMEN_LEAD_LINES, excerpt, parse_patch
-from app.practice import Case, find_case, tracks
+from app.practice import Case, find_case, journeys
 from tests.support.browser import Browser
 
 
-CASES = [case for track in tracks() for case in track.cases]
+CASES = [case for journey in journeys() for case in journey.cases]
 INTRODUCTION_KEYS = {
     "question",
     "heading",
@@ -52,12 +52,12 @@ def test_the_specimen_opens_just_before_the_first_edit_of_the_first_hunk(case):
     assert specimen["deletions"] == parsed[0].removed
 
 
-def test_home_opens_with_the_featured_tracks_next_case_its_code_and_nothing_about_its_outcome():
+def test_home_opens_with_the_featured_journeys_next_case_its_code_and_nothing_about_its_outcome():
     visitor = Browser()
     try:
         home = visitor.get("/api/home").json()
         specimen = home["specimen"]
-        upcoming = home["track"]["progress"]["next"]
+        upcoming = home["journey"]["progress"]["next"]
         assert specimen["key"] == upcoming["key"]
         assert specimen["url"] == upcoming["url"]
         case = find_case(specimen["key"])
@@ -84,7 +84,7 @@ def test_home_names_no_practice_item():
         visitor.discard()
 
 
-def test_one_kept_call_ends_the_first_visit_whichever_track_leads_home():
+def test_one_kept_call_ends_the_first_visit_whichever_journey_leads_home():
     learner = Browser()
     learner.sign_in(f"returning-{uuid4().hex[:12]}", keep=False)
     try:

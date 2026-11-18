@@ -1,10 +1,10 @@
 /**
  * What a share sends: a LiCode address, tagged for attribution, and a line of text. A challenge quotes the case's
- * question and never an answer. A finished track names the track and how many cases it holds, and never a score.
+ * question and never an answer. A finished journey names the journey and how many cases it holds, and never a score.
  * Sharing LiCode itself sends the homepage with the site's pitch.
  */
 
-export type ShareKind = 'challenge' | 'track' | 'site'
+export type ShareKind = 'challenge' | 'journey' | 'site'
 export type Destination = 'linkedin' | 'x' | 'copy' | 'native'
 
 export interface SharePage {
@@ -32,12 +32,12 @@ export function challengePage(path: string, question: string): SharePage {
   return {kind: 'challenge', path, title: plain, text: `${fitted(plain)}${CHALLENGE_TAIL}`}
 }
 
-export function trackPage(path: string, title: string, cases: number, language: string): SharePage {
+export function journeyPage(path: string, title: string, cases: number, language: string): SharePage {
   return {
-    kind: 'track',
+    kind: 'journey',
     path,
     title: `${title} on LiCode`,
-    text: `I finished the ${title} track on LiCode, ${cases} cases in ${language}.`,
+    text: `I finished the ${title} journey on LiCode, ${cases} cases in ${language}.`,
   }
 }
 

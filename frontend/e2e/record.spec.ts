@@ -1,7 +1,7 @@
 import {type Page} from '@playwright/test'
 import {asReviewer, expect, test} from './support'
 
-interface TrackCasePath {
+interface JourneyCasePath {
   url: string
   api: string
 }
@@ -12,11 +12,11 @@ async function json<T>(page: Page, path: string): Promise<T> {
   return (await response.json()) as T
 }
 
-async function trackCasePaths(page: Page): Promise<TrackCasePath[]> {
-  const home = await json<{track: {key: string}; other_tracks: Array<{key: string}>}>(page, '/api/home')
-  const paths: TrackCasePath[] = []
-  for (const key of [home.track.key, ...home.other_tracks.map((other) => other.key)]) {
-    const screen = await json<{progress: {steps: Array<{key: string; url: string}>}}>(page, `/api/tracks/${key}`)
+async function journeyCasePaths(page: Page): Promise<JourneyCasePath[]> {
+  const home = await json<{journey: {key: string}; other_journeys: Array<{key: string}>}>(page, '/api/home')
+  const paths: JourneyCasePath[] = []
+  for (const key of [home.journey.key, ...home.other_journeys.map((other) => other.key)]) {
+    const screen = await json<{progress: {steps: Array<{key: string; url: string}>}}>(page, `/api/journeys/${key}`)
     for (const step of screen.progress.steps) paths.push({url: step.url, api: `/api/cases/${step.key}`})
   }
   return paths
@@ -37,7 +37,7 @@ function overflowIn(page: Page, selector: string) {
 }
 
 async function keptCorner(page: Page) {
-  return page.locator('.track-kept .result-actions').evaluate((element) => {
+  return page.locator('.journey-kept .result-actions').evaluate((element) => {
     const column = element.closest('.workspace-code')!.getBoundingClientRect()
     const boxes = [...element.querySelectorAll('button, a')]
       .filter((control) => control.getClientRects().length > 0)
@@ -52,10 +52,10 @@ async function keptCorner(page: Page) {
   })
 }
 
-test('every track case shows its call on the first screen and reads it back above Unwind', async ({page}) => {
+test('every journey case shows its call on the first screen and reads it back above Unwind', async ({page}) => {
   test.setTimeout(180_000)
   await asReviewer(page)
-  for (const path of await trackCasePaths(page)) {
+  for (const path of await journeyCasePaths(page)) {
     await page.setViewportSize({width: 1280, height: 800})
     await page.goto(path.url)
     const header = page.locator('.workspace-header')
@@ -73,11 +73,11 @@ test('every track case shows its call on the first screen and reads it back abov
     if ((await call.getAttribute('data-docked')) === 'true') {
       expect((await call.boundingBox())?.height ?? 0, path.url).toBeLessThanOrEqual(180)
     }
-    await page.locator('.track-code-end').scrollIntoViewIfNeeded()
+    await page.locator('.journey-code-end').scrollIntoViewIfNeeded()
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await expect(call, path.url).toHaveAttribute('data-docked', 'false')
-    await expect(call.locator('.track-direction-detail').first()).toBeVisible()
-    expect(await overflowIn(page, '.track-call'), path.url).toEqual([])
+    await expect(call.locator('.journey-direction-detail').first()).toBeVisible()
+    expect(await overflowIn(page, '.journey-call'), path.url).toEqual([])
     const before = await codeWidth(page)
 
     await call.getByRole('button', {name: 'Keep my call'}).click()
@@ -94,7 +94,7 @@ test('every track case shows its call on the first screen and reads it back abov
     await expect(page.locator('.unwind-heading')).toBeVisible()
     const keptBox = await kept.boundingBox()
     const unwindBox = await page.locator('.unwind').boundingBox()
-    const codeBox = await page.locator('.track-code').boundingBox()
+    const codeBox = await page.locator('.journey-code').boundingBox()
     expect(keptBox && unwindBox && codeBox && keptBox.y < unwindBox.y && unwindBox.y < codeBox.y, path.url).toBe(true)
     expect(await keptCorner(page), path.url).toEqual({count: 2, oneRow: true, inside: true, targets: true})
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path.url).toBeLessThanOrEqual(375)
@@ -103,9 +103,9 @@ test('every track case shows its call on the first screen and reads it back abov
 
 test('on a phone the docked call offers a way down to the directions', async ({page}) => {
   await asReviewer(page)
-  const [trackCase] = await trackCasePaths(page)
+  const [journeyCase] = await journeyCasePaths(page)
   await page.setViewportSize({width: 375, height: 812})
-  await page.goto(trackCase.url)
+  await page.goto(journeyCase.url)
   const call = page.getByRole('region', {name: 'Make your call'})
   await expect(call).toHaveAttribute('data-docked', 'true')
   expect((await call.boundingBox())?.height ?? 0).toBeLessThanOrEqual(64)
@@ -116,12 +116,12 @@ test('on a phone the docked call offers a way down to the directions', async ({p
 
 test('pressing Keep my call with no direction points to the directions', async ({page}) => {
   await asReviewer(page)
-  const [trackCase] = await trackCasePaths(page)
+  const [journeyCase] = await journeyCasePaths(page)
   let posted = false
   page.on('request', (request) => {
     if (request.method() === 'POST' && request.url().includes('/attempts')) posted = true
   })
-  await page.goto(trackCase.url)
+  await page.goto(journeyCase.url)
   const call = page.getByRole('region', {name: 'Make your call'})
   await call.getByRole('button', {name: 'Keep my call'}).click()
   await expect(call.getByRole('radio').first()).toBeFocused()
@@ -143,8 +143,8 @@ async function inflated(page: Page, pattern: string, change: (body: Record<strin
 
 test('longer titles and directions than today still fit at both widths', async ({page}) => {
   await asReviewer(page)
-  const [trackCase] = await trackCasePaths(page)
-  await inflated(page, `**${trackCase.api}`, (body) => {
+  const [journeyCase] = await journeyCasePaths(page)
+  await inflated(page, `**${journeyCase.api}`, (body) => {
     const current = body.case as {
       introduction: {heading: string}
       directions: Array<{label: string; detail: string}>
@@ -155,9 +155,9 @@ test('longer titles and directions than today still fit at both widths', async (
 
   for (const [width, height] of [[1280, 800], [375, 812]]) {
     await page.setViewportSize({width, height})
-    await page.goto(trackCase.url)
+    await page.goto(journeyCase.url)
     await expect(page.locator('.workspace-header')).toContainText('A later case may carry')
-    expect(await overflowIn(page, '.track-call')).toEqual([])
+    expect(await overflowIn(page, '.journey-call')).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }
 })

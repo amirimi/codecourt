@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.practice import tracks
+from app.practice import journeys
 from app.suggestions import CHOSEN_STRENGTH, FOUND_STRENGTH, by_shared_topics, profile_of, score
 
 
@@ -33,7 +33,7 @@ def test_a_score_adds_the_strength_of_each_tag_the_challenge_carries():
     assert score(("rust",), profile) == 0
 
 
-def test_tracks_sharing_more_come_first_and_equals_keep_their_order():
+def test_journeys_sharing_more_come_first_and_equals_keep_their_order():
     first = (SimpleNamespace(topics=("python",)), "first")
     second = (SimpleNamespace(topics=("python",)), "second")
     third = (SimpleNamespace(topics=("python", "go")), "third")
@@ -41,7 +41,7 @@ def test_tracks_sharing_more_come_first_and_equals_keep_their_order():
 
 
 @pytest.mark.parametrize(
-    ("picked", "found", "track"),
+    ("picked", "found", "journey"),
     [
         ((), (), REQUESTS),
         (("go",), (), KUBERNETES),
@@ -56,7 +56,7 @@ def test_tracks_sharing_more_come_first_and_equals_keep_their_order():
         (("llm", "microservice", "python"), ("go", "http"), REQUESTS),
     ],
 )
-def test_the_shipped_tags_lead_with_the_track_the_spec_promises(picked, found, track):
+def test_the_shipped_tags_lead_with_the_journey_the_spec_promises(picked, found, journey):
     profile = profile_of(frozenset(picked), frozenset(found))
-    standing = [(entry, None) for entry in tracks()]
-    assert by_shared_topics(standing, profile)[0][0].key == track
+    standing = [(entry, None) for entry in journeys()]
+    assert by_shared_topics(standing, profile)[0][0].key == journey

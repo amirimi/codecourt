@@ -121,7 +121,7 @@ test('a GitHub sign-in sees only the topics step, and skipping it leaves Home as
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('without GitHub the topics step offers the tags tracks use with none chosen, and the choice leads Home', async ({page}) => {
+test('without GitHub the topics step offers the tags journeys use with none chosen, and the choice leads Home', async ({page}) => {
   const subject = person('random')
   await signInFromHomeWithGoogle(page, subject)
   await expect(page).toHaveURL(/\/welcome\/github$/)
@@ -153,7 +153,7 @@ test('leaving the wizard part way brings it back at the next sign-in, even after
   await expect(page).toHaveURL(/\/welcome\/topics$/)
   await page.locator(chips).first().click()
   await expect(row(page).locator(chips)).toHaveCount(1)
-  await page.goto('/archive')
+  await page.goto('/journeys')
   await page.getByRole('button', {name: `Account: ${subject}@example.test`}).click()
   await page.getByRole('menuitem', {name: 'Sign out'}).click()
   await page.getByRole('dialog').getByRole('button', {name: /^Sign out/}).click()
@@ -252,7 +252,7 @@ test('an account with nothing selected saves nothing on opening Settings, and it
   expect(await onboarded(page)).toBe(true)
 })
 
-test('a topic chosen without GitHub moves Home to a matching track, and Review this change opens its case', async ({page}) => {
+test('a topic chosen without GitHub moves Home to a matching journey, and Review this change opens its case', async ({page}) => {
   const subject = person('suggested')
   const specimen = page.locator('.home-specimen')
   await page.goto('/settings/topics')

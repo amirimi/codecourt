@@ -3,7 +3,7 @@ import {Button, Spinner} from '@primer/react'
 import {ArrowLeftIcon, ArrowRightIcon} from '@primer/octicons-react'
 import {useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from 'react-router-dom'
-import {trackEvent} from '../../analytics'
+import {journeyEvent} from '../../analytics'
 import {requestJson, useApi} from '../../api'
 import {TopicPicker} from '../../components/topics/TopicPicker'
 import {useFollowPendingRead} from '../../components/topics/useFollowPendingRead'
@@ -44,7 +44,7 @@ function TopicChoice({payload, account, steps, next}: Props & {payload: TopicsRe
     setStatus('')
     try {
       await requestJson<TopicsResponse>('/api/account/topics', {method: 'PUT', body: JSON.stringify({topics})})
-      trackEvent({name: 'onboarding', step: 'topics', action})
+      journeyEvent({name: 'onboarding', step: 'topics', action})
       await client.invalidateQueries({queryKey: ME_KEY})
       await client.invalidateQueries({queryKey: ['owner']})
       navigate(next, {replace: true})

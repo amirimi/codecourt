@@ -545,3 +545,39 @@ def test_practice_items_leave_with_their_judgments_carries_reports_and_the_seede
             assert connection.execute(text("SELECT count(*) FROM items")).scalar_one() == 0
             assert "judgment_id" in {column["name"] for column in inspect(connection).get_columns("case_reports")}
         assert migrate(engine) == head_revision()
+
+
+def test_track_steps_and_addresses_become_journey_steps_and_back_again():
+    owner = "12121212-1212-4121-8121-121212121212"
+    with scratch_database() as engine:
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0020_remove_practice_items")
+            connection.commit()
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO sessions (id, created_at, last_seen_at, resume_path) VALUES (:id, now(), now(), '/tracks/cancel-cleanly')"),
+                {"id": owner},
+            )
+            for kind, detail in (("track_case_opened", '{"track": "cancel-cleanly"}'), ("visit", "{}")):
+                connection.execute(
+                    text(
+                        "INSERT INTO interaction_records (id, session_id, kind, subject, detail, created_at) "
+                        "VALUES (gen_random_uuid()::text, :owner, :kind, NULL, CAST(:detail AS json), now())"
+                    ),
+                    {"owner": owner, "kind": kind, "detail": detail},
+                )
+
+        assert migrate(engine) == head_revision()
+
+        with engine.begin() as connection:
+            stored = connection.execute(text("SELECT kind, detail::text FROM interaction_records ORDER BY kind")).all()
+            assert stored == [("journey_case_opened", '{"journey": "cancel-cleanly"}'), ("visit", "{}")]
+            assert connection.execute(text("SELECT resume_path FROM sessions")).scalar_one() == "/journeys/cancel-cleanly"
+        assert differences(engine, Base.metadata) == []
+
+        with engine.connect() as connection:
+            command.downgrade(alembic_config(connection), "0020_remove_practice_items")
+            connection.commit()
+        with engine.begin() as connection:
+            assert connection.execute(text("SELECT kind FROM interaction_records ORDER BY kind")).scalars().all() == ["track_case_opened", "visit"]
+            assert connection.execute(text("SELECT resume_path FROM sessions")).scalar_one() == "/tracks/cancel-cleanly"

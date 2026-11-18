@@ -24,8 +24,8 @@ export interface CaseIntroduction {
   original_title: string
 }
 
-export interface ArchiveResponse {
-  tracks: TrackSummary[]
+export interface JourneysResponse {
+  journeys: JourneySummary[]
 }
 
 export interface PatternsResponse {
@@ -304,18 +304,26 @@ export interface Specimen {
 export interface HomeResponse {
   specimen: Specimen
   continue: InvestigationSummary[]
-  investigate: CaseEntry[]
-  kept_count: number
+  in_progress: OtherJourney[]
   investigation_count: number
   call_count: number
-  track: TrackSummary
-  other_tracks: OtherTrack[]
+  journey: JourneySummary
+  other_journeys: OtherJourney[]
   topics: TopicLabel[]
 }
 
+export interface CallEntry {
+  kind: 'call'
+  id: string
+  title: string
+  journey: string
+  direction: string
+  url: string
+  at: string
+}
+
 export interface HistoryResponse {
-  investigations: InvestigationSummary[]
-  kept_count: number
+  entries: Array<CallEntry | (InvestigationSummary & {at: string})>
 }
 
 export interface Reproduction {
@@ -397,27 +405,27 @@ export interface SettingsResponse {
   activity: {calls: number; investigations: number; kept_checks: number}
 }
 
-export type TrackStepState = 'done' | 'next' | 'open'
+export type JourneyStepState = 'done' | 'next'
 
-export interface TrackStep {
+export interface JourneyStep {
   key: string
   position: number
   title: string
   topic: string
   url: string
-  state: TrackStepState
+  state: JourneyStepState
 }
 
-export interface TrackProgress {
+export interface JourneyProgress {
   total: number
   completed: number
   finished: boolean
   streak: number
   next: {key: string; position: number; title: string; url: string} | null
-  steps: TrackStep[]
+  steps: JourneyStep[]
 }
 
-export interface Track {
+export interface Journey {
   key: string
   title: string
   repository: string
@@ -429,18 +437,19 @@ export interface Track {
   next_step: {label: string; url: string; note: string}
 }
 
-export interface TrackSummary extends Track {
-  progress: TrackProgress
+export interface JourneySummary extends Journey {
+  entry_url: string
+  progress: JourneyProgress
 }
 
-export interface TrackResponse {
-  track: Track
-  progress: TrackProgress
+export interface JourneyResponse {
+  journey: Journey
+  progress: JourneyProgress
 }
 
 export type ViewKind = 'code' | 'library' | 'session' | 'prose' | 'tests'
 
-export interface TrackView {
+export interface JourneyView {
   key: string
   label: string
   path: string
@@ -449,7 +458,7 @@ export interface TrackView {
   kind: ViewKind
 }
 
-export interface TrackCase {
+export interface JourneyCase {
   key: string
   position: number
   title: string
@@ -458,9 +467,9 @@ export interface TrackCase {
   repository: string
   language: string
   introduction: CaseIntroduction
-  directions: TrackDirection[]
-  illustration: TrackIllustration | null
-  views: TrackView[]
+  directions: JourneyDirection[]
+  illustration: JourneyIllustration | null
+  views: JourneyView[]
   patch: string
   file_count: number
   additions: number
@@ -469,7 +478,7 @@ export interface TrackCase {
 
 export type ProvenanceKind = 'adapted' | 'authored'
 
-export interface TrackDirection {
+export interface JourneyDirection {
   key: string
   label: string
   detail: string
@@ -492,7 +501,7 @@ export interface IllustrationScene {
   steps: IllustrationStep[]
 }
 
-export interface TrackIllustration {
+export interface JourneyIllustration {
   label: string
   svg: string
   scenes: IllustrationScene[]
@@ -530,7 +539,7 @@ export interface UnwindEvent {
   scene: IllustrationScene | null
 }
 
-export interface TrackUnwind {
+export interface JourneyUnwind {
   heading: string
   outcome: UnwindOutcome
   checked_through: string | null
@@ -538,14 +547,14 @@ export interface TrackUnwind {
   events: UnwindEvent[]
 }
 
-export interface TrackAttempt {
+export interface JourneyAttempt {
   id: string
   seen: boolean
   direction: string
   direction_label: string
   note: string | null
   echo: string
-  unwind: TrackUnwind
+  unwind: JourneyUnwind
   provenance: {kind: ProvenanceKind; label: string; note: string; link_label: string; link_url: string}
   lesson: string
   report: CaseReport | null
@@ -558,7 +567,7 @@ export interface CaseReport {
   note: string | null
 }
 
-export interface OtherTrack {
+export interface OtherJourney {
   key: string
   title: string
   url: string
@@ -567,10 +576,10 @@ export interface OtherTrack {
 }
 
 export interface CaseResponse {
-  track: Track
-  case: TrackCase
-  attempt: TrackAttempt | null
-  progress: TrackProgress
+  journey: Journey
+  case: JourneyCase
+  attempt: JourneyAttempt | null
+  progress: JourneyProgress
 }
 
 export type TopicGroup = 'repositories' | 'licode' | 'more' | 'added'
