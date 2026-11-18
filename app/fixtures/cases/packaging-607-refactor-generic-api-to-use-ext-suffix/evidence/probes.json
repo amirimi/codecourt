@@ -1,0 +1,69 @@
+{
+  "tier": "harness",
+  "stdlib_allow": [
+    "urllib.parse",
+    "re",
+    "collections",
+    "functools",
+    "itertools",
+    "posixpath",
+    "ipaddress",
+    "base64",
+    "binascii",
+    "codecs",
+    "string",
+    "typing",
+    "enum",
+    "dataclasses",
+    "datetime",
+    "math",
+    "warnings",
+    "io",
+    "operator",
+    "os.path",
+    "textwrap",
+    "inspect",
+    "decimal",
+    "numbers",
+    "uuid",
+    "abc",
+    "types"
+  ],
+  "probes": [
+    {
+      "id": "pr_baf30f6e2c9b2127",
+      "target": "src/packaging/tags.py::_generic_abi",
+      "args": [],
+      "self_attrs": {},
+      "read": "return"
+    }
+  ],
+  "sides": {
+    "before": {
+      "files": {
+        "src/packaging/tags.py": "tags.before.py"
+      },
+      "results": {
+        "pr_baf30f6e2c9b2127": {
+          "outcome": "value",
+          "value": {
+            "$type": "generator"
+          },
+          "exception": null
+        }
+      }
+    },
+    "after": {
+      "files": {
+        "src/packaging/tags.py": "tags.after.py"
+      },
+      "results": {
+        "pr_baf30f6e2c9b2127": {
+          "outcome": "unharnessable",
+          "value": null,
+          "exception": null
+        }
+      }
+    }
+  }
+}

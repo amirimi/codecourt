@@ -123,7 +123,8 @@ WITH members (journey_key, case_key) AS (
         ('grpc-close-outside-pool-lock', 'grpc-close-outside-pool-lock'),
         ('prometheus-fresh-label-map', 'prometheus-fresh-label-map'),
         ('django-cache-sentinel-header', 'django-cache-sentinel-header'),
-        ('tenant-profile-cache', 'tenant-profile-cache')
+        ('tenant-profile-cache', 'tenant-profile-cache'),
+        ('packaging-versions', 'packaging-607-refactor-generic-api-to-use-ext-suffix')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -172,7 +173,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('grpc-close-outside-pool-lock', 1, 'grpc-close-outside-pool-lock'),
         ('prometheus-fresh-label-map', 1, 'prometheus-fresh-label-map'),
         ('django-cache-sentinel-header', 1, 'django-cache-sentinel-header'),
-        ('tenant-profile-cache', 1, 'tenant-profile-cache')
+        ('tenant-profile-cache', 1, 'tenant-profile-cache'),
+        ('packaging-versions', 1, 'packaging-607-refactor-generic-api-to-use-ext-suffix')
 )
 SELECT
     p.journey_key,
