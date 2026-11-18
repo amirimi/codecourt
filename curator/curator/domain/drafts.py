@@ -224,7 +224,7 @@ def slot_problems(slot: str, text: str, limits: SlotLimits, where: str) -> list[
     if limit is None:
         return problems
     if len(text) > limit.characters:
-        problems.append(f"{where} {slot} has {len(text)} characters, more than {limit.characters}")
+        problems.append(f"{where} {slot} has {len(text)} characters, more than {limit.characters}, once its placeholders are filled in: \"{text}\". Cut at least {len(text) - limit.characters + 10} characters")
     if sentence_count(text) > limit.sentences:
         problems.append(f"{where} {slot} has {sentence_count(text)} sentences, more than {limit.sentences}")
     return problems

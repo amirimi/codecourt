@@ -69,6 +69,12 @@ class GitWorktrees:
         listed = run(["git", "ls-tree", "--name-only", f"{self.remote}/{self.base}", f"{CASES}/"], self.repository, None)
         return frozenset(PurePosixPath(line).name for line in listed.splitlines() if line)
 
+    def base_file(self, path: str) -> bytes | None:
+        finished = subprocess.run(["git", "show", f"{self.remote}/{self.base}:{path}"], cwd=self.repository, capture_output=True, timeout=COMMAND_SECONDS, check=False)
+        if finished.returncode != 0:
+            return None
+        return finished.stdout
+
     def branch(self, name: str) -> Path:
         root = self.worktrees / name.replace("/", "-")
         self.worktrees.mkdir(parents=True, exist_ok=True)

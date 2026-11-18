@@ -13,12 +13,14 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import assert_never
 
 from curator.domain.budget import BudgetExhausted, Meter
 from curator.domain.contracts import (
     ArtifactVersion,
     Attribution,
     AvailabilityBasis,
+    ChainLink,
     Cut,
     CutOutcome,
     Episode,
@@ -27,6 +29,7 @@ from curator.domain.contracts import (
     FamilySpec,
     HistoryEvent,
     IssueSnapshot,
+    LinkTrajectory,
     Observation,
     Probe,
     PullSnapshot,
@@ -36,6 +39,7 @@ from curator.domain.contracts import (
     RelationshipMethod,
     RelationshipState,
     Seed,
+    Trajectory,
     Use,
     VersionKind,
     sha256_text,
@@ -98,17 +102,20 @@ class Assembly:
     discriminating: tuple[Probe, ...] = ()
     attribution: Attribution | None = None
     merges: list[tuple[PullSnapshot, Revisions]] = field(default_factory=list)
+    chain: list[ChainLink] = field(default_factory=list)
+    end: Trajectory | None = None
+    newest: str | None = None
 
     def relate(self, source: str, target: str, kind: RelationshipKind, state: RelationshipState, method: RelationshipMethod, basis: tuple[str, ...]) -> None:
         found = Relationship(source=source, target=target, kind=kind, state=state, method=method, basis=basis)
         if found not in self.relationships:
             self.relationships.append(found)
 
-    def event(self, kind: EventKind, at: datetime, basis: EventBasis, subject: str, number: int | None, release: str | None) -> None:
+    def event(self, kind: EventKind, at: datetime, basis: EventBasis, subject: str, number: int | None, release: str | None) -> str:
         identifier = short_id("ev", kind, subject, at.isoformat())
-        if any(existing.id == identifier for existing in self.events):
-            return
-        self.events.append(HistoryEvent(id=identifier, kind=kind, at=at, at_basis=basis, subject=subject, number=number, release=release))
+        if not any(existing.id == identifier for existing in self.events):
+            self.events.append(HistoryEvent(id=identifier, kind=kind, at=at, at_basis=basis, subject=subject, number=number, release=release))
+        return identifier
 
 
 Builder = Callable[[Context, Assembly], Abstain | None]
@@ -331,7 +338,67 @@ def build_table(context: Context, assembly: Assembly) -> Abstain | None:
     record_merge(context, assembly, introducing, introduced)
     close_issues(context, assembly, introducing)
     relate_behaviour(context, assembly, introducing, context.finding.consequence.cut)
+    follow_chain(context, assembly)
     return None
+
+
+def chain_event(context: Context, assembly: Assembly, sha: str, trajectory: LinkTrajectory) -> str | None:
+    """The event that tells one later link: its pull request's merge, or for a revert its commit when no pull request
+    landed it. A fix with no pull request cannot be told."""
+    number = owning_pull(context.sources, context.profile.repository, sha)
+    if number is not None:
+        pull = read_pull(context, number)
+        if isinstance(pull, Abstain) or pull.merged_at is None:
+            return None
+        keep_version(context, assembly, pull.version)
+        kind: EventKind = "merged"
+        if trajectory == "reverted":
+            kind = "reverted"
+        return assembly.event(kind, pull.merged_at, "api_event", pull.version, pull.number, None)
+    if trajectory != "reverted":
+        return None
+    info = context.git.commit(sha)
+    assert info is not None, f"the chain names {sha}, which git cannot read"
+    data = json.dumps({"sha": info.sha, "parents": list(info.parents), "tree": info.tree, "message": info.message}, sort_keys=True).encode()
+    url = f"https://github.com/{context.profile.repository}/commit/{info.sha}"
+    subject = git_version(context, assembly, "commit", info.sha, data, url, info.committed_at, (None, ()), context.policy.use["repository_code"])
+    return assembly.event("reverted", info.committed_at, "git_committer", subject, None, None)
+
+
+def follow_chain(context: Context, assembly: Assembly) -> None:
+    """The handoffs after the consequence, each told by its own event, then how the chain ended. A link that cannot be
+    told ends the chain there as `unknown`. A chain that held is observed at the newest change to the function, so
+    its end rests on an observation."""
+    consequence = context.finding.consequence
+    later: list[tuple[str, LinkTrajectory]] = [(link.sha, link.trajectory) for link in consequence.chain[1:]]
+    if consequence.ended_by is not None:
+        later.append((consequence.ended_by, "changed_again"))
+    for sha, trajectory in later:
+        event = chain_event(context, assembly, sha, trajectory)
+        if event is None:
+            assembly.end = "unknown"
+            return
+        assembly.chain.append(ChainLink(event=event, trajectory=trajectory))
+    assembly.end = consequence.end
+    assembly.newest = context.finding.table.revisions[-1]
+    if consequence.end == "held" and assembly.discriminating:
+        path = context.finding.table.paths[assembly.newest]
+        probes = tuple(at_path(probe, path) for probe in assembly.discriminating)
+        found = observe_probes(probes, (assembly.newest,), context.sandbox, context.files, context.tier)
+        assembly.observations = (*assembly.observations, *found)
+
+
+def at_path(probe: Probe, path: str) -> Probe:
+    """A harness probe pointed at the function's file at another revision, keeping its id, since a file can move
+    between the consequence and the newest change. A test probe runs its own node id wherever the file is."""
+    match probe.tier:
+        case "harness":
+            member = probe.target.split("::", 1)[1]
+            return probe.model_copy(update={"target": f"{path}::{member}"})
+        case "tests":
+            return probe
+        case other:
+            assert_never(other)
 
 
 def observation_basis(assembly: Assembly) -> tuple[str, ...]:
@@ -509,6 +576,9 @@ def episode_from(context: Context, assembly: Assembly) -> Episode:
         cuts=(),
         outcomes=(),
         horizon=max(version.fetched_at for version in versions).date(),
+        chain=tuple(assembly.chain),
+        end=assembly.end,
+        newest=assembly.newest,
     )
 
 

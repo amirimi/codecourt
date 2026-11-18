@@ -1,0 +1,5 @@
+A new version of has been released. Most notably it ships https://github.com/urllib3/urllib3/pull/1346
+
+That, plus https://github.com/requests/requests/pull/4718 on our side will resolve https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2018-18074. We just need to release after merging this.
+
+cc @sigmavirus24 @nateprewitt 

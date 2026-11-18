@@ -1,0 +1,1 @@
+`r.json()['headers']` should also be a way to verify that it wasn't *sent*

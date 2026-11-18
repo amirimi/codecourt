@@ -73,7 +73,7 @@ HISTORY = history(("r1", None), ("r2", None), ("r3", None))
 def test_a_later_change_whose_own_test_row_flips_on_the_behaviour_the_change_began_fixes_it():
     found = table({"own": ["failed Failed", "failed IndexError", "passed"]}, ("r0", "r1", "r2"), {"own": "r2"})
     first = trajectories(found, history(("r1", None), ("r2", None)), 4)[0]
-    assert first == Consequence(cut="r1", consequence="r2", kind="fixed", rows=("own",), flipped_at_cut=("own",), chain=(Link(sha="r2", trajectory="fixed"), ), end="held")
+    assert first == Consequence(cut="r1", consequence="r2", kind="fixed", rows=("own",), flipped_at_cut=("own",), chain=(Link(sha="r2", trajectory="fixed"),), end="held", ended_by=None)
 
 
 def test_a_later_flip_of_a_row_the_later_change_did_not_bring_changes_it_again():
@@ -113,3 +113,10 @@ def test_a_chain_longer_than_the_policy_allows_ends_unknown():
     lineage = history(("r1aaaaaa", None), ("r2bbbbbb", "r1aaaaaa"), ("r3cccccc", "r2bbbbbb"), ("r4", None))
     first = trajectories(found, lineage, 1)[0]
     assert isinstance(first, Consequence) and first.chain == (Link(sha="r2bbbbbb", trajectory="reverted"),) and first.end == "unknown"
+
+
+def test_a_chain_whose_fix_was_later_altered_without_a_fix_ends_changed_again_and_names_that_change():
+    found = table({"own": ["failed Failed", "failed IndexError", "passed", "failed KeyError"]}, ("r0", "r1", "r2", "r3"), {"own": "r2"})
+    first = trajectories(found, HISTORY, 4)[0]
+    assert isinstance(first, Consequence)
+    assert (first.consequence, first.end, first.ended_by) == ("r2", "changed_again", "r3")

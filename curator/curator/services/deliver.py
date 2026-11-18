@@ -28,10 +28,14 @@ STATS = Path("docs") / "journey-stats.sql"
 
 @dataclass(frozen=True)
 class Candidate:
+    """A built challenge to deliver. `update` marks one whose case the base already holds with a different bundle,
+    which a rebuild replaces whole."""
+
     key: str
     folder: Path
     bundle: Bundle
     profile: Profile
+    update: bool
 
     def paths(self) -> tuple[str, ...]:
         return tuple(dict.fromkeys(excerpt.path for excerpt in self.bundle.excerpts if excerpt.kind == "change"))
@@ -58,15 +62,28 @@ def profile_of(bundle: Bundle, profiles: dict[str, Profile]) -> Profile:
     return profiles[repository]
 
 
-def candidates(tree: Path, delivered: frozenset[str], profiles: dict[str, Profile]) -> list[Candidate]:
+def candidates(tree: Path, repository: DeliveryRepository, carried: frozenset[str], profiles: dict[str, Profile]) -> list[Candidate]:
+    """The built challenges not yet delivered: new ones, and ones the base holds whose rebuilt bundle differs. A case
+    an open curator pull request carries waits for that pull request."""
+    base = repository.base_cases()
     found = []
     for _, key in built_keys(tree):
-        if key in delivered:
+        if key in carried:
             continue
         folder = case_folder(tree, key)
-        bundle = Bundle.model_validate_json((folder / "evidence" / "bundle.json").read_text())
-        found.append(Candidate(key=key, folder=folder, bundle=bundle, profile=profile_of(bundle, profiles)))
+        data = (folder / "evidence" / "bundle.json").read_bytes()
+        update = key in base
+        if update and repository.base_file(str(FIXTURES / "cases" / key / "evidence" / "bundle.json")) == data:
+            continue
+        bundle = Bundle.model_validate_json(data)
+        found.append(Candidate(key=key, folder=folder, bundle=bundle, profile=profile_of(bundle, profiles), update=update))
     return found
+
+
+def commit_message(candidate: Candidate) -> str:
+    if candidate.update:
+        return f"Update the curated case {candidate.key}"
+    return f"Add the curated case {candidate.key}"
 
 
 def title(chosen: list[Candidate]) -> str:
@@ -76,16 +93,20 @@ def title(chosen: list[Candidate]) -> str:
 
 
 def lay(root: Path, candidate: Candidate) -> None:
-    """Copy one challenge into the checkout's fixtures, place it in its track, and list it in the stats file."""
+    """Copy one challenge into the checkout's fixtures, replacing the case it updates, place it in its track, and list
+    it in the stats file."""
     fixtures = root / FIXTURES
-    shutil.copytree(candidate.folder, case_folder(fixtures, candidate.key))
+    target = case_folder(fixtures, candidate.key)
+    if candidate.update:
+        shutil.rmtree(target)
+    shutil.copytree(candidate.folder, target)
     place(fixtures, candidate.profile, (candidate.key,), candidate.paths())
     journey_stats(fixtures, root / STATS)
 
 
 def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, policy: DeliveryPolicy, profiles: dict[str, Profile], today: date) -> Delivery:
     delivery = Delivery()
-    waiting = candidates(tree, repository.base_cases() | pulls.open_cases(), profiles)
+    waiting = candidates(tree, repository, pulls.open_cases(), profiles)
     if not waiting:
         delivery.lines.append("nothing new to deliver")
         return delivery
@@ -110,7 +131,7 @@ def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate],
             delivery.lines.append(f"stopped before the push: the cards did not render: {rendered.detail}")
             delivery.failed = True
             return
-        repository.commit(root, f"Add the curated case {candidate.key}")
+        repository.commit(root, commit_message(candidate))
     stopped = first_failure(checks.check(root, chosen[0].profile))
     if stopped is not None:
         delivery.lines.append(f"stopped before the push: {stopped.reason}: {stopped.detail}")

@@ -1,0 +1,3 @@
+Merge pull request #4851 from requests/default_port_handling
+
+proper handling for default ports in auth stripping

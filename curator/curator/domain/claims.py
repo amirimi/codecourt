@@ -39,7 +39,7 @@ MAX_SPAN = 320
 SENTENCE_BREAK = re.compile(r"(?<=[.?!])(?<!e\.g\.)(?<!i\.e\.)\s+")
 HEADING = re.compile(r"^(?:\*\*[^*]+\*\*|\d+\.\d+(?:\.\d+)?\s+\(.*\))$")
 BULLET = re.compile(r"^(?:[-*]|\d+\.)\s+")
-RELEASE_HEADER = re.compile(r"^\d+\.\d+(?:\.\d+)?\s+\(", re.MULTILINE)
+RELEASE_HEADER = re.compile(r"^\d+\.\d+(?:\.\d+)?(?:[a-z]+\d*)?\s+(?:\(|-\s)", re.MULTILINE)
 FACT_RELATIONSHIPS = ("closes", "references", "corrects", "introduces", "releases", "reverts")
 FACT_STATES = ("explicit", "corroborated")
 
@@ -108,9 +108,11 @@ def segments(text: str, start: int, end: int) -> tuple[tuple[int, int], ...]:
 
 
 def release_section(text: str, tag: str) -> tuple[int, int]:
-    """The offsets of the history file's section for one version, or the whole text when it has none."""
+    """The offsets of the history file's section for one version, or the whole text when it has none. A header is the
+    version at the start of a line, then its date in brackets as Requests writes it, or after a dash as packaging
+    does."""
     version = re.escape(tag.removeprefix("v"))
-    header = re.search(rf"^{version}\s+\(", text, re.MULTILINE)
+    header = re.search(rf"^{version}\s+(?:\(|-\s)", text, re.MULTILINE)
     if header is None:
         return 0, len(text)
     following = RELEASE_HEADER.search(text, header.end())
@@ -139,8 +141,20 @@ def subject_label(episode: Episode, version_id: str) -> str:
 
 
 def told_kind(episode: Episode, event: HistoryEvent) -> str:
-    """The word an event is told by. A report that is a pull request's own description was opened, since nobody
-    reports a pull request."""
+    """The words an event is told by. A report that is a pull request's own description was opened, since nobody
+    reports a pull request. A later link of the chain says what it did to the link before it, so a change that only
+    altered the behaviour again is never told as a fix."""
+    link = next((found for found in episode.chain if found.event == event.id), None)
+    if link is not None:
+        match link.trajectory:
+            case "fixed":
+                return f"{event.kind}, fixing the behaviour the change before it left"
+            case "reverted":
+                return "reverted the change before it"
+            case "changed_again":
+                return f"{event.kind}, changing that behaviour again without fixing anything"
+            case other:
+                assert_never(other)
     version = episode.version(event.subject)
     if event.kind == "reported" and version is not None and version.kind == "pull":
         return "opened"
@@ -213,6 +227,8 @@ def revision_label(episode: Episode, revision: str) -> str:
             return f"the head of {subject_label(episode, cut.subject)} as merged"
         if revision == cut.code.base:
             return f"the base of {subject_label(episode, cut.subject)}"
+    if revision == episode.newest:
+        return "the newest change to the function"
     return f"commit {revision[:8]}"
 
 

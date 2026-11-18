@@ -107,3 +107,9 @@ def test_with_the_case_present_k1_drops_it_and_nothing_is_rewritten(built, tmp_p
     assert not again.passed
     assert {journey.stopped.reason for journey in again.journeys if journey.stopped is not None} >= {"K1"}
     assert before == after
+
+
+def test_the_reveal_ends_on_what_the_function_still_does_at_its_newest_change(built):
+    _, tree = built
+    case = yaml.safe_load((tree / "cases" / new_cases(tree)[0] / "case.yaml").read_text())
+    assert case["unwind"][-1]["aside"] == "At the newest change to the function, the same call returned False."

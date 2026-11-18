@@ -254,8 +254,22 @@ class CutOutcome(Frozen):
     outcome: RecordOutcome
 
 
+Trajectory = Literal["reverted", "fixed", "changed_again", "held", "unknown"]
+LinkTrajectory = Literal["reverted", "fixed", "changed_again"]
+
+
+class ChainLink(Frozen):
+    """One later handoff after the consequence, as the event that tells it: a fix or a revert of the link before, or the
+    change that altered the last link again without a fix."""
+
+    event: str
+    trajectory: LinkTrajectory
+
+
 class Episode(Frozen):
-    """What happened around one seed. Versions are carried whole so pure gates can read their availability."""
+    """What happened around one seed. Versions are carried whole so pure gates can read their availability. `chain`
+    holds the handoffs after the consequence and `end` how the chain ended, observed at `newest`, the newest change to
+    the function the table read."""
 
     id: str
     profile: str
@@ -270,6 +284,9 @@ class Episode(Frozen):
     cuts: tuple[Cut, ...]
     outcomes: tuple[CutOutcome, ...]
     horizon: date
+    chain: tuple[ChainLink, ...] = ()
+    end: Trajectory | None = None
+    newest: str | None = None
 
     def version(self, version_id: str) -> ArtifactVersion | None:
         return next((version for version in self.versions if version.id == version_id), None)
