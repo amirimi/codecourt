@@ -147,9 +147,9 @@ class TableBuilder:
             if not probes:
                 continue
             started = time.perf_counter()
-            observed = self.timed(observe(probes, (revision,), self.sandbox, self.files), started)
-            for (row, _), probe, observation in zip(chosen.values(), probes, observed, strict=True):
-                self.cells[(row.key, revision)] = cell_of(probe, observation, self.repeats)
+            observed = {observation.probe_id: observation for observation in self.timed(observe(probes, (revision,), self.sandbox, self.files), started)}
+            for (row, _), probe in zip(chosen.values(), probes, strict=True):
+                self.cells[(row.key, revision)] = cell_of(probe, observed[probe.id], self.repeats)
 
     def unobserved_changes(self, found: Columns, chosen: dict[str, tuple[Row, tuple[JsonValue, ...]]]) -> tuple[FunctionChange, ...]:
         missing: list[FunctionChange] = []
