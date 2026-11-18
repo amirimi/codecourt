@@ -41,6 +41,7 @@ directions:
   detail: Neither settles my concern.
   echo: '`cancel()` only schedules the `CancelledError`, so another approach still has to let each cleanup run before the
     pool closes.'
+taken: narrow
 unwind:
 - title: The pool closes before the cleanup runs.
   scene: unwind-pool

@@ -29,6 +29,7 @@ directions:
   label: Hold for a regression test
   detail: Merge once a test shows the leak and its fix.
   echo: The fix merged from a private advisory, and a test for the leak followed the next day.
+taken: carry
 unwind:
 - date: '2025-06-04'
   kind: merged

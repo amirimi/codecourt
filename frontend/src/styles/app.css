@@ -2440,26 +2440,9 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   min-width: 0;
 }
 
-.journey-column.is-swapping > .journey-code {
-  position: relative;
-  z-index: 1;
-}
-
-.journey-column.is-swapping > .journey-call-slot,
-.journey-column.is-swapping > .journey-unwind-slot {
-  position: relative;
-  z-index: 2;
-  background: var(--ground);
-}
-
 .journey-unwind-slot + .journey-code {
   padding-top: 24px;
   border-top: 1px solid var(--rule);
-}
-
-.journey-call form {
-  display: grid;
-  gap: 12px;
 }
 
 .unwind-heading {
@@ -2536,9 +2519,8 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 }
 
 /*
- * Until the reader reaches the end of the code, the call docks at the bottom of the screen with the question, the
- * labels and the button. A chosen direction opens its detail and the note beneath them. On a phone the dock holds the
- * question and a button down to the call.
+ * Until the reader reaches the end of the code, Make your call docks at the bottom of the screen. It opens a popover
+ * anchored to it, above the button while docked and below it otherwise, holding the directions, the note and Submit.
  */
 
 .journey-call-slot[data-docking='true'] {
@@ -2548,10 +2530,61 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 }
 
 .journey-call {
-  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
   border: 1px solid var(--call-border);
   border-radius: 12px;
   background: var(--call-ground);
+}
+
+.journey-popover-form {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.journey-popover .journey-directions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 767px) {
+  .journey-popover .journey-directions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.journey-submit {
+  position: relative;
+  overflow: hidden;
+}
+
+.journey-submit.is-submitting::after {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: currentColor;
+  transform-origin: left;
+  animation: journey-submitting 600ms cubic-bezier(.2, .7, .2, 1) forwards;
+  content: '';
+}
+
+@keyframes journey-submitting {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-submit.is-submitting::after {
+    animation: none;
+  }
 }
 
 .journey-call[data-docked='true'] {
@@ -2560,57 +2593,7 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   box-shadow: 0 10px 28px var(--dock-shadow);
 }
 
-.journey-call[data-docked='true'] form {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'dirs keep'
-    'note note';
-  gap: 8px 12px;
-  align-items: center;
-}
-
-.journey-call[data-docked='true'] .journey-call-count {
-  display: none;
-}
-
-.journey-call[data-docked='true'] .journey-directions {
-  grid-area: dirs;
-}
-
-.journey-call[data-docked='true'] .journey-direction {
-  align-items: center;
-  padding: 7px 10px;
-}
-
-.journey-call[data-docked='true'] .journey-direction-detail {
-  display: none;
-}
-
-.journey-call[data-docked='true'] .journey-call-row {
-  display: contents;
-}
-
-.journey-call[data-docked='true'] .journey-call-row > button {
-  grid-area: keep;
-}
-
-.journey-call[data-docked='true'] .journey-call-note {
-  grid-area: note;
-}
-
-.journey-call[data-docked='true'][data-chosen='false'] .journey-call-note {
-  display: none;
-}
-
-.journey-call[data-docked='true'] .form-status {
-  grid-column: 1 / -1;
-}
-
-.journey-call .form-status:empty {
-  display: none;
-}
-
-.journey-call-reveal {
+.journey-popover-form .form-status:empty {
   display: none;
 }
 
@@ -2636,25 +2619,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 }
 
 @media (max-width: 767px) {
-  .journey-call[data-docked='true'] form {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'count reveal';
-  }
-
-  .journey-call[data-docked='true'] .journey-call-count {
-    display: block;
-    grid-area: count;
-  }
-
-  .journey-call[data-docked='true'] .journey-directions,
-  .journey-call[data-docked='true'] .journey-call-row {
-    display: none;
-  }
-
-  .journey-call[data-docked='true'] .journey-call-reveal {
-    display: inline-flex;
-    grid-area: reveal;
-  }
 
   .journey-call[data-docked='true'][data-chosen='true'] form {
     grid-template-areas: 'count keep';
@@ -2670,24 +2634,45 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 }
 
 .journey-kept {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
+  display: grid;
+  gap: 10px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--rule);
 }
 
-.journey-kept-line {
-  min-width: 0;
+.journey-kept:focus {
+  outline: none;
+}
+
+.journey-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   margin: 0;
+}
+
+.journey-comparison dd {
+  margin: 4px 0 0;
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-.journey-kept .result-actions {
-  margin: -6px 0 0;
+.journey-echo {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.journey-kept-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.journey-kept-actions .result-actions {
+  margin: 0 0 0 auto;
 }
 
 .journey-kept-note {
@@ -2815,10 +2800,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   border-left: 2px solid var(--time);
   font-size: 14px;
   line-height: 1.65;
-}
-
-.unwind-echo {
-  color: var(--text-muted);
 }
 
 .unwind-lesson {

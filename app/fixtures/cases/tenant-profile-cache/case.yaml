@@ -36,6 +36,7 @@ directions:
   label: Hold, or take another approach
   detail: Neither settles my concern.
   echo: The cache as written mixes tenants, so another approach has to put the tenant in the key or keep reading the store.
+taken: narrow
 unwind:
 - title: Two tenants share one cache entry.
   text: The cache is keyed by user id alone, and user ids repeat across tenants. When globex asks for user 7 after acme did, it gets acme's profile from memory, which breaks T1.

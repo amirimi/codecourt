@@ -120,14 +120,13 @@ export async function asReviewer(page: Page) {
   return subject
 }
 
-/** Choose a direction with its number key, keep the call, and wait for Unwind to take the code's place. */
+/** Choose a direction with its number key, which opens Make your call, submit it, and wait for the comparison. */
 export async function keepCall(page: Page, key = '1') {
-  const call = page.getByRole('region', {name: 'Make your call'})
-  if ((page.viewportSize()?.width ?? 0) < 768) await call.getByRole('button', {name: 'Choose a direction'}).click()
-  await expect(call.getByRole('button', {name: 'Keep my call'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await page.keyboard.press(key)
-  await call.getByRole('button', {name: 'Keep my call'}).click()
-  await expect(page.locator('#unwind-heading')).toBeFocused()
+  const call = page.getByRole('dialog', {name: 'Make your call'})
+  await call.getByRole('button', {name: 'Submit'}).click()
+  await expect(page.locator('#comparison')).toBeFocused()
 }
 
 type HoldPoint = 'request' | 'answer'

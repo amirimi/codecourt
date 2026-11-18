@@ -75,6 +75,7 @@ CASE_FIELDS = frozenset(
         "files",
         "views",
         "directions",
+        "taken",
         "unwind",
         "illustration",
         "provenance",
@@ -330,6 +331,7 @@ class Case:
     files: tuple[dict[str, str], ...]
     views: tuple[View, ...]
     directions: tuple[Direction, ...]
+    taken: Direction
     unwind: tuple[Event, ...]
     illustration: Illustration | None
     provenance: Provenance
@@ -583,6 +585,17 @@ def load_directions(document: dict, key: str) -> tuple[Direction, ...]:
         if direction.key not in DIRECTION_KEYS:
             raise PracticeError(f"{key} direction {direction.key} must be carry, narrow, keep or hold.")
     return directions
+
+
+def load_taken(document: dict, directions: tuple[Direction, ...], key: str) -> Direction:
+    """The direction the project ended up taking, or for a case written for LiCode, the one its requirement asks for."""
+    named = document.get("taken")
+    if named is None:
+        raise PracticeError(f"{key} names no taken direction.")
+    for direction in directions:
+        if direction.key == named:
+            return direction
+    raise PracticeError(f"{key} takes {named!r}, which is none of its directions.")
 
 
 def saved_source(directory: Path, name: str, where: str) -> str:
@@ -841,6 +854,7 @@ def load_case(directory: Path) -> Case:
     if (provenance.kind == "adapted") != (record is not None):
         raise PracticeError(f"{key} must carry a history record exactly when it adapts a real change.")
     text = case_text(directory, document, files, views)
+    directions = load_directions(document, key)
     illustration = load_illustration(document.get("illustration"), directory, text, key)
     return Case(
         key=key,
@@ -853,7 +867,8 @@ def load_case(directory: Path) -> Case:
         situation=prose(document, "situation", MAX_SITUATION, key),
         files=files,
         views=views,
-        directions=load_directions(document, key),
+        directions=directions,
+        taken=load_taken(document, directions, key),
         unwind=load_unwind(document, directory, text, CaseShape(kind=provenance.kind, illustration=illustration), key),
         illustration=illustration,
         provenance=provenance,

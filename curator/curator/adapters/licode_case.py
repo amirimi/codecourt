@@ -435,6 +435,7 @@ def render_case(rendering: Rendering, key: str, number: int) -> dict:
         "files": files,
         "views": view_entries,
         "directions": render_directions(rendering),
+        "taken": "carry",
         "unwind": unwind,
         "provenance": {
             "kind": "adapted",

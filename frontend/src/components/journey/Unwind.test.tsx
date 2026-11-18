@@ -111,9 +111,9 @@ describe('Unwind', () => {
     expect(screen.getByRole('button', {name: 'Earlier'}).compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('ends on how the call compares, the lesson and the next case', () => {
+  it('ends on the lesson and the next case, leaving the echo to the comparison above it', () => {
     unwind(1)
-    expect(screen.getByText('A maintainer drafted a version of this on 29 May 2024, and it never shipped.')).toBeInTheDocument()
+    expect(screen.queryByText('A maintainer drafted a version of this on 29 May 2024, and it never shipped.')).toBeNull()
     expect(screen.getByRole('img', {name: 'Worth keeping'})).toBeInTheDocument()
     expect(screen.getByRole('button', {name: 'Next: case 2'})).toBeInTheDocument()
     expect(screen.queryByRole('button', {name: 'What happened next'})).toBeNull()

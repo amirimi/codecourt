@@ -30,6 +30,7 @@ directions:
   label: Hold for tests across ports
   detail: Ask for redirect tests that mix written and implied ports.
   echo: No test tried an explicit default port against none, and that pair is what broke after the release.
+taken: narrow
 unwind:
 - date: '2018-10-18'
   kind: released

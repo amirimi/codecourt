@@ -561,3 +561,19 @@ def test_an_investigation_whose_challenge_no_journey_holds_is_refused():
     held = tuple(journey for journey in journeys() if journey.key != "tenant-profile-cache")
     with pytest.raises(PracticeError, match="tenant-profile-cache, which no journey holds"):
         check_challenges(held)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda document: document.pop("taken"), "names no taken direction"),
+        (lambda document: document.update(taken="merge"), "none of its directions"),
+    ],
+)
+def test_a_case_without_a_direction_taken_is_refused(tmp_path, change, message):
+    refused(tmp_path, "shared-ssl-context", change, message)
+
+
+def test_every_case_names_the_direction_taken():
+    assert {case.key: case.taken.key for case in cases()}["kubernetes-bounded-event-workers"] == "keep"
+    assert all(case.direction(case.taken.key) is not None for case in cases())

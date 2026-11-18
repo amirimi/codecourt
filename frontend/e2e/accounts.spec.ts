@@ -38,7 +38,7 @@ function notice(page: Page) {
 }
 
 function call(page: Page) {
-  return page.getByRole('region', {name: 'Make your call'})
+  return page.getByRole('dialog', {name: 'Make your call'})
 }
 
 function direction(page: Page, index: number) {
@@ -89,10 +89,10 @@ test('a guest signs in to keep a call, keeps the prepared call, a kept check and
   const cancellation = await leaveDraft(page)
 
   await page.goto(`/cases/${CASE}`)
-  await expect(call(page).getByRole('button', {name: 'Sign in to keep my call'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await page.keyboard.press('2')
   await call(page).getByRole('textbox', {name: NOTE}).fill('the watch outlives its owner')
-  await call(page).getByRole('button', {name: 'Sign in to keep my call'}).click()
+  await call(page).getByRole('button', {name: 'Sign in to submit'}).click()
   await expect(page.getByRole('dialog')).toContainText('1 investigation, 1 kept check and 1 unsaved draft')
   await chooseInDialog(page, 'keep')
   await throughProvider(page, alice)
@@ -103,8 +103,8 @@ test('a guest signs in to keep a call, keeps the prepared call, a kept check and
   await expect(notice(page)).toContainText('1 investigation and 1 kept check')
   await expect(direction(page, 1)).toBeChecked()
   await expect(call(page).getByRole('textbox', {name: NOTE})).toHaveValue('the watch outlives its owner')
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
-  await expect(page.locator('#unwind-heading')).toBeFocused()
+  await call(page).getByRole('button', {name: 'Submit'}).click()
+  await expect(page.locator('#comparison')).toBeFocused()
   await expect(page.getByRole('region', {name: 'Your call'})).toContainText('the watch outlives its owner')
   await page.goto(cancellation)
   await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
@@ -153,12 +153,13 @@ test('the sign-in that guards Keep my call shows the prepared call, and returns 
   await page.getByRole('dialog').getByRole('button', {name: 'Cancel'}).click()
 
   await page.goto(`/cases/${CASE}`)
-  await expect(call(page).getByRole('button', {name: 'Sign in to keep my call'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await page.keyboard.press('2')
   const chosen = await call(page).locator('.journey-direction:has(input:checked) .journey-direction-label').innerText()
   for (const [width, height] of [[1280, 800], [375, 812]]) {
     await page.setViewportSize({width, height})
-    await call(page).getByRole('button', {name: 'Sign in to keep my call'}).click()
+    if (!(await call(page).isVisible())) await page.getByRole('button', {name: 'Make your call'}).click()
+    await call(page).getByRole('button', {name: 'Sign in to submit'}).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.locator('.sign-in-answer')).toHaveText(chosen)
     expect(await accentBackground(page, 'Continue with Google')).toBe(true)
@@ -171,7 +172,7 @@ test('the sign-in that guards Keep my call shows the prepared call, and returns 
   await skipWelcome(page)
 
   await expect(page.getByRole('button', {name: `Account: ${dana}@example.test`})).toBeVisible()
-  await expect(call(page).getByRole('button', {name: 'Keep my call'})).toBeFocused()
+  await expect(call(page).getByRole('button', {name: 'Submit'})).toBeFocused()
   await expect(notice(page)).toHaveCount(0)
 })
 
@@ -202,7 +203,7 @@ test('One Tap signs a guest in on the page, keeping the case and the prepared ca
   const frank = person('frank')
   await offerOneTap(page, frank)
   await page.goto(`/cases/${CASE}`)
-  await expect(call(page).getByRole('button', {name: 'Sign in to keep my call'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await page.keyboard.press('3')
   await call(page).getByRole('textbox', {name: NOTE}).fill('I would want the caller first')
   const prompt = page.getByRole('dialog', {name: 'Google One Tap'})
@@ -210,13 +211,13 @@ test('One Tap signs a guest in on the page, keeping the case and the prepared ca
   await skipWelcome(page)
 
   await expect(page.getByRole('button', {name: `Account: ${frank}@example.test`})).toBeVisible()
-  await expect(call(page).getByRole('button', {name: 'Keep my call'})).toBeFocused()
+  await expect(call(page).getByRole('button', {name: 'Submit'})).toBeFocused()
   await expect(notice(page)).toHaveCount(0)
   await expect(page).toHaveURL(new RegExp(`/cases/${CASE}$`))
   await expect(direction(page, 2)).toBeChecked()
   await expect(call(page).getByRole('textbox', {name: NOTE})).toHaveValue('I would want the caller first')
-  await call(page).getByRole('button', {name: 'Keep my call'}).click()
-  await expect(page.locator('#unwind-heading')).toBeFocused()
+  await call(page).getByRole('button', {name: 'Submit'}).click()
+  await expect(page.locator('#comparison')).toBeFocused()
 })
 
 test('a dismissed One Tap does not return in the same session, and the sign-in button stays', async ({page}) => {
@@ -228,7 +229,7 @@ test('a dismissed One Tap does not return in the same session, and the sign-in b
   await page.reload()
   await expect(page.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
   await page.goto(`/cases/${CASE}`)
-  await expect(call(page)).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await expect(prompt).toHaveCount(0)
 })
 

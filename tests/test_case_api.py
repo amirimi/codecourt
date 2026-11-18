@@ -93,6 +93,7 @@ def test_nothing_from_after_the_call_reaches_the_page_before_it(learner, case_ke
     assert payload["case"]["directions"] == [
         {"key": direction.key, "label": direction.label, "detail": direction.detail} for direction in case.directions
     ]
+    assert "taken" not in payload["case"]
     for direction in case.directions:
         assert direction.echo not in text
     for event in case.unwind:
@@ -371,3 +372,10 @@ def test_a_case_with_checks_offers_them_only_after_the_call(learner, case_key, i
 def test_the_workbench_leads_back_to_its_case(learner):
     opened = learner.open("tenant-profile-cache")
     assert opened["case"]["challenge_url"] == "/cases/tenant-profile-cache"
+
+
+@pytest.mark.parametrize(("case_key", "taken", "heading"), [("shared-ssl-context", "keep", "What the project did"), ("tenant-profile-cache", "narrow", "What the requirement asks")])
+def test_a_kept_call_comes_back_with_the_direction_taken_and_how_to_name_it(learner, case_key, taken, heading):
+    case = next(case for journey in journeys() for case in journey.cases if case.key == case_key)
+    attempt = submit(learner, case_key, a_direction(case_key))["attempt"]
+    assert attempt["taken"] == {"key": taken, "label": case.direction(taken).label, "heading": heading}
