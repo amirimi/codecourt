@@ -4,6 +4,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
+from app.case_progress import OVER_TWO_HOURS_MS
 from app.practice import find_journey, journeys
 from tests.support.browser import Browser, database_url, delete_owners
 
@@ -228,6 +229,25 @@ def test_an_unknown_direction_or_view_a_long_note_or_a_hint_is_refused(learner):
     submit(learner, FIRST, a_direction(FIRST), expected=422, opened_views=["secrets"])
     submit(learner, FIRST, a_direction(FIRST), expected=422, note="x" * 281)
     submit(learner, FIRST, a_direction(FIRST), expected=422, hint_open=True)
+    assert rows_of(learner.owner_id) == []
+
+
+def elapsed_of(owner_id: str) -> list[int]:
+    with psycopg.connect(database_url()) as connection:
+        rows = connection.execute(
+            "SELECT elapsed_ms FROM case_attempts WHERE session_id = %s ORDER BY created_at", (owner_id,)
+        ).fetchall()
+    return [row[0] for row in rows]
+
+
+def test_a_wait_of_two_hours_is_kept_and_a_longer_one_is_marked_as_over_two_hours(learner):
+    submit(learner, CASES[0], a_direction(CASES[0]), elapsed_ms=7_200_000)
+    submit(learner, CASES[1], a_direction(CASES[1]), elapsed_ms=30 * 86_400_000)
+    assert elapsed_of(learner.owner_id) == [7_200_000, OVER_TWO_HOURS_MS]
+
+
+def test_a_negative_wait_is_refused(learner):
+    submit(learner, FIRST, a_direction(FIRST), expected=422, elapsed_ms=-1)
     assert rows_of(learner.owner_id) == []
 
 

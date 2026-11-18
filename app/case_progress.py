@@ -20,6 +20,16 @@ from app.practice import Case, Direction, Journey
 
 
 UTC = ZoneInfo("UTC")
+TWO_HOURS_MS = 7_200_000
+OVER_TWO_HOURS_MS = TWO_HOURS_MS + 1
+
+
+def recorded_wait(elapsed_ms: int) -> int:
+    """A learner may take as long as they like. A wait past two hours is stored as one fixed value, so it reads as
+    "over two hours", still sorts after every shorter wait, and always fits the column."""
+    if elapsed_ms > TWO_HOURS_MS:
+        return OVER_TWO_HOURS_MS
+    return elapsed_ms
 
 
 class AttemptConflict(RuntimeError):
