@@ -1,5 +1,4 @@
 import re
-import shutil
 from pathlib import Path
 
 import pytest
@@ -23,7 +22,7 @@ from app.practice import (
     source_kind,
     journeys,
 )
-from tests.support.catalogue import curated_cases, curated_journeys
+from tests.support.catalogue import copy_catalogue, curated_cases, curated_journeys
 
 
 JOURNEY = "cancel-cleanly"
@@ -146,15 +145,6 @@ def test_every_record_names_its_outcome_in_words():
     assert "Merged, then reverted" in labels
 
 
-def copy_corpus(tmp_path: Path) -> Path:
-    for name in ("cases", "journeys"):
-        shutil.copytree(FIXTURES / name, tmp_path / name)
-    shutil.copy(FIXTURES / "journeys.yaml", tmp_path / "journeys.yaml")
-    shutil.copy(FIXTURES / "topic_aliases.json", tmp_path / "topic_aliases.json")
-    shutil.copy(FIXTURES / "topic_aliases_extra.yaml", tmp_path / "topic_aliases_extra.yaml")
-    return tmp_path
-
-
 def rewrite(path: Path, change) -> None:
     document = yaml.safe_load(path.read_text())
     change(document)
@@ -170,12 +160,12 @@ def rewrite_journey(root: Path, key: str, change) -> None:
 
 
 def test_the_copied_corpus_loads_as_the_fixtures_do(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     assert [journey.key for journey in load_practice(root)] == [journey.key for journey in journeys()]
 
 
 def refused(tmp_path: Path, key: str, change, message: str) -> None:
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_case(root, key, change)
     with pytest.raises(PracticeError, match=message):
         load_practice(root)
@@ -216,7 +206,7 @@ def test_a_case_whose_prose_runs_long_is_refused(tmp_path, change, message):
 
 
 def test_a_case_may_hold_a_context_of_three_sentences_and_one_without_has_none(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_case(root, "taskgroup-batch", lambda document: document.update(context=THREE_SENTENCES))
     loaded = {case.key: case for journey in load_practice(root) for case in journey.cases}
     assert loaded["taskgroup-batch"].context == THREE_SENTENCES
@@ -350,21 +340,21 @@ def test_a_citation_of_text_the_case_does_not_hold_is_refused(tmp_path, cite, me
 
 
 def test_a_case_no_journey_lists_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_journey(root, JOURNEY, lambda document: document["cases"].remove("shutdown-before-cleanup"))
     with pytest.raises(PracticeError, match="No journey lists shutdown-before-cleanup"):
         load_practice(root)
 
 
 def test_a_case_two_journeys_list_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_journey(root, REQUESTS, lambda document: document["cases"].append("taskgroup-batch"))
     with pytest.raises(PracticeError, match="taskgroup-batch is listed more than once"):
         load_practice(root)
 
 
 def test_a_journey_that_lists_a_missing_case_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_journey(root, JOURNEY, lambda document: document["cases"].append("no-such-case"))
     with pytest.raises(PracticeError, match="no-such-case, which has no case folder"):
         load_practice(root)
@@ -372,7 +362,7 @@ def test_a_journey_that_lists_a_missing_case_is_refused(tmp_path):
 
 @pytest.mark.parametrize(("field", "value", "message"), [("repository", "example/other-service", "two repositories"), ("language", "Go", "two languages")])
 def test_a_journey_whose_cases_disagree_on_their_codebase_is_refused(tmp_path, field, value, message):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_case(root, "taskgroup-batch", lambda document: document.update({field: value}))
     with pytest.raises(PracticeError, match=message):
         load_practice(root)
@@ -384,7 +374,7 @@ def test_every_journey_names_its_topics_from_the_vocabulary():
 
 
 def test_a_journey_that_names_an_alias_is_refused_with_its_canonical_tag(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_journey(root, JOURNEY, lambda document: document["topics"].append("golang"))
     with pytest.raises(PracticeError, match=f"{JOURNEY} names the topic 'golang', whose canonical tag is 'go'"):
         load_practice(root)
@@ -392,28 +382,28 @@ def test_a_journey_that_names_an_alias_is_refused_with_its_canonical_tag(tmp_pat
 
 def test_a_journey_that_names_a_stop_word_or_a_malformed_tag_is_refused(tmp_path):
     for tag in ("hacktoberfest", "Not A Tag"):
-        root = copy_corpus(tmp_path / tag.replace(" ", "-"))
+        root = copy_catalogue(tmp_path / tag.replace(" ", "-"))
         rewrite_journey(root, JOURNEY, lambda document: document["topics"].append(tag))
         with pytest.raises(PracticeError, match="which is not a topic tag"):
             load_practice(root)
 
 
 def test_a_journey_without_topics_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_journey(root, JOURNEY, lambda document: document.update(topics=[]))
     with pytest.raises(PracticeError, match=f"{JOURNEY} names no topics"):
         load_practice(root)
 
 
 def test_a_journey_practice_leaves_out_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite(root / "journeys.yaml", lambda document: document["journeys"].remove(JOURNEY))
     with pytest.raises(PracticeError, match=f"journeys.yaml leaves out the journey {JOURNEY}"):
         load_practice(root)
 
 
 def test_a_journey_practice_names_without_a_file_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite(root / "journeys.yaml", lambda document: document["journeys"].append("no-such-journey"))
     with pytest.raises(PracticeError, match="no-such-journey, which has no journey file"):
         load_practice(root)
@@ -428,7 +418,7 @@ def test_every_service_part_shows_a_line_of_code_in_place_of_a_role(key):
 
 
 def test_a_signature_no_case_shows_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_journey(root, JOURNEY, lambda document: document["service"][2].update(signature="class ModelWorker:"))
     with pytest.raises(PracticeError, match="worker"):
         load_practice(root)
@@ -443,7 +433,7 @@ def test_an_adaptation_links_the_files_its_pull_request_changed():
 
 
 def test_an_adaptation_of_anything_but_a_pull_request_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
 
     def commit(document):
         document["provenance"]["source_url"] = "https://github.com/marimo-team/marimo/commit/abc123"
@@ -454,7 +444,7 @@ def test_an_adaptation_of_anything_but_a_pull_request_is_refused(tmp_path):
 
 
 def test_an_unknown_provenance_kind_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
 
     def historical(document):
         document["provenance"]["kind"] = "incident"
@@ -465,14 +455,14 @@ def test_an_unknown_provenance_kind_is_refused(tmp_path):
 
 
 def test_an_adapted_case_without_a_record_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_case(root, "fire-and-forget-audit", lambda document: document.pop("record"))
     with pytest.raises(PracticeError, match="history record"):
         load_practice(root)
 
 
 def test_an_authored_case_with_a_record_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     record = yaml.safe_load((root / "cases" / "fire-and-forget-audit" / "case.yaml").read_text())["record"]
     rewrite_case(root, "shield-keeps-worker", lambda document: document.update(record=record))
     with pytest.raises(PracticeError, match="history record"):
@@ -480,14 +470,14 @@ def test_an_authored_case_with_a_record_is_refused(tmp_path):
 
 
 def test_a_record_with_a_short_commit_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_case(root, "fire-and-forget-audit", lambda document: document["record"].update(reviewed="a7caf33"))
     with pytest.raises(PracticeError, match="40-character reviewed commit"):
         load_practice(root)
 
 
 def test_an_unknown_outcome_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     rewrite_case(root, "fire-and-forget-audit", lambda document: document["record"].update(outcome="shipped"))
     with pytest.raises(PracticeError, match="records outcome"):
         load_practice(root)
@@ -546,7 +536,7 @@ def test_an_illustration_that_breaks_a_rule_is_refused(tmp_path, change, message
 
 
 def test_a_drawing_with_a_script_is_refused(tmp_path):
-    root = copy_corpus(tmp_path)
+    root = copy_catalogue(tmp_path)
     path = root / "cases" / "shared-ssl-context" / "illustration.svg"
     path.write_text(path.read_text().replace("</svg>", "<script>alert(1)</script></svg>"))
     with pytest.raises(PracticeError, match="element script"):

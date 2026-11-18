@@ -2,9 +2,14 @@
 
 A curated case is a case folder that holds `evidence/bundle.json`, which only the curator writes. A curated journey is
 one whose every case is curated. Tests that pin the hand-written catalogue compare against it with curated cases,
-journeys and the topics only curated journeys carry left out, and check curated content by invariant instead."""
+journeys and the topics only curated journeys carry left out, and check curated content by invariant instead. A test
+that edits the catalogue works on a copy without the curated evidence bundles, which the app never reads and which the
+app container's small `/tmp` cannot hold once per test."""
 
 from __future__ import annotations
+
+import shutil
+from pathlib import Path
 
 import yaml
 
@@ -37,3 +42,12 @@ def curated_only_topics() -> frozenset[str]:
 
 def hand_written(keys: list[str], left_out: frozenset[str]) -> list[str]:
     return [key for key in keys if key not in left_out]
+
+
+def copy_catalogue(root: Path) -> Path:
+    """The fixtures the app loads, copied under `root`, without any case's `evidence/bundle.json`."""
+    for name in ("cases", "journeys"):
+        shutil.copytree(FIXTURES / name, root / name, ignore=shutil.ignore_patterns("bundle.json"))
+    for name in ("journeys.yaml", "topic_aliases.json", "topic_aliases_extra.yaml"):
+        shutil.copy(FIXTURES / name, root / name)
+    return root
