@@ -14,6 +14,9 @@ SHORTEST_MATCHED_CITE = 6
 GATE_PREFIX = re.compile(r"^([A-Z][0-9]+: )")
 
 
+LENGTH_REFUSAL = "characters, more than"
+
+
 @dataclass
 class Refusals:
     """Reasons by slot, and the reasons no slot holds."""
@@ -41,6 +44,11 @@ class Refusals:
 
     def reasons(self) -> list[str]:
         return [*self.unlocated, *(f"{slot}: {reason}" for slot, reasons in self.located.items() for reason in reasons)]
+
+    def only_length(self) -> bool:
+        """Whether every refusal is a slot over its character limit, which code checks and a repair can always fix."""
+        found = [reason for reasons in self.located.values() for reason in reasons]
+        return bool(found) and not self.unlocated and all(LENGTH_REFUSAL in reason for reason in found)
 
 
 def plain(text: str) -> str:

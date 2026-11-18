@@ -16,11 +16,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal, assert_never
 
+from curator.domain.contracts import Trajectory
 from curator.domain.lineage import Lineage
 from curator.domain.table import Table
 
 
-Trajectory = Literal["reverted", "fixed", "changed_again", "held", "unknown"]
 Handoff = Literal["reverted", "fixed"]
 STRENGTH: tuple[Trajectory, ...] = ("reverted", "fixed", "changed_again", "held", "unknown")
 
@@ -34,7 +34,8 @@ class Link:
 @dataclass(frozen=True)
 class Consequence:
     """A change that was fixed or reverted: the later change that did it, the rows it touched, and the chain from it
-    to today with the chain's end."""
+    to today with the chain's end. `ended_by` is the later change that altered the last link when the chain ends
+    `changed_again`."""
 
     cut: str
     consequence: str
@@ -43,6 +44,7 @@ class Consequence:
     flipped_at_cut: tuple[str, ...]
     chain: tuple[Link, ...]
     end: Trajectory
+    ended_by: str | None
 
 
 @dataclass(frozen=True)
@@ -125,8 +127,9 @@ def trajectory_of(table: Table, lineage: Lineage, cut: str) -> tuple[Trajectory,
     return "held", None, ()
 
 
-def chain_from(table: Table, lineage: Lineage, first: str, kind: Handoff, limit: int) -> tuple[tuple[Link, ...], Trajectory]:
-    """The links from the first handoff to today, and the chain's end."""
+def chain_from(table: Table, lineage: Lineage, first: str, kind: Handoff, limit: int) -> tuple[tuple[Link, ...], Trajectory, str | None]:
+    """The links from the first handoff to today, the chain's end, and the change that ended it when it ends
+    `changed_again`."""
     links = [Link(sha=first, trajectory=kind)]
     current = first
     while True:
@@ -135,11 +138,13 @@ def chain_from(table: Table, lineage: Lineage, first: str, kind: Handoff, limit:
             case "reverted" | "fixed":
                 assert by is not None, "a handoff names the later change that made it"
                 if len(links) >= limit:
-                    return tuple(links), "unknown"
+                    return tuple(links), "unknown", None
                 links.append(Link(sha=by, trajectory=trajectory))
                 current = by
-            case "changed_again" | "held" | "unknown":
-                return tuple(links), trajectory
+            case "changed_again":
+                return tuple(links), trajectory, by
+            case "held" | "unknown":
+                return tuple(links), trajectory, None
             case other:
                 assert_never(other)
 
@@ -150,8 +155,8 @@ def classified(table: Table, lineage: Lineage, cut: str, limit: int) -> Conseque
     match trajectory:
         case "reverted" | "fixed":
             assert by is not None, "a handoff names the later change that made it"
-            chain, end = chain_from(table, lineage, by, trajectory, limit)
-            return Consequence(cut=cut, consequence=by, kind=trajectory, rows=rows, flipped_at_cut=flipped, chain=chain, end=end)
+            chain, end, ended_by = chain_from(table, lineage, by, trajectory, limit)
+            return Consequence(cut=cut, consequence=by, kind=trajectory, rows=rows, flipped_at_cut=flipped, chain=chain, end=end, ended_by=ended_by)
         case "changed_again" | "held" | "unknown":
             return NoConsequence(cut=cut, trajectory=trajectory, flipped_at_cut=flipped)
         case other:

@@ -1,9 +1,9 @@
 """The skeletons give section 15's beats for the reference episode, and the claims are those section 9 tabulates."""
 
-from datetime import UTC, date
+from datetime import UTC, date, datetime
 
-from curator.domain.claims import build_claims, central_claim, segments
-from curator.domain.contracts import sha256_text
+from curator.domain.claims import build_claims, central_claim, release_section, segments, told_kind
+from curator.domain.contracts import ChainLink, HistoryEvent, sha256_text
 from curator.domain.families import LINEAGE, REGISTRY
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS, Skeleton
@@ -91,3 +91,26 @@ def test_segments_skip_code_and_headings_and_keep_a_wrapped_list_item_whole():
     assert spans == ["Title", "First item wraps\n    onto a second line.", "(CVE-1)"]
 
 
+
+
+def test_each_later_link_of_the_chain_is_told_as_its_own_event_after_the_correction():
+    built = reference()
+    pull = next(version for version in built.episode.versions if version.kind == "pull" and version.native_id == "4851")
+    later = HistoryEvent(id="ev_later", kind="merged", at=datetime(2019, 3, 1, tzinfo=UTC), at_basis="api_event", subject=pull.id, number=4999, release=None)
+    chained = built.episode.model_copy(update={"events": (*built.episode.events, later), "chain": (ChainLink(event="ev_later", trajectory="changed_again"),), "end": "changed_again"})
+    family = next(iter(REGISTRY.families.values()))
+    laid = SKELETONS[family.skeleton](chained, built.first(), family, built.excerpts[built.first().id], built.texts)
+    assert not isinstance(laid, Abstain), laid
+    assert told(Reference(**{**built.__dict__, "episode": chained}), laid)[-1] == ("after", "merged", date(2019, 3, 1))
+    assert told_kind(chained, later) == "merged, changing that behaviour again without fixing anything"
+
+
+def test_a_release_section_ends_at_the_next_header_whether_its_date_follows_a_bracket_or_a_dash():
+    requests_style = "2.20.1 (2018-11-08)\n- Fixed a bug.\n\n2.20.0 (2018-10-18)\n- Older.\n"
+    packaging_style = "26.3 - 2026-08-03\n~~~~\n* Fix tags.\n\n26.2 - 2026-04-24\n~~~~\n* Older.\n\n26.0rc3 - 2026-01-15\n* Candidate.\n"
+    start, end = release_section(requests_style, "v2.20.1")
+    assert requests_style[start:end].strip() == "2.20.1 (2018-11-08)\n- Fixed a bug."
+    start, end = release_section(packaging_style, "26.3")
+    assert packaging_style[start:end].strip() == "26.3 - 2026-08-03\n~~~~\n* Fix tags."
+    start, end = release_section(packaging_style, "26.2")
+    assert packaging_style[start:end].strip() == "26.2 - 2026-04-24\n~~~~\n* Older."

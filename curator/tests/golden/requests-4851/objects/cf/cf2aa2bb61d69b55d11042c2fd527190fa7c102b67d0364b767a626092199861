@@ -1,0 +1,1 @@
+Any change in a URLs origin should probably result in stripping of security headers. Origin for `http/https` URLs is scheme, hostname, and port. The only cases we should keep headers on a cross-origin redirect IMO are `http://example.com:80 -> https://example.com:443` and `http://example.com:1234 -> https://example.com:1234`. Thoughts?

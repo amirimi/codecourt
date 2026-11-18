@@ -29,7 +29,7 @@ from curator.services.assemble import assemble
 from curator.services.fetch import GitHubSources
 from curator.services.ports import CommitInfo, FileCommit, HttpResponse, ReplayMiss, TagRef
 from tests.golden.capture_sources import append_new, refuse_to_wait, token
-from tests.reference import RUN_ID, SEED, harness
+from tests.reference import RUN_ID, SEED, harness, reference_finding
 
 
 HERE = Path(__file__).parent
@@ -135,7 +135,7 @@ def record(store: FileStore, profile_key: str, clone: Path) -> None:
         git = ReplayFirstGit(replay=ReplayGit(store, profile.repository), live=RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository))
         sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=Meter(limits=policy.budget, price=policy.price()), policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
         sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id=RUN_ID, harness=harness())
-        episode = assemble(SEED, tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
+        episode = assemble(SEED, reference_finding(policy, profile), tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
         print(f"assemble returned {type(episode).__name__}")
 
 
@@ -144,7 +144,24 @@ def main(name: str, profile_key: str, clone: Path) -> None:
         copy = Path(scratch) / name
         shutil.copytree(HERE / name, copy)
         record(FileStore(copy), profile_key, clone)
-        print(f"appended {append_new(copy, HERE / name)} journal lines")
+        print(f"appended {append_new(copy, HERE / name)} journal lines and copied {copy_new_runs(copy, HERE / name)} run files")
+
+
+def copy_new_runs(scratch: Path, golden: Path) -> int:
+    """Copy each recorded run file the scratch store gained, with the objects its runs name."""
+    copied = 0
+    for path in sorted((scratch / "runs").rglob("*")):
+        target = golden / path.relative_to(scratch)
+        if path.is_file() and not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+            copied += 1
+    for path in sorted((scratch / "objects").rglob("*")):
+        target = golden / path.relative_to(scratch)
+        if path.is_file() and not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+    return copied
 
 
 if __name__ == "__main__":

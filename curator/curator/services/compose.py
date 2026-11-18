@@ -64,7 +64,7 @@ from curator.domain.gates import draft_problems, hindsight_problems, verdict_wor
 from curator.domain.policy import Policy
 from curator.domain.plan_reading import Shown
 from curator.domain.prose_check import backticked, literal_parts, numbers, states_absence
-from curator.domain.templates import beat_template, response_template
+from curator.domain.templates import beat_template, end_state_template, response_template
 from curator.services.briefs import Brief, Located, Material, beat_labels, blind_brief, frame_brief, frame_context, reveal_brief, reveal_context, review_brief, version_name
 from curator.services.ports import Model, ModelOutputInvalid, ModelRefused, ModelRequest
 from curator.services.slots import Refusals, cited_slots, located_problems
@@ -633,7 +633,7 @@ def judged_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...
     return RevealRound(answer=answer, refusals=refusals, written=written, findings=findings, rule_slots=rule_slots, reviewed=written)
 
 
-def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer, slot: str) -> tuple[DraftSentence, ...] | None:
+def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer, slot: str, limits: SlotLimits) -> tuple[DraftSentence, ...] | None:
     """The template a refused reveal slot takes, an empty aside, or None for a slot with no fallback."""
     if slot == "payoff" or "." not in slot:
         return None
@@ -642,7 +642,9 @@ def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ..
         case "aside":
             return ()
         case "response":
-            return response_template(material.episode, material.cut, claims, owner)
+            limit = limits.limit("response")
+            assert limit is not None, "the adapter limits every response"
+            return response_template(material.episode, material.cut, claims, owner, limit.characters)
         case "tab" | "title" | "text":
             beat = next((beat for beat in skeleton.told() if beat_labels(skeleton)[beat.id] == owner), None)
             event = None
@@ -659,14 +661,14 @@ def fallback_for(material: Material, skeleton: Skeleton, claims: tuple[Claim, ..
             return None
 
 
-def with_fallbacks(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer, refusals: Refusals) -> tuple[RevealAnswer, tuple[str, ...]] | Abstain:
+def with_fallbacks(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer, refusals: Refusals, limits: SlotLimits) -> tuple[RevealAnswer, tuple[str, ...]] | Abstain:
     """The answer with every slot refused through both rounds replaced by its fallback, or the reason one has none."""
     stopped = Abstain(reason="review_refused_twice", stage="reveal", detail="; ".join(refusals.reasons()))
     if refusals.unlocated:
         return stopped
     data = answer.model_dump()
     for slot in refusals.located:
-        found = fallback_for(material, skeleton, claims, answer, slot)
+        found = fallback_for(material, skeleton, claims, answer, slot, limits)
         if found is None:
             return stopped
         owner, field = slot.rsplit(".", 1)
@@ -697,7 +699,7 @@ def templated_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, 
     templated: set[str] = set()
     every = frozenset(reveal_slots(skeleton, skeleton.roles))
     for _ in range(len(every)):
-        found = with_fallbacks(material, skeleton, claims, answer, refusals)
+        found = with_fallbacks(material, skeleton, claims, answer, refusals, composer.limits)
         if isinstance(found, Abstain):
             raise Stopped(found)
         answer, slots = found
@@ -752,14 +754,28 @@ def templated_findings(current: RevealRound, written: Written, templated: frozen
     return tuple(found)
 
 
+def with_end_state(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer) -> RevealAnswer:
+    """The answer with the last beat's aside set to the chain's end state when the chain held, written by code from
+    the observation at the newest change to the function."""
+    sentence = end_state_template(material.episode, claims)
+    told = skeleton.told()
+    if sentence is None or not told:
+        return answer
+    last = beat_labels(skeleton)[told[-1].id]
+    beats = tuple(beat.model_copy(update={"aside": sentence}) if beat.beat == last else beat for beat in answer.beats)
+    return answer.model_copy(update={"beats": beats})
+
+
 def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], central: int, framed: Framed) -> Revealed:
-    """A draft, then up to two repair rounds that rewrite only the refused slots, then a template for each slot still
-    refused. A slot with no template stops the journey."""
+    """A draft, then up to two repair rounds that rewrite only the refused slots, and a third when only lengths are
+    refused, then a template for each slot still refused. A slot with no template stops the journey."""
     material, composer = session.material, session.composer
     brief = reveal_brief(material, skeleton, claims, framed.answer, composer.limits)
     every = frozenset(reveal_slots(skeleton, skeleton.roles))
     current = RevealRound(answer=None, refusals=Refusals())
-    for _ in range(REPAIR_ROUNDS + 1):
+    for attempt in range(REPAIR_ROUNDS + 2):
+        if attempt == REPAIR_ROUNDS + 1 and not current.refusals.only_length():
+            break
         previous = current.answer
         tail = ""
         changed = every
@@ -775,6 +791,7 @@ def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], cent
         answer = drafted
         if previous is not None:
             answer = merged_reveal(previous, drafted, changed)
+        answer = with_end_state(material, skeleton, claims, answer)
         current = judged_reveal(session, skeleton, claims, central, framed, answer).carrying(current)
         if current.refusals.empty() and current.written is not None:
             return revealed_from(current.written, current.findings, ())

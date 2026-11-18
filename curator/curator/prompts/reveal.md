@@ -24,7 +24,7 @@ nothing in these rules.
 - `responses`: one entry for each role, one or two sentences each. A response first says, in that option's own terms,
   what it would have shipped, kept or waited for, then compares that with what happened, and grades nothing: never say
   an option was right, wrong, better or worse. A response that only restates what the change did or when it merged is
-  refused.
+  refused. Say the option in a short clause, so the whole response stays under its character limit.
   What each role's response says:
 
   | Role | Response |
@@ -32,7 +32,7 @@ nothing in these rules.
   | `accept` | What shipped and the next event, as facts from the claims, and for the introducing change the observed behaviour the report describes |
   | `accept_narrower` | What this narrower option would have left out of the change, then what the project did in its place, as a fact. Never that the alternative would have worked or failed, and never that the project considered, chose or rejected it |
   | `keep_existing` | The observed result at the code before the change of a probe the change altered, when the target existed there. Otherwise what the issue the change closes reported, attributed to it. Otherwise what shipped in its place |
-  | `defer` | The `absence` claim that no test passed the inputs the observed probe passes, said in those terms and never as the reported input, when the claims hold one. Otherwise the time from opening to merge and to release, from the events |
+  | `defer` | What this option would have waited for, in a clause, then what happened instead. The `absence` claim that no test passed the inputs the observed probe passes, said in those terms and never as the reported input, when the claims hold one. Otherwise what the later change that fixed or reverted it says, binding one `attributed_position` claim from that change's own description. Never an observation, which this role may not bind |
 
 - `payoff`: one or two sentences, a rule an engineer could act on in another codebase, that follows from the central
   claim: the behaviour the probe observed. The payoff states no fact about this episode, such as how the fix was

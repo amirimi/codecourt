@@ -1,0 +1,5 @@
+Good to know, thanks. This came to my attention because Github are sending out warning notices by email, like this, for transitive dependencies. I assume it's likely other folks will also get this warning.
+
+> Known high severity security vulnerability detected in urllib3 < 1.23 defined in Pipfile.lock.
+> Pipfile.lock update suggested: urllib3 ~> 1.23.
+

@@ -40,18 +40,24 @@ class Repository:
     def base_cases(self) -> frozenset[str]:
         return frozenset(path.name for path in (self.base() / "app" / "fixtures" / "cases").iterdir())
 
+    def base_file(self, path: str) -> bytes | None:
+        found = self.base() / path
+        if not found.is_file():
+            return None
+        return found.read_bytes()
+
     def base(self) -> Path:
         root = self.scratch / "base"
         if not root.is_dir():
             scratch_tree(root, HAND_WRITTEN_PAIR)
+            (root / "docs").mkdir()
+            shutil.copy(REPOSITORY_ROOT / "docs" / "journey-stats.sql", root / "docs" / "journey-stats.sql")
         return root
 
     def branch(self, name: str) -> Path:
         self.branches.append(name)
         root = self.scratch / f"branch-{len(self.branches)}"
-        scratch_tree(root, HAND_WRITTEN_PAIR)
-        (root / "docs").mkdir()
-        shutil.copy(REPOSITORY_ROOT / "docs" / "journey-stats.sql", root / "docs" / "journey-stats.sql")
+        shutil.copytree(self.base(), root)
         return root
 
     def commit(self, root: Path, message: str) -> None:
@@ -193,3 +199,18 @@ def test_cards_that_do_not_render_stop_the_delivery_before_any_commit_or_push(tm
     assert repository.commits == [] and repository.pushed == [] and pulls.opened == []
     assert repository.discarded == repository.branches
     assert delivery.failed and "@playwright/test" in delivery.lines[-1]
+
+
+def test_a_rebuilt_case_the_base_holds_with_another_bundle_is_delivered_as_an_update_and_an_unchanged_one_is_not(tmp_path, requests_profile):
+    tree, keys = built(tmp_path, requests_profile, 1)
+    repository = Repository(scratch=tmp_path)
+    held = repository.base() / "app" / "fixtures" / "cases" / keys[0]
+    shutil.copytree(tree / "cases" / keys[0], held)
+    (held / "stale.txt").write_text("left by an older build\n")
+    unchanged = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), TODAY)
+    assert unchanged.lines == ["nothing new to deliver"]
+    (held / "evidence" / "bundle.json").write_text("{}\n")
+    updated = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), TODAY)
+    assert [message for message, _ in repository.commits] == [f"Update the curated case {keys[0]}"]
+    assert updated.url is not None
+    assert not (tmp_path / "branch-1" / "app" / "fixtures" / "cases" / keys[0] / "stale.txt").exists()

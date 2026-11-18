@@ -1,0 +1,1 @@
+{"message": "Merge pull request #4718 from bmerry/fix-4716\n\nStrip Authorization header whenever root URL changes", "parents": ["dd754d13de250a6af8a68a6a83a8b4419fd429c6", "857e9b7ac20c3accf4cc328f594aecb8b6a644a6"], "sha": "c45d7c49ea75133e52ab22a8e9e13173938e36ff", "tree": "2d01f9e5c333958eb09fa4661170e9b08395e7b2"}

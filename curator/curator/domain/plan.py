@@ -174,7 +174,8 @@ def skeleton(cut: Cut, family: FamilySpec, exhibits: list[Exhibit], beats: list[
 
 
 def merged_then_corrected(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpts, texts: Mapping[str, str]) -> Skeleton | Abstain:
-    """The change as merged, then its first release or merge, the report, any advisory, and the correction."""
+    """The change as merged, then its first release or merge, the report, any advisory, the correction, and each later
+    link of the chain in order."""
     merge = merged_event(episode, cut.subject)
     if merge is None:
         return Abstain(reason="source_gap", stage="plan", detail="the change has no merge event")
@@ -200,6 +201,11 @@ def merged_then_corrected(episode: Episode, cut: Cut, family: FamilySpec, excerp
     if closing is not None:
         events.append(closing)
         beats.append(told(cut, "after", closing, False))
+    for link in episode.chain:
+        event = episode.event(link.event)
+        assert event is not None, "every chain link names an event of the episode"
+        events.append(event)
+        beats.append(told(cut, "after", event, False))
     return skeleton(cut, family, exhibits, beats, decision, events)
 
 
