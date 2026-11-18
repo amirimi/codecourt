@@ -14,6 +14,7 @@ from pathlib import Path
 
 import httpx
 
+from curator.adapters.delivery import DeliveryFailed, GhPullRequests, GitWorktrees, WorktreeChecks
 from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, full_clone
 from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
@@ -33,6 +34,7 @@ from curator.domain.profile import Profile, load_profile
 from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, build
 from curator.services.compose import Composer, load_prompts
+from curator.services.deliver import deliver
 from curator.services.lineage import lineages, ranked_lineages
 from curator.services.observe import PackageFiles
 from curator.services.table import RepositoryBudget, RepositoryBudgetSpent, TableBuilder, table_lines
@@ -289,6 +291,28 @@ def run_profile(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def every_profile() -> dict[str, Profile]:
+    loaded = (load_profile(path) for path in sorted((CURATOR / "profiles").glob("*.yaml")))
+    return {profile.repository: profile for profile in loaded}
+
+
+def run_deliver(arguments: argparse.Namespace) -> int:
+    """Shadow delivery: the challenges in the tree that are not yet on the base or in an open curator pull request,
+    as one pull request for the owner."""
+    delivery_policy = load_policy(CURATOR / "policy.yaml", REGISTRY).delivery
+    store = FileStore(arguments.store or home())
+    repository = GitWorktrees(repository=REPOSITORY_ROOT, remote=delivery_policy.remote, base=delivery_policy.base, worktrees=store.root / "deliveries")
+    pulls = GhPullRequests(repository=delivery_policy.repository, base=delivery_policy.base, cwd=REPOSITORY_ROOT)
+    try:
+        delivery = deliver(arguments.tree, repository, pulls, WorktreeChecks(python=APP_PYTHON), delivery_policy, every_profile(), date.today())
+    except DeliveryFailed as failed:
+        raise CommandStopped(str(failed)) from failed
+    print("\n".join(delivery.lines))
+    if delivery.failed:
+        return 1
+    return 0
+
+
 def full_clone_path(store: FileStore, profile: Profile) -> Path:
     return store.root / "clones" / f"{profile.key}.full.git"
 
@@ -374,6 +398,8 @@ def parser() -> argparse.ArgumentParser:
     ranking.add_argument("--path", action="append", default=[], help="Read only this file. Repeat for more.")
     ranking.add_argument("--limit", type=int, default=25)
     ranking.add_argument("--replay", action="store_true", help="Answer from the store alone.")
+    delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
+    delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
     tabling = actions.add_parser("table", help="Observe one function's behaviour table and the consequence of each change.")
     tabling.add_argument("profile")
     tabling.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it.")
@@ -393,6 +419,8 @@ def main(argv: list[str]) -> int:
                 return run_lineage(arguments)
             case "table":
                 return run_table(arguments)
+            case "deliver":
+                return run_deliver(arguments)
             case other:
                 raise CommandStopped(f"unknown command {other}")
     except CommandStopped as stopped:

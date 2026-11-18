@@ -84,6 +84,15 @@ class LineagePolicy(Frozen):
     sandbox_seconds: int
 
 
+class DeliveryPolicy(Frozen):
+    """Where `curator deliver` opens its pull request, and how many challenges one carries."""
+
+    repository: str
+    base: str
+    remote: str
+    challenges: int
+
+
 class Policy(Frozen):
     rulebook: int
     model: ModelPolicy
@@ -97,7 +106,7 @@ class Policy(Frozen):
     sandbox: SandboxPolicy
     tests_sandbox: SuiteSandboxPolicy
     lineage: LineagePolicy
-    batch_episodes: int
+    delivery: DeliveryPolicy
     auto_episodes_per_week: int
 
     def enabled(self, family: str) -> bool:
