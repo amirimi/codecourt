@@ -71,7 +71,7 @@ def test_licode_loads_the_fixtures_with_the_new_cases(built):
     _, tree = built
     finished = subprocess.run([str(APP_PYTHON), "-m", "app.check_fixtures", "--root", str(tree)], cwd=REPOSITORY_ROOT, capture_output=True, text=True, check=False)
     assert finished.returncode == 0, finished.stderr
-    assert "14 cases in 7 journeys" in finished.stdout
+    assert "15 cases in 8 journeys" in finished.stdout
 
 
 def test_each_new_case_runs_its_own_evidence_check(built):

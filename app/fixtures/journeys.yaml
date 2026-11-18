@@ -6,3 +6,4 @@ journeys:
 - grpc-close-outside-pool-lock
 - prometheus-fresh-label-map
 - django-cache-sentinel-header
+- tenant-profile-cache

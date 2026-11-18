@@ -1,5 +1,6 @@
 key: tenant-profile-cache
 title: Cache profile lookups to cut store round trips
+challenge: tenant-profile-cache
 repository: example/accounts-service
 provenance_label: Authored example
 provenance_note: Written for LiCode to exercise one caching path. It is not a reconstructed incident, and nothing here happened in a real service.

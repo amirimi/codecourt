@@ -356,3 +356,18 @@ def test_history_lists_kept_calls_and_investigations_newest_first(learner):
     assert call["title"] == find_journey(JOURNEY).cases[0].title
     assert call["journey"] == find_journey(JOURNEY).title
     assert call["url"] == f"/cases/{FIRST}"
+
+
+@pytest.mark.parametrize(("case_key", "investigation"), [("shield-keeps-worker", "inference-request-cancellation"), ("tenant-profile-cache", "tenant-profile-cache"), ("netrc-hostname-lookup", None)])
+def test_a_case_with_checks_offers_them_only_after_the_call(learner, case_key, investigation):
+    assert "checks_url" not in learner.get(f"/api/cases/{case_key}").text
+    attempt = submit(learner, case_key, a_direction(case_key))["attempt"]
+    expected = None
+    if investigation is not None:
+        expected = f"/investigate/{investigation}"
+    assert attempt["checks_url"] == expected
+
+
+def test_the_workbench_leads_back_to_its_case(learner):
+    opened = learner.open("tenant-profile-cache")
+    assert opened["case"]["challenge_url"] == "/cases/tenant-profile-cache"

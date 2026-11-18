@@ -134,4 +134,20 @@ describe('the kept call', () => {
     )
     expect(screen.getByRole('region', {name: 'Your call'})).not.toHaveTextContent('“')
   })
+
+  it('offers the checks of a case written with checks, and nothing for a historical one', () => {
+    const {unmount} = render(
+      <MemoryRouter>
+        <KeptCall journeyCase={aTrackCase()} attempt={anAttempt({checks_url: '/investigate/tenant-profile-cache'})} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('button', {name: 'Run its checks'})).toBeInTheDocument()
+    unmount()
+    render(
+      <MemoryRouter>
+        <KeptCall journeyCase={aTrackCase()} attempt={anAttempt({checks_url: null})} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('button', {name: 'Run its checks'})).toBeNull()
+  })
 })

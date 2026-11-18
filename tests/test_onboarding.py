@@ -33,6 +33,7 @@ DJANGO_CACHE_JOURNEY = "django-cache-sentinel-header"
 KUBERNETES_JOURNEY = "kubernetes-bounded-event-workers"
 GRPC_JOURNEY = "grpc-close-outside-pool-lock"
 PROMETHEUS_JOURNEY = "prometheus-fresh-label-map"
+TENANT_JOURNEY = "tenant-profile-cache"
 
 
 @pytest.fixture
@@ -108,8 +109,9 @@ def test_a_google_account_without_github_is_offered_the_tags_journeys_use_with_n
     assert payload["source"] == "licode"
     assert payload["github_connected"] is False
     assert keys(payload) == [
-        "concurrency", "python", "go", "http", "django", "observability", "performance", "asyncio", "authentication",
-        "caching", "error-handling", "grpc", "http-client", "kubernetes", "locking", "monitoring", "prometheus", "requests", "tls",
+        "python", "concurrency", "go", "http", "caching", "django", "observability", "performance", "asyncio", "authentication",
+        "error-handling", "grpc", "http-client", "kubernetes", "locking", "monitoring", "prometheus", "requests", "security",
+        "tls",
     ]
     assert {topic["group"] for topic in payload["topics"]} == {"licode"}
     assert payload["selected"] == []
@@ -130,8 +132,8 @@ def test_a_github_account_is_offered_its_own_tags_first_with_the_strongest_selec
     assert {"key": "cli", "label": "Command-line interface", "group": "repositories"} in payload["topics"]
     on_licode = [topic["key"] for topic in payload["topics"] if topic["group"] == "licode"]
     assert on_licode == [
-        "concurrency", "observability", "performance", "authentication", "caching", "error-handling", "grpc", "http-client",
-        "kubernetes", "locking", "monitoring", "prometheus", "requests", "tls",
+        "concurrency", "caching", "observability", "performance", "authentication", "error-handling", "grpc", "http-client",
+        "kubernetes", "locking", "monitoring", "prometheus", "requests", "security", "tls",
     ]
 
 
@@ -254,6 +256,7 @@ def test_home_features_the_journey_that_shares_the_most_topics_and_shows_them(br
         REQUESTS_JOURNEY,
         DJANGO_JOURNEY,
         DJANGO_CACHE_JOURNEY,
+        TENANT_JOURNEY,
         KUBERNETES_JOURNEY,
         GRPC_JOURNEY,
         PROMETHEUS_JOURNEY,
@@ -290,6 +293,7 @@ def test_a_person_with_no_topics_and_no_github_keeps_the_catalog_order(browsers)
         GRPC_JOURNEY,
         PROMETHEUS_JOURNEY,
         DJANGO_CACHE_JOURNEY,
+        TENANT_JOURNEY,
     ]
 
 

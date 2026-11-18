@@ -62,8 +62,8 @@ test('Home and case pages load no runtime, and Investigate starts loading it aft
   await page.waitForLoadState('networkidle')
   expect(requests).toEqual([])
 
-  await page.goto('/investigate')
-  await expect(page.getByRole('heading', {name: 'Pending changes with no recorded outcome.'})).toBeVisible()
+  await page.goto('/investigate/inference-request-cancellation')
+  await expect(page.getByRole('heading', {name: 'Your prediction'})).toBeVisible()
   await expect.poll(() => requests.map((request) => new URL(request.url()).pathname).sort()).toEqual([
     '/runtime/frame.html',
     '/runtime/pyodide/314.0.7/pyodide-lock.json',
@@ -174,8 +174,8 @@ test('leaving the investigation while its run executes stops it and records noth
   const investigation = page.url()
   await page.getByRole('button', {name: 'Run Cancel after the worker starts'}).click()
   await expect(checks(page).getByRole('button', {name: 'Stop Cancel after the worker starts'})).toBeVisible()
-  await page.getByRole('link', {name: 'All investigations'}).click()
-  await expect(page.getByRole('heading', {name: 'Pending changes with no recorded outcome.'})).toBeVisible()
+  await page.getByRole('link', {name: 'Back to the case'}).click()
+  await expect(page).toHaveURL(/\/cases\/shield-keeps-worker$/)
   await page.goto(investigation)
   await expect(page.locator('#prediction')).toContainText('Skipped')
   await expect(observation(page)).toContainText('No check has run yet.')

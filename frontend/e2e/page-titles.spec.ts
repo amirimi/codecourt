@@ -11,7 +11,7 @@ test('the tab names each page as the app moves between them', async ({page}) => 
   await expect(page).toHaveURL(/\/cases\/django-message-header-parser$/)
   await expect(page).toHaveTitle('Simplify header parameter parsing with the standard library · LiCode')
   await page.goto('/investigate')
-  await expect(page).toHaveTitle('Investigate · LiCode')
+  await expect(page).toHaveURL(/\/journeys$/)
   await page.goto('/investigate/inference-request-cancellation')
   await expect(page).toHaveTitle('When the request is cancelled after its worker starts, is the worker cancelled too? · LiCode')
   await page.goto('/cases/fire-and-forget-audit')

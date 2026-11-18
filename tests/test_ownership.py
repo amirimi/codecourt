@@ -102,7 +102,6 @@ def test_the_owner_reaches_the_same_records(owners, path):
         "/api/history",
         "/api/patterns",
         "/api/settings",
-        "/api/investigate",
         "/api/archive",
         "/api/account/export",
         f"/api/cases/{CASE}",

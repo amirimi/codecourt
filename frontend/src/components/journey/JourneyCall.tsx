@@ -1,5 +1,7 @@
 import {useRef, useState} from 'react'
 import {Button, TextInput} from '@primer/react'
+import {BeakerIcon} from '@primer/octicons-react'
+import {useNavigate} from 'react-router-dom'
 import {InlineCode} from './InlineCode'
 import {Glyph, directionIcon} from './pictographs'
 import {useFocusWhen} from '../../focus'
@@ -127,6 +129,16 @@ export function JourneyCall(props: Props) {
   )
 }
 
+/** A case written with checks to run offers them once the call is kept: a prediction, then bounded runs of its code. */
+function ChecksLink({url}: {url: string}) {
+  const navigate = useNavigate()
+  return (
+    <Button size="small" leadingVisual={BeakerIcon} onClick={() => navigate(url)}>
+      Run its checks
+    </Button>
+  )
+}
+
 /** The kept call, read back in one line under the headline, with Share and the report flag at its end. */
 export function KeptCall({journeyCase, attempt}: {journeyCase: JourneyCase; attempt: JourneyAttempt}) {
   return (
@@ -138,6 +150,7 @@ export function KeptCall({journeyCase, attempt}: {journeyCase: JourneyCase; atte
         </strong>
         {attempt.note && <span className="journey-kept-note"> “{attempt.note}”</span>}
       </p>
+      {attempt.checks_url && <ChecksLink url={attempt.checks_url} />}
       <div className="result-actions">
         <ShareIconButton page={challengePage(`/cases/${journeyCase.key}`, journeyCase.title)} label="Share this case" />
         <ReportCase key={attempt.id} attemptId={attempt.id} initial={attempt.report} />

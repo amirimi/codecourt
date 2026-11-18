@@ -247,8 +247,8 @@ test('starting over keeps earlier work reachable, and the tenant case speaks onl
   await page.goBack()
   await expect(page).toHaveURL(first)
   await expect(observation(page).getByRole('heading', {name: 'Run 1 · Two tenants, same user id'})).toBeVisible()
-  await page.goto('/investigate')
-  await expect(page.getByRole('link', {name: /investigations in your history/})).toBeVisible()
+  await page.goto('/history')
+  await expect(page.locator('.activity-row')).toHaveCount(2)
 })
 
 test('a kept check exports and reproduces for either case', async ({page}) => {
@@ -324,7 +324,7 @@ test('narrow screens keep one order and switch between code, evidence and call w
   await expect(page.getByRole('tab', {name: 'Caller'})).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('tab', {name: 'Caller'})).toBeInViewport()
   await shot(page, 'journey-07-narrow', true)
-  for (const path of ['/', '/investigate', '/history', '/patterns']) {
+  for (const path of ['/', '/journeys', '/history', '/patterns']) {
     await page.goto(path)
     await expect(page.locator('.chrome')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
@@ -381,8 +381,8 @@ test('a command still in flight when the engineer moves to another investigation
   await page.getByRole('button', {name: 'Run Cancel after the worker starts'}).click()
   await recording.reached
 
-  await page.getByRole('link', {name: 'All investigations'}).click()
-  await page.getByRole('button', {name: 'Resume'}).nth(1).click()
+  await page.getByRole('link', {name: 'LiCode home'}).click()
+  await page.getByRole('button', {name: /^Resume: Cache profile lookups/}).click()
   await expect(page).toHaveURL(tenantUrl.replace(/&run=\d+/, ''))
   await expect(observation(page).getByRole('heading', {name: 'Run 1 · One tenant asks twice'})).toBeVisible()
   await expect(page.getByRole('button', {name: 'Run Two tenants, same user id'})).toBeEnabled()

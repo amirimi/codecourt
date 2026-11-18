@@ -122,7 +122,8 @@ WITH members (journey_key, case_key) AS (
         ('kubernetes-bounded-event-workers', 'kubernetes-bounded-event-workers'),
         ('grpc-close-outside-pool-lock', 'grpc-close-outside-pool-lock'),
         ('prometheus-fresh-label-map', 'prometheus-fresh-label-map'),
-        ('django-cache-sentinel-header', 'django-cache-sentinel-header')
+        ('django-cache-sentinel-header', 'django-cache-sentinel-header'),
+        ('tenant-profile-cache', 'tenant-profile-cache')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -170,7 +171,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('kubernetes-bounded-event-workers', 1, 'kubernetes-bounded-event-workers'),
         ('grpc-close-outside-pool-lock', 1, 'grpc-close-outside-pool-lock'),
         ('prometheus-fresh-label-map', 1, 'prometheus-fresh-label-map'),
-        ('django-cache-sentinel-header', 1, 'django-cache-sentinel-header')
+        ('django-cache-sentinel-header', 1, 'django-cache-sentinel-header'),
+        ('tenant-profile-cache', 1, 'tenant-profile-cache')
 )
 SELECT
     p.journey_key,
