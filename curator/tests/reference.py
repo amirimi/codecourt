@@ -16,7 +16,7 @@ from curator.adapters.sandbox import harness_sha256
 from curator.cli import standalone_table_builder
 from curator.adapters.store import FileStore
 from curator.domain.budget import Meter
-from curator.domain.consequence import Consequence, Finding, consequences
+from curator.domain.consequence import Consequence, Finding, trajectories
 from curator.domain.contracts import Episode, Observation, Probe, Seed
 from curator.domain.families import REGISTRY
 from curator.domain.lineage import FunctionChange, Lineage
@@ -100,7 +100,7 @@ def reference_finding(policy: Policy, profile: Profile) -> Finding:
     builder = standalone_table_builder(from_store, policy, profile, ReplayGit(from_store, profile.repository), True, "replay")
     lineage = reference_lineage()
     table = builder.build(lineage, profile.window.since)
-    found = next(item for item in consequences(table, lineage) if isinstance(item, Consequence))
+    found = next(item for item in trajectories(table, lineage, policy.lineage.chain) if isinstance(item, Consequence))
     return Finding(lineage=lineage, table=table, consequence=found)
 
 

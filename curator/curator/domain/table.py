@@ -62,7 +62,8 @@ class Table:
 def cell_of(observation: Observation, repeats: int) -> str | None:
     """What a table cell holds for one observation. An error a changed signature would give says nothing about the
     code, as the build reads it, so it is left unobserved. A method's instance skips `__init__` in the harness and
-    raises `AttributeError` there for that reason. A cell run fewer times than the policy's repeats is unobserved too."""
+    raises `AttributeError` there for that reason. A failing test names its exception, so a change from one failure to
+    another shows. A cell run fewer times than the policy's repeats is unobserved too."""
     if observation.repeats < repeats:
         return None
     match observation.outcome:
@@ -74,7 +75,7 @@ def cell_of(observation: Observation, repeats: int) -> str | None:
             if signature_error(observation):
                 return None
             if observation.outcome == "failed":
-                return "failed"
+                return " ".join(part for part in ("failed", observation.exception) if part)
             return f"raises {observation.exception}"
         case "unharnessable" | "harness_error" | "timeout" | "errored":
             return None

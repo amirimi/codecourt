@@ -60,6 +60,7 @@ lineage:
   inputs: 24
   functions: 10
   sandbox_seconds: 3600
+  chain: 4
 tests_sandbox:
   image: sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04
   memory: 2g

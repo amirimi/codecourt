@@ -1,27 +1,54 @@
-"""Which behaviour changes have a consequence (rulebook 4, "Consequence").
+"""Every behaviour change's trajectory, and the chain it hands off to today (rulebook 4, "Trajectories").
 
-A revision is a behaviour change when at least one row flips there. Its consequence is the first later revision where
-one of those rows flips again, or a later commit that reverts it. A behaviour change with neither stops with
-`no_consequence` before any model request."""
+A behaviour change C is a revision where a row flips. A row's behaviour began at C when it flips there. Each such row
+is followed on its own through the later revisions to the first L that touches it: the row flips at L and its value at
+L's parent still equals its value at C. L reverts C when L is a commit that reverts C, fixes it when the touched row
+comes from L's own test diff, and changes it again otherwise. C takes the strongest trajectory any row reaches, and
+its consequence is the L that gave it. A row no later change touches holds when it keeps its value from C at the
+newest column, and is unknown when it is unobserved there.
+
+A fix or a revert is a change of its own, so its trajectory is read the same way, and the chain runs on until a link
+holds, is changed again, is unknown, or the policy's limit stops it. Only a change that was fixed or reverted
+becomes a build's seed. Every other change stops before any model request with its trajectory as the reason."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, assert_never
 
 from curator.domain.lineage import Lineage
 from curator.domain.table import Table
 
 
-ConsequenceKind = Literal["flipped", "reverted"]
+Trajectory = Literal["reverted", "fixed", "changed_again", "held", "unknown"]
+Handoff = Literal["reverted", "fixed"]
+STRENGTH: tuple[Trajectory, ...] = ("reverted", "fixed", "changed_again", "held", "unknown")
+
+
+@dataclass(frozen=True)
+class Link:
+    sha: str
+    trajectory: Handoff
 
 
 @dataclass(frozen=True)
 class Consequence:
+    """A change that was fixed or reverted: the later change that did it, the rows it touched, and the chain from it
+    to today with the chain's end."""
+
     cut: str
     consequence: str
-    kind: ConsequenceKind
+    kind: Handoff
     rows: tuple[str, ...]
+    flipped_at_cut: tuple[str, ...]
+    chain: tuple[Link, ...]
+    end: Trajectory
+
+
+@dataclass(frozen=True)
+class NoConsequence:
+    cut: str
+    trajectory: Trajectory
     flipped_at_cut: tuple[str, ...]
 
 
@@ -35,36 +62,107 @@ class Finding:
 
 
 @dataclass(frozen=True)
-class NoConsequence:
-    cut: str
-    flipped_at_cut: tuple[str, ...]
+class Touch:
+    trajectory: Trajectory
+    by: str | None
+    row: str
 
 
-def reverting(lineage: Lineage, cut: str) -> str | None:
-    """The first later commit in the lineage that names `cut` as the commit it reverts."""
-    for change in lineage.changes:
-        if change.reverts is not None and cut.startswith(change.reverts) and change.sha != cut:
-            return change.sha
-    return None
+def reverts(lineage: Lineage, later: str, cut: str) -> bool:
+    change = next((found for found in lineage.changes if found.sha == later), None)
+    return change is not None and change.reverts is not None and cut.startswith(change.reverts) and later != cut
 
 
-def consequence_of(table: Table, lineage: Lineage, cut: str) -> Consequence | NoConsequence:
+def followed(table: Table, lineage: Lineage, cut: str, row: str) -> Touch:
+    """Where one row whose behaviour began at `cut` goes next."""
+    began = table.cell(row, cut)
+    for later in table.revisions[table.revisions.index(cut) + 1:]:
+        parent = table.parents.get(later)
+        if parent is None or row not in table.flips_at(later) or table.cell(row, parent) != began:
+            continue
+        if reverts(lineage, later, cut):
+            return Touch(trajectory="reverted", by=later, row=row)
+        if table.row(row).introduced_by == later:
+            return Touch(trajectory="fixed", by=later, row=row)
+        return Touch(trajectory="changed_again", by=later, row=row)
+    if table.cell(row, table.revisions[-1]) == began:
+        return Touch(trajectory="held", by=None, row=row)
+    return Touch(trajectory="unknown", by=None, row=row)
+
+
+def revert_of(table: Table, lineage: Lineage, cut: str) -> str | None:
+    """The first later commit in the table that reverts `cut`, whether or not a row saw it."""
+    return next((later for later in table.revisions[table.revisions.index(cut) + 1:] if reverts(lineage, later, cut)), None)
+
+
+def touches_of(table: Table, lineage: Lineage, cut: str) -> list[Touch]:
+    found = [followed(table, lineage, cut, row) for row in table.flips_at(cut)]
+    revert = revert_of(table, lineage, cut)
+    if revert is not None:
+        found.append(Touch(trajectory="reverted", by=revert, row=""))
+    return found
+
+
+def ordered(table: Table, touches: list[Touch]) -> list[Touch]:
+    """Touches with the later change in commit order, so the earliest wins among equals."""
+    position = {revision: index for index, revision in enumerate(table.revisions)}
+    return sorted(touches, key=lambda touch: (STRENGTH.index(touch.trajectory), position.get(touch.by or "", len(position))))
+
+
+def trajectory_of(table: Table, lineage: Lineage, cut: str) -> tuple[Trajectory, str | None, tuple[str, ...]]:
+    """The change's trajectory, the later change that gave it, and the rows that later change touched."""
+    touches = touches_of(table, lineage, cut)
+    if not touches:
+        return "unknown", None, ()
+    untouched = [touch for touch in touches if touch.by is None]
+    touched = ordered(table, [touch for touch in touches if touch.by is not None])
+    if touched:
+        best = touched[0]
+        rows = tuple(touch.row for touch in touched if touch.by == best.by and touch.trajectory == best.trajectory and touch.row)
+        return best.trajectory, best.by, rows
+    if any(touch.trajectory == "unknown" for touch in untouched):
+        return "unknown", None, ()
+    return "held", None, ()
+
+
+def chain_from(table: Table, lineage: Lineage, first: str, kind: Handoff, limit: int) -> tuple[tuple[Link, ...], Trajectory]:
+    """The links from the first handoff to today, and the chain's end."""
+    links = [Link(sha=first, trajectory=kind)]
+    current = first
+    while True:
+        trajectory, by, _ = trajectory_of(table, lineage, current)
+        match trajectory:
+            case "reverted" | "fixed":
+                assert by is not None, "a handoff names the later change that made it"
+                if len(links) >= limit:
+                    return tuple(links), "unknown"
+                links.append(Link(sha=by, trajectory=trajectory))
+                current = by
+            case "changed_again" | "held" | "unknown":
+                return tuple(links), trajectory
+            case other:
+                assert_never(other)
+
+
+def classified(table: Table, lineage: Lineage, cut: str, limit: int) -> Consequence | NoConsequence:
     flipped = table.flips_at(cut)
-    later = table.revisions[table.revisions.index(cut) + 1:]
-    for revision in later:
-        again = tuple(row for row in table.flips_at(revision) if row in flipped)
-        if again:
-            return Consequence(cut=cut, consequence=revision, kind="flipped", rows=again, flipped_at_cut=flipped)
-    reverted_by = reverting(lineage, cut)
-    if reverted_by is not None:
-        return Consequence(cut=cut, consequence=reverted_by, kind="reverted", rows=(), flipped_at_cut=flipped)
-    return NoConsequence(cut=cut, flipped_at_cut=flipped)
+    trajectory, by, rows = trajectory_of(table, lineage, cut)
+    match trajectory:
+        case "reverted" | "fixed":
+            assert by is not None, "a handoff names the later change that made it"
+            chain, end = chain_from(table, lineage, by, trajectory, limit)
+            return Consequence(cut=cut, consequence=by, kind=trajectory, rows=rows, flipped_at_cut=flipped, chain=chain, end=end)
+        case "changed_again" | "held" | "unknown":
+            return NoConsequence(cut=cut, trajectory=trajectory, flipped_at_cut=flipped)
+        case other:
+            assert_never(other)
 
 
 def behaviour_changes(table: Table) -> tuple[str, ...]:
     return tuple(revision for revision in table.revisions if table.flips_at(revision))
 
 
-def consequences(table: Table, lineage: Lineage) -> tuple[Consequence | NoConsequence, ...]:
-    """Every behaviour change in the table, oldest first, with its consequence or the lack of one."""
-    return tuple(consequence_of(table, lineage, cut) for cut in behaviour_changes(table))
+def trajectories(table: Table, lineage: Lineage, limit: int) -> tuple[Consequence | NoConsequence, ...]:
+    """Every behaviour change in the table, oldest first, with its trajectory, its consequence and chain when it was
+    fixed or reverted."""
+    return tuple(classified(table, lineage, cut, limit) for cut in behaviour_changes(table))

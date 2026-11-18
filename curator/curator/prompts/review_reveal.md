@@ -24,7 +24,9 @@ this episode that no claim holds.
 Then answer for the journey, each with `yes`, `no` or `unsure`, quoting the text you mean in `cites`:
 
 - U1. No sentence outside the payoff says more than its claims hold.
-- U2. Each response compares its option with what happened and grades nothing.
+- U2. Each response says what its own option would have shipped, kept or waited for, compares that with what
+  happened, and grades nothing. A response that only restates what the change did or when it merged, with nothing
+  about its own option, is `no`.
 - U3. The payoff follows from the central claim.
 - U4. The payoff could be acted on in another codebase.
 

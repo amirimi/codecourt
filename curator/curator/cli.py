@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -25,7 +26,7 @@ from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha
 from curator.adapters.store import FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
 from curator.domain.budget import Meter
-from curator.domain.consequence import Consequence, Finding, NoConsequence, consequences
+from curator.domain.consequence import STRENGTH, Consequence, Finding, NoConsequence, Trajectory, trajectories
 from curator.domain.contracts import Seed
 from curator.domain.lineage import Lineage, interest
 from curator.domain.families import REGISTRY
@@ -37,7 +38,7 @@ from curator.services.compose import Composer, load_prompts
 from curator.services.deliver import deliver
 from curator.services.lineage import lineages, ranked_lineages
 from curator.services.observe import PackageFiles
-from curator.services.table import RepositoryBudget, RepositoryBudgetSpent, TableBuilder, table_lines
+from curator.services.table import RepositoryBudget, RepositoryBudgetSpent, TableBuilder, chain_text, table_lines
 from curator.services.fetch import GitHubSources
 from curator.services.ports import Http, Store
 from curator.services.report import report_lines
@@ -177,6 +178,7 @@ class Adapters:
 class FunctionReport:
     function: str
     lines: list[str] = field(default_factory=list)
+    trajectories: list[Trajectory] = field(default_factory=list)
     builds: list[BuildReport] = field(default_factory=list)
 
     def cost(self) -> float:
@@ -203,11 +205,14 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
     suite = suite_tools(store, run_id, policy, adapters.tests)
     table = table_builder(store, policy, profile, git, sandbox, suite, run_id).build(found, profile.window.since)
     report = FunctionReport(function=function)
-    for result in consequences(table, found):
+    for result in trajectories(table, found, policy.lineage.chain):
         match result:
             case NoConsequence():
-                report.lines.append(f"{result.cut[:8]}\tno_consequence\t{len(result.flipped_at_cut)} rows flipped")
+                report.trajectories.append(result.trajectory)
+                report.lines.append(f"{result.cut[:8]}\t{result.trajectory}\t{len(result.flipped_at_cut)} rows flipped")
             case Consequence():
+                report.trajectories.append(result.kind)
+                report.lines.append(f"{result.cut[:8]}\t{result.kind}\t{chain_text(result)}")
                 left = remaining - report.cost()
                 if left <= 0:
                     report.lines.append(f"{result.cut[:8]}\tbudget_paused\tthe run's model money is spent")
@@ -272,6 +277,7 @@ def run_profile(arguments: argparse.Namespace) -> int:
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     spent = 0.0
+    counted: Counter[Trajectory] = Counter()
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         adapters = live_adapters(store, client, policy, profile)
         ranked = ranked_lineages(adapters.git, profile, (), profile.window.since)[: policy.lineage.functions]
@@ -286,9 +292,15 @@ def run_profile(arguments: argparse.Namespace) -> int:
                 print(f"{lineage.key}\tbudget_paused\t{stopped}")
                 break
             spent += report.cost()
+            counted.update(report.trajectories)
             print("\n".join(function_lines(report)), flush=True)
+    print(f"{profile.repository}\ttrajectories\t{trajectory_counts(counted)}")
     print(f"{profile.repository}\tspent {spent:.2f} US dollars on the model")
     return 0
+
+
+def trajectory_counts(counted: Counter[Trajectory]) -> str:
+    return ", ".join(f"{trajectory} {counted[trajectory]}" for trajectory in STRENGTH)
 
 
 def every_profile() -> dict[str, Profile]:
@@ -376,7 +388,7 @@ def run_table(arguments: argparse.Namespace) -> int:
         if found is None:
             raise CommandStopped(f"{arguments.function} has no lineage at the head of {profile.default_branch}")
         table = standalone_table_builder(store, policy, profile, git, arguments.replay, run_id).build(found, profile.window.since)
-    print("\n".join(table_lines(table, found)))
+    print("\n".join(table_lines(table, found, policy.lineage.chain)))
     return 0
 
 

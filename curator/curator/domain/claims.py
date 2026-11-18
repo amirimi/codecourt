@@ -138,11 +138,20 @@ def subject_label(episode: Episode, version_id: str) -> str:
     return version_label(version)
 
 
+def told_kind(episode: Episode, event: HistoryEvent) -> str:
+    """The word an event is told by. A report that is a pull request's own description was opened, since nobody
+    reports a pull request."""
+    version = episode.version(event.subject)
+    if event.kind == "reported" and version is not None and version.kind == "pull":
+        return "opened"
+    return event.kind
+
+
 def event_text(episode: Episode, event: HistoryEvent) -> str:
     what = subject_label(episode, event.subject)
     if event.release is not None:
         what = f"release {event.release}"
-    return f"Event {event.kind}: {what}, at {event.at.isoformat()} ({event.at_basis})."
+    return f"Event {told_kind(episode, event)}: {what}, at {event.at.isoformat()} ({event.at_basis})."
 
 
 def event_claim(episode: Episode, event: HistoryEvent) -> Claim:
