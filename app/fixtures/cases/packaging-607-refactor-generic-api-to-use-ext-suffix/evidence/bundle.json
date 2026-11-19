@@ -88,9 +88,9 @@
       },
       {
         "schema_version": 1,
-        "id": "exhibit_922efeb0b3c5c536",
+        "id": "exhibit_f05a70a85bc7c06f",
         "kind": "quote",
-        "ref": "f8f7fd1d4fe97e7a811610f10b6b3b0ed8e4a4b930649e83279285934a3bc784",
+        "ref": "cdc6e3338813d5949b45eec91f32f584f76b60419f717a1076a66b92e8a7cd26",
         "disclose": "after_decision",
         "available_by": null
       },
@@ -122,8 +122,8 @@
         "schema_version": 1,
         "version_id": "av_9fc3df5b29ff7c7c",
         "start": 5223,
-        "end": 5294,
-        "sha256": "f8f7fd1d4fe97e7a811610f10b6b3b0ed8e4a4b930649e83279285934a3bc784"
+        "end": 5325,
+        "sha256": "cdc6e3338813d5949b45eec91f32f584f76b60419f717a1076a66b92e8a7cd26"
       },
       {
         "schema_version": 1,
@@ -153,8 +153,8 @@
           "topic": [
             {
               "schema_version": 1,
-              "template": "Generic ABI tag",
-              "rendered": "Generic ABI tag",
+              "template": "ABI tag from EXT_SUFFIX",
+              "rendered": "ABI tag from EXT_SUFFIX",
               "claims": []
             }
           ],
@@ -169,16 +169,16 @@
           "situation": [
             {
               "schema_version": 1,
-              "template": "`_generic_abi` took the ABI tag from the SOABI config value. It now derives it from EXT_SUFFIX and returns a list.",
-              "rendered": "`_generic_abi` took the ABI tag from the SOABI config value. It now derives it from EXT_SUFFIX and returns a list.",
+              "template": "`_generic_abi` yielded `SOABI` as the tag; now it parses `EXT_SUFFIX` and returns a list.",
+              "rendered": "`_generic_abi` yielded `SOABI` as the tag; now it parses `EXT_SUFFIX` and returns a list.",
               "claims": []
             }
           ],
           "context": [
             {
               "schema_version": 1,
-              "template": "`_generic_abi` supplies the ABI tags for interpreters other than CPython. `sys_tags` calls `generic_tags()` for them, and `generic_tags` uses `_generic_abi()` when no `abis` argument is given. The CPython path uses `_cpython_abis` instead.",
-              "rendered": "`_generic_abi` supplies the ABI tags for interpreters other than CPython. `sys_tags` calls `generic_tags()` for them, and `generic_tags` uses `_generic_abi()` when no `abis` argument is given. The CPython path uses `_cpython_abis` instead.",
+              "template": "`generic_tags` calls `_generic_abi` when no ABIs are passed. `sys_tags` reaches it for interpreters other than CPython.",
+              "rendered": "`generic_tags` calls `_generic_abi` when no ABIs are passed. `sys_tags` reaches it for interpreters other than CPython.",
               "claims": []
             }
           ]
@@ -222,19 +222,18 @@
           "tab": [
             {
               "schema_version": 1,
-              "template": "{release:23.0} shipped",
-              "rendered": "Packaging 23.0 shipped",
+              "template": "{release:23.0}",
+              "rendered": "Packaging 23.0",
               "claims": [
-                "claim_a59189ac66da0234",
-                "claim_46c4072a95db86ab"
+                "claim_a59189ac66da0234"
               ]
             }
           ],
           "title": [
             {
               "schema_version": 1,
-              "template": "The refactor shipped in {release:23.0}",
-              "rendered": "The refactor shipped in packaging 23.0",
+              "template": "{release:23.0} shipped the refactor",
+              "rendered": "Packaging 23.0 shipped the refactor",
               "claims": [
                 "claim_a59189ac66da0234",
                 "claim_46c4072a95db86ab"
@@ -253,8 +252,8 @@
             },
             {
               "schema_version": 1,
-              "template": "Its changelog lists the refactor of `tags._generic_api` to use `EXT_SUFFIX`.",
-              "rendered": "Its changelog lists the refactor of `tags._generic_api` to use `EXT_SUFFIX`.",
+              "template": "Its changelog listed the refactor of `tags._generic_api` to use `EXT_SUFFIX`.",
+              "rendered": "Its changelog listed the refactor of `tags._generic_api` to use `EXT_SUFFIX`.",
               "claims": [
                 "claim_451d91f18a53ee30"
               ]
@@ -262,15 +261,7 @@
           ]
         },
         "event": "ev_ff7f372de084f6d6",
-        "cites": [
-          {
-            "schema_version": 1,
-            "version_id": "av_feb1c3da676b617e",
-            "start": 243,
-            "end": 243,
-            "sha256": "f564d8a230c61c6a3be6601607d86f8c379048dc10240ec4f71ecee08ca5c2bf"
-          }
-        ],
+        "cites": [],
         "decision": null
       },
       {
@@ -285,8 +276,8 @@
           "tab": [
             {
               "schema_version": 1,
-              "template": "A follow-up fix opened",
-              "rendered": "A follow-up fix opened",
+              "template": "Follow-up opened",
+              "rendered": "Follow-up opened",
               "claims": [
                 "claim_01e803e7a101e7fa"
               ]
@@ -295,8 +286,8 @@
           "title": [
             {
               "schema_version": 1,
-              "template": "A malformed suffix still raised IndexError",
-              "rendered": "A malformed suffix still raised IndexError",
+              "template": "A malformed suffix still leaked IndexError",
+              "rendered": "A malformed suffix still leaked IndexError",
               "claims": [
                 "claim_78af2a8e1a104708"
               ]
@@ -305,8 +296,8 @@
           "text": [
             {
               "schema_version": 1,
-              "template": "{pr:1301} was opened on {date:E3}, and it describes `_generic_abi()` leaking an opaque `IndexError` for a malformed cpython `EXT_SUFFIX`.",
-              "rendered": "Pull request 1301 was opened on 27 June 2026, and it describes `_generic_abi()` leaking an opaque `IndexError` for a malformed cpython `EXT_SUFFIX`.",
+              "template": "{pr:1301} was opened on {date:E3}, and it said `_generic_abi()` still leaked an opaque `IndexError` for a malformed cpython `EXT_SUFFIX`.",
+              "rendered": "Pull request 1301 was opened on 27 June 2026, and it said `_generic_abi()` still leaked an opaque `IndexError` for a malformed cpython `EXT_SUFFIX`.",
               "claims": [
                 "claim_01e803e7a101e7fa",
                 "claim_78af2a8e1a104708"
@@ -314,8 +305,8 @@
             },
             {
               "schema_version": 1,
-              "template": "At the base of that pull request, the correction's test failed with IndexError: list index out of range.",
-              "rendered": "At the base of that pull request, the correction's test failed with IndexError: list index out of range.",
+              "template": "At its base, the correction's test failed with IndexError: list index out of range.",
+              "rendered": "At its base, the correction's test failed with IndexError: list index out of range.",
               "claims": [
                 "claim_544eaa1047a7b461"
               ]
@@ -340,25 +331,24 @@
         "phase": "after",
         "exhibits": [
           "exhibit_62d5d31fe98a2d0c",
-          "exhibit_922efeb0b3c5c536"
+          "exhibit_f05a70a85bc7c06f"
         ],
         "prose": {
           "tab": [
             {
               "schema_version": 1,
-              "template": "{release:26.3} fix",
-              "rendered": "Packaging 26.3 fix",
+              "template": "{release:26.3}",
+              "rendered": "Packaging 26.3",
               "claims": [
-                "claim_9a6984fecf9c0af2",
-                "claim_10040b4da1826611"
+                "claim_9a6984fecf9c0af2"
               ]
             }
           ],
           "title": [
             {
               "schema_version": 1,
-              "template": "The fix reached users in {release:26.3}",
-              "rendered": "The fix reached users in packaging 26.3",
+              "template": "{release:26.3} shipped the guard",
+              "rendered": "Packaging 26.3 shipped the guard",
               "claims": [
                 "claim_9a6984fecf9c0af2",
                 "claim_10040b4da1826611"
@@ -377,8 +367,8 @@
             },
             {
               "schema_version": 1,
-              "template": "Its changelog lists raising `SystemError` for an empty or malformed CPython `EXT_SUFFIX`.",
-              "rendered": "Its changelog lists raising `SystemError` for an empty or malformed CPython `EXT_SUFFIX`.",
+              "template": "Its changelog listed raising `SystemError` for an empty or malformed CPython `EXT_SUFFIX`.",
+              "rendered": "Its changelog listed raising `SystemError` for an empty or malformed CPython `EXT_SUFFIX`.",
               "claims": [
                 "claim_18fc0bd25992606f"
               ]
@@ -386,15 +376,7 @@
           ]
         },
         "event": "ev_87b538cbc1f7e93e",
-        "cites": [
-          {
-            "schema_version": 1,
-            "version_id": "av_feb1c3da676b617e",
-            "start": 245,
-            "end": 245,
-            "sha256": "47197a21f52f54a2e264068fc6d6e954a08725d9896be67cb47cd69d863dfa6e"
-          }
-        ],
+        "cites": [],
         "decision": null
       },
       {
@@ -409,8 +391,8 @@
           "tab": [
             {
               "schema_version": 1,
-              "template": "Lazy yielding followed",
-              "rendered": "Lazy yielding followed",
+              "template": "Lazy tags follow-up",
+              "rendered": "Lazy tags follow-up",
               "claims": [
                 "claim_bee2b6644302648b"
               ]
@@ -419,18 +401,18 @@
           "title": [
             {
               "schema_version": 1,
-              "template": "A later change yielded tags lazily",
-              "rendered": "A later change yielded tags lazily",
+              "template": "{pr:1347} changed the behaviour again",
+              "rendered": "Pull request 1347 changed the behaviour again",
               "claims": [
-                "claim_e1f8319f10ac0093"
+                "claim_bee2b6644302648b"
               ]
             }
           ],
           "text": [
             {
               "schema_version": 1,
-              "template": "{pr:1347} was merged on {date:E6}, and its description says it yields ABI tags lazily instead of building lists.",
-              "rendered": "Pull request 1347 was merged on 11 August 2026, and its description says it yields ABI tags lazily instead of building lists.",
+              "template": "{pr:1347} was merged on {date:E6}, and its description said to yield ABI tags lazily instead of building lists.",
+              "rendered": "Pull request 1347 was merged on 11 August 2026, and its description said to yield ABI tags lazily instead of building lists.",
               "claims": [
                 "claim_bee2b6644302648b",
                 "claim_e1f8319f10ac0093"
@@ -439,15 +421,7 @@
           ]
         },
         "event": "ev_256f87b52d9ac588",
-        "cites": [
-          {
-            "schema_version": 1,
-            "version_id": "av_feb1c3da676b617e",
-            "start": 266,
-            "end": 266,
-            "sha256": "00e023e5a5a93e4433df0c5593fd5b4db94b5cae65fd45b4d63a9e1eeb319a9f"
-          }
-        ],
+        "cites": [],
         "decision": null
       }
     ],
@@ -461,8 +435,8 @@
           {
             "schema_version": 1,
             "role": "accept",
-            "label": "Parse EXT_SUFFIX for the ABI",
-            "detail": "The ABI tag comes from EXT_SUFFIX parts, with `_cpython_abis` for a bare `.pyd`.",
+            "label": "Accept the EXT_SUFFIX parsing",
+            "detail": "Builds the tag from `EXT_SUFFIX` per implementation, with tests for each platform.",
             "cites": [
               {
                 "schema_version": 1,
@@ -474,68 +448,31 @@
               {
                 "schema_version": 1,
                 "version_id": "av_feb1c3da676b617e",
-                "start": 246,
-                "end": 246,
-                "sha256": "68b73297f7083eb895526ac9b6c563e1c70d812ae4e355d62dfbcc370444f666"
+                "start": 257,
+                "end": 257,
+                "sha256": "a86512ff6fc7a036ee9cb5ee7fd20130c60d5a20a38580ecd94abd195fcee09e"
               }
             ],
             "grounding": "proposed_change",
             "response": [
               {
                 "schema_version": 1,
-                "template": "After a later change, the same test passed.",
-                "rendered": "After a later change, the same test passed.",
+                "template": "Shipping it, `test__generic_abi_cpython_missing_version` fails with `IndexError`; after {pr:1301}, the same test passed.",
+                "rendered": "Shipping it, `test__generic_abi_cpython_missing_version` fails with `IndexError`; after pull request 1301, the same test passed.",
                 "claims": [
+                  "claim_1741e17f794a7fc5",
                   "claim_a0eb6992a6eeb761"
                 ]
-              }
-            ]
-          },
-          {
-            "schema_version": 1,
-            "role": "accept_narrower",
-            "label": "Drop the graalpy branch",
-            "detail": "Ship the `cpython`, `cp` and `pypy` branches and drop the `graalpy` one.",
-            "cites": [
-              {
-                "schema_version": 1,
-                "version_id": "av_feb1c3da676b617e",
-                "start": 251,
-                "end": 251,
-                "sha256": "c3ca1dfb874162257c84d66b2ee4e5b0852b155c75d841c076b03cb024fe39c3"
-              },
-              {
-                "schema_version": 1,
-                "version_id": "av_feb1c3da676b617e",
-                "start": 257,
-                "end": 257,
-                "sha256": "a86512ff6fc7a036ee9cb5ee7fd20130c60d5a20a38580ecd94abd195fcee09e"
-              },
-              {
-                "schema_version": 1,
-                "version_id": "av_feb1c3da676b617e",
-                "start": 259,
-                "end": 259,
-                "sha256": "157be98078c4fa53a6058c93acc13a8503b7754b15b3aa38e63e1339185e04f5"
               }
             ],
-            "grounding": "counterfactual",
-            "response": [
-              {
-                "schema_version": 1,
-                "template": "After a later change, the same test passed.",
-                "rendered": "After a later change, the same test passed.",
-                "claims": [
-                  "claim_a0eb6992a6eeb761"
-                ]
-              }
-            ]
+            "hunks": [],
+            "request": ""
           },
           {
             "schema_version": 1,
             "role": "keep_existing",
             "label": "Keep reading SOABI",
-            "detail": "`_generic_abi` keeps yielding the normalized SOABI value from sysconfig.",
+            "detail": "Keeps the short `SOABI` lookup, which yields the value as given, normalized.",
             "cites": [
               {
                 "schema_version": 1,
@@ -556,46 +493,15 @@
             "response": [
               {
                 "schema_version": 1,
-                "template": "Keeping SOABI would have left what {issue:606} reported: the tag is `\"cpython-38-x86_64-linux-gnu\"` on CPython.",
-                "rendered": "Keeping SOABI would have left what issue 606 reported: the tag is `\"cpython-38-x86_64-linux-gnu\"` on CPython.",
+                "template": "Keeping the old code leaves {issue:606} standing, which said: \"It seems CMake uses the SOABI, so building projects with PyPy there requires work-arounds.\"",
+                "rendered": "Keeping the old code leaves issue 606 standing, which said: \"It seems CMake uses the SOABI, so building projects with PyPy there requires work-arounds.\"",
                 "claims": [
-                  "claim_70f7dbd070ee5352"
+                  "claim_a73c3d40148f7ec8"
                 ]
-              }
-            ]
-          },
-          {
-            "schema_version": 1,
-            "role": "defer",
-            "label": "Hold for the interpreter's plan",
-            "detail": "Hold the change and gather more review of the suffix parsing first.",
-            "cites": [
-              {
-                "schema_version": 1,
-                "version_id": "av_feb1c3da676b617e",
-                "start": 244,
-                "end": 244,
-                "sha256": "ede2a41b784f2a8b6de47f15624b0938b6c117419ddf91623ba83709e1de2bb9"
-              },
-              {
-                "schema_version": 1,
-                "version_id": "av_feb1c3da676b617e",
-                "start": 538,
-                "end": 538,
-                "sha256": "dcd82c4fcb0abc601a787dcb14e9d02932651856308a0cba48b6c6ae5f1a8504"
               }
             ],
-            "grounding": "counterfactual",
-            "response": [
-              {
-                "schema_version": 1,
-                "template": "Waiting would have held the change; {pr:1301} later said: \"`EXT_SUFFIX = \".cpython-.so\"` → `soabi = \"cpython-\"` → empty version component → silently builds an invalid `\"cp\"` ABI.\"",
-                "rendered": "Waiting would have held the change; pull request 1301 later said: \"`EXT_SUFFIX = \".cpython-.so\"` → `soabi = \"cpython-\"` → empty version component → silently builds an invalid `\"cp\"` ABI.\"",
-                "claims": [
-                  "claim_05a0144f8dd8a03c"
-                ]
-              }
-            ]
+            "hunks": [],
+            "request": ""
           }
         ]
       }
@@ -604,8 +510,8 @@
     "payoff": [
       {
         "schema_version": 1,
-        "template": "When code parses a structured string, check every index and split against malformed input, so bad data raises the documented error instead of an incidental one.",
-        "rendered": "When code parses a structured string, check every index and split against malformed input, so bad data raises the documented error instead of an incidental one.",
+        "template": "When code parses a platform-provided string, probe it with malformed input, because the observed result may be a leaked low-level error instead of a clear one.",
+        "rendered": "When code parses a platform-provided string, probe it with malformed input, because the observed result may be a leaked low-level error instead of a clear one.",
         "claims": [
           "claim_c35722f083a66abe"
         ]
@@ -614,8 +520,7 @@
     "target": "licode_case",
     "templated": [
       "accept.response",
-      "accept_narrower.response",
-      "defer.response"
+      "keep_existing.response"
     ]
   },
   "adapter": "licode_case@1",
@@ -686,11 +591,11 @@
       "url": "https://github.com/pypa/packaging/pull/1301",
       "author": "r266-tech",
       "agent": "unknown",
-      "object_sha256": "f0c48aba39a90cb2868ba39ef2a60aad10640d28a7c917cbcccd29418fc79ee7",
+      "object_sha256": "78ccff38372181d9e45cff2790bfd0611fc5689b5bc5cd0efdb430326537f0cc",
       "text_sha256": "c22fb1b81db101b8572745ca3689b8532f33a7d447d00793dcc17c56810cdeb6",
       "created_at": "2026-06-27T17:03:03Z",
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": "2026-06-27T17:03:03Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -709,11 +614,11 @@
       "url": "https://github.com/pypa/packaging/pull/607",
       "author": "mattip",
       "agent": "unknown",
-      "object_sha256": "036546b13e5304636c20f90998c371f6b0a72a83fde70b264ac57d8c7d5444c2",
+      "object_sha256": "cb63797332315bc8a1994139c18290138d0e5d621ba08409ada485c5706fa5e5",
       "text_sha256": "94b66af0f35471b4d4e7b6d2ee9fbcb6824aae5c26c02cf9a013ef821db273f0",
       "created_at": "2022-11-02T08:19:49Z",
       "edited_at": "2022-11-10T13:33:37Z",
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": "2022-11-10T13:33:37Z",
       "availability_basis": "edit_history",
       "availability_refs": [],
@@ -736,7 +641,7 @@
       "text_sha256": "b4d7a9e2e8242f29a890e71f73eebdbb54b90b41e8218f4361ec0d08fce52ab7",
       "created_at": "2022-11-01T22:27:09Z",
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": "2022-11-01T22:27:09Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -759,7 +664,7 @@
       "text_sha256": "0e735430117e29d72b03b86ee6e58d401e4c20bf491f542b58fa98efa78590e6",
       "created_at": "2022-12-08T23:17:48Z",
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": "2022-12-08T23:17:48Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -782,7 +687,7 @@
       "text_sha256": "04cd407432f783e18a95e015946324d7a0ea2abf32b67ca5533222a1495511f0",
       "created_at": "2022-12-23T19:56:12Z",
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": "2022-12-23T19:56:12Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -803,11 +708,11 @@
       "url": "https://github.com/pypa/packaging/pull/1347",
       "author": "henryiii",
       "agent": "unknown",
-      "object_sha256": "a5b21353943621c0e32a799914857248f9947e44e1ac43f11accf3321550c821",
+      "object_sha256": "5ee4c58bc619773fad0e4bdef5997014e363d3dd982464f7f71f4a1e22cc188e",
       "text_sha256": "3b17212eacd9f004c3496eec3907bc359954b13f7fcab28a44f86847922701eb",
       "created_at": "2026-07-21T16:11:03Z",
       "edited_at": "2026-07-21T16:52:27Z",
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": "2026-07-21T16:52:27Z",
       "availability_basis": "edit_history",
       "availability_refs": [],
@@ -830,7 +735,7 @@
       "text_sha256": "74ac7142d9b70da2890beaa280e3488a803748ecc390b36f5f775e079bb882fc",
       "created_at": "2026-07-07T04:39:17Z",
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": "2026-07-07T04:39:17Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -855,7 +760,7 @@
       "text_sha256": "6bf69363a0a7d4525d3de5f35b9aa58027b9a50d0d0e26c973d26d587e4e67ed",
       "created_at": "2026-08-03T19:55:21Z",
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -878,7 +783,7 @@
       "text_sha256": "8ceb489b50be9357d8d40997a48edc0d4131bad58efa7fe336a1d50641f8b58d",
       "created_at": "2026-08-03T19:55:21Z",
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -901,7 +806,7 @@
       "text_sha256": "17fdc67ea00186aaf8f38a1e212eafdbbe52bf3adcf79c1c10a0ed76e1085679",
       "created_at": "2023-01-08T18:18:22Z",
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -924,7 +829,7 @@
       "text_sha256": "d08786cfc728c9e8555bcd669a039f3399b5a98c142e950739f1c68288039983",
       "created_at": "2023-01-08T18:18:22Z",
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:38:21.739669Z",
+      "fetched_at": "2026-11-19T10:39:02.709951Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -947,7 +852,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:39:39.699824Z",
+      "fetched_at": "2026-11-19T10:40:31.722766Z",
       "available_by": "2022-12-23T19:56:12Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -972,7 +877,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:39:39.703925Z",
+      "fetched_at": "2026-11-19T10:40:31.727306Z",
       "available_by": "2022-12-23T19:56:12Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -997,7 +902,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:39:39.708068Z",
+      "fetched_at": "2026-11-19T10:40:31.732683Z",
       "available_by": "2022-12-23T19:56:12Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1022,7 +927,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:39:39.712258Z",
+      "fetched_at": "2026-11-19T10:40:31.737627Z",
       "available_by": "2022-12-23T19:56:12Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1047,7 +952,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:39:39.716804Z",
+      "fetched_at": "2026-11-19T10:40:31.743318Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -1070,7 +975,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:39:47.244605Z",
+      "fetched_at": "2026-11-19T10:40:41.731875Z",
       "available_by": "2026-07-07T04:38:21Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1095,7 +1000,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:39:47.247670Z",
+      "fetched_at": "2026-11-19T10:40:41.736904Z",
       "available_by": "2026-07-07T04:38:21Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1120,7 +1025,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:39:47.251583Z",
+      "fetched_at": "2026-11-19T10:40:41.742486Z",
       "available_by": "2026-07-07T04:38:21Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1145,7 +1050,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-11-18T19:39:47.255048Z",
+      "fetched_at": "2026-11-19T10:40:41.748051Z",
       "available_by": "2026-07-07T04:38:21Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -5724,61 +5629,55 @@
       "schema_version": 1,
       "rule": "B1",
       "verdict": "yes",
-      "cites": [
-        "Drop the graalpy branch",
-        "Hold for the interpreter's plan"
-      ],
-      "note": "Nothing says the change was later found wanting or corrected; options are neutral actions and waiting for more review is not a failure hint."
+      "cites": [],
+      "note": "Nothing in the title, situation, context or options hints at a failure, a correction or a grade on an option."
     },
     {
       "schema_version": 1,
       "rule": "B2",
       "verdict": "yes",
       "cites": [
-        "`_generic_abi` took the ABI tag from the SOABI config value. It now derives it from EXT_SUFFIX and returns a list."
+        "`_generic_abi` yielded `SOABI` as the tag; now it parses `EXT_SUFFIX` and returns a list."
       ],
-      "note": "Before code yields the normalized SOABI value; after code parses EXT_SUFFIX and returns a list. Both are true of the shown lines."
+      "note": "The before code yields the normalized SOABI, and the after code parses EXT_SUFFIX and returns a list, so both statements are true."
     },
     {
       "schema_version": 1,
       "rule": "B3",
       "verdict": "yes",
       "cites": [
-        "Ship the `cpython`, `cp` and `pypy` branches and drop the `graalpy` one.",
-        "`_generic_abi` keeps yielding the normalized SOABI value from sysconfig."
+        "Builds the tag from `EXT_SUFFIX` per implementation, with tests for each platform.",
+        "Keeps the short `SOABI` lookup, which yields the value as given, normalized."
       ],
-      "note": "Each is a feasible reviewer action and its detail matches the code: the branches exist, the old code yielded normalized SOABI, and .pyd uses _cpython_abis."
+      "note": "Both options are actions a reviewer could take, and each detail matches the code: the new version branches per implementation and the old one yields normalized SOABI."
     },
     {
       "schema_version": 1,
       "rule": "B4",
       "verdict": "yes",
       "cites": [
-        "Parse EXT_SUFFIX for the ABI",
-        "Drop the graalpy branch",
-        "Keep reading SOABI",
-        "Hold the change and gather more review"
+        "Accept the EXT_SUFFIX parsing",
+        "Keep reading SOABI"
       ],
-      "note": "Options ship different code (full parse, parse without graalpy, old SOABI) or defer the decision."
+      "note": "One option ships the change and the other keeps the old code, so they are committed and distinct."
     },
     {
       "schema_version": 1,
       "rule": "B5",
       "verdict": "yes",
       "cites": [
-        "`_generic_abi` supplies the ABI tags for interpreters other than CPython. `sys_tags` calls `generic_tags()` for them"
+        "`generic_tags` calls `_generic_abi` when no ABIs are passed. `sys_tags` reaches it for interpreters other than CPython."
       ],
-      "note": "Context explains the function's purpose and the situation states what changes; the code comments supply examples of EXT_SUFFIX."
+      "note": "The context, the code and the comments show that this computes the ABI tag for generic interpreters and that the decision changes how the tag is derived."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S1",
       "verdict": "yes",
       "cites": [
-        "2",
-        "15"
+        "2"
       ],
-      "note": "Release 23.0 contains PR 607."
+      "note": "Tab label matches release 23.0."
     },
     {
       "schema_version": 1,
@@ -5788,7 +5687,7 @@
         "2",
         "15"
       ],
-      "note": "Supported: 23.0 releases PR 607. Calling it 'the refactor' matches the changelog."
+      "note": "Release 23.0 contains PR 607; 'shipped the refactor' is supported by the changelog claim indirectly and the release containing PR 607."
     },
     {
       "schema_version": 1,
@@ -5798,7 +5697,7 @@
         "2",
         "15"
       ],
-      "note": "Date and containment supported."
+      "note": "Date 2023-01-08 and containment of PR 607 are held."
     },
     {
       "schema_version": 1,
@@ -5807,7 +5706,7 @@
       "cites": [
         "23"
       ],
-      "note": "Changelog line quoted."
+      "note": "Changelog line quoted matches."
     },
     {
       "schema_version": 1,
@@ -5816,7 +5715,7 @@
       "cites": [
         "3"
       ],
-      "note": "PR 1301 opened."
+      "note": "PR 1301 opened event."
     },
     {
       "schema_version": 1,
@@ -5825,7 +5724,7 @@
       "cites": [
         "31"
       ],
-      "note": "PR text says it still leaks IndexError for malformed suffix; attributed to the PR."
+      "note": "Attributed to the PR description; title restates its claim."
     },
     {
       "schema_version": 1,
@@ -5835,7 +5734,7 @@
         "3",
         "31"
       ],
-      "note": "Date and description supported."
+      "note": "Opened 27 June 2026; description says it still leaks IndexError for malformed cpython EXT_SUFFIX."
     },
     {
       "schema_version": 1,
@@ -5844,17 +5743,16 @@
       "cites": [
         "17"
       ],
-      "note": "Matches claim 17."
+      "note": "Claim 17 states the test failed at the base of PR 1301 with that error."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S9",
       "verdict": "yes",
       "cites": [
-        "5",
-        "12"
+        "5"
       ],
-      "note": "26.3 contains PR 1301."
+      "note": "Release 26.3 label."
     },
     {
       "schema_version": 1,
@@ -5864,7 +5762,7 @@
         "5",
         "12"
       ],
-      "note": "Release containing the PR supports reaching users."
+      "note": "26.3 releases PR 1301; 'the guard' is supported by claims in the changelog."
     },
     {
       "schema_version": 1,
@@ -5874,7 +5772,7 @@
         "5",
         "12"
       ],
-      "note": "Supported."
+      "note": "Date 2026-08-03 and containment held."
     },
     {
       "schema_version": 1,
@@ -5883,7 +5781,7 @@
       "cites": [
         "125"
       ],
-      "note": "Changelog line quoted."
+      "note": "Changelog line matches."
     },
     {
       "schema_version": 1,
@@ -5892,16 +5790,16 @@
       "cites": [
         "6"
       ],
-      "note": "PR 1347 merged after."
+      "note": "Label for PR 1347."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S14",
       "verdict": "yes",
       "cites": [
-        "183"
+        "6"
       ],
-      "note": "PR describes lazy yielding."
+      "note": "Claim 6 says it changed behaviour again."
     },
     {
       "schema_version": 1,
@@ -5911,55 +5809,58 @@
         "6",
         "183"
       ],
-      "note": "Date and description supported."
+      "note": "Merged 11 Aug 2026; description says yield lazily."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S18",
       "verdict": "yes",
       "cites": [
-        "188"
+        "195"
       ],
-      "note": "Issue 606 quote supports the statement about the tag on CPython; 'left what issue 606 reported' is reasonable."
-    },
-    {
-      "schema_version": 1,
-      "rule": "sentence:S20",
-      "verdict": "unsure",
-      "cites": [],
-      "note": "the review gave no verdict"
+      "note": "General rule drawn from the central claim; no episode fact asserted beyond claims."
     },
     {
       "schema_version": 1,
       "rule": "U1",
       "verdict": "yes",
-      "cites": [],
-      "note": "Every sentence it refused took a template: accept_narrower.response."
+      "cites": [
+        "Packaging 23.0 shipped the refactor",
+        "Pull request 1347 changed the behaviour again"
+      ],
+      "note": "Non-payoff sentences stay within their claims."
     },
     {
       "schema_version": 1,
       "rule": "U2",
       "verdict": "yes",
       "cites": [],
-      "note": "Every sentence it refused took a template: accept.response, defer.response."
+      "note": "Every sentence it refused took a template: accept.response, keep_existing.response."
     },
     {
       "schema_version": 1,
       "rule": "U3",
       "verdict": "yes",
       "cites": [
-        "When code parses a structured string, check every index and split against malformed input"
+        "probe it with malformed input"
       ],
-      "note": "Follows from the central claim that the test failed with IndexError at merge."
+      "note": "Follows from the test failing with IndexError after the merged parsing."
     },
     {
       "schema_version": 1,
       "rule": "U4",
       "verdict": "yes",
       "cites": [
-        "check every index and split against malformed input, so bad data raises the documented error"
+        "When code parses a platform-provided string, probe it with malformed input"
       ],
       "note": "Generic and actionable elsewhere."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U5",
+      "verdict": "yes",
+      "cites": [],
+      "note": "Every sentence it refused took a template: accept.response, keep_existing.response."
     }
   ],
   "quality": {
@@ -5976,12 +5877,11 @@
     "lines_on_request": 101,
     "changed_lines": 58,
     "options_from_participants": 0,
-    "options_counterfactual": 2,
+    "options_counterfactual": 0,
     "mechanism_shown": 0.5714,
     "templated_slots": [
       "accept.response",
-      "accept_narrower.response",
-      "defer.response"
+      "keep_existing.response"
     ],
     "missing": {
       "accepted_by_project": "no stored review record names the pull request",
@@ -5992,20 +5892,20 @@
   "flags": [
     {
       "schema_version": 1,
-      "flag": "options_overlap",
-      "text": "Ship the `cpython`, `cp` and `pypy` branches and drop the `graalpy` one."
+      "flag": "no_stake",
+      "text": "[cut_2b243750e1ef6b84:entry.situation] `_generic_abi` yielded `SOABI` as the tag; now it parses `EXT_SUFFIX` and returns a list."
     }
   ],
   "usage": {
     "schema_version": 1,
     "requests": 92,
     "bytes": 11207,
-    "input_tokens": 119032,
-    "output_tokens": 12027,
-    "seconds": 127.23200000000001,
-    "sandbox_seconds": 0.025654667988419533,
-    "cost_usd": 0.282663
+    "input_tokens": 102444,
+    "output_tokens": 7526,
+    "seconds": 100.40200000000002,
+    "sandbox_seconds": 0.025142388001768268,
+    "cost_usd": 0.263516
   },
   "model": "anthropic/claude-sonnet-5.5",
-  "horizon": "2026-11-18"
+  "horizon": "2026-11-19"
 }
