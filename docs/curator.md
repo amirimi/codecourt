@@ -2,7 +2,7 @@
 
 Rulebook version: 4
 
-The curator reconstructs an engineering episode from a project's public history, plans a journey through it, and renders that plan as LiCode track cases with their evidence. A run ranks a repository's functions by the interest of their history, observes the top ones' behaviour tables, takes each behaviour change that a later change undid as a seed, fetches and snapshots its sources, assembles the episode, plans the journey from typed claims, validates every gate in this document, renders the plan through the adapter for the current case format, and opens a pull request for the owner to read. A candidate that fails a gate is dropped with a machine-readable reason, and nobody repairs it by hand.
+The curator reconstructs an engineering episode from a project's public history, plans a journey through it, and renders that plan as LiCode track cases with their evidence. A run ranks a repository's functions by the interest of their history, observes the top ones' behaviour tables, takes each behaviour change that a later change undid, and some that held, as a seed, fetches and snapshots its sources, assembles the episode, plans the journey from typed claims, validates every gate in this document, renders the plan through the adapter for the current case format, and opens a pull request for the owner to read. A candidate that fails a gate is dropped with a machine-readable reason, and nobody repairs it by hand.
 
 The family it builds is a change that one function's later history undid. Its evidence is executable: the curator runs the project's own code at every revision that changed the function, and a challenge exists only where a later revision flips what the change did, or reverts it. Later families rest on other evidence, and [section 3](#3-families) says what the architecture keeps open for them.
 
@@ -64,7 +64,7 @@ Rulebook version 4 changed seven rules after the owner read a standalone repair,
 
 - Candidates start from one function's history, ranked from git alone, and never from a fix ([Lineage and tables](#lineage-and-tables)).
 - One family, `lineage`, replaces F1, F2 and F3, with the fallback chain, gates C3, E9 and E10, the walk, the 48-month window and the `alternative_voiced` signal ([section 3](#3-families)).
-- Every behaviour change gets a trajectory by fixed rules: `reverted`, `fixed`, `changed_again`, `held` or `unknown`. Only a change that was fixed or reverted is framed, and every other change stops with its trajectory as the reason before any model request.
+- Every behaviour change gets a trajectory by fixed rules: `reverted`, `fixed`, `changed_again`, `held` or `unknown`. A change that was fixed or reverted is framed by the lineage family, and a change that held by the held family under the selection rule in [section 3](#3-families). Every other change stops with its trajectory as the reason before any model request.
 - Every option's response binds an observation, an absence or a quoted position, and gate R1 refuses one that states only a merge or a release ([section 10](#10-gates)). The fallback templates follow.
 - The entry gains a context of at most three sentences on what the code is for and how callers reach it, and the blind review gains B5 ([section 9](#9-planning-the-journey)).
 - LiCode's diff keeps every enclosing signature in view, so the patch a case serves spans each file whole.
@@ -109,13 +109,16 @@ The same rules show a leak in the hand-written `redirect-auth-root-uri`. Its `re
 
 A family is one record in `curator/domain/families.py`. It names the kinds of evidence its central claim may rest on, the evidence builders that run before any model request, how its cuts are chosen, the skeleton of its plan, and the gates it adds to the universal ones. The pipeline reads the registry and holds no family name in its own code. Adding a family adds a record, its evidence builder, its skeleton and its acceptance table, and leaves the stages, the store, the contracts and the adapter as they are.
 
-The lineage family is the one built. It is where the work starts, and it does not bound what the curator may produce.
+Two families are built, and a change's trajectory picks the one it seeds. They are where the work starts, and they do not bound what the curator may produce.
 
-| Family | The reader meets | The central claim rests on |
-| --- | --- | --- |
-| `lineage`, a change one function's history later undid | A change as it was merged, with a context on what the code is for | An observation: rows of the function's table that flip at the change and flip again at a later change, or a later commit that reverts the change |
+| Family | Seeded by | The reader meets | The central claim rests on |
+| --- | --- | --- | --- |
+| `lineage`, a change one function's history later undid | `fixed`, `reverted` | A change as it was merged, with a context on what the code is for | An observation: rows of the function's table that flip at the change and flip again at a later change, or a later commit that reverts the change |
+| `held`, a change one function's history kept | `held` | The same | An observation: rows that flip at the change and keep their value through every later change to the newest one |
 
 A seed is one behaviour change with its consequence, read from the table in [Lineage and tables](#lineage-and-tables). The journey's cut is the pull request that holds the change's commit, compared with its own base. The consequence's pull request is cut too, with the journey's cut as its prerequisite, so the evidence gates can compare the two. That second cut is never composed, and the consequence becomes a challenge of its own only when a still later change undid it. A function's challenges form one journey in commit order, and a journey of one challenge is allowed.
+
+A held seed is the change's own pull request, and its one cut has no consequence beside it. Held challenges exist so that caution is not the winning strategy by construction. A held change becomes a seed only when three things are true. A later change to the function ran on it, so a change at the newest column is refused. Its pull request carries a judgement a reader can test: a review or comment written before the merge by someone other than the author and no bot, or a test diff that rewrites an existing assertion. And the repository's curated cases in the tree hold fewer held challenges than fixed or reverted ones. A function's fixed and reverted changes are built before its held ones, so the cap counts them first.
 
 Rulebook 3 built F1, the change, and F2, the correction, from a fix seed, with F3, a lone repair, when the pair could not be built. The owner read an F3 that passed every gate and could not tell what it asked, and its reveal restated merge dates. Rulebook 4 deleted all three. The lineage family covers what F1 showed, finds it without walking back from a fix, and has no time window.
 
@@ -588,7 +591,7 @@ The table names the commit where the behaviour began: the cut, where its rows fl
 
 ## 8. From episode to cut
 
-`assemble` turns a seed into an episode with deterministic steps, and `cut` picks the revisions a reader will compare. No model is involved. Steps 1, 6 and 7 are the same for every family. Steps 2 to 5 are the lineage family's evidence builders, `table` and `report`, and another family's record names its own in their place. The fix in these steps is the consequence's pull request.
+`assemble` turns a seed into an episode with deterministic steps, and `cut` picks the revisions a reader will compare. No model is involved. Steps 1, 6 and 7 are the same for every family. Steps 2 to 5 are the lineage family's evidence builders, `table` and `report`, and another family's record names its own in their place. The fix in these steps is the consequence's pull request. The held family's builder, `held_table`, reads the change's own pull request in step 1, observes its rows at its own base and head, records `contains` and `introduces` with no `corrects`, observes the discriminating probes at the newest change to the function, and finds no report.
 
 1. Read the fix and what it closes. Closing keywords in its body and commit messages, and `connected` and `cross-referenced` timeline events, give `closes` and `references` relationships, state `explicit`.
 2. Take the table's rows as probes and observe them at the fix's base and head ([section 7](#7-evidence-for-the-lineage-family-probes-and-observation)).
@@ -603,7 +606,7 @@ The table names the commit where the behaviour began: the cut, where its rows fl
 | `merged_then_fixed` | The reviewed change was merged, and a `corrects` relationship from a later merged change is `corroborated` |
 | `merged_then_reverted` | The same, and the correcting change's commit message matches `^Revert "` or names the merge after `This reverts commit` |
 | `merged` | The change was merged, and no `corrects` or `reverts` relationship to it is `corroborated` up to the horizon |
-| `closed_by_maintainer`, `superseded`, `abandoned` | Not produced by the lineage family |
+| `closed_by_maintainer`, `superseded`, `abandoned` | Not produced by the lineage or held family |
 
 ### The two cuts
 
@@ -616,7 +619,7 @@ The table names the commit where the behaviour began: the cut, where its rows fl
 | `boundary` | The merge event's time | The consequence's merge event's time |
 | `prerequisite` | None | The journey's cut |
 
-The consequence's cut is recorded so that gates E2 and E7 compare the change's reviewed revision with the consequence's. It is never composed. The case's `record.base` holds `teaching_base`, because the loader defines it as the commit the excerpt can be rebuilt from.
+The consequence's cut is recorded so that gates E2 and E7 compare the change's reviewed revision with the consequence's. It is never composed. The held family names no consequence rule, so its episode holds the journey's cut alone, and the gates read that cut as both the change and the revision it is compared by. The case's `record.base` holds `teaching_base`, because the loader defines it as the commit the excerpt can be rebuilt from.
 
 ### Distilling
 
@@ -653,7 +656,7 @@ Rulebook 4 draws challenges from one function's history. `curator lineage` reads
 4. The harness observes every row at every revision. A cell holds only what the build counts as deciding, so an error a changed signature would give is left unobserved. A method's instance skips `__init__` in the harness and raises `AttributeError` there for that reason. A failing test's cell names its exception, such as `failed IndexError`, so a change from one failure to another shows. When the harness observes none of a change's rows, the second tier runs that change's own test functions at every revision instead.
 5. Every row is also observed at each revision's first parent. A row flips at a revision when it holds an observed value there and at that parent, and the two differ. A revision where a row flips is a behaviour change. Commits between two of the function's changes can change what a row returns without touching the function, and comparing with the parent leaves them out, so a flip is the change that a pull request's own base and head show.
 6. A row's behaviour began at a change C when it flips there. Each such row is followed on its own to the first later revision L that touches it: the row flips at L and its value at L's parent still equals its value at C. L reverts C when it is a commit that names C after `This reverts commit`, fixes it when the touched row comes from L's own test diff, and changes it again otherwise. A row no later change touches holds when it keeps its value at the newest column, and is unknown when it is unobserved there. C takes the strongest trajectory any row reaches, in the order `reverted`, `fixed`, `changed_again`, then `held` unless a row is `unknown`, and its consequence is the L that gave it.
-7. A fix or a revert is a change of its own, so the same rules give it a trajectory, and the chain runs on until a link is `held`, `changed_again` or `unknown`. A chain longer than `policy.yaml`'s `lineage.chain`, four, ends `unknown`. Only a change that was fixed or reverted seeds a build. `curator table` and `curator run` print each change's trajectory and chain, and a run ends with the count of each per repository. The counts check the rules and set no target.
+7. A fix or a revert is a change of its own, so the same rules give it a trajectory, and the chain runs on until a link is `held`, `changed_again` or `unknown`. A chain longer than `policy.yaml`'s `lineage.chain`, four, ends `unknown`. A change that was fixed or reverted seeds a lineage build, and a change that held may seed a held build under the rule in [section 3](#3-families). `curator table` and `curator run` print each change's trajectory and chain, and a run ends with the count of each per repository. The counts check the rules and set no target.
 
 `policy.yaml`'s `lineage` section caps the revisions and rows of a table, the tables of one run, the sandbox seconds every table of one repository may spend together, and the links of a chain. The reference table is `should_strip_auth` in Requests: twelve rows flip where pull request 4718 created it, four of 4851's own test rows flip again at pull request 4851, so 4718 is `fixed` by 4851, and 4851 is `held`.
 
@@ -683,13 +686,15 @@ A plan may hold no decision, one, or several, and a decision holds two or more o
 
 Code builds the skeleton from the episode, so the model never chooses which beats or events exist, their order, their dates or their kinds.
 
-| Beat | The lineage family |
-| --- | --- |
-| `entry` | The change as merged: the excerpts from `distil`, the title as of the boundary, the situation and the context |
-| `explore` | The views from `distil` |
-| `decide` | One decision with two to four committed options: `accept` and `keep_existing` always, `accept_narrower` when a real partial version exists, and `request` when a participant asked for something concrete before the merge |
-| `reveal` | The first release that holds the change when one precedes the report, else its merge |
-| `after` | The report. The advisory, when one exists. The consequence's release, else its merge, or its revert |
+| Beat | The lineage family, `merged_then_corrected` | The held family, `merged_then_held` |
+| --- | --- | --- |
+| `entry` | The change as merged: the excerpts from `distil`, the title as of the boundary, the situation and the context | The same |
+| `explore` | The views from `distil` | The same |
+| `decide` | One decision with two to four committed options: `accept` and `keep_existing` always, `accept_narrower` when a real partial version exists, and `request` when a participant asked for something concrete before the merge | The same |
+| `reveal` | The first release that holds the change when one precedes the report, else its merge | The change's merge |
+| `after` | The report. The advisory, when one exists. The consequence's release, else its merge, or its revert | The first release that holds the change, when its notes are quotable. Code writes the end state at the newest change to the function into the last beat's aside |
+
+A held skeleton stops with `unknown` when no discriminating probe was observed at the newest change. Its payoff states what made the change safe to merge, drawn from the central claim. The family record's `lesson` says so to the reveal and to the second review.
 
 Every `reveal` and `after` beat carries at least one quote exhibit. A release quotes the history file at its tag. A merge quotes the pull request's body. The report beat quotes the report and cites a line that a discriminating probe executed. The last beat's `aside` may say whether the changed lines still stand on the default branch at the horizon, bound to a `structural` claim.
 
@@ -874,7 +879,7 @@ The content before a decision is every exhibit and slot of the plan that is disc
 
 ### The lineage family
 
-These are the gates the lineage record names: E1 to E8 and R1. No other family is held to them. Rulebook 3's E9 and E10 went with F2 and F3.
+These are the gates the lineage record names: E1 to E8 and R1. The held record names E1, E2, E3, E5 and R1. E4, E6 and E8 read a report the held family does not have, and E7 compares the change with a consequence it does not have. Rulebook 3's E9 and E10 went with F2 and F3.
 
 | Gate | Rule | By |
 | --- | --- | --- |
@@ -902,7 +907,7 @@ Five rules of rulebook 1 are no longer gates. The project's approval and its own
 
 ### Reasons that are not a gate
 
-A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, the trajectories `changed_again`, `held` and `unknown`, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
+A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, the trajectories `changed_again` and `unknown`, `held` when the selection rule refuses the change, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
 
 ## 11. Journey quality
 
