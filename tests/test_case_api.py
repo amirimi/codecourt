@@ -4,7 +4,8 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from app.case_progress import OVER_TWO_HOURS_MS
+from app.case_progress import OVER_TWO_HOURS_MS, retire_stale_calls
+from app.db import SessionLocal
 from app.practice import find_journey, journeys
 from tests.support.browser import Browser, database_url, delete_owners
 
@@ -399,3 +400,19 @@ def test_a_kept_call_comes_back_with_the_direction_taken_and_how_to_name_it(lear
     case = next(case for journey in journeys() for case in journey.cases if case.key == case_key)
     attempt = submit(learner, case_key, a_direction(case_key))["attempt"]
     assert attempt["taken"] == {"key": taken, "label": case.direction(taken).label, "heading": heading}
+
+
+def test_a_call_on_a_direction_a_case_update_retired_is_retired_so_the_rewritten_case_takes_a_new_call(learner):
+    second = CASES[1]
+    submit(learner, FIRST, a_direction(FIRST))
+    submit(learner, second, a_direction(second))
+    with psycopg.connect(database_url()) as connection:
+        connection.execute("UPDATE case_attempts SET direction_key = 'retired' WHERE session_id = %s AND case_key = %s", (learner.owner_id, FIRST))
+    with SessionLocal() as db:
+        assert retire_stale_calls(db) >= 1
+        db.commit()
+    assert [row[0] for row in rows_of(learner.owner_id)] == [second]
+    assert learner.get(f"/api/cases/{FIRST}").json()["attempt"] is None
+    assert learner.get("/api/history").status_code == 200
+    submit(learner, FIRST, a_direction(FIRST, 1))
+    assert sorted(row[0] for row in rows_of(learner.owner_id)) == sorted([FIRST, second])
