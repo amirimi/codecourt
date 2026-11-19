@@ -177,18 +177,32 @@ THREE_SENTENCES = "One sentence. Two sentences. Three sentences."
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (lambda document: document["directions"].pop(), "four directions"),
+        (lambda document: document.update(directions=document["directions"][:1]), "two to four directions"),
+        (lambda document: document["directions"].append({**document["directions"][0], "key": "extra"}), "two to four directions"),
+        (lambda document: document.update(directions=[entry for entry in document["directions"] if entry["key"] != "keep"]), "offer carry and keep"),
         (lambda document: document["directions"][1].update(key=document["directions"][0]["key"]), "repeats a direction key"),
         (lambda document: document["directions"][2].pop("echo"), "echo"),
         (lambda document: document["directions"][0].update(label="x" * 41), "label runs past 40"),
         (lambda document: document["directions"][0].update(detail="x" * 91), "detail runs past 90"),
         (lambda document: document["directions"][0].update(echo="x" * 201), "echo runs past 200"),
         (lambda document: document["directions"][0].update(echo=THREE_SENTENCES), "echo runs past two sentences"),
-        (lambda document: document["directions"][0].update(key="ship"), "carry, narrow, keep or hold"),
+        (lambda document: next(entry for entry in document["directions"] if entry["key"] == "narrow").update(key="ship"), "carry, narrow, keep or hold"),
     ],
 )
 def test_a_case_whose_directions_break_a_rule_is_refused(tmp_path, change, message):
     refused(tmp_path, "taskgroup-batch", change, message)
+
+
+def test_a_case_may_offer_only_carry_and_keep(tmp_path):
+    root = copy_catalogue(tmp_path)
+
+    def committed(document):
+        document["directions"] = [entry for entry in document["directions"] if entry["key"] in ("carry", "keep")]
+        document["taken"] = "carry"
+
+    rewrite_case(root, "taskgroup-batch", committed)
+    case = next(case for journey in load_practice(root) for case in journey.cases if case.key == "taskgroup-batch")
+    assert [direction.key for direction in case.directions] == ["carry", "keep"]
 
 
 @pytest.mark.parametrize(
