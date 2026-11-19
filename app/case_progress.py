@@ -12,11 +12,11 @@ from datetime import date, datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.db import CaseAttempt
-from app.practice import Case, Direction, Journey
+from app.practice import Case, Direction, Journey, find_case
 
 
 UTC = ZoneInfo("UTC")
@@ -133,6 +133,24 @@ def submit(db: Session, owner_id: str, case: Case, submission: Submission, now: 
     db.add(attempt)
     db.flush()
     return attempt
+
+
+def retired(case_key: str, direction_key: str) -> bool:
+    """Whether a stored call names a case or a direction the fixtures no longer hold, because an update retired it."""
+    case = find_case(case_key)
+    return case is None or case.direction(direction_key) is None
+
+
+def retire_stale_calls(db: Session) -> int:
+    """Delete every call on a case or direction the fixtures no longer hold, with any report on it, so the learner
+    calls the rewritten case afresh. Returns how many calls it deleted. The caller commits."""
+    pairs = db.execute(select(CaseAttempt.case_key, CaseAttempt.direction_key).distinct()).all()
+    deleted = 0
+    for case_key, direction_key in pairs:
+        if retired(case_key, direction_key):
+            found = db.execute(delete(CaseAttempt).where(CaseAttempt.case_key == case_key, CaseAttempt.direction_key == direction_key))
+            deleted += found.rowcount
+    return deleted
 
 
 def find_attempt(db: Session, owner_id: str, attempt_id: str) -> CaseAttempt | None:

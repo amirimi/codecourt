@@ -22,7 +22,7 @@ from app.topics import tag_table
 from app.monitoring import MONITORING_PATH, page_tags, start_api_monitoring
 from app.monitoring import router as monitoring_router
 from app.config import CONFIG
-from app.db import engine
+from app.db import SessionLocal, engine
 from app.identity import (
     AUTH_COOKIE_PATH,
     SESSION_COOKIE,
@@ -39,6 +39,7 @@ from app.investigation_routes import router as investigation_router
 from app.interaction_routes import router as interaction_router
 from app.analytics import tracker_tag
 from app.link_preview import card_for_path, head_tags
+from app.case_progress import retire_stale_calls
 from app.challenges import check_challenges
 from app.practice import journeys
 from app.runtime_routes import router as runtime_router
@@ -56,6 +57,9 @@ async def lifespan(_: FastAPI):
     require_current(engine)
     tag_table()
     check_challenges(journeys())
+    with SessionLocal() as db:
+        retire_stale_calls(db)
+        db.commit()
     yield
 
 
