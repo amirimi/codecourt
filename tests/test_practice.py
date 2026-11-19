@@ -73,10 +73,15 @@ def test_every_case_names_the_repository_and_language_of_its_journey():
         assert {(case.repository, case.language) for case in journey.cases} == {(journey.repository, journey.language)}
 
 
-def test_every_case_offers_four_directions_each_with_an_echo():
+def test_every_hand_written_case_offers_four_directions_and_a_curated_one_two_to_four_each_with_an_echo():
+    curated = curated_cases()
     for case in cases():
-        assert len(case.directions) == 4
-        assert len({direction.key for direction in case.directions}) == 4
+        keys = [direction.key for direction in case.directions]
+        if case.key in curated:
+            assert 2 <= len(keys) <= 4 and {"carry", "keep"} <= set(keys)
+        else:
+            assert len(keys) == 4
+        assert len(set(keys)) == len(keys)
         for direction in case.directions:
             assert direction.label and direction.detail and direction.echo
 

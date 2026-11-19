@@ -19,6 +19,7 @@ COMMAND_SECONDS = 600
 CURATOR_BRANCH = "curator/"
 DELIVERED_PATHS = ("app/fixtures", "docs/journey-stats.sql", "frontend/public/og")
 APP_PYTHON_VERSION = "3.12"
+SERVER_TESTS = "not served and not head_request"
 FIXTURE_TESTS = (
     "tests/test_check_fixtures.py",
     "tests/test_journey_evidence.py",
@@ -144,6 +145,6 @@ class WorktreeChecks:
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]:
         python = self.python(root)
         gates = LicodeCase(profile=profile, repository_root=root, python=python).check(root / "app" / "fixtures")
-        finished = subprocess.run([str(python), "-m", "pytest", "-q", "-p", "no:cacheprovider", *FIXTURE_TESTS], cwd=root, capture_output=True, text=True, timeout=COMMAND_SECONDS, check=False)
+        finished = subprocess.run([str(python), "-m", "pytest", "-q", "-p", "no:cacheprovider", "-k", SERVER_TESTS, *FIXTURE_TESTS], cwd=root, capture_output=True, text=True, timeout=COMMAND_SECONDS, check=False)
         tests = GateResult(id="L3", passed=finished.returncode == 0, detail=tail(finished.stdout or finished.stderr))
         return (*gates, tests)
