@@ -101,7 +101,7 @@ def reference_finding(policy: Policy, profile: Profile) -> Finding:
     lineage = reference_lineage()
     table = builder.build(lineage, profile.window.since)
     found = next(item for item in trajectories(table, lineage, policy.lineage.chain) if isinstance(item, Consequence))
-    return Finding(lineage=lineage, table=table, consequence=found)
+    return Finding(lineage=lineage, table=table, change=found)
 
 
 def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox, profile: Profile, policy: Policy) -> Reference:
@@ -110,7 +110,7 @@ def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox
     shutil.copytree(golden, store.root)
     sources = sources_over(ReplayHttp(store), store, git, policy, profile)
     meter = Meter(limits=policy.budget, price=policy.price())
-    assembled = assemble(SEED, reference_finding(policy, profile), tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, meter, None)
+    assembled = assemble(SEED, reference_finding(policy, profile), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, meter, None)
     episode = assembled
     if isinstance(assembled, Assembled):
         assert not assembled.stopped, assembled.stopped

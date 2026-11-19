@@ -60,7 +60,11 @@ def test_4718_is_fixed_by_4851_which_held_and_its_journey_passes_every_gate_and_
     assert [journey.family for journey in build.journeys] == ["lineage"]
     assert all(gate.passed for gate in build.journeys[0].gates)
     assert build.written == "requests-credentials"
-    assert report.lines == ["857e9b7a\tfixed\tfixed by ea9436a5, ends held", "ea9436a5\theld\t4 rows flipped"]
+    assert report.lines == [
+        "857e9b7a\tfixed\tfixed by ea9436a5, ends held",
+        "ea9436a5\theld\t4 rows flipped",
+        "ea9436a5\theld\tno review, comment or rewritten assertion carries a judgement to test",
+    ]
 
 
 def test_the_cut_is_4718_as_merged_against_its_own_base(built):

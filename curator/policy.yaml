@@ -27,20 +27,21 @@ budget:
   cost_usd: 1.50
 families:
   lineage: {enabled: true, auto_qualified: false}
+  held: {enabled: true, auto_qualified: false}
 modes:
-  psf-requests: {lineage: shadow}
-  urllib3-urllib3: {lineage: shadow}
-  encode-httpx: {lineage: shadow}
-  pallets-werkzeug: {lineage: shadow}
-  kludex-starlette: {lineage: shadow}
-  pallets-click: {lineage: shadow}
-  pypa-packaging: {lineage: shadow}
-  python-attrs-attrs: {lineage: shadow}
-  marshmallow-code-marshmallow: {lineage: shadow}
-  agronholm-anyio: {lineage: shadow}
-  pallets-quart: {lineage: shadow}
-  pallets-jinja: {lineage: shadow}
-  python-jsonschema-jsonschema: {lineage: shadow}
+  psf-requests: {lineage: shadow, held: shadow}
+  urllib3-urllib3: {lineage: shadow, held: shadow}
+  encode-httpx: {lineage: shadow, held: shadow}
+  pallets-werkzeug: {lineage: shadow, held: shadow}
+  kludex-starlette: {lineage: shadow, held: shadow}
+  pallets-click: {lineage: shadow, held: shadow}
+  pypa-packaging: {lineage: shadow, held: shadow}
+  python-attrs-attrs: {lineage: shadow, held: shadow}
+  marshmallow-code-marshmallow: {lineage: shadow, held: shadow}
+  agronholm-anyio: {lineage: shadow, held: shadow}
+  pallets-quart: {lineage: shadow, held: shadow}
+  pallets-jinja: {lineage: shadow, held: shadow}
+  python-jsonschema-jsonschema: {lineage: shadow, held: shadow}
 document_hosts: [docs.python.org, peps.python.org, datatracker.ietf.org, www.rfc-editor.org]
 use:
   repository_code: excerpt

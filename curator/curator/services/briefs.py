@@ -349,6 +349,19 @@ def placeholder_lines(context: PlaceholderContext) -> list[str]:
     ]
 
 
+def lesson_lines(family: FamilySpec) -> list[str]:
+    """What the payoff draws from, for a family whose payoff differs from the default rule."""
+    if family.lesson is None:
+        return []
+    return ["Payoff:", family.lesson]
+
+
+def review_lesson(family: FamilySpec) -> list[str]:
+    if family.lesson is None:
+        return []
+    return [f"## What the payoff draws from\n\n{family.lesson}"]
+
+
 def reveal_brief(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: FrameAnswer, limits: SlotLimits) -> Brief:
     parts = [
         "<request>",
@@ -362,6 +375,7 @@ def reveal_brief(material: Material, skeleton: Skeleton, claims: tuple[Claim, ..
         *placeholder_lines(reveal_context(material)),
         "Limits:",
         limits_text(limits, SLOTS_AFTER),
+        *lesson_lines(material.family),
         "</request>",
         f"## What the reader saw before deciding\n\nTopic: {answer.topic}\n\nSituation: {answer.situation}\n\nContext: {answer.context}",
         "## The code, lines a discriminating probe executed marked `>`",
@@ -389,6 +403,7 @@ def review_brief(material: Material, sentences: tuple[Located, ...], quotes: dic
         "## The options the reader chose among, by role",
         roled_options_text(answer),
         f"## The central claim\n\nClaim {central}: {claims[central - 1].text}",
+        *review_lesson(material.family),
         "## Claims and their evidence",
         *evidence_lines(material, claims, used),
     ]

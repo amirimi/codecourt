@@ -1,6 +1,6 @@
 """One seed through every stage. The episode is assembled once from the seed's finding. For each enabled family the
-journey's cut is made on the change that began the behaviour, and the consequence's cut is recorded beside it for the
-evidence gates. The journey is then distilled, composed, rendered, run against the rendered case alone, validated and
+finding's trajectory seeds, the journey's cut is made on the change that began the behaviour, and the consequence's cut,
+when the family names one, is recorded beside it for the evidence gates. The journey is then distilled, composed, rendered, run against the rendered case alone, validated and
 evaluated. Every journey that passed is written. Nothing here names a family: cut rules, skeletons and gates are
 resolved from the family records."""
 
@@ -391,8 +391,9 @@ class Seeded:
 
 
 def make_cut(pipeline: Pipeline, seeded: Seeded, seed: Seed, family: FamilySpec, tier: SecondTier | None) -> Abstain | None:
-    """The journey's cut on the change that began the behaviour, then the consequence's cut, which names the first as
-    its prerequisite and is recorded for the evidence gates alone. Either may give why the journey has no cut."""
+    """The journey's cut on the change that began the behaviour, then the consequence's cut when the family names a
+    rule for it, which names the first as its prerequisite and is recorded for the evidence gates alone. Either may
+    give why the journey has no cut."""
     found = seeded.stopped.get(family.key)
     if found is not None:
         return found
@@ -403,12 +404,14 @@ def make_cut(pipeline: Pipeline, seeded: Seeded, seed: Seed, family: FamilySpec,
     seeded.episode = episode
     if isinstance(record, Abstain):
         return record
-    episode, consequence = cut_on(pipeline, seeded.episode, family, family.consequence_rule, seed.pull, record, tier)
-    seeded.episode = episode
-    if isinstance(consequence, Abstain):
-        return consequence
+    cuts: tuple[Cut, ...] = (record,)
+    if family.consequence_rule is not None:
+        episode, consequence = cut_on(pipeline, seeded.episode, family, family.consequence_rule, seed.pull, record, tier)
+        seeded.episode = episode
+        if isinstance(consequence, Abstain):
+            return consequence
+        cuts = (record, consequence)
     seeded.cuts[family.key] = record
-    cuts = (record, consequence)
     seeded.episode = seeded.episode.model_copy(update={"cuts": cuts, "outcomes": derive_outcomes(seeded.episode, cuts)})
     return None
 
@@ -437,9 +440,10 @@ def attempt(pipeline: Pipeline, seeded: Seeded, family: FamilySpec, cut_stop: Ab
     return journey
 
 
-def enabled_families(pipeline: Pipeline) -> tuple[tuple[FamilySpec, ...], Abstain | None]:
-    """The registry's families that `policy.yaml` enables, or the first refusal when none is."""
-    families = tuple(pipeline.registry.families.values())
+def enabled_families(pipeline: Pipeline, finding: Finding) -> tuple[tuple[FamilySpec, ...], Abstain | None]:
+    """The families the finding's trajectory seeds that `policy.yaml` enables, or the first refusal when none is."""
+    families = pipeline.registry.seeded_by(finding.change.kind)
+    assert families, f"no family is seeded by a change that {finding.change.kind}"
     enabled = tuple(family for family in families if enablement(pipeline.policy, family.key) is None)
     if enabled:
         return enabled, None
@@ -449,7 +453,7 @@ def enabled_families(pipeline: Pipeline) -> tuple[tuple[FamilySpec, ...], Abstai
 def build(pipeline: Pipeline, seed: Seed, finding: Finding, meter: Meter, composer: Composer, tree: Path | None) -> BuildReport:
     """The seed's journeys, one per enabled family. With a tree, every journey that passed is written into it."""
     report = BuildReport(seed=seed.id, function=seed.function)
-    families, refused = enabled_families(pipeline)
+    families, refused = enabled_families(pipeline, finding)
     if refused is not None:
         report.stopped = refused
         return report

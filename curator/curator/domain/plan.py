@@ -3,7 +3,9 @@ what each discloses, decided by code from the episode so the model never chooses
 
 Every skeleton opens with the change as merged and its views, then one decision with one option per role of the
 family. The introducing change's skeleton reveals the first release that holds it when that precedes the report, else
-its merge, then tells the report, any advisory, and the fix's release or merge or revert. The correction's skeleton
+its merge, then tells the report, any advisory, and the fix's release or merge or revert. The held change's skeleton
+reveals its merge, then its first release when a tag holds it, and code writes the end state at the newest change to
+the function into the last beat, so it tells no report and no correction. The correction's skeleton
 reveals the fix's merge, then its release when a tag holds it. The repair's skeleton shows the report at entry, as a
 quote of its opening paragraphs, then reveals the fix's merge and its release when a tag holds it. Skeletons are looked
 up by the name a family record gives in `skeleton`.
@@ -209,6 +211,28 @@ def merged_then_corrected(episode: Episode, cut: Cut, family: FamilySpec, excerp
     return skeleton(cut, family, exhibits, beats, decision, events)
 
 
+def observed_newest(episode: Episode) -> bool:
+    return episode.newest is not None and any(item.revision == episode.newest and item.probe_id in episode.discriminating for item in episode.observations)
+
+
+def merged_then_held(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpts, texts: Mapping[str, str]) -> Skeleton | Abstain:
+    """The change as merged, then its first release when a tag holds it. The end state at the newest change to the
+    function closes the last beat."""
+    merge = merged_event(episode, cut.subject)
+    if merge is None:
+        return Abstain(reason="source_gap", stage="plan", detail="the change has no merge event")
+    if episode.end != "held" or not observed_newest(episode):
+        return Abstain(reason="unknown", stage="plan", detail="no discriminating probe was observed at the newest change to the function")
+    exhibits, beats, decision = opening(episode, cut, family, excerpts)
+    events = [merge]
+    beats.append(told(cut, "reveal", merge, False))
+    release = first_release(episode, cut.subject)
+    if release is not None:
+        events.append(release)
+        beats.append(told(cut, "after", release, False))
+    return skeleton(cut, family, exhibits, beats, decision, events)
+
+
 def the_correction(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpts, texts: Mapping[str, str]) -> Skeleton | Abstain:
     """The fix against the code the previous journey showed, then its merge and its release when a tag holds it."""
     merge = merged_event(episode, cut.subject)
@@ -280,6 +304,7 @@ def the_repair(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpt
 
 SKELETONS: dict[str, SkeletonRule] = {
     "merged_then_corrected": merged_then_corrected,
+    "merged_then_held": merged_then_held,
     "the_correction": the_correction,
     "the_repair": the_repair,
 }

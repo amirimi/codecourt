@@ -1054,13 +1054,16 @@ def gate_k1(context: GateContext) -> GateResult:
 
 def introducing_cut_of(plan: JourneyPlan, evidence: Evidence) -> Cut | None:
     """The cut of the change that introduced the behaviour: the prerequisite the plan's cut assumes, or the plan's
-    cut when a later cut names it as one. A correction shown alone has none."""
+    cut when a later cut names it as one or its record outcome is a plain merge, as for a change that held. A
+    correction shown alone has none."""
     cut = plan_cut(plan, evidence)
     if cut is None:
         return None
     if cut.prerequisite is not None:
         return evidence.episode.cut(cut.prerequisite)
     if any(candidate.prerequisite == cut.id for candidate in evidence.episode.cuts):
+        return cut
+    if any(found.cut == cut.id and found.outcome == "merged" for found in evidence.episode.outcomes):
         return cut
     return None
 

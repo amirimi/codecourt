@@ -14,7 +14,7 @@ from datetime import date
 
 from pydantic import JsonValue
 
-from curator.domain.consequence import Consequence, NoConsequence, trajectories
+from curator.domain.consequence import Consequence, Held, NoConsequence, trajectories
 from curator.domain.contracts import Observation, Probe, ProbeOverlay, short_id
 from curator.domain.lineage import FunctionChange, Lineage
 from curator.domain.policy import LineagePolicy
@@ -227,6 +227,8 @@ def table_lines(table: Table, lineage: Lineage, limit: int) -> list[str]:
         match found:
             case Consequence():
                 lines.append(f"{found.cut[:8]}: {chain_text(found)}, {len(found.rows)} of {len(found.flipped_at_cut)} rows")
+            case Held():
+                lines.append(f"{found.cut[:8]}: held, {len(found.flipped_at_cut)} rows flipped")
             case NoConsequence():
                 lines.append(f"{found.cut[:8]}: {found.trajectory}, {len(found.flipped_at_cut)} rows flipped")
     return lines

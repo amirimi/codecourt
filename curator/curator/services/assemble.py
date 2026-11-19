@@ -1,9 +1,12 @@
 """`assemble`: a seed becomes an episode by the deterministic steps of docs/curator.md section 8, with no model.
 
-Step 1 reads the fix, which is the consequence's pull request, and what it closes or names. The family's record then
-names its evidence builders, which run in order. `table` takes the rows of the function's table that flip again at the
+Step 1 reads the seed's pull request, and what it closes or names. For a change that was fixed or reverted that is the
+fix, the consequence's pull request, and for a change that held it is the change's own. The family's record then names
+its evidence builders, which run in order. `table` takes the rows of the function's table that flip again at the
 consequence as probes, observes them at the fix's base and head, and reads the pull request that holds the cut commit
-as the change that began the behaviour, with no walk (steps 2 to 4). `report` finds the report (step 5). Step 6 maps
+as the change that began the behaviour, with no walk (steps 2 to 4). `held_table` takes the rows that flipped at the
+change, observes them at its own base and head and at the newest change to the function. `report` finds the report
+(step 5). Step 6 maps
 each merge to the first release that holds it. The cut stage later fills `Episode.cuts`, and `derive_outcomes` gives each cut's record outcome (step 7)."""
 
 from __future__ import annotations
@@ -46,7 +49,7 @@ from curator.domain.contracts import (
     short_id,
     version_id,
 )
-from curator.domain.consequence import Finding
+from curator.domain.consequence import Consequence, Finding, Held
 from curator.domain.relations import correcting_changes
 from curator.domain.outcome import Abstain
 from curator.domain.policy import Policy
@@ -267,16 +270,29 @@ def record_merge(context: Context, assembly: Assembly, pull: PullSnapshot, revis
     assembly.merges.append((pull, revisions))
 
 
+def flipping(finding: Finding) -> tuple[str, frozenset[str]]:
+    """The revision whose file the probes target and the test rows they take: the consequence's file and the rows it
+    flipped again for a fix or a revert, the change's file and every row it flipped for a change that held."""
+    match finding.change:
+        case Consequence():
+            return finding.change.consequence, frozenset(finding.change.rows)
+        case Held():
+            return finding.change.cut, frozenset(finding.change.flipped_at_cut)
+        case other:
+            assert_never(other)
+
+
 def table_probes(context: Context) -> tuple[Probe, ...]:
-    """Every harness row of the table as a probe on the file the consequence changed, so the rows that did not flip
-    stand as controls, and the tests rows that flip again at the consequence."""
+    """Every harness row of the table as a probe on the file the consequence changed, or the change that held, so the
+    rows that did not flip stand as controls, and the tests rows that flipped."""
     finding = context.finding
-    target = f"{finding.table.paths[finding.consequence.consequence]}::{finding.lineage.member}"
+    revision, rows = flipping(finding)
+    target = f"{finding.table.paths[revision]}::{finding.lineage.member}"
     probes: list[Probe] = []
     for row in finding.table.rows:
         if row.test is None:
             probes.append(harness_probe(target, row.args))
-        elif row.key in finding.consequence.rows:
+        elif row.key in rows:
             probes.append(row.test)
     return tuple(probes)
 
@@ -285,9 +301,9 @@ def table_attribution(context: Context, discriminating: tuple[Probe, ...], pull:
     """The behaviour began at the cut commit, where the table saw it flip. A row absent before the cut means the
     change created the function."""
     finding = context.finding
-    cut = finding.consequence.cut
+    cut = finding.change.cut
     before = finding.table.parents[cut]
-    created = any(finding.table.cell(row, before) == "absent" for row in finding.consequence.flipped_at_cut)
+    created = any(finding.table.cell(row, before) == "absent" for row in finding.change.flipped_at_cut)
     result = "regressed"
     if created:
         result = "introduced_with_target"
@@ -311,11 +327,11 @@ def owning_pull(sources: SourceReader, repository: str, sha: str) -> int | None:
 
 
 def introducing_number(context: Context) -> int | None:
-    return owning_pull(context.sources, context.profile.repository, context.finding.consequence.cut)
+    return owning_pull(context.sources, context.profile.repository, context.finding.change.cut)
 
 
-def build_table(context: Context, assembly: Assembly) -> Abstain | None:
-    """Steps 2 to 4 from the function's table: the probes, the attribution, and the change that began the behaviour."""
+def observed_rows(context: Context, assembly: Assembly) -> Abstain | None:
+    """The table's rows as probes, observed at the seed's base and head, and the ones that differ there."""
     probes = table_probes(context)
     revisions = assembly.fix_revisions
     observations = observe_probes(probes, (revisions.base, revisions.head), context.sandbox, context.files, context.tier)
@@ -325,20 +341,59 @@ def build_table(context: Context, assembly: Assembly) -> Abstain | None:
     assembly.discriminating = classified.discriminating
     if not classified.discriminating:
         return stop("no_discriminating_probe", "table", f"none of {len(probes)} rows differs between {revisions.base[:8]} and {revisions.head[:8]}")
+    return None
+
+
+def introducing_pull(context: Context, assembly: Assembly) -> tuple[PullSnapshot, Revisions] | Abstain:
+    """The attribution, and the pull request that holds the cut commit with its revisions."""
     number = introducing_number(context)
-    assembly.attribution = table_attribution(context, classified.discriminating, number)
+    assembly.attribution = table_attribution(context, assembly.discriminating, number)
     if number is None:
-        return stop("fix_without_introducer", "table", f"{context.finding.consequence.cut} belongs to no pull request")
+        return stop("fix_without_introducer", "table", f"{context.finding.change.cut} belongs to no pull request")
     introducing = read_pull(context, number)
     if isinstance(introducing, Abstain):
         return introducing
     introduced = revisions_of(context, introducing)
     if isinstance(introduced, Abstain):
         return introduced
+    return introducing, introduced
+
+
+def build_table(context: Context, assembly: Assembly) -> Abstain | None:
+    """Steps 2 to 4 from the function's table: the probes, the attribution, and the change that began the behaviour."""
+    consequence = context.finding.change
+    assert isinstance(consequence, Consequence), "the table builder reads a change that was fixed or reverted"
+    stopped = observed_rows(context, assembly)
+    if stopped is not None:
+        return stopped
+    found = introducing_pull(context, assembly)
+    if isinstance(found, Abstain):
+        return found
+    introducing, introduced = found
     record_merge(context, assembly, introducing, introduced)
     close_issues(context, assembly, introducing)
-    relate_behaviour(context, assembly, introducing, context.finding.consequence.cut)
-    follow_chain(context, assembly)
+    relate_behaviour(context, assembly, introducing, consequence.cut)
+    follow_chain(context, assembly, consequence)
+    return None
+
+
+def build_held_table(context: Context, assembly: Assembly) -> Abstain | None:
+    """Steps 2 to 4 for a change that held. The seed is the change's own pull request, so its base and head are where
+    the rows flip, and the end state is observed at the newest change to the function."""
+    held = context.finding.change
+    assert isinstance(held, Held), "the held table builder reads a change that held"
+    stopped = observed_rows(context, assembly)
+    if stopped is not None:
+        return stopped
+    found = introducing_pull(context, assembly)
+    if isinstance(found, Abstain):
+        return found
+    introducing, _ = found
+    assert introducing.number == assembly.fix.number, "a change that held seeds its own pull request"
+    relate_introduced(context, assembly, introducing, held.cut)
+    assembly.end = "held"
+    assembly.newest = context.finding.table.revisions[-1]
+    observe_newest(context, assembly)
     return None
 
 
@@ -365,11 +420,10 @@ def chain_event(context: Context, assembly: Assembly, sha: str, trajectory: Link
     return assembly.event("reverted", info.committed_at, "git_committer", subject, None, None)
 
 
-def follow_chain(context: Context, assembly: Assembly) -> None:
+def follow_chain(context: Context, assembly: Assembly, consequence: Consequence) -> None:
     """The handoffs after the consequence, each told by its own event, then how the chain ended. A link that cannot be
     told ends the chain there as `unknown`. A chain that held is observed at the newest change to the function, so
     its end rests on an observation."""
-    consequence = context.finding.consequence
     later: list[tuple[str, LinkTrajectory]] = [(link.sha, link.trajectory) for link in consequence.chain[1:]]
     if consequence.ended_by is not None:
         later.append((consequence.ended_by, "changed_again"))
@@ -381,11 +435,19 @@ def follow_chain(context: Context, assembly: Assembly) -> None:
         assembly.chain.append(ChainLink(event=event, trajectory=trajectory))
     assembly.end = consequence.end
     assembly.newest = context.finding.table.revisions[-1]
-    if consequence.end == "held" and assembly.discriminating:
-        path = context.finding.table.paths[assembly.newest]
-        probes = tuple(at_path(probe, path) for probe in assembly.discriminating)
-        found = observe_probes(probes, (assembly.newest,), context.sandbox, context.files, context.tier)
-        assembly.observations = (*assembly.observations, *found)
+    if consequence.end == "held":
+        observe_newest(context, assembly)
+
+
+def observe_newest(context: Context, assembly: Assembly) -> None:
+    """The discriminating probes observed at the newest change to the function, where its file then lay."""
+    assert assembly.newest is not None, "the newest change is set before it is observed"
+    if not assembly.discriminating:
+        return
+    path = context.finding.table.paths[assembly.newest]
+    probes = tuple(at_path(probe, path) for probe in assembly.discriminating)
+    found = observe_probes(probes, (assembly.newest,), context.sandbox, context.files, context.tier)
+    assembly.observations = (*assembly.observations, *found)
 
 
 def at_path(probe: Probe, path: str) -> Probe:
@@ -425,16 +487,23 @@ def reverts(context: Context, fix: PullSnapshot, merge: str) -> bool:
     return False
 
 
-def relate_behaviour(context: Context, assembly: Assembly, introducing: PullSnapshot, commit: str) -> None:
-    """Step 4: `introduces` from the introducing pull request and `corrects` from the fix, both to the commit where
-    the behaviour began, corroborated by the observations."""
+def relate_introduced(context: Context, assembly: Assembly, introducing: PullSnapshot, commit: str) -> str:
+    """`contains` and `introduces` from the introducing pull request to the commit where the behaviour began,
+    corroborated by the observations, and that commit's version."""
     info = context.git.commit(commit)
     assert info is not None, f"the attributed commit {commit} cannot be read"
     behaviour = commit_version(context, assembly, info, introducing)
+    assembly.relate(introducing.version, behaviour, "contains", "explicit", "ancestry", (introducing.version,))
+    assembly.relate(introducing.version, behaviour, "introduces", "corroborated", "behaviour", observation_basis(assembly))
+    return behaviour
+
+
+def relate_behaviour(context: Context, assembly: Assembly, introducing: PullSnapshot, commit: str) -> None:
+    """Step 4: `introduces` from the introducing pull request and `corrects` from the fix, both to the commit where
+    the behaviour began, corroborated by the observations."""
+    behaviour = relate_introduced(context, assembly, introducing, commit)
     basis = observation_basis(assembly)
     fix = assembly.fix
-    assembly.relate(introducing.version, behaviour, "contains", "explicit", "ancestry", (introducing.version,))
-    assembly.relate(introducing.version, behaviour, "introduces", "corroborated", "behaviour", basis)
     assembly.relate(fix.version, behaviour, "corrects", "corroborated", "behaviour", basis)
     merge = introducing.merge_commit or ""
     if reverts(context, fix, merge):
@@ -478,7 +547,7 @@ def find_report(context: Context, assembly: Assembly) -> Abstain | None:
     return stop("no_report", "report", f"pull request {fix.number} closes no issue, no advisory names it, and it has no description")
 
 
-BUILDERS: dict[str, Builder] = {"table": build_table, "report": find_report}
+BUILDERS: dict[str, Builder] = {"table": build_table, "held_table": build_held_table, "report": find_report}
 
 
 @dataclass

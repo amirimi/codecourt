@@ -1,0 +1,108 @@
+"""A change that held, offline: pull request 4851 fixed `should_strip_auth` and nothing later touched the behaviour it
+began. Answered from the frozen reference store alone, its own pull request seeds the build, the held family's
+evidence observes its rows at its base and head and at the newest change to the function, its one cut records a plain
+merge, and its skeleton tells the merge and the release with no report and no correction."""
+
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+from curator.adapters.sandbox import RecordedSandbox, harness_sha256
+from curator.adapters.store import FileStore
+from curator.cli import HARNESS, pipeline_over, policy_and_profile, recorded_model, replay_adapters, seed_for, suite_tools, table_builder
+from curator.domain.budget import Meter
+from curator.domain.claims import central_claim
+from curator.domain.consequence import Finding, Held, trajectories
+from curator.domain.contracts import Episode, Evidence, JourneyPlan, Seed
+from curator.domain.families import HELD
+from curator.domain.gates import correcting_cut_of, discriminating_probes, introducing_cut_of
+from curator.domain.plan import SKELETONS, Skeleton
+from curator.domain.templates import end_state_template
+from curator.services.assemble import Assembled, assemble
+from curator.services.briefs import Material
+from curator.services.build import Pipeline, Seeded, code_for, episode_texts, make_cut, material_for
+from curator.services.compose import material_claims
+from curator.services.lineage import lineages
+from curator.services.tests_tier import second_tier
+from tests.acceptance.test_reference_build import FROZEN, FUNCTION
+from tests.reference import FIX_HEAD
+
+
+@dataclass(frozen=True)
+class HeldRun:
+    pipeline: Pipeline
+    seed: Seed
+    finding: Finding
+    episode: Episode
+
+
+@pytest.fixture(scope="module")
+def held(tmp_path_factory) -> HeldRun:
+    store = FileStore(Path(tmp_path_factory.mktemp("held")) / "store")
+    shutil.copytree(FROZEN, store.root)
+    policy, profile = policy_and_profile("psf-requests")
+    adapters = replay_adapters(store, profile)
+    path, _, member = FUNCTION.partition("::")
+    lineage = next(item for item in lineages(adapters.git, profile, adapters.git.head(profile.default_branch), (path,)) if item.member == member)
+    sandbox = RecordedSandbox(inner=None, store=store, run_id="held", harness=harness_sha256(HARNESS))
+    suite = suite_tools(store, "held", policy, None)
+    table = table_builder(store, policy, profile, adapters.git, sandbox, suite, "held").build(lineage, profile.window.since)
+    change = next(item for item in trajectories(table, lineage, policy.lineage.chain) if isinstance(item, Held))
+    finding = Finding(lineage=lineage, table=table, change=change)
+    meter = Meter(limits=policy.budget, price=policy.price())
+    pipeline = pipeline_over(store, adapters.http, adapters.token, adapters.git, sandbox, suite, recorded_model(store, policy, "held", None), policy, profile, meter, Path("unused"))
+    seed = seed_for(pipeline, finding)
+    assert seed is not None
+    assembled = assemble(seed, finding, (HELD,), store, sandbox, pipeline.sources, adapters.git, profile, policy, meter, suite)
+    assert isinstance(assembled, Assembled) and not assembled.stopped, assembled
+    return HeldRun(pipeline=pipeline, seed=seed, finding=finding, episode=assembled.episode)
+
+
+def test_the_change_that_held_seeds_its_own_pull_request(held):
+    assert held.finding.change.cut == FIX_HEAD
+    assert (held.seed.pull, held.seed.consequence) == (4851, None)
+
+
+def test_its_rows_are_observed_at_its_base_head_and_the_newest_change_and_nothing_corrects_it(held):
+    episode = held.episode
+    assert episode.end == "held" and episode.newest == held.finding.table.revisions[-1]
+    assert episode.discriminating
+    newest = {item.probe_id for item in episode.observations if item.revision == episode.newest}
+    assert set(episode.discriminating) <= newest
+    assert episode.attribution is not None and episode.attribution.pull == 4851
+    kinds = {relationship.kind for relationship in episode.relationships}
+    assert "introduces" in kinds and not {"corrects", "reverts"} & kinds
+    assert episode.chain == ()
+
+
+def test_its_one_cut_is_a_plain_merge_and_its_skeleton_tells_no_report_or_correction(held):
+    seeded = Seeded(episode=held.episode, stopped={})
+    tier = second_tier(held.pipeline.suite, held.pipeline.git, held.pipeline.profile, held.pipeline.policy, Meter(limits=held.pipeline.policy.budget, price=held.pipeline.policy.price()))
+    assert make_cut(held.pipeline, seeded, held.seed, HELD, tier) is None
+    record = seeded.cuts[HELD.key]
+    assert [cut.id for cut in seeded.episode.cuts] == [record.id]
+    assert [(found.cut, found.outcome) for found in seeded.episode.outcomes] == [(record.id, "merged")]
+    code = code_for(held.pipeline, seeded, record)
+    material = material_for(held.pipeline, seeded.episode, record, HELD, episode_texts(seeded.episode, held.pipeline.store), code)
+    assert isinstance(material, Material), material
+    laid = SKELETONS[HELD.skeleton](material.episode, material.cut, HELD, material.excerpts, material.texts)
+    assert isinstance(laid, Skeleton)
+    told = [material.episode.event(beat.event).kind for beat in laid.told() if beat.event is not None]
+    assert told[0] == "merged" and "reported" not in told and "reverted" not in told
+    claims = material_claims(material, laid)
+    assert central_claim(material.episode, material.cut, claims) is not None
+    ending = end_state_template(material.episode, claims)
+    assert ending is not None and ending[0].template.startswith("At the newest change to the function, ")
+
+
+def test_the_evidence_gates_read_the_one_cut_as_both_the_change_and_what_it_is_compared_by(held):
+    seeded = Seeded(episode=held.episode, stopped={})
+    tier = second_tier(held.pipeline.suite, held.pipeline.git, held.pipeline.profile, held.pipeline.policy, Meter(limits=held.pipeline.policy.budget, price=held.pipeline.policy.price()))
+    assert make_cut(held.pipeline, seeded, held.seed, HELD, tier) is None
+    record = seeded.cuts[HELD.key]
+    plan = JourneyPlan(id="plan_held", family=HELD.key, episode=seeded.episode.id, cuts=(record.id,), exhibits=(), quotes=(), beats=(), decisions=(), central_claim="", payoff=(), target="licode_case")
+    evidence = Evidence(episode=seeded.episode, excerpts=(), excerpt_observations=(), claims=(), texts={})
+    assert introducing_cut_of(plan, evidence) == record == correcting_cut_of(plan, evidence)
+    assert {probe.id for probe in discriminating_probes(plan, evidence)} == set(seeded.episode.discriminating)
