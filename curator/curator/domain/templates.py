@@ -4,7 +4,6 @@ writes no number and no name of its own, so it passes the prose gates by constru
 
 from __future__ import annotations
 
-import re
 from typing import assert_never
 
 from curator.domain.claims import call_text, member_name
@@ -12,7 +11,6 @@ from curator.domain.contracts import Claim, Cut, Episode, HistoryEvent, Observat
 from curator.domain.drafts import DraftSentence
 from curator.domain.prose import event_labels
 
-BARE_REFERENCE = re.compile(r"#\d")
 EVENT_TABS = {"merged": "Merged", "released": "Released", "reported": "Reported", "disclosed": "Disclosed", "reverted": "Reverted"}
 
 
@@ -104,6 +102,8 @@ def observed_phrase(probe: Probe, observation: Observation) -> str | None:
             match observation.outcome:
                 case "passed":
                     return f"`{member_name(probe)}` passes"
+                case "failed" if observation.exception == "Failed" and (observation.detail or "").startswith("DID NOT RAISE"):
+                    return f"`{member_name(probe)}` fails because nothing raises what it expects"
                 case "failed" | "errored" if observation.exception is not None:
                     return f"`{member_name(probe)}` fails with `{observation.exception}`"
                 case "failed" | "errored":
@@ -122,24 +122,6 @@ def observed_phrase(probe: Probe, observation: Observation) -> str | None:
             assert_never(other)
 
 
-def keep_existing_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> tuple[DraftSentence, ...] | None:
-    """The keep_existing response from the first discriminating probe's result on the code before the change."""
-    assert cut.code is not None
-    for probe_id in episode.discriminating:
-        probe = next((found for found in episode.probes if found.id == probe_id), None)
-        observation = next((item for item in episode.observations if item.probe_id == probe_id and item.revision == cut.code.teaching_base), None)
-        if probe is None or observation is None:
-            continue
-        claim = next((found for found in claims if found.kind == "observation" and observation.id in found.observations), None)
-        phrase = observed_phrase(probe, observation)
-        if claim is None or phrase is None:
-            continue
-        number = claim_number(claims, claim.id)
-        assert number is not None
-        return (DraftSentence(template=f"Before the change, {phrase}.", claims=(number,)),)
-    return None
-
-
 def later_phrase(probe: Probe, observation: Observation) -> str | None:
     """The result after the consequence in plain words, since the call itself may stand in no shown code."""
     match observation.outcome:
@@ -155,35 +137,55 @@ def later_phrase(probe: Probe, observation: Observation) -> str | None:
             return None
 
 
-def later_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> tuple[DraftSentence, ...] | None:
-    """A response from the first discriminating probe's result where the consequence changed it, so the fallback
-    states what history later observed and never a merge date alone (R1)."""
-    follower = next((found for found in episode.cuts if found.prerequisite == cut.id and found.code is not None), None)
-    if follower is None or follower.code is None:
-        return None
+def first_observed(episode: Episode, claims: tuple[Claim, ...], revision: str) -> tuple[Probe, Observation, int] | None:
+    """The first discriminating probe observed at a revision, its observation, and the number of the claim that holds
+    it."""
     for probe_id in episode.discriminating:
         probe = next((found for found in episode.probes if found.id == probe_id), None)
-        observation = next((item for item in episode.observations if item.probe_id == probe_id and item.revision == follower.code.reviewed), None)
+        observation = next((item for item in episode.observations if item.probe_id == probe_id and item.revision == revision), None)
         if probe is None or observation is None:
             continue
         claim = next((found for found in claims if found.kind == "observation" and observation.id in found.observations), None)
-        phrase = later_phrase(probe, observation)
-        if claim is None or phrase is None:
+        if claim is None:
             continue
         number = claim_number(claims, claim.id)
         assert number is not None
-        return (DraftSentence(template=f"After a later change, {phrase}.", claims=(number,)),)
+        return probe, observation, number
     return None
 
 
-def absence_template(claims: tuple[Claim, ...]) -> tuple[DraftSentence, ...] | None:
-    """The defer response from the absence the claims hold, the one kind of observed evidence its role may bind."""
-    claim = next((found for found in claims if found.kind == "absence"), None)
-    if claim is None:
+def observed_template(episode: Episode, claims: tuple[Claim, ...], revision: str | None, opening: str) -> tuple[DraftSentence, ...] | None:
+    """An opening clause, then what the first discriminating probe returned at a revision, bound to that observation."""
+    if revision is None:
         return None
-    number = claim_number(claims, claim.id)
-    assert number is not None
-    return (DraftSentence(template="No test at the reviewed revision passes the inputs this change was probed with.", claims=(number,)),)
+    found = first_observed(episode, claims, revision)
+    if found is None:
+        return None
+    probe, observation, number = found
+    phrase = observed_phrase(probe, observation)
+    if phrase is None:
+        return None
+    return (DraftSentence(template=f"{opening}, {phrase}.", claims=(number,)),)
+
+
+def shipped_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> tuple[DraftSentence, ...] | None:
+    """The accept response: what shipping returned at the change's head, then what the call returned once the
+    consequence's pull request landed, so the gain and the later cost stand together."""
+    assert cut.code is not None
+    shipped = observed_template(episode, claims, cut.code.reviewed, "Shipping it")
+    follower = next((found for found in episode.cuts if found.prerequisite == cut.id and found.code is not None), None)
+    if shipped is None or follower is None or follower.code is None:
+        return shipped
+    fix = episode.version(follower.subject)
+    later = first_observed(episode, claims, follower.code.reviewed)
+    if fix is None or fix.kind != "pull" or later is None:
+        return shipped
+    probe, observation, number = later
+    phrase = later_phrase(probe, observation)
+    if phrase is None:
+        return shipped
+    sentence = shipped[0]
+    return (DraftSentence(template=f"{sentence.template.removesuffix('.')}; after {{pr:{fix.native_id}}}, {phrase}.", claims=(*sentence.claims, number)),)
 
 
 def said_by(claim: Claim) -> str:
@@ -191,45 +193,45 @@ def said_by(claim: Claim) -> str:
     return " ".join(claim.text.split(" says: ", 1)[-1].split())
 
 
-def quoted_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...], limit: int) -> tuple[DraftSentence, ...] | None:
-    """The defer response with no absence to bind: waiting would have held the change, then the shortest sentence the
-    consequence's own description says that keeps the response within its limit. The gates accept its numbers and
-    code spans because the bound claim holds them, so only a bare `#1271` reference, which prose writes as a
-    placeholder, rules a sentence out."""
-    follower = next((found for found in episode.cuts if found.prerequisite == cut.id), None)
-    fix = None
-    if follower is not None:
-        fix = episode.version(follower.subject)
-    if fix is None or fix.kind != "pull":
-        return None
-    opening = f"Waiting would have held the change; pull request {fix.native_id} later said: "
-    fitting = [
-        claim for claim in claims
-        if claim.kind == "attributed_position"
-        and any((version := episode.version(ref.version_id)) is not None and (version.kind, version.native_id) == (fix.kind, fix.native_id) for ref in claim.refs)
-        and BARE_REFERENCE.search(said_by(claim)) is None
-        and len(opening) + len(said_by(claim)) + 3 <= limit
-    ]
-    if not fitting:
-        return None
-    claim = min(fitting, key=lambda found: len(said_by(found)))
-    number = claim_number(claims, claim.id)
-    assert number is not None
-    words = said_by(claim).rstrip(".")
-    return (DraftSentence(template=f"Waiting would have held the change; {{pr:{fix.native_id}}} later said: \"{words}.\"", claims=(number,)),)
+def reported_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...], limit: int) -> tuple[DraftSentence, ...] | None:
+    """The keep_existing response from what the change was for: the longest sentence of an issue the change closed that
+    keeps the response within its limit, so it reads on its own, since keeping the old code leaves that report
+    standing."""
+    closed = {relationship.target for relationship in episode.relationships if relationship.kind == "closes" and relationship.source == cut.subject}
+    issues = {(version.kind, version.native_id) for version in episode.versions if version.id in closed and version.kind == "issue"}
+    for kind, native in sorted(issues):
+        opening = f"Keeping the old code leaves issue {native} standing, which said: "
+        fitting = [
+            claim for claim in claims
+            if claim.kind == "attributed_position"
+            and any((version := episode.version(ref.version_id)) is not None and (version.kind, version.native_id) == (kind, native) for ref in claim.refs)
+            and len(opening) + len(said_by(claim)) + 3 <= limit
+        ]
+        if fitting:
+            claim = max(fitting, key=lambda found: len(said_by(found)))
+            number = claim_number(claims, claim.id)
+            assert number is not None
+            words = said_by(claim).rstrip(".")
+            return (DraftSentence(template=f"Keeping the old code leaves {{issue:{native}}} standing, which said: \"{words}.\"", claims=(number,)),)
+    return None
 
 
 def response_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...], role: str, limit: int) -> tuple[DraftSentence, ...] | None:
-    """An option's response from what the table observed: for defer the absence its role may bind, or with none a
-    sentence the consequence's description says, for keep_existing
-    the result before the change when the probed code existed then, and otherwise the result after the consequence."""
-    if role == "defer":
-        return absence_template(claims) or quoted_template(episode, cut, claims, limit)
-    if role == "keep_existing":
-        observed = keep_existing_template(episode, cut, claims)
-        if observed is not None:
-            return observed
-    return later_template(episode, cut, claims)
+    """An option's response from what was observed for the code that option stands for, so a templated response still
+    states the option's cost: the change's head and the consequence for accept, the report the change closed for
+    keep_existing, else its base, the base for a request until it is met, and the partial version for accept_narrower."""
+    assert cut.code is not None
+    match role:
+        case "accept":
+            return shipped_template(episode, cut, claims)
+        case "keep_existing":
+            return reported_template(episode, cut, claims, limit) or observed_template(episode, claims, cut.code.teaching_base, "Keeping the old code")
+        case "accept_narrower":
+            return observed_template(episode, claims, episode.narrower, "In the narrower version")
+        case "request":
+            return observed_template(episode, claims, cut.code.teaching_base, "Until the request was met")
+        case _:
+            return None
 
 
 def end_state_template(episode: Episode, claims: tuple[Claim, ...]) -> tuple[DraftSentence, ...] | None:

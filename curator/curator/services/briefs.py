@@ -15,6 +15,7 @@ from curator.domain.contracts import ArtifactVersion, Claim, Cut, Episode, Excer
 from curator.domain.distil import Excerpts
 from curator.domain.drafts import FrameAnswer, excerpt_label, in_diff, numbered_lines
 from curator.domain.evidence_text import text_key
+from curator.domain.change_hunks import ChangeHunk, hunk_lines
 from curator.domain.observed import executed
 from curator.domain.plan import Skeleton
 from curator.domain.prose import PlaceholderContext, event_labels, labelled_events
@@ -22,7 +23,8 @@ from curator.domain.prose import PlaceholderContext, event_labels, labelled_even
 
 class Material(Frozen):
     """Everything one plan is composed from: the episode, the cut, its family, the excerpts, the text of every stored
-    version by SHA-256, the changed test files at `reviewed`, and the project's display name."""
+    version by SHA-256, the changed test files at `reviewed`, the project's display name, and the shown change's
+    hunks with each changed file at the base, from which a narrower option's partial version is built."""
 
     episode: Episode
     cut: Cut
@@ -31,6 +33,8 @@ class Material(Frozen):
     texts: dict[str, str]
     tests: dict[str, str]
     project: str
+    hunks: tuple[ChangeHunk, ...]
+    bases: dict[str, str]
 
 
 class Brief(Frozen):
@@ -216,7 +220,8 @@ def frame_brief(material: Material, limits: SlotLimits, skeleton: Skeleton) -> B
     parts = [
         "<request>",
         f"Repository: {material.episode.profile}. The change's title when it was merged: {material.cut.subject_title}",
-        f"Roles, one option each: {', '.join(role.key for role in material.family.option_roles)}",
+        f"Required roles, one option each: {', '.join(role.key for role in material.family.option_roles if role.required)}",
+        f"Optional roles, at most one option each and only when the material holds what each needs: {', '.join(role.key for role in material.family.option_roles if not role.required)}",
         premise_line(material),
         f"Words you must not use before the decision, nor their other forms: {', '.join(material.family.outcome_words)}",
         f"Excerpt labels for cites: {labels_text(material)}",
@@ -226,6 +231,8 @@ def frame_brief(material: Material, limits: SlotLimits, skeleton: Skeleton) -> B
         "</request>",
         "## The code",
         code_section(material, marked=False),
+        "## The change's hunks, by number, for a narrower option",
+        "\n".join(hunk_lines(material.hunks)) or "The change has no hunks to split.",
         "## What a reviewer could read",
         *sources,
     ]
@@ -326,8 +333,9 @@ def role_lines(material: Material, answer: FrameAnswer) -> list[str]:
     options = {option.role: option for option in answer.options}
     lines = []
     for role in material.family.option_roles:
-        option = options[role.key]
-        lines.append(f"- {role.key} (claims of kind {', '.join(sorted(role.response_claims))}): {option.label}. {option.detail}")
+        option = options.get(role.key)
+        if option is not None:
+            lines.append(f"- {role.key} (claims of kind {', '.join(sorted(role.response_claims))}): {option.label}. {option.detail}")
     return lines
 
 

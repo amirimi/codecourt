@@ -8,8 +8,9 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
+from curator.domain.change_hunks import shown_change
 from curator.domain.budget import Meter
-from curator.domain.contracts import SlotLimit, SlotLimits, Usage
+from curator.domain.contracts import Observation, Probe, SlotLimit, SlotLimits, Usage
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy
 from curator.services.briefs import Material
@@ -40,15 +41,24 @@ def material(built: Reference, index: int) -> Material:
     assert record.code is not None
     code = built.code[record.id]
     tests = {path: code.blob(path, record.code.reviewed) or "" for path in code.tests}
-    return Material(episode=built.episode, cut=record, family=family, excerpts=built.excerpts[record.id], texts=built.texts, tests=tests, project="Requests")
+    hunks, bases = shown_change(code, record.code, built.excerpts[record.id])
+    return Material(episode=built.episode, cut=record, family=family, excerpts=built.excerpts[record.id], texts=built.texts, tests=tests, project="Requests", hunks=hunks, bases=bases)
 
 
 def meter(policy: Policy) -> Meter:
     return Meter(limits=policy.budget, price=policy.price())
 
 
+@dataclass(frozen=True)
+class NoPartials:
+    """A partial version that returns nothing, for compositions that offer no narrower option."""
+
+    def observe(self, probes: tuple[Probe, ...], revision: str, texts: dict[str, str], label: str) -> tuple[Observation, ...]:
+        return ()
+
+
 def composer(model: object, policy: Policy) -> Composer:
-    return Composer(model=model, meter=meter(policy), limits=LIMITS, target=TARGET, prompts=load_prompts(), policy=policy, capacity=LICODE_CAPACITY)
+    return Composer(model=model, meter=meter(policy), limits=LIMITS, target=TARGET, prompts=load_prompts(), policy=policy, capacity=LICODE_CAPACITY, partials=NoPartials())
 
 
 @dataclass

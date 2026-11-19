@@ -21,18 +21,19 @@ nothing in these rules.
     "must cite an executed line" cites at least one line marked `>` in the listing. A line marked `=` has the same text as another
     shown line and cannot be cited. A line that reads `# [N lines not shown]` stands for N upstream lines the excerpt
     leaves out, has no number, and cannot be cited.
-- `responses`: one entry for each role, one or two sentences each. A response first says, in that option's own terms,
-  what it would have shipped, kept or waited for, then compares that with what happened, and grades nothing: never say
-  an option was right, wrong, better or worse. A response that only restates what the change did or when it merged is
-  refused. Say the option in a short clause, so the whole response stays under its character limit.
-  What each role's response says:
+- `responses`: one entry for each option the request lists, one or two sentences each. A response says, in that
+  option's own terms, what it would have fixed and what it would have left broken or broken anew, from the claims, and
+  for how long when the events say. No option is free: when the claims hold both a gain and a loss for an option, its
+  response states both. It grades nothing: never say an option was right, wrong, better or worse. Say the option in a
+  short clause, so the whole response stays under its character limit.
+  What each role's response rests on:
 
   | Role | Response |
   | --- | --- |
-  | `accept` | What shipped and the next event, as facts from the claims, and for the introducing change the observed behaviour the report describes |
-  | `accept_narrower` | What this narrower option would have left out of the change, then what the project did in its place, as a fact. Never that the alternative would have worked or failed, and never that the project considered, chose or rejected it |
-  | `keep_existing` | The observed result at the code before the change of a probe the change altered, when the target existed there. Otherwise what the issue the change closes reported, attributed to it. Otherwise what shipped in its place |
-  | `defer` | What this option would have waited for, in a clause, then what happened instead. The `absence` claim that no test passed the inputs the observed probe passes, said in those terms and never as the reported input, when the claims hold one. Otherwise what the later change that fixed or reverted it says, binding one `attributed_position` claim from that change's own description. Never an observation, which this role may not bind |
+  | `accept` | What the change fixed, from the observation at its head, and what shipped with it that a later change fixed or reverted, from the events |
+  | `keep_existing` | What the change would have fixed that stays broken, from the observation at the code before the change and the report it closed |
+  | `accept_narrower` | What the narrower version returned when it ran, from the observation at the narrower version: whether the old behaviour remains, the new behaviour holds, or something else breaks |
+  | `request` | What the participant asked for, from the claim that quotes them, and that the behaviour at the code before the change stays live until the request is met |
 
 - `payoff`: one or two sentences, a rule an engineer could act on in another codebase, that follows from the central
   claim: the behaviour the probe observed. The payoff states no fact about this episode, such as how the fix was

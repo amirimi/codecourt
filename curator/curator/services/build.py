@@ -40,6 +40,7 @@ from curator.domain.contracts import (
     Usage,
     version_id,
 )
+from curator.domain.change_hunks import shown_change
 from curator.domain.distil import CodeInputs, compared_revisions, distil
 from curator.domain.evidence_text import text_key
 from curator.domain.families import FamilyRegistry
@@ -241,13 +242,36 @@ def origin_versions(pipeline: Pipeline, episode: Episode) -> Episode:
     return episode.model_copy(update={"versions": (*episode.versions, *added)})
 
 
+@dataclass(frozen=True)
+class SandboxPartials:
+    """Runs probes on a partial version of the change: harness probes on the revision's package files with the partial
+    files in their place, and test probes with the partial files laid over the revision beside their own tests."""
+
+    sandbox: Sandbox
+    files: PackageFiles
+    tier: SecondTier | None
+
+    def observe(self, probes: tuple[Probe, ...], revision: str, texts: dict[str, str], label: str) -> tuple[Observation, ...]:
+        found: list[Observation] = []
+        harness = tuple(probe for probe in probes if probe.tier == "harness")
+        tests = tuple(probe for probe in probes if probe.tier == "tests")
+        if harness:
+            targets = tuple(sorted({target_path(probe) for probe in harness} | set(texts)))
+            mapping = {**self.files.files(revision, targets), **{path: text.encode() for path, text in texts.items()}}
+            found.extend(self.sandbox.observe(ProbeRun(revision=label, files=mapping, probes=harness)))
+        if tests and self.tier is not None:
+            found.extend(self.tier.observe_overlaid(tests, revision, {path: text.encode() for path, text in texts.items()}, label))
+        return tuple(found)
+
+
 def material_for(pipeline: Pipeline, episode: Episode, record: Cut, family: FamilySpec, texts: dict[str, str], code: CodeInputs) -> Material | Abstain:
     assert record.code is not None, "a cut that shows code compares revisions"
     excerpts = distil(episode, record, pipeline.adapter.capacity(), code, compared_revisions(record, episode.cuts))
     if isinstance(excerpts, Abstain):
         return excerpts
     tests = {path: code.blob(path, record.code.reviewed) or "" for path in code.tests}
-    return Material(episode=episode, cut=record, family=family, excerpts=excerpts, texts={**texts, **excerpts.texts}, tests=tests, project=pipeline.profile.project)
+    hunks, bases = shown_change(code, record.code, excerpts)
+    return Material(episode=episode, cut=record, family=family, excerpts=excerpts, texts={**texts, **excerpts.texts}, tests=tests, project=pipeline.profile.project, hunks=hunks, bases=bases)
 
 
 def claims_of(material: Material) -> tuple[Claim, ...]:
@@ -335,6 +359,9 @@ def build_journey(pipeline: Pipeline, episode: Episode, family: FamilySpec, reco
         journey.stopped = composed
         return journey
     journey.composition = composed
+    if composed.narrower is not None:
+        episode = episode.model_copy(update={"observations": (*episode.observations, *composed.narrowed), "narrower": composed.narrower})
+        material = material.model_copy(update={"episode": episode})
     evidence = Evidence(episode=episode, excerpts=material.excerpts.excerpts, excerpt_observations=(), claims=claims_of(material), texts=material.texts)
     rendered = pipeline.adapter.render(composed.plan, evidence)
     if isinstance(rendered, Unrendered):

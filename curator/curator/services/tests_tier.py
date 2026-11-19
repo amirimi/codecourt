@@ -168,6 +168,24 @@ class SecondTier:
         self.meter.charge_tests(time.perf_counter() - started)
         return found
 
+    def observe_overlaid(self, probes: tuple[Probe, ...], revision: str, extra: dict[str, bytes], label: str) -> tuple[Observation, ...]:
+        """Every probe at one revision with more files laid over it, such as a partial version of the change, each
+        observation named by `label` in place of the revision so it never stands for the revision itself."""
+        found: list[Observation] = []
+        lock = self.lock_at(revision)
+        for overlay in dict.fromkeys(probe.overlay for probe in probes):
+            batch = tuple(probe for probe in probes if probe.overlay == overlay)
+            if isinstance(lock, Unresolved):
+                ran = unresolved_observations(batch, revision, lock.detail, self.image)
+            else:
+                spec = self.spec_at(revision)
+                assert not isinstance(spec, Unresolved), "a revision runs only once its own spec resolved"
+                started = time.perf_counter()
+                ran = self.runner.run(SuiteRun(revision=revision, overlay={**self.overlay(batch), **extra}, probes=batch, spec=spec, environment=lock))
+                self.meter.charge_tests(time.perf_counter() - started)
+            found.extend(observation.model_copy(update={"revision": label, "id": short_id("ob", observation.id, label)}) for observation in ran)
+        return tuple(found)
+
     def observe(self, probes: tuple[Probe, ...], revisions: tuple[str, ...]) -> tuple[Observation, ...]:
         """Every probe at every revision, one run per overlay, since each change lays its own test files over the
         revision."""

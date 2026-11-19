@@ -105,7 +105,7 @@ from curator.domain.prose_check import (
 
 BLIND_STAGES = ("frame", "review_blind")
 BLIND_RULES = ("B1", "B2", "B3", "B4", "B5")
-JOURNEY_RULES = ("U1", "U2", "U3", "U4")
+JOURNEY_RULES = ("U1", "U2", "U3", "U4", "U5")
 LATER_TEXT_KINDS = frozenset({"commit", "pull", "issue", "issue_comment", "review", "review_comment", "advisory", "document"})
 BODY_PREFIX = 500
 ATTRIBUTED = frozenset({"regressed", "introduced_with_target"})
@@ -1460,7 +1460,8 @@ def capacity_problem(plan: JourneyPlan, evidence: Evidence, capacity: Capacity) 
         return ("several_decisions", f"the plan holds {count} decisions")
     for decision in plan.decisions:
         roles = sorted(option.role for option in decision.options)
-        if len(decision.options) not in capacity.options_per_decision or roles != sorted(capacity.roles):
+        mapped = len(set(roles)) == len(roles) and set(roles) <= set(capacity.roles) and set(capacity.required_roles) <= set(roles)
+        if len(decision.options) not in capacity.options_per_decision or not mapped:
             return ("options_do_not_map", f"{decision.id} offers {', '.join(roles)}")
     size = size_problem(plan, evidence, capacity)
     if size is not None:

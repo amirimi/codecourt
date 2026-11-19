@@ -29,9 +29,9 @@ STUB = FamilySpec(
     consequence_rule="stub_cut",
     skeleton="stub_skeleton",
     option_roles=(
-        OptionRole(key="first_position", response_claims=frozenset({"attributed_position"})),
-        OptionRole(key="second_position", response_claims=frozenset({"attributed_position"})),
-        OptionRole(key="third_position", response_claims=frozenset({"recorded_fact"})),
+        OptionRole(key="first_position", response_claims=frozenset({"attributed_position"}), required=True),
+        OptionRole(key="second_position", response_claims=frozenset({"attributed_position"}), required=True),
+        OptionRole(key="third_position", response_claims=frozenset({"recorded_fact"}), required=False),
     ),
     gates=(),
     outcome_words=(),

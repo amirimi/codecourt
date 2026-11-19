@@ -9,10 +9,10 @@ from curator.domain.contracts import FamilySpec, OptionRole
 
 
 LINEAGE_ROLES = (
-    OptionRole(key="accept", response_claims=frozenset({"recorded_fact", "observation", "attributed_position"})),
-    OptionRole(key="accept_narrower", response_claims=frozenset({"recorded_fact", "observation", "attributed_position"})),
-    OptionRole(key="keep_existing", response_claims=frozenset({"observation", "attributed_position", "recorded_fact"})),
-    OptionRole(key="defer", response_claims=frozenset({"absence", "attributed_position", "recorded_fact"})),
+    OptionRole(key="accept", response_claims=frozenset({"recorded_fact", "observation", "attributed_position"}), required=True),
+    OptionRole(key="keep_existing", response_claims=frozenset({"observation", "attributed_position", "recorded_fact"}), required=True),
+    OptionRole(key="accept_narrower", response_claims=frozenset({"recorded_fact", "observation", "attributed_position"}), required=False),
+    OptionRole(key="request", response_claims=frozenset({"absence", "attributed_position", "recorded_fact", "observation"}), required=False),
 )
 FAILURE_WORDS = (
     "bug", "bugs", "buggy", "fix", "fixes", "fixed", "fixing", "leak", "leaks", "leaked", "leaking", "leakage",

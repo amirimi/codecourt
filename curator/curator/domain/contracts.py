@@ -287,6 +287,7 @@ class Episode(Frozen):
     chain: tuple[ChainLink, ...] = ()
     end: Trajectory | None = None
     newest: str | None = None
+    narrower: str | None = None
 
     def version(self, version_id: str) -> ArtifactVersion | None:
         return next((version for version in self.versions if version.id == version_id), None)
@@ -350,12 +351,17 @@ Grounding = Literal["proposed_change", "existing_code", "participant", "counterf
 
 
 class Option(Frozen):
+    """One committed position. A narrower option names the change's hunks it keeps, numbered as the frame saw them,
+    and a request quotes the participant's words it rests on."""
+
     role: str
     label: str
     detail: str
     cites: tuple[EvidenceRef, ...]
     grounding: Grounding
     response: tuple[Sentence, ...]
+    hunks: tuple[int, ...] = ()
+    request: str = ""
 
 
 class Decision(Frozen):
@@ -397,8 +403,12 @@ class JourneyPlan(Frozen):
 
 
 class OptionRole(Frozen):
+    """One position a decision may offer. A required role is on every decision. An optional one appears only when the
+    material holds what it rests on."""
+
     key: str
     response_claims: frozenset[ClaimKind]
+    required: bool
 
 
 class FamilySpec(Frozen):
@@ -620,6 +630,7 @@ class Capacity(Frozen):
     decisions: tuple[int, ...]
     options_per_decision: tuple[int, ...]
     roles: tuple[str, ...]
+    required_roles: tuple[str, ...]
     files: int
     views: int
     changed_lines: int
@@ -652,13 +663,16 @@ class InputManifest(Frozen):
 
 
 class Composition(Frozen):
-    """A plan as `compose` returns it, with both reviews' findings and the manifest of every model stage."""
+    """A plan as `compose` returns it, with both reviews' findings and the manifest of every model stage. `narrowed`
+    holds what a narrower option's partial version returned, under the revision `narrower`."""
 
     plan: JourneyPlan
     findings: tuple[Finding, ...]
     manifests: tuple[InputManifest, ...]
     usage: Usage
     attempts: int
+    narrower: str | None = None
+    narrowed: tuple[Observation, ...] = ()
 
 
 class CatalogueEntry(Frozen):

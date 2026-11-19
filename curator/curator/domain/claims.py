@@ -229,6 +229,8 @@ def revision_label(episode: Episode, revision: str) -> str:
             return f"the base of {subject_label(episode, cut.subject)}"
     if revision == episode.newest:
         return "the newest change to the function"
+    if revision == episode.narrower:
+        return "the narrower version"
     return f"commit {revision[:8]}"
 
 

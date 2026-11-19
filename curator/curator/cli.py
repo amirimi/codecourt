@@ -33,7 +33,7 @@ from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
 from curator.services.assemble import owning_pull
-from curator.services.build import BuildReport, Pipeline, build
+from curator.services.build import BuildReport, Pipeline, SandboxPartials, build
 from curator.services.compose import Composer, load_prompts
 from curator.services.deliver import deliver
 from curator.services.lineage import lineages, ranked_lineages
@@ -224,7 +224,8 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
                 if seed is None:
                     report.lines.append(f"{result.cut[:8]}\tfix_without_introducer\tthe consequence {result.consequence[:8]} belongs to no merged pull request")
                     continue
-                composer = Composer(model=model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity())
+                partials = SandboxPartials(sandbox=pipeline.sandbox, files=PackageFiles(git=git, roots=profile.package_roots), tier=second_tier(suite, git, profile, policy, meter))
+                composer = Composer(model=model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity(), partials=partials)
                 report.builds.append(build(pipeline, seed, finding, meter, composer, tree))
     return report
 

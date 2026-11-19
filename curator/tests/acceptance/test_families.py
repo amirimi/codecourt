@@ -16,7 +16,7 @@ STUB_ROLES = {
     "accept": "first_position",
     "accept_narrower": "second_position",
     "keep_existing": "third_position",
-    "defer": "fourth_position",
+    "request": "fourth_position",
 }
 STUB = FamilySpec(
     key="stub-position",
@@ -26,7 +26,7 @@ STUB = FamilySpec(
     cut_rule="stub_cut",
     consequence_rule="stub_cut",
     skeleton="stub_skeleton",
-    option_roles=tuple(OptionRole(key=key, response_claims=RESPONSE_KINDS) for key in STUB_ROLES.values()),
+    option_roles=tuple(OptionRole(key=key, response_claims=RESPONSE_KINDS, required=True) for key in STUB_ROLES.values()),
     gates=(),
     outcome_words=(),
 )
