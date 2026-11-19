@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from curator.domain.consequence import Consequence, Link, NoConsequence, trajectories
+from curator.domain.consequence import Consequence, Held, Link, NoConsequence, trajectories
 from curator.domain.contracts import Observation
 from curator.domain.lineage import FunctionChange, Lineage
 from curator.domain.table import Row, Table, cell_of
@@ -93,7 +93,7 @@ def test_a_refactor_that_touched_one_row_earlier_never_hides_a_fix_that_touched_
 
 def test_an_untouched_change_holds_when_its_rows_keep_their_value_and_is_unknown_when_one_goes_unobserved():
     held = table({"a": ["false", "true", "true"]}, ("r0", "r1", "r2"), {"a": "r1"})
-    assert trajectories(held, history(("r1", None), ("r2", None)), 4)[0] == NoConsequence(cut="r1", trajectory="held", flipped_at_cut=("a",))
+    assert trajectories(held, history(("r1", None), ("r2", None)), 4)[0] == Held(cut="r1", flipped_at_cut=("a",))
     unseen = table({"a": ["false", "true", None]}, ("r0", "r1", "r2"), {"a": "r1"})
     assert trajectories(unseen, history(("r1", None), ("r2", None)), 4)[0] == NoConsequence(cut="r1", trajectory="unknown", flipped_at_cut=("a",))
 

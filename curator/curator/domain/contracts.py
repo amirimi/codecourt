@@ -412,20 +412,24 @@ class OptionRole(Frozen):
 
 
 class FamilySpec(Frozen):
-    """One family of journeys: what its central claim may rest on, and the named functions that build it.
-    `outcome_words` are the words gate T4 refuses before a decision. `consequence_rule` names the cut rule of the
-    later change that is recorded beside the journey's cut for the evidence gates and never composed."""
+    """One family of journeys: the trajectories whose changes seed it, what its central claim may rest on, and the
+    named functions that build it. `outcome_words` are the words gate T4 refuses before a decision.
+    `consequence_rule` names the cut rule of the later change that is recorded beside the journey's cut for the
+    evidence gates and never composed, and a family whose changes no later change touched has none. `lesson` tells the
+    reveal and its review what the payoff draws from, when the family's payoff differs from the default rule."""
 
     key: str
     title: str
+    seeds_from: frozenset[Trajectory]
     central_claim_kinds: frozenset[ClaimKind]
     evidence: tuple[str, ...]
     cut_rule: str
-    consequence_rule: str
+    consequence_rule: str | None
     skeleton: str
     option_roles: tuple[OptionRole, ...]
     gates: tuple[str, ...]
     outcome_words: tuple[str, ...]
+    lesson: str | None = None
 
     def role(self, key: str) -> OptionRole | None:
         return next((role for role in self.option_roles if role.key == key), None)
@@ -552,8 +556,9 @@ SeedState = Literal["new", "building", "passed", "abstained", "paused"]
 
 
 class Seed(Frozen):
-    """One behaviour change with its consequence, from a function's table. `pull` is the consequence's pull request,
-    the change a reader meets is the pull request that holds `cut`, and `function` is the lineage key."""
+    """One behaviour change from a function's table. `pull` is the consequence's pull request when a later change fixed
+    or reverted it, else the change's own, the change a reader meets is the pull request that holds `cut`, and
+    `function` is the lineage key. A change that held has no `consequence`."""
 
     id: str
     profile: str
@@ -565,7 +570,7 @@ class Seed(Frozen):
     reason: str | None
     function: str
     cut: str
-    consequence: str
+    consequence: str | None
 
 
 class RunManifest(Frozen):

@@ -7,7 +7,7 @@ from datetime import datetime
 from curator.adapters.git_objects import ReplayGit
 from curator.adapters.store import FileStore
 from curator.cli import policy_and_profile, standalone_table_builder
-from curator.domain.consequence import Consequence, NoConsequence, trajectories
+from curator.domain.consequence import Consequence, Held, trajectories
 from curator.domain.lineage import FunctionChange, Lineage
 from tests.conftest import GOLDEN
 
@@ -60,5 +60,5 @@ def test_4718_is_fixed_by_4851_and_the_chain_ends_held():
     assert len(first.rows) == 4
     assert [link.sha[:8] for link in first.chain] == [CORRECTED]
     corrected = next(item for item in found if item.cut.startswith(CORRECTED))
-    assert isinstance(corrected, NoConsequence)
-    assert first.end == corrected.trajectory
+    assert isinstance(corrected, Held)
+    assert first.end == corrected.kind

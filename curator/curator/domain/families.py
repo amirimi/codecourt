@@ -5,7 +5,7 @@ referenced by name and resolved through the services that hold them."""
 
 from __future__ import annotations
 
-from curator.domain.contracts import FamilySpec, OptionRole
+from curator.domain.contracts import FamilySpec, OptionRole, Trajectory
 
 
 LINEAGE_ROLES = (
@@ -24,6 +24,7 @@ FAILURE_WORDS = (
 LINEAGE = FamilySpec(
     key="lineage",
     title="A change one function's history later undid",
+    seeds_from=frozenset({"fixed", "reverted"}),
     central_claim_kinds=frozenset({"observation"}),
     evidence=("table", "report"),
     cut_rule="introducing_change",
@@ -32,6 +33,25 @@ LINEAGE = FamilySpec(
     option_roles=LINEAGE_ROLES,
     gates=("E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "R1"),
     outcome_words=FAILURE_WORDS,
+)
+
+HELD = FamilySpec(
+    key="held",
+    title="A change one function's history kept",
+    seeds_from=frozenset({"held"}),
+    central_claim_kinds=frozenset({"observation"}),
+    evidence=("held_table",),
+    cut_rule="introducing_change",
+    consequence_rule=None,
+    skeleton="merged_then_held",
+    option_roles=LINEAGE_ROLES,
+    gates=("E1", "E2", "E3", "E5", "R1"),
+    outcome_words=FAILURE_WORDS,
+    lesson=(
+        "No later change fixed, reverted or altered the behaviour this change began, and the newest change to the "
+        "function still shows it. The payoff states what made the change safe to merge, drawn from the central claim, "
+        "the behaviour that held."
+    ),
 )
 
 
@@ -52,5 +72,9 @@ class FamilyRegistry:
     def with_family(self, family: FamilySpec) -> FamilyRegistry:
         return FamilyRegistry((*self.families.values(), family))
 
+    def seeded_by(self, trajectory: Trajectory) -> tuple[FamilySpec, ...]:
+        """The families a change of this trajectory seeds."""
+        return tuple(family for family in self.families.values() if trajectory in family.seeds_from)
 
-REGISTRY = FamilyRegistry((LINEAGE,))
+
+REGISTRY = FamilyRegistry((LINEAGE, HELD))

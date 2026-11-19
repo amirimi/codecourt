@@ -20,16 +20,17 @@ from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, full_
 from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
-from curator.adapters.licode_case import LicodeCase, catalogue
+from curator.adapters.licode_case import LicodeCase, catalogue, curated_families
 from curator.adapters.model import OpenRouterModel, RecordedModel, openrouter_client
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
 from curator.domain.budget import Meter
-from curator.domain.consequence import STRENGTH, Consequence, Finding, NoConsequence, Trajectory, trajectories
+from curator.domain.consequence import STRENGTH, Consequence, Finding, Held, NoConsequence, Trajectory, trajectories
 from curator.domain.contracts import Seed
 from curator.domain.lineage import Lineage, interest
 from curator.domain.families import REGISTRY
+from curator.domain.selection import Remark, judgement, outlived, tally
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
 from curator.services.assemble import owning_pull
@@ -137,17 +138,29 @@ def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | Recordi
     )
 
 
+def seeding_commits(finding: Finding) -> tuple[str, str | None]:
+    """The commit whose pull request seeds the build, and the consequence: the fix or revert for a change a later one
+    corrected, the change itself for one that held."""
+    match finding.change:
+        case Consequence():
+            return finding.change.consequence, finding.change.consequence
+        case Held():
+            return finding.change.cut, None
+
+
 def seed_for(pipeline: Pipeline, finding: Finding) -> Seed | None:
-    """The seed of one behaviour change: the consequence's pull request, or None when its commit belongs to none."""
+    """The seed of one behaviour change: the consequence's pull request, or the change's own when it held, or None
+    when that commit belongs to none."""
     repository = pipeline.profile.repository
-    number = owning_pull(pipeline.sources, repository, finding.consequence.consequence)
+    commit, consequence = seeding_commits(finding)
+    number = owning_pull(pipeline.sources, repository, commit)
     if number is None:
         return None
     found = pipeline.sources.pull(repository, number)
     if found.pull is None or found.pull.merged_at is None:
         return None
     return Seed(
-        id=f"seed_{pipeline.profile.key}_{finding.consequence.cut[:12]}",
+        id=f"seed_{pipeline.profile.key}_{finding.change.cut[:12]}",
         profile=pipeline.profile.key,
         pull=number,
         title=found.pull.title,
@@ -156,9 +169,22 @@ def seed_for(pipeline: Pipeline, finding: Finding) -> Seed | None:
         state="building",
         reason=None,
         function=finding.lineage.key,
-        cut=finding.consequence.cut,
-        consequence=finding.consequence.consequence,
+        cut=finding.change.cut,
+        consequence=consequence,
     )
+
+
+def held_judgement(pipeline: Pipeline, seed: Seed, finding: Finding) -> str | None:
+    """Why the held change's pull request carries a judgement worth testing, or None."""
+    pull = pipeline.sources.pull(pipeline.profile.repository, seed.pull).pull
+    assert pull is not None, "the seed's pull request was read when the seed was made"
+    remarks = []
+    for identifier in (*pull.reviews, *pull.review_comments, *pull.issue_comments):
+        version = pipeline.sources.version(identifier)
+        if version is not None:
+            remarks.append(Remark(version=version, text=pipeline.sources.text(identifier) or ""))
+    change = next((found for found in finding.lineage.changes if found.sha == finding.change.cut), None)
+    return judgement(pull, tuple(remarks), change)
 
 
 @dataclass(frozen=True)
@@ -191,8 +217,27 @@ def meter_within(policy: Policy, remaining: float) -> Meter:
     return Meter(limits=limits, price=policy.price())
 
 
+@dataclass(frozen=True)
+class Building:
+    """What every build of one function's changes shares."""
+
+    adapters: Adapters
+    policy: Policy
+    profile: Profile
+    model: RecordedModel
+    sandbox: RecordedSandbox
+    suite: SuiteTools
+    tree: Path
+    remaining: float
+
+
+def held_last(result: Consequence | Held | NoConsequence) -> bool:
+    return isinstance(result, Held)
+
+
 def build_function(adapters: Adapters, profile_key: str, function: str, tree: Path, remaining: float) -> FunctionReport:
-    """One function's table, then a build for each behaviour change with a consequence."""
+    """One function's table, then a build for each behaviour change that was fixed or reverted, then for each that
+    held, while the repository's catalogue has room for one."""
     policy, profile = policy_and_profile(profile_key)
     run_id = f"build-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
     store, git = adapters.store, adapters.git
@@ -200,12 +245,12 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
     found = next((item for item in lineages(git, profile, git.head(profile.default_branch), (path,)) if item.member == member), None)
     if found is None:
         raise CommandStopped(f"{function} has no lineage at the head of {profile.default_branch}")
-    model = recorded_model(store, policy, run_id, adapters.live)
     sandbox = RecordedSandbox(inner=adapters.inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
     suite = suite_tools(store, run_id, policy, adapters.tests)
+    building = Building(adapters=adapters, policy=policy, profile=profile, model=recorded_model(store, policy, run_id, adapters.live), sandbox=sandbox, suite=suite, tree=tree, remaining=remaining)
     table = table_builder(store, policy, profile, git, sandbox, suite, run_id).build(found, profile.window.since)
     report = FunctionReport(function=function)
-    for result in trajectories(table, found, policy.lineage.chain):
+    for result in sorted(trajectories(table, found, policy.lineage.chain), key=held_last):
         match result:
             case NoConsequence():
                 report.trajectories.append(result.trajectory)
@@ -213,21 +258,52 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
             case Consequence():
                 report.trajectories.append(result.kind)
                 report.lines.append(f"{result.cut[:8]}\t{result.kind}\t{chain_text(result)}")
-                left = remaining - report.cost()
-                if left <= 0:
-                    report.lines.append(f"{result.cut[:8]}\tbudget_paused\tthe run's model money is spent")
-                    continue
-                meter = meter_within(policy, left)
-                pipeline = pipeline_over(store, adapters.http, adapters.token, git, sandbox, suite, model, policy, profile, meter, tree)
-                finding = Finding(lineage=found, table=table, consequence=result)
-                seed = seed_for(pipeline, finding)
-                if seed is None:
-                    report.lines.append(f"{result.cut[:8]}\tfix_without_introducer\tthe consequence {result.consequence[:8]} belongs to no merged pull request")
-                    continue
-                partials = SandboxPartials(sandbox=pipeline.sandbox, files=PackageFiles(git=git, roots=profile.package_roots), tier=second_tier(suite, git, profile, policy, meter))
-                composer = Composer(model=model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity(), partials=partials)
-                report.builds.append(build(pipeline, seed, finding, meter, composer, tree))
+                build_change(building, report, Finding(lineage=found, table=table, change=result))
+            case Held():
+                report.trajectories.append(result.kind)
+                report.lines.append(f"{result.cut[:8]}\theld\t{len(result.flipped_at_cut)} rows flipped")
+                build_change(building, report, Finding(lineage=found, table=table, change=result))
     return report
+
+
+def build_change(building: Building, report: FunctionReport, finding: Finding) -> None:
+    """One change's build, unless the run's money is spent, its seed has no merged pull request, or it held without a
+    judgement worth testing or room in the repository's catalogue."""
+    cut = finding.change.cut[:8]
+    left = building.remaining - report.cost()
+    if left <= 0:
+        report.lines.append(f"{cut}\tbudget_paused\tthe run's model money is spent")
+        return
+    adapters, policy, profile = building.adapters, building.policy, building.profile
+    meter = meter_within(policy, left)
+    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree)
+    seed = seed_for(pipeline, finding)
+    if seed is None:
+        report.lines.append(f"{cut}\tfix_without_introducer\tthe seeding commit belongs to no merged pull request")
+        return
+    if isinstance(finding.change, Held):
+        refused = held_refusal(pipeline, seed, finding, building.tree)
+        if refused is not None:
+            report.lines.append(f"{cut}\theld\t{refused}")
+            return
+        report.lines.append(f"{cut}\theld\tseeded, since its pull request carries a judgement to test")
+    partials = SandboxPartials(sandbox=pipeline.sandbox, files=PackageFiles(git=adapters.git, roots=profile.package_roots), tier=second_tier(building.suite, adapters.git, profile, policy, meter))
+    composer = Composer(model=building.model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity(), partials=partials)
+    report.builds.append(build(pipeline, seed, finding, meter, composer, building.tree))
+
+
+def held_refusal(pipeline: Pipeline, seed: Seed, finding: Finding, tree: Path) -> str | None:
+    """Why a held change is not built, or None when a later change ran on it, its pull request carries a judgement, and
+    the repository's catalogue has room for another held challenge."""
+    if not outlived(finding.change.cut, finding.table.revisions):
+        return "it is the newest change to the function, so nothing later has run on it"
+    if held_judgement(pipeline, seed, finding) is None:
+        return "no review, comment or rewritten assertion carries a judgement to test"
+    families = tuple(found for key in curated_families(tree, pipeline.profile.repository) if (found := REGISTRY.get(key)) is not None)
+    counted = tally(families)
+    if not counted.room_for_held():
+        return f"the catalogue holds {counted.held} held and {counted.corrected} fixed or reverted challenges from this repository"
+    return None
 
 
 def replay_adapters(store: FileStore, profile: Profile) -> Adapters:

@@ -187,7 +187,7 @@ def real_sources(store: FileStore, profile, policy) -> SourceReader:
 def assemble_with(sources: SourceReader, store: FileStore, profile, policy) -> Episode | Abstain:
     git = ReplayGit(store=store, repository=REPOSITORY)
     sandbox = RecordedSandbox(inner=None, store=store, run_id=RUN_ID, harness=harness())
-    found = assemble(SEED, reference_finding(policy, profile), tuple(REGISTRY.families.values()), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
+    found = assemble(SEED, reference_finding(policy, profile), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
     if isinstance(found, Abstain):
         return found
     assert not found.stopped, found.stopped

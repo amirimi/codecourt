@@ -15,14 +15,16 @@ from curator.domain.contracts import (
     OptionRole,
     Sentence,
 )
-from curator.domain.families import REGISTRY
+from curator.domain.families import HELD, LINEAGE, REGISTRY
 from curator.domain.policy import enablement
+from curator.services.briefs import lesson_lines, review_lesson
 from tests.conftest import CURATOR
 
 
 STUB = FamilySpec(
     key="stub-position",
     title="A stated tradeoff",
+    seeds_from=frozenset({"fixed"}),
     central_claim_kinds=frozenset({"attributed_position"}),
     evidence=(),
     cut_rule="stub_cut",
@@ -62,13 +64,20 @@ def stub_plan(decisions: tuple[Decision, ...]) -> JourneyPlan:
     )
 
 
-def test_the_registry_holds_the_lineage_family_alone_with_its_table_and_its_consequence_cut():
-    assert REGISTRY.keys() == ("lineage",)
+def test_the_registry_holds_the_lineage_family_with_its_consequence_cut_and_the_held_family_without_one():
+    assert REGISTRY.keys() == ("lineage", "held")
     family = REGISTRY.get("lineage")
     assert family is not None
     assert family.evidence == ("table", "report")
     assert (family.cut_rule, family.consequence_rule) == ("introducing_change", "consequence")
     assert "R1" in family.gates and "E3" in family.gates
+    held = REGISTRY.get("held")
+    assert held is not None
+    assert (held.evidence, held.consequence_rule, held.skeleton) == (("held_table",), None, "merged_then_held")
+    assert not {"E4", "E6", "E7", "E8"} & set(held.gates)
+    assert [found.key for found in REGISTRY.seeded_by("fixed")] == ["lineage"] == [found.key for found in REGISTRY.seeded_by("reverted")]
+    assert [found.key for found in REGISTRY.seeded_by("held")] == ["held"]
+    assert REGISTRY.seeded_by("changed_again") == ()
     assert "bug" in family.outcome_words
 
 
@@ -105,3 +114,10 @@ def test_no_stage_names_a_family():
         if path.name in ("families.py", "cli.py"):
             continue
         assert FAMILY_NAME.search(path.read_text()) is None, f"{path.relative_to(package)} names a family"
+
+
+def test_only_a_family_with_its_own_lesson_tells_the_reveal_and_its_review_what_the_payoff_draws_from():
+    assert lesson_lines(LINEAGE) == [] == review_lesson(LINEAGE)
+    assert HELD.lesson is not None
+    assert lesson_lines(HELD) == ["Payoff:", HELD.lesson]
+    assert review_lesson(HELD) == [f"## What the payoff draws from\n\n{HELD.lesson}"]

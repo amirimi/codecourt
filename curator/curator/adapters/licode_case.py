@@ -606,6 +606,19 @@ def catalogue(tree: Path) -> tuple[CatalogueEntry, ...]:
     return tuple(entries)
 
 
+def curated_families(tree: Path, repository: str) -> tuple[str, ...]:
+    """The family of every curated case in a fixture tree from one repository, read from its evidence bundle."""
+    found = []
+    for case in sorted((tree / "cases").iterdir()):
+        bundle = case / "evidence" / "bundle.json"
+        if not bundle.is_file() or not (case / "case.yaml").is_file():
+            continue
+        if yaml.safe_load((case / "case.yaml").read_text())["repository"] != repository:
+            continue
+        found.append(json.loads(bundle.read_text())["family"])
+    return tuple(found)
+
+
 @dataclass(frozen=True)
 class LicodeCase:
     """Renders plans for the loader on `main`. `python` is the interpreter of LiCode's own environment."""

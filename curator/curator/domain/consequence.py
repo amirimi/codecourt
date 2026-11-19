@@ -8,8 +8,9 @@ its consequence is the L that gave it. A row no later change touches holds when 
 newest column, and is unknown when it is unobserved there.
 
 A fix or a revert is a change of its own, so its trajectory is read the same way, and the chain runs on until a link
-holds, is changed again, is unknown, or the policy's limit stops it. Only a change that was fixed or reverted
-becomes a build's seed. Every other change stops before any model request with its trajectory as the reason."""
+holds, is changed again, is unknown, or the policy's limit stops it. A change that was fixed or reverted, or that
+held to the newest column, can become a build's seed. Every other change stops before any model request with its
+trajectory as the reason."""
 
 from __future__ import annotations
 
@@ -48,6 +49,16 @@ class Consequence:
 
 
 @dataclass(frozen=True)
+class Held:
+    """A change whose every row kept its value from the change to the newest column, with no later change touching
+    it."""
+
+    cut: str
+    flipped_at_cut: tuple[str, ...]
+    kind: Literal["held"] = "held"
+
+
+@dataclass(frozen=True)
 class NoConsequence:
     cut: str
     trajectory: Trajectory
@@ -56,11 +67,12 @@ class NoConsequence:
 
 @dataclass(frozen=True)
 class Finding:
-    """A behaviour change with its consequence, and the table and lineage it was read from, as a build takes it."""
+    """A behaviour change that was fixed, reverted or held, and the table and lineage it was read from, as a build
+    takes it."""
 
     lineage: Lineage
     table: Table
-    consequence: Consequence
+    change: Consequence | Held
 
 
 @dataclass(frozen=True)
@@ -149,7 +161,7 @@ def chain_from(table: Table, lineage: Lineage, first: str, kind: Handoff, limit:
                 assert_never(other)
 
 
-def classified(table: Table, lineage: Lineage, cut: str, limit: int) -> Consequence | NoConsequence:
+def classified(table: Table, lineage: Lineage, cut: str, limit: int) -> Consequence | Held | NoConsequence:
     flipped = table.flips_at(cut)
     trajectory, by, rows = trajectory_of(table, lineage, cut)
     match trajectory:
@@ -157,7 +169,9 @@ def classified(table: Table, lineage: Lineage, cut: str, limit: int) -> Conseque
             assert by is not None, "a handoff names the later change that made it"
             chain, end, ended_by = chain_from(table, lineage, by, trajectory, limit)
             return Consequence(cut=cut, consequence=by, kind=trajectory, rows=rows, flipped_at_cut=flipped, chain=chain, end=end, ended_by=ended_by)
-        case "changed_again" | "held" | "unknown":
+        case "held":
+            return Held(cut=cut, flipped_at_cut=flipped)
+        case "changed_again" | "unknown":
             return NoConsequence(cut=cut, trajectory=trajectory, flipped_at_cut=flipped)
         case other:
             assert_never(other)
@@ -167,7 +181,7 @@ def behaviour_changes(table: Table) -> tuple[str, ...]:
     return tuple(revision for revision in table.revisions if table.flips_at(revision))
 
 
-def trajectories(table: Table, lineage: Lineage, limit: int) -> tuple[Consequence | NoConsequence, ...]:
+def trajectories(table: Table, lineage: Lineage, limit: int) -> tuple[Consequence | Held | NoConsequence, ...]:
     """Every behaviour change in the table, oldest first, with its trajectory, its consequence and chain when it was
     fixed or reverted."""
     return tuple(classified(table, lineage, cut, limit) for cut in behaviour_changes(table))

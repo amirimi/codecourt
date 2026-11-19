@@ -21,6 +21,7 @@ STUB_ROLES = {
 STUB = FamilySpec(
     key="stub-position",
     title="A stated tradeoff",
+    seeds_from=frozenset({"fixed"}),
     central_claim_kinds=frozenset({"attributed_position"}),
     evidence=(),
     cut_rule="stub_cut",

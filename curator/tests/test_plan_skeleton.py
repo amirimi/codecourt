@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime
 
 from curator.domain.claims import build_claims, central_claim, release_section, segments, told_kind
 from curator.domain.contracts import ChainLink, HistoryEvent, sha256_text
-from curator.domain.families import LINEAGE, REGISTRY
+from curator.domain.families import HELD, LINEAGE, REGISTRY
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS, Skeleton
 from tests.reference_episode import Reference, reference
@@ -114,3 +114,16 @@ def test_a_release_section_ends_at_the_next_header_whether_its_date_follows_a_br
     assert packaging_style[start:end].strip() == "26.3 - 2026-08-03\n~~~~\n* Fix tags."
     start, end = release_section(packaging_style, "26.2")
     assert packaging_style[start:end].strip() == "26.2 - 2026-04-24\n~~~~\n* Older."
+
+
+def test_the_held_skeleton_tells_the_merge_and_the_first_release_and_needs_the_newest_change_observed():
+    built = reference()
+    record = built.first()
+    unobserved = built.episode.model_copy(update={"end": "held", "newest": "f" * 40})
+    stopped = SKELETONS[HELD.skeleton](unobserved, record, HELD, built.excerpts[record.id], built.texts)
+    assert isinstance(stopped, Abstain) and stopped.reason == "unknown"
+    newest = next(item.revision for item in built.episode.observations if item.probe_id == built.episode.discriminating[0])
+    observed = built.episode.model_copy(update={"end": "held", "newest": newest})
+    laid = SKELETONS[HELD.skeleton](observed, record, HELD, built.excerpts[record.id], built.texts)
+    assert isinstance(laid, Skeleton)
+    assert [(phase, kind) for phase, kind, _ in told(built, laid)] == [("reveal", "merged"), ("after", "released")]
