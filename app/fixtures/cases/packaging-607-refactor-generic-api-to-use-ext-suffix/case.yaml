@@ -2,13 +2,12 @@ key: packaging-607-refactor-generic-api-to-use-ext-suffix
 repository: pypa/packaging
 language: Python
 title: refactor _generic_api to use EXT_SUFFIX
-topic: Generic ABI tag
-lesson: When code parses a structured string, check every index and split against malformed input, so bad data raises the
-  documented error instead of an incidental one.
+topic: ABI tag from EXT_SUFFIX
+lesson: When code parses a platform-provided string, probe it with malformed input, because the observed result may be a leaked
+  low-level error instead of a clear one.
 area: Tags
-situation: '`_generic_abi` took the ABI tag from the SOABI config value. It now derives it from EXT_SUFFIX and returns a list.'
-context: '`_generic_abi` supplies the ABI tags for interpreters other than CPython. `sys_tags` calls `generic_tags()` for
-  them, and `generic_tags` uses `_generic_abi()` when no `abis` argument is given. The CPython path uses `_cpython_abis` instead.'
+situation: '`_generic_abi` yielded `SOABI` as the tag; now it parses `EXT_SUFFIX` and returns a list.'
+context: '`generic_tags` calls `_generic_abi` when no ABIs are passed. `sys_tags` reaches it for interpreters other than CPython.'
 files:
 - path: src/packaging/tags.py
   before: tags.before.py
@@ -24,46 +23,34 @@ views:
   file: tests.py
 directions:
 - key: carry
-  label: Parse EXT_SUFFIX for the ABI
-  detail: The ABI tag comes from EXT_SUFFIX parts, with `_cpython_abis` for a bare `.pyd`.
-  echo: After a later change, the same test passed.
-- key: narrow
-  label: Drop the graalpy branch
-  detail: Ship the `cpython`, `cp` and `pypy` branches and drop the `graalpy` one.
-  echo: After a later change, the same test passed.
+  label: Accept the EXT_SUFFIX parsing
+  detail: Builds the tag from `EXT_SUFFIX` per implementation, with tests for each platform.
+  echo: Shipping it, `test__generic_abi_cpython_missing_version` fails with `IndexError`; after pull request 1301, the same
+    test passed.
 - key: keep
   label: Keep reading SOABI
-  detail: '`_generic_abi` keeps yielding the normalized SOABI value from sysconfig.'
-  echo: 'Keeping SOABI would have left what issue 606 reported: the tag is `"cpython-38-x86_64-linux-gnu"` on CPython.'
-- key: hold
-  label: Hold for the interpreter's plan
-  detail: Hold the change and gather more review of the suffix parsing first.
-  echo: 'Waiting would have held the change; pull request 1301 later said: "`EXT_SUFFIX = ".cpython-.so"` → `soabi = "cpython-"`
-    → empty version component → silently builds an invalid `"cp"` ABI."'
+  detail: Keeps the short `SOABI` lookup, which yields the value as given, normalized.
+  echo: 'Keeping the old code leaves issue 606 standing, which said: "It seems CMake uses the SOABI, so building projects
+    with PyPy there requires work-arounds."'
 taken: carry
 unwind:
 - date: '2023-01-08'
   kind: released
-  tab: Packaging 23.0 shipped
-  title: The refactor shipped in packaging 23.0
-  text: Packaging 23.0 was released on 8 January 2023 and contained pull request 607. Its changelog lists the refactor of
+  tab: Packaging 23.0
+  title: Packaging 23.0 shipped the refactor
+  text: Packaging 23.0 was released on 8 January 2023 and contained pull request 607. Its changelog listed the refactor of
     `tags._generic_api` to use `EXT_SUFFIX`.
   sources:
   - label: Release notes
     url: https://github.com/pypa/packaging/blob/e3f218269c0f2fd2aff228b310d7f474a3ffd487/CHANGELOG.rst
     file: CHANGELOG-23.0.md
     quote: Refactor ``tags._generic_api`` to use ``EXT_SUFFIX`` (:issue:`607`)
-  cites:
-  - path: src/packaging/tags.py
-    side: new
-    text: ext_suffix = _get_config_var("EXT_SUFFIX", warn=True)
 - date: '2026-06-27'
   kind: broke
-  tab: A follow-up fix opened
-  title: A malformed suffix still raised IndexError
-  text: 'Pull request 1301 was opened on 27 June 2026, and it describes `_generic_abi()` leaking an opaque `IndexError` for
-    a malformed cpython `EXT_SUFFIX`. At the base of that pull request, the correction''s test failed with IndexError: list
-    index out of range.'
+  tab: Follow-up opened
+  title: A malformed suffix still leaked IndexError
+  text: 'Pull request 1301 was opened on 27 June 2026, and it said `_generic_abi()` still leaked an opaque `IndexError` for
+    a malformed cpython `EXT_SUFFIX`. At its base, the correction''s test failed with IndexError: list index out of range.'
   sources:
   - label: Pull request 1301
     url: https://github.com/pypa/packaging/pull/1301
@@ -76,34 +63,26 @@ unwind:
     text: abi = "cp" + soabi.split("-")[1]
 - date: '2026-08-03'
   kind: released
-  tab: Packaging 26.3 fix
-  title: The fix reached users in packaging 26.3
-  text: Packaging 26.3 was released on 3 August 2026 and contained pull request 1301. Its changelog lists raising `SystemError`
+  tab: Packaging 26.3
+  title: Packaging 26.3 shipped the guard
+  text: Packaging 26.3 was released on 3 August 2026 and contained pull request 1301. Its changelog listed raising `SystemError`
     for an empty or malformed CPython `EXT_SUFFIX`.
   sources:
   - label: Release notes
     url: https://github.com/pypa/packaging/blob/929fd4b1410ac7ef61ef3f45b2f5d7e87711a9b5/CHANGELOG.rst
     file: CHANGELOG-26.3.md
-    quote: Raise ``SystemError`` for an empty or malformed CPython ``EXT_SUFFIX``.
-  cites:
-  - path: src/packaging/tags.py
-    side: new
-    text: raise SystemError("invalid sysconfig.get_config_var('EXT_SUFFIX')")
+    quote: Raise ``SystemError`` for an empty or malformed CPython ``EXT_SUFFIX``. (:pull:`1271`, :pull:`1301`)
 - date: '2026-08-11'
   kind: merged
-  tab: Lazy yielding followed
-  title: A later change yielded tags lazily
-  text: Pull request 1347 was merged on 11 August 2026, and its description says it yields ABI tags lazily instead of building
+  tab: Lazy tags follow-up
+  title: Pull request 1347 changed the behaviour again
+  text: Pull request 1347 was merged on 11 August 2026, and its description said to yield ABI tags lazily instead of building
     lists.
   sources:
   - label: Pull request 1347
     url: https://github.com/pypa/packaging/pull/1347
     file: pull-1347.md
     quote: Review after 26.3.
-  cites:
-  - path: src/packaging/tags.py
-    side: new
-    text: return [_normalize_string(abi)]
 provenance:
   kind: adapted
   source_label: pypa/packaging pull request 607
@@ -114,7 +93,7 @@ record:
   outcome: merged_then_fixed
   base: 97db7175675a618b78838ccdf4b78108d3eca6f3
   reviewed: d4632d9a45364ea7dd53493953591b4cf67b93f0
-  checked_through: '2026-11-18'
+  checked_through: '2026-11-19'
   review_notes: []
   later:
   - date: '2023-01-08'
