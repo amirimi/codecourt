@@ -50,6 +50,16 @@ describe('Unwind', () => {
     expect(screen.queryByRole('img', {name: 'Worth keeping'})).toBeNull()
   })
 
+  it('keeps the next action where the step button stood, above the card, so it never moves on the last event', () => {
+    unwind(0)
+    expect(screen.getByRole('button', {name: 'What happened next'}).closest('.unwind-controls')).not.toBeNull()
+    document.body.innerHTML = ''
+    unwind(1)
+    const next = screen.getByRole('button', {name: 'Next: case 2'})
+    expect(next.closest('.unwind-controls')).not.toBeNull()
+    expect(next.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('marks each tab with what happened and repeats no date above the event', () => {
     unwind(1)
     const tabs = screen.getByRole('navigation', {name: 'Unwind events'})
@@ -102,13 +112,6 @@ describe('Unwind', () => {
     for (const control of [next, earlier]) {
       expect(control.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
-  })
-
-  it('offers the next case only after the card, once the ending has been read', () => {
-    unwind(1)
-    const card = screen.getByRole('article')
-    expect(card.compareDocumentPosition(screen.getByRole('button', {name: 'Next: case 2'})) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByRole('button', {name: 'Earlier'}).compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('ends on the lesson and the next case, leaving the echo to the comparison above it', () => {
