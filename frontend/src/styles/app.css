@@ -2824,9 +2824,8 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   flex-wrap: wrap;
 }
 
-.unwind-next {
-  display: flex;
-  justify-content: flex-end;
+.unwind-controls > :last-child {
+  margin-left: auto;
 }
 
 .unwind-checked {

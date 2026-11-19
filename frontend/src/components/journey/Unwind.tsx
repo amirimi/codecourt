@@ -137,8 +137,8 @@ function Ending({attempt}: {attempt: JourneyAttempt}) {
 
 /**
  * What became of the change, one event at a time, after the learner keeps a call. Each source link is followed by the
- * words it is quoted for, so a reader who never clicks still reads them. The last event names the lesson and offers the
- * next case.
+ * words it is quoted for, so a reader who never clicks still reads them. The last event names the lesson, and its next
+ * action takes the place the step button held, so the primary button never moves.
  */
 export function Unwind({journey, journeyCase, attempt, progress, arriving, event, onEvent, onShowCite}: Props) {
   const {unwind} = attempt
@@ -155,18 +155,19 @@ export function Unwind({journey, journeyCase, attempt, progress, arriving, event
       </h2>
       <CaseSource provenance={attempt.provenance} checkedThrough={unwind.checked_through} />
       {several && <Timeline events={unwind.events} current={event} onEvent={onEvent} />}
-      {several && (
-        <div className="unwind-controls">
+      <div className="unwind-controls">
+        {several && (
           <Button leadingVisual={ArrowLeftIcon} disabled={event === 0} onClick={() => onEvent(event - 1)}>
             Earlier
           </Button>
-          {!last && (
-            <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => onEvent(event + 1)}>
-              What happened next
-            </Button>
-          )}
-        </div>
-      )}
+        )}
+        {!last && (
+          <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => onEvent(event + 1)}>
+            What happened next
+          </Button>
+        )}
+        {last && <NextAction journey={journey} progress={progress} />}
+      </div>
       <article className="unwind-card" data-scene={shown.scene !== null} aria-labelledby="unwind-title">
         <Story event={shown} dated={!several} journeyCase={journeyCase} onShowCite={onShowCite} />
         {(shown.aside || shown.scene || last) && (
@@ -181,11 +182,6 @@ export function Unwind({journey, journeyCase, attempt, progress, arriving, event
           </aside>
         )}
       </article>
-      {last && (
-        <div className="unwind-next">
-          <NextAction journey={journey} progress={progress} />
-        </div>
-      )}
       <div className="journey-result-progress">
         <JourneyProgressLine progress={progress} arriving={arriving} size="small" />
         {progress.finished && (
