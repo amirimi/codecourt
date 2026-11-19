@@ -46,7 +46,7 @@ jobs:
         run: docker compose -f compose.yaml -f compose.test.yaml up --detach --no-build --wait --wait-timeout 180
 
       - name: Python tests
-        run: docker compose -f compose.yaml -f compose.test.yaml exec -T app python -m pytest
+        run: docker compose -f compose.yaml -f compose.test.yaml exec -T app python -m pytest --basetemp=/pytest-tmp/run
 
       - name: Illustrator tests
         run: |

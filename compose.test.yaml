@@ -79,7 +79,6 @@ services:
       GITHUB_CLIENT_SECRET: licode-github-secret
       LICODE_GITHUB_PUBLIC_BASE: http://127.0.0.1:9500
       LICODE_GITHUB_INTERNAL_BASE: http://github:9500
-      PYTEST_ADDOPTS: --basetemp=/pytest-tmp/run
     tmpfs:
       - /pytest-tmp:size=512m,mode=1777
 
