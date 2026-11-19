@@ -132,7 +132,7 @@ None of the situations below is built in M0 through M6. Each is listed with the 
 | A multi-stage decision | Any of the above, stage by stage | Several decisions in order, each with its own boundary |
 | A situation with no decision | Recorded, structural or attributed | Entry, exploration and reveal, with no decision beat |
 
-Two limits apply to those rows today. The `licode_case` adapter shows a plan with exactly one decision of four options, so a plan with none or several validates and stays unpublished until an adapter or the app can show it. And a family is enabled only after its own acceptance table is added to this file, and it starts in shadow.
+Two limits apply to those rows today. The `licode_case` adapter shows a plan with exactly one decision of two to four options, so a plan with none or several validates and stays unpublished until an adapter or the app can show it. And a family is enabled only after its own acceptance table is added to this file, and it starts in shadow.
 
 ### Limits of the first build
 
@@ -687,7 +687,7 @@ Code builds the skeleton from the episode, so the model never chooses which beat
 | --- | --- |
 | `entry` | The change as merged: the excerpts from `distil`, the title as of the boundary, the situation and the context |
 | `explore` | The views from `distil` |
-| `decide` | One decision with four options, one per role of the family: `accept`, `accept_narrower`, `keep_existing` and `defer` |
+| `decide` | One decision with two to four committed options: `accept` and `keep_existing` always, `accept_narrower` when a real partial version exists, and `request` when a participant asked for something concrete before the merge |
 | `reveal` | The first release that holds the change when one precedes the report, else its merge |
 | `after` | The report. The advisory, when one exists. The consequence's release, else its merge, or its revert |
 
@@ -699,21 +699,21 @@ Every `reveal` and `after` beat carries at least one quote exhibit. A release qu
 
 | Role | Label and detail, from the admitted view | Response, written after by `reveal` |
 | --- | --- | --- |
-| `accept` | The change as proposed, described by what it does | The consequence: the later flip and the change that made it, as observed |
-| `accept_narrower` | An alternative a participant proposed before the boundary, when the admitted view holds one. Otherwise a narrower version of the change that the code itself suggests | The consequence when it flipped only some of the rows the change flipped, or what a participant proposed. Never a statement that the alternative would have worked or failed |
-| `keep_existing` | The behaviour at `teaching_base` | The observed value at `teaching_base` of a probe the change altered, when the target exists there. Otherwise what the report said, attributed to it |
-| `defer` | The evidence a participant asked for before the boundary, when there is one. Otherwise holding, or taking another approach | The `absence` claim that no test tried the consequence's input at the cut, when the `input_untested` signal built one. Otherwise a quoted position |
+| `accept` | Always. The change as proposed, described by what it ships and why | What the change fixed, from the observation at its head, and what shipped with it that a later change fixed or reverted |
+| `keep_existing` | Always. The code before the change, and why | What the change would have fixed that stays broken, from the observation at `teaching_base` and the report |
+| `accept_narrower` | Only for a real partial version: the hunks a participant proposed, or else the smallest set that answers the change's own report. The option lists the hunks it keeps, numbered as the frame saw them, some but not all | What the partial version returned when it ran: code applies the kept hunks to the base and runs the discriminating probes on it. A partial version that does not parse removes the option |
+| `request` | Only when a participant asked for something concrete before the merge. The option quotes the participant's words, and code checks they stand word for word in a review or comment the cut admits | What the participant asked for, and that the behaviour at `teaching_base` stays live until the request is met |
 
 Each response binds at least one `observation`, `absence` or `attributed_position` claim, and gate R1 refuses one that binds only recorded facts. A response that only restated a merge or a release date was the empty reveal the owner read in attrs 675.
 
-An `accept_narrower` or `defer` option that comes from the code and from no participant has grounding `counterfactual`. The four roles and the claim kinds each response may use are the `option_roles` of the lineage record.
+A narrower option drawn from the change's own report has grounding `counterfactual`, and one a participant proposed has `participant`. An optional option still refused after the repairs is left out, and the journey goes on with the rest. The roles, which of them are required, and the claim kinds each response may use are the `option_roles` of the lineage record. No option's cost is shown before the decision: each response states it after, and U5 refuses a response that states only a gain or only a loss when its claims hold both.
 
 The blind review receives the plan's content before the decision exactly as a reader meets it: the entry and explore beats with their exhibits and slots, and each option's label and detail. It receives nothing else. It answers `yes`, `no` or `unsure` on each of these, citing the text it means:
 
 - B1. Nothing names a failure, a verdict, or what happened later.
 - B2. The situation says what the code did and what the change does, and both statements are true of the cited lines.
 - B3. Each option is an action a reviewer of this change could take, and its detail is true of the code.
-- B4. The options differ in what would ship, or in when the decision is taken. A `defer` option, which holds the change open, differs from `keep_existing`, which rejects it, though neither ships new code.
+- B4. Each option is a committed position, and no two ship the same thing. Shipping the change and keeping the code before it are enough on their own.
 - B5. A reader new to the project could say, from the entry content alone, what the code is for and what the decision changes.
 
 ### After the decision
@@ -772,7 +772,7 @@ Checks and reviews locate each refusal to one slot. Repair runs per stage, `fram
 | A `reveal` or `after` beat's `text` | A template over the beat's event: "{pr:N} was merged on {date:E}.", "{release:T} shipped it on {date:E}.", "{issue:N} was opened on {date:E}." The beat's quote carries the rest |
 | A beat's `tab` and `title` | The event's kind, with its date or release |
 | An `aside` | Dropped |
-| An option's response | A template over the claim its role allows. For `accept`, `accept_narrower` and `defer`, what was merged and when. For `keep_existing`, the observed result at the base, such as "Before the change, `test_name` fails with `ValueError`." |
+| An option's response | What the code the option stands for returned: "Shipping it, `call` returns X; after pull request N, the same call returned Y" for `accept`, "Keeping the old code, …" for `keep_existing`, "In the narrower version, …" for `accept_narrower`, and "Until the request was met, …" for `request` |
 | `topic`, `area`, `situation`, an option's label or detail | None. `frame` returns three candidates for each, and code keeps the first that passes its checks. A slot refused through both rounds stops the journey with `review_refused_twice` |
 | The payoff | None. It stops the journey the same way |
 
@@ -780,11 +780,11 @@ A template states only typed fields of its claims. It is bound to them, passes t
 
 ### Rendering to the current case format
 
-The `licode_case` adapter renders a validated plan as the case folder of [section 12](#12-what-the-adapter-writes). It is the only code that knows `case.yaml`, the four directions or Unwind.
+The `licode_case` adapter renders a validated plan as the case folder of [section 12](#12-what-the-adapter-writes). It is the only code that knows `case.yaml`, the directions or Unwind.
 
 | The adapter declares | Value |
 | --- | --- |
-| Capacity | Exactly one decision, with four options whose roles map one to one onto the four directions. At most two files and three views, a quote disclosed at entry counting as a view. A diff of at most 60 changed lines, 120 lines an excerpt, 80 a view |
+| Capacity | Exactly one decision, with two to four options whose roles map onto the directions, `accept` and `keep_existing` always among them. At most two files and three views, a quote disclosed at entry counting as a view. A diff of at most 60 changed lines, 120 lines an excerpt, 80 a view |
 | Events it can show | `merged`, `released`, `disclosed`, `reverted`, and `reported`, which it writes as `broke` |
 | Slot limits | Situation 120 characters. Option label 40, detail 90, response 200. Beat tab 32, title 60, text 320, aside 240. Quote 320. Payoff 200. Two sentences at most in each. A quote disclosed at entry may run to 1,500 characters, as a saved source does |
 
@@ -794,7 +794,7 @@ The `licode_case` adapter renders a validated plan as the case folder of [sectio
 | `repository`, `language` | The profile |
 | `title`, `topic`, `area`, `situation` | The entry beat's slots. The title is the pull request's title as of the boundary |
 | `files`, `views` | The code and view exhibits, in order. A quote disclosed at entry is written as a Markdown view labelled by its source, such as "Issue 4850", holding the quoted paragraphs and nothing else |
-| `directions`: `carry`, `narrow`, `keep`, `hold` | The options with role `accept`, `accept_narrower`, `keep_existing`, `defer`, through a table the adapter holds: label, detail, and the response as `echo` |
+| `directions`: `carry`, `keep`, and `narrow` or `hold` when offered | The options with role `accept`, `keep_existing`, `accept_narrower` and `request`, through a table the adapter holds: label, detail, and the response as `echo` |
 | `unwind[]` | One entry per `reveal` and `after` beat, in order: `date` and `kind` from its event, `tab`, `title`, `text` and `aside` from its slots, `sources` from its quote exhibits, `cites` from its citations |
 | `lesson` | The payoff |
 | `provenance` | `kind: adapted`, the pull request, and a note built from the excerpt map: the files, the members shown, and each changed member left out |
@@ -1309,6 +1309,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 9 | With no absence claim, the defer response's fallback quotes the shortest fitting sentence of the consequence's own description, after "Waiting would have held the change". A draft refused only for length gets one more repair round, and the refusal shows the rendered sentence | Packaging 607's defer response could not meet P10, R1, U2 and the length limit at once. Each repair fixed one and broke another |
 | 7 | A release section ends at the next header whether its date follows a bracket, as Requests writes it, or a dash, as packaging does | Packaging's changelogs were quoted whole, 538 sentences in one brief, which spent the episode's input-token cap |
 | 13 | `curator deliver` delivers a curated case the base holds as an update when its rebuilt bundle differs, replacing the folder whole | Packaging 607 was rebuilt under the trajectory rules and had to replace its live case |
+| 3, 9, 12 | A decision offers two to four committed options. `accept` and `keep_existing` always appear. `accept_narrower` appears only as hunks the frame names, which code builds and runs, and `request` only in a participant's own words. `defer` is gone. Every response states its option's cost, U5 refuses a one-sided one, and LiCode accepts two to four directions | The owner read packaging 607 and found that a narrower version and a hold let a reader avoid committing, while the outcome always vindicated them and their own costs were never shown |
 | 15 | The reference build is `should_strip_auth`'s table: 4718 `fixed` by 4851 gives one journey, and 4851 stops as `held` | The reference stays the Requests episode, reached from the function's history |
 
 ### Feasibility answers

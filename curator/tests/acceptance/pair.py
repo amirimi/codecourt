@@ -441,7 +441,7 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
             option("keep_existing", "Keep the hostname check", "Strip `Authorization` only when the hostname changes.", "existing_code", (
                 said("Issue 4850 later reported the header stripped on a redirect to the same host.", ("cl_report",), "{issue:4850} later reported the header stripped on a redirect to the same host."),
             )),
-            option("defer", "Hold for more evidence", "Ask for a test of each redirect the new rule strips.", "counterfactual", (
+            option("request", "Hold for more evidence", "Ask for a test of each redirect the new rule strips.", "counterfactual", (
                 said("Pull request 4851 later said the change broke default ports.", ("cl_fix_says",), "{pr:4851} later said the change broke default ports."),
             )),
         ),
@@ -496,7 +496,7 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
 
 
 def findings() -> tuple[Finding, ...]:
-    return tuple(Finding(rule=rule, verdict="yes", cites=(), note="") for rule in ("B1", "B2", "B3", "B4", "B5", "U1", "U2", "U3", "U4"))
+    return tuple(Finding(rule=rule, verdict="yes", cites=(), note="") for rule in ("B1", "B2", "B3", "B4", "B5", "U1", "U2", "U3", "U4", "U5"))
 
 
 def manifests(cut: Cut, excerpt_ids: tuple[str, ...]) -> tuple[InputManifest, ...]:

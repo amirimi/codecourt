@@ -43,7 +43,9 @@ from app.topics import TagTable, canonical, is_canonical, load_tag_table
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SOURCES = "sources"
-DIRECTIONS_PER_CASE = 4
+MIN_DIRECTIONS = 2
+MAX_DIRECTIONS = 4
+REQUIRED_DIRECTIONS = ("carry", "keep")
 MAX_DIRECTION_LABEL = 40
 MAX_DIRECTION_DETAIL = 90
 MAX_ECHO = 200
@@ -596,8 +598,10 @@ def load_directions(document: dict, key: str) -> tuple[Direction, ...]:
         )
         for entry in document.get("directions", [])
     )
-    if len(directions) != DIRECTIONS_PER_CASE:
-        raise PracticeError(f"{key} must offer four directions.")
+    if not MIN_DIRECTIONS <= len(directions) <= MAX_DIRECTIONS:
+        raise PracticeError(f"{key} must offer two to four directions.")
+    if not set(REQUIRED_DIRECTIONS) <= {direction.key for direction in directions}:
+        raise PracticeError(f"{key} must offer carry and keep.")
     if len({direction.key for direction in directions}) != len(directions):
         raise PracticeError(f"{key} repeats a direction key.")
     for direction in directions:

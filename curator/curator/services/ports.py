@@ -261,3 +261,9 @@ class AppChecks(Protocol):
     def render_cards(self, root: Path) -> GateResult: ...
 
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]: ...
+
+
+class Partials(Protocol):
+    """Runs probes on a partial version of a change: a revision's files with some of them replaced."""
+
+    def observe(self, probes: tuple[Probe, ...], revision: str, texts: dict[str, str], label: str) -> tuple[Observation, ...]: ...

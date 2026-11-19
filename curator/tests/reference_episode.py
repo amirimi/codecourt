@@ -78,8 +78,9 @@ EDIT_4850 = datetime(2018, 10, 29, 5, 18, 37, tzinfo=UTC)
 
 LICODE_CAPACITY = Capacity(
     decisions=(1,),
-    options_per_decision=(4,),
-    roles=("accept", "accept_narrower", "keep_existing", "defer"),
+    options_per_decision=(2, 3, 4),
+    roles=("accept", "accept_narrower", "keep_existing", "request"),
+    required_roles=("accept", "keep_existing"),
     files=2,
     views=3,
     changed_lines=60,

@@ -41,7 +41,8 @@ def files_of(draft: CaseDraft) -> dict[str, str]:
 
 def test_capacity_and_limits_are_those_section_9_declares(case):
     assert case.capacity() == CAPACITY
-    assert (CAPACITY.decisions, CAPACITY.options_per_decision, CAPACITY.files, CAPACITY.views) == ((1,), (4,), 2, 3)
+    assert (CAPACITY.decisions, CAPACITY.options_per_decision, CAPACITY.files, CAPACITY.views) == ((1,), (2, 3, 4), 2, 3)
+    assert CAPACITY.required_roles == ("accept", "keep_existing")
     assert (CAPACITY.changed_lines, CAPACITY.excerpt_lines, CAPACITY.view_lines) == (60, 120, 80)
     assert CAPACITY.events == {"merged", "released", "disclosed", "reverted", "reported"}
     characters = {slot: limit.characters for slot, limit in case.limits().slots.items()}
@@ -87,7 +88,7 @@ def two_decisions() -> Journey:
 
 def five_options() -> Journey:
     decision = edits.plan_of(PAIR.first).decisions[0]
-    extra = Option(role="defer", label="Ask again", detail="Ask once more.", cites=(), grounding="counterfactual", response=())
+    extra = Option(role="request", label="Ask again", detail="Ask once more.", cites=(), grounding="counterfactual", response=())
     return edits.edit_decision(PAIR.first, Decision(id=decision.id, cut=decision.cut, question=None, options=(*decision.options, extra)))
 
 

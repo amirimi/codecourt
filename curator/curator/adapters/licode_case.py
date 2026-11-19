@@ -64,12 +64,13 @@ from curator.domain.plan_reading import (
 from curator.domain.profile import Profile
 
 ADAPTER = "licode_case@1"
-DIRECTIONS: dict[str, str] = {"accept": "carry", "accept_narrower": "narrow", "keep_existing": "keep", "defer": "hold"}
+DIRECTIONS: dict[str, str] = {"accept": "carry", "accept_narrower": "narrow", "keep_existing": "keep", "request": "hold"}
 DIRECTION_ORDER = ("carry", "narrow", "keep", "hold")
 CAPACITY = Capacity(
     decisions=(1,),
-    options_per_decision=(4,),
+    options_per_decision=(2, 3, 4),
     roles=tuple(DIRECTIONS),
+    required_roles=("accept", "keep_existing"),
     files=2,
     views=3,
     changed_lines=60,
@@ -327,6 +328,7 @@ def render_directions(rendering: Rendering) -> list[dict[str, str]]:
     return [
         {"key": key, "label": by_key[key].label, "detail": by_key[key].detail, "echo": joined(by_key[key].response)}
         for key in DIRECTION_ORDER
+        if key in by_key
     ]
 
 

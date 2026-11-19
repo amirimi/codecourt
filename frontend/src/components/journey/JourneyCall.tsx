@@ -50,7 +50,7 @@ export function ChosenDirection({journeyCase, chosen}: Pick<Props, 'journeyCase'
 
 /**
  * The call at the end of the code: one Make your call button, docked to the bottom of the screen while the code is in
- * view. It opens a popover anchored to it with four ungraded directions on keys 1 to 4, an optional note and Submit.
+ * view. It opens a popover anchored to it with its two to four ungraded directions on the number keys, an optional note and Submit.
  * Escape closes it and keeps the choice. Nothing here says which direction is sound, because none is graded.
  */
 export function JourneyCall(props: Props) {

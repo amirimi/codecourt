@@ -21,22 +21,25 @@ so make each candidate a complete answer on its own and vary them in length and 
   is for and how callers reach it, so a reader new to the project can follow the decision. Rest every statement on the
   shown code or a shown view, such as the caller, and name a function only as the shown code spells it. Say nothing
   the situation already says.
-- `options`: exactly one option for each role listed in the request, each with three `labels`, three `details`, one
-  `grounding` and its `cites`. The cites hold for every detail.
+- `options`: one option for each required role, and one for an optional role only when the material holds what it
+  needs, each with three `labels`, three `details`, one `grounding`, its `cites`, its `hunks` and its `request`. The
+  cites hold for every detail. Leave `hunks` empty and `request` empty except where the role below asks for them.
 
-## The four roles
+## The roles
 
-| Role | Label and detail |
-| --- | --- |
-| `accept` | The change as proposed, described by what it does. Grounding `proposed_change` |
-| `accept_narrower` | An alternative a participant proposed in the material, when the material holds one, grounding `participant`. Otherwise a narrower version of the change that the code itself suggests, grounding `counterfactual` |
-| `keep_existing` | Keep the behaviour of the code before the change. Grounding `existing_code` |
-| `defer` | The evidence a participant asked for in the material, when there is one, grounding `participant`. Otherwise holding the change or taking another approach, grounding `counterfactual` |
+Every option is a committed position a reviewer could take at that moment, with its reason in the detail. None is a
+way to avoid deciding.
 
-Each option is an action a reviewer of this change could take at that moment. The options differ in what would ship,
-or in when the decision is taken. `accept_narrower` ships part of the change, never all of it and never none of it.
-`keep_existing` ships nothing now. `defer` decides later, on evidence the others do not wait for. A detail is true of
-the code it cites.
+| Role | When | Label and detail |
+| --- | --- | --- |
+| `accept` | always | The change as proposed, described by what it ships and why. Grounding `proposed_change` |
+| `keep_existing` | always | Keep the code before the change, and why. Grounding `existing_code` |
+| `accept_narrower` | when a real partial version exists | Ship exactly the hunks you list in `hunks`, numbered as the request lists them, and none of the others. Pick a partial version a participant proposed in the material, grounding `participant`. Otherwise pick the smallest set of hunks that answers what the change's own report or description asks for, grounding `counterfactual`. Keep some but not all hunks. The label and detail name what ships and what is left out. Leave this role out when no such partial version exists |
+| `request` | when a participant asked for something concrete before the merge | Ask for exactly what that participant asked for, such as a test, a check or a split. Copy their words into `request` exactly as they wrote them in a review or comment the request shows. Grounding `participant`. Leave this role out when no participant asked for something concrete. Never ask for something nobody asked for |
+
+The options differ in what would ship. `accept_narrower` ships part of the change, never all of it and never none of
+it. `keep_existing` ships nothing now. `request` ships nothing until the request is met. A detail is true of the code
+it cites, and never states what any option would cost: that is told only after the decision.
 
 ## Citing lines
 

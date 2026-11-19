@@ -146,24 +146,24 @@ def blind_review_says_no() -> Run:
 
 
 def label_over_its_limit() -> Run:
-    return first(edits.edit_option(PAIR.first, "defer", {"label": "Hold until every redirect rule has a test of its own"}))
+    return first(edits.edit_option(PAIR.first, "request", {"label": "Hold until every redirect rule has a test of its own"}))
 
 
 def placeholder_outside_the_episode() -> Run:
     response = (Sentence(template="{issue:9999} asked for this.", rendered="Issue 9999 asked for this.", claims=("cl_merge_4718",)),)
-    return first(edits.edit_option(PAIR.first, "defer", {"response": response}))
+    return first(edits.edit_option(PAIR.first, "request", {"response": response}))
 
 
 def typed_number() -> Run:
-    return first(edits.edit_option(PAIR.first, "defer", {"response": (said("The project merged it 11 days after review.", ("cl_merge_4718",)),)}))
+    return first(edits.edit_option(PAIR.first, "request", {"response": (said("The project merged it 11 days after review.", ("cl_merge_4718",)),)}))
 
 
 def backticks_nothing_holds() -> Run:
-    return first(edits.edit_option(PAIR.first, "defer", {"response": (said("The project kept `strip_everything` out.", ("cl_merge_4718",)),)}))
+    return first(edits.edit_option(PAIR.first, "request", {"response": (said("The project kept `strip_everything` out.", ("cl_merge_4718",)),)}))
 
 
 def login_in_a_response() -> Run:
-    return first(edits.edit_option(PAIR.first, "defer", {"response": (said("bmerry merged it.", ("cl_merge_4718",)),)}))
+    return first(edits.edit_option(PAIR.first, "request", {"response": (said("bmerry merged it.", ("cl_merge_4718",)),)}))
 
 
 def unbound_after_sentence() -> Run:
@@ -224,7 +224,7 @@ def response_binds_a_kind_its_role_refuses() -> Run:
 
 
 def absence_without_absence_claim() -> Run:
-    return first(edits.edit_option(PAIR.first, "defer", {"response": (said("No test tried this input before the merge.", ("cl_merge_4718",)),)}))
+    return first(edits.edit_option(PAIR.first, "request", {"response": (said("No test tried this input before the merge.", ("cl_merge_4718",)),)}))
 
 
 def published_case_at_the_same_cut() -> Run:
@@ -403,7 +403,7 @@ def test_an_absence_claim_lets_the_sentence_stand(policy):
     query = {"pattern": "example\\.com:443", "paths": (SESSIONS,), "revision": HEAD_4718, "found": False}
     claim = Claim.model_validate({"id": "cl_absent", "kind": "absence", "text": "", "refs": (), "observations": (), "event": None, "query": query, "available_by": None})
     journey = edits.add_claim(run.journey, claim)
-    journey = edits.edit_option(journey, "defer", {"response": (said("No test tried this input before the merge.", ("cl_merge_4718", "cl_absent")),)})
+    journey = edits.edit_option(journey, "request", {"response": (said("No test tried this input before the merge.", ("cl_merge_4718", "cl_absent")),)})
     assert edits.gate(edits.results(first(journey), policy), "P11").passed
 
 

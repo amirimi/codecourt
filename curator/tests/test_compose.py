@@ -26,7 +26,7 @@ def number(claims: tuple[Claim, ...], kind: str, contains: str) -> int:
 
 
 def option(role: str, label: str, detail: str, grounding: str, cite: tuple[LineCite, ...]) -> FrameDraftOption:
-    return FrameDraftOption.model_validate({"role": role, "labels": (label,), "details": (detail,), "grounding": grounding, "cites": cite})
+    return FrameDraftOption.model_validate({"role": role, "labels": (label,), "details": (detail,), "grounding": grounding, "cites": cite, "hunks": (), "request": ""})
 
 
 def frame_answer(cite_line: int, situation: str, label: str = "Carry the proposed rules") -> FrameReply:
@@ -38,9 +38,7 @@ def frame_answer(cite_line: int, situation: str, label: str = "Carry the propose
         contexts=(CONTEXT,),
         options=(
             option("accept", label, "Strip on any change of scheme, host or port.", "proposed_change", cite),
-            option("accept_narrower", "Strip only on a scheme change", "Strip only when https becomes plain http.", "counterfactual", cite),
             option("keep_existing", "Keep the host comparison", "Strip only when the hostname differs.", "existing_code", (LineCite(excerpt="sessions", side="before", line=245),)),
-            option("defer", "Hold for more redirect tests", "Ask for tests across ports first.", "counterfactual", (LineCite(excerpt="tests", side="after", line=1612),)),
         ),
     )
 
@@ -62,7 +60,6 @@ def reveal_answer(claims: tuple[Claim, ...], report_template: str) -> RevealAnsw
     history = number(claims, "attributed_position", "Requests removes Authorization header")
     report = number(claims, "attributed_position", "The authorization header is stripped")
     later = number(claims, "attributed_position", "Fixed bug with unintended")
-    absence = number(claims, "absence", "No test")
     interpretation = number(claims, "interpretation", "lesson")
     return RevealAnswer(
         beats=(
@@ -72,9 +69,7 @@ def reveal_answer(claims: tuple[Claim, ...], report_template: str) -> RevealAnsw
         ),
         responses=(
             RevealResponse(role="accept", sentences=sentence("You carried what shipped in {release:v2.20.0}, where the explicit port call returned true.", (released, observed))),
-            RevealResponse(role="accept_narrower", sentences=sentence("The project shipped the full comparison in {release:v2.20.0}, and its follow-up notes named default ports.", (released, later))),
             RevealResponse(role="keep_existing", sentences=sentence("At the reviewed revision the explicit port call returned true.", (observed,))),
-            RevealResponse(role="defer", sentences=sentence("No test passed an explicit default port against none.", (absence,))),
         ),
         payoff=sentence("Normalise a value that has two spellings before comparing it.", (interpretation,)),
     )
@@ -83,7 +78,7 @@ def reveal_answer(claims: tuple[Claim, ...], report_template: str) -> RevealAnsw
 def review_yes(count: int) -> RevealReview:
     return RevealReview(
         sentences=tuple(SentenceVerdict(sentence=f"S{index}", verdict="yes", claims=(), note="") for index in range(1, count + 1)),
-        findings=tuple(RevealFinding(rule=rule, verdict="yes", cites=(), note="Holds.") for rule in ("U1", "U2", "U3", "U4")),
+        findings=tuple(RevealFinding(rule=rule, verdict="yes", cites=(), note="Holds.") for rule in ("U1", "U2", "U3", "U4", "U5")),
     )
 
 
@@ -104,7 +99,7 @@ def test_a_scripted_journey_composes_a_plan_whose_frame_manifest_is_the_admitted
     plan_record = composed.plan
     assert [beat.phase for beat in plan_record.beats] == ["entry", "explore", "decide", "reveal", "after", "after"]
     assert plan_record.central_claim == central_claim(found.episode, found.cut, claims)
-    assert [option.role for option in plan_record.decisions[0].options] == ["accept", "accept_narrower", "keep_existing", "defer"]
+    assert [option.role for option in plan_record.decisions[0].options] == ["accept", "keep_existing"]
     assert plan_record.beats[3].prose["title"][0].rendered == "Requests 2.20.0 ships the new rules."
     report_quote = plan_record.quotes[1]
     version = found.episode.version(report_quote.version_id)
@@ -219,7 +214,7 @@ def test_a_sentence_refused_through_both_repair_rounds_takes_its_template(policy
 def test_a_payoff_refused_through_both_repair_rounds_stops_the_candidate(policy):
     found = first_material()
     claims = claims_of(found)
-    refusing = review_yes(14).model_copy(update={"sentences": (SentenceVerdict(sentence="S14", verdict="no", claims=(), note="The lesson goes past its claim."),)})
+    refusing = review_yes(14).model_copy(update={"sentences": (SentenceVerdict(sentence="S12", verdict="no", claims=(), note="The lesson goes past its claim."),)})
     model = scripted({
         "frame": [frame_answer(132, SITUATION)],
         "review_blind": [BLIND_YES],
