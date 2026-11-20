@@ -11,7 +11,7 @@ import shutil
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from curator.domain.budget import Meter
@@ -77,7 +77,7 @@ class Pipeline:
     policy: Policy
     profile: Profile
     catalogue: Callable[[], tuple[CatalogueEntry, ...]]
-    horizon: date
+    clock: Callable[[], datetime]
 
 
 @dataclass
@@ -189,7 +189,7 @@ def blob_record(pipeline: Pipeline, path: str, revision: str, data: bytes, avail
         text_sha256=None,
         created_at=None,
         edited_at=None,
-        fetched_at=datetime.now(UTC),
+        fetched_at=pipeline.clock(),
         available_by=available_by,
         availability_basis=basis,
         availability_refs=refs,

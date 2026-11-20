@@ -13,7 +13,7 @@ from curator.adapters.http import ReplayHttp
 from curator.adapters.licode_contract import Checkout
 from curator.adapters.sandbox import RecordedSandbox
 from curator.adapters.store import FileStore
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from curator.domain.contracts import CodeRevisions, Cut, Episode, Observation, SourceResult
 from curator.domain.families import REGISTRY
 from curator.domain.outcome import Abstain
@@ -188,7 +188,7 @@ def real_sources(store: FileStore, profile, policy) -> SourceReader:
 def assemble_with(sources: SourceReader, store: FileStore, profile, policy, licode: Checkout) -> Episode | Abstain:
     git = ReplayGit(store=store, repository=REPOSITORY)
     sandbox = RecordedSandbox(inner=None, store=store, run_id=RUN_ID, harness=harness(licode))
-    found = assemble(SEED, reference_finding(policy, profile, licode), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
+    found = assemble(SEED, reference_finding(policy, profile, licode), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time), None)
     if isinstance(found, Abstain):
         return found
     assert not found.stopped, found.stopped

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 
 from curator.domain.change_hunks import shown_change
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from curator.domain.contracts import Observation, Probe, SlotLimits, Usage
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy
@@ -34,7 +34,7 @@ def material(built: Reference, index: int) -> Material:
 
 
 def meter(policy: Policy) -> Meter:
-    return Meter(limits=policy.budget, price=policy.price())
+    return Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time)
 
 
 @dataclass(frozen=True)

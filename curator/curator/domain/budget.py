@@ -3,6 +3,7 @@ stops with `budget_paused`, which is never read as complete."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from curator.domain.contracts import Usage
@@ -13,16 +14,24 @@ class BudgetExhausted(RuntimeError):
     pass
 
 
+def no_time() -> float:
+    """The stopwatch of a replay. Every answer comes from the store, so no batch takes time and a replayed bundle is
+    the same on every run."""
+    return 0.0
+
+
 def model_cost(price: Price, input_tokens: int, output_tokens: int) -> float:
     return (input_tokens * price.input_per_million + output_tokens * price.output_per_million) / 1_000_000
 
 
 @dataclass
 class Meter:
-    """What one episode has spent. Model cost is reserved before a request from the price table."""
+    """What one episode has spent. Model cost is reserved before a request from the price table, and sandbox time is
+    read from `stopwatch`."""
 
     limits: EpisodeBudget
     price: Price
+    stopwatch: Callable[[], float]
     requests: int = 0
     bytes: int = 0
     model_requests: int = 0

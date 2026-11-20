@@ -13,7 +13,7 @@ from pydantic import JsonValue
 from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import record_exchange
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.services.fetch import GitHubSources
@@ -123,7 +123,7 @@ def sources_over(http: Http, store: Store, git: GitObjects, policy: Policy, prof
         graphql=GitHubGraphql(rest),
         git=git,
         store=store,
-        meter=meter or Meter(limits=policy.budget, price=policy.price()),
+        meter=meter or Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time),
         policy=policy,
         profile=profile,
         clock=lambda: NOW,

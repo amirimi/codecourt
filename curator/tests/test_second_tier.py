@@ -23,6 +23,9 @@ class Runner:
 class Clock:
     seconds: float = 0.0
 
+    def stopwatch(self) -> float:
+        return 0.0
+
     def charge_tests(self, seconds: float) -> None:
         self.seconds += seconds
 

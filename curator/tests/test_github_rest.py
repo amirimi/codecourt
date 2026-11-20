@@ -6,7 +6,7 @@ import pytest
 from curator.adapters.github_rest import API, COMMIT_CAP, FILE_CAP, dated_query, search_url
 from curator.adapters.http import LiveHttp, conditional_key
 from curator.adapters.store import FileStore
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from curator.services.ports import BudgetPaused
 from tests.sources_support import NOW, FakeHttp, reply, rest_over
 
@@ -17,7 +17,7 @@ COMMITS = f"{API}/repos/psf/requests/pulls/1/commits"
 
 @pytest.fixture
 def meter(policy):
-    return Meter(limits=policy.budget, price=policy.price())
+    return Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time)
 
 
 def page_of(start, count):
@@ -161,7 +161,7 @@ def test_a_search_reporting_incomplete_results_on_a_single_day_is_partial(tmp_pa
 def test_a_meter_that_refuses_pauses_the_request(tmp_path, policy):
     store = FileStore(tmp_path)
     url = f"{API}/repos/psf/requests/pulls/1"
-    meter = Meter(limits=policy.budget.model_copy(update={"http_requests": 0}), price=policy.price())
+    meter = Meter(limits=policy.budget.model_copy(update={"http_requests": 0}), price=policy.price(), stopwatch=no_time)
     http = FakeHttp(store, {url: [reply(200, {"number": 1})]})
     with pytest.raises(BudgetPaused):
         rest_over(http, store).get(url, meter)

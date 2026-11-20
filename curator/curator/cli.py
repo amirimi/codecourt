@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
@@ -29,7 +30,7 @@ from curator.adapters.package_data import policy_file, profile_file, profile_fil
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from curator.domain.consequence import STRENGTH, Consequence, Finding, Held, NoConsequence, Trajectory, trajectories
 from curator.domain.contracts import Seed
 from curator.domain.lineage import Lineage, interest
@@ -81,8 +82,8 @@ def policy_and_profile(profile_key: str) -> tuple[Policy, Profile]:
     return load_policy(policy_file(), REGISTRY), load_profile(profile_file(profile_key))
 
 
-def meter_for(policy: Policy) -> Meter:
-    return Meter(limits=policy.budget, price=policy.price())
+def meter_for(policy: Policy, stopwatch: Callable[[], float]) -> Meter:
+    return Meter(limits=policy.budget, price=policy.price(), stopwatch=stopwatch)
 
 
 def rest_over(http: Http, store: Store, token: str) -> GitHubRest:
@@ -125,9 +126,9 @@ def licode_target(store: FileStore, checkout: Checkout, profile: Profile) -> Lic
     return LicodeCase(profile=profile, checkout=checkout, python=python)
 
 
-def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path, adapter: LicodeCase) -> Pipeline:
+def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path, adapter: LicodeCase, clock: Callable[[], datetime]) -> Pipeline:
     rest = rest_over(http, store, token)
-    sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
+    sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=clock, resolve=resolve_host)
     return Pipeline(
         store=store,
         sources=sources,
@@ -140,7 +141,7 @@ def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | Recordi
         policy=policy,
         profile=profile,
         catalogue=lambda: catalogue(tree),
-        horizon=date.today(),
+        clock=clock,
     )
 
 
@@ -205,6 +206,8 @@ class Adapters:
     tests: DockerTestRunner | None
     live: OpenRouterModel | None
     target: LicodeCase
+    clock: Callable[[], datetime]
+    stopwatch: Callable[[], float]
 
 
 @dataclass
@@ -218,10 +221,10 @@ class FunctionReport:
         return sum(report.usage.cost_usd for report in self.builds if report.usage is not None)
 
 
-def meter_within(policy: Policy, remaining: float) -> Meter:
+def meter_within(policy: Policy, remaining: float, stopwatch: Callable[[], float]) -> Meter:
     """An episode's meter, its cost cap lowered to what the run has left."""
     limits = policy.budget.model_copy(update={"cost_usd": min(policy.budget.cost_usd, remaining)})
-    return Meter(limits=limits, price=policy.price())
+    return Meter(limits=limits, price=policy.price(), stopwatch=stopwatch)
 
 
 @dataclass(frozen=True)
@@ -255,7 +258,7 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
     sandbox = RecordedSandbox(inner=adapters.inner, store=store, run_id=run_id, harness=harness_sha256(adapters.target.checkout.harness()))
     suite = suite_tools(store, run_id, policy, adapters.tests)
     building = Building(adapters=adapters, policy=policy, profile=profile, model=recorded_model(store, policy, run_id, adapters.live), sandbox=sandbox, suite=suite, tree=tree, remaining=remaining)
-    table = table_builder(store, policy, profile, git, sandbox, suite, run_id).build(found, profile.window.since)
+    table = table_builder(store, policy, profile, git, sandbox, suite, run_id, adapters.stopwatch).build(found, profile.window.since)
     report = FunctionReport(function=function)
     for result in sorted(trajectories(table, found, policy.lineage.chain), key=held_last):
         match result:
@@ -282,8 +285,8 @@ def build_change(building: Building, report: FunctionReport, finding: Finding) -
         report.lines.append(f"{cut}\tbudget_paused\tthe run's model money is spent")
         return
     adapters, policy, profile = building.adapters, building.policy, building.profile
-    meter = meter_within(policy, left)
-    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree, adapters.target)
+    meter = meter_within(policy, left, adapters.stopwatch)
+    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree, adapters.target, adapters.clock)
     seed = seed_for(pipeline, finding)
     if seed is None:
         report.lines.append(f"{cut}\tfix_without_introducer\tthe seeding commit belongs to no merged pull request")
@@ -313,9 +316,29 @@ def held_refusal(pipeline: Pipeline, seed: Seed, finding: Finding, tree: Path) -
     return None
 
 
+def replay_clock(store: FileStore) -> Callable[[], datetime]:
+    """A replay's clock: the moment the store's last response was recorded, so a replayed bundle and the date its case
+    is checked through are the same on every run."""
+    recorded = store.recorded_until()
+    if recorded is None:
+        raise CommandStopped(f"the store at {store.root} holds no recorded response to replay")
+    return lambda: recorded
+
+
 def replay_adapters(store: FileStore, profile: Profile, target: LicodeCase) -> Adapters:
-    """Adapters answered from the store alone: no network, no Docker, no model."""
-    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=None, target=target)
+    """Adapters answered from the store alone: no network, no Docker, no model, and no clock."""
+    return Adapters(
+        store=store,
+        http=ReplayHttp(store),
+        token="replay",
+        git=ReplayGit(store, profile.repository),
+        inner=None,
+        tests=None,
+        live=None,
+        target=target,
+        clock=replay_clock(store),
+        stopwatch=no_time,
+    )
 
 
 def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: LicodeCase) -> Adapters:
@@ -329,6 +352,8 @@ def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profil
         tests=live_runner(store, policy, profile),
         live=live_model(policy),
         target=target,
+        clock=utc_now,
+        stopwatch=time.perf_counter,
     )
 
 
@@ -443,13 +468,13 @@ def lineage_line(index: int, lineage: Lineage, horizon: date) -> str:
     return f"{index}\t{lineage.key}\t{','.join(keys) or '-'}\t{found.tested} tested\t{found.changed} changed"
 
 
-def table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, run_id: str) -> TableBuilder:
+def table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, run_id: str, stopwatch: Callable[[], float]) -> TableBuilder:
     return TableBuilder(
         git=git,
         profile=profile,
         sandbox=sandbox,
         files=PackageFiles(git=git, roots=profile.package_roots),
-        tier=second_tier(suite, git, profile, policy, meter_for(policy)),
+        tier=second_tier(suite, git, profile, policy, meter_for(policy, stopwatch)),
         limits=policy.lineage,
         repeats=policy.sandbox.repeats,
         budget=RepositoryBudget(seconds=policy.lineage.sandbox_seconds),
@@ -459,11 +484,13 @@ def table_builder(store: FileStore, policy: Policy, profile: Profile, git: Repla
 def standalone_table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, replay: bool, run_id: str, harness: Path) -> TableBuilder:
     inner = None
     tests = None
+    stopwatch: Callable[[], float] = no_time
     if not replay:
         inner = DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow)
         tests = live_runner(store, policy, profile)
+        stopwatch = time.perf_counter
     sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(harness))
-    return table_builder(store, policy, profile, git, sandbox, suite_tools(store, run_id, policy, tests), run_id)
+    return table_builder(store, policy, profile, git, sandbox, suite_tools(store, run_id, policy, tests), run_id, stopwatch)
 
 
 def run_table(arguments: argparse.Namespace) -> int:

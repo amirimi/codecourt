@@ -26,7 +26,7 @@ from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
 from curator.adapters.package_data import policy_file, profile_file
 from curator.adapters.store import FileStore
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from curator.domain.families import REGISTRY
 from curator.domain.policy import load_policy
 from curator.domain.profile import load_profile
@@ -110,7 +110,7 @@ def read(name: str, store: FileStore, clone: Path) -> None:
             graphql=GitHubGraphql(rest),
             git=RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository),
             store=store,
-            meter=Meter(limits=policy.budget, price=policy.price()),
+            meter=Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time),
             policy=policy,
             profile=profile,
             clock=utc_now,

@@ -23,7 +23,7 @@ from curator.adapters.licode_contract import Checkout, open_checkout
 from curator.adapters.package_data import policy_file, profile_file
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox
 from curator.adapters.store import FileStore
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from curator.domain.families import REGISTRY
 from curator.domain.policy import load_policy
 from curator.domain.profile import load_profile
@@ -134,9 +134,9 @@ def record(store: FileStore, profile_key: str, clone: Path, licode: Checkout) ->
         http = ReplayFirstHttp(replay=ReplayHttp(store), live=LiveHttp(store=store, client=client, clock=utc_now))
         rest = GitHubRest(http=http, store=store, token=token(), clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
         git = ReplayFirstGit(replay=ReplayGit(store, profile.repository), live=RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository))
-        sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=Meter(limits=policy.budget, price=policy.price()), policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
+        sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time), policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
         sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id=RUN_ID, harness=harness(licode))
-        episode = assemble(SEED, reference_finding(policy, profile, licode), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
+        episode = assemble(SEED, reference_finding(policy, profile, licode), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time), None)
         print(f"assemble returned {type(episode).__name__}")
 
 

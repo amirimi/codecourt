@@ -16,7 +16,7 @@ from curator.adapters.licode_contract import Checkout
 from curator.adapters.sandbox import harness_sha256
 from curator.cli import standalone_table_builder
 from curator.adapters.store import FileStore
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from curator.domain.consequence import Consequence, Finding, trajectories
 from curator.domain.contracts import Episode, Observation, Probe, Seed
 from curator.domain.families import REGISTRY
@@ -109,7 +109,7 @@ def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox
     store = FileStore(scratch / "store")
     shutil.copytree(golden, store.root)
     sources = sources_over(ReplayHttp(store), store, git, policy, profile)
-    meter = Meter(limits=policy.budget, price=policy.price())
+    meter = Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time)
     assembled = assemble(SEED, reference_finding(policy, profile, licode), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, meter, None)
     episode = assembled
     if isinstance(assembled, Assembled):

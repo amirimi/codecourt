@@ -133,21 +133,13 @@ def test_the_reveal_ends_on_what_the_function_still_does_at_its_newest_change(bu
     assert case["unwind"][-1]["aside"] == "At the newest change to the function, the same call returned False."
 
 
-def without_clock_readings(bundle: dict) -> str:
-    """The bundle's hash without the two values a replay reads from the clock: when each version was fetched and how
-    long the sandbox took."""
-    for version in bundle["versions"]:
-        version.pop("fetched_at")
-    bundle["usage"].pop("sandbox_seconds")
-    return hashlib.sha256(json.dumps(bundle, sort_keys=True).encode()).hexdigest()
+def digests(folder: Path) -> dict[str, str]:
+    return {str(path.relative_to(folder)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(folder.rglob("*")) if path.is_file() and "__pycache__" not in path.parts}
 
 
-def test_the_built_case_and_its_track_are_byte_for_byte_those_main_built_before_the_case_contract(built, licode):
+def test_the_replayed_case_and_its_track_are_byte_for_byte_the_frozen_build(built, licode):
+    """A replay reads its clock from the store, so every file is the same on every run and on every day."""
     expected = json.loads(DIGESTS.read_text())
     (key,) = new_cases(licode, built.tree)
-    folder = built.tree / "cases" / key
-    bundle = folder / "evidence" / "bundle.json"
-    found = {str(path.relative_to(folder)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(folder.rglob("*")) if path.is_file() and path != bundle and "__pycache__" not in path.parts}
     track = hashlib.sha256((built.tree / "journeys" / "requests-credentials.yaml").read_bytes()).hexdigest()
-    assert (key, found, track) == (expected["key"], expected["files"], expected["track"])
-    assert without_clock_readings(json.loads(bundle.read_text())) == expected["bundle_without_clock_readings"]
+    assert (key, digests(built.tree / "cases" / key), track) == (expected["key"], expected["files"], expected["track"])
