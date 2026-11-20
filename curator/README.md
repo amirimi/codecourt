@@ -9,7 +9,7 @@ The curator rebuilds an engineering episode from a project's public history and 
 5. **Validate.** Every gate in [docs/curator.md](../docs/curator.md) section 10, decided by code.
 6. **Write.** Render each journey that passed as a case folder, prove them against LiCode's own fixture check and evidence check in a scratch copy, then write them into the target tree.
 
-The rulebook is [docs/curator.md](../docs/curator.md). Section 20 records where the code departs from earlier text and why.
+The rulebook is [docs/curator.md](../docs/curator.md), and section 20 records where the code departs from earlier text and why. The decisions that shaped it and the checks it was written against are in [docs/curator-history.md](../docs/curator-history.md). Every gate, review rule and editorial flag is one record in `curator/domain/rules.py`, from which the prompts and the rulebook's gate tables are rendered.
 
 ## Set up
 

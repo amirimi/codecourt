@@ -73,6 +73,8 @@ provenance:
 
 A journey case asks no question in words, because its title, code, drawing and directions carry the decision. Every piece of prose beside the code holds at most two sentences, and startup refuses a third. That covers the `situation` in at most 120 characters, the `lesson` in at most 200, each `echo`, an event's `text` and `aside`, and a step's `text`. A sentence ends at a full stop, question mark or exclamation mark followed by a space and a capital letter or a backtick, outside inline code.
 
+These limits and the sentence rule live in `app/case_contract.py`, the case contract, at case format 1. The loader and the curator both read them from there. A change to the contract that an existing case would fail must raise `CASE_FORMAT`, and the curator refuses a format it does not support.
+
 An optional `context` of at most three sentences and 400 characters says what the code is for and how callers reach it. It shows under the situation, before the call, for a reader new to the project. The curator writes one for every case it makes, and a hand-written case may leave it out.
 
 ### Directions

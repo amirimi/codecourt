@@ -1,5 +1,5 @@
 """The reference episode from seed psf/requests#4851 alone, offline: git answers and sandbox batches replay from the
-golden store, and the REST captures through the real GitHubSources over replay. Expectations are docs/curator.md sections 2 and 15."""
+golden store, and the REST captures through the real GitHubSources over replay. Expectations are section 2 of docs/curator-history.md and section 15 of docs/curator.md."""
 
 import shutil
 from dataclasses import dataclass
