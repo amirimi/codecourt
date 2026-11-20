@@ -5,6 +5,7 @@ on:
     paths:
       - "curator/**"
       - "app/case_contract.py"
+      - "docs/curator.md"
       - "app/evidence_harness.py"
       - "requirements.txt"
       - ".github/workflows/curator.yml"
@@ -13,6 +14,7 @@ on:
     paths:
       - "curator/**"
       - "app/case_contract.py"
+      - "docs/curator.md"
       - "app/evidence_harness.py"
       - "requirements.txt"
       - ".github/workflows/curator.yml"

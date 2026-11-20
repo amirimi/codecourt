@@ -153,7 +153,7 @@ def test_a_second_delivery_with_nothing_new_makes_no_branch(tmp_path, requests_p
     repository = Repository(scratch=tmp_path, licode=licode)
     delivery = deliver(tree, repository, Pulls(carried=frozenset(keys)), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.branches == []
-    assert delivery.lines == ["nothing new to deliver"]
+    assert delivery.lines() == ["nothing new to deliver"]
 
 
 def test_a_failing_check_stops_before_the_push_and_discards_the_branch(tmp_path, requests_profile, licode):
@@ -164,7 +164,7 @@ def test_a_failing_check_stops_before_the_push_and_discards_the_branch(tmp_path,
     assert repository.pushed == [] and pulls.opened == []
     assert repository.discarded == repository.branches
     assert delivery.failed
-    assert "case.yaml: unknown field" in delivery.lines[-1]
+    assert "case.yaml: unknown field" in delivery.lines()[-1]
 
 
 def test_a_third_challenge_waits_for_the_next_delivery_and_is_named(tmp_path, requests_profile, licode):
@@ -172,7 +172,7 @@ def test_a_third_challenge_waits_for_the_next_delivery_and_is_named(tmp_path, re
     repository = Repository(scratch=tmp_path, licode=licode)
     delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert len(repository.commits) == 2
-    assert f"{keys[2]}\tleft for the next delivery" in delivery.lines
+    assert f"{keys[2]}\tleft for the next delivery" in delivery.lines()
 
 
 def test_the_body_holds_each_challenge_s_evidence_for_the_owner(requests_profile, licode):
@@ -204,7 +204,7 @@ def test_cards_that_do_not_render_stop_the_delivery_before_any_commit_or_push(tm
     delivery = deliver(tree, repository, pulls, Checks(result=PASSING, cards=False), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.commits == [] and repository.pushed == [] and pulls.opened == []
     assert repository.discarded == repository.branches
-    assert delivery.failed and "@playwright/test" in delivery.lines[-1]
+    assert delivery.failed and "@playwright/test" in delivery.lines()[-1]
 
 
 def test_a_rebuilt_case_the_base_holds_with_another_bundle_is_delivered_as_an_update_and_an_unchanged_one_is_not(tmp_path, requests_profile, licode):
@@ -214,7 +214,7 @@ def test_a_rebuilt_case_the_base_holds_with_another_bundle_is_delivered_as_an_up
     shutil.copytree(tree / "cases" / keys[0], held)
     (held / "stale.txt").write_text("left by an older build\n")
     unchanged = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
-    assert unchanged.lines == ["nothing new to deliver"]
+    assert unchanged.lines() == ["nothing new to deliver"]
     (held / "evidence" / "bundle.json").write_text("{}\n")
     updated = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert [message for message, _ in repository.commits] == [f"Update the curated case {keys[0]}"]

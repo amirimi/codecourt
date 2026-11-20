@@ -18,6 +18,7 @@ from curator.domain.contracts import Bundle
 from curator.domain.policy import DeliveryPolicy
 from curator.domain.profile import Profile
 from curator.domain.review_body import review_body
+from curator.domain.runs import CandidateRecord
 from curator.services.ports import AppChecks, DeliveryRepository, PullRequests
 from curator.services.validate import first_failure
 from curator.services.write import case_folder, journey_stats, place
@@ -49,9 +50,27 @@ class Candidate:
 
 @dataclass
 class Delivery:
-    lines: list[str] = field(default_factory=list)
+    """Each challenge considered, with what became of it, and the pull request opened or the reason none was."""
+
+    candidates: list[CandidateRecord] = field(default_factory=list)
+    stopped: str | None = None
     url: str | None = None
-    failed: bool = False
+
+    @property
+    def failed(self) -> bool:
+        return self.stopped is not None
+
+    def note(self, key: str, outcome: str, reason: str) -> None:
+        self.candidates.append(CandidateRecord(function=None, subject=key, outcome=outcome, reason=reason))
+
+    def lines(self) -> list[str]:
+        if not self.candidates:
+            return ["nothing new to deliver"]
+        lines = [f"{candidate.subject}\tleft for the next delivery" for candidate in self.candidates if candidate.outcome == "waiting"]
+        if self.stopped is not None:
+            return [*lines, f"stopped before the push: {self.stopped}"]
+        lines += [f"{candidate.subject}\tdelivered" for candidate in self.candidates if candidate.outcome == "delivered"]
+        return [*lines, f"opened {self.url}"]
 
 
 def built_keys(tree: Path) -> list[tuple[float, str]]:
@@ -114,10 +133,10 @@ def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, che
     delivery = Delivery()
     waiting = candidates(tree, repository, pulls.open_cases(), profiles, layout)
     if not waiting:
-        delivery.lines.append("nothing new to deliver")
         return delivery
     chosen, left = waiting[: policy.challenges], waiting[policy.challenges :]
-    delivery.lines.extend(f"{candidate.key}\tleft for the next delivery" for candidate in left)
+    for candidate in left:
+        delivery.note(candidate.key, "waiting", "left for the next delivery")
     branch = f"curator/{today.isoformat()}-{chosen[0].key}"
     root = repository.branch(branch)
     try:
@@ -127,6 +146,12 @@ def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, che
     return delivery
 
 
+def stop(delivery: Delivery, chosen: list[Candidate], reason: str) -> None:
+    delivery.stopped = reason
+    for candidate in chosen:
+        delivery.note(candidate.key, "stopped", reason)
+
+
 def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate], repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, layout: Layout) -> None:
     """Commit each challenge with its cards, check the checkout, then push and open the pull request when the checks
     pass."""
@@ -134,16 +159,14 @@ def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate],
         lay(root, candidate, layout)
         rendered = checks.render_cards(root)
         if not rendered.passed:
-            delivery.lines.append(f"stopped before the push: the cards did not render: {rendered.detail}")
-            delivery.failed = True
+            stop(delivery, chosen, f"the cards did not render: {rendered.detail}")
             return
         repository.commit(root, commit_message(candidate))
     stopped = first_failure(checks.check(root, chosen[0].profile))
     if stopped is not None:
-        delivery.lines.append(f"stopped before the push: {stopped.reason}: {stopped.detail}")
-        delivery.failed = True
+        stop(delivery, chosen, f"{stopped.reason}: {stopped.detail}")
         return
     repository.push(root, branch)
     delivery.url = pulls.open(branch, title(chosen), review_body(tuple(candidate.bundle for candidate in chosen)))
-    delivery.lines.extend(f"{candidate.key}\tdelivered" for candidate in chosen)
-    delivery.lines.append(f"opened {delivery.url}")
+    for candidate in chosen:
+        delivery.note(candidate.key, "delivered", delivery.url)

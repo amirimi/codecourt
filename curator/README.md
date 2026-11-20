@@ -39,10 +39,15 @@ Run from `curator/`, where `--licode ..` names the checkout around it. `--store`
 | --- | --- |
 | `uv run python -m curator lineage <profile>` | Ranks every function of the profile's package by the interest of its history, from git alone. `--path` reads one file |
 | `uv run python -m curator table <profile> <path>::<function> --licode ..` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its trajectory, and for a fix or a revert its chain to today |
-| `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --licode ..` | Tables one function, then builds each behaviour change with a consequence live and writes the cases that pass every gate into a fixture tree. `--spend` caps the model's cost, 3 US dollars by default |
-| `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --replay --licode ..` | The same build answered from the store alone: no network, no Docker, no model |
-| `uv run python -m curator run <profile> --tree <fixtures> --licode ..` | The development run: ranks the profile's functions, then tables and builds the top ten until `--spend` is used up |
+| `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --licode ..` | Tables one function, then builds each behaviour change with a consequence from the store alone, and writes the cases that pass every gate into a fixture tree |
+| `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --licode .. --live` | The same build reading GitHub, running Docker and calling the model. `--spend` caps the model's cost, 3 US dollars by default |
+| `uv run python -m curator run <profile> --tree <fixtures> --licode ..` | The development run: ranks the profile's functions, then tables and builds the top ten live until `--spend` is used up |
+| `uv run python -m curator replay <run> --licode ..` | Rebuilds a recorded build from the store alone and checks that it writes the same cases byte for byte |
+| `uv run python -m curator status` | Prints every recorded run: spend against cap, the policy and prompt hashes, and each candidate's outcome and reason. Give a run's id to print that run alone |
 | `uv run python -m curator deliver --tree <fixtures> --licode ..` | Opens one pull request with the two oldest challenges in the tree that are not yet on `main` or in an open curator pull request, after it rewrites the stats file, renders the cards, and LiCode's checks and fixture tests pass in a worktree. It needs `uv`, Node and the frontend's installed packages. Run it with `GITHUB_TOKEN` unset, so `gh` uses your own session. Nothing merges |
+| `uv run python -m curator record reference --licode ..` | Builds the reference live into the store, reusing every reply it already holds. `--spend` caps the model's cost, 1 US dollar by default |
+
+`build`, `run`, `replay`, `deliver` and `record reference` each write a run manifest under the store's `runs/<run>/manifest.json`. It names the command, the policy and prompt hashes, the model, the cap and the spend, the fixture tree the run started from, every candidate's outcome with its reason, and the cases written. A replay reads its clock from the store, so replaying a replay writes the same bytes.
 
 Publishing is not built. Nothing here opens a pull request, merges or deploys.
 
@@ -61,8 +66,18 @@ cp -r tests/golden/reference-build /tmp/store
 cp -r ../app/fixtures /tmp/fixtures
 rm -r /tmp/fixtures/cases/redirect-auth-root-uri /tmp/fixtures/cases/redirect-auth-default-ports
 sed -i '/redirect-auth-root-uri/d; /redirect-auth-default-ports/d' /tmp/fixtures/journeys/requests-credentials.yaml
-uv run python -m curator --store /tmp/store build psf-requests src/requests/sessions.py::SessionRedirectMixin.should_strip_auth --tree /tmp/fixtures --replay --licode ..
+uv run python -m curator --store /tmp/store build psf-requests src/requests/sessions.py::SessionRedirectMixin.should_strip_auth --tree /tmp/fixtures --licode ..
+uv run python -m curator --store /tmp/store status
 ```
+
+A change to `policy.yaml`'s `model` section or to a prompt changes every model job key, so the reference must be recorded again. Copy the frozen store, add a full clone of psf/requests at the commit it was recorded from under `clones/psf-requests.full.git`, record, then freeze the store back:
+
+```sh
+cp -r tests/golden/reference-build /tmp/reference
+uv run python -m curator --store /tmp/reference record reference --licode ..
+```
+
+Freeze it by copying `/tmp/reference` over `tests/golden/reference-build` without its `clones/`, `reference/` and `licode-environment/` folders, which hold the clone, the scratch fixture tree and LiCode's interpreter.
 
 ## Tests
 
