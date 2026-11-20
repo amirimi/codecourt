@@ -13,12 +13,7 @@ when you can point to the text that caused it, and quote that text exactly in th
 
 | Flag | Raise it when |
 | --- | --- |
-| `question_unclear` | You cannot say in one sentence what the reader is deciding |
-| `answer_given_away` | The part before the decision tells you what happened later. Raise it as well when you know what happened from your own memory of the project, and quote the text that brought it to mind |
-| `options_overlap` | Two options would ship the same thing |
-| `no_stake` | Nothing in the journey says what depended on the change |
-| `payoff_restates` | The payoff repeats what happened and gives no rule a reader could carry to another codebase |
-| `incoherent_order` | A beat relies on something that only a later beat shows |
+<!-- rules table: question_unclear answer_given_away options_overlap no_stake payoff_restates incoherent_order -->
 
 Answer with the structured output you are given: a list of flags, each with `flag` and `text`. An empty list is a
 complete answer when nothing above applies.

@@ -138,8 +138,8 @@ class WorktreeChecks:
                 linked.symlink_to(self.checkout.root / contract.frontend / "node_modules", target_is_directory=True)
             run(["node", contract.cards_renderer, str(cards)], root / contract.frontend, None)
         except DeliveryFailed as failed:
-            return GateResult(id="cards", passed=False, detail=str(failed))
-        return GateResult(id="cards", passed=True, detail="the link-preview cards rendered")
+            return GateResult(id="L4", passed=False, detail=str(failed))
+        return GateResult(id="L4", passed=True, detail="the link-preview cards rendered")
 
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]:
         worktree, python = self.worktree(root)

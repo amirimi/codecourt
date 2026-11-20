@@ -51,14 +51,7 @@ so no cite can name it, and nothing may be said about the lines it stands for.
 
 ## What you must never write
 
-- Nothing may name a failure, a verdict, or anything that happened after the merge. You do not know whether the change
-  was later corrected, and the reader must not be told.
-- None of the words the request lists, nor their other forms, outside the change's own title and outside code in
-  backticks.
-- No identifier, number, version, issue or pull request number that the material does not hold.
-- No number typed as digits unless it appears in the shown code. Write a pull request or issue reference only as the
-  placeholder `{pr:N}` or `{issue:N}`, and only for one the material names.
-- No person's name or login.
+<!-- rules bullets: B1 T4 T3 P3 P5 -->
 
 ## Style
 

@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field, replace
-from importlib.resources import files
 from typing import TypeVar
 
 from pydantic import BaseModel
@@ -69,6 +68,8 @@ from curator.domain.policy import Policy
 from curator.domain.plan_reading import Shown
 from curator.domain.prose_check import backticked, literal_parts, numbers, states_absence
 from curator.domain.templates import beat_template, end_state_template, response_template
+from curator.domain.rules import rule_ids
+from curator.services.rulebook import prompt
 from curator.services.briefs import Brief, Located, Material, beat_labels, blind_brief, frame_brief, frame_context, reveal_brief, reveal_context, review_brief, version_name
 from curator.services.ports import Model, ModelOutputInvalid, ModelRefused, ModelRequest, Partials
 from curator.services.slots import Refusals, cited_slots, located_problems
@@ -81,9 +82,9 @@ REVEAL_TOKENS = 16_000
 REVIEW_TOKENS = 8_000
 EXPECTED_OUTPUT_SHARE = 4
 CHARACTERS_PER_TOKEN = 3
-BLIND_RULES = ("B1", "B2", "B3", "B4", "B5")
+BLIND_RULES = rule_ids("blind_review")
 ENTRY_SLOTS = ("topic", "area", "situation", "context")
-REVEAL_RULES = ("U1", "U2", "U3", "U4", "U5")
+REVEAL_RULES = rule_ids("second_review")
 REVEAL_FIELDS = ("tab", "title", "text", "aside")
 REPAIR_ROUNDS = 2
 REPAIRED_STAGES = ("frame", "reveal")
@@ -99,13 +100,7 @@ class Prompts(Frozen):
 
 
 def load_prompts() -> Prompts:
-    folder = files("curator").joinpath("prompts")
-    return Prompts(
-        frame=folder.joinpath("frame.md").read_text(),
-        review_blind=folder.joinpath("review_blind.md").read_text(),
-        reveal=folder.joinpath("reveal.md").read_text(),
-        review_reveal=folder.joinpath("review_reveal.md").read_text(),
-    )
+    return Prompts(frame=prompt("frame"), review_blind=prompt("review_blind"), reveal=prompt("reveal"), review_reveal=prompt("review_reveal"))
 
 
 @dataclass(frozen=True)
