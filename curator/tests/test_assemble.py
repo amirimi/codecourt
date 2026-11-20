@@ -10,9 +10,10 @@ import pytest
 
 from curator.adapters.git_objects import ReplayGit
 from curator.adapters.http import ReplayHttp
+from curator.adapters.licode_contract import Checkout
 from curator.adapters.sandbox import RecordedSandbox
 from curator.adapters.store import FileStore
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from curator.domain.contracts import CodeRevisions, Cut, Episode, Observation, SourceResult
 from curator.domain.families import REGISTRY
 from curator.domain.outcome import Abstain
@@ -35,11 +36,11 @@ DISCRIMINATING = [
 
 
 @pytest.fixture(scope="module")
-def reference(tmp_path_factory, requests_profile, policy) -> Reference:
+def reference(tmp_path_factory, requests_profile, policy, licode) -> Reference:
     golden = FileStore(REFERENCE)
     git = ReplayGit(store=golden, repository=REPOSITORY)
-    sandbox = RecordedSandbox(inner=None, store=golden, run_id=RUN_ID, harness=harness())
-    return run_reference(REFERENCE, tmp_path_factory.mktemp("scratch"), git, sandbox, requests_profile, policy)
+    sandbox = RecordedSandbox(inner=None, store=golden, run_id=RUN_ID, harness=harness(licode))
+    return run_reference(REFERENCE, tmp_path_factory.mktemp("scratch"), git, sandbox, requests_profile, policy, licode)
 
 
 @pytest.fixture(scope="module")
@@ -184,41 +185,41 @@ def real_sources(store: FileStore, profile, policy) -> SourceReader:
     return sources_over(ReplayHttp(store), store, ReplayGit(store=store, repository=REPOSITORY), policy, profile)
 
 
-def assemble_with(sources: SourceReader, store: FileStore, profile, policy) -> Episode | Abstain:
+def assemble_with(sources: SourceReader, store: FileStore, profile, policy, licode: Checkout) -> Episode | Abstain:
     git = ReplayGit(store=store, repository=REPOSITORY)
-    sandbox = RecordedSandbox(inner=None, store=store, run_id=RUN_ID, harness=harness())
-    found = assemble(SEED, reference_finding(policy, profile), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price()), None)
+    sandbox = RecordedSandbox(inner=None, store=store, run_id=RUN_ID, harness=harness(licode))
+    found = assemble(SEED, reference_finding(policy, profile, licode), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time), None)
     if isinstance(found, Abstain):
         return found
     assert not found.stopped, found.stopped
     return found.episode
 
 
-def test_without_issue_4850_the_report_falls_back_to_the_fix_description(tmp_path, requests_profile, policy):
+def test_without_issue_4850_the_report_falls_back_to_the_fix_description(tmp_path, requests_profile, policy, licode):
     store = scratch_store(tmp_path)
-    found = assemble_with(WithoutIssue(inner=real_sources(store, requests_profile, policy), hidden=4850), store, requests_profile, policy)
+    found = assemble_with(WithoutIssue(inner=real_sources(store, requests_profile, policy), hidden=4850), store, requests_profile, policy, licode)
     assert isinstance(found, Episode)
     reported = next(event for event in found.events if event.kind == "reported")
     assert reported.number == 4851 and native(found, reported.subject) == "4851"
 
 
-def test_without_issue_4850_or_a_description_the_fix_gives_no_report(tmp_path, requests_profile, policy):
+def test_without_issue_4850_or_a_description_the_fix_gives_no_report(tmp_path, requests_profile, policy, licode):
     store = scratch_store(tmp_path)
     sources = WithoutIssue(inner=real_sources(store, requests_profile, policy), hidden=4850, no_description=True)
-    found = assemble_with(sources, store, requests_profile, policy)
+    found = assemble_with(sources, store, requests_profile, policy, licode)
     assert isinstance(found, Abstain) and found.reason == "no_report"
 
 
-def test_a_spent_sandbox_budget_pauses_the_candidate(tmp_path, requests_profile, policy):
+def test_a_spent_sandbox_budget_pauses_the_candidate(tmp_path, requests_profile, policy, licode):
     tight = policy.model_copy(update={"budget": policy.budget.model_copy(update={"sandbox_cpu_seconds": -1})})
     store = scratch_store(tmp_path)
-    found = assemble_with(real_sources(store, requests_profile, tight), store, requests_profile, tight)
+    found = assemble_with(real_sources(store, requests_profile, tight), store, requests_profile, tight, licode)
     assert isinstance(found, Abstain) and found.reason == "budget_paused"
 
 
 @pytest.mark.live
-def test_the_docker_sandbox_gives_the_reference_table(policy, requests_profile):
-    sandbox = docker_sandbox(policy.sandbox, built_image())
+def test_the_docker_sandbox_gives_the_reference_table(policy, requests_profile, licode):
+    sandbox = docker_sandbox(policy.sandbox, built_image(licode.root))
     files = PackageFiles(git=ReplayGit(store=FileStore(REFERENCE), repository=REPOSITORY), roots=requests_profile.package_roots)
     found = observe(TABLE_PROBES, TABLE_REVISIONS, sandbox, files)
     for probe, (_, cells) in zip(TABLE_PROBES, TABLE, strict=True):

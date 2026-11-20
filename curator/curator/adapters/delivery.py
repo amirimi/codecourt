@@ -1,5 +1,6 @@
-"""The live side of `curator deliver`: git worktrees of the LiCode repository, the owner's `gh` session, and LiCode's
-checks run from a worktree. The owner's own git configuration and hooks apply to every commit."""
+"""The live side of `curator deliver`: git worktrees of the LiCode checkout, the owner's `gh` session, and LiCode's
+checks run from a worktree. Every LiCode path and test comes from the checkout's case contract. The owner's own git
+configuration and hooks apply to every commit."""
 
 from __future__ import annotations
 
@@ -11,22 +12,13 @@ from pathlib import Path, PurePosixPath
 from pydantic import JsonValue
 
 from curator.adapters.licode_case import LicodeCase
+from curator.adapters.licode_contract import Checkout, open_checkout
+from curator.adapters.licode_environment import EnvironmentFailed, LicodeEnvironment
 from curator.domain.contracts import GateResult
 from curator.domain.profile import Profile
 
-CASES = PurePosixPath("app") / "fixtures" / "cases"
 COMMAND_SECONDS = 600
 CURATOR_BRANCH = "curator/"
-DELIVERED_PATHS = ("app/fixtures", "docs/journey-stats.sql", "frontend/public/og")
-APP_PYTHON_VERSION = "3.12"
-SERVER_TESTS = "not served and not head_request"
-FIXTURE_TESTS = (
-    "tests/test_check_fixtures.py",
-    "tests/test_journey_evidence.py",
-    "tests/test_journey_stats.py::test_the_stats_file_keeps_every_journey_in_fixture_order",
-    "tests/test_link_preview.py",
-    "tests/test_practice.py",
-)
 
 
 class DeliveryFailed(RuntimeError):
@@ -40,7 +32,11 @@ def run(command: list[str], cwd: Path, given: str | None) -> str:
     return finished.stdout
 
 
-def curator_cases(listed: list[dict[str, JsonValue]]) -> frozenset[str]:
+def cases_path(checkout: Checkout) -> PurePosixPath:
+    return PurePosixPath(checkout.contract.fixtures) / "cases"
+
+
+def curator_cases(listed: list[dict[str, JsonValue]], cases: PurePosixPath) -> frozenset[str]:
     """The case folders open curator pull requests add, from `gh pr list --json headRefName,files`."""
     keys = set()
     for pull in listed:
@@ -51,8 +47,8 @@ def curator_cases(listed: list[dict[str, JsonValue]]) -> frozenset[str]:
         for changed in files:
             assert isinstance(changed, dict) and isinstance(changed["path"], str), "gh lists a path for each file"
             path = PurePosixPath(changed["path"])
-            if path.parts[: len(CASES.parts)] == CASES.parts and len(path.parts) > len(CASES.parts):
-                keys.add(path.parts[len(CASES.parts)])
+            if path.parts[: len(cases.parts)] == cases.parts and len(path.parts) > len(cases.parts):
+                keys.add(path.parts[len(cases.parts)])
     return frozenset(keys)
 
 
@@ -60,18 +56,18 @@ def curator_cases(listed: list[dict[str, JsonValue]]) -> frozenset[str]:
 class GitWorktrees:
     """Branches made from the remote base in worktrees under `worktrees`, so the owner's checkout is never touched."""
 
-    repository: Path
+    checkout: Checkout
     remote: str
     base: str
     worktrees: Path
 
     def base_cases(self) -> frozenset[str]:
-        run(["git", "fetch", "--quiet", self.remote, self.base], self.repository, None)
-        listed = run(["git", "ls-tree", "--name-only", f"{self.remote}/{self.base}", f"{CASES}/"], self.repository, None)
+        run(["git", "fetch", "--quiet", self.remote, self.base], self.checkout.root, None)
+        listed = run(["git", "ls-tree", "--name-only", f"{self.remote}/{self.base}", f"{cases_path(self.checkout)}/"], self.checkout.root, None)
         return frozenset(PurePosixPath(line).name for line in listed.splitlines() if line)
 
     def base_file(self, path: str) -> bytes | None:
-        finished = subprocess.run(["git", "show", f"{self.remote}/{self.base}:{path}"], cwd=self.repository, capture_output=True, timeout=COMMAND_SECONDS, check=False)
+        finished = subprocess.run(["git", "show", f"{self.remote}/{self.base}:{path}"], cwd=self.checkout.root, capture_output=True, timeout=COMMAND_SECONDS, check=False)
         if finished.returncode != 0:
             return None
         return finished.stdout
@@ -79,19 +75,19 @@ class GitWorktrees:
     def branch(self, name: str) -> Path:
         root = self.worktrees / name.replace("/", "-")
         self.worktrees.mkdir(parents=True, exist_ok=True)
-        run(["git", "worktree", "add", "--quiet", "-b", name, str(root), f"{self.remote}/{self.base}"], self.repository, None)
+        run(["git", "worktree", "add", "--quiet", "-b", name, str(root), f"{self.remote}/{self.base}"], self.checkout.root, None)
         return root
 
     def commit(self, root: Path, message: str) -> None:
-        run(["git", "add", "--all", *(path for path in DELIVERED_PATHS if (root / path).exists())], root, None)
+        run(["git", "add", "--all", *(path for path in self.checkout.contract.delivered_paths if (root / path).exists())], root, None)
         run(["git", "commit", "--quiet", "-m", message], root, None)
 
     def push(self, root: Path, name: str) -> None:
         run(["git", "push", "--quiet", self.remote, name], root, None)
 
     def discard(self, root: Path, name: str) -> None:
-        run(["git", "worktree", "remove", "--force", str(root)], self.repository, None)
-        run(["git", "branch", "-D", name], self.repository, None)
+        run(["git", "worktree", "remove", "--force", str(root)], self.checkout.root, None)
+        run(["git", "branch", "-D", name], self.checkout.root, None)
 
 
 @dataclass(frozen=True)
@@ -100,13 +96,14 @@ class GhPullRequests:
 
     repository: str
     base: str
-    cwd: Path
+    checkout: Checkout
 
     def open_cases(self) -> frozenset[str]:
-        return curator_cases(json.loads(run(["gh", "pr", "list", "--repo", self.repository, "--state", "open", "--limit", "100", "--json", "headRefName,files"], self.cwd, None)))
+        listed = run(["gh", "pr", "list", "--repo", self.repository, "--state", "open", "--limit", "100", "--json", "headRefName,files"], self.checkout.root, None)
+        return curator_cases(json.loads(listed), cases_path(self.checkout))
 
     def open(self, branch: str, title: str, body: str) -> str:
-        created = run(["gh", "pr", "create", "--repo", self.repository, "--base", self.base, "--head", branch, "--title", title, "--body-file", "-"], self.cwd, body)
+        created = run(["gh", "pr", "create", "--repo", self.repository, "--base", self.base, "--head", branch, "--title", title, "--body-file", "-"], self.checkout.root, body)
         return created.strip().splitlines()[-1]
 
 
@@ -116,35 +113,39 @@ def tail(text: str) -> str:
 
 @dataclass(frozen=True)
 class WorktreeChecks:
-    """LiCode's steps run with the checkout's own pinned requirements, in an environment `uv` keeps under `environment`,
-    so the owner's virtual environment is never changed. The card renderer borrows the owner's installed frontend
-    packages through a link in the worktree, which no commit stages."""
+    """LiCode's steps run from a worktree with that worktree's own contract and pinned requirements, in an environment
+    kept apart from the owner's. The card renderer borrows the owner's installed frontend packages through a link in
+    the worktree, which no commit stages."""
 
-    environment: Path
-    node_modules: Path
+    environment: LicodeEnvironment
+    checkout: Checkout
 
-    def python(self, root: Path) -> Path:
-        interpreter = self.environment / "bin" / "python"
-        if not interpreter.is_file():
-            run(["uv", "venv", "--quiet", "--python", APP_PYTHON_VERSION, str(self.environment)], root, None)
-        run(["uv", "pip", "install", "--quiet", "--python", str(interpreter), "-r", "requirements.txt"], root, None)
-        return interpreter
+    def worktree(self, root: Path) -> tuple[Checkout, Path]:
+        worktree = open_checkout(root)
+        try:
+            return worktree, self.environment.python(worktree)
+        except EnvironmentFailed as failed:
+            raise DeliveryFailed(str(failed)) from failed
 
     def render_cards(self, root: Path) -> GateResult:
-        cards = self.environment.parent / "cards.json"
+        cards = self.environment.root.parent / "cards.json"
         try:
-            cards.write_text(run([str(self.python(root)), "-m", "app.link_preview"], root, None))
-            linked = root / "frontend" / "node_modules"
+            worktree, python = self.worktree(root)
+            contract = worktree.contract
+            cards.write_text(run([str(python), "-m", contract.cards_module], root, None))
+            linked = root / contract.frontend / "node_modules"
             if not linked.exists():
-                linked.symlink_to(self.node_modules, target_is_directory=True)
-            run(["node", "scripts/render-og.mjs", str(cards)], root / "frontend", None)
+                linked.symlink_to(self.checkout.root / contract.frontend / "node_modules", target_is_directory=True)
+            run(["node", contract.cards_renderer, str(cards)], root / contract.frontend, None)
         except DeliveryFailed as failed:
             return GateResult(id="cards", passed=False, detail=str(failed))
         return GateResult(id="cards", passed=True, detail="the link-preview cards rendered")
 
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]:
-        python = self.python(root)
-        gates = LicodeCase(profile=profile, repository_root=root, python=python).check(root / "app" / "fixtures")
-        finished = subprocess.run([str(python), "-m", "pytest", "-q", "-p", "no:cacheprovider", "-k", SERVER_TESTS, *FIXTURE_TESTS], cwd=root, capture_output=True, text=True, timeout=COMMAND_SECONDS, check=False)
+        worktree, python = self.worktree(root)
+        contract = worktree.contract
+        gates = LicodeCase(profile=profile, checkout=worktree, python=python).check(worktree.fixtures())
+        command = [str(python), "-m", "pytest", "-q", "-p", "no:cacheprovider", "-k", contract.delivery_test_filter, *contract.delivery_tests]
+        finished = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=COMMAND_SECONDS, check=False)
         tests = GateResult(id="L3", passed=finished.returncode == 0, detail=tail(finished.stdout or finished.stderr))
         return (*gates, tests)

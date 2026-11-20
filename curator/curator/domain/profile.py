@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from pathlib import Path
+from importlib.resources.abc import Traversable
 
 import yaml
 
@@ -74,7 +74,7 @@ class ProfileError(ValueError):
     pass
 
 
-def load_profile(path: Path) -> Profile:
+def load_profile(path: Traversable) -> Profile:
     profile = Profile.model_validate(yaml.safe_load(path.read_text()))
     if profile.language != "python":
         raise ProfileError(f"{path.name} names {profile.language}, and only Python has a harness.")

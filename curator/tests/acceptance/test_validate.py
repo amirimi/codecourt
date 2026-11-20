@@ -361,16 +361,16 @@ FAILURES: tuple[tuple[str, Callable[[], Run]], ...] = (
 
 
 @pytest.mark.parametrize("run", [first(PAIR.first)], ids=["merged"])
-def test_every_gate_holds_for_the_hand_built_pair(run, policy):
-    found = edits.results(run, policy)
+def test_every_gate_holds_for_the_hand_built_pair(run, policy, limits):
+    found = edits.results(run, policy, limits)
     assert [result.id for result in found] == [*UNIVERSAL_GATES, *run.family.gates]
     assert [result for result in found if not result.passed] == []
     assert first_failure(found) is None
 
 
 @pytest.mark.parametrize(("gate_id", "broken"), FAILURES, ids=[f"{gate_id}-{broken.__name__}" for gate_id, broken in FAILURES])
-def test_each_broken_rule_fails_its_gate_and_becomes_the_abstention_reason(gate_id, broken, policy):
-    found = edits.results(broken(), policy)
+def test_each_broken_rule_fails_its_gate_and_becomes_the_abstention_reason(gate_id, broken, policy, limits):
+    found = edits.results(broken(), policy, limits)
     assert not edits.gate(found, gate_id).passed
     stopped = first_failure(found)
     assert stopped is not None
@@ -382,52 +382,52 @@ def test_every_gate_this_build_decides_has_a_failing_case():
     assert decided == {gate_id for gate_id, _ in FAILURES}
 
 
-def test_a_reordered_member_and_a_removed_statement_also_fail_c2(policy):
+def test_a_reordered_member_and_a_removed_statement_also_fail_c2(policy, limits):
     for broken in (members_reordered, statement_inside_function_removed, one_excerpt_line_altered):
-        assert not edits.gate(edits.results(broken(), policy), "C2").passed
+        assert not edits.gate(edits.results(broken(), policy, limits), "C2").passed
 
 
-def test_a_marker_in_a_harness_journey_fails_c2(policy):
-    found = edits.results(first(rebuild_auth_marked(PAIR.first, ("SessionRedirectMixin.rebuild_auth",))), policy)
+def test_a_marker_in_a_harness_journey_fails_c2(policy, limits):
+    found = edits.results(first(rebuild_auth_marked(PAIR.first, ("SessionRedirectMixin.rebuild_auth",))), policy, limits)
     assert not edits.gate(found, "C2").passed
     assert edits.gate(found, "C7").passed
 
 
-def test_naming_the_marked_member_lets_c1_c2_c5_and_c7_hold_in_a_tests_journey(policy):
-    found = edits.results(first(rebuild_auth_marked(as_tests(PAIR.first), ("SessionRedirectMixin.rebuild_auth",))), policy)
+def test_naming_the_marked_member_lets_c1_c2_c5_and_c7_hold_in_a_tests_journey(policy, limits):
+    found = edits.results(first(rebuild_auth_marked(as_tests(PAIR.first), ("SessionRedirectMixin.rebuild_auth",))), policy, limits)
     assert [gate_id for gate_id in ("C1", "C2", "C5", "C6", "C7") if not edits.gate(found, gate_id).passed] == []
 
 
-def test_an_absence_claim_lets_the_sentence_stand(policy):
+def test_an_absence_claim_lets_the_sentence_stand(policy, limits):
     run = absence_without_absence_claim()
     query = {"pattern": "example\\.com:443", "paths": (SESSIONS,), "revision": HEAD_4718, "found": False}
     claim = Claim.model_validate({"id": "cl_absent", "kind": "absence", "text": "", "refs": (), "observations": (), "event": None, "query": query, "available_by": None})
     journey = edits.add_claim(run.journey, claim)
     journey = edits.edit_option(journey, "request", {"response": (said("No test tried this input before the merge.", ("cl_merge_4718", "cl_absent")),)})
-    assert edits.gate(edits.results(first(journey), policy), "P11").passed
+    assert edits.gate(edits.results(first(journey), policy, limits), "P11").passed
 
 
-def test_a_quote_with_one_word_changed_does_not_resolve(policy):
+def test_a_quote_with_one_word_changed_does_not_resolve(policy, limits):
     plan = edits.plan_of(PAIR.first)
     report = text_ref_of_report()
     altered = report.model_copy(update={"sha256": sha256_of("The authorization header is kept and causing eventually 401 error.")})
     journey = edits.edit_plan(PAIR.first, {"quotes": tuple(swap_quote(each, report, altered) for each in plan.quotes)})
-    found = edits.results(first(journey), policy)
+    found = edits.results(first(journey), policy, limits)
     assert not edits.gate(found, "P7").passed
     assert text_ref(sources(), "av_issue_4850", REPORT_QUOTE) == report
 
 
-def test_an_unsure_journey_answer_passes_p8_in_shadow_and_fails_it_in_auto(policy):
-    assert edits.gate(edits.results(journey_review_answers("unsure"), policy), "P8").passed
+def test_an_unsure_journey_answer_passes_p8_in_shadow_and_fails_it_in_auto(policy, limits):
+    assert edits.gate(edits.results(journey_review_answers("unsure"), policy, limits), "P8").passed
     families = {key: entry.model_copy(update={"auto_qualified": True}) for key, entry in policy.families.items()}
     modes = {**policy.modes, "psf-requests": {key: "auto" for key in policy.modes["psf-requests"]}}
     automatic = policy.model_copy(update={"families": families, "modes": modes})
-    assert not edits.gate(edits.results(journey_review_answers("unsure"), automatic), "P8").passed
+    assert not edits.gate(edits.results(journey_review_answers("unsure"), automatic, limits), "P8").passed
 
 
-def test_a_report_beat_with_no_claim_into_the_report_is_refused_in_its_text_slot(policy):
+def test_a_report_beat_with_no_claim_into_the_report_is_refused_in_its_text_slot(policy, limits):
     unattributed = (Sentence(template="`should_strip_auth` returns `True` for that input.", rendered="`should_strip_auth` returns `True` for that input.", claims=("cl_strip",)),)
     prose = dict.fromkeys(edits.beat(PAIR.first, "b_report").prose, unattributed)
-    found = edits.gate(edits.results(first(edits.edit_beat(PAIR.first, "b_report", {"prose": prose})), policy), "E6")
+    found = edits.gate(edits.results(first(edits.edit_beat(PAIR.first, "b_report", {"prose": prose})), policy, limits), "E6")
     assert not found.passed
     assert "b_report.text says what the report describes" in found.detail

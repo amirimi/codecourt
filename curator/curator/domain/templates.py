@@ -9,7 +9,7 @@ from typing import assert_never
 from curator.domain.claims import call_text, member_name
 from curator.domain.contracts import Claim, Cut, Episode, HistoryEvent, Observation, Probe
 from curator.domain.drafts import DraftSentence
-from curator.domain.prose import event_labels
+from curator.domain.placeholders import event_labels
 
 EVENT_TABS = {"merged": "Merged", "released": "Released", "reported": "Reported", "disclosed": "Disclosed", "reverted": "Reverted"}
 

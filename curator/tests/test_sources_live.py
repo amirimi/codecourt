@@ -13,7 +13,7 @@ from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import LiveHttp, utc_now
 from curator.adapters.store import FileStore
-from curator.domain.budget import Meter
+from curator.domain.budget import Meter, no_time
 from tests.conftest import GOLDEN
 
 
@@ -38,7 +38,7 @@ def live_rest(tmp_path):
 
 def test_the_live_edit_state_of_issue_4850_matches_the_feasibility_capture(live_rest, policy):
     rest, _ = live_rest
-    meter = Meter(limits=policy.budget, price=policy.price())
+    meter = Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time)
     states = GitHubGraphql(rest).edit_states(("MDU6SXNzdWUzNzQ4NjE4ODI=",), meter)
     state = states.states["MDU6SXNzdWUzNzQ4NjE4ODI="]
     captured = json.loads((GOLDEN / "feasibility" / "p1-user-content-edits.json").read_text())["data"]["repository"]["b"]

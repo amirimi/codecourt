@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 import re
-import time
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
@@ -62,9 +61,9 @@ class MeteredSandbox:
     meter: Meter
 
     def observe(self, run: ProbeRun) -> tuple[Observation, ...]:
-        started = time.perf_counter()
+        started = self.meter.stopwatch()
         found = self.inner.observe(run)
-        self.meter.charge_sandbox(time.perf_counter() - started)
+        self.meter.charge_sandbox(self.meter.stopwatch() - started)
         return found
 
 

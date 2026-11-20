@@ -8,7 +8,6 @@ parent's code in the commit's environment before it believes the code."""
 from __future__ import annotations
 
 import hashlib
-import time
 from dataclasses import dataclass, field
 
 from curator.domain.budget import Meter
@@ -145,9 +144,9 @@ class SecondTier:
             if isinstance(spec, Unresolved):
                 self.locks[revision] = spec
             else:
-                started = time.perf_counter()
+                started = self.meter.stopwatch()
                 lock = self.environments.resolve(spec)
-                self.meter.charge_tests(time.perf_counter() - started)
+                self.meter.charge_tests(self.meter.stopwatch() - started)
                 if lock.status == "unresolved":
                     self.locks[revision] = Unresolved(detail=lock.detail)
                 else:
@@ -163,9 +162,9 @@ class SecondTier:
     def run_in(self, probes: tuple[Probe, ...], revision: str, lock: EnvironmentLock) -> tuple[Observation, ...]:
         spec = self.spec_at(revision)
         assert not isinstance(spec, Unresolved), "a revision runs only once its own spec resolved"
-        started = time.perf_counter()
+        started = self.meter.stopwatch()
         found = self.runner.run(SuiteRun(revision=revision, overlay=self.overlay(probes), probes=probes, spec=spec, environment=lock))
-        self.meter.charge_tests(time.perf_counter() - started)
+        self.meter.charge_tests(self.meter.stopwatch() - started)
         return found
 
     def observe_overlaid(self, probes: tuple[Probe, ...], revision: str, extra: dict[str, bytes], label: str) -> tuple[Observation, ...]:
@@ -180,9 +179,9 @@ class SecondTier:
             else:
                 spec = self.spec_at(revision)
                 assert not isinstance(spec, Unresolved), "a revision runs only once its own spec resolved"
-                started = time.perf_counter()
+                started = self.meter.stopwatch()
                 ran = self.runner.run(SuiteRun(revision=revision, overlay={**self.overlay(batch), **extra}, probes=batch, spec=spec, environment=lock))
-                self.meter.charge_tests(time.perf_counter() - started)
+                self.meter.charge_tests(self.meter.stopwatch() - started)
             found.extend(observation.model_copy(update={"revision": label, "id": short_id("ob", observation.id, label)}) for observation in ran)
         return tuple(found)
 

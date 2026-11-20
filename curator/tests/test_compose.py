@@ -82,7 +82,7 @@ def review_yes(count: int) -> RevealReview:
     )
 
 
-def test_a_scripted_journey_composes_a_plan_whose_frame_manifest_is_the_admitted_view(policy):
+def test_a_scripted_journey_composes_a_plan_whose_frame_manifest_is_the_admitted_view(policy, limits):
     found = first_material()
     claims = claims_of(found)
     model = scripted({
@@ -91,7 +91,7 @@ def test_a_scripted_journey_composes_a_plan_whose_frame_manifest_is_the_admitted
         "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")],
         "review_reveal": [review_yes(14)],
     })
-    composed = plan(found, composer(model, policy))
+    composed = plan(found, composer(model, policy, limits))
     assert isinstance(composed, Composition), composed
     frame_manifest = next(manifest for manifest in composed.manifests if manifest.stage == "frame")
     assert set(frame_manifest.versions) == set(found.cut.admitted)
@@ -107,7 +107,7 @@ def test_a_scripted_journey_composes_a_plan_whose_frame_manifest_is_the_admitted
     assert all(sentence.claims for beat in plan_record.beats[3:] for slot in beat.prose.values() for sentence in slot)
 
 
-def test_the_blind_stage_never_reads_the_fix_or_the_report(policy):
+def test_the_blind_stage_never_reads_the_fix_or_the_report(policy, limits):
     found = first_material()
     claims = claims_of(found)
     model = scripted({
@@ -116,14 +116,14 @@ def test_the_blind_stage_never_reads_the_fix_or_the_report(policy):
         "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")],
         "review_reveal": [review_yes(14)],
     })
-    plan(found, composer(model, policy))
+    plan(found, composer(model, policy, limits))
     for request in model.requests:
         if request.stage in ("frame", "review_blind"):
             assert "4850" not in request.content + request.tail and "4851" not in request.content + request.tail
             assert "default port" not in (request.content + request.tail).lower()
 
 
-def test_a_cite_of_a_line_that_is_not_shown_sends_the_frame_back_once_with_the_reason(policy):
+def test_a_cite_of_a_line_that_is_not_shown_sends_the_frame_back_once_with_the_reason(policy, limits):
     found = first_material()
     claims = claims_of(found)
     model = scripted({
@@ -132,24 +132,24 @@ def test_a_cite_of_a_line_that_is_not_shown_sends_the_frame_back_once_with_the_r
         "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")],
         "review_reveal": [review_yes(14)],
     })
-    composed = plan(found, composer(model, policy))
+    composed = plan(found, composer(model, policy, limits))
     assert isinstance(composed, Composition)
     assert composed.attempts == 3
     retried = [request for request in model.requests if request.stage == "frame"][1]
     assert "sessions after line 400, which is not a shown line" in retried.tail
 
 
-def test_a_blind_review_no_through_both_repair_rounds_stops_the_candidate_with_review_refused_twice(policy):
+def test_a_blind_review_no_through_both_repair_rounds_stops_the_candidate_with_review_refused_twice(policy, limits):
     found = first_material()
     refusing = BlindReview(findings=(BlindFinding(rule="B1", verdict="no", cites=("later",), note="It hints at a later failure."),))
     model = scripted({"frame": [frame_answer(132, SITUATION)] * 3, "review_blind": [refusing] * 3})
-    stopped = plan(found, composer(model, policy))
+    stopped = plan(found, composer(model, policy, limits))
     assert isinstance(stopped, Abstain) and stopped.reason == "review_refused_twice"
     assert "It hints at a later failure." in stopped.detail
     assert [request.stage for request in model.requests].count("frame") == 3
 
 
-def test_a_blind_refusal_of_the_situation_rewrites_the_situation_alone(policy):
+def test_a_blind_refusal_of_the_situation_rewrites_the_situation_alone(policy, limits):
     found = first_material()
     claims = claims_of(found)
     refusing = BlindReview(findings=(
@@ -165,7 +165,7 @@ def test_a_blind_refusal_of_the_situation_rewrites_the_situation_alone(policy):
         "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")],
         "review_reveal": [review_yes(14)],
     })
-    composed = plan(found, composer(model, policy))
+    composed = plan(found, composer(model, policy, limits))
     assert isinstance(composed, Composition), composed
     repair = [request for request in model.requests if request.stage == "frame"][1]
     assert "Rewrite only these slots: situation." in repair.tail
@@ -175,7 +175,7 @@ def test_a_blind_refusal_of_the_situation_rewrites_the_situation_alone(policy):
     assert accept.label == "Carry the proposed rules"
 
 
-def test_a_placeholder_for_an_issue_outside_the_episode_is_refused_before_the_review(policy):
+def test_a_placeholder_for_an_issue_outside_the_episode_is_refused_before_the_review(policy, limits):
     found = first_material()
     claims = claims_of(found)
     model = scripted({
@@ -184,14 +184,14 @@ def test_a_placeholder_for_an_issue_outside_the_episode_is_refused_before_the_re
         "reveal": [reveal_answer(claims, "{issue:9999} reports a broken redirect."), reveal_answer(claims, "An explicit port counts as a new origin.")],
         "review_reveal": [review_yes(14)],
     })
-    composed = plan(found, composer(model, policy))
+    composed = plan(found, composer(model, policy, limits))
     assert isinstance(composed, Composition)
     second = [request for request in model.requests if request.stage == "reveal"][1]
     assert "{issue:9999} names nothing in this episode" in second.tail
     assert [request.stage for request in model.requests].count("review_reveal") == 1
 
 
-def test_a_sentence_refused_through_both_repair_rounds_takes_its_template(policy):
+def test_a_sentence_refused_through_both_repair_rounds_takes_its_template(policy, limits):
     found = first_material()
     claims = claims_of(found)
     refusing = review_yes(14).model_copy(update={"sentences": (SentenceVerdict(sentence="S1", verdict="no", claims=(), note="Says more than the claim."),)})
@@ -201,7 +201,7 @@ def test_a_sentence_refused_through_both_repair_rounds_takes_its_template(policy
         "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")] * 3,
         "review_reveal": [refusing] * 3,
     })
-    composed = plan(found, composer(model, policy))
+    composed = plan(found, composer(model, policy, limits))
     assert isinstance(composed, Composition), composed
     assert composed.plan.templated == ("R1.tab",)
     assert composed.plan.beats[3].prose["tab"][0].rendered == "Released"
@@ -211,7 +211,7 @@ def test_a_sentence_refused_through_both_repair_rounds_takes_its_template(policy
     assert "Rewrite only these slots: R1.tab." in repair.tail
 
 
-def test_a_payoff_refused_through_both_repair_rounds_stops_the_candidate(policy):
+def test_a_payoff_refused_through_both_repair_rounds_stops_the_candidate(policy, limits):
     found = first_material()
     claims = claims_of(found)
     refusing = review_yes(14).model_copy(update={"sentences": (SentenceVerdict(sentence="S12", verdict="no", claims=(), note="The lesson goes past its claim."),)})
@@ -221,7 +221,7 @@ def test_a_payoff_refused_through_both_repair_rounds_stops_the_candidate(policy)
         "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")] * 3,
         "review_reveal": [refusing] * 3,
     })
-    stopped = plan(found, composer(model, policy))
+    stopped = plan(found, composer(model, policy, limits))
     assert isinstance(stopped, Abstain) and stopped.reason == "review_refused_twice" and stopped.stage == "reveal"
     assert "The lesson goes past its claim." in stopped.detail
 
@@ -240,7 +240,7 @@ def test_frame_keeps_the_first_candidate_of_each_slot_that_passes_its_checks():
     assert chosen.situation == SITUATION and chosen.topic == "Redirect credentials"
 
 
-def test_a_frame_span_in_backticks_that_no_shown_code_holds_is_refused_in_its_slot(policy):
+def test_a_frame_span_in_backticks_that_no_shown_code_holds_is_refused_in_its_slot(policy, limits):
     found = first_material()
     claims = claims_of(found)
     model = scripted({
@@ -249,14 +249,14 @@ def test_a_frame_span_in_backticks_that_no_shown_code_holds_is_refused_in_its_sl
         "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")],
         "review_reveal": [review_yes(14)],
     })
-    composed = plan(found, composer(model, policy))
+    composed = plan(found, composer(model, policy, limits))
     assert isinstance(composed, Composition), composed
     repair = [request for request in model.requests if request.stage == "frame"][1]
     assert "Rewrite only these slots: accept.label." in repair.tail
     assert "puts `strip_everything` in backticks" in repair.tail
 
 
-def test_a_repair_round_sends_the_same_cached_brief_and_the_repair_after_it(policy):
+def test_a_repair_round_sends_the_same_cached_brief_and_the_repair_after_it(policy, limits):
     found = first_material()
     claims = claims_of(found)
     model = scripted({
@@ -265,7 +265,7 @@ def test_a_repair_round_sends_the_same_cached_brief_and_the_repair_after_it(poli
         "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")],
         "review_reveal": [review_yes(14)],
     })
-    plan(found, composer(model, policy))
+    plan(found, composer(model, policy, limits))
     first, repair = [request for request in model.requests if request.stage == "frame"]
     assert first.cached and repair.cached and first.content == repair.content
     assert first.tail == "" and repair.tail.startswith("\n\n<previous_draft>")

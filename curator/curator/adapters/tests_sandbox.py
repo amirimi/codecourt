@@ -18,6 +18,7 @@ import subprocess
 import tempfile
 import uuid
 from dataclasses import dataclass, field
+from importlib import resources
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -29,7 +30,7 @@ from curator.domain.policy import SuiteSandboxPolicy
 from curator.services.ports import ReplayMiss, Store, SuiteRun, Trees
 
 
-TIER2 = Path(__file__).resolve().parent.parent / "sandbox" / "tier2"
+TIER2 = resources.files("curator").joinpath("sandbox", "tier2")
 RUNNER_FILES = ("curator_trace.py", "run_tests.py")
 STARTUP_SECONDS = 30
 PROVISION_SECONDS = 900

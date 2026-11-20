@@ -8,7 +8,7 @@ import os
 import shutil
 from dataclasses import dataclass, field
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml
 
@@ -16,12 +16,12 @@ from curator.domain.contracts import Bundle, CaseDraft, GateResult
 from curator.domain.policy import DeliveryPolicy
 from curator.domain.profile import Profile
 from curator.adapters.delivery import curator_cases
+from curator.adapters.licode_contract import Checkout
 from curator.domain.review_body import review_body
-from curator.services.deliver import deliver
+from curator.services.deliver import Layout, deliver
 from curator.services.write import write_case
 from tests.acceptance.fixture_tree import HAND_WRITTEN_PAIR, scratch_tree
 from tests.acceptance.test_write import episode_cases
-from tests.golden.blobs import REPOSITORY_ROOT
 
 TODAY = date(2026, 11, 18)
 POLICY = DeliveryPolicy(repository="o/licode", base="main", remote="origin", challenges=2)
@@ -32,6 +32,7 @@ class Repository:
     """A base branch without the hand-written pair, each branch a fresh copy of it, and every call recorded."""
 
     scratch: Path
+    licode: Checkout
     commits: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)
     pushed: list[str] = field(default_factory=list)
     discarded: list[str] = field(default_factory=list)
@@ -49,9 +50,10 @@ class Repository:
     def base(self) -> Path:
         root = self.scratch / "base"
         if not root.is_dir():
-            scratch_tree(root, HAND_WRITTEN_PAIR)
-            (root / "docs").mkdir()
-            shutil.copy(REPOSITORY_ROOT / "docs" / "journey-stats.sql", root / "docs" / "journey-stats.sql")
+            scratch_tree(self.licode, root, HAND_WRITTEN_PAIR)
+            stats = root / self.licode.contract.journey_stats
+            stats.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(self.licode.root / self.licode.contract.journey_stats, stats)
         return root
 
     def branch(self, name: str) -> Path:
@@ -103,10 +105,10 @@ class Checks:
         return (self.result,)
 
 
-def built(scratch: Path, profile: Profile, count: int) -> tuple[Path, list[str]]:
+def built(licode: Checkout, scratch: Path, profile: Profile, count: int) -> tuple[Path, list[str]]:
     """A store's fixture tree holding `count` built challenges, the first written first."""
-    tree = scratch_tree(scratch / "built", HAND_WRITTEN_PAIR)
-    draft, bundle = episode_cases(profile)[0]
+    tree = scratch_tree(licode, scratch / "built", HAND_WRITTEN_PAIR)
+    draft, bundle = episode_cases(licode, profile)[0]
     keys = []
     for index in range(count):
         key = draft.key
@@ -123,10 +125,14 @@ def profiles(profile: Profile) -> dict[str, Profile]:
     return {profile.repository: profile}
 
 
-def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pull_request(tmp_path, requests_profile):
-    tree, keys = built(tmp_path, requests_profile, 2)
-    repository, pulls, checks = Repository(scratch=tmp_path), Pulls(), Checks(result=PASSING)
-    delivery = deliver(tree, repository, pulls, checks, POLICY, profiles(requests_profile), TODAY)
+def layout(licode: Checkout) -> Layout:
+    return Layout(fixtures=PurePosixPath(licode.contract.fixtures), stats=PurePosixPath(licode.contract.journey_stats))
+
+
+def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pull_request(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 2)
+    repository, pulls, checks = Repository(scratch=tmp_path, licode=licode), Pulls(), Checks(result=PASSING)
+    delivery = deliver(tree, repository, pulls, checks, POLICY, profiles(requests_profile), layout(licode), TODAY)
     branch = f"curator/2026-11-18-{keys[0]}"
     assert repository.branches == [branch]
     assert [message for message, _ in repository.commits] == [f"Add the curated case {key}" for key in keys]
@@ -142,35 +148,35 @@ def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pu
     assert delivery.url == "https://github.com/o/licode/pull/1" and not delivery.failed
 
 
-def test_a_second_delivery_with_nothing_new_makes_no_branch(tmp_path, requests_profile):
-    tree, keys = built(tmp_path, requests_profile, 1)
-    repository = Repository(scratch=tmp_path)
-    delivery = deliver(tree, repository, Pulls(carried=frozenset(keys)), Checks(result=PASSING), POLICY, profiles(requests_profile), TODAY)
+def test_a_second_delivery_with_nothing_new_makes_no_branch(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 1)
+    repository = Repository(scratch=tmp_path, licode=licode)
+    delivery = deliver(tree, repository, Pulls(carried=frozenset(keys)), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.branches == []
     assert delivery.lines == ["nothing new to deliver"]
 
 
-def test_a_failing_check_stops_before_the_push_and_discards_the_branch(tmp_path, requests_profile):
-    tree, _ = built(tmp_path, requests_profile, 1)
-    repository, pulls = Repository(scratch=tmp_path), Pulls()
+def test_a_failing_check_stops_before_the_push_and_discards_the_branch(tmp_path, requests_profile, licode):
+    tree, _ = built(licode, tmp_path, requests_profile, 1)
+    repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
     failing = Checks(result=GateResult(id="L1", passed=False, detail="case.yaml: unknown field"))
-    delivery = deliver(tree, repository, pulls, failing, POLICY, profiles(requests_profile), TODAY)
+    delivery = deliver(tree, repository, pulls, failing, POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.pushed == [] and pulls.opened == []
     assert repository.discarded == repository.branches
     assert delivery.failed
     assert "case.yaml: unknown field" in delivery.lines[-1]
 
 
-def test_a_third_challenge_waits_for_the_next_delivery_and_is_named(tmp_path, requests_profile):
-    tree, keys = built(tmp_path, requests_profile, 3)
-    repository = Repository(scratch=tmp_path)
-    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), TODAY)
+def test_a_third_challenge_waits_for_the_next_delivery_and_is_named(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 3)
+    repository = Repository(scratch=tmp_path, licode=licode)
+    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert len(repository.commits) == 2
     assert f"{keys[2]}\tleft for the next delivery" in delivery.lines
 
 
-def test_the_body_holds_each_challenge_s_evidence_for_the_owner(requests_profile):
-    _, bundle = episode_cases(requests_profile)[0]
+def test_the_body_holds_each_challenge_s_evidence_for_the_owner(requests_profile, licode):
+    _, bundle = episode_cases(licode, requests_profile)[0]
     body = review_body((bundle,))
     assert f"## {bundle.case}" in body
     assert f"- Function: `{bundle.function}`" in body
@@ -189,28 +195,28 @@ def test_only_open_curator_pull_requests_carry_cases_and_a_case_is_its_folder_un
         {"headRefName": "curator/2026-11-18-a", "files": [{"path": "app/fixtures/cases/a/case.yaml"}, {"path": "app/fixtures/journeys/t.yaml"}]},
         {"headRefName": "feature", "files": [{"path": "app/fixtures/cases/b/case.yaml"}]},
     ]
-    assert curator_cases(listed) == frozenset({"a"})
+    assert curator_cases(listed, PurePosixPath("app") / "fixtures" / "cases") == frozenset({"a"})
 
 
-def test_cards_that_do_not_render_stop_the_delivery_before_any_commit_or_push(tmp_path, requests_profile):
-    tree, _ = built(tmp_path, requests_profile, 1)
-    repository, pulls = Repository(scratch=tmp_path), Pulls()
-    delivery = deliver(tree, repository, pulls, Checks(result=PASSING, cards=False), POLICY, profiles(requests_profile), TODAY)
+def test_cards_that_do_not_render_stop_the_delivery_before_any_commit_or_push(tmp_path, requests_profile, licode):
+    tree, _ = built(licode, tmp_path, requests_profile, 1)
+    repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
+    delivery = deliver(tree, repository, pulls, Checks(result=PASSING, cards=False), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.commits == [] and repository.pushed == [] and pulls.opened == []
     assert repository.discarded == repository.branches
     assert delivery.failed and "@playwright/test" in delivery.lines[-1]
 
 
-def test_a_rebuilt_case_the_base_holds_with_another_bundle_is_delivered_as_an_update_and_an_unchanged_one_is_not(tmp_path, requests_profile):
-    tree, keys = built(tmp_path, requests_profile, 1)
-    repository = Repository(scratch=tmp_path)
+def test_a_rebuilt_case_the_base_holds_with_another_bundle_is_delivered_as_an_update_and_an_unchanged_one_is_not(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 1)
+    repository = Repository(scratch=tmp_path, licode=licode)
     held = repository.base() / "app" / "fixtures" / "cases" / keys[0]
     shutil.copytree(tree / "cases" / keys[0], held)
     (held / "stale.txt").write_text("left by an older build\n")
-    unchanged = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), TODAY)
+    unchanged = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert unchanged.lines == ["nothing new to deliver"]
     (held / "evidence" / "bundle.json").write_text("{}\n")
-    updated = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), TODAY)
+    updated = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert [message for message, _ in repository.commits] == [f"Update the curated case {keys[0]}"]
     assert updated.url is not None
     assert not (tmp_path / "branch-1" / "app" / "fixtures" / "cases" / keys[0] / "stale.txt").exists()

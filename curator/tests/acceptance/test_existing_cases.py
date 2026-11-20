@@ -9,7 +9,8 @@ from datetime import UTC, date, datetime
 import pytest
 
 from curator.adapters.git_objects import ReplayGit
-from curator.adapters.licode_case import CAPACITY, LIMITS
+from curator.adapters.licode_case import CAPACITY
+from curator.adapters.licode_contract import Checkout
 from curator.adapters.store import FileStore
 from curator.domain.contracts import (
     ZERO_USAGE,
@@ -27,7 +28,6 @@ from curator.domain.families import LINEAGE
 from curator.domain.gates import GATES, GateContext
 from tests.golden.blobs import (
     BLOBS_STORE,
-    CASES,
     REPOSITORY,
     REQUESTS_CASES,
     case_record,
@@ -63,8 +63,9 @@ def blob_version(path: str, commit: str, text: str) -> ArtifactVersion:
     )
 
 
-def case_context(case: str, policy) -> GateContext:
-    document = case_record(case)
+def case_context(case: str, policy, licode: Checkout, limits) -> GateContext:
+    cases = licode.fixtures() / "cases"
+    document = case_record(cases, case)
     record = document["record"]
     git = ReplayGit(FileStore(BLOBS_STORE), REPOSITORY)
     versions, excerpts, texts = [], [], {}
@@ -75,7 +76,7 @@ def case_context(case: str, policy) -> GateContext:
             assert data is not None
             upstream = data.decode()
             version = blob_version(entry["path"], commit, upstream)
-            shown = (CASES / case / local).read_text()
+            shown = (cases / case / local).read_text()
             versions.append(version)
             texts[version.object_sha256] = upstream
             texts[sha256_of(shown)] = shown
@@ -101,15 +102,15 @@ def case_context(case: str, policy) -> GateContext:
         family=LINEAGE,
         policy=policy,
         capacity=CAPACITY,
-        limits=LIMITS,
+        limits=limits,
         catalogue=(),
         passed_cuts=frozenset(),
     )
 
 
 @pytest.mark.parametrize("case", REQUESTS_CASES)
-def test_only_the_netrc_case_fails_c1_against_its_recorded_upstream_blobs(case, policy):
-    result = GATES["C1"](case_context(case, policy))
+def test_only_the_netrc_case_fails_c1_against_its_recorded_upstream_blobs(case, policy, licode, limits):
+    result = GATES["C1"](case_context(case, policy, licode, limits))
     if case == "netrc-hostname-lookup":
         assert not result.passed
         assert "utils.py" in result.detail

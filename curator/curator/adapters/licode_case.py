@@ -1,9 +1,10 @@
 """The `licode_case` adapter: the only code that knows `case.yaml`, the four directions and Unwind.
 
-It declares the capacity and slot limits of section 9, renders a validated plan as the case folder of section 12, and
-runs LiCode's own checks on a fixture tree as subprocesses from the repository root: L1 is `python -m
-app.check_fixtures --root <tree>`, and L2 runs each curated case's `evidence/check.py`. A plan the format cannot show
-comes back `Unrendered` with the reason `capacity_problem` gives.
+It declares the capacity of section 9, takes the slot limits and counting rules from the checkout's case contract,
+renders a validated plan as the case folder of section 12, and runs LiCode's own checks on a fixture tree as
+subprocesses from the checkout: L1 is the contract's check module with `--root <tree>`, and L2 runs each curated
+case's `evidence/check.py`. A plan the format cannot show comes back `Unrendered` with the reason `capacity_problem`
+gives.
 """
 
 from __future__ import annotations
@@ -12,12 +13,14 @@ import json
 import re
 import subprocess
 from dataclasses import dataclass, field
+from importlib.resources import files
 from pathlib import Path, PurePosixPath
 from typing import assert_never
 
 import yaml
 from pydantic import JsonValue
 
+from curator.adapters.licode_contract import CaseContract, Checkout
 from curator.domain import code_shape
 from curator.domain.contracts import (
     ArtifactVersion,
@@ -78,28 +81,12 @@ CAPACITY = Capacity(
     view_lines=80,
     events=frozenset({"merged", "released", "disclosed", "reverted", "reported"}),
 )
-TWO = 2
-LIMITS = SlotLimits(
-    slots={
-        "situation": SlotLimit(characters=120, sentences=TWO),
-        "context": SlotLimit(characters=400, sentences=3),
-        "label": SlotLimit(characters=40, sentences=TWO),
-        "detail": SlotLimit(characters=90, sentences=TWO),
-        "response": SlotLimit(characters=200, sentences=TWO),
-        "tab": SlotLimit(characters=32, sentences=TWO),
-        "title": SlotLimit(characters=60, sentences=TWO),
-        "text": SlotLimit(characters=320, sentences=TWO),
-        "aside": SlotLimit(characters=240, sentences=TWO),
-        "quote": SlotLimit(characters=320, sentences=TWO),
-        "payoff": SlotLimit(characters=200, sentences=TWO),
-    }
-)
 MAX_KEY = 80
 REVIEW_KINDS = frozenset({"opened", "reviewed", "objected", "revised"})
 VIEW_LABELS = {"caller": "Caller", "tests": "Tests"}
 SLUG = re.compile(r"[^a-z0-9]+")
 FILE_SLUG = re.compile(r"[^A-Za-z0-9.-]+")
-CHECK_SCRIPT = Path(__file__).with_name("evidence_check.py")
+CHECK_SCRIPT = files("curator.adapters").joinpath("evidence_check.py")
 CHECK_RUNNER = (
     "import importlib.util, pathlib, sys\n"
     "case = pathlib.Path(sys.argv[1])\n"
@@ -109,6 +96,30 @@ CHECK_RUNNER = (
     "module.run(case)\n"
 )
 SUBPROCESS_SECONDS = 600
+
+
+def case_limits(contract: CaseContract) -> SlotLimits:
+    """Each slot's limits as the contract's loader enforces them. A slot the loader bounds by characters alone is held to
+    the loader's prose sentence limit too, so no slot runs longer than the prose beside it."""
+    prose = contract.max_sentences
+    return SlotLimits(
+        slots={
+            "situation": SlotLimit(characters=contract.max_situation, sentences=prose),
+            "context": SlotLimit(characters=contract.max_context, sentences=contract.max_context_sentences),
+            "label": SlotLimit(characters=contract.max_direction_label, sentences=prose),
+            "detail": SlotLimit(characters=contract.max_direction_detail, sentences=prose),
+            "response": SlotLimit(characters=contract.max_echo, sentences=prose),
+            "tab": SlotLimit(characters=contract.max_tab, sentences=prose),
+            "title": SlotLimit(characters=contract.max_event_title, sentences=prose),
+            "text": SlotLimit(characters=contract.max_event_text, sentences=prose),
+            "aside": SlotLimit(characters=contract.max_aside, sentences=prose),
+            "quote": SlotLimit(characters=contract.max_quote, sentences=contract.max_quote_sentences),
+            "payoff": SlotLimit(characters=contract.max_lesson, sentences=prose),
+        },
+        prose_sentences=contract.sentence_count,
+        quote_sentences=contract.quote_sentences,
+        plain=contract.plain,
+    )
 
 
 def slug(text: str) -> str:
@@ -621,10 +632,10 @@ def curated_families(tree: Path, repository: str) -> tuple[str, ...]:
 
 @dataclass(frozen=True)
 class LicodeCase:
-    """Renders plans for the loader on `main`. `python` is the interpreter of LiCode's own environment."""
+    """Renders plans for the loader of one LiCode checkout. `python` is the interpreter of LiCode's own environment."""
 
     profile: Profile
-    repository_root: Path
+    checkout: Checkout
     python: Path
     name: str = "licode_case"
 
@@ -632,7 +643,7 @@ class LicodeCase:
         return CAPACITY
 
     def limits(self) -> SlotLimits:
-        return LIMITS
+        return case_limits(self.checkout.contract)
 
     def render(self, plan: JourneyPlan, evidence: Evidence) -> CaseDraft | Unrendered:
         problem = capacity_problem(plan, evidence, CAPACITY)
@@ -662,19 +673,19 @@ class LicodeCase:
         return (self.check_fixtures(tree), self.check_evidence(tree))
 
     def check_fixtures(self, tree: Path) -> GateResult:
-        finished = run_check([str(self.python), "-m", "app.check_fixtures", "--root", str(tree)], self.repository_root)
+        finished = run_check([str(self.python), "-m", self.checkout.contract.check_module, "--root", str(tree)], self.checkout.root)
         detail = last_line(finished.stdout) or last_line(finished.stderr)
         if finished.returncode != 0:
             detail = last_line(finished.stderr) or detail
         return GateResult(id="L1", passed=finished.returncode == 0, detail=detail)
 
     def check_evidence(self, tree: Path) -> GateResult:
-        if not (self.repository_root / "app" / "evidence_harness.py").is_file():
-            return GateResult(id="L2", passed=False, detail="app/evidence_harness.py is missing")
+        if not self.checkout.harness().is_file():
+            return GateResult(id="L2", passed=False, detail=f"{self.checkout.contract.evidence_harness} is missing")
         problems = []
         curated = sorted(path.parent.parent for path in (tree / "cases").glob("*/evidence/probes.json"))
         for case in curated:
-            finished = run_check([str(self.python), "-I", "-c", CHECK_RUNNER, str(case)], self.repository_root)
+            finished = run_check([str(self.python), "-I", "-c", CHECK_RUNNER, str(case)], self.checkout.root)
             if finished.returncode != 0:
                 problems.append(f"{case.name}: {last_line(finished.stderr)}")
         if problems:

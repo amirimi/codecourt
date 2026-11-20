@@ -19,7 +19,7 @@ from curator.domain.distil import Excerpts
 from curator.domain.change_hunks import ChangeHunk, kept_problem
 from curator.domain.elision import marker_count
 from curator.domain.evidence_text import quote_fits
-from curator.domain.prose import PlaceholderContext, Refused, render, sentence_count
+from curator.domain.placeholders import PlaceholderContext, Refused, render
 
 
 Side = Literal["before", "after"]
@@ -232,8 +232,8 @@ def slot_problems(slot: str, text: str, limits: SlotLimits, where: str) -> list[
         return problems
     if len(text) > limit.characters:
         problems.append(f"{where} {slot} has {len(text)} characters, more than {limit.characters}, once its placeholders are filled in: \"{text}\". Cut at least {len(text) - limit.characters + 10} characters")
-    if sentence_count(text) > limit.sentences:
-        problems.append(f"{where} {slot} has {sentence_count(text)} sentences, more than {limit.sentences}")
+    if limits.prose_sentences(text) > limit.sentences:
+        problems.append(f"{where} {slot} has {limits.prose_sentences(text)} sentences, more than {limit.sentences}")
     return problems
 
 
@@ -290,14 +290,14 @@ def frame_problems(answer: FrameAnswer, family: FamilySpec, shown: dict[tuple[st
     return problems
 
 
-def bound_sentence(draft: DraftSentence, claims: tuple[Claim, ...], context: PlaceholderContext, where: str) -> tuple[Sentence | None, list[str]]:
+def bound_sentence(draft: DraftSentence, claims: tuple[Claim, ...], context: PlaceholderContext, limits: SlotLimits, where: str) -> tuple[Sentence | None, list[str]]:
     """One sentence after the decision: rendered, exactly one sentence, and bound to at least one built claim."""
     problems = []
     rendered = render(draft.template, context)
     if isinstance(rendered, Refused):
         return None, [f"{where}: {problem}" for problem in rendered.problems]
-    if sentence_count(rendered) != 1:
-        problems.append(f"{where} holds {sentence_count(rendered)} sentences in one entry; give each sentence its own entry")
+    if limits.prose_sentences(rendered) != 1:
+        problems.append(f"{where} holds {limits.prose_sentences(rendered)} sentences in one entry; give each sentence its own entry")
     if not draft.claims:
         problems.append(f"{where} is bound to no claim")
     bound = []
@@ -317,7 +317,7 @@ def bound_slot(drafts: tuple[DraftSentence, ...], slot: str, claims: tuple[Claim
             problems.append(f"{where} has no {slot}")
         return (), problems
     for index, draft in enumerate(drafts, start=1):
-        sentence, found = bound_sentence(draft, claims, context, f"{where} {slot} sentence {index}")
+        sentence, found = bound_sentence(draft, claims, context, limits, f"{where} {slot} sentence {index}")
         problems += found
         if sentence is not None:
             sentences.append(sentence)
@@ -342,7 +342,7 @@ def quoted_span(first: int, last: int, source: str, claims: tuple[Claim, ...], t
     assert version is not None and version.text_sha256 is not None
     span = texts[version.text_sha256][start:end]
     limit = limits.limit("quote")
-    if limit is not None and not quote_fits(span, limit):
+    if limit is not None and not quote_fits(span, limit, limits):
         return None, [f"{where} quotes claims {first} to {last}, which LiCode counts past {limit.characters} characters or {limit.sentences} sentences, since it ends a sentence at every full stop before a space. Choose a shorter span"]
     return EvidenceRef(version_id=source, start=start, end=end, sha256=sha256_text(span)), []
 

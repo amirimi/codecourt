@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import yaml
 
-from tests.conftest import CURATOR, GOLDEN
+from tests.conftest import GOLDEN
 
-REPOSITORY_ROOT = CURATOR.parent
 BLOBS_STORE = GOLDEN / "requests-fixture-blobs"
-CASES = REPOSITORY_ROOT / "app" / "fixtures" / "cases"
 REPOSITORY = "psf/requests"
 REQUESTS_CASES = ("netrc-hostname-lookup", "redirect-auth-root-uri", "redirect-auth-default-ports", "shared-ssl-context")
 
@@ -34,13 +34,13 @@ PAIR_BLOBS: tuple[tuple[str, str], ...] = (
 )
 
 
-def case_record(case: str) -> dict:
-    return yaml.safe_load((CASES / case / "case.yaml").read_text())
+def case_record(cases: Path, case: str) -> dict:
+    return yaml.safe_load((cases / case / "case.yaml").read_text())
 
 
-def case_blobs(case: str) -> tuple[tuple[str, str], ...]:
+def case_blobs(cases: Path, case: str) -> tuple[tuple[str, str], ...]:
     """Each changed file of a hand-written case at the base and reviewed revisions its record names."""
-    document = case_record(case)
+    document = case_record(cases, case)
     record = document["record"]
     return tuple(
         (commit, entry["path"]) for entry in document["files"] for commit in (record["base"], record["reviewed"])

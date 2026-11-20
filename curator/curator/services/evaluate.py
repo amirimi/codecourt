@@ -9,9 +9,8 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
+from importlib.resources import files
 
-import curator
 from curator.domain.code_shape import changed_line_count
 from curator.domain.contracts import (
     Claim,
@@ -50,8 +49,6 @@ from curator.domain.plan_reading import (
 from curator.domain.policy import Mode
 from curator.services.ports import Model, ModelRequest
 
-PROMPTS = Path(curator.__file__).parent / "prompts"
-EDITORIAL_PROMPT = PROMPTS / "editorial.md"
 SHADOW_FLAGS: frozenset[EditorialFlagKind] = frozenset({"answer_given_away", "incoherent_order"})
 TEST_PATH = re.compile(r"(^|/)tests?[/_.]|_test\.|test_")
 EDITORIAL_TOKENS = 2000
@@ -338,7 +335,7 @@ def reader_view(plan: JourneyPlan, evidence: Evidence) -> str:
 
 
 def editorial_prompt() -> str:
-    return EDITORIAL_PROMPT.read_text()
+    return files("curator").joinpath("prompts", "editorial.md").read_text()
 
 
 def editorial_read(plan: JourneyPlan, evidence: Evidence, model: Model) -> tuple[tuple[EditorialFlag, ...], Usage]:

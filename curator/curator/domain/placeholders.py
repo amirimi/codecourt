@@ -1,9 +1,8 @@
-"""Placeholders and sentence counting for the prose a writer returns (section 9, "Placeholders").
+"""Placeholders in the prose a writer returns (section 9, "Placeholders").
 
 The writer never types a number, a date or a reference. It writes `{pr:N}`, `{issue:N}`, `{release:TAG}`,
 `{date:EID}`, `{interval:E1,E2}` and `{advisory:A1}`, and code renders each from a typed field of the episode in the
 style the existing cases use. A placeholder that names anything outside the episode refuses the whole template.
-Sentences are counted exactly as `app/practice.py` counts them, so a slot that passes here passes the loader.
 """
 
 from __future__ import annotations
@@ -16,8 +15,6 @@ from curator.domain.contracts import Episode, Frozen
 
 
 PLACEHOLDER = re.compile(r"\{([a-z]+):([^{}]*)\}")
-INLINE_CODE = re.compile(r"`[^`]*`")
-SENTENCE_END = re.compile(r"[.?!](?=\s+[A-Z`])")
 SENTENCE_START = re.compile(r"(?:^|[.?!]\s+)$")
 MONTHS = (
     "January", "February", "March", "April", "May", "June",
@@ -46,12 +43,6 @@ class PlaceholderContext(Frozen):
 
 class Refused(Frozen):
     problems: tuple[str, ...]
-
-
-def sentence_count(text: str) -> int:
-    """Sentences end at a full stop, question mark or exclamation mark followed by a space and a capital or a backtick,
-    outside inline code. The same rule as `app/practice.py`."""
-    return len(SENTENCE_END.findall(INLINE_CODE.sub("code", text.strip()))) + 1
 
 
 def event_labels(episode: Episode) -> dict[str, str]:

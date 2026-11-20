@@ -10,6 +10,7 @@ import json
 import os
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from types import TracebackType
 from typing import IO
@@ -131,6 +132,13 @@ class FileStore:
 
     def response(self, method: str, url: str, request_sha256: str | None) -> RecordedResponse | None:
         return self.load_responses().get(request_key(method, url, request_sha256))
+
+    def recorded_until(self) -> datetime | None:
+        """When the last recorded response arrived, or None when the store holds none."""
+        responses = self.load_responses().values()
+        if not responses:
+            return None
+        return max(response.fetched_at for response in responses)
 
     def git_journal(self, repository: str) -> Path:
         return self.root / "git" / f"{repository.replace('/', '-').lower()}.jsonl"
