@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import re
-from importlib.resources import files
 
 from curator.domain.code_shape import changed_line_count
 from curator.domain.contracts import (
@@ -47,6 +46,7 @@ from curator.domain.plan_reading import (
     shown_excerpts,
 )
 from curator.domain.policy import Mode
+from curator.services.rulebook import prompt
 from curator.services.ports import Model, ModelRequest
 
 SHADOW_FLAGS: frozenset[EditorialFlagKind] = frozenset({"answer_given_away", "incoherent_order"})
@@ -335,7 +335,7 @@ def reader_view(plan: JourneyPlan, evidence: Evidence) -> str:
 
 
 def editorial_prompt() -> str:
-    return files("curator").joinpath("prompts", "editorial.md").read_text()
+    return prompt("editorial")
 
 
 def editorial_read(plan: JourneyPlan, evidence: Evidence, model: Model) -> tuple[tuple[EditorialFlag, ...], Usage]:

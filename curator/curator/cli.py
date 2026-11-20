@@ -26,7 +26,7 @@ from curator.adapters.licode_case import LicodeCase, catalogue, curated_families
 from curator.adapters.licode_contract import Checkout, ContractRefused, open_checkout
 from curator.adapters.licode_environment import EnvironmentFailed, LicodeEnvironment
 from curator.adapters.model import OpenRouterModel, RecordedModel, openrouter_client
-from curator.adapters.package_data import policy_file, profile_file, profile_files, prompt_files
+from curator.adapters.package_data import policy_file, profile_file, profile_files
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
@@ -50,6 +50,7 @@ from curator.services.fetch import GitHubSources
 from curator.services.ports import Http, Store
 from curator.services.reference import REFERENCE, reference_tree
 from curator.services.report import report_lines
+from curator.services.rulebook import PROMPTS, prompt
 from curator.services.runs import case_record, files_sha256, journey_records, manifest_lines, replay_differences, restore_tree, status_lines, tree_snapshot, written_keys
 from curator.services.tests_tier import SuiteTools, second_tier
 
@@ -425,7 +426,7 @@ def run_manifest(start: RunStart, outcome: RunOutcome, adapters_at: datetime | N
         started_at=start.started_at,
         clock=adapters_at,
         policy_sha256=files_sha256((policy_file().read_bytes(),)),
-        prompts_sha256=files_sha256(path.read_bytes() for path in prompt_files()),
+        prompts_sha256=files_sha256(prompt(name).encode() for name in PROMPTS),
         model=policy.model.id,
         cap_usd=outcome.cap,
         spent_usd=sum(report.cost() for report in outcome.reports),

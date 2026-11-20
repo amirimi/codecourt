@@ -98,7 +98,7 @@ class Checks:
 
     def render_cards(self, root: Path) -> GateResult:
         self.rendered.append(root)
-        return GateResult(id="cards", passed=self.cards, detail="node: cannot find module @playwright/test")
+        return GateResult(id="L4", passed=self.cards, detail="node: cannot find module @playwright/test")
 
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]:
         self.roots.append(root)

@@ -23,15 +23,6 @@ this episode that no claim holds.
 
 Then answer for the journey, each with `yes`, `no` or `unsure`, quoting the text you mean in `cites`:
 
-- U1. No sentence outside the payoff says more than its claims hold.
-- U2. Each response says what its own option would have shipped, kept or waited for, compares that with what
-  happened, and grades nothing. A response that only restates what the change did or when it merged, with nothing
-  about its own option, is `no`.
-- U3. The payoff follows from the central claim.
-- U4. The payoff could be acted on in another codebase.
-- U5. Each response states what its option would have left broken or broken anew as well as what it would have
-  fixed, whenever the claims that response binds hold both. Judge only against the claims the response binds: a
-  response is `no` when one of its own claims holds a gain or a loss the response leaves out, and never for leaving
-  out something no claim it binds holds.
+<!-- rules list: U1 U2 U3 U4 U5 -->
 
 Return one verdict for every sentence and exactly one finding for each of U1 to U5.

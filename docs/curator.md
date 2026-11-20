@@ -817,6 +817,8 @@ A journey is published only when every gate that applies to it holds. Gates come
 
 The gates decide whether a journey is true to its history and says no more than its evidence. None decides whether it is worth reading. [Section 11](#11-journey-quality) evaluates that apart.
 
+Every gate, review rule and editorial flag is one record in `curator/curator/domain/rules.py`, naming its id, what it requires and what enforces it. The tables below are rendered from those records, and each prompt states its rules in the words its record holds for that prompt. A test refuses a rule id that code, a prompt or these tables name without a record.
+
 ### The central claim
 
 Every plan names the one claim it exists to show. What may warrant that claim is the family's choice, and that it is warranted is universal.
@@ -854,7 +856,7 @@ C4 of rulebook 1, the size of the working set, is now the adapter's capacity, ga
 | T2 | The input manifest of the `frame` job and of the blind review is a subset of the admitted view plus this rulebook | check |
 | T3 | Nothing in the prose before a decision is known only from later. That covers an identifier, number, version, issue or pull request number, or advisory identifier that occurs in a later version of the episode and in no admitted one. It also covers a run of two or more content words, lowercased with stop words and a plural `s` removed, that occurs in a commit message, title, or first 500 characters of a body dated after the boundary and in no admitted text | check |
 | T4 | The prose before a decision holds none of the words its family's record lists, or their inflections, except inside the title as of the boundary, inside code and inside a quote. The lineage family lists: bug, fix, leak, vulnerable, regression, broke, broken, wrong, unsafe, flaw, revert, CVE | check |
-| T5 | The blind review answers `yes` to B1 through B4 | review |
+| T5 | The blind review answers `yes` to B1 through B5 | review |
 
 The content before a decision is every exhibit and slot of the plan that is disclosed at entry or on request, with the options' labels and details. For `licode_case` it must equal what the app serves before a kept call: the title, topic, situation, repository, language, each direction's key, label and detail, each view, the diff, and the link preview card's text. A test renders that content for every case on `main` and compares it with what `app/case_payloads.py` serves.
 
@@ -869,7 +871,7 @@ The content before a decision is every exhibit and slot of the plan that is disc
 | P5 | No login or personal name of anyone in the episode appears in anything served | check |
 | P6 | Every sentence shown after a decision is bound to at least one claim of a kind its slot allows | check |
 | P7 | Every quote is an exact span of its stored version, within the adapter's quote limit, and the saved source holds it | check |
-| P8 | The second review answers `yes` on every sentence and on U1 through U4 | review |
+| P8 | The second review answers `yes` on every sentence and on U1 through U5 | review |
 | P9 | The payoff holds no repository name, file path, or identifier from the shown code | check |
 | P10 | Each option's response is bound only to the claim kinds its role's `response_claims` allows. For the lineage family those are the rows in [section 9](#9-planning-the-journey) | check |
 | P11 | No sentence states that something does not exist or was not done, unless it is bound to an `absence` claim | review, check |
@@ -903,10 +905,10 @@ Five rules of rulebook 1 are no longer gates. The project's approval and its own
 | Gate | Rule | By |
 | --- | --- | --- |
 | L0 | The plan is within the adapter's capacity and uses only events it can show. A plan that is not comes back `Unrendered` and is kept | check |
-| L1 | `python -m app.check_fixtures --root <tree>` passes | check |
+| L1 | The case contract's fixture check passes on the tree, `python -m app.check_fixtures --root <tree>` today | check |
 | L2 | `evidence/check.py` passes for each new case under LiCode's test | check |
-| L3 | Link preview cards are rendered, and no stale image remains | check |
-| L4 | The lists in `docs/journey-stats.sql` match the fixtures | check |
+| L3 | The fixture tests the case contract names pass in the delivery's worktree, among them the check that the lists in `docs/journey-stats.sql` match the fixtures | check |
+| L4 | Link preview cards are rendered, and no stale image remains | check |
 
 ### Reasons that are not a gate
 

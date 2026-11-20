@@ -85,6 +85,7 @@ from curator.domain.observed import DECIDING, deciding, executed, executed_texts
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.domain.policy import Policy
 from curator.domain.placeholders import event_labels
+from curator.domain.rules import rule_ids
 from curator.domain.prose_check import (
     backticked,
     follows_template,
@@ -102,8 +103,8 @@ from curator.domain.prose_check import (
 )
 
 BLIND_STAGES = ("frame", "review_blind")
-BLIND_RULES = ("B1", "B2", "B3", "B4", "B5")
-JOURNEY_RULES = ("U1", "U2", "U3", "U4", "U5")
+BLIND_RULES = rule_ids("blind_review")
+JOURNEY_RULES = rule_ids("second_review")
 LATER_TEXT_KINDS = frozenset({"commit", "pull", "issue", "issue_comment", "review", "review_comment", "advisory", "document"})
 BODY_PREFIX = 500
 ATTRIBUTED = frozenset({"regressed", "introduced_with_target"})
