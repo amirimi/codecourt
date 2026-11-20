@@ -1,6 +1,6 @@
 """The reference episode's inputs, shared by the recorder and the offline tests: the seed and its finding from the
-`should_strip_auth` table, the section 2 probe table on `rebuild_auth`, and the runs whose git answers and sandbox
-batches the golden store holds."""
+`should_strip_auth` table, the probe table on `rebuild_auth` in section 2 of docs/curator-history.md, and the runs
+whose git answers and sandbox batches the golden store holds."""
 
 from __future__ import annotations
 

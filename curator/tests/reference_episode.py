@@ -1,8 +1,8 @@
 """The reference episode of section 15, built by hand from the golden REST captures and recorded git answers.
 
 It is a test fixture standing in for `assemble` until that lands: probes, observations and attribution are set to the
-values of sections 2 and 15, and each observation's `used` is what the harness reads. At integration the real Episode
-replaces it, so the tests depend only on the contracts. The cuts are made by the cut service from these records.
+values of section 2 of docs/curator-history.md and section 15 of docs/curator.md, and each observation's `used` is
+what the harness reads. At integration the real Episode replaces it, so the tests depend only on the contracts. The cuts are made by the cut service from these records.
 
 Record the git answers it needs into the golden store from a blobless clone of psf/requests, run from `curator/`:
 

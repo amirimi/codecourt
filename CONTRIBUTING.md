@@ -116,6 +116,8 @@ The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The fro
 | [Accounts and ownership](docs/accounts.md) | Guest and account credentials, claiming guest work at sign-in, export and deletion |
 | [Architecture](docs/architecture.md) | Backend modules, migrations, what the API withholds before a call, and what the tests cover |
 | [Authoring cases](docs/authoring.md) | The case and journey formats and the rules startup enforces |
+| [Curator rulebook](docs/curator.md) | How the curator builds a case from a project's history, its gates, its commands and its case contract with LiCode |
+| [Curator history](docs/curator-history.md) | The decisions that shaped the curator's rulebook and the checks it was written against |
 | [Journey statistics](docs/journey-stats.sql) | One query per figure about how people move through a journey |
 | [Deployment](docs/deploy.md) | CI/CD, the request path through Cloudflare, the server layout, release order, Google sign-in setup and rollback |
 
