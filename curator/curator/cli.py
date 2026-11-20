@@ -26,7 +26,7 @@ from curator.adapters.licode_case import LicodeCase, catalogue, curated_families
 from curator.adapters.licode_contract import Checkout, ContractRefused, open_checkout
 from curator.adapters.licode_environment import EnvironmentFailed, LicodeEnvironment
 from curator.adapters.model import OpenRouterModel, RecordedModel, openrouter_client
-from curator.adapters.package_data import policy_file, profile_file, profile_files
+from curator.adapters.package_data import policy_file, profile_file, profile_files, prompt_files
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
@@ -38,6 +38,7 @@ from curator.domain.families import REGISTRY
 from curator.domain.selection import Remark, judgement, outlived, tally
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
+from curator.domain.runs import CandidateRecord, RunCommand, RunManifest
 from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, SandboxPartials, build
 from curator.services.compose import Composer, load_prompts
@@ -47,7 +48,9 @@ from curator.services.observe import PackageFiles
 from curator.services.table import RepositoryBudget, RepositoryBudgetSpent, TableBuilder, chain_text, table_lines
 from curator.services.fetch import GitHubSources
 from curator.services.ports import Http, Store
+from curator.services.reference import REFERENCE, reference_tree
 from curator.services.report import report_lines
+from curator.services.runs import case_record, files_sha256, journey_records, manifest_lines, replay_differences, restore_tree, status_lines, tree_snapshot, written_keys
 from curator.services.tests_tier import SuiteTools, second_tier
 
 
@@ -206,19 +209,35 @@ class Adapters:
     tests: DockerTestRunner | None
     live: OpenRouterModel | None
     target: LicodeCase
-    clock: Callable[[], datetime]
-    stopwatch: Callable[[], float]
+    replayed_at: datetime | None
+
+    def now(self) -> datetime:
+        """The wall clock when live. A replay reads the time it replays at, so its bundle is the same on every run."""
+        if self.replayed_at is None:
+            return utc_now()
+        return self.replayed_at
+
+    def stopwatch(self) -> float:
+        if self.replayed_at is None:
+            return time.perf_counter()
+        return no_time()
 
 
 @dataclass
 class FunctionReport:
     function: str
-    lines: list[str] = field(default_factory=list)
+    candidates: list[CandidateRecord] = field(default_factory=list)
     trajectories: list[Trajectory] = field(default_factory=list)
     builds: list[BuildReport] = field(default_factory=list)
 
     def cost(self) -> float:
         return sum(report.usage.cost_usd for report in self.builds if report.usage is not None)
+
+    def note(self, change: str, outcome: str, reason: str) -> None:
+        self.candidates.append(CandidateRecord(function=self.function, subject=change, outcome=outcome, reason=reason))
+
+    def lines(self) -> list[str]:
+        return [f"{candidate.subject[:8]}\t{candidate.outcome}\t{candidate.reason}" for candidate in self.candidates]
 
 
 def meter_within(policy: Policy, remaining: float, stopwatch: Callable[[], float]) -> Meter:
@@ -245,11 +264,10 @@ def held_last(result: Consequence | Held | NoConsequence) -> bool:
     return isinstance(result, Held)
 
 
-def build_function(adapters: Adapters, profile_key: str, function: str, tree: Path, remaining: float) -> FunctionReport:
+def build_function(adapters: Adapters, profile_key: str, function: str, tree: Path, remaining: float, run_id: str) -> FunctionReport:
     """One function's table, then a build for each behaviour change that was fixed or reverted, then for each that
     held, while the repository's catalogue has room for one."""
     policy, profile = policy_and_profile(profile_key)
-    run_id = f"build-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
     store, git = adapters.store, adapters.git
     path, _, member = function.partition("::")
     found = next((item for item in lineages(git, profile, git.head(profile.default_branch), (path,)) if item.member == member), None)
@@ -264,14 +282,14 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
         match result:
             case NoConsequence():
                 report.trajectories.append(result.trajectory)
-                report.lines.append(f"{result.cut[:8]}\t{result.trajectory}\t{len(result.flipped_at_cut)} rows flipped")
+                report.note(result.cut, result.trajectory, f"{len(result.flipped_at_cut)} rows flipped")
             case Consequence():
                 report.trajectories.append(result.kind)
-                report.lines.append(f"{result.cut[:8]}\t{result.kind}\t{chain_text(result)}")
+                report.note(result.cut, result.kind, chain_text(result))
                 build_change(building, report, Finding(lineage=found, table=table, change=result))
             case Held():
                 report.trajectories.append(result.kind)
-                report.lines.append(f"{result.cut[:8]}\theld\t{len(result.flipped_at_cut)} rows flipped")
+                report.note(result.cut, "held", f"{len(result.flipped_at_cut)} rows flipped")
                 build_change(building, report, Finding(lineage=found, table=table, change=result))
     return report
 
@@ -279,24 +297,24 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
 def build_change(building: Building, report: FunctionReport, finding: Finding) -> None:
     """One change's build, unless the run's money is spent, its seed has no merged pull request, or it held without a
     judgement worth testing or room in the repository's catalogue."""
-    cut = finding.change.cut[:8]
+    cut = finding.change.cut
     left = building.remaining - report.cost()
     if left <= 0:
-        report.lines.append(f"{cut}\tbudget_paused\tthe run's model money is spent")
+        report.note(cut, "budget_paused", "the run's model money is spent")
         return
     adapters, policy, profile = building.adapters, building.policy, building.profile
     meter = meter_within(policy, left, adapters.stopwatch)
-    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree, adapters.target, adapters.clock)
+    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree, adapters.target, adapters.now)
     seed = seed_for(pipeline, finding)
     if seed is None:
-        report.lines.append(f"{cut}\tfix_without_introducer\tthe seeding commit belongs to no merged pull request")
+        report.note(cut, "fix_without_introducer", "the seeding commit belongs to no merged pull request")
         return
     if isinstance(finding.change, Held):
         refused = held_refusal(pipeline, seed, finding, building.tree)
         if refused is not None:
-            report.lines.append(f"{cut}\theld\t{refused}")
+            report.note(cut, "held", refused)
             return
-        report.lines.append(f"{cut}\theld\tseeded, since its pull request carries a judgement to test")
+        report.note(cut, "held", "seeded, since its pull request carries a judgement to test")
     partials = SandboxPartials(sandbox=pipeline.sandbox, files=PackageFiles(git=adapters.git, roots=profile.package_roots), tier=second_tier(building.suite, adapters.git, profile, policy, meter))
     composer = Composer(model=building.model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity(), partials=partials)
     report.builds.append(build(pipeline, seed, finding, meter, composer, building.tree))
@@ -316,33 +334,34 @@ def held_refusal(pipeline: Pipeline, seed: Seed, finding: Finding, tree: Path) -
     return None
 
 
-def replay_clock(store: FileStore) -> Callable[[], datetime]:
-    """A replay's clock: the moment the store's last response was recorded, so a replayed bundle and the date its case
-    is checked through are the same on every run."""
+def recorded_time(store: FileStore) -> datetime:
+    """The moment the store's last response was recorded, which a replay reads as its clock."""
     recorded = store.recorded_until()
     if recorded is None:
         raise CommandStopped(f"the store at {store.root} holds no recorded response to replay")
-    return lambda: recorded
+    return recorded
 
 
-def replay_adapters(store: FileStore, profile: Profile, target: LicodeCase) -> Adapters:
-    """Adapters answered from the store alone: no network, no Docker, no model, and no clock."""
-    return Adapters(
-        store=store,
-        http=ReplayHttp(store),
-        token="replay",
-        git=ReplayGit(store, profile.repository),
-        inner=None,
-        tests=None,
-        live=None,
-        target=target,
-        clock=replay_clock(store),
-        stopwatch=no_time,
-    )
+def replay_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime) -> Adapters:
+    """Adapters answered from the store alone: no network, no Docker, no model, and the clock stopped at `at`."""
+    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=None, target=target, replayed_at=at)
 
 
-def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: LicodeCase) -> Adapters:
-    git = RecordingGit(live=LiveGit(full_clone(full_clone_path(store, profile), profile.repository)), store=store, repository=profile.repository)
+def fetched_git(store: FileStore, profile: Profile) -> RecordingGit:
+    """Git over the full clone, brought up to date first."""
+    return RecordingGit(live=LiveGit(full_clone(full_clone_path(store, profile), profile.repository)), store=store, repository=profile.repository)
+
+
+def pinned_git(store: FileStore, profile: Profile) -> RecordingGit:
+    """Git over the full clone as it stands, cloned only when missing, so a re-recording reads the history the frozen
+    store was recorded from."""
+    clone = full_clone_path(store, profile)
+    if not (clone / "HEAD").is_file():
+        full_clone(clone, profile.repository)
+    return RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository)
+
+
+def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: LicodeCase, git: RecordingGit) -> Adapters:
     return Adapters(
         store=store,
         http=LiveHttp(store=store, client=client, clock=utc_now),
@@ -352,16 +371,70 @@ def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profil
         tests=live_runner(store, policy, profile),
         live=live_model(policy),
         target=target,
-        clock=utc_now,
-        stopwatch=time.perf_counter,
+        replayed_at=None,
     )
 
 
 def function_lines(report: FunctionReport) -> list[str]:
-    lines = [report.function, *report.lines]
+    lines = [report.function, *report.lines()]
     for build_report in report.builds:
         lines.extend(report_lines(build_report))
     return lines
+
+
+@dataclass(frozen=True)
+class RunStart:
+    """What a run's record knows before the run: its name, when it started, and the fixture tree it started from."""
+
+    id: str
+    command: RunCommand
+    started_at: datetime
+    tree: str
+
+
+def start_run(store: FileStore, command: RunCommand, tree: Path) -> RunStart:
+    return start_run_from(store, command, tree_snapshot(store, tree))
+
+
+@dataclass(frozen=True)
+class RunOutcome:
+    """What a run's record holds once the run ends."""
+
+    profile: str | None
+    functions: tuple[str, ...]
+    cap: float
+    candidates: tuple[CandidateRecord, ...]
+    reports: tuple[FunctionReport, ...]
+    replays: str | None
+
+
+def build_outcome(profile: str, cap: float, reports: tuple[FunctionReport, ...], paused: tuple[CandidateRecord, ...], replays: str | None) -> RunOutcome:
+    candidates = (*(candidate for report in reports for candidate in report.candidates), *paused)
+    return RunOutcome(profile=profile, functions=tuple(report.function for report in reports), cap=cap, candidates=candidates, reports=reports, replays=replays)
+
+
+def run_manifest(start: RunStart, outcome: RunOutcome, adapters_at: datetime | None, policy: Policy, checkout: Checkout, tree: Path) -> RunManifest:
+    builds = tuple(build for report in outcome.reports for build in report.builds)
+    return RunManifest(
+        id=start.id,
+        command=start.command,
+        profile=outcome.profile,
+        functions=outcome.functions,
+        live=adapters_at is None,
+        replays=outcome.replays,
+        started_at=start.started_at,
+        clock=adapters_at,
+        policy_sha256=files_sha256((policy_file().read_bytes(),)),
+        prompts_sha256=files_sha256(path.read_bytes() for path in prompt_files()),
+        model=policy.model.id,
+        cap_usd=outcome.cap,
+        spent_usd=sum(report.cost() for report in outcome.reports),
+        case_format=checkout.contract.format,
+        tree=start.tree,
+        candidates=outcome.candidates,
+        journeys=tuple(record for build in builds for record in journey_records(build)),
+        cases=tuple(case_record(tree, key) for key in written_keys(builds)),
+    )
 
 
 def run_build(arguments: argparse.Namespace) -> int:
@@ -370,11 +443,16 @@ def run_build(arguments: argparse.Namespace) -> int:
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         target = licode_target(store, checkout, profile)
-        adapters = replay_adapters(store, profile, target)
-        if not arguments.replay:
-            adapters = live_adapters(store, client, policy, profile, target)
-        report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend)
+        if arguments.live:
+            adapters = live_adapters(store, client, policy, profile, target, fetched_git(store, profile))
+        else:
+            adapters = replay_adapters(store, profile, target, recorded_time(store))
+        start = start_run(store, "build", arguments.tree)
+        report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend, start.id)
+        outcome = build_outcome(arguments.profile, arguments.spend, (report,), (), None)
+        store.write_manifest(run_manifest(start, outcome, adapters.replayed_at, policy, checkout, arguments.tree))
     print("\n".join(function_lines(report)))
+    print(f"recorded as run {start.id}")
     return exit_code(report)
 
 
@@ -391,24 +469,33 @@ def run_profile(arguments: argparse.Namespace) -> int:
     store = FileStore(arguments.store or home())
     spent = 0.0
     counted: Counter[Trajectory] = Counter()
+    reports: list[FunctionReport] = []
+    paused: list[CandidateRecord] = []
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
-        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile))
+        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), fetched_git(store, profile))
+        start = start_run(store, "run", arguments.tree)
         ranked = ranked_lineages(adapters.git, profile, (), profile.window.since)[: policy.lineage.functions]
         print(f"{profile.repository}\t{len(ranked)} functions ranked for tables")
         for lineage in ranked:
             if spent >= arguments.spend:
-                print(f"{lineage.key}\tbudget_paused\tspent {spent:.2f} of {arguments.spend:.2f} US dollars")
+                paused.append(CandidateRecord(function=lineage.key, subject=lineage.key, outcome="budget_paused", reason=f"spent {spent:.2f} of {arguments.spend:.2f} US dollars"))
+                print(f"{lineage.key}\tbudget_paused\t{paused[-1].reason}")
                 continue
             try:
-                report = build_function(adapters, arguments.profile, lineage.key, arguments.tree, arguments.spend - spent)
+                report = build_function(adapters, arguments.profile, lineage.key, arguments.tree, arguments.spend - spent, start.id)
             except RepositoryBudgetSpent as stopped:
+                paused.append(CandidateRecord(function=lineage.key, subject=lineage.key, outcome="budget_paused", reason=str(stopped)))
                 print(f"{lineage.key}\tbudget_paused\t{stopped}")
                 break
+            reports.append(report)
             spent += report.cost()
             counted.update(report.trajectories)
             print("\n".join(function_lines(report)), flush=True)
+        outcome = build_outcome(arguments.profile, arguments.spend, tuple(reports), tuple(paused), None)
+        store.write_manifest(run_manifest(start, outcome, None, policy, checkout, arguments.tree))
     print(f"{profile.repository}\ttrajectories\t{trajectory_counts(counted)}")
     print(f"{profile.repository}\tspent {spent:.2f} US dollars on the model")
+    print(f"recorded as run {start.id}")
     return 0
 
 
@@ -430,15 +517,91 @@ def run_deliver(arguments: argparse.Namespace) -> int:
     repository = GitWorktrees(checkout=checkout, remote=delivery_policy.remote, base=delivery_policy.base, worktrees=store.root / "deliveries")
     pulls = GhPullRequests(repository=delivery_policy.repository, base=delivery_policy.base, checkout=checkout)
     layout = Layout(fixtures=PurePosixPath(checkout.contract.fixtures), stats=PurePosixPath(checkout.contract.journey_stats))
-    try:
-        checks = WorktreeChecks(environment=LicodeEnvironment(store.root / "deliveries" / "app-environment"), checkout=checkout)
-        delivery = deliver(arguments.tree, repository, pulls, checks, delivery_policy, every_profile(), layout, date.today())
-    except DeliveryFailed as failed:
-        raise CommandStopped(str(failed)) from failed
-    print("\n".join(delivery.lines))
+    checks = WorktreeChecks(environment=LicodeEnvironment(store.root / "deliveries" / "app-environment"), checkout=checkout)
+    with WriterLock(store.root):
+        start = start_run(store, "deliver", arguments.tree)
+        try:
+            delivery = deliver(arguments.tree, repository, pulls, checks, delivery_policy, every_profile(), layout, date.today())
+        except DeliveryFailed as failed:
+            raise CommandStopped(str(failed)) from failed
+        outcome = RunOutcome(profile=None, functions=(), cap=0.0, candidates=tuple(delivery.candidates), reports=(), replays=None)
+        store.write_manifest(run_manifest(start, outcome, None, load_policy(policy_file(), REGISTRY), checkout, arguments.tree))
+    print("\n".join(delivery.lines()))
+    print(f"recorded as run {start.id}")
     if delivery.failed:
         return 1
     return 0
+
+
+REPLAYABLE: frozenset[RunCommand] = frozenset({"build", "run", "replay", "record reference"})
+
+
+def replay_run(store: FileStore, original: RunManifest, checkout: Checkout) -> RunManifest:
+    """The original's functions built again from the store alone, into its starting tree restored under the store, at
+    the time the original read or else the store's last recorded response."""
+    assert original.profile is not None, f"the build {original.id} names its profile"
+    policy, profile = policy_and_profile(original.profile)
+    at = original.clock or recorded_time(store)
+    start = start_run_from(store, "replay", original.tree)
+    tree = restore_tree(store, original.tree, store.root / "replays" / start.id / "fixtures")
+    adapters = replay_adapters(store, profile, licode_target(store, checkout, profile), at)
+    reports = tuple(build_function(adapters, original.profile, function, tree, original.cap_usd, start.id) for function in original.functions)
+    outcome = build_outcome(original.profile, original.cap_usd, reports, (), original.id)
+    return run_manifest(start, outcome, at, policy, checkout, tree)
+
+
+def start_run_from(store: FileStore, command: RunCommand, snapshot: str) -> RunStart:
+    started = utc_now()
+    return RunStart(id=store.new_run_id(command, started), command=command, started_at=started, tree=snapshot)
+
+
+def run_replay(arguments: argparse.Namespace) -> int:
+    checkout = open_checkout(arguments.licode)
+    store = FileStore(arguments.store or home())
+    original = store.manifest(arguments.run)
+    if original is None:
+        raise CommandStopped(f"the store at {store.root} holds no run {arguments.run}")
+    if original.command not in REPLAYABLE:
+        raise CommandStopped(f"{original.id} is a {original.command}, and only builds replay")
+    with WriterLock(store.root):
+        replayed = replay_run(store, original, checkout)
+        store.write_manifest(replayed)
+    problems = replay_differences(original, replayed)
+    print("\n".join(manifest_lines(replayed)))
+    if problems:
+        print("\n".join(f"differs from {original.id}: {problem}" for problem in problems))
+        return 1
+    print(f"{replayed.id} rebuilt the {len(replayed.cases)} cases of {original.id} byte for byte")
+    return 0
+
+
+def run_status(arguments: argparse.Namespace) -> int:
+    store = FileStore(arguments.store or home())
+    manifests = store.manifests()
+    if arguments.run is not None:
+        manifests = tuple(manifest for manifest in manifests if manifest.id == arguments.run)
+        if not manifests:
+            raise CommandStopped(f"the store at {store.root} holds no run {arguments.run}")
+    print("\n".join(status_lines(manifests)))
+    return 0
+
+
+def run_record_reference(arguments: argparse.Namespace) -> int:
+    """The reference build, live, into the store: replies already recorded answer from it, and git reads the store's
+    full clone as it stands. Freeze the store into `tests/golden/reference-build` afterwards."""
+    checkout = open_checkout(arguments.licode)
+    policy, profile = policy_and_profile(REFERENCE.profile)
+    store = FileStore(arguments.store or home())
+    with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
+        tree = reference_tree(checkout.fixtures(), store.root / "reference" / "fixtures")
+        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), pinned_git(store, profile))
+        start = start_run(store, "record reference", tree)
+        report = build_function(adapters, REFERENCE.profile, REFERENCE.function, tree, arguments.spend, start.id)
+        outcome = build_outcome(REFERENCE.profile, arguments.spend, (report,), (), None)
+        store.write_manifest(run_manifest(start, outcome, None, policy, checkout, tree))
+    print("\n".join(function_lines(report)))
+    print(f"recorded as run {start.id}, at a model cost of {report.cost():.4f} US dollars")
+    return exit_code(report)
 
 
 def full_clone_path(store: FileStore, profile: Profile) -> Path:
@@ -449,7 +612,7 @@ def git_over(store: FileStore, profile: Profile, replay: bool) -> ReplayGit | Re
     """Git for lineages and tables, over the full clone, since they read one blob per commit."""
     if replay:
         return ReplayGit(store, profile.repository)
-    return RecordingGit(live=LiveGit(full_clone(full_clone_path(store, profile), profile.repository)), store=store, repository=profile.repository)
+    return fetched_git(store, profile)
 
 
 def run_lineage(arguments: argparse.Namespace) -> int:
@@ -522,7 +685,7 @@ def parser() -> argparse.ArgumentParser:
     building.add_argument("profile")
     building.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it.")
     building.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
-    building.add_argument("--replay", action="store_true", help="Answer from the store alone: no network, no Docker, no model.")
+    building.add_argument("--live", action="store_true", help="Read GitHub, run Docker and call the model. Without it the build is answered from the store alone.")
     building.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost.")
     licode_argument(building)
     running = actions.add_parser("run", help="The development run: rank a profile's functions, then table and build the top ones until the model money is spent.")
@@ -543,6 +706,15 @@ def parser() -> argparse.ArgumentParser:
     tabling.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it.")
     tabling.add_argument("--replay", action="store_true", help="Answer from the store alone: no network and no Docker.")
     licode_argument(tabling)
+    replaying = actions.add_parser("replay", help="Rebuild a recorded build from the store alone and check that it writes the same cases byte for byte.")
+    replaying.add_argument("run", help="The run's id, as `curator status` prints it.")
+    licode_argument(replaying)
+    status = actions.add_parser("status", help="Print every recorded run: its spend, its hashes, and what became of each candidate.")
+    status.add_argument("run", nargs="?", default=None, help="Print this run alone.")
+    recording = actions.add_parser("record", help="Record a frozen build for the offline suite.").add_subparsers(dest="recorded", required=True)
+    reference = recording.add_parser("reference", help="Build the reference live into the store, reusing every reply it already holds.")
+    reference.add_argument("--spend", type=float, default=1.0, help="The most US dollars the model may cost.")
+    licode_argument(reference)
     return commands
 
 
@@ -560,6 +732,12 @@ def main(argv: list[str]) -> int:
                 return run_table(arguments)
             case "deliver":
                 return run_deliver(arguments)
+            case "replay":
+                return run_replay(arguments)
+            case "status":
+                return run_status(arguments)
+            case "record":
+                return run_record_reference(arguments)
             case other:
                 raise CommandStopped(f"unknown command {other}")
     except (CommandStopped, ContractRefused, EnvironmentFailed) as stopped:

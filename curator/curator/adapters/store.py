@@ -16,6 +16,7 @@ from types import TracebackType
 from typing import IO
 
 from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse, Usage
+from curator.domain.runs import RunManifest
 
 
 class StoreLocked(RuntimeError):
@@ -165,6 +166,31 @@ class FileStore:
 
     def record_usage(self, run_id: str, stage: str, usage: Usage) -> None:
         append_line(self.root / "runs" / run_id / "usage.jsonl", json.dumps({"stage": stage, **usage.model_dump(mode="json")}))
+
+    def manifest_path(self, run_id: str) -> Path:
+        return self.root / "runs" / run_id / "manifest.json"
+
+    def new_run_id(self, command: str, started: datetime) -> str:
+        """`<command>-<UTC time>`, with a counter after it when a run of that name already left a manifest."""
+        stem = f"{command.replace(' ', '-')}-{started.strftime('%Y%m%dT%H%M%S')}"
+        found, counter = stem, 1
+        while self.manifest_path(found).exists():
+            counter += 1
+            found = f"{stem}-{counter}"
+        return found
+
+    def write_manifest(self, manifest: RunManifest) -> None:
+        write_atomically(self.manifest_path(manifest.id), (manifest.model_dump_json(indent=2) + "\n").encode())
+
+    def manifest(self, run_id: str) -> RunManifest | None:
+        path = self.manifest_path(run_id)
+        if not path.is_file():
+            return None
+        return RunManifest.model_validate_json(path.read_text())
+
+    def manifests(self) -> tuple[RunManifest, ...]:
+        found = (RunManifest.model_validate_json(path.read_text()) for path in (self.root / "runs").glob("*/manifest.json"))
+        return tuple(sorted(found, key=lambda manifest: (manifest.started_at, manifest.id)))
 
 
 @dataclass

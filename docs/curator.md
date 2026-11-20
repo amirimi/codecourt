@@ -193,17 +193,19 @@ Dependencies are `httpx`, `pydantic`, `pyyaml` and `anthropic`, the last used ag
 
 ### Commands
 
+A command that spends or delivers writes a run manifest to the store, which `curator status` prints and `curator replay` rebuilds. Every command that renders, checks or delivers cases takes the LiCode checkout as `--licode`.
+
 | Command | Does |
 | --- | --- |
-| `curator discover <profile>` | Adds seeds to the store and prints them in priority order |
-| `curator build <profile> <seed>` | Takes one seed through every stage and writes its case folders into the working tree. Publishes nothing. With `--plan-only` it stops at the validated plan |
-| `curator run <profile> --max-episodes N` | Discovers, then builds seeds in priority order until N episodes pass or the run's budget ends |
-| `curator replay <run>` | Repeats a run from the store's recorded responses, with no network and no model |
-| `curator check <case>...` | Verifies a published case against its bundle: hashes, excerpts and probes |
-| `curator deliver` | Branches from the latest `main`, commits up to two episodes, runs LiCode's checks, opens one pull request, and in auto mode merges it after CI |
-| `curator audit <case> ...` | Records a fidelity audit or a human reading in the store and applies the suspension rules. With `--feedback <file>` it stores reader figures |
-| `curator withdraw <case> --reason TEXT` | Opens a pull request that withdraws a case |
-| `curator status` | Prints the funnel by gate, the cost of every run, and each abstention reason with its count. With `--collect` it also removes objects no bundle and no recent run names |
+| `curator lineage <profile> --path <file> --limit <count>` | Ranks the profile's functions by the interest of their history, from git alone. `--path` reads one file and may repeat. `--replay` answers from the store |
+| `curator table <profile> <path>::<function> --licode <checkout>` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its trajectory. `--replay` answers from the store |
+| `curator build <profile> <path>::<function> --tree <fixtures> --licode <checkout>` | Builds each behaviour change of one function that has a consequence, from the store alone, and writes the cases that pass every gate into the fixture tree |
+| `curator build <profile> <path>::<function> --tree <fixtures> --licode <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
+| `curator run <profile> --tree <fixtures> --licode <checkout> --spend <dollars>` | The development run: ranks the profile's functions, then tables and builds the top ten live until the spend is used up |
+| `curator replay <run> --licode <checkout>` | Rebuilds a recorded build from the store alone, from the fixture tree it started from and at the time it read, and checks that it writes the same cases byte for byte |
+| `curator status [run]` | Prints every recorded run, or one: its command, spend against cap, model, policy and prompt hashes, each candidate's outcome and reason, each journey's outcome and editorial flags, and the cases it wrote |
+| `curator deliver --tree <fixtures> --licode <checkout>` | Opens one pull request with the two oldest challenges in the tree that are not yet on `main` or in an open curator pull request, after LiCode's checks pass in a worktree. Nothing merges |
+| `curator record reference --licode <checkout> --spend <dollars>` | Builds the reference live into the store, reusing every reply it already holds and reading the store's full clone as it stands. The store is then frozen into `tests/golden/reference-build` |
 
 ### Where it runs
 

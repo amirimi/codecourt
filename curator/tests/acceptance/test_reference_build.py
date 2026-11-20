@@ -15,14 +15,13 @@ import yaml
 from curator.adapters.licode_case import LicodeCase
 from curator.adapters.licode_contract import Checkout
 from curator.adapters.store import FileStore
-from curator.cli import FunctionReport, build_function, policy_and_profile, replay_adapters
+from curator.cli import FunctionReport, build_function, policy_and_profile, recorded_time, replay_adapters
+from curator.services.reference import REFERENCE, reference_tree
 from tests.conftest import GOLDEN
 
 
 FROZEN = GOLDEN / "reference-build"
 DIGESTS = GOLDEN / "reference-build-digests.json"
-HAND_WRITTEN = ("redirect-auth-root-uri", "redirect-auth-default-ports")
-FUNCTION = "src/requests/sessions.py::SessionRedirectMixin.should_strip_auth"
 
 
 @dataclass(frozen=True)
@@ -32,21 +31,9 @@ class Built:
     target: LicodeCase
 
 
-def fixtures_without_redirect_cases(licode: Checkout, root: Path) -> Path:
-    tree = root / "fixtures"
-    shutil.copytree(licode.fixtures(), tree)
-    for key in HAND_WRITTEN:
-        shutil.rmtree(tree / "cases" / key)
-    track = tree / "journeys" / "requests-credentials.yaml"
-    document = yaml.safe_load(track.read_text())
-    document["cases"] = [key for key in document["cases"] if key not in HAND_WRITTEN]
-    track.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
-    return tree
-
-
 def replayed(store: FileStore, tree: Path, target: LicodeCase) -> FunctionReport:
-    _, profile = policy_and_profile("psf-requests")
-    return build_function(replay_adapters(store, profile, target), "psf-requests", FUNCTION, tree, 3.0)
+    _, profile = policy_and_profile(REFERENCE.profile)
+    return build_function(replay_adapters(store, profile, target, recorded_time(store)), REFERENCE.profile, REFERENCE.function, tree, 3.0, "reference")
 
 
 @pytest.fixture(scope="module")
@@ -54,8 +41,8 @@ def built(tmp_path_factory, licode, licode_python) -> Built:
     root = tmp_path_factory.mktemp("reference")
     store = FileStore(root / "store")
     shutil.copytree(FROZEN, store.root)
-    tree = fixtures_without_redirect_cases(licode, root)
-    _, profile = policy_and_profile("psf-requests")
+    tree = reference_tree(licode.fixtures(), root / "fixtures")
+    _, profile = policy_and_profile(REFERENCE.profile)
     target = LicodeCase(profile=profile, checkout=licode, python=licode_python)
     return Built(report=replayed(store, tree, target), tree=tree, target=target)
 
@@ -68,13 +55,13 @@ def new_cases(licode: Checkout, tree: Path) -> list[str]:
 
 def test_4718_is_fixed_by_4851_which_held_and_its_journey_passes_every_gate_and_is_written(built):
     report = built.report
-    assert len(report.builds) == 1, report.lines
+    assert len(report.builds) == 1, report.lines()
     build = report.builds[0]
     assert build.passed, [journey.stopped for journey in build.journeys]
     assert [journey.family for journey in build.journeys] == ["lineage"]
     assert all(gate.passed for gate in build.journeys[0].gates)
     assert build.written == "requests-credentials"
-    assert report.lines == [
+    assert report.lines() == [
         "857e9b7a\tfixed\tfixed by ea9436a5, ends held",
         "ea9436a5\theld\t4 rows flipped",
         "ea9436a5\theld\tno review, comment or rewritten assertion carries a judgement to test",
@@ -102,7 +89,7 @@ def test_licode_loads_the_fixtures_with_the_new_cases(built, licode):
     tree = built.tree
     checked = built.target.check_fixtures(tree)
     assert checked.passed, checked.detail
-    cases = len([path for path in (licode.fixtures() / "cases").iterdir() if path.is_dir()]) - len(HAND_WRITTEN) + len(new_cases(licode, tree))
+    cases = len([path for path in (licode.fixtures() / "cases").iterdir() if path.is_dir()]) - len(REFERENCE.removed) + len(new_cases(licode, tree))
     journeys = len(yaml.safe_load((licode.fixtures() / "journeys.yaml").read_text())["journeys"])
     assert f"{cases} cases in {journeys} journeys" in checked.detail
 
@@ -141,5 +128,5 @@ def test_the_replayed_case_and_its_track_are_byte_for_byte_the_frozen_build(buil
     """A replay reads its clock from the store, so every file is the same on every run and on every day."""
     expected = json.loads(DIGESTS.read_text())
     (key,) = new_cases(licode, built.tree)
-    track = hashlib.sha256((built.tree / "journeys" / "requests-credentials.yaml").read_bytes()).hexdigest()
+    track = hashlib.sha256((built.tree / "journeys" / f"{REFERENCE.track}.yaml").read_bytes()).hexdigest()
     assert (key, digests(built.tree / "cases" / key), track) == (expected["key"], expected["files"], expected["track"])

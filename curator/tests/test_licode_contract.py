@@ -43,7 +43,7 @@ def test_a_directory_without_the_contract_is_refused(tmp_path):
 def test_the_build_command_refuses_the_checkout_before_it_touches_the_store(tmp_path, capsys):
     licode = checkout_with_format(tmp_path / "licode", 99)
     store = tmp_path / "store"
-    code = main(["--store", str(store), "build", "psf-requests", "a.py::f", "--tree", str(tmp_path / "tree"), "--replay", "--licode", str(licode)])
+    code = main(["--store", str(store), "build", "psf-requests", "a.py::f", "--tree", str(tmp_path / "tree"), "--licode", str(licode)])
     assert code == 2
     assert "case format 99" in capsys.readouterr().err
     assert not store.exists()
