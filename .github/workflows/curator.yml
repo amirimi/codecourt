@@ -1,0 +1,39 @@
+name: Curator
+
+on:
+  pull_request:
+    paths:
+      - "curator/**"
+      - "app/case_contract.py"
+      - "app/evidence_harness.py"
+      - "requirements.txt"
+      - ".github/workflows/curator.yml"
+  push:
+    branches: [main]
+    paths:
+      - "curator/**"
+      - "app/case_contract.py"
+      - "app/evidence_harness.py"
+      - "requirements.txt"
+      - ".github/workflows/curator.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install uv
+        run: python3 -m pip install --user --quiet uv==0.13.6
+
+      - name: Curator tests
+        working-directory: curator
+        run: uv run --frozen pytest -q

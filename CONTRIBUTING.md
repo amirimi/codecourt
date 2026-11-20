@@ -21,7 +21,7 @@ npm run test:e2e
 - Set `LICODE_SHOTS` to a directory to save the investigation screenshots used in the docs.
 - `python -m tests.fidelity` rewrites `frontend/e2e/fidelity.json` from native CPython. Run it after changing a harness or an edit it lists, then run the fidelity journey, which records every entry through the product in Pyodide.
 
-CI runs the Python suite and `npm test` on every pull request, and the image build runs `npm run build`. The browser suite runs locally only.
+CI runs the Python suite and `npm test` on every pull request that changes anything outside `curator/`, and the image build runs `npm run build`. The curator's own suite runs in a separate workflow, as the [deployment guide](docs/deploy.md) describes. The browser suite runs locally only.
 
 ## Sign in locally
 
