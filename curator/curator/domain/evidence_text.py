@@ -22,14 +22,12 @@ from curator.domain.contracts import (
     Excerpt,
     ExcerptSide,
     SlotLimit,
+    SlotLimits,
 )
 from curator.domain.elision import rendered
-from curator.domain.prose_check import quote_sentences
 
 MAX_SAVED_SOURCE = 1500
 LIST_MARKER = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
-MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-RST_CODE = re.compile(r"``([^`]+)``")
 WHITESPACE = re.compile(r"\s+")
 
 
@@ -143,16 +141,11 @@ def quote_text(span: str) -> str:
     return LIST_MARKER.sub("", WHITESPACE.sub(" ", span).strip())
 
 
-def quote_fits(span: str, limit: SlotLimit) -> bool:
-    """Whether a quote, as a reader sees it, stays within the adapter's quote limit by LiCode's own sentence count."""
+def quote_fits(span: str, limit: SlotLimit, limits: SlotLimits) -> bool:
+    """Whether a quote, as a reader sees it, stays within the adapter's quote limit by the target's own sentence count."""
     text = quote_text(span)
-    return len(text) <= limit.characters and quote_sentences(text) <= limit.sentences
+    return len(text) <= limit.characters and limits.quote_sentences(text) <= limit.sentences
 
-
-def plain(text: str) -> str:
-    """Text as LiCode's quote check compares it: links reduced to their words, code in single backticks, and each run
-    of whitespace as one space."""
-    return WHITESPACE.sub(" ", RST_CODE.sub(r"`\1`", MARKDOWN_LINK.sub(r"\1", text))).strip()
 
 
 def paragraph_spans(text: str) -> tuple[tuple[int, int], ...]:

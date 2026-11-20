@@ -12,7 +12,7 @@ from __future__ import annotations
 import shutil
 from dataclasses import dataclass, field
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from curator.domain.contracts import Bundle
 from curator.domain.policy import DeliveryPolicy
@@ -22,8 +22,14 @@ from curator.services.ports import AppChecks, DeliveryRepository, PullRequests
 from curator.services.validate import first_failure
 from curator.services.write import case_folder, journey_stats, place
 
-FIXTURES = Path("app") / "fixtures"
-STATS = Path("docs") / "journey-stats.sql"
+
+
+@dataclass(frozen=True)
+class Layout:
+    """Where the checkout keeps its fixture tree and its stats file, as its case contract names them."""
+
+    fixtures: PurePosixPath
+    stats: PurePosixPath
 
 
 @dataclass(frozen=True)
@@ -62,7 +68,7 @@ def profile_of(bundle: Bundle, profiles: dict[str, Profile]) -> Profile:
     return profiles[repository]
 
 
-def candidates(tree: Path, repository: DeliveryRepository, carried: frozenset[str], profiles: dict[str, Profile]) -> list[Candidate]:
+def candidates(tree: Path, repository: DeliveryRepository, carried: frozenset[str], profiles: dict[str, Profile], layout: Layout) -> list[Candidate]:
     """The built challenges not yet delivered: new ones, and ones the base holds whose rebuilt bundle differs. A case
     an open curator pull request carries waits for that pull request."""
     base = repository.base_cases()
@@ -73,7 +79,7 @@ def candidates(tree: Path, repository: DeliveryRepository, carried: frozenset[st
         folder = case_folder(tree, key)
         data = (folder / "evidence" / "bundle.json").read_bytes()
         update = key in base
-        if update and repository.base_file(str(FIXTURES / "cases" / key / "evidence" / "bundle.json")) == data:
+        if update and repository.base_file(str(layout.fixtures / "cases" / key / "evidence" / "bundle.json")) == data:
             continue
         bundle = Bundle.model_validate_json(data)
         found.append(Candidate(key=key, folder=folder, bundle=bundle, profile=profile_of(bundle, profiles), update=update))
@@ -92,21 +98,21 @@ def title(chosen: list[Candidate]) -> str:
     return f"Curated challenges for review: {chosen[0].key} and {len(chosen) - 1} more"
 
 
-def lay(root: Path, candidate: Candidate) -> None:
+def lay(root: Path, candidate: Candidate, layout: Layout) -> None:
     """Copy one challenge into the checkout's fixtures, replacing the case it updates, place it in its track, and list
     it in the stats file."""
-    fixtures = root / FIXTURES
+    fixtures = root / layout.fixtures
     target = case_folder(fixtures, candidate.key)
     if candidate.update:
         shutil.rmtree(target)
     shutil.copytree(candidate.folder, target)
     place(fixtures, candidate.profile, (candidate.key,), candidate.paths())
-    journey_stats(fixtures, root / STATS)
+    journey_stats(fixtures, root / layout.stats)
 
 
-def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, policy: DeliveryPolicy, profiles: dict[str, Profile], today: date) -> Delivery:
+def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, policy: DeliveryPolicy, profiles: dict[str, Profile], layout: Layout, today: date) -> Delivery:
     delivery = Delivery()
-    waiting = candidates(tree, repository, pulls.open_cases(), profiles)
+    waiting = candidates(tree, repository, pulls.open_cases(), profiles, layout)
     if not waiting:
         delivery.lines.append("nothing new to deliver")
         return delivery
@@ -115,17 +121,17 @@ def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, che
     branch = f"curator/{today.isoformat()}-{chosen[0].key}"
     root = repository.branch(branch)
     try:
-        opened(delivery, root, branch, chosen, repository, pulls, checks)
+        opened(delivery, root, branch, chosen, repository, pulls, checks, layout)
     finally:
         repository.discard(root, branch)
     return delivery
 
 
-def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate], repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks) -> None:
+def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate], repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, layout: Layout) -> None:
     """Commit each challenge with its cards, check the checkout, then push and open the pull request when the checks
     pass."""
     for candidate in chosen:
-        lay(root, candidate)
+        lay(root, candidate, layout)
         rendered = checks.render_cards(root)
         if not rendered.passed:
             delivery.lines.append(f"stopped before the push: the cards did not render: {rendered.detail}")

@@ -8,6 +8,7 @@ from curator.adapters.git_objects import ReplayGit
 from curator.adapters.store import FileStore
 from curator.cli import policy_and_profile, standalone_table_builder
 from curator.domain.consequence import Consequence, Held, trajectories
+from curator.adapters.licode_contract import Checkout
 from curator.domain.lineage import FunctionChange, Lineage
 from tests.conftest import GOLDEN
 
@@ -24,10 +25,10 @@ def reference_lineage() -> Lineage:
     return Lineage(path=document["path"], member=document["member"], changes=changes)
 
 
-def reference_table():
+def reference_table(licode: Checkout):
     policy, profile = policy_and_profile("psf-requests")
     store = FileStore(REFERENCE / "store")
-    builder = standalone_table_builder(store, policy, profile, ReplayGit(store, profile.repository), True, "replay")
+    builder = standalone_table_builder(store, policy, profile, ReplayGit(store, profile.repository), True, "replay", licode.harness())
     return builder.build(reference_lineage(), profile.window.since)
 
 
@@ -35,24 +36,24 @@ def revision(table, prefix: str) -> str:
     return next(found for found in table.revisions if found.startswith(prefix))
 
 
-def test_twelve_inputs_flip_where_4718_created_the_function_and_four_flip_again_at_4851():
-    table = reference_table()
+def test_twelve_inputs_flip_where_4718_created_the_function_and_four_flip_again_at_4851(licode):
+    table = reference_table(licode)
     assert len(table.rows) == 12
     assert len(table.revisions) == 6
     assert len(table.flips_at(revision(table, CREATED))) == 12
     assert len(table.flips_at(revision(table, CORRECTED))) == 4
 
 
-def test_the_trusted_domains_cell_that_raised_in_the_harness_is_unobserved_and_makes_no_flip():
-    table = reference_table()
+def test_the_trusted_domains_cell_that_raised_in_the_harness_is_unobserved_and_makes_no_flip(licode):
+    table = reference_table(licode)
     trusted = revision(table, TRUSTED_DOMAINS)
     assert any(table.cell(row.key, trusted) is None for row in table.rows)
     assert table.flips_at(trusted) == ()
 
 
-def test_4718_is_fixed_by_4851_and_the_chain_ends_held():
+def test_4718_is_fixed_by_4851_and_the_chain_ends_held(licode):
     policy, _ = policy_and_profile("psf-requests")
-    table = reference_table()
+    table = reference_table(licode)
     found = trajectories(table, reference_lineage(), policy.lineage.chain)
     first = next(item for item in found if item.cut.startswith(CREATED))
     assert isinstance(first, Consequence)

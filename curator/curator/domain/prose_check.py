@@ -1,5 +1,5 @@
-"""The text rules the prose gates apply: placeholders, sentence counts as LiCode's loader counts them, the tokens and
-word runs the time gates compare, and the words no prose before a decision may hold."""
+"""The text rules the prose gates apply: placeholders, the tokens and word runs the time gates compare, and the words no
+prose before a decision may hold. Sentences are counted by the target's own rules, which `SlotLimits` carries."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ from itertools import pairwise
 
 PLACEHOLDER = re.compile(r"\{([a-z]+):([^{}]+)\}")
 PROSE_CODE = re.compile(r"`[^`]*`")
-PROSE_SENTENCE_END = re.compile(r"[.?!](?=\s+[A-Z`])")
-QUOTE_SENTENCE_END = re.compile(r"[.!?][\"')\]]*(?=\s|$)")
 BACKTICKED = re.compile(r"`([^`]+)`")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 TOKEN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*[A-Za-z0-9_]|[A-Za-z0-9_]")
@@ -48,16 +46,6 @@ def follows_template(template: str, rendered: str) -> bool:
     """The rendered text keeps every literal part of its template, in order, and differs only where placeholders were."""
     pattern = "(.+?)".join(re.escape(part) for part in literal_parts(template))
     return re.fullmatch(pattern, rendered, re.DOTALL) is not None and PLACEHOLDER.search(rendered) is None
-
-
-def prose_sentences(text: str) -> int:
-    """Sentences as LiCode's loader counts prose: a stop followed by a space and a capital or backtick, outside code."""
-    return len(PROSE_SENTENCE_END.findall(PROSE_CODE.sub("code", text.strip()))) + 1
-
-
-def quote_sentences(text: str) -> int:
-    """Sentences as LiCode's quote check counts them."""
-    return len(QUOTE_SENTENCE_END.findall(text))
 
 
 def numbers(text: str) -> frozenset[str]:

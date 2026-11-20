@@ -1,5 +1,6 @@
-"""The curator's commands, run from the owner's shell inside a LiCode checkout. This module is the only one that reads
-the environment and builds live adapters; everything below it receives them."""
+"""The curator's commands, run from the owner's shell from any directory. A command that renders, checks or delivers
+cases is given a LiCode checkout as `--licode` and reads it only through its case contract. This module is the only
+one that reads the environment and builds live adapters; everything below it receives them."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ import time
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import httpx
 
@@ -21,7 +22,10 @@ from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
 from curator.adapters.licode_case import LicodeCase, catalogue, curated_families
+from curator.adapters.licode_contract import Checkout, ContractRefused, open_checkout
+from curator.adapters.licode_environment import EnvironmentFailed, LicodeEnvironment
 from curator.adapters.model import OpenRouterModel, RecordedModel, openrouter_client
+from curator.adapters.package_data import policy_file, profile_file, profile_files
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
@@ -36,7 +40,7 @@ from curator.domain.profile import Profile, load_profile
 from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, SandboxPartials, build
 from curator.services.compose import Composer, load_prompts
-from curator.services.deliver import deliver
+from curator.services.deliver import Layout, deliver
 from curator.services.lineage import lineages, ranked_lineages
 from curator.services.observe import PackageFiles
 from curator.services.table import RepositoryBudget, RepositoryBudgetSpent, TableBuilder, chain_text, table_lines
@@ -48,10 +52,7 @@ from curator.services.tests_tier import SuiteTools, second_tier
 
 KEY_VARIABLE = "OPEN_ROUTER_API_KEY"
 HOME_VARIABLE = "CURATOR_HOME"
-CURATOR = Path(__file__).resolve().parent.parent
-REPOSITORY_ROOT = CURATOR.parent
-HARNESS = REPOSITORY_ROOT / "app" / "evidence_harness.py"
-APP_PYTHON = REPOSITORY_ROOT / ".venv" / "bin" / "python"
+LICODE_ENVIRONMENT = "licode-environment"
 
 
 class CommandStopped(RuntimeError):
@@ -77,7 +78,7 @@ def home() -> Path:
 
 
 def policy_and_profile(profile_key: str) -> tuple[Policy, Profile]:
-    return load_policy(CURATOR / "policy.yaml", REGISTRY), load_profile(CURATOR / "profiles" / f"{profile_key}.yaml")
+    return load_policy(policy_file(), REGISTRY), load_profile(profile_file(profile_key))
 
 
 def meter_for(policy: Policy) -> Meter:
@@ -118,10 +119,15 @@ def live_runner(store: FileStore, policy: Policy, profile: Profile) -> DockerTes
     return DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=trees, runner=runner_sha256())
 
 
-def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path) -> Pipeline:
+def licode_target(store: FileStore, checkout: Checkout, profile: Profile) -> LicodeCase:
+    """The `licode_case` adapter over the checkout, with LiCode's interpreter kept in the store."""
+    python = LicodeEnvironment(store.root / LICODE_ENVIRONMENT).python(checkout)
+    return LicodeCase(profile=profile, checkout=checkout, python=python)
+
+
+def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path, adapter: LicodeCase) -> Pipeline:
     rest = rest_over(http, store, token)
     sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
-    adapter = LicodeCase(profile=profile, repository_root=REPOSITORY_ROOT, python=APP_PYTHON)
     return Pipeline(
         store=store,
         sources=sources,
@@ -198,6 +204,7 @@ class Adapters:
     inner: DockerSandbox | None
     tests: DockerTestRunner | None
     live: OpenRouterModel | None
+    target: LicodeCase
 
 
 @dataclass
@@ -245,7 +252,7 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
     found = next((item for item in lineages(git, profile, git.head(profile.default_branch), (path,)) if item.member == member), None)
     if found is None:
         raise CommandStopped(f"{function} has no lineage at the head of {profile.default_branch}")
-    sandbox = RecordedSandbox(inner=adapters.inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
+    sandbox = RecordedSandbox(inner=adapters.inner, store=store, run_id=run_id, harness=harness_sha256(adapters.target.checkout.harness()))
     suite = suite_tools(store, run_id, policy, adapters.tests)
     building = Building(adapters=adapters, policy=policy, profile=profile, model=recorded_model(store, policy, run_id, adapters.live), sandbox=sandbox, suite=suite, tree=tree, remaining=remaining)
     table = table_builder(store, policy, profile, git, sandbox, suite, run_id).build(found, profile.window.since)
@@ -276,7 +283,7 @@ def build_change(building: Building, report: FunctionReport, finding: Finding) -
         return
     adapters, policy, profile = building.adapters, building.policy, building.profile
     meter = meter_within(policy, left)
-    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree)
+    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree, adapters.target)
     seed = seed_for(pipeline, finding)
     if seed is None:
         report.lines.append(f"{cut}\tfix_without_introducer\tthe seeding commit belongs to no merged pull request")
@@ -306,12 +313,12 @@ def held_refusal(pipeline: Pipeline, seed: Seed, finding: Finding, tree: Path) -
     return None
 
 
-def replay_adapters(store: FileStore, profile: Profile) -> Adapters:
+def replay_adapters(store: FileStore, profile: Profile, target: LicodeCase) -> Adapters:
     """Adapters answered from the store alone: no network, no Docker, no model."""
-    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=None)
+    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=None, target=target)
 
 
-def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile) -> Adapters:
+def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: LicodeCase) -> Adapters:
     git = RecordingGit(live=LiveGit(full_clone(full_clone_path(store, profile), profile.repository)), store=store, repository=profile.repository)
     return Adapters(
         store=store,
@@ -321,6 +328,7 @@ def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profil
         inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow),
         tests=live_runner(store, policy, profile),
         live=live_model(policy),
+        target=target,
     )
 
 
@@ -332,12 +340,14 @@ def function_lines(report: FunctionReport) -> list[str]:
 
 
 def run_build(arguments: argparse.Namespace) -> int:
+    checkout = open_checkout(arguments.licode)
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
-        adapters = replay_adapters(store, profile)
+        target = licode_target(store, checkout, profile)
+        adapters = replay_adapters(store, profile, target)
         if not arguments.replay:
-            adapters = live_adapters(store, client, policy, profile)
+            adapters = live_adapters(store, client, policy, profile, target)
         report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend)
     print("\n".join(function_lines(report)))
     return exit_code(report)
@@ -351,12 +361,13 @@ def exit_code(report: FunctionReport) -> int:
 
 def run_profile(arguments: argparse.Namespace) -> int:
     """The development run: the top-ranked functions of one profile, each built until the run's model money is spent."""
+    checkout = open_checkout(arguments.licode)
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     spent = 0.0
     counted: Counter[Trajectory] = Counter()
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
-        adapters = live_adapters(store, client, policy, profile)
+        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile))
         ranked = ranked_lineages(adapters.git, profile, (), profile.window.since)[: policy.lineage.functions]
         print(f"{profile.repository}\t{len(ranked)} functions ranked for tables")
         for lineage in ranked:
@@ -381,20 +392,22 @@ def trajectory_counts(counted: Counter[Trajectory]) -> str:
 
 
 def every_profile() -> dict[str, Profile]:
-    loaded = (load_profile(path) for path in sorted((CURATOR / "profiles").glob("*.yaml")))
+    loaded = (load_profile(path) for path in profile_files())
     return {profile.repository: profile for profile in loaded}
 
 
 def run_deliver(arguments: argparse.Namespace) -> int:
     """Shadow delivery: the challenges in the tree that are not yet on the base or in an open curator pull request,
     as one pull request for the owner."""
-    delivery_policy = load_policy(CURATOR / "policy.yaml", REGISTRY).delivery
+    checkout = open_checkout(arguments.licode)
+    delivery_policy = load_policy(policy_file(), REGISTRY).delivery
     store = FileStore(arguments.store or home())
-    repository = GitWorktrees(repository=REPOSITORY_ROOT, remote=delivery_policy.remote, base=delivery_policy.base, worktrees=store.root / "deliveries")
-    pulls = GhPullRequests(repository=delivery_policy.repository, base=delivery_policy.base, cwd=REPOSITORY_ROOT)
+    repository = GitWorktrees(checkout=checkout, remote=delivery_policy.remote, base=delivery_policy.base, worktrees=store.root / "deliveries")
+    pulls = GhPullRequests(repository=delivery_policy.repository, base=delivery_policy.base, checkout=checkout)
+    layout = Layout(fixtures=PurePosixPath(checkout.contract.fixtures), stats=PurePosixPath(checkout.contract.journey_stats))
     try:
-        checks = WorktreeChecks(environment=store.root / "deliveries" / "app-environment", node_modules=REPOSITORY_ROOT / "frontend" / "node_modules")
-        delivery = deliver(arguments.tree, repository, pulls, checks, delivery_policy, every_profile(), date.today())
+        checks = WorktreeChecks(environment=LicodeEnvironment(store.root / "deliveries" / "app-environment"), checkout=checkout)
+        delivery = deliver(arguments.tree, repository, pulls, checks, delivery_policy, every_profile(), layout, date.today())
     except DeliveryFailed as failed:
         raise CommandStopped(str(failed)) from failed
     print("\n".join(delivery.lines))
@@ -443,17 +456,18 @@ def table_builder(store: FileStore, policy: Policy, profile: Profile, git: Repla
     )
 
 
-def standalone_table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, replay: bool, run_id: str) -> TableBuilder:
+def standalone_table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, replay: bool, run_id: str, harness: Path) -> TableBuilder:
     inner = None
     tests = None
     if not replay:
         inner = DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow)
         tests = live_runner(store, policy, profile)
-    sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(HARNESS))
+    sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(harness))
     return table_builder(store, policy, profile, git, sandbox, suite_tools(store, run_id, policy, tests), run_id)
 
 
 def run_table(arguments: argparse.Namespace) -> int:
+    checkout = open_checkout(arguments.licode)
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     path, _, member = arguments.function.partition("::")
@@ -464,9 +478,13 @@ def run_table(arguments: argparse.Namespace) -> int:
         found = next((lineage for lineage in lineages(git, profile, head, (path,)) if lineage.member == member), None)
         if found is None:
             raise CommandStopped(f"{arguments.function} has no lineage at the head of {profile.default_branch}")
-        table = standalone_table_builder(store, policy, profile, git, arguments.replay, run_id).build(found, profile.window.since)
+        table = standalone_table_builder(store, policy, profile, git, arguments.replay, run_id, checkout.harness()).build(found, profile.window.since)
     print("\n".join(table_lines(table, found, policy.lineage.chain)))
     return 0
+
+
+def licode_argument(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--licode", type=Path, required=True, help="The LiCode checkout whose case contract the cases are rendered and checked by.")
 
 
 def parser() -> argparse.ArgumentParser:
@@ -479,10 +497,12 @@ def parser() -> argparse.ArgumentParser:
     building.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
     building.add_argument("--replay", action="store_true", help="Answer from the store alone: no network, no Docker, no model.")
     building.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost.")
+    licode_argument(building)
     running = actions.add_parser("run", help="The development run: rank a profile's functions, then table and build the top ones until the model money is spent.")
     running.add_argument("profile")
     running.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
     running.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost across the run.")
+    licode_argument(running)
     ranking = actions.add_parser("lineage", help="Rank a profile's functions by the interest of their history, from git alone.")
     ranking.add_argument("profile")
     ranking.add_argument("--path", action="append", default=[], help="Read only this file. Repeat for more.")
@@ -490,10 +510,12 @@ def parser() -> argparse.ArgumentParser:
     ranking.add_argument("--replay", action="store_true", help="Answer from the store alone.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
+    licode_argument(delivering)
     tabling = actions.add_parser("table", help="Observe one function's behaviour table and the consequence of each change.")
     tabling.add_argument("profile")
     tabling.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it.")
     tabling.add_argument("--replay", action="store_true", help="Answer from the store alone: no network and no Docker.")
+    licode_argument(tabling)
     return commands
 
 
@@ -513,7 +535,7 @@ def main(argv: list[str]) -> int:
                 return run_deliver(arguments)
             case other:
                 raise CommandStopped(f"unknown command {other}")
-    except CommandStopped as stopped:
+    except (CommandStopped, ContractRefused, EnvironmentFailed) as stopped:
         print(stopped, file=sys.stderr)
         return 2
 

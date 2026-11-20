@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TypeVar
 
-from curator.adapters.licode_case import CAPACITY, LIMITS
+from curator.adapters.licode_case import CAPACITY
 from curator.domain.contracts import (
     ArtifactVersion,
     Beat,
@@ -22,6 +22,7 @@ from curator.domain.contracts import (
     JourneyPlan,
     Observation,
     Option,
+    SlotLimits,
 )
 from curator.domain.policy import Policy
 from curator.services.validate import validate
@@ -44,8 +45,8 @@ class Run:
     passed: frozenset[str]
 
 
-def results(run: Run, policy: Policy) -> tuple[GateResult, ...]:
-    return validate(run.journey.composition, run.journey.evidence, run.family, policy, CAPACITY, LIMITS, run.catalogue, run.passed)
+def results(run: Run, policy: Policy, limits: SlotLimits) -> tuple[GateResult, ...]:
+    return validate(run.journey.composition, run.journey.evidence, run.family, policy, CAPACITY, limits, run.catalogue, run.passed)
 
 
 def gate(found: tuple[GateResult, ...], gate_id: str) -> GateResult:

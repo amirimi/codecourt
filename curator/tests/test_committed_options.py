@@ -68,23 +68,23 @@ def narrow_framed(kept: tuple[int, ...]) -> Framed:
     return Framed(answer=framed_answer, entry={}, options=(accept, keep, narrow), findings=())
 
 
-def test_a_narrower_version_that_parses_runs_and_one_that_does_not_is_left_out(policy):
+def test_a_narrower_version_that_parses_runs_and_one_that_does_not_is_left_out(policy, limits):
     found = first_material()
     material = found.model_copy(update={"hunks": HUNKS, "bases": {"pkg/tags.py": BEFORE}})
     skeleton = skeleton_of(material)
     runner = Recorded()
-    built = narrowed(material, composer_with(runner, policy), narrow_framed((2,)), skeleton)
+    built = narrowed(material, composer_with(runner, policy, limits), narrow_framed((2,)), skeleton)
     assert runner.asked == [{"pkg/tags.py": BEFORE.replace("return soabi\n", "return soabi.split('-')[1]\n")}]
     assert built.material.episode.narrower is not None and built.observations
     assert "accept_narrower" in built.skeleton.roles
     broken = material.model_copy(update={"hunks": change_hunks({"pkg/tags.py": (BEFORE, AFTER.replace("return name.lower()", "return name.lower(("))}), "bases": {"pkg/tags.py": BEFORE}})
-    dropped = narrowed(broken, composer_with(Recorded(), policy), narrow_framed((1,)), skeleton)
+    dropped = narrowed(broken, composer_with(Recorded(), policy, limits), narrow_framed((1,)), skeleton)
     assert [option.role for option in dropped.framed.options] == ["accept", "keep_existing"]
     assert "accept_narrower" not in dropped.skeleton.roles and dropped.material.episode.narrower is None
 
 
-def composer_with(runner: Recorded, policy) -> Composer:
-    return replace(composer(None, policy), partials=runner)
+def composer_with(runner: Recorded, policy, limits) -> Composer:
+    return replace(composer(None, policy, limits), partials=runner)
 
 
 def skeleton_of(material: Material) -> Skeleton:

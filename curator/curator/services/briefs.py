@@ -18,7 +18,7 @@ from curator.domain.evidence_text import text_key
 from curator.domain.change_hunks import ChangeHunk, hunk_lines
 from curator.domain.observed import executed
 from curator.domain.plan import Skeleton
-from curator.domain.prose import PlaceholderContext, event_labels, labelled_events
+from curator.domain.placeholders import PlaceholderContext, event_labels, labelled_events
 
 
 class Material(Frozen):

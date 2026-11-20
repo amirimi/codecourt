@@ -2,6 +2,7 @@
 push, and the worktree and local branch gone afterwards, with the owner's checkout untouched."""
 
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 from curator.adapters.delivery import GitWorktrees
@@ -11,7 +12,7 @@ def git(cwd: Path, *arguments: str) -> str:
     return subprocess.run(["git", *arguments], cwd=cwd, capture_output=True, text=True, check=True).stdout
 
 
-def test_a_branch_is_made_from_the_remote_base_pushed_and_its_worktree_removed(tmp_path):
+def test_a_branch_is_made_from_the_remote_base_pushed_and_its_worktree_removed(tmp_path, licode):
     remote, owner = tmp_path / "remote.git", tmp_path / "owner"
     git(tmp_path, "init", "--quiet", "--bare", "--initial-branch=main", str(remote))
     git(tmp_path, "clone", "--quiet", str(remote), str(owner))
@@ -22,7 +23,7 @@ def test_a_branch_is_made_from_the_remote_base_pushed_and_its_worktree_removed(t
     git(owner, "add", "--all")
     git(owner, "commit", "--quiet", "-m", "Base")
     git(owner, "push", "--quiet", "origin", "main")
-    worktrees = GitWorktrees(repository=owner, remote="origin", base="main", worktrees=tmp_path / "deliveries")
+    worktrees = GitWorktrees(checkout=replace(licode, root=owner), remote="origin", base="main", worktrees=tmp_path / "deliveries")
     assert worktrees.base_cases() == frozenset({"old"})
     root = worktrees.branch("curator/2026-11-18-new")
     (root / "app" / "fixtures" / "cases" / "new").mkdir()

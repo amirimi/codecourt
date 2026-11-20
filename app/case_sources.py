@@ -8,35 +8,19 @@ source's line breaks, wherever the source links some of its words, and whichever
 
 from __future__ import annotations
 
-import re
 from typing import Literal
 
+from app.case_contract import MAX_QUOTE, MAX_QUOTE_SENTENCES, plain, quote_sentences
 
-MAX_QUOTE = 320
-MAX_SENTENCES = 2
-MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-RST_CODE = re.compile(r"``([^`]+)``")
-WHITESPACE = re.compile(r"\s+")
-SENTENCE_END = re.compile(r"[.!?][\"')\]]*(?=\s|$)")
 
 QuoteProblem = Literal["too_long", "too_many_sentences", "not_in_source"]
-
-
-def plain(text: str) -> str:
-    """Text as a reader sees it, with links reduced to their words, code in single backticks, and each run of
-    whitespace as one space."""
-    return WHITESPACE.sub(" ", RST_CODE.sub(r"`\1`", MARKDOWN_LINK.sub(r"\1", text))).strip()
-
-
-def sentences(text: str) -> int:
-    return len(SENTENCE_END.findall(text))
 
 
 def quote_problem(quote: str, source: str) -> QuoteProblem | None:
     """Why a quote cannot be shown as its source's words, or None when it can."""
     if len(quote) > MAX_QUOTE:
         return "too_long"
-    if sentences(quote) > MAX_SENTENCES:
+    if quote_sentences(quote) > MAX_QUOTE_SENTENCES:
         return "too_many_sentences"
     if plain(quote) not in plain(source):
         return "not_in_source"

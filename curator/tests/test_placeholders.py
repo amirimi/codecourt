@@ -1,9 +1,8 @@
-"""Placeholders render from typed fields, refuse anything outside the episode, and sentences count as the loader does."""
+"""Placeholders render from typed fields and refuse anything outside the episode."""
 
 from datetime import UTC, datetime
 
-from curator.domain.prose import PlaceholderContext, Refused, render, sentence_count
-from tests.conftest import CURATOR
+from curator.domain.placeholders import PlaceholderContext, Refused, render
 
 
 CONTEXT = PlaceholderContext(
@@ -41,15 +40,3 @@ def test_an_unknown_kind_a_backward_interval_and_a_stray_brace_are_refused():
     assert isinstance(render("{interval:E3,E1} later.", CONTEXT), Refused)
     assert isinstance(render("A dict {x} here.", CONTEXT), Refused)
 
-
-def test_sentences_are_counted_as_the_loader_counts_them():
-    assert sentence_count("One. Two.") == 2
-    assert sentence_count("It calls `urlparse(url). Port` here.") == 1
-    assert sentence_count("Version 2.20.1 shipped. it continued.") == 1
-    assert sentence_count("Inline code is masked first. `code` follows.") == 1
-
-
-def test_the_sentence_rule_is_the_loaders_own():
-    practice = (CURATOR.parent / "app" / "practice.py").read_text()
-    assert 'SENTENCE_END = re.compile(r"[.?!](?=\\s+[A-Z`])")' in practice
-    assert 'INLINE_CODE = re.compile(r"`[^`]*`")' in practice

@@ -57,7 +57,7 @@ def test_signals_are_computed_for_the_pair_with_input_untested_for_the_merged_ch
     assert found.accepted_by_project is None and "accepted_by_project" in found.missing
 
 
-def test_the_untested_input_becomes_an_absence_claim_that_resolves(policy):
+def test_the_untested_input_becomes_an_absence_claim_that_resolves(policy, limits):
     journey = with_test_file(PAIR.first)
     cut = journey.evidence.episode.cut("cut_4718")
     assert cut is not None
@@ -68,18 +68,18 @@ def test_the_untested_input_becomes_an_absence_claim_that_resolves(policy):
     journey = edits.add_claim(journey, claim)
     journey = edits.edit_plan(journey, {"central_claim": claim.id})
     lenient = LINEAGE.model_copy(update={"central_claim_kinds": frozenset({"absence"})})
-    found = edits.results(Run(journey=journey, family=lenient, catalogue=(), passed=frozenset()), policy)
+    found = edits.results(Run(journey=journey, family=lenient, catalogue=(), passed=frozenset()), policy, limits)
     assert edits.gate(found, "W2").passed
     assert blob_id(TESTS, HEAD_4718) in {version.id for version in journey.evidence.episode.versions}
 
 
-def test_an_editorial_flag_changes_no_gate_result(policy):
+def test_an_editorial_flag_changes_no_gate_result(policy, limits):
     run = Run(journey=PAIR.first, family=LINEAGE, catalogue=(), passed=frozenset())
-    before = edits.results(run, policy)
+    before = edits.results(run, policy, limits)
     model = FlaggingModel()
     flags, _ = editorial_read(PAIR.first.composition.plan, PAIR.first.evidence, model)
     assert [flag.flag for flag in flags] == ["answer_given_away"]
-    assert edits.results(run, policy) == before
+    assert edits.results(run, policy, limits) == before
     request = model.requests[0]
     assert request.stage == "editorial"
     assert request.content.index("<before_the_decision>") < request.content.index("<after_the_decision>")

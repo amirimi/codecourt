@@ -29,3 +29,4 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-p no:cacheprovider -m 'not live'"
 markers = ["live: reads the network or runs Docker; excluded from the offline suite"]
+licode = ".."

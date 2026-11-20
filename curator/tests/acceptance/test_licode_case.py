@@ -9,15 +9,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from curator.adapters.licode_case import CAPACITY, LIMITS, LicodeCase
+from curator.adapters.licode_case import CAPACITY, LicodeCase
 from curator.domain.contracts import CaseDraft, Decision, Option, Unrendered
 from curator.domain.families import LINEAGE
 from curator.domain.gates import GATES, GateContext
 from tests.acceptance import edits
 from tests.acceptance.edits import Run
 from tests.acceptance.pair import Journey, pair
-from tests.conftest import CURATOR
-from tests.golden.blobs import REPOSITORY_ROOT
+from tests.conftest import PACKAGE
 
 PAIR = pair()
 FIELD_WORD = re.compile(r"[\"'](carry|echo|unwind)[\"']|\b(carry|echo|unwind)\s*[:=]|\.(carry|echo|unwind)\b")
@@ -25,8 +24,8 @@ ALLOWED = {Path("adapters") / "licode_case.py", Path("services") / "write.py"}
 
 
 @pytest.fixture(scope="module")
-def case(requests_profile) -> LicodeCase:
-    return LicodeCase(profile=requests_profile, repository_root=REPOSITORY_ROOT, python=Path("python"))
+def case(requests_profile, licode) -> LicodeCase:
+    return LicodeCase(profile=requests_profile, checkout=licode, python=Path("python"))
 
 
 def drafted(case: LicodeCase, journey: Journey) -> CaseDraft:
@@ -50,7 +49,7 @@ def test_capacity_and_limits_are_those_section_9_declares(case):
         "situation": 120, "context": 400, "label": 40, "detail": 90, "response": 200, "tab": 32,
         "title": 60, "text": 320, "aside": 240, "quote": 320, "payoff": 200,
     }
-    assert {limit.sentences for limit in LIMITS.slots.values()} == {2, 3}
+    assert {limit.sentences for limit in case.limits().slots.values()} == {2, 3}
 
 
 def test_the_journey_renders_to_one_case_folder(case):
@@ -107,34 +106,34 @@ def objected_event() -> Journey:
     ("journey", "reason"),
     [(no_decision, "no_decision"), (two_decisions, "several_decisions"), (five_options, "options_do_not_map"), (objected_event, "event_kind_unsupported")],
 )
-def test_a_plan_the_format_cannot_show_comes_back_unrendered_with_its_reason(case, journey, reason, policy):
+def test_a_plan_the_format_cannot_show_comes_back_unrendered_with_its_reason(case, journey, reason, policy, limits):
     built = journey()
     rendered = case.render(built.composition.plan, built.evidence)
     assert isinstance(rendered, Unrendered)
     assert rendered.reason == reason
-    context = GateContext(composition=built.composition, evidence=built.evidence, family=LINEAGE, policy=policy, capacity=CAPACITY, limits=LIMITS, catalogue=(), passed_cuts=frozenset())
+    context = GateContext(composition=built.composition, evidence=built.evidence, family=LINEAGE, policy=policy, capacity=CAPACITY, limits=limits, catalogue=(), passed_cuts=frozenset())
     assert not GATES["L0"](context).passed
 
 
-def test_l0_holds_for_the_pair(policy):
-    context = GateContext(composition=PAIR.first.composition, evidence=PAIR.first.evidence, family=LINEAGE, policy=policy, capacity=CAPACITY, limits=LIMITS, catalogue=(), passed_cuts=frozenset())
+def test_l0_holds_for_the_pair(policy, limits):
+    context = GateContext(composition=PAIR.first.composition, evidence=PAIR.first.evidence, family=LINEAGE, policy=policy, capacity=CAPACITY, limits=limits, catalogue=(), passed_cuts=frozenset())
     assert GATES["L0"](context).passed
 
 
-def test_a_plan_with_no_decision_and_one_with_two_still_validate_their_universal_gates(policy):
+def test_a_plan_with_no_decision_and_one_with_two_still_validate_their_universal_gates(policy, limits):
     for built in (no_decision(), two_decisions()):
-        found = edits.results(Run(journey=built, family=LINEAGE, catalogue=(), passed=frozenset()), policy)
+        found = edits.results(Run(journey=built, family=LINEAGE, catalogue=(), passed=frozenset()), policy, limits)
         assert [result.id for result in found if not result.passed] == []
 
 
-def test_a_slot_over_its_limit_fails_p1_before_rendering(policy):
+def test_a_slot_over_its_limit_fails_p1_before_rendering(policy, limits):
     built = edits.edit_option(PAIR.first, "keep_existing", {"detail": "Strip `Authorization` only when the hostname changes, and keep it for every other redirect."})
-    found = edits.results(Run(journey=built, family=LINEAGE, catalogue=(), passed=frozenset()), policy)
+    found = edits.results(Run(journey=built, family=LINEAGE, catalogue=(), passed=frozenset()), policy, limits)
     assert not edits.gate(found, "P1").passed
 
 
 def test_no_module_outside_the_adapter_and_write_names_a_case_field():
-    package = CURATOR / "curator"
+    package = PACKAGE
     for path in sorted(package.rglob("*.py")):
         if path.relative_to(package) in ALLOWED:
             continue

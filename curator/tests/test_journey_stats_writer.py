@@ -7,27 +7,24 @@ import yaml
 
 from curator.services.write import journey_stats
 from tests.acceptance.fixture_tree import scratch_tree
-from tests.golden.blobs import REPOSITORY_ROOT
-
-STATS = REPOSITORY_ROOT / "docs" / "journey-stats.sql"
 
 
-def test_the_lists_for_licode_s_own_fixtures_are_the_ones_on_main(tmp_path):
-    tree = scratch_tree(tmp_path, ())
+def test_the_lists_for_licode_s_own_fixtures_are_the_ones_on_main(tmp_path, licode):
+    tree = scratch_tree(licode, tmp_path, ())
     stats = tmp_path / "journey-stats.sql"
-    shutil.copy(STATS, stats)
+    shutil.copy(licode.root / licode.contract.journey_stats, stats)
     journey_stats(tree, stats)
-    assert stats.read_text() == STATS.read_text()
+    assert stats.read_text() == (licode.root / licode.contract.journey_stats).read_text()
 
 
-def test_a_case_added_to_a_track_gains_a_member_row_and_the_next_position(tmp_path):
-    tree = scratch_tree(tmp_path, ())
+def test_a_case_added_to_a_track_gains_a_member_row_and_the_next_position(tmp_path, licode):
+    tree = scratch_tree(licode, tmp_path, ())
     path = tree / "journeys" / "requests-credentials.yaml"
     document = yaml.safe_load(path.read_text())
     document["cases"].append("requests-4718-strip-header")
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     stats = tmp_path / "journey-stats.sql"
-    shutil.copy(STATS, stats)
+    shutil.copy(licode.root / licode.contract.journey_stats, stats)
     journey_stats(tree, stats)
     text = stats.read_text()
     position = len(document["cases"])

@@ -18,7 +18,7 @@ from curator.domain.contracts import (
 from curator.domain.families import HELD, LINEAGE, REGISTRY
 from curator.domain.policy import enablement
 from curator.services.briefs import lesson_lines, review_lesson
-from tests.conftest import CURATOR
+from tests.conftest import PACKAGE
 
 
 STUB = FamilySpec(
@@ -109,7 +109,7 @@ def test_a_family_that_policy_does_not_enable_gives_family_not_enabled(policy):
 
 def test_no_stage_names_a_family():
     """The registry names the family, and the command line has a command of the same name. No stage names it."""
-    package = CURATOR / "curator"
+    package = PACKAGE
     for path in sorted(package.rglob("*.py")):
         if path.name in ("families.py", "cli.py"):
             continue

@@ -47,7 +47,6 @@ from curator.domain.evidence_text import (
     excerpt_sides,
     excerpt_text,
     kept_text,
-    plain,
     quote_fits,
     quote_text,
     ref_resolves,
@@ -85,7 +84,7 @@ from curator.domain.hunks import marker_problem
 from curator.domain.observed import DECIDING, deciding, executed, executed_texts, ran_differently, target_path
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.domain.policy import Policy
-from curator.domain.prose import event_labels
+from curator.domain.placeholders import event_labels
 from curator.domain.prose_check import (
     backticked,
     follows_template,
@@ -95,7 +94,6 @@ from curator.domain.prose_check import (
     literal_parts,
     numbers,
     placeholders,
-    prose_sentences,
     states_absence,
     tokens,
     whole_word,
@@ -702,7 +700,7 @@ def slot_problem(context: GateContext, slot: str, where: str, text: str, count: 
         return None
     if len(text) > limit.characters:
         return f"{where} runs to {len(text)} characters, past {limit.characters}"
-    if max(count, prose_sentences(text)) > limit.sentences:
+    if max(count, context.limits.prose_sentences(text)) > limit.sentences:
         return f"{where} runs past {limit.sentences} sentences"
     return None
 
@@ -899,7 +897,7 @@ def gate_p7(context: GateContext) -> GateResult:
             if len(span) > MAX_SAVED_SOURCE:
                 problems.append(f"the quote of {quote.version_id} shown at entry runs past {MAX_SAVED_SOURCE} characters")
             continue
-        if limit is not None and not quote_fits(span, limit):
+        if limit is not None and not quote_fits(span, limit, context.limits):
             problems.append(f"a quote of {quote.version_id} runs past the adapter's quote limit")
         by_version.setdefault(quote.version_id, []).append(quote)
     for version_id, refs in by_version.items():
@@ -911,7 +909,7 @@ def gate_p7(context: GateContext) -> GateResult:
             continue
         for ref in refs:
             span = span_text(evidence, ref)
-            if span is not None and plain(quote_text(span)) not in plain(saved):
+            if span is not None and context.limits.plain(quote_text(span)) not in context.limits.plain(saved):
                 problems.append(f"the saved source of {version.native_id} does not hold its quote")
     return verdict("P7", problems)
 

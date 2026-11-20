@@ -4,7 +4,7 @@ value to measure, and none is a measured result. A mode changes only by a pull r
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
+from importlib.resources.abc import Traversable
 from typing import Literal
 
 import yaml
@@ -144,7 +144,7 @@ def check_policy(policy: Policy, registry: FamilyRegistry) -> Policy:
     return policy
 
 
-def load_policy(path: Path, registry: FamilyRegistry) -> Policy:
+def load_policy(path: Traversable, registry: FamilyRegistry) -> Policy:
     return check_policy(Policy.model_validate(yaml.safe_load(path.read_text())), registry)
 
 

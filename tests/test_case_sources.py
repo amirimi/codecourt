@@ -1,6 +1,7 @@
 import pytest
 
-from app.case_sources import plain, quote_problem
+from app.case_contract import plain
+from app.case_sources import quote_problem
 
 
 RELEASE_NOTES = """2.32.0 (2024-05-20)

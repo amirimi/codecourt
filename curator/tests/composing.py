@@ -1,5 +1,5 @@
-"""What the composition tests share: the reference material for each cut, the slot limits of `licode_case` as section 9
-declares them, a meter on the policy budget, and a scripted model that answers each stage from a queue."""
+"""What the composition tests share: the reference material for each cut, a meter on the policy budget, and a scripted
+model that answers each stage from a queue."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from curator.domain.change_hunks import shown_change
 from curator.domain.budget import Meter
-from curator.domain.contracts import Observation, Probe, SlotLimit, SlotLimits, Usage
+from curator.domain.contracts import Observation, Probe, SlotLimits, Usage
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy
 from curator.services.briefs import Material
@@ -19,18 +19,6 @@ from curator.services.ports import Answer, ModelRequest
 from tests.reference_episode import LICODE_CAPACITY, Reference
 
 
-LIMITS = SlotLimits(slots={
-    "situation": SlotLimit(characters=120, sentences=2),
-    "label": SlotLimit(characters=40, sentences=2),
-    "detail": SlotLimit(characters=90, sentences=2),
-    "response": SlotLimit(characters=200, sentences=2),
-    "tab": SlotLimit(characters=32, sentences=2),
-    "title": SlotLimit(characters=60, sentences=2),
-    "text": SlotLimit(characters=320, sentences=2),
-    "aside": SlotLimit(characters=240, sentences=2),
-    "quote": SlotLimit(characters=320, sentences=2),
-    "payoff": SlotLimit(characters=200, sentences=2),
-})
 TARGET = "licode_case"
 ONE_CALL = Usage(requests=1, bytes=0, input_tokens=1000, output_tokens=200, seconds=0.0, sandbox_seconds=0.0, cost_usd=0.004)
 
@@ -57,8 +45,8 @@ class NoPartials:
         return ()
 
 
-def composer(model: object, policy: Policy) -> Composer:
-    return Composer(model=model, meter=meter(policy), limits=LIMITS, target=TARGET, prompts=load_prompts(), policy=policy, capacity=LICODE_CAPACITY, partials=NoPartials())
+def composer(model: object, policy: Policy, limits: SlotLimits) -> Composer:
+    return Composer(model=model, meter=meter(policy), limits=limits, target=TARGET, prompts=load_prompts(), policy=policy, capacity=LICODE_CAPACITY, partials=NoPartials())
 
 
 @dataclass

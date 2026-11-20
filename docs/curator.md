@@ -170,21 +170,22 @@ The gates of history, time and prose are checked on the episode and the plan. On
 
 ### Package
 
-`curator/` is a `uv` project at the repository root, laid out as `illustrator/` is. It never imports `app`. It reads and writes fixture files and runs LiCode's own checks as subprocesses, so LiCode decides whether a draft is acceptable.
+`curator/` is a `uv` project at the repository root, laid out as `illustrator/` is. It never imports `app`. It is given a LiCode checkout as `--licode` and reads it only through `app/case_contract.py`, which it loads by path. The contract names the case format version, the slot limits, the sentence counting rules, the evidence harness, the fixture check and the delivery tests. The curator reads and writes fixture files and runs LiCode's own checks as subprocesses, so LiCode decides whether a draft is acceptable.
 
 ```text
 curator/
   pyproject.toml
-  policy.yaml                  budgets, enabled families, modes, model, prices
-  profiles/<owner>-<repo>.yaml one repository profile each
   curator/
-    domain/     contracts.py families.py plan.py gates.py prose.py elision.py attribution.py cut.py budget.py outcome.py
-    adapters/   store.py github_rest.py github_graphql.py git_objects.py archive.py model.py sandbox.py forge.py licode_case.py
+    policy.yaml                  budgets, enabled families, modes, model, prices
+    profiles/<owner>-<repo>.yaml one repository profile each
+    domain/     contracts.py families.py plan.py gates.py placeholders.py elision.py attribution.py cut.py budget.py outcome.py
+    adapters/   store.py github_rest.py github_graphql.py git_objects.py archive.py model.py sandbox.py forge.py licode_case.py licode_contract.py
     services/   discover.py fetch.py observe.py assemble.py compose.py validate.py evaluate.py write.py publish.py audit.py commands.py
     prompts/    frame.md reveal.md review_blind.md review_reveal.md editorial.md
     sandbox/    Dockerfile run_probes.py
     cli.py
   tests/        unit tests, golden/ captured responses, acceptance/
+app/case_contract.py           the case contract, standard library only, loaded by path
 app/evidence_harness.py        the tier-1 harness, standard library only, run by path
 ```
 

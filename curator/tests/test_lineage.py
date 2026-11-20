@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
 from curator.domain.lineage import FunctionChange, Lineage, function_change, function_trees, interest, ranked, suite_edit
+from curator.adapters.package_data import profile_file
 from curator.domain.profile import load_profile
 from curator.services.lineage import lineages
 from curator.services.ports import CommitInfo, FileCommit, TagRef
-from tests.conftest import CURATOR
 
 
 HORIZON = date(2019, 1, 1)
@@ -141,7 +141,7 @@ def test_a_lineage_records_creation_then_each_tree_change_with_its_tests():
         tests={"c4": ("", "def test_strip():\n    assert strip('https://a') is True\n")},
         order=("c1", "c2", "c3", "c4"),
     )
-    profile = load_profile(CURATOR / "profiles" / "psf-requests.yaml").model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
+    profile = load_profile(profile_file("psf-requests")).model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
     found = {item.member: item for item in lineages(git, profile, "c4", ())}
     assert [(item.sha, item.kind, item.tested) for item in found["strip"].changes] == [("c2", "created", False), ("c4", "changed", True)]
     assert [item.sha for item in found["keep"].changes] == ["c1"]

@@ -10,6 +10,7 @@ record and skeleton, and to the adapter that shows the plan.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from datetime import date, datetime
 from typing import Literal
 
@@ -650,7 +651,13 @@ class SlotLimit(Frozen):
 
 
 class SlotLimits(Frozen):
+    """What the target's loader accepts in each slot, and the rules it counts and compares prose by, which the target
+    publishes and the curator never copies."""
+
     slots: dict[str, SlotLimit]
+    prose_sentences: Callable[[str], int]
+    quote_sentences: Callable[[str], int]
+    plain: Callable[[str], str]
 
     def limit(self, slot: str) -> SlotLimit | None:
         return self.slots.get(slot)

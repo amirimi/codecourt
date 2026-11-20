@@ -47,10 +47,11 @@ from curator.domain.contracts import (
 from curator.domain.distil import CodeInputs, Excerpts, compared_revisions, distil
 from curator.domain.families import LINEAGE
 from curator.domain.outcome import Abstain
+from curator.adapters.package_data import profile_file
 from curator.domain.profile import Profile, load_profile
 from curator.services.cuts import cut, gather_code
 from curator.services.ports import GitObjects
-from tests.conftest import CURATOR, REFERENCE
+from tests.conftest import REFERENCE
 
 
 REPOSITORY = "psf/requests"
@@ -151,7 +152,7 @@ def golden_store() -> FileStore:
 
 
 def requests_profile() -> Profile:
-    return load_profile(CURATOR / "profiles" / "psf-requests.yaml")
+    return load_profile(profile_file("psf-requests"))
 
 
 def at(text: str) -> datetime:

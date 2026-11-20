@@ -41,15 +41,15 @@ def stub_run(central_claim: str, family: FamilySpec) -> Run:
     return Run(journey=journey, family=family, catalogue=(), passed=frozenset())
 
 
-def test_a_stub_family_resting_on_an_attributed_position_passes_every_universal_gate_and_meets_no_evidence_gate(policy):
-    found = edits.results(stub_run("cl_report", STUB), policy)
+def test_a_stub_family_resting_on_an_attributed_position_passes_every_universal_gate_and_meets_no_evidence_gate(policy, limits):
+    found = edits.results(stub_run("cl_report", STUB), policy, limits)
     assert [result.id for result in found] == list(UNIVERSAL_GATES)
     assert not any(result.id.startswith("E") for result in found)
     assert [result for result in found if not result.passed] == []
 
 
-def test_the_same_plan_with_an_interpretation_as_its_central_claim_fails_w2(policy):
+def test_the_same_plan_with_an_interpretation_as_its_central_claim_fails_w2(policy, limits):
     lenient = STUB.model_copy(update={"central_claim_kinds": frozenset({"attributed_position", "interpretation"})})
-    found = edits.results(stub_run("cl_lesson", lenient), policy)
+    found = edits.results(stub_run("cl_lesson", lenient), policy, limits)
     stopped = first_failure(found)
     assert stopped is not None and stopped.reason == "W2"

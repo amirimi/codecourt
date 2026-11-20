@@ -5,12 +5,12 @@ from datetime import date
 
 from curator.domain.contracts import Observation, Probe
 from curator.domain.policy import LineagePolicy
+from curator.adapters.package_data import profile_file
 from curator.domain.profile import load_profile
 from curator.services.lineage import lineages
 from curator.services.observe import PackageFiles
 from curator.services.ports import ProbeRun
 from curator.services.table import RepositoryBudget, TableBuilder
-from tests.conftest import CURATOR
 from tests.test_lineage import HistoryGit
 
 
@@ -56,7 +56,7 @@ def test_unobserved_inputs_fall_to_the_change_s_own_test_whose_outcome_flips_at_
         tests={"c2": ("", "def test_strip():\n    assert strip('https://a') is False\n")},
         order=order,
     )
-    profile = load_profile(CURATOR / "profiles" / "psf-requests.yaml").model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
+    profile = load_profile(profile_file("psf-requests")).model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
     found = next(item for item in lineages(git, profile, "c3", ()) if item.member == "strip")
     tier = SuiteStandIn(passing_from="c2", order=order)
     builder = TableBuilder(
@@ -95,7 +95,7 @@ def test_cells_follow_each_observation_s_probe_whatever_order_a_batch_returns():
         tests={"c2": ("", "def test_strip():\n    assert strip('a') == 'a'\n    assert strip('b') == 'b'\n")},
         order=order,
     )
-    profile = load_profile(CURATOR / "profiles" / "psf-requests.yaml").model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
+    profile = load_profile(profile_file("psf-requests")).model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
     found = next(item for item in lineages(git, profile, "c2", ()) if item.member == "strip")
     builder = TableBuilder(git=git, profile=profile, sandbox=ReversingSandbox(), files=PackageFiles(git=git, roots=("pkg",)), tier=None, limits=LineagePolicy(revisions=12, inputs=24, functions=10, sandbox_seconds=60, chain=4), repeats=2, budget=RepositoryBudget(seconds=60))
     table = builder.build(found, date(2019, 1, 1))
@@ -129,7 +129,7 @@ def test_a_commit_that_leaves_the_function_alone_but_changes_its_result_makes_no
         tests={"c3": ("", "def test_strip():\n    assert strip('x') == 'b'\n")},
         order=order,
     )
-    profile = load_profile(CURATOR / "profiles" / "psf-requests.yaml").model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
+    profile = load_profile(profile_file("psf-requests")).model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
     found = next(item for item in lineages(git, profile, "c3", ()) if item.member == "strip")
     sandbox = ByRevisionSandbox(values={"c1": "a", "c2": "b", "c3": "b"})
     builder = TableBuilder(git=git, profile=profile, sandbox=sandbox, files=PackageFiles(git=git, roots=("pkg",)), tier=None, limits=LineagePolicy(revisions=12, inputs=24, functions=10, sandbox_seconds=60, chain=4), repeats=2, budget=RepositoryBudget(seconds=60))

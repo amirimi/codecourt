@@ -3,11 +3,11 @@ import yaml
 
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, PolicyError, check_policy, model_policy_sha256
-from tests.conftest import CURATOR
+from curator.adapters.package_data import policy_file
 
 
 def raw_policy() -> dict:
-    return yaml.safe_load((CURATOR / "policy.yaml").read_text())
+    return yaml.safe_load(policy_file().read_text())
 
 
 def test_every_family_starts_in_shadow_and_none_is_qualified_for_auto(policy):

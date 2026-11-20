@@ -35,6 +35,21 @@ from typing import Literal, assert_never
 
 import yaml
 
+from app.case_contract import (
+    MAX_ASIDE,
+    MAX_CONTEXT,
+    MAX_CONTEXT_SENTENCES,
+    MAX_DIRECTION_DETAIL,
+    MAX_DIRECTION_LABEL,
+    MAX_ECHO,
+    MAX_EVENT_TEXT,
+    MAX_EVENT_TITLE,
+    MAX_LESSON,
+    MAX_SENTENCES,
+    MAX_SITUATION,
+    MAX_TAB,
+    sentence_count,
+)
 from app.case_sources import quote_problem
 from app.illustration import Drawing, DrawingError, load_drawing
 from app.patches import cited_line_keys, validate_paths
@@ -46,24 +61,10 @@ SOURCES = "sources"
 MIN_DIRECTIONS = 2
 MAX_DIRECTIONS = 4
 REQUIRED_DIRECTIONS = ("carry", "keep")
-MAX_DIRECTION_LABEL = 40
-MAX_DIRECTION_DETAIL = 90
-MAX_ECHO = 200
-MAX_TAB = 32
-MAX_EVENT_TITLE = 60
-MAX_EVENT_TEXT = 320
-MAX_ASIDE = 240
 MAX_SOURCE_LABEL = 60
 MAX_STEPS = 6
 MAX_STEP_TITLE = 60
 MAX_STEP_TEXT = 160
-MAX_SITUATION = 120
-MAX_CONTEXT = 400
-MAX_CONTEXT_SENTENCES = 3
-MAX_LESSON = 200
-MAX_SENTENCES = 2
-INLINE_CODE = re.compile(r"`[^`]*`")
-SENTENCE_END = re.compile(r"[.?!](?=\s+[A-Z`])")
 MAX_SCENE_LABEL = 32
 MAX_ILLUSTRATION_LABEL = 120
 CASE_FIELDS = frozenset(
@@ -549,12 +550,6 @@ def bounded(document: dict, field: str, limit: int, where: str) -> str:
     if len(value) > limit:
         raise PracticeError(f"{where} {field} runs past {limit} characters.")
     return value
-
-
-def sentence_count(text: str) -> int:
-    """Sentences end at a full stop, question mark or exclamation mark followed by a space and a capital or a backtick,
-    outside inline code."""
-    return len(SENTENCE_END.findall(INLINE_CODE.sub("code", text.strip()))) + 1
 
 
 def prose(document: dict, field: str, limit: int, where: str) -> str:

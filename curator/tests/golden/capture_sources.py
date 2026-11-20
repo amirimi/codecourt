@@ -24,6 +24,7 @@ from curator.adapters.git_objects import LiveGit, RecordingGit
 from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
+from curator.adapters.package_data import policy_file, profile_file
 from curator.adapters.store import FileStore
 from curator.domain.budget import Meter
 from curator.domain.families import REGISTRY
@@ -34,7 +35,6 @@ from curator.services.ports import HttpResponse
 
 
 HERE = Path(__file__).parent
-CURATOR = HERE.parent.parent
 EPISODES = {
     "requests-4851": {"profile": "psf-requests", "pulls": (4851, 4718), "issues": (4850, 4716)},
 }
@@ -100,8 +100,8 @@ def capture(name: str, clone: Path) -> None:
 
 def read(name: str, store: FileStore, clone: Path) -> None:
     episode = EPISODES[name]
-    policy = load_policy(CURATOR / "policy.yaml", REGISTRY)
-    profile = load_profile(CURATOR / "profiles" / f"{episode['profile']}.yaml")
+    policy = load_policy(policy_file(), REGISTRY)
+    profile = load_profile(profile_file(episode["profile"]))
     with httpx.Client(follow_redirects=False) as client:
         http = RecordedRestLiveGraphql(replay=ReplayHttp(store), live=LiveHttp(store=store, client=client, clock=utc_now))
         rest = GitHubRest(http=http, store=store, token=token(), clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))

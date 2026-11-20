@@ -11,7 +11,8 @@ import pytest
 
 from curator.adapters.sandbox import RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore
-from curator.cli import HARNESS, pipeline_over, policy_and_profile, recorded_model, replay_adapters, seed_for, suite_tools, table_builder
+from curator.adapters.licode_case import LicodeCase
+from curator.cli import pipeline_over, policy_and_profile, recorded_model, replay_adapters, seed_for, suite_tools, table_builder
 from curator.domain.budget import Meter
 from curator.domain.claims import central_claim
 from curator.domain.consequence import Finding, Held, trajectories
@@ -39,20 +40,21 @@ class HeldRun:
 
 
 @pytest.fixture(scope="module")
-def held(tmp_path_factory) -> HeldRun:
+def held(tmp_path_factory, licode) -> HeldRun:
     store = FileStore(Path(tmp_path_factory.mktemp("held")) / "store")
     shutil.copytree(FROZEN, store.root)
     policy, profile = policy_and_profile("psf-requests")
-    adapters = replay_adapters(store, profile)
+    target = LicodeCase(profile=profile, checkout=licode, python=Path("unused"))
+    adapters = replay_adapters(store, profile, target)
     path, _, member = FUNCTION.partition("::")
     lineage = next(item for item in lineages(adapters.git, profile, adapters.git.head(profile.default_branch), (path,)) if item.member == member)
-    sandbox = RecordedSandbox(inner=None, store=store, run_id="held", harness=harness_sha256(HARNESS))
+    sandbox = RecordedSandbox(inner=None, store=store, run_id="held", harness=harness_sha256(licode.harness()))
     suite = suite_tools(store, "held", policy, None)
     table = table_builder(store, policy, profile, adapters.git, sandbox, suite, "held").build(lineage, profile.window.since)
     change = next(item for item in trajectories(table, lineage, policy.lineage.chain) if isinstance(item, Held))
     finding = Finding(lineage=lineage, table=table, change=change)
     meter = Meter(limits=policy.budget, price=policy.price())
-    pipeline = pipeline_over(store, adapters.http, adapters.token, adapters.git, sandbox, suite, recorded_model(store, policy, "held", None), policy, profile, meter, Path("unused"))
+    pipeline = pipeline_over(store, adapters.http, adapters.token, adapters.git, sandbox, suite, recorded_model(store, policy, "held", None), policy, profile, meter, Path("unused"), target)
     seed = seed_for(pipeline, finding)
     assert seed is not None
     assembled = assemble(seed, finding, (HELD,), store, sandbox, pipeline.sources, adapters.git, profile, policy, meter, suite)
