@@ -2,8 +2,12 @@ name: CI/CD
 
 on:
   pull_request:
+    paths-ignore:
+      - "curator/**"
   push:
     branches: [main]
+    paths-ignore:
+      - "curator/**"
 
 permissions:
   contents: read

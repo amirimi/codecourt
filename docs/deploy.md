@@ -1,6 +1,6 @@
 # Deployment
 
-A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, runs both test suites against it under the hardened `compose.yaml`, and streams the image with the two Compose files over SSH to the host named by the `DEPLOY_HOST` secret. There `licode-deploy` loads the release, starts it as Compose project `licode`, and checks `/api/health` before marking it current. The job ends by requesting `https://licode.agentfolio.cloud/api/health` through Cloudflare. Pull requests run the build and tests only.
+A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, runs both test suites against it under the hardened `compose.yaml`, and streams the image with the two Compose files over SSH to the host named by the `DEPLOY_HOST` secret. There `licode-deploy` loads the release, starts it as Compose project `licode`, and checks `/api/health` before marking it current. The job ends by requesting `https://licode.agentfolio.cloud/api/health` through Cloudflare. Pull requests run the build and tests only. A push or pull request that changes files only under `curator/` skips this workflow, so it neither tests LiCode nor deploys. `.github/workflows/curator.yml` runs the curator's offline suite for changes under `curator/`, to the case contract `app/case_contract.py`, to the harness and to `requirements.txt`. The image leaves `curator/` out.
 
 ## Request path
 
