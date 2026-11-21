@@ -20,6 +20,7 @@ from pydantic import ValidationError
 
 from curator.adapters.model import StoredReply
 from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse, Usage
+from curator.domain.evals import EvalReport
 from curator.domain.runs import RunManifest
 
 
@@ -171,6 +172,39 @@ class FileStore:
     def record_usage(self, run_id: str, stage: str, usage: Usage) -> None:
         append_line(self.root / "runs" / run_id / "usage.jsonl", json.dumps({"stage": stage, **usage.model_dump(mode="json")}))
 
+    def usage(self, run_id: str) -> tuple[tuple[str, Usage], ...]:
+        """What each model stage of a run cost, as `RecordedModel` recorded it, in order."""
+        found = []
+        for line in read_lines(self.root / "runs" / run_id / "usage.jsonl"):
+            entry = json.loads(line)
+            stage = entry.pop("stage")
+            found.append((stage, Usage.model_validate(entry)))
+        return tuple(found)
+
+    def eval_path(self, eval_id: str) -> Path:
+        return self.root / "evals" / eval_id / "report.json"
+
+    def new_eval_id(self, started: datetime) -> str:
+        stem = f"eval-{started.strftime('%Y%m%dT%H%M%S')}"
+        found, counter = stem, 1
+        while self.eval_path(found).parent.exists():
+            counter += 1
+            found = f"{stem}-{counter}"
+        return found
+
+    def write_eval(self, report: EvalReport) -> None:
+        write_atomically(self.eval_path(report.id), eval_json(report))
+
+    def eval_report(self, eval_id: str) -> EvalReport | None:
+        path = self.eval_path(eval_id)
+        if not path.is_file():
+            return None
+        return EvalReport.model_validate_json(path.read_text())
+
+    def eval_reports(self) -> tuple[EvalReport, ...]:
+        found = (EvalReport.model_validate_json(path.read_text()) for path in (self.root / "evals").glob("*/report.json"))
+        return tuple(sorted(found, key=lambda report: (report.created_at, report.id)))
+
     def manifest_path(self, run_id: str) -> Path:
         return self.root / "runs" / run_id / "manifest.json"
 
@@ -197,12 +231,19 @@ class FileStore:
         return tuple(sorted(found, key=lambda manifest: (manifest.started_at, manifest.id)))
 
 
+LICODE_ENVIRONMENT = "licode-environment"
+
+
 def is_model_reply(path: Path) -> bool:
     try:
         StoredReply.model_validate_json(path.read_text())
     except ValidationError:
         return False
     return True
+
+
+def eval_json(report: EvalReport) -> bytes:
+    return (report.model_dump_json(indent=2) + "\n").encode()
 
 
 def link_or_copy(source: str, target: str) -> None:
@@ -218,10 +259,11 @@ def copy_journal(source: Path, target: Path) -> None:
     shutil.copy2(source, target)
 
 
-def copy_without_replies(source: FileStore, target: Path) -> FileStore:
-    """A store at `target` that answers every GitHub, git and sandbox question `source` answers, and holds none of its
-    model replies. Objects never change once written, so they are linked. Journals and run records are appended to,
-    so they are copied. Clones, environments and scratch trees stay behind, since a replay never reads them."""
+def copy_store(source: FileStore, target: Path, keep_replies: bool) -> FileStore:
+    """A store at `target` that answers every GitHub, git and sandbox question `source` answers, with its model replies
+    only when `keep_replies`. Objects never change once written, so they are linked. Journals and run records are
+    appended to, so they are copied. LiCode's interpreter is linked, and clones, environments and scratch trees stay
+    behind, since a replay never reads them."""
     assert not target.exists(), f"{target} already exists"
     if (source.root / "objects").is_dir():
         shutil.copytree(source.root / "objects", target / "objects", copy_function=link_or_copy)
@@ -230,9 +272,12 @@ def copy_without_replies(source: FileStore, target: Path) -> FileStore:
     for journal in sorted((source.root / "git").glob("*.jsonl")):
         copy_journal(journal, target / "git" / journal.name)
     for path in sorted((source.root / "runs").rglob("*")):
-        if path.is_file() and not (path.parent.name == "jobs" and is_model_reply(path)):
+        if path.is_file() and (keep_replies or not (path.parent.name == "jobs" and is_model_reply(path))):
             copy_journal(path, target / path.relative_to(source.root))
     target.mkdir(parents=True, exist_ok=True)
+    environment = source.root / LICODE_ENVIRONMENT
+    if environment.exists():
+        (target / LICODE_ENVIRONMENT).symlink_to(environment.resolve(), target_is_directory=True)
     return FileStore(target)
 
 

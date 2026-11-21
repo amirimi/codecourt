@@ -11,7 +11,7 @@ import pytest
 from curator.adapters.git_objects import ReplayGit
 from curator.adapters.http import ReplayHttp
 from curator.adapters.licode_case import LicodeCase
-from curator.adapters.store import FileStore, copy_without_replies, is_model_reply
+from curator.adapters.store import FileStore, copy_store, is_model_reply
 from curator.cli import FunctionReport, build_function, policy_and_profile, recorded_time, stored_world_adapters
 from curator.domain.policy import model_policy_sha256
 from curator.services.reference import REFERENCE, reference_tree
@@ -41,7 +41,7 @@ class World:
 @pytest.fixture(scope="module")
 def world(tmp_path_factory, licode, licode_python) -> World:
     root = tmp_path_factory.mktemp("world")
-    copy = copy_without_replies(FileStore(FROZEN), root / "copy")
+    copy = copy_store(FileStore(FROZEN), root / "copy", keep_replies=False)
     replies_before = model_replies(copy)
     policy, profile = policy_and_profile(REFERENCE.profile)
     stub = FrozenReplies(source=FileStore(FROZEN), model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id)
@@ -61,7 +61,7 @@ def test_the_copy_keeps_every_answer_and_none_of_the_source_s_model_replies(worl
 
 
 def test_the_build_asks_the_model_afresh_and_records_each_reply_under_its_own_run(world):
-    assert world.stub.asked
+    assert world.stub.asked and {answered for _, answered in world.stub.asked} == {"key"}
     assert world.report.builds[0].passed
     assert {path.parent.parent.name for path in model_replies(world.copy)} == {RUN}
     assert len(model_replies(world.copy)) == len(world.stub.asked)
