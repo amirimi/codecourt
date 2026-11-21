@@ -73,12 +73,13 @@ class ReviewRecord(Frozen):
 
 class JourneyRecord(Frozen):
     """One family's journey of one seed: written, or the reason and stage it stopped at, with the editorial flags it
-    raised. A journey that reached a plan also keeps every element a later build is matched by, and its slot texts."""
+    raised. `stopped` is the stop's code, such as `budget_paused`, apart from its detail. A journey that reached a plan also keeps every element a later build is matched by, and its slot texts."""
 
     seed: str
     family: str
     outcome: Literal["written", "stopped"]
     reason: str
+    stopped: str | None
     stage: str | None
     flags: tuple[str, ...]
     decisions: tuple[DecisionRecord, ...]
