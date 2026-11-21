@@ -135,6 +135,15 @@ def stopped_stage(journey: Journey) -> str | None:
     return journey.stopped.stage
 
 
+def stop_code(journey: Journey) -> str | None:
+    """The code a journey stopped with, apart from its detail: the abstention's reason, or why it went unrendered."""
+    if journey.stopped is not None:
+        return journey.stopped.reason
+    if journey.unrendered is not None:
+        return f"unrendered:{journey.unrendered.reason}"
+    return None
+
+
 def journey_record(report: BuildReport, journey: Journey) -> JourneyRecord:
     """The journey's outcome, and every element a later build of the same seed is matched by, from its plan when it
     reached one."""
@@ -158,6 +167,7 @@ def journey_record(report: BuildReport, journey: Journey) -> JourneyRecord:
         family=journey.family,
         outcome=outcome,
         reason=journey_reason(journey),
+        stopped=stop_code(journey),
         stage=stopped_stage(journey),
         flags=tuple(flag.flag for flag in journey.flags),
         decisions=decisions,
