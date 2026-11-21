@@ -39,7 +39,7 @@ def recorded(tmp_path_factory, licode, licode_python) -> Recorded:
 
 def test_the_build_leaves_a_manifest_naming_what_it_ran_on_and_every_candidate_s_reason(recorded):
     manifest = recorded.manifest
-    assert (manifest.command, manifest.live, manifest.profile, manifest.functions) == ("build", False, REFERENCE.profile, (REFERENCE.function,))
+    assert (manifest.command, manifest.mode, manifest.profile, manifest.functions) == ("build", "replay", REFERENCE.profile, (REFERENCE.function,))
     assert manifest.clock == recorded.store.recorded_until()
     assert len(manifest.policy_sha256) == len(manifest.prompts_sha256) == HASH_LENGTH
     assert manifest.cap_usd == 3.0 and manifest.spent_usd > 0
@@ -52,7 +52,7 @@ def test_the_build_leaves_a_manifest_naming_what_it_ran_on_and_every_candidate_s
 def test_status_prints_the_run_with_each_candidate_s_reason(recorded, capsys):
     assert main(["--store", str(recorded.store.root), "status", recorded.manifest.id]) == 0
     printed = capsys.readouterr().out
-    assert printed.startswith(f"{recorded.manifest.id}\tbuild\treplayed")
+    assert printed.startswith(f"{recorded.manifest.id}\tbuild\treplay")
     assert "857e9b7a\tfixed\tfixed by ea9436a5, ends held" in printed
     assert "ea9436a5\theld\tno review, comment or rewritten assertion carries a judgement to test" in printed
     assert "lineage\twritten\tevery gate passed" in printed

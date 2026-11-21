@@ -9,7 +9,21 @@ from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from curator.domain.runs import CaseRecord, JourneyRecord, RunManifest
+from curator.domain.contracts import Beat, Evidence, EvidenceRef, JourneyPlan, Option, Sentence
+from curator.domain.evidence_text import quote_text, span_text
+from curator.domain.plan_reading import quote_for
+from curator.domain.runs import (
+    BeatRecord,
+    CaseRecord,
+    CitationRecord,
+    DecisionRecord,
+    GateRecord,
+    JourneyRecord,
+    OptionRecord,
+    ReviewRecord,
+    RunManifest,
+    SlotRecord,
+)
 from curator.services.build import BuildReport, Journey
 from curator.services.ports import Store
 
@@ -53,15 +67,110 @@ def journey_reason(journey: Journey) -> str:
     return "every gate passed"
 
 
+def citations(refs: Iterable[EvidenceRef]) -> tuple[CitationRecord, ...]:
+    return tuple(sorted({CitationRecord(version=ref.version_id, start=ref.start, end=ref.end) for ref in refs}, key=lambda each: (each.version, each.start, each.end)))
+
+
+def sentences_slot(name: str, sentences: tuple[Sentence, ...]) -> SlotRecord:
+    claims = tuple(sorted({claim for sentence in sentences for claim in sentence.claims}))
+    return SlotRecord(name=name, text=" ".join(sentence.rendered for sentence in sentences), sentences=len(sentences), claims=claims, citations=())
+
+
+def text_slot(name: str, text: str) -> SlotRecord:
+    return SlotRecord(name=name, text=text, sentences=1, claims=(), citations=())
+
+
+def cites_slot(name: str, refs: tuple[EvidenceRef, ...]) -> SlotRecord:
+    return SlotRecord(name=name, text="", sentences=0, claims=(), citations=citations(refs))
+
+
+def quote_slot(name: str, ref: EvidenceRef, evidence: Evidence | None) -> SlotRecord:
+    text = ""
+    if evidence is not None:
+        text = quote_text(span_text(evidence, ref) or "")
+    return SlotRecord(name=name, text=text, sentences=1, claims=(), citations=citations((ref,)))
+
+
+def beat_slots(plan: JourneyPlan, beat: Beat, evidence: Evidence | None) -> list[SlotRecord]:
+    slots = [sentences_slot(f"{beat.id}.{slot}", sentences) for slot, sentences in sorted(beat.prose.items())]
+    if beat.cites:
+        slots.append(cites_slot(f"{beat.id}.cites", beat.cites))
+    for exhibit_id in beat.exhibits:
+        exhibit = plan.exhibit(exhibit_id)
+        if exhibit is not None and exhibit.kind == "quote":
+            ref = quote_for(plan, exhibit)
+            assert ref is not None, f"the quote exhibit {exhibit.id} names a quote of the plan"
+            slots.append(quote_slot(f"{beat.id}.quote", ref, evidence))
+    return slots
+
+
+def option_slots(option: Option) -> list[SlotRecord]:
+    where = f"option:{option.role}"
+    slots = [text_slot(f"{where}.label", option.label), text_slot(f"{where}.detail", option.detail), sentences_slot(f"{where}.response", option.response)]
+    if option.cites:
+        slots.append(cites_slot(f"{where}.cites", option.cites))
+    if option.request:
+        slots.append(text_slot(f"{where}.request", option.request))
+    return slots
+
+
+def plan_slots(plan: JourneyPlan, evidence: Evidence | None) -> tuple[SlotRecord, ...]:
+    slots = [slot for beat in plan.beats for slot in beat_slots(plan, beat, evidence)]
+    slots += [slot for decision in plan.decisions for option in decision.options for slot in option_slots(option)]
+    if plan.payoff:
+        slots.append(sentences_slot("payoff", plan.payoff))
+    return tuple(slots)
+
+
+def decision_records(plan: JourneyPlan) -> tuple[DecisionRecord, ...]:
+    return tuple(
+        DecisionRecord(cut=decision.cut, options=tuple(OptionRecord(role=option.role, hunks=tuple(sorted(option.hunks))) for option in decision.options))
+        for decision in plan.decisions
+    )
+
+
+def stopped_stage(journey: Journey) -> str | None:
+    if journey.stopped is None:
+        return None
+    return journey.stopped.stage
+
+
+def journey_record(report: BuildReport, journey: Journey) -> JourneyRecord:
+    """The journey's outcome, and every element a later build of the same seed is matched by, from its plan when it
+    reached one."""
+    outcome: Literal["written", "stopped"] = "stopped"
+    if journey.passed and report.written is not None:
+        outcome = "written"
+    decisions: tuple[DecisionRecord, ...] = ()
+    beats: tuple[BeatRecord, ...] = ()
+    slots: tuple[SlotRecord, ...] = ()
+    templated: tuple[str, ...] = ()
+    review: tuple[ReviewRecord, ...] = ()
+    if journey.composition is not None:
+        plan = journey.composition.plan
+        decisions = decision_records(plan)
+        beats = tuple(BeatRecord(id=beat.id, phase=beat.phase, event=beat.event) for beat in plan.beats)
+        slots = plan_slots(plan, journey.evidence)
+        templated = plan.templated
+        review = tuple(ReviewRecord(rule=finding.rule, verdict=finding.verdict) for finding in journey.composition.findings)
+    return JourneyRecord(
+        seed=report.seed,
+        family=journey.family,
+        outcome=outcome,
+        reason=journey_reason(journey),
+        stage=stopped_stage(journey),
+        flags=tuple(flag.flag for flag in journey.flags),
+        decisions=decisions,
+        beats=beats,
+        slots=slots,
+        gates=tuple(GateRecord(id=gate.id, passed=gate.passed) for gate in journey.gates),
+        templated=templated,
+        review=review,
+    )
+
+
 def journey_records(report: BuildReport) -> tuple[JourneyRecord, ...]:
-    records = []
-    for journey in report.journeys:
-        outcome: Literal["written", "stopped"] = "stopped"
-        if journey.passed and report.written is not None:
-            outcome = "written"
-        flags = tuple(flag.flag for flag in journey.flags)
-        records.append(JourneyRecord(seed=report.seed, family=journey.family, outcome=outcome, reason=journey_reason(journey), flags=flags))
-    return tuple(records)
+    return tuple(journey_record(report, journey) for journey in report.journeys)
 
 
 def written_keys(reports: Iterable[BuildReport]) -> tuple[str, ...]:
@@ -76,11 +185,8 @@ def files_sha256(texts: Iterable[bytes]) -> str:
 
 
 def manifest_lines(manifest: RunManifest) -> list[str]:
-    mode = "live"
-    if not manifest.live:
-        mode = "replayed"
     lines = [
-        f"{manifest.id}\t{manifest.command}\t{mode}\t{manifest.started_at.isoformat()}",
+        f"{manifest.id}\t{manifest.command}\t{manifest.mode}\t{manifest.started_at.isoformat()}",
         f"  spent {manifest.spent_usd:.4f} of {manifest.cap_usd:.2f} US dollars on {manifest.model}",
         f"  policy {manifest.policy_sha256[:12]}, prompts {manifest.prompts_sha256[:12]}, case format {manifest.case_format}",
     ]

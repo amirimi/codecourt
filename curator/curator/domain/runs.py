@@ -10,6 +10,7 @@ from typing import Literal
 from curator.domain.contracts import Frozen
 
 RunCommand = Literal["build", "run", "replay", "record reference", "deliver"]
+RunMode = Literal["live", "replay", "live_model"]
 
 
 class CandidateRecord(Frozen):
@@ -21,14 +22,71 @@ class CandidateRecord(Frozen):
     reason: str
 
 
+class CitationRecord(Frozen):
+    """A stored version and the span of it a slot points at: lines of a blob, or character offsets into a text."""
+
+    version: str
+    start: int
+    end: int
+
+
+class SlotRecord(Frozen):
+    """One slot by its place and name, such as `option:accept.detail` or `<beat>.text`: its rendered text, how many
+    sentence entries it holds, and the claims and citations it rests on, each sorted so order never counts."""
+
+    name: str
+    text: str
+    sentences: int
+    claims: tuple[str, ...]
+    citations: tuple[CitationRecord, ...]
+
+
+class OptionRecord(Frozen):
+    """An option by its role, with the hunks a narrower option keeps, sorted."""
+
+    role: str
+    hunks: tuple[int, ...]
+
+
+class DecisionRecord(Frozen):
+    cut: str
+    options: tuple[OptionRecord, ...]
+
+
+class BeatRecord(Frozen):
+    """A beat by its id in the family's skeleton, which code fixes before the model answers."""
+
+    id: str
+    phase: str
+    event: str | None
+
+
+class GateRecord(Frozen):
+    id: str
+    passed: bool
+
+
+class ReviewRecord(Frozen):
+    rule: str
+    verdict: str
+
+
 class JourneyRecord(Frozen):
-    """One family's journey of one seed: written, or the reason it stopped, with the editorial flags it raised."""
+    """One family's journey of one seed: written, or the reason and stage it stopped at, with the editorial flags it
+    raised. A journey that reached a plan also keeps every element a later build is matched by, and its slot texts."""
 
     seed: str
     family: str
     outcome: Literal["written", "stopped"]
     reason: str
+    stage: str | None
     flags: tuple[str, ...]
+    decisions: tuple[DecisionRecord, ...]
+    beats: tuple[BeatRecord, ...]
+    slots: tuple[SlotRecord, ...]
+    gates: tuple[GateRecord, ...]
+    templated: tuple[str, ...]
+    review: tuple[ReviewRecord, ...]
 
 
 class CaseRecord(Frozen):
@@ -40,13 +98,14 @@ class CaseRecord(Frozen):
 
 class RunManifest(Frozen):
     """`tree` is the store object listing the fixture tree as it stood before the run, so a replay starts from the same
-    tree. `clock` is the time a replay read, so replaying a replay reads it again."""
+    tree. `clock` is the time a replay read, so replaying a replay reads it again. `mode` says what answered: everything
+    live, everything from the store, or the live model over a store that answered everything else."""
 
     id: str
     command: RunCommand
     profile: str | None
     functions: tuple[str, ...]
-    live: bool
+    mode: RunMode
     replays: str | None
     started_at: datetime
     clock: datetime | None
