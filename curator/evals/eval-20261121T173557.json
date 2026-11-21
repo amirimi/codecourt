@@ -1,0 +1,2641 @@
+{
+  "schema_version": 1,
+  "id": "eval-20261121T173557",
+  "created_at": "2026-11-21T17:35:57.371393Z",
+  "inputs": {
+    "schema_version": 1,
+    "source": "build-20261121T173546",
+    "runs": 3,
+    "live": true,
+    "policy_sha256": "29d300a7eb20b04b3016b473985f85e84049cf0d8e24c7b762a477072872a4b4",
+    "prompts_sha256": "1df8a9578eb55cda23efc75ce4b7174ea70f0da2d908f973e6826f9ffe187294",
+    "model": "anthropic/claude-sonnet-5.5"
+  },
+  "builds": [
+    {
+      "schema_version": 1,
+      "build": 1,
+      "attempt": 1,
+      "state": "complete",
+      "detail": "",
+      "run": "build-20261121T173557",
+      "spent_usd": 0.128917,
+      "stages": [
+        {
+          "schema_version": 1,
+          "stage": "editorial",
+          "requests": 1,
+          "cost_usd": 0.01379,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 1076
+        },
+        {
+          "schema_version": 1,
+          "stage": "frame",
+          "requests": 1,
+          "cost_usd": 0.034306,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 7091
+        },
+        {
+          "schema_version": 1,
+          "stage": "reveal",
+          "requests": 2,
+          "cost_usd": 0.047458,
+          "cache_read_tokens": 11154,
+          "cache_write_tokens": 11154
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_blind",
+          "requests": 1,
+          "cost_usd": 0.013452,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 1456
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_reveal",
+          "requests": 1,
+          "cost_usd": 0.019911,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 1895
+        }
+      ],
+      "journeys": [
+        {
+          "schema_version": 1,
+          "seed": "seed_psf-requests_857e9b7ac20c",
+          "family": "lineage",
+          "outcome": "written",
+          "reason": "every gate passed",
+          "stopped": null,
+          "stage": null,
+          "flags": [
+            "answer_given_away"
+          ],
+          "decisions": [
+            {
+              "schema_version": 1,
+              "cut": "cut_89dbcc50599bc862",
+              "options": [
+                {
+                  "schema_version": 1,
+                  "role": "accept",
+                  "hunks": []
+                },
+                {
+                  "schema_version": 1,
+                  "role": "keep_existing",
+                  "hunks": []
+                }
+              ]
+            }
+          ],
+          "beats": [
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:entry",
+              "phase": "entry",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:explore",
+              "phase": "explore",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:decide",
+              "phase": "decide",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686",
+              "phase": "reveal",
+              "event": "ev_2a041e130e4f8686"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a",
+              "phase": "after",
+              "event": "ev_2775f7f1ae30ac5a"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39",
+              "phase": "after",
+              "event": "ev_56e6ac2479aaad39"
+            }
+          ],
+          "slots": [
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.area",
+              "text": "Redirects",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.context",
+              "text": "`SessionRedirectMixin` handles redirects for a session. `rebuild_auth` runs on each redirected request and decides whether to keep the `Authorization` header or apply netrc credentials for the new URL.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.situation",
+              "text": "Redirects dropped `Authorization` only on a hostname change. Now `should_strip_auth` also checks scheme and port.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.title",
+              "text": "Strip Authorization header whenever root URL changes",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.topic",
+              "text": "Authorization on redirects",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.tab",
+              "text": "Release with the new check",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.text",
+              "text": "Requests 2.20.0 shipped pull request 4718 on 18 October 2018. At that change, a call with port 80 and no port on the same http host returned true.",
+              "sentences": 2,
+              "claims": [
+                "claim_30d3313318005476",
+                "claim_49f6d7ca54d79253",
+                "claim_cb6bac7e1a124f29"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.title",
+              "text": "The stricter check shipped in a release",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476",
+                "claim_cb6bac7e1a124f29"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.quote",
+              "text": "Requests removes Authorization header from requests redirected from https to http on the same hostname.",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_e39cf5b84bc97f6d",
+                  "start": 359,
+                  "end": 466
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.tab",
+              "text": "Report of stripped header",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text",
+              "text": "Issue 4850 was reported on 29 October 2018, and it describes the header being stripped, ending in a 401 error. Before the correcting change, the code returned true for port 80 against no port on the same http host.",
+              "sentences": 2,
+              "claims": [
+                "claim_1279ebd2dd561044",
+                "claim_62b1d3455926fb60",
+                "claim_a0d64ba81a19626c"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.title",
+              "text": "A report said the header was stripped",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60",
+                "claim_a0d64ba81a19626c"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 132,
+                  "end": 132
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.quote",
+              "text": "The authorization header is stripped and causing eventually 401 error.",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_57e075c3ee22da3f",
+                  "start": 447,
+                  "end": 517
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.tab",
+              "text": "Release with the fix",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.text",
+              "text": "Requests 2.20.1 shipped pull request 4851 on 8 November 2018. At the fix, the same port 80 call returned false.",
+              "sentences": 2,
+              "claims": [
+                "claim_0a4fa1e690894c6d",
+                "claim_58015e4a6f6b490c",
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.title",
+              "text": "The fix shipped in a point release",
+              "sentences": 1,
+              "claims": [
+                "claim_58015e4a6f6b490c",
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.quote",
+              "text": "Fixed bug with unintended Authorization header stripping for redirects using default ports (http/80, https/443).",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_ba59912cdc7db75f",
+                  "start": 163,
+                  "end": 277
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.label",
+              "text": "Compare scheme, host and port",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.detail",
+              "text": "Header is removed unless the root URL matches or it is a standard http to https upgrade.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.response",
+              "text": "Accepting it fixed the https to http leak on the same host, but it also stripped the header for default ports, which pull request 4851 later fixed.",
+              "sentences": 1,
+              "claims": [
+                "claim_0a4fa1e690894c6d",
+                "claim_60ab76842a912d22",
+                "claim_acb3f7a8f1f6272b"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 132,
+                  "end": 132
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 255,
+                  "end": 255
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.label",
+              "text": "Keep the hostname-only check",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.detail",
+              "text": "Compares hostnames only, so a same-host redirect to another scheme keeps the header.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.response",
+              "text": "Keeping the hostname-only check would have left the https to http redirect on the same host keeping its header, as the report described.",
+              "sentences": 1,
+              "claims": [
+                "claim_b77bb2639e859f9c",
+                "claim_ee18f32b840bb3e0"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 245,
+                  "end": 245
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 246,
+                  "end": 246
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "payoff",
+              "text": "When a security check compares part of an origin, probe equivalent forms of the same origin, such as explicit and default ports, since each can change the result.",
+              "sentences": 1,
+              "claims": [
+                "claim_acf6588aa9f8a167"
+              ],
+              "citations": []
+            }
+          ],
+          "gates": [
+            {
+              "schema_version": 1,
+              "id": "W1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "W2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P9",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P10",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P11",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "K1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "R1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L2",
+              "passed": true
+            }
+          ],
+          "templated": [
+            "R3.aside"
+          ],
+          "review": [
+            {
+              "schema_version": 1,
+              "rule": "B1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S6",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S7",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S8",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S9",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S10",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S11",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S12",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S13",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S14",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S15",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U5",
+              "verdict": "yes"
+            }
+          ]
+        }
+      ],
+      "misses": []
+    },
+    {
+      "schema_version": 1,
+      "build": 2,
+      "attempt": 1,
+      "state": "complete",
+      "detail": "",
+      "run": "build-20261121T173714",
+      "spent_usd": 0.12859500000000001,
+      "stages": [
+        {
+          "schema_version": 1,
+          "stage": "frame",
+          "requests": 1,
+          "cost_usd": 0.036316,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 7091
+        },
+        {
+          "schema_version": 1,
+          "stage": "reveal",
+          "requests": 3,
+          "cost_usd": 0.056151,
+          "cache_read_tokens": 26185,
+          "cache_write_tokens": 7265
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_blind",
+          "requests": 1,
+          "cost_usd": 0.012894,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 1456
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_reveal",
+          "requests": 1,
+          "cost_usd": 0.023234,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 1895
+        }
+      ],
+      "journeys": [
+        {
+          "schema_version": 1,
+          "seed": "seed_psf-requests_857e9b7ac20c",
+          "family": "lineage",
+          "outcome": "stopped",
+          "reason": "review_refused_twice at reveal: a template did not hold: accept.response: P4: decision_b5e74505d58ae89f.accept.response puts `should_strip_auth(\"https://example.com:443/foo\", \"https://example.com/bar\")` in backticks, which no shown code or bound evidence holds",
+          "stopped": "review_refused_twice",
+          "stage": "reveal",
+          "flags": [],
+          "decisions": [],
+          "beats": [],
+          "slots": [],
+          "gates": [],
+          "templated": [],
+          "review": []
+        }
+      ],
+      "misses": []
+    },
+    {
+      "schema_version": 1,
+      "build": 3,
+      "attempt": 1,
+      "state": "complete",
+      "detail": "",
+      "run": "build-20261121T173810",
+      "spent_usd": 0.199432,
+      "stages": [
+        {
+          "schema_version": 1,
+          "stage": "editorial",
+          "requests": 1,
+          "cost_usd": 0.00899,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 1076
+        },
+        {
+          "schema_version": 1,
+          "stage": "frame",
+          "requests": 2,
+          "cost_usd": 0.027454,
+          "cache_read_tokens": 14182,
+          "cache_write_tokens": 0
+        },
+        {
+          "schema_version": 1,
+          "stage": "reveal",
+          "requests": 3,
+          "cost_usd": 0.104654,
+          "cache_read_tokens": 15047,
+          "cache_write_tokens": 18439
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_blind",
+          "requests": 2,
+          "cost_usd": 0.0182,
+          "cache_read_tokens": 2912,
+          "cache_write_tokens": 0
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_reveal",
+          "requests": 2,
+          "cost_usd": 0.040134,
+          "cache_read_tokens": 1895,
+          "cache_write_tokens": 1895
+        }
+      ],
+      "journeys": [
+        {
+          "schema_version": 1,
+          "seed": "seed_psf-requests_857e9b7ac20c",
+          "family": "lineage",
+          "outcome": "written",
+          "reason": "every gate passed",
+          "stopped": null,
+          "stage": null,
+          "flags": [
+            "answer_given_away"
+          ],
+          "decisions": [
+            {
+              "schema_version": 1,
+              "cut": "cut_89dbcc50599bc862",
+              "options": [
+                {
+                  "schema_version": 1,
+                  "role": "accept",
+                  "hunks": []
+                },
+                {
+                  "schema_version": 1,
+                  "role": "keep_existing",
+                  "hunks": []
+                }
+              ]
+            }
+          ],
+          "beats": [
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:entry",
+              "phase": "entry",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:explore",
+              "phase": "explore",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:decide",
+              "phase": "decide",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686",
+              "phase": "reveal",
+              "event": "ev_2a041e130e4f8686"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a",
+              "phase": "after",
+              "event": "ev_2775f7f1ae30ac5a"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39",
+              "phase": "after",
+              "event": "ev_56e6ac2479aaad39"
+            }
+          ],
+          "slots": [
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.area",
+              "text": "Redirects",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.context",
+              "text": "`rebuild_auth` runs for each redirect in `SessionRedirectMixin` and decides whether the prepared request keeps its `Authorization` header. A new `should_strip_auth` helper compares the old and new URLs and returns whether to drop it.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.situation",
+              "text": "Only a host change dropped `Authorization` on redirect. Now a scheme or port change does, except standard http to https.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.title",
+              "text": "Strip Authorization header whenever root URL changes",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.topic",
+              "text": "Authorization on redirect",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.tab",
+              "text": "Requests 2.20.0",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.text",
+              "text": "Requests 2.20.0 shipped on 18 October 2018, and its notes said Requests removed the Authorization header on https to http redirects on the same hostname.",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476",
+                "claim_60ab76842a912d22",
+                "claim_cb6bac7e1a124f29"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.title",
+              "text": "The change shipped in a release",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476",
+                "claim_cb6bac7e1a124f29"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.quote",
+              "text": "Requests removes Authorization header from requests redirected from https to http on the same hostname.",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_e39cf5b84bc97f6d",
+                  "start": 359,
+                  "end": 466
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.tab",
+              "text": "Issue reported",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text",
+              "text": "Issue 4850 was reported on 29 October 2018, saying the authorization header is stripped and causes a 401 error. At the head of pull request 4718, `should_strip_auth` returned true for `http://example.com:80/foo` and `http://example.com/bar`.",
+              "sentences": 2,
+              "claims": [
+                "claim_49f6d7ca54d79253",
+                "claim_62b1d3455926fb60",
+                "claim_a0d64ba81a19626c"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.title",
+              "text": "A default-port redirect lost auth",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60",
+                "claim_a0d64ba81a19626c"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 132,
+                  "end": 132
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.quote",
+              "text": "The authorization header is stripped and causing eventually 401 error.",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_57e075c3ee22da3f",
+                  "start": 447,
+                  "end": 517
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.aside",
+              "text": "At the newest change to the function, the same call returned False.",
+              "sentences": 1,
+              "claims": [
+                "claim_fe41fff8cb1f5ef5"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.tab",
+              "text": "Fix released",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.text",
+              "text": "Requests 2.20.1 shipped on 8 November 2018, and its notes said it fixed unintended Authorization header stripping for redirects using default ports.",
+              "sentences": 1,
+              "claims": [
+                "claim_58015e4a6f6b490c",
+                "claim_6c8f02666c5b62e4",
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.title",
+              "text": "Requests 2.20.1 carried the fix",
+              "sentences": 1,
+              "claims": [
+                "claim_58015e4a6f6b490c",
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 130,
+                  "end": 130
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.quote",
+              "text": "Fixed bug with unintended Authorization header stripping for redirects using default ports (http/80, https/443).",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_ba59912cdc7db75f",
+                  "start": 163,
+                  "end": 277
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.label",
+              "text": "Strip on any root URL change",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.detail",
+              "text": "Adds `should_strip_auth`; header drops on scheme or port change, not just host.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.response",
+              "text": "Accepting it stripped the header on https to http, but also on `http://example.com:80/foo` to `http://example.com/bar`, which returned false at the head of pull request 4851.",
+              "sentences": 1,
+              "claims": [
+                "claim_0a4fa1e690894c6d",
+                "claim_49f6d7ca54d79253",
+                "claim_890db5e8e4ca8962"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 122,
+                  "end": 122
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 132,
+                  "end": 132
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 255,
+                  "end": 255
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.label",
+              "text": "Keep host-only comparison",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.detail",
+              "text": "Header is stripped only when `hostname` differs, so same-host redirects keep it.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.response",
+              "text": "Keeping the host-only comparison would have left the header on a same-host https to http redirect, which issue 4716 reported as credentials sent in plaintext.",
+              "sentences": 1,
+              "claims": [
+                "claim_71c89112e2dfb711",
+                "claim_ee18f32b840bb3e0"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 239,
+                  "end": 239
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 245,
+                  "end": 245
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "payoff",
+              "text": "Compare the whole origin, not only the host, before forwarding credentials, and treat a default port as equal to an omitted one.",
+              "sentences": 1,
+              "claims": [
+                "claim_acf6588aa9f8a167"
+              ],
+              "citations": []
+            }
+          ],
+          "gates": [
+            {
+              "schema_version": 1,
+              "id": "W1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "W2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P9",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P10",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P11",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "K1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "R1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L2",
+              "passed": true
+            }
+          ],
+          "templated": [],
+          "review": [
+            {
+              "schema_version": 1,
+              "rule": "B1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S6",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S7",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S8",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S9",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S10",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S11",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S12",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S13",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S14",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U5",
+              "verdict": "yes"
+            }
+          ]
+        }
+      ],
+      "misses": [
+        {
+          "schema_version": 1,
+          "request": 7,
+          "stage": "reveal",
+          "block": "reveal cut_89dbcc50599bc862 lineage",
+          "cause": "provider_changed",
+          "detail": "google-vertex served the earlier request and anthropic this one",
+          "written_tokens": 7277
+        }
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "schema_version": 1,
+      "attempt": 1,
+      "builds": [
+        1,
+        2,
+        3
+      ],
+      "cap_usd": 0.75,
+      "spent_usd": 0.456944
+    }
+  ],
+  "spent_usd": 0.456944,
+  "comparison": {
+    "schema_version": 1,
+    "baseline": 1,
+    "compared": [
+      1,
+      2,
+      3
+    ],
+    "differences": [
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "outcome",
+        "kind": "changed",
+        "baseline": "written",
+        "found": "stopped",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "stop",
+        "kind": "changed",
+        "baseline": "absent",
+        "found": "review_refused_twice",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "decisions",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "beats",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a after ev_2775f7f1ae30ac5a",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "beats",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39 after ev_56e6ac2479aaad39",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "beats",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:decide decide None",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "beats",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:entry entry None",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "beats",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:explore explore None",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "beats",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686 reveal ev_2a041e130e4f8686",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "C1",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "C2",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "C5",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "C6",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "C7",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "E1",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "E2",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "E3",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "E4",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "E5",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "E6",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "E7",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "E8",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "K1",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "L1",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "L2",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P1",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P10",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P11",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P2",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P3",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P4",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P5",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P6",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P7",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P8",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "P9",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "R1",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "S1",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "S2",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "S3",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "T1",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "T2",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "T3",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "T4",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "T5",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "W1",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "gates",
+        "kind": "removed",
+        "baseline": "W2",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "templated slots",
+        "kind": "removed",
+        "baseline": "R3.aside",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "editorial flags",
+        "kind": "removed",
+        "baseline": "answer_given_away",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.cites",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.quote",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.tab",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.title",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.quote",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.tab",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.text",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.title",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:entry.area",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:entry.context",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:entry.situation",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:entry.title",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:entry.topic",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.quote",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.tab",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.text",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.title",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "option:accept.cites",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "option:accept.detail",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "option:accept.label",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "option:accept.response",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "option:keep_existing.cites",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "option:keep_existing.detail",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "option:keep_existing.label",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "option:keep_existing.response",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "payoff",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "templated slots",
+        "kind": "removed",
+        "baseline": "R3.aside",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.aside",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.cites",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_49f6d7ca54d79253",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text claims",
+        "kind": "removed",
+        "baseline": "claim_1279ebd2dd561044",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.text claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_6c8f02666c5b62e4",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.text claims",
+        "kind": "removed",
+        "baseline": "claim_0a4fa1e690894c6d",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.text sentences",
+        "kind": "changed",
+        "baseline": "2",
+        "found": "1",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.text claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_60ab76842a912d22",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.text claims",
+        "kind": "removed",
+        "baseline": "claim_49f6d7ca54d79253",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.text sentences",
+        "kind": "changed",
+        "baseline": "2",
+        "found": "1",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.cites lines of av_c5b5f7d3a9c644ea",
+        "kind": "widened",
+        "baseline": "132-132, 255-255",
+        "found": "122-122, 132-132, 255-255",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_49f6d7ca54d79253",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_890db5e8e4ca8962",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "removed",
+        "baseline": "claim_60ab76842a912d22",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "removed",
+        "baseline": "claim_acb3f7a8f1f6272b",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.cites lines of av_da9d6091dad5cddf",
+        "kind": "changed",
+        "baseline": "245-245, 246-246",
+        "found": "239-239, 245-245",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_71c89112e2dfb711",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response claims",
+        "kind": "removed",
+        "baseline": "claim_b77bb2639e859f9c",
+        "found": "absent",
+        "decides": true
+      }
+    ],
+    "verdict": "disagree"
+  },
+  "quality": [
+    {
+      "schema_version": 1,
+      "build": 1,
+      "templated": [
+        "R3.aside"
+      ],
+      "flags": [
+        "answer_given_away"
+      ],
+      "refusals": {},
+      "requests": {
+        "editorial": 1,
+        "frame": 1,
+        "reveal": 2,
+        "review_blind": 1,
+        "review_reveal": 1
+      }
+    },
+    {
+      "schema_version": 1,
+      "build": 2,
+      "templated": [],
+      "flags": [],
+      "refusals": {},
+      "requests": {
+        "frame": 1,
+        "reveal": 3,
+        "review_blind": 1,
+        "review_reveal": 1
+      }
+    },
+    {
+      "schema_version": 1,
+      "build": 3,
+      "templated": [],
+      "flags": [
+        "answer_given_away"
+      ],
+      "refusals": {},
+      "requests": {
+        "editorial": 1,
+        "frame": 2,
+        "reveal": 3,
+        "review_blind": 2,
+        "review_reveal": 2
+      }
+    }
+  ]
+}
