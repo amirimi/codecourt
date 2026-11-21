@@ -469,7 +469,7 @@ class Finding(Frozen):
     note: str
 
 
-Provider = Literal["anthropic", "google-vertex", "amazon-bedrock", "other"]
+ModelProvider = Literal["anthropic", "google-vertex", "amazon-bedrock", "other"]
 
 
 class Usage(Frozen):
@@ -486,7 +486,7 @@ class Usage(Frozen):
     cost_usd: float
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
-    provider: Provider | None = None
+    provider: ModelProvider | None = None
 
 
 ZERO_USAGE = Usage(requests=0, bytes=0, input_tokens=0, output_tokens=0, seconds=0.0, sandbox_seconds=0.0, cost_usd=0.0)

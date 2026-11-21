@@ -23,7 +23,7 @@ import anthropic
 from anthropic.types.beta.parsed_beta_message import ParsedBetaMessage
 from pydantic import ValidationError
 
-from curator.domain.contracts import Frozen, Provider, Usage
+from curator.domain.contracts import Frozen, ModelProvider, Usage
 from curator.domain.policy import ModelPolicy, Price
 from curator.domain.runs import ModelCall
 from curator.services.ports import Answer, ModelOutputInvalid, ModelRefused, ModelRequest, ReplayMiss, Store
@@ -32,7 +32,7 @@ from curator.services.ports import Answer, ModelOutputInvalid, ModelRefused, Mod
 CONNECT_SECONDS = 10.0
 SILENCE_SECONDS = 60.0
 TRANSIENT_STATUS = 500
-PROVIDER_PREFIXES: tuple[tuple[str, Provider], ...] = (("msg_vrtx_", "google-vertex"), ("msg_bdrk_", "amazon-bedrock"), ("msg_", "anthropic"))
+PROVIDER_PREFIXES: tuple[tuple[str, ModelProvider], ...] = (("msg_vrtx_", "google-vertex"), ("msg_bdrk_", "amazon-bedrock"), ("msg_", "anthropic"))
 POSSIBLY_BILLED = Usage(requests=1, bytes=0, input_tokens=0, output_tokens=0, seconds=0.0, sandbox_seconds=0.0, cost_usd=0.0)
 
 
@@ -80,7 +80,7 @@ def content_blocks(request: ModelRequest) -> list[dict[str, object]]:
     return blocks
 
 
-def reply_provider(message_id: str) -> Provider:
+def reply_provider(message_id: str) -> ModelProvider:
     """The provider a reply's id names: Vertex and Bedrock prefix their own, and Anthropic's carry `msg_` alone."""
     for prefix, provider in PROVIDER_PREFIXES:
         if message_id.startswith(prefix):

@@ -4,7 +4,7 @@ given one cause, and a hit, a first request or a failed request is none."""
 from datetime import UTC, datetime, timedelta
 
 from curator.domain.cache import cache_misses
-from curator.domain.contracts import Provider, Usage
+from curator.domain.contracts import ModelProvider, Usage
 from curator.domain.runs import ModelCall
 from curator.services.runs import request_lines
 
@@ -12,7 +12,7 @@ SENT = datetime(2026, 11, 21, 9, tzinfo=UTC)
 BRIEF = 26_034
 
 
-def call(seconds: int, provider: Provider | None, read: int, written: int, prefix: str = "a" * 64, block: str = "reveal c1 lineage", answered: bool = True) -> ModelCall:
+def call(seconds: int, provider: ModelProvider | None, read: int, written: int, prefix: str = "a" * 64, block: str = "reveal c1 lineage", answered: bool = True) -> ModelCall:
     usage = Usage(requests=1, bytes=10, input_tokens=read + written + 900, output_tokens=800, seconds=7.0, sandbox_seconds=0.0, cost_usd=0.02, cache_read_tokens=read, cache_write_tokens=written, provider=provider)
     return ModelCall(stage="reveal", block=block, prefix_sha256=prefix, started_at=SENT + timedelta(seconds=seconds), answered=answered, usage=usage)
 
