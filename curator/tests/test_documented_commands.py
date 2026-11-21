@@ -50,7 +50,7 @@ def command_words(words: list[str]) -> list[str]:
 
 def test_the_docs_list_every_command_the_parser_offers(licode):
     listed = {words[0] for words in documented(licode.root)}
-    assert listed == {"lineage", "table", "build", "run", "replay", "status", "deliver", "record"}
+    assert listed == {"lineage", "table", "build", "run", "replay", "status", "eval", "deliver", "record"}
 
 
 def test_every_documented_row_parses_and_its_help_names_its_flags(licode, capsys):

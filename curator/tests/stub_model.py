@@ -1,5 +1,7 @@
-"""A stand-in for the live model that answers each request with the reply a frozen store recorded for it, so a build
-over a store without replies runs offline and asks the model exactly what a live build would."""
+"""A stand-in for the live model that answers from a frozen store's recorded replies, so a build over a store without
+replies runs offline. It answers a request by its job key when the frozen store holds it, which is every request an
+unedited build makes. Once an edited reply changes what a later stage is asked, it answers that stage with the
+frozen store's reply for the stage."""
 
 from __future__ import annotations
 
@@ -9,8 +11,8 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 
 from curator.adapters.model import Exchange, StoredReply, request_key
-from curator.adapters.store import FileStore
-from curator.services.ports import ModelRequest, ReplayMiss
+from curator.adapters.store import FileStore, is_model_reply
+from curator.services.ports import ModelRequest
 
 Edit = Callable[[str, str], str]
 
@@ -19,21 +21,34 @@ def unchanged(stage: str, raw: str) -> str:
     return raw
 
 
+def stage_replies(store: FileStore) -> dict[str, StoredReply]:
+    """The first recorded reply of each stage, by job file name."""
+    found: dict[str, StoredReply] = {}
+    for path in sorted((store.root / "runs").glob("*/jobs/*.json"), key=lambda path: path.name):
+        if is_model_reply(path):
+            reply = StoredReply.model_validate_json(path.read_text())
+            found.setdefault(reply.stage, reply)
+    return found
+
+
 @dataclass
 class FrozenReplies:
-    """`edit` rewrites a reply's raw JSON by stage before it is returned, so a test can make one build differ."""
+    """`edit` rewrites a reply's raw JSON by stage before it is returned, so a test can make one build differ.
+    `asked` holds each request's stage and whether its job key or its stage answered it."""
 
     source: FileStore
     model_policy_sha256: str
     model_id: str
     edit: Edit = unchanged
-    asked: list[str] = field(default_factory=list)
+    asked: list[tuple[str, str]] = field(default_factory=list)
 
     def exchange(self, request: ModelRequest, output: type[BaseModel]) -> Exchange:
-        key = request_key(request, output, self.model_policy_sha256, self.model_id)
-        found = self.source.find_job(key)
+        found = self.source.find_job(request_key(request, output, self.model_policy_sha256, self.model_id))
+        answered = "key"
         if found is None:
-            raise ReplayMiss(f"the frozen store holds no {request.stage} reply under job {key}")
-        stored = StoredReply.model_validate_json(found)
-        self.asked.append(request.stage)
+            answered = "stage"
+            stored = stage_replies(self.source)[request.stage]
+        else:
+            stored = StoredReply.model_validate_json(found)
+        self.asked.append((request.stage, answered))
         return Exchange(raw=self.edit(request.stage, stored.raw), usage=stored.usage)

@@ -28,7 +28,7 @@ from curator.adapters.licode_environment import EnvironmentFailed, LicodeEnviron
 from curator.adapters.model import Exchanger, OpenRouterModel, RecordedModel, openrouter_client
 from curator.adapters.package_data import policy_file, profile_file, profile_files
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
-from curator.adapters.store import FileStore, WriterLock
+from curator.adapters.store import LICODE_ENVIRONMENT, FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
 from curator.domain.budget import Meter, no_time
 from curator.domain.consequence import STRENGTH, Consequence, Finding, Held, NoConsequence, Trajectory, trajectories
@@ -38,6 +38,7 @@ from curator.domain.families import REGISTRY
 from curator.domain.selection import Remark, judgement, outlived, tally
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
+from curator.domain.evals import EvalInputs, EvalRefused, against
 from curator.domain.runs import CandidateRecord, RunCommand, RunManifest, RunMode
 from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, SandboxPartials, build
@@ -47,7 +48,8 @@ from curator.services.lineage import lineages, ranked_lineages
 from curator.services.observe import PackageFiles
 from curator.services.table import RepositoryBudget, RepositoryBudgetSpent, TableBuilder, chain_text, table_lines
 from curator.services.fetch import GitHubSources
-from curator.services.ports import Http, Store
+from curator.services.eval import Builder, BuildRun, EvalPlan, against_lines, complete_eval, eval_lines, run_eval
+from curator.services.ports import Http, ReplayMiss, Store
 from curator.services.reference import REFERENCE, reference_tree
 from curator.services.report import report_lines
 from curator.services.rulebook import PROMPTS, prompt
@@ -57,7 +59,6 @@ from curator.services.tests_tier import SuiteTools, second_tier
 
 KEY_VARIABLE = "OPEN_ROUTER_API_KEY"
 HOME_VARIABLE = "CURATOR_HOME"
-LICODE_ENVIRONMENT = "licode-environment"
 
 
 class CommandStopped(RuntimeError):
@@ -594,12 +595,131 @@ def run_replay(arguments: argparse.Namespace) -> int:
 def run_status(arguments: argparse.Namespace) -> int:
     store = FileStore(arguments.store or home())
     manifests = store.manifests()
+    evals = store.eval_reports()
     if arguments.run is not None:
         manifests = tuple(manifest for manifest in manifests if manifest.id == arguments.run)
-        if not manifests:
-            raise CommandStopped(f"the store at {store.root} holds no run {arguments.run}")
-    print("\n".join(status_lines(manifests)))
+        evals = tuple(report for report in evals if report.id == arguments.run)
+        if not manifests and not evals:
+            raise CommandStopped(f"the store at {store.root} holds no run or eval {arguments.run}")
+    lines = [line for report in evals for line in eval_lines(report)]
+    if manifests or not evals:
+        lines = [*status_lines(manifests), *lines]
+    print("\n".join(lines))
     return 0
+
+
+def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, model: Exchanger | None) -> Builder:
+    """Each build of an eval: the original's functions built in the copy, with the model live when one is given and
+    replayed otherwise, and everything else answered from the copy."""
+    assert original.profile is not None, f"the build {original.id} names its profile"
+    profile_key = original.profile
+    _, profile = policy_and_profile(profile_key)
+
+    def build(number: int, store: FileStore, tree: Path, cap: float) -> BuildRun:
+        target = licode_target(store, checkout, profile)
+        at = original.clock or recorded_time(store)
+        adapters = replay_adapters(store, profile, target, at)
+        if model is not None:
+            adapters = stored_world_adapters(store, profile, target, at, model)
+        start = start_run_from(store, "build", original.tree)
+        reports: list[FunctionReport] = []
+        try:
+            for function in original.functions:
+                reports.append(build_function(adapters, profile_key, function, tree, cap - sum(report.cost() for report in reports), start.id))
+        except ReplayMiss as missed:
+            return BuildRun(run=start.id, manifest=None, missed=str(missed))
+        manifest = run_manifest(start, build_outcome(profile_key, cap, tuple(reports), (), None), adapters.mode(), at, policy, checkout, tree)
+        store.write_manifest(manifest)
+        return BuildRun(run=start.id, manifest=manifest, missed=None)
+
+    return build
+
+
+def current_inputs(source: str, runs: int, live: bool, policy: Policy) -> EvalInputs:
+    return EvalInputs(
+        source=source,
+        runs=runs,
+        live=live,
+        policy_sha256=files_sha256((policy_file().read_bytes(),)),
+        prompts_sha256=files_sha256(prompt(name).encode() for name in PROMPTS),
+        model=policy.model.id,
+    )
+
+
+def eval_model(live: bool, policy: Policy) -> Exchanger | None:
+    """The live model for a live eval, or none for a replayed one. A live eval with no key in the shell stops."""
+    if not live:
+        return None
+    model = live_model(policy)
+    if model is None:
+        raise CommandStopped(f"a live eval calls the model, so set {KEY_VARIABLE} first")
+    return model
+
+
+def eval_plan(store: FileStore, arguments: argparse.Namespace, source: str, runs: int, live: bool) -> EvalPlan:
+    if arguments.licode is None:
+        raise CommandStopped("an eval builds cases, so give it --licode <checkout>")
+    checkout = open_checkout(arguments.licode)
+    original = store.manifest(source)
+    if original is None:
+        raise CommandStopped(f"the store at {store.root} holds no run {source}")
+    if original.command not in REPLAYABLE:
+        raise CommandStopped(f"{original.id} is a {original.command}, and only builds are evaluated")
+    policy = load_policy(policy_file(), REGISTRY)
+    builder = eval_builder(checkout, policy, original, eval_model(live, policy))
+    return EvalPlan(source=store, original=original, inputs=current_inputs(source, runs, live, policy), builder=builder, reports=arguments.reports)
+
+
+def run_against(store: FileStore, arguments: argparse.Namespace) -> int:
+    if arguments.run is None:
+        raise CommandStopped("--against <earlier> needs the later eval's id after it")
+    earlier, later = store.eval_report(arguments.against), store.eval_report(arguments.run)
+    for wanted, found in ((arguments.against, earlier), (arguments.run, later)):
+        if found is None:
+            raise CommandStopped(f"the store at {store.root} holds no eval {wanted}")
+    assert earlier is not None and later is not None
+    print("\n".join(against_lines(against(earlier, later))))
+    return 0
+
+
+def run_complete(store: FileStore, arguments: argparse.Namespace) -> int:
+    if arguments.spend is None:
+        raise CommandStopped("--complete spends money beyond the eval's cap, so give it --spend <dollars>")
+    report = store.eval_report(arguments.complete)
+    if report is None:
+        raise CommandStopped(f"the store at {store.root} holds no eval {arguments.complete}")
+    with WriterLock(store.root):
+        plan = eval_plan(store, arguments, report.inputs.source, report.inputs.runs, report.inputs.live)
+        completed = complete_eval(plan, report, arguments.spend)
+    print("\n".join(eval_lines(completed)))
+    return 0
+
+
+def run_new_eval(store: FileStore, arguments: argparse.Namespace) -> int:
+    if arguments.run is None:
+        raise CommandStopped("name the recorded build to evaluate, as `curator status` prints it")
+    if arguments.live and arguments.spend is None:
+        raise CommandStopped("a live eval calls the model, so give it --spend <dollars>")
+    with WriterLock(store.root):
+        plan = eval_plan(store, arguments, arguments.run, arguments.runs, arguments.live)
+        spend = arguments.spend
+        if spend is None:
+            spend = plan.original.cap_usd * arguments.runs
+        report = run_eval(plan, store.new_eval_id(utc_now()), spend, utc_now())
+    print("\n".join(eval_lines(report)))
+    return 0
+
+
+def run_eval_command(arguments: argparse.Namespace) -> int:
+    store = FileStore(arguments.store or home())
+    try:
+        if arguments.against is not None:
+            return run_against(store, arguments)
+        if arguments.complete is not None:
+            return run_complete(store, arguments)
+        return run_new_eval(store, arguments)
+    except EvalRefused as refused:
+        raise CommandStopped(str(refused)) from refused
 
 
 def run_record_reference(arguments: argparse.Namespace) -> int:
@@ -725,8 +845,17 @@ def parser() -> argparse.ArgumentParser:
     replaying = actions.add_parser("replay", help="Rebuild a recorded build from the store alone and check that it writes the same cases byte for byte.")
     replaying.add_argument("run", help="The run's id, as `curator status` prints it.")
     licode_argument(replaying)
-    status = actions.add_parser("status", help="Print every recorded run: its spend, its hashes, and what became of each candidate.")
-    status.add_argument("run", nargs="?", default=None, help="Print this run alone.")
+    status = actions.add_parser("status", help="Print every recorded run and eval: its spend, its hashes, and what became of each candidate.")
+    status.add_argument("run", nargs="?", default=None, help="Print this run or eval alone.")
+    evaluating = actions.add_parser("eval", help="Rebuild a recorded build several times, each from its own copy of the store, and compare the builds.")
+    evaluating.add_argument("run", nargs="?", default=None, help="The recorded build to rebuild, or with --against the later eval.")
+    evaluating.add_argument("--runs", type=int, default=3, help="How many builds to make.")
+    evaluating.add_argument("--spend", type=float, default=None, help="The most US dollars the model may cost across the builds, split equally between them.")
+    evaluating.add_argument("--live", action="store_true", help="Call the model afresh. Without it every build replays the recorded replies at no cost.")
+    evaluating.add_argument("--complete", default=None, metavar="EVAL", help="Rebuild only this eval's incomplete builds, at a new --spend.")
+    evaluating.add_argument("--against", default=None, metavar="EARLIER", help="Set this earlier eval beside the later one, field by field.")
+    evaluating.add_argument("--reports", type=Path, default=Path("evals"), help="The folder the report is also written into as JSON, `curator/evals/` when run from `curator/`.")
+    evaluating.add_argument("--licode", type=Path, default=None, help="The LiCode checkout the builds render and check cases by.")
     recording = actions.add_parser("record", help="Record a frozen build for the offline suite.").add_subparsers(dest="recorded", required=True)
     reference = recording.add_parser("reference", help="Build the reference live into the store, reusing every reply it already holds.")
     reference.add_argument("--spend", type=float, default=1.0, help="The most US dollars the model may cost.")
@@ -754,6 +883,8 @@ def main(argv: list[str]) -> int:
                 return run_status(arguments)
             case "record":
                 return run_record_reference(arguments)
+            case "eval":
+                return run_eval_command(arguments)
             case other:
                 raise CommandStopped(f"unknown command {other}")
     except (CommandStopped, ContractRefused, EnvironmentFailed) as stopped:

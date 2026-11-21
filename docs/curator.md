@@ -122,9 +122,31 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator build <profile> <path>::<function> --tree <fixtures> --licode <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
 | `curator run <profile> --tree <fixtures> --licode <checkout> --spend <dollars>` | The development run: ranks the profile's functions, then tables and builds the top ten live until the spend is used up |
 | `curator replay <run> --licode <checkout>` | Rebuilds a recorded build from the store alone, from the fixture tree it started from and at the time it read, and checks that it writes the same cases byte for byte |
-| `curator status [run]` | Prints every recorded run, or one: its command, spend against cap, model, policy and prompt hashes, each candidate's outcome and reason, each journey's outcome and editorial flags, and the cases it wrote |
+| `curator status [run]` | Prints every recorded run and eval, or one: its command, spend against cap, model, policy and prompt hashes, each candidate's outcome and reason, each journey's outcome and editorial flags, and the cases it wrote |
+| `curator eval <run> --runs <count> --spend <dollars> --licode <checkout>` | Rebuilds a recorded build `--runs` times, 3 by default, each from its own copy of the store, replaying the recorded replies at no cost, and compares the builds |
+| `curator eval <run> --runs <count> --spend <dollars> --licode <checkout> --live` | The same eval with the model called afresh in every build and everything else answered from the copies. Each build may cost at most `--spend` over `--runs` US dollars |
+| `curator eval --complete <eval> --spend <dollars> --licode <checkout>` | Rebuilds only the eval's builds that spent out or missed the store, at an equal share of a new spend, refusing when the policy, prompts or model changed |
+| `curator eval --against <earlier> <later>` | Sets two evals of one recorded build side by side, marking each field stable, moved or unsettled, and names the inputs that differ |
 | `curator deliver --tree <fixtures> --licode <checkout>` | Opens one pull request with the two oldest challenges in the tree that are not yet on `main` or in an open curator pull request, after LiCode's checks pass in a worktree. Nothing merges |
 | `curator record reference --licode <checkout> --spend <dollars>` | Builds the reference live into the store, reusing every reply it already holds and reading the store's full clone as it stands. The store is then frozen into `tests/golden/reference-build` |
+
+### Reading an eval
+
+An eval rebuilds one recorded build N times. Each build copies the run's store, restores the fixture tree the run started from, and runs the build with GitHub, git and the sandbox answered from its copy and the clock stopped at the store's recording time. With `--live` the copy drops the model's replies, so the model answers afresh. Without it every build replays the recorded replies. Code then compares the builds and writes a report into the store and, as JSON, into `curator/evals/<eval>.json`, which is committed.
+
+Code matches every element across builds by an identity fixed before the model answered: a journey by its seed and family, a decision by its cut, an option by its role, a beat by its skeleton id, a slot by its name, a claim by its id, a citation by its version, and a gate by its rule id. Each complete build is compared with the first complete one.
+
+| Report part | What it holds |
+| --- | --- |
+| Builds | Each build's state, its attempt, its run, its spend and its cost by stage. A build is complete, spent out with the stage it stopped at, or a store miss with the question the store could not answer |
+| Differences | Each difference with its build, its field, its kind (`added`, `removed`, `changed`, `reordered`, `narrowed`, `widened`), both values, and whether it decides the verdict |
+| Quality | Per build, the templated slots, the editorial flags, the refusals by gate or review rule, and the model requests by stage |
+| Inputs | The source run, N, whether the model was live, the policy and prompt hashes, and the model |
+| Verdict | `incomplete` when any build did not complete, `disagree` when a deciding difference remains, `agree` otherwise |
+
+An added or removed option, beat, slot, claim or cited version decides the verdict, and so does a changed outcome, stop, gate result, templated slot, editorial flag kind or kept hunk. The same version cited at other lines, a new order and a different sentence count are reported and decide nothing. Phrasing is never compared, and the slot texts sit beside the differences for reading.
+
+`--against` reads two evals of one source run. A field both evals held at one value is stable when the values match and moved when they differ, and unsettled when either eval varied within itself. Three builds can show that two configurations differ, never why, so the report names the inputs that differ and claims no cause.
 
 ### Where it runs
 
