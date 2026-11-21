@@ -8,6 +8,7 @@ import fcntl
 import hashlib
 import json
 import os
+import shutil
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -15,6 +16,9 @@ from pathlib import Path
 from types import TracebackType
 from typing import IO
 
+from pydantic import ValidationError
+
+from curator.adapters.model import StoredReply
 from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse, Usage
 from curator.domain.runs import RunManifest
 
@@ -191,6 +195,45 @@ class FileStore:
     def manifests(self) -> tuple[RunManifest, ...]:
         found = (RunManifest.model_validate_json(path.read_text()) for path in (self.root / "runs").glob("*/manifest.json"))
         return tuple(sorted(found, key=lambda manifest: (manifest.started_at, manifest.id)))
+
+
+def is_model_reply(path: Path) -> bool:
+    try:
+        StoredReply.model_validate_json(path.read_text())
+    except ValidationError:
+        return False
+    return True
+
+
+def link_or_copy(source: str, target: str) -> None:
+    """A hard link when both paths share a filesystem, and a copy otherwise."""
+    try:
+        os.link(source, target)
+    except OSError:
+        shutil.copy2(source, target)
+
+
+def copy_journal(source: Path, target: Path) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, target)
+
+
+def copy_without_replies(source: FileStore, target: Path) -> FileStore:
+    """A store at `target` that answers every GitHub, git and sandbox question `source` answers, and holds none of its
+    model replies. Objects never change once written, so they are linked. Journals and run records are appended to,
+    so they are copied. Clones, environments and scratch trees stay behind, since a replay never reads them."""
+    assert not target.exists(), f"{target} already exists"
+    if (source.root / "objects").is_dir():
+        shutil.copytree(source.root / "objects", target / "objects", copy_function=link_or_copy)
+    for journal in sorted(source.root.glob("*.jsonl")):
+        copy_journal(journal, target / journal.name)
+    for journal in sorted((source.root / "git").glob("*.jsonl")):
+        copy_journal(journal, target / "git" / journal.name)
+    for path in sorted((source.root / "runs").rglob("*")):
+        if path.is_file() and not (path.parent.name == "jobs" and is_model_reply(path)):
+            copy_journal(path, target / path.relative_to(source.root))
+    target.mkdir(parents=True, exist_ok=True)
+    return FileStore(target)
 
 
 @dataclass

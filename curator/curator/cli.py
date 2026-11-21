@@ -25,7 +25,7 @@ from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
 from curator.adapters.licode_case import LicodeCase, catalogue, curated_families
 from curator.adapters.licode_contract import Checkout, ContractRefused, open_checkout
 from curator.adapters.licode_environment import EnvironmentFailed, LicodeEnvironment
-from curator.adapters.model import OpenRouterModel, RecordedModel, openrouter_client
+from curator.adapters.model import Exchanger, OpenRouterModel, RecordedModel, openrouter_client
 from curator.adapters.package_data import policy_file, profile_file, profile_files
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore, WriterLock
@@ -38,7 +38,7 @@ from curator.domain.families import REGISTRY
 from curator.domain.selection import Remark, judgement, outlived, tally
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
-from curator.domain.runs import CandidateRecord, RunCommand, RunManifest
+from curator.domain.runs import CandidateRecord, RunCommand, RunManifest, RunMode
 from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, SandboxPartials, build
 from curator.services.compose import Composer, load_prompts
@@ -102,7 +102,7 @@ def live_model(policy: Policy) -> OpenRouterModel | None:
     return OpenRouterModel(client=openrouter_client(key, policy.model.base_url), policy=policy.model, price=policy.price(), clock=time.monotonic)
 
 
-def recorded_model(store: Store, policy: Policy, run_id: str, live: OpenRouterModel | None) -> RecordedModel:
+def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | None) -> RecordedModel:
     return RecordedModel(store=store, live=live, run_id=run_id, model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id)
 
 
@@ -208,9 +208,17 @@ class Adapters:
     git: ReplayGit | RecordingGit
     inner: DockerSandbox | None
     tests: DockerTestRunner | None
-    live: OpenRouterModel | None
+    live: Exchanger | None
     target: LicodeCase
     replayed_at: datetime | None
+
+    def mode(self) -> RunMode:
+        """Everything live, everything from the store, or the live model over a store that answers everything else."""
+        if self.replayed_at is None:
+            return "live"
+        if self.live is None:
+            return "replay"
+        return "live_model"
 
     def now(self) -> datetime:
         """The wall clock when live. A replay reads the time it replays at, so its bundle is the same on every run."""
@@ -348,6 +356,13 @@ def replay_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: 
     return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=None, target=target, replayed_at=at)
 
 
+def stored_world_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime, model: Exchanger) -> Adapters:
+    """GitHub, git and the sandbox answered from the store alone, with the clock stopped at `at`, and the model live.
+    A build on these never reaches the network for anything but the model and never starts Docker. A question the
+    store cannot answer stops the build with `ReplayMiss`."""
+    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=model, target=target, replayed_at=at)
+
+
 def fetched_git(store: FileStore, profile: Profile) -> RecordingGit:
     """Git over the full clone, brought up to date first."""
     return RecordingGit(live=LiveGit(full_clone(full_clone_path(store, profile), profile.repository)), store=store, repository=profile.repository)
@@ -414,17 +429,17 @@ def build_outcome(profile: str, cap: float, reports: tuple[FunctionReport, ...],
     return RunOutcome(profile=profile, functions=tuple(report.function for report in reports), cap=cap, candidates=candidates, reports=reports, replays=replays)
 
 
-def run_manifest(start: RunStart, outcome: RunOutcome, adapters_at: datetime | None, policy: Policy, checkout: Checkout, tree: Path) -> RunManifest:
+def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: datetime | None, policy: Policy, checkout: Checkout, tree: Path) -> RunManifest:
     builds = tuple(build for report in outcome.reports for build in report.builds)
     return RunManifest(
         id=start.id,
         command=start.command,
         profile=outcome.profile,
         functions=outcome.functions,
-        live=adapters_at is None,
+        mode=mode,
         replays=outcome.replays,
         started_at=start.started_at,
-        clock=adapters_at,
+        clock=clock,
         policy_sha256=files_sha256((policy_file().read_bytes(),)),
         prompts_sha256=files_sha256(prompt(name).encode() for name in PROMPTS),
         model=policy.model.id,
@@ -451,7 +466,7 @@ def run_build(arguments: argparse.Namespace) -> int:
         start = start_run(store, "build", arguments.tree)
         report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend, start.id)
         outcome = build_outcome(arguments.profile, arguments.spend, (report,), (), None)
-        store.write_manifest(run_manifest(start, outcome, adapters.replayed_at, policy, checkout, arguments.tree))
+        store.write_manifest(run_manifest(start, outcome, adapters.mode(), adapters.replayed_at, policy, checkout, arguments.tree))
     print("\n".join(function_lines(report)))
     print(f"recorded as run {start.id}")
     return exit_code(report)
@@ -493,7 +508,7 @@ def run_profile(arguments: argparse.Namespace) -> int:
             counted.update(report.trajectories)
             print("\n".join(function_lines(report)), flush=True)
         outcome = build_outcome(arguments.profile, arguments.spend, tuple(reports), tuple(paused), None)
-        store.write_manifest(run_manifest(start, outcome, None, policy, checkout, arguments.tree))
+        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree))
     print(f"{profile.repository}\ttrajectories\t{trajectory_counts(counted)}")
     print(f"{profile.repository}\tspent {spent:.2f} US dollars on the model")
     print(f"recorded as run {start.id}")
@@ -526,7 +541,7 @@ def run_deliver(arguments: argparse.Namespace) -> int:
         except DeliveryFailed as failed:
             raise CommandStopped(str(failed)) from failed
         outcome = RunOutcome(profile=None, functions=(), cap=0.0, candidates=tuple(delivery.candidates), reports=(), replays=None)
-        store.write_manifest(run_manifest(start, outcome, None, load_policy(policy_file(), REGISTRY), checkout, arguments.tree))
+        store.write_manifest(run_manifest(start, outcome, "live", None, load_policy(policy_file(), REGISTRY), checkout, arguments.tree))
     print("\n".join(delivery.lines()))
     print(f"recorded as run {start.id}")
     if delivery.failed:
@@ -548,7 +563,7 @@ def replay_run(store: FileStore, original: RunManifest, checkout: Checkout) -> R
     adapters = replay_adapters(store, profile, licode_target(store, checkout, profile), at)
     reports = tuple(build_function(adapters, original.profile, function, tree, original.cap_usd, start.id) for function in original.functions)
     outcome = build_outcome(original.profile, original.cap_usd, reports, (), original.id)
-    return run_manifest(start, outcome, at, policy, checkout, tree)
+    return run_manifest(start, outcome, adapters.mode(), at, policy, checkout, tree)
 
 
 def start_run_from(store: FileStore, command: RunCommand, snapshot: str) -> RunStart:
@@ -599,7 +614,7 @@ def run_record_reference(arguments: argparse.Namespace) -> int:
         start = start_run(store, "record reference", tree)
         report = build_function(adapters, REFERENCE.profile, REFERENCE.function, tree, arguments.spend, start.id)
         outcome = build_outcome(REFERENCE.profile, arguments.spend, (report,), (), None)
-        store.write_manifest(run_manifest(start, outcome, None, policy, checkout, tree))
+        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, tree))
     print("\n".join(function_lines(report)))
     print(f"recorded as run {start.id}, at a model cost of {report.cost():.4f} US dollars")
     return exit_code(report)
