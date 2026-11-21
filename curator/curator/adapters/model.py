@@ -1,7 +1,8 @@
 """The Model port on Claude through OpenRouter's Anthropic Messages endpoint, and its recording twin.
 
 The live adapter authenticates with the OpenRouter key alone, puts the stage's rules in a cached system prefix and,
-for a stage that repairs, its brief in a cached first block, holds
+for a stage that repairs, its brief in a cached first block, sends the policy's provider order with fallback as
+allowed, holds
 the reply to its schema with structured output, sets effort from `policy.yaml`, and streams so a stage that passes its
 time limit is stopped. Cost comes from the policy's price table, cache reads and writes included, and each reply
 records its cache reads, cache writes and the provider its id names. The recording adapter keys each request as section
@@ -24,7 +25,7 @@ from anthropic.types.beta.parsed_beta_message import ParsedBetaMessage
 from pydantic import ValidationError
 
 from curator.domain.contracts import Frozen, ModelProvider, Usage
-from curator.domain.policy import ModelPolicy, Price
+from curator.domain.policy import ModelPolicy, Price, RoutingPolicy
 from curator.domain.runs import ModelCall
 from curator.services.ports import Answer, ModelOutputInvalid, ModelRefused, ModelRequest, ReplayMiss, Store
 
@@ -109,6 +110,7 @@ def checked(message: ParsedBetaMessage[Answer], output: type[Answer]) -> str:
 class OpenRouterModel:
     client: anthropic.Anthropic
     policy: ModelPolicy
+    routing: RoutingPolicy
     price: Price
     clock: Callable[[], float]
 
@@ -145,6 +147,7 @@ class OpenRouterModel:
                 messages=[{"role": "user", "content": content_blocks(request)}],
                 output_config={"effort": self.policy.effort},
                 output_format=output,
+                extra_body={"provider": {"order": list(self.routing.order), "allow_fallbacks": self.routing.allow_fallbacks}},
             ) as stream:
                 for _event in stream:
                     if self.clock() - started > request.seconds:

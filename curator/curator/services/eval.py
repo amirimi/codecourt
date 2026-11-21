@@ -18,7 +18,7 @@ from pathlib import Path
 from curator.adapters.store import FileStore, copy_store, eval_json
 from curator.domain.cache import cache_misses
 from curator.domain.compare import BuildState
-from curator.domain.evals import Against, EvalAttempt, EvalBuild, EvalInputs, EvalRefused, EvalReport, StageCost, configuration_problems, report_of
+from curator.domain.evals import Against, EvalAttempt, EvalStanding, EvalBuild, EvalInputs, EvalRefused, EvalReport, StageCost, configuration_problems, report_of
 from curator.domain.runs import ModelCall, RunManifest
 from curator.services.runs import miss_line, restore_tree
 
@@ -164,9 +164,19 @@ def eval_lines(report: EvalReport) -> list[str]:
     return lines
 
 
+def standing_line(standing: EvalStanding) -> str:
+    line = f"  {standing.eval}: {len(standing.complete)} of {standing.builds} complete"
+    if standing.incomplete:
+        line += f"; {'; '.join(standing.incomplete)}"
+    return line
+
+
 def against_lines(found: Against) -> list[str]:
     differing = ", ".join(found.inputs) or "none"
-    lines = [f"{found.earlier} against {found.later}", f"  inputs that differ: {differing}"]
+    heading = f"{found.earlier.eval} against {found.later.eval}"
+    if found.partial:
+        heading += ", partial: each field stands on the complete builds alone and meets no line of the bar"
+    lines = [heading, standing_line(found.earlier), standing_line(found.later), f"  inputs that differ: {differing}"]
     for row in found.fields:
         lines.append(f"  {row.standing}\t{row.field}\t{' | '.join(row.earlier)}\t{' | '.join(row.later)}")
     return lines

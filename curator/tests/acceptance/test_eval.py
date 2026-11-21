@@ -161,6 +161,8 @@ def test_against_marks_each_field_and_names_the_inputs_that_differ(source, repla
     later = forged(source, replayed, "later", {"builds": builds, "inputs": replayed.inputs.model_copy(update={"model": "another/model"})})
     assert main(["--store", str(source.store.root), "eval", "--against", replayed.id, later.id]) == 0
     printed = capsys.readouterr().out
+    assert printed.splitlines()[0] == f"{replayed.id} against {later.id}"
+    assert f"  {replayed.id}: 3 of 3 complete" in printed.splitlines()
     assert "inputs that differ: model" in printed
     options = next(line for line in printed.splitlines() if "| options" in line)
     assert options.strip().startswith("moved") and "accept, keep_existing" in options
@@ -173,9 +175,20 @@ def test_against_refuses_evals_of_different_source_runs(source, replayed, capsys
     assert "cannot be set side by side" in capsys.readouterr().err
 
 
-def test_against_refuses_an_incomplete_eval(source, replayed, capsys):
-    spent = replayed.builds[2].model_copy(update={"state": "spent_out", "detail": "stopped at compose"})
+def test_against_an_incomplete_eval_is_partial_names_the_rest_and_reads_only_the_complete_builds(source, replayed, capsys):
+    spent = replayed.builds[2].model_copy(update={"state": "spent_out", "detail": "stopped at compose", "journeys": ()})
     builds = (replayed.builds[0], replayed.builds[1], spent)
     incomplete = forged(source, replayed, "spent", {"builds": builds, "comparison": replayed.comparison.model_copy(update={"verdict": "incomplete"})})
-    assert main(["--store", str(source.store.root), "eval", "--against", replayed.id, incomplete.id]) == 2
-    assert "is incomplete" in capsys.readouterr().err
+    assert main(["--store", str(source.store.root), "eval", "--against", replayed.id, incomplete.id]) == 0
+    printed = capsys.readouterr().out.splitlines()
+    assert printed[0] == f"{replayed.id} against {incomplete.id}, partial: each field stands on the complete builds alone and meets no line of the bar"
+    assert printed[2] == f"  {incomplete.id}: 2 of 3 complete; build 3 spent out: stopped at compose"
+    outcome = next(line for line in printed if "| outcome" in line)
+    assert outcome.strip().startswith("stable") and outcome.count("written") == 5
+
+
+def test_against_refuses_an_eval_with_no_complete_build(source, replayed, capsys):
+    missed = tuple(build.model_copy(update={"state": "store_miss", "detail": "no recorded frame reply", "journeys": ()}) for build in replayed.builds)
+    empty = forged(source, replayed, "empty", {"builds": missed, "comparison": replayed.comparison.model_copy(update={"verdict": "incomplete"})})
+    assert main(["--store", str(source.store.root), "eval", "--against", replayed.id, empty.id]) == 2
+    assert "has no complete build" in capsys.readouterr().err

@@ -78,6 +78,7 @@ from curator.domain.plan_reading import (
     shown_excerpts,
     view_exhibits,
 )
+from curator.domain.claims import call_text
 from curator.domain.distil import changed_lines_by_side, compared_revisions
 from curator.domain.elision import changed_names, holds_marker, units
 from curator.domain.hunks import marker_problem
@@ -776,9 +777,12 @@ def gate_p2(context: GateContext) -> GateResult:
 
 
 def probe_texts(evidence: Evidence, found: Observation) -> list[str]:
+    """What an observation binds: its value as JSON and as Python prints it, and its probe's call, whole and by
+    argument, since the probe ran exactly that call."""
     probe = next((candidate for candidate in evidence.episode.probes if candidate.id == found.probe_id), None)
-    texts = [json.dumps(found.value)]
+    texts = [json.dumps(found.value), str(found.value)]
     if probe is not None:
+        texts.append(call_text(probe))
         texts.append(json.dumps(list(probe.args)))
         texts.extend(str(arg) for arg in probe.args)
     if isinstance(found.value, str):

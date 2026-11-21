@@ -1,10 +1,12 @@
 """The recording model stores each reply under its section 4 job key and replays it with no live model."""
 
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 
-from curator.adapters.model import Exchange, RecordedModel, content_blocks, job_key, prefix_sha256, reply_cost, reply_provider, request_key
+from curator.adapters.model import Exchange, OpenRouterModel, RecordedModel, content_blocks, job_key, prefix_sha256, reply_cost, reply_provider, request_key
 from curator.adapters.store import FileStore
 from curator.domain.contracts import Usage
 from curator.domain.drafts import BlindFinding, BlindReview
@@ -100,3 +102,59 @@ def test_the_provider_is_read_from_the_reply_s_id():
     assert reply_provider("msg_vrtx_01Hb3c") == "google-vertex"
     assert reply_provider("msg_bdrk_01Hb3c") == "amazon-bedrock"
     assert reply_provider("gen-1732186000-abc") == "other"
+
+
+@dataclass
+class Stream:
+    """A finished stream that yields no events and returns one message."""
+
+    message: object
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *raised):
+        return False
+
+    def __iter__(self):
+        return iter(())
+
+    def get_final_message(self):
+        return self.message
+
+
+@dataclass
+class Client:
+    """Stands in for the Anthropic client: keeps each stream's arguments and answers with one message."""
+
+    message: object
+    sent: list[dict] = field(default_factory=list)
+
+    def with_options(self, timeout, max_retries):
+        return self
+
+    @property
+    def beta(self):
+        return self
+
+    @property
+    def messages(self):
+        return self
+
+    def stream(self, **arguments):
+        self.sent.append(arguments)
+        return Stream(self.message)
+
+
+def message(message_id: str) -> SimpleNamespace:
+    usage = SimpleNamespace(input_tokens=900, output_tokens=80, cache_read_input_tokens=26_034, cache_creation_input_tokens=0)
+    text = SimpleNamespace(type="text", text=REPLY.model_dump_json())
+    return SimpleNamespace(id=message_id, usage=usage, content=[text], stop_reason="end_turn")
+
+
+def test_every_request_names_anthropic_first_with_fallback_and_each_reply_records_its_provider_and_cache(policy):
+    client = Client(message=message("msg_vrtx_01Hb3c"))
+    live = OpenRouterModel(client=client, policy=policy.model, routing=policy.routing, price=policy.price(), clock=lambda: 0.0)
+    found = live.exchange(REQUEST, BlindReview)
+    assert client.sent[0]["extra_body"] == {"provider": {"order": ["anthropic"], "allow_fallbacks": True}}
+    assert (found.usage.provider, found.usage.cache_read_tokens, found.usage.cache_write_tokens, found.usage.input_tokens) == ("google-vertex", 26_034, 0, 26_934)

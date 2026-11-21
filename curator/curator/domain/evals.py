@@ -2,7 +2,8 @@
 
 The report holds each build's state, journeys and cost by stage, every attempt with its cap and spend, the inputs the
 builds ran on, the comparison and its verdict, and what code counts of each build's quality. Two reports of the same
-source run can be set side by side, field by field, with the inputs that differ between them named.
+source run can be set side by side, field by field, with the inputs that differ between them named. When either eval
+is incomplete the comparison is partial: it reads only the complete builds and names the state of the rest.
 """
 
 from __future__ import annotations
@@ -84,9 +85,23 @@ class EvalReport(Frozen):
     quality: tuple[BuildQuality, ...]
 
 
+class EvalStanding(Frozen):
+    """One eval as a side-by-side comparison reads it: its complete builds, and each other build with its state and
+    what stopped it."""
+
+    eval: str
+    builds: int
+    complete: tuple[int, ...]
+    incomplete: tuple[str, ...]
+
+
 class Against(Frozen):
-    earlier: str
-    later: str
+    """Two evals field by field. `partial` holds when either eval is incomplete, and then each field stands on the
+    complete builds alone."""
+
+    earlier: EvalStanding
+    later: EvalStanding
+    partial: bool
     inputs: tuple[str, ...]
     fields: tuple[FieldStanding, ...]
 
@@ -133,15 +148,26 @@ def differing_inputs(earlier: EvalInputs, later: EvalInputs) -> tuple[str, ...]:
     return tuple(name for name in COMPARED_INPUTS if before[name] != after[name])
 
 
+def standing_of(report: EvalReport) -> EvalStanding:
+    incomplete = tuple(f"build {build.build} {build.state.replace('_', ' ')}: {build.detail}" for build in report.builds if build.state != "complete")
+    complete = tuple(build.build for build in report.builds if build.state == "complete")
+    return EvalStanding(eval=report.id, builds=len(report.builds), complete=complete, incomplete=incomplete)
+
+
+def complete_records(report: EvalReport) -> tuple[BuildRecord, ...]:
+    return tuple(build_record(build) for build in report.builds if build.state == "complete")
+
+
 def against(earlier: EvalReport, later: EvalReport) -> Against:
-    """Two evals of one source run, both complete, field by field."""
+    """Two evals of one source run, field by field, partial when either is incomplete."""
     if earlier.inputs.source != later.inputs.source:
         raise EvalRefused(f"{earlier.id} rebuilt {earlier.inputs.source} and {later.id} rebuilt {later.inputs.source}, so they cannot be set side by side")
     for report in (earlier, later):
-        if report.comparison.verdict == "incomplete":
-            raise EvalRefused(f"{report.id} is incomplete; finish it with `curator eval --complete {report.id}` first")
-    fields = side_by_side(tuple(build_record(build) for build in earlier.builds), tuple(build_record(build) for build in later.builds))
-    return Against(earlier=earlier.id, later=later.id, inputs=differing_inputs(earlier.inputs, later.inputs), fields=fields)
+        if not complete_records(report):
+            raise EvalRefused(f"{report.id} has no complete build to set beside the other")
+    fields = side_by_side(complete_records(earlier), complete_records(later))
+    partial = any(report.comparison.verdict == "incomplete" for report in (earlier, later))
+    return Against(earlier=standing_of(earlier), later=standing_of(later), partial=partial, inputs=differing_inputs(earlier.inputs, later.inputs), fields=fields)
 
 
 def configuration_problems(report: EvalReport, policy_sha256: str, prompts_sha256: str, model: str) -> list[str]:

@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
-from curator.domain.contracts import Bundle, CaseDraft, GateResult
+from curator.domain.contracts import Bundle, CaseDraft, EditorialFlag, GateResult
 from curator.domain.policy import DeliveryPolicy
 from curator.domain.profile import Profile
 from curator.adapters.delivery import curator_cases
@@ -220,3 +220,43 @@ def test_a_rebuilt_case_the_base_holds_with_another_bundle_is_delivered_as_an_up
     assert [message for message, _ in repository.commits] == [f"Update the curated case {keys[0]}"]
     assert updated.url is not None
     assert not (tmp_path / "branch-1" / "app" / "fixtures" / "cases" / keys[0] / "stale.txt").exists()
+
+
+def rebundled(tree: Path, key: str, update: dict) -> None:
+    path = tree / "cases" / key / "evidence" / "bundle.json"
+    stamp = path.stat().st_mtime
+    bundle = Bundle.model_validate_json(path.read_bytes())
+    path.write_text(bundle.model_copy(update=update).model_dump_json())
+    os.utime(path, (stamp, stamp))
+
+
+def test_a_templated_response_or_an_editorial_flag_blocks_a_challenge_with_its_own_reason(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 3)
+    bundle = Bundle.model_validate_json((tree / "cases" / keys[0] / "evidence" / "bundle.json").read_bytes())
+    rebundled(tree, keys[0], {"plan": bundle.plan.model_copy(update={"templated": ("R3.aside", "accept.response")})})
+    rebundled(tree, keys[1], {"flags": (EditorialFlag(flag="answer_given_away", text="the port check"),)})
+    repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
+    delivery = deliver(tree, repository, pulls, Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    assert [message for message, _ in repository.commits] == [f"Add the curated case {keys[2]}"]
+    reasons = {candidate.subject: (candidate.outcome, candidate.reason) for candidate in delivery.candidates}
+    assert reasons[keys[0]] == ("blocked", "response_templated: accept.response fell back to a template")
+    assert reasons[keys[1]] == ("blocked", "editorial_flag_open: the editorial read raised answer_given_away")
+    assert f"{keys[0]}\tblocked: response_templated: accept.response fell back to a template" in delivery.lines()
+
+
+def test_a_templated_aside_alone_blocks_nothing(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 1)
+    bundle = Bundle.model_validate_json((tree / "cases" / keys[0] / "evidence" / "bundle.json").read_bytes())
+    rebundled(tree, keys[0], {"plan": bundle.plan.model_copy(update={"templated": ("R3.aside",)})})
+    repository = Repository(scratch=tmp_path, licode=licode)
+    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    assert len(repository.commits) == 1 and delivery.url is not None
+
+
+def test_when_every_challenge_is_blocked_no_branch_is_made(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 1)
+    rebundled(tree, keys[0], {"flags": (EditorialFlag(flag="incoherent_order", text="the order"),)})
+    repository = Repository(scratch=tmp_path, licode=licode)
+    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    assert repository.branches == []
+    assert delivery.lines() == [f"{keys[0]}\tblocked: editorial_flag_open: the editorial read raised incoherent_order"]

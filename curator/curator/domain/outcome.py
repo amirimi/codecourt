@@ -1,11 +1,12 @@
 """Why a candidate stopped. A gate's failure is an abstention reason of the gate's own id, and the other reasons stop
-a candidate before any gate is reached. Each is stored with the candidate and counted by `curator status`."""
+a candidate before any gate is reached or, for weak output, before delivery. Each is stored with the candidate and
+counted by `curator status`."""
 
 from __future__ import annotations
 
 from typing import Literal, get_args
 
-from curator.domain.contracts import Frozen
+from curator.domain.contracts import Bundle, Frozen
 
 
 GateId = Literal[
@@ -39,6 +40,8 @@ StopReason = Literal[
     "model_refused",
     "review_refused_twice",
     "ci_failed",
+    "response_templated",
+    "editorial_flag_open",
 ]
 Reason = GateId | StopReason
 GATE_IDS: tuple[str, ...] = get_args(GateId)
@@ -55,3 +58,14 @@ class Abstain(Frozen):
     reason: Reason
     stage: str
     detail: str
+
+
+def weak_output(bundle: Bundle) -> Abstain | None:
+    """Why a written challenge is never delivered: a response that fell back to its template, or an editorial flag the
+    read raised, since nothing closes a flag. A beat code writes by design is no fallback."""
+    responses = [slot for slot in bundle.plan.templated if slot.endswith(".response")]
+    if responses:
+        return Abstain(reason="response_templated", stage="deliver", detail=f"{', '.join(responses)} fell back to a template")
+    if bundle.flags:
+        return Abstain(reason="editorial_flag_open", stage="deliver", detail=f"the editorial read raised {', '.join(flag.flag for flag in bundle.flags)}")
+    return None

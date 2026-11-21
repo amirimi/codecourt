@@ -32,6 +32,15 @@ class ModelPolicy(Frozen):
     base_url: str
 
 
+class RoutingPolicy(Frozen):
+    """The providers OpenRouter tries first, in order, and whether it may fall back to another when they fail. It sits
+    apart from `model` because it changes who serves a request, never what the request asks, so editing it leaves
+    every recorded reply answering."""
+
+    order: tuple[str, ...]
+    allow_fallbacks: bool
+
+
 class EpisodeBudget(Frozen):
     http_requests: int
     artifact_versions: int
@@ -97,6 +106,7 @@ class DeliveryPolicy(Frozen):
 class Policy(Frozen):
     rulebook: int
     model: ModelPolicy
+    routing: RoutingPolicy
     prices: dict[str, Price]
     budget: EpisodeBudget
     families: dict[str, FamilyPolicy]

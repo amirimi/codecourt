@@ -126,7 +126,7 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator eval <run> --runs <count> --spend <dollars> --licode <checkout>` | Rebuilds a recorded build `--runs` times, 3 by default, each from its own copy of the store, replaying the recorded replies at no cost, and compares the builds |
 | `curator eval <run> --runs <count> --spend <dollars> --licode <checkout> --live` | The same eval with the model called afresh in every build and everything else answered from the copies. Each build may cost at most `--spend` over `--runs` US dollars |
 | `curator eval --complete <eval> --spend <dollars> --licode <checkout>` | Rebuilds only the eval's builds that spent out or missed the store, at an equal share of a new spend, refusing when the policy, prompts or model changed |
-| `curator eval --against <earlier> <later>` | Sets two evals of one recorded build side by side, marking each field stable, moved or unsettled, and names the inputs that differ |
+| `curator eval --against <earlier> <later>` | Sets two evals of one recorded build side by side, marking each field stable, moved or unsettled, and names the inputs that differ. With either eval incomplete the comparison is marked partial |
 | `curator deliver --tree <fixtures> --licode <checkout>` | Opens one pull request with the two oldest challenges in the tree that are not yet on `main` or in an open curator pull request, after LiCode's checks pass in a worktree. Nothing merges |
 | `curator record reference --licode <checkout> --spend <dollars>` | Builds the reference live into the store, reusing every reply it already holds and reading the store's full clone as it stands. The store is then frozen into `tests/golden/reference-build` |
 
@@ -148,7 +148,7 @@ An added or removed option, beat, slot, claim or cited version decides the verdi
 
 A request misses the prompt cache when it writes cached tokens for a block an earlier request of the same build already sent. A block is a stage's rules, with the brief of one plan's cut and family for a stage that repairs. Code compares the miss with the latest earlier request that sent the block and gives it one cause: `prefix_changed` when the block's bytes differ, `provider_changed` when another provider served that request, `lifetime_lapsed` when more than five minutes passed since it, and `unexplained` otherwise. `curator status` shows each run's requests by provider, its cache figures and its misses the same way.
 
-`--against` reads two evals of one source run. A field both evals held at one value is stable when the values match and moved when they differ, and unsettled when either eval varied within itself. Three builds can show that two configurations differ, never why, so the report names the inputs that differ and claims no cause.
+`--against` reads two evals of one source run. A field both evals held at one value is stable when the values match and moved when they differ, and unsettled when either eval varied within itself. Three builds can show that two configurations differ, never why, so the report names the inputs that differ and claims no cause. When either eval is incomplete the comparison is marked partial. Its header names each eval's complete builds and the state of each other build, each field stands on the complete builds alone, and a partial comparison meets no line of the bar. An eval with no complete build is refused.
 
 ### Where it runs
 
@@ -610,7 +610,7 @@ Rulebook 4 draws challenges from one function's history. `curator lineage` reads
 
 `plan` builds the journey in three steps. The family's skeleton fixes the beats, the events and what each discloses, by code. `frame` writes what the reader meets before the decision. `reveal` writes what follows it. A blind review checks the first half and a second review checks every later sentence against its evidence, and the adapter then renders the plan as a case folder. A refused sentence is repaired alone, by the rules under [Repair](#repair), and a journey stops only when a slot with no fallback is refused through both rounds. Each model request returns structured output held to a schema, and code checks every reference in it.
 
-The model is `anthropic/claude-sonnet-5.5` through OpenRouter at effort `medium`, with the rules of this document in a cached prefix. Each reply records its cache reads, its cache writes and the provider its id names, `msg_vrtx_` for Google Vertex, `msg_bdrk_` for Amazon Bedrock and `msg_` for Anthropic. Both reviews are separate requests that never see the writer's prompt. A review can refuse a draft and can never approve a claim: every factual gate in [section 10](#10-gates) is decided by code.
+The model is `anthropic/claude-sonnet-5.5` through OpenRouter at effort `medium`, with the rules of this document in a cached prefix. `policy.yaml`'s `routing` sends Anthropic to OpenRouter as the first provider to try, with fallback allowed, so a provider's outage never stops a build. It sits outside the `model` section, so editing it keeps every recorded reply answering. Each reply records its cache reads, its cache writes and the provider its id names, `msg_vrtx_` for Google Vertex, `msg_bdrk_` for Amazon Bedrock and `msg_` for Anthropic. Both reviews are separate requests that never see the writer's prompt. A review can refuse a draft and can never approve a claim: every factual gate in [section 10](#10-gates) is decided by code.
 
 ### The plan
 
@@ -727,7 +727,7 @@ Checks and reviews locate each refusal to one slot. Repair runs per stage, `fram
 | `topic`, `area`, `situation`, an option's label or detail | None. `frame` returns three candidates for each, and code keeps the first that passes its checks. A slot refused through both rounds stops the journey with `review_refused_twice` |
 | The payoff | None. It stops the journey the same way |
 
-A template states only typed fields of its claims. It is bound to them, passes the prose gates by construction, and is sent to no review. The bundle records which slots are templated, and [section 11](#11-journey-quality) counts them.
+A template states only typed fields of its claims. It is bound to them, passes the prose gates by construction, since an observation binds its probe's call and the value as Python prints it, and is sent to no review. The bundle records which slots are templated, and [section 11](#11-journey-quality) counts them.
 
 ### Rendering to the current case format
 
@@ -855,7 +855,7 @@ Five rules of rulebook 1 are no longer gates. The project's approval and its own
 
 ### Reasons that are not a gate
 
-A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, the trajectories `changed_again` and `unknown`, `held` when the selection rule refuses the change, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`.
+A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, the trajectories `changed_again` and `unknown`, `held` when the selection rule refuses the change, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`. Two more stop a written challenge before delivery: `response_templated` and `editorial_flag_open`.
 
 ## 11. Journey quality
 
@@ -895,7 +895,7 @@ One model request per plan, after its gates pass, reads the plan as a reader wou
 | `payoff_restates` | The payoff repeats the reveal and gives no rule a reader could carry |
 | `incoherent_order` | A beat relies on something a later beat shows |
 
-A flag never fails a gate and never promotes a plan. In shadow mode the flags head the pull request. In auto mode a plan with `answer_given_away` or `incoherent_order` is delivered in shadow, so that a person reads it first. The read catches defects a careful editor would catch. It measures nothing about readers.
+A flag never fails a gate and never promotes a plan. Any flag blocks the challenge's delivery with `editorial_flag_open`, in every mode. The read catches defects a careful editor would catch. It measures nothing about readers.
 
 ### The human reading
 
@@ -922,7 +922,7 @@ Every shadow journey is read. In auto mode every journey is read within seven da
 | --- | --- |
 | A family's shadow run | Qualifying for auto needs seven of ten journeys worth presenting, and each profile then needs three of its own ([section 13](#13-publication-audit-and-withdrawal)) |
 | Two of any five read journeys from one profile not worth presenting | The family returns to shadow for that profile |
-| Signals and flags | The order in which `deliver` takes validated plans, fewest flags first. Under auto mode a plan with more than a third of its slots after the decision templated is delivered in shadow. Nothing else |
+| Signals and flags | Any flag, or a templated response, blocks delivery. Signals change nothing else |
 | Thirty human readings | `curator status` prints, for each signal and flag, how often it agreed with worth presenting. Before that table exists no signal or flag is described as predicting quality, and after it only by that table |
 
 A quality result never alters a gate's result, and a gate's result never counts as quality. A journey can be true and dull, and the records keep the two apart.
@@ -954,7 +954,7 @@ A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTOR
 
 ### Delivery
 
-`curator deliver --tree <dir>` takes the challenges builds wrote into a fixture tree. It skips any already on `main` or in an open curator pull request, then puts the oldest two on a branch, checks them with LiCode's own code, and opens one pull request. The owner reviews each challenge on LiCode and merges, edits or closes the pull request. Nothing reviews curator output in artifacts or HTML previews.
+`curator deliver --tree <dir>` takes the challenges builds wrote into a fixture tree. It skips any already on `main` or in an open curator pull request. It blocks a challenge whose option response fell back to its template with `response_templated`, and one the editorial read flagged with `editorial_flag_open`, since nothing closes a flag. A beat code writes by design is no fallback. It then puts the oldest two on a branch, checks them with LiCode's own code, and opens one pull request. The owner reviews each challenge on LiCode and merges, edits or closes the pull request. Nothing reviews curator output in artifacts or HTML previews.
 
 1. Fetch `main` and create `curator/<date>-<first case>` in a worktree under the store, so the owner's checkout is never touched. Copy each challenge into `app/fixtures`, place it in its track as `write` does, and commit each as one commit. A challenge whose case `main` already holds with a different bundle is an update and replaces that folder whole.
 2. Rewrite the journey lists in `docs/journey-stats.sql` and render the link-preview cards with `python -m app.link_preview` and `frontend/scripts/render-og.mjs`, committing both with each challenge. Then run `python -m app.check_fixtures`, each case's evidence check, and the tests that read fixtures: `test_check_fixtures`, `test_journey_evidence`, `test_journey_stats`'s file check, `test_link_preview` and `test_practice`, leaving out the link-preview tests that call a running app. They run from the worktree in an environment `uv` builds from its `requirements.txt` under the store, so the owner's virtual environment is never changed. A failure stops the delivery with its output, and nothing is pushed. The onboarding tests need the browser stack and run in CI.
@@ -1061,9 +1061,9 @@ The review timestamps recorded on 31 October, 2018-09-14 12:07:27 UTC for `857e9
 | Families | No stage's code names a family. A test registers a stub family whose central claim is an `attributed_position` and whose record names no evidence builder and no family gate. A hand-built episode and plan for it pass every universal gate, and no lineage gate is evaluated. The same plan with an `interpretation` as its central claim fails W2. A family that `policy.yaml` does not enable gives `family_not_enabled` |
 | Plan | The lineage skeleton gives the beats of [section 9](#9-planning-the-journey) for the reference episode. An exhibit disclosed at entry whose version is dated after the boundary fails T1. A plan with no decision validates, and so does a plan with two |
 | Adapter | The reference plan renders to one case, with its context. Plans with no decision, with two decisions, with five options, and with an `objected` event each come back `Unrendered` with their reason and are stored under `plans/`. A slot over its limit fails P1 before rendering. No module outside `adapters/licode_case.py` and `services/write.py` contains the words `carry`, `echo` or `unwind` as a field name |
-| Quality | Signals are computed for the reference plan, with `input_untested` true. An editorial flag changes no gate's result. Under auto mode a plan flagged `answer_given_away` is delivered in shadow. A reading with Coherent answered no is not worth presenting |
+| Quality | Signals are computed for the reference plan, with `input_untested` true. An editorial flag changes no gate's result, and a flagged challenge is blocked from delivery with `editorial_flag_open`. A reading with Coherent answered no is not worth presenting |
 | Gate R1 | A response bound only to a merge fails R1, and a refused response's template states the consequence's observed result |
-| Repair | A draft with one refused sentence sends back that slot alone, and every other slot's text is byte-identical afterwards. A slot refused through both rounds takes its template, which passes P2 to P7 and is sent to no review. A refused `aside` is dropped. A refused payoff stops the journey. `templated_slots` names each templated slot, and under auto mode a plan with more than a third of its later slots templated is delivered in shadow |
+| Repair | A draft with one refused sentence sends back that slot alone, and every other slot's text is byte-identical afterwards. A slot refused through both rounds takes its template, which passes P2 to P7 and is sent to no review. A refused `aside` is dropped. A refused payoff stops the journey. `templated_slots` names each templated slot, and a challenge with a templated response is blocked from delivery with `response_templated` |
 
 ### The unseen run
 

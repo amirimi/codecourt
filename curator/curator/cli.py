@@ -100,7 +100,7 @@ def live_model(policy: Policy) -> OpenRouterModel | None:
     key = os.environ.get(KEY_VARIABLE, "")
     if not key:
         return None
-    return OpenRouterModel(client=openrouter_client(key, policy.model.base_url), policy=policy.model, price=policy.price(), clock=time.monotonic)
+    return OpenRouterModel(client=openrouter_client(key, policy.model.base_url), policy=policy.model, routing=policy.routing, price=policy.price(), clock=time.monotonic)
 
 
 def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | None) -> RecordedModel:

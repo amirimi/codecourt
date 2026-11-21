@@ -1,6 +1,9 @@
 """Fallback templates state only typed fields of the claims they bind (section 9, "Repair")."""
 
 from curator.domain.claims import event_text, told_kind
+from curator.domain.contracts import Evidence
+from curator.domain.gates import bound_texts
+from curator.domain.prose_check import backticked
 from curator.domain.templates import beat_template, response_template
 from tests.test_compose import claims_of, first_material, number
 
@@ -49,3 +52,17 @@ def test_a_report_that_is_a_pull_request_s_own_description_is_told_as_opened():
     own = reported.model_copy(update={"subject": pull.id})
     assert told_kind(first.episode, own) == "opened"
     assert event_text(first.episode, own).startswith("Event opened: pull request")
+
+
+def test_every_span_a_templated_response_puts_in_backticks_stands_in_what_its_claims_bind():
+    first = first_material()
+    claims = claims_of(first)
+    evidence = Evidence(episode=first.episode, excerpts=first.excerpts.excerpts, excerpt_observations=(), claims=claims, texts=first.texts)
+    for role in ("accept", "keep_existing", "request"):
+        drafted = response_template(first.episode, first.cut, claims, role, 200)
+        if drafted is None:
+            continue
+        for sentence in drafted:
+            pool = bound_texts(evidence, tuple(claims[number - 1].id for number in sentence.claims), ())
+            spans = backticked(sentence.template)
+            assert all(any(span in text for text in pool) for span in spans), (role, spans)
