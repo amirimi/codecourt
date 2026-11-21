@@ -138,7 +138,8 @@ class Session:
         except BudgetExhausted as spent:
             raise Stopped(Abstain(reason="budget_paused", stage=stage, detail=str(spent))) from spent
         self.manifests.append(InputManifest(stage=stage, cut=self.material.cut.id, versions=brief.versions, excerpts=brief.excerpts, rulebook_sha256=sha256_text(system)))
-        request = ModelRequest(stage=stage, system=system, content=brief.content, tail=tail, cached=stage in REPAIRED_STAGES, max_tokens=max_tokens, seconds=STAGE_SECONDS)
+        cached = stage in REPAIRED_STAGES
+        request = ModelRequest(stage=stage, system=system, content=brief.content, tail=tail, cached=cached, block=self.block(stage, cached), max_tokens=max_tokens, seconds=STAGE_SECONDS)
         try:
             answer, usage = self.composer.model.ask(request, output)
         except ModelRefused as refused:
@@ -146,6 +147,13 @@ class Session:
         self.composer.meter.charge_model(usage)
         self.usages.append(usage)
         return answer
+
+    def block(self, stage: str, cached: bool) -> str:
+        """What the request's cached prefix holds: the stage's rules alone, or with the brief of this plan's cut and
+        family, which every repair round of the stage sends again."""
+        if not cached:
+            return stage
+        return f"{stage} {self.material.cut.id} {self.material.family.key}"
 
     def usage(self) -> Usage:
         return Usage(
@@ -156,6 +164,8 @@ class Session:
             seconds=round(sum(usage.seconds for usage in self.usages), 3),
             sandbox_seconds=0.0,
             cost_usd=round(sum(usage.cost_usd for usage in self.usages), 6),
+            cache_read_tokens=sum(usage.cache_read_tokens for usage in self.usages),
+            cache_write_tokens=sum(usage.cache_write_tokens for usage in self.usages),
         )
 
 

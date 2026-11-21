@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime
 
+from curator.domain.cache import CacheMiss
 from curator.domain.compare import BuildRecord, BuildState, Comparison, FieldStanding, compare, side_by_side
 from curator.domain.contracts import Frozen
 from curator.domain.runs import JourneyRecord
@@ -25,11 +26,14 @@ class StageCost(Frozen):
     stage: str
     requests: int
     cost_usd: float
+    cache_read_tokens: int
+    cache_write_tokens: int
 
 
 class EvalBuild(Frozen):
     """One build of the eval as its latest attempt left it. `detail` names the stage a spent-out build stopped at, or
-    the question a store-miss build could not have answered."""
+    the question a store-miss build could not have answered. `misses` holds every prompt-cache miss among the build's
+    live requests, with its cause."""
 
     build: int
     attempt: int
@@ -39,6 +43,7 @@ class EvalBuild(Frozen):
     spent_usd: float
     stages: tuple[StageCost, ...]
     journeys: tuple[JourneyRecord, ...]
+    misses: tuple[CacheMiss, ...]
 
 
 class EvalAttempt(Frozen):

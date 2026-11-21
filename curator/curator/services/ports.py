@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
 from curator.domain.profile import Profile
+from curator.domain.runs import ModelCall
 
 from curator.domain.contracts import (
     ArtifactVersion,
@@ -57,7 +58,7 @@ class Store(Protocol):
 
     def git_answer(self, repository: str, operation: str, arguments: tuple[str, ...]) -> GitAnswer | None: ...
 
-    def record_usage(self, run_id: str, stage: str, usage: Usage) -> None: ...
+    def record_call(self, run_id: str, call: ModelCall) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -167,13 +168,15 @@ Answer = TypeVar("Answer", bound=BaseModel)
 @dataclass(frozen=True)
 class ModelRequest:
     """One request. `content` is sent first and, when `cached`, marked for the provider's prompt cache, so a repair
-    round that sends the same brief again reads it from the cache. `tail` follows it uncached."""
+    round that sends the same brief again reads it from the cache. `tail` follows it uncached. `block` names what the
+    cached prefix holds, so a later request naming the same block is expected to read it from the cache."""
 
     stage: str
     system: str
     content: str
     tail: str
     cached: bool
+    block: str
     max_tokens: int
     seconds: float
 

@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
+from curator.domain.cache import CacheMiss, cache_misses
 from curator.domain.contracts import Beat, Evidence, EvidenceRef, JourneyPlan, Option, Sentence
 from curator.domain.evidence_text import quote_text, span_text
 from curator.domain.plan_reading import quote_for
@@ -19,6 +21,7 @@ from curator.domain.runs import (
     DecisionRecord,
     GateRecord,
     JourneyRecord,
+    ModelCall,
     OptionRecord,
     ReviewRecord,
     RunManifest,
@@ -214,6 +217,23 @@ def manifest_lines(manifest: RunManifest) -> list[str]:
         lines.append(f"  {journey.seed} {journey.family}\t{journey.outcome}\t{journey.reason}{flagged}")
     for case in manifest.cases:
         lines.append(f"  wrote {case.key}")
+    lines.extend(request_lines(manifest.requests))
+    return lines
+
+
+def miss_line(miss: CacheMiss) -> str:
+    return f"cache miss at request {miss.request + 1}, {miss.block}: {miss.cause}, {miss.written_tokens} tokens written again, {miss.detail}"
+
+
+def request_lines(requests: tuple[ModelCall, ...]) -> list[str]:
+    if not requests:
+        return []
+    by_provider = Counter(call.usage.provider or "unrecorded" for call in requests)
+    providers = ", ".join(f"{count} from {provider}" for provider, count in sorted(by_provider.items()))
+    read = sum(call.usage.cache_read_tokens for call in requests)
+    written = sum(call.usage.cache_write_tokens for call in requests)
+    lines = [f"  {len(requests)} model requests ({providers}), {read} tokens read from the cache, {written} written"]
+    lines.extend(f"  {miss_line(miss)}" for miss in cache_misses(requests))
     return lines
 
 

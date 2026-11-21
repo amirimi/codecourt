@@ -346,6 +346,7 @@ def editorial_read(plan: JourneyPlan, evidence: Evidence, model: Model) -> tuple
         content=reader_view(plan, evidence),
         tail="",
         cached=False,
+        block="editorial",
         max_tokens=EDITORIAL_TOKENS,
         seconds=EDITORIAL_SECONDS,
     )

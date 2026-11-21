@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from curator.domain.contracts import Frozen
+from curator.domain.contracts import Frozen, Usage
 
 RunCommand = Literal["build", "run", "replay", "record reference", "deliver"]
 RunMode = Literal["live", "replay", "live_model"]
@@ -90,6 +90,19 @@ class JourneyRecord(Frozen):
     review: tuple[ReviewRecord, ...]
 
 
+class ModelCall(Frozen):
+    """One request sent to the live model: its stage, the block its cached prefix holds and that prefix's SHA-256, when
+    it was sent, and what it cost with its cache figures and provider. `answered` is false for a request that failed
+    after it was sent and may still be billed."""
+
+    stage: str
+    block: str
+    prefix_sha256: str
+    started_at: datetime
+    answered: bool
+    usage: Usage
+
+
 class CaseRecord(Frozen):
     """A case the run wrote, by the SHA-256 of each of its files."""
 
@@ -100,7 +113,8 @@ class CaseRecord(Frozen):
 class RunManifest(Frozen):
     """`tree` is the store object listing the fixture tree as it stood before the run, so a replay starts from the same
     tree. `clock` is the time a replay read, so replaying a replay reads it again. `mode` says what answered: everything
-    live, everything from the store, or the live model over a store that answered everything else."""
+    live, everything from the store, or the live model over a store that answered everything else. `requests` holds
+    every request the run sent to the live model, in order, and is empty for a replay."""
 
     id: str
     command: RunCommand
@@ -120,3 +134,4 @@ class RunManifest(Frozen):
     candidates: tuple[CandidateRecord, ...]
     journeys: tuple[JourneyRecord, ...]
     cases: tuple[CaseRecord, ...]
+    requests: tuple[ModelCall, ...]

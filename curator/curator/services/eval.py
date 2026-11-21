@@ -16,10 +16,11 @@ from datetime import datetime
 from pathlib import Path
 
 from curator.adapters.store import FileStore, copy_store, eval_json
+from curator.domain.cache import cache_misses
 from curator.domain.compare import BuildState
 from curator.domain.evals import Against, EvalAttempt, EvalBuild, EvalInputs, EvalRefused, EvalReport, StageCost, configuration_problems, report_of
-from curator.domain.runs import RunManifest
-from curator.services.runs import restore_tree
+from curator.domain.runs import ModelCall, RunManifest
+from curator.services.runs import miss_line, restore_tree
 
 SPENT_OUT = "budget_paused"
 
@@ -61,13 +62,25 @@ def build_state(ran: BuildRun) -> tuple[BuildState, str]:
     return "complete", ""
 
 
-def stage_costs(store: FileStore, run_id: str) -> tuple[StageCost, ...]:
-    requests: dict[str, int] = defaultdict(int)
-    costs: dict[str, float] = defaultdict(float)
-    for stage, usage in store.usage(run_id):
-        requests[stage] += usage.requests
-        costs[stage] += usage.cost_usd
-    return tuple(StageCost(stage=stage, requests=requests[stage], cost_usd=costs[stage]) for stage in sorted(requests))
+def stage_costs(calls: tuple[ModelCall, ...]) -> tuple[StageCost, ...]:
+    """Each stage's live requests, cost and cache figures. A request that failed after it was sent counts under its
+    stage with `:possibly_billed` after it."""
+    by_stage: dict[str, list[ModelCall]] = defaultdict(list)
+    for call in calls:
+        stage = call.stage
+        if not call.answered:
+            stage = f"{call.stage}:possibly_billed"
+        by_stage[stage].append(call)
+    return tuple(
+        StageCost(
+            stage=stage,
+            requests=sum(call.usage.requests for call in found),
+            cost_usd=sum(call.usage.cost_usd for call in found),
+            cache_read_tokens=sum(call.usage.cache_read_tokens for call in found),
+            cache_write_tokens=sum(call.usage.cache_write_tokens for call in found),
+        )
+        for stage, found in sorted(by_stage.items())
+    )
 
 
 def eval_build(plan: EvalPlan, folder: Path, number: int, attempt: int, cap: float) -> EvalBuild:
@@ -76,11 +89,13 @@ def eval_build(plan: EvalPlan, folder: Path, number: int, attempt: int, cap: flo
     tree = restore_tree(copy, plan.original.tree, root / "fixtures")
     ran = plan.builder(number, copy, tree, cap)
     state, detail = build_state(ran)
-    stages = stage_costs(copy, ran.run)
+    calls = copy.calls(ran.run)
+    stages = stage_costs(calls)
     journeys = ()
     if ran.manifest is not None:
         journeys = ran.manifest.journeys
-    return EvalBuild(build=number, attempt=attempt, state=state, detail=detail, run=ran.run, spent_usd=sum(stage.cost_usd for stage in stages), stages=stages, journeys=journeys)
+    spent = sum(stage.cost_usd for stage in stages)
+    return EvalBuild(build=number, attempt=attempt, state=state, detail=detail, run=ran.run, spent_usd=spent, stages=stages, journeys=journeys, misses=cache_misses(calls))
 
 
 def attempt_builds(plan: EvalPlan, eval_id: str, numbers: tuple[int, ...], attempt: int, spend: float) -> tuple[tuple[EvalBuild, ...], EvalAttempt]:
@@ -135,6 +150,10 @@ def eval_lines(report: EvalReport) -> list[str]:
         if build.detail:
             detail = f": {build.detail}"
         lines.append(f"  build {build.build}\t{build.state}{detail}\t{build.spent_usd:.4f} US dollars\t{build.run}")
+    for build in report.builds:
+        for stage in build.stages:
+            lines.append(f"  build {build.build} {stage.stage}: {stage.requests} requests, {stage.cost_usd:.4f} US dollars, {stage.cache_read_tokens} tokens read from the cache, {stage.cache_write_tokens} written")
+        lines.extend(f"  build {build.build} {miss_line(miss)}" for miss in build.misses)
     for quality in report.quality:
         lines.append(f"  build {quality.build} quality: {len(quality.templated)} templated, flags {', '.join(quality.flags) or 'none'}, refusals {quality.refusals or 'none'}, requests {quality.requests or 'none'}")
     for difference in report.comparison.differences:

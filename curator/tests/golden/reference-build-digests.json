@@ -2,7 +2,7 @@
     "key": "requests-4718-strip-authorization-header-whenever-root-url-changes",
     "files": {
         "case.yaml": "dfacb7f128b501393fe06526fd4684edb918121f1499ac9eb82565e7f949368f",
-        "evidence/bundle.json": "3d2a9b2958741e076bfd621d77efd49306d2267f68bfd9d2f6b55321b6517592",
+        "evidence/bundle.json": "d6a7e79491a6582f76d6f79a623a333dbfe49ea2eb4e8e0d4e84710c3772acdc",
         "evidence/check.py": "375bfcd0825e927c3effce10ba3dc57581bf8fd34e35ed1b60a025f3784b629f",
         "evidence/compat.after.py": "e138b3da162c07d39b0717c16b378390eb2ba19bc5a7f1298b1c7304e407b301",
         "evidence/probes.json": "05d3197ed0682ec9b0eb33a892710e98e224fe4d0867870c95ea46c3e53fa9f4",

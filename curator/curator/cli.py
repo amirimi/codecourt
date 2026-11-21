@@ -39,7 +39,7 @@ from curator.domain.selection import Remark, judgement, outlived, tally
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
 from curator.domain.evals import EvalInputs, EvalRefused, against
-from curator.domain.runs import CandidateRecord, RunCommand, RunManifest, RunMode
+from curator.domain.runs import CandidateRecord, ModelCall, RunCommand, RunManifest, RunMode
 from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, SandboxPartials, build
 from curator.services.compose import Composer, load_prompts
@@ -104,7 +104,7 @@ def live_model(policy: Policy) -> OpenRouterModel | None:
 
 
 def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | None) -> RecordedModel:
-    return RecordedModel(store=store, live=live, run_id=run_id, model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id)
+    return RecordedModel(store=store, live=live, run_id=run_id, model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id, now=utc_now)
 
 
 def suite_tools(store: Store, run_id: str, policy: Policy, live: DockerTestRunner | None) -> SuiteTools:
@@ -430,7 +430,7 @@ def build_outcome(profile: str, cap: float, reports: tuple[FunctionReport, ...],
     return RunOutcome(profile=profile, functions=tuple(report.function for report in reports), cap=cap, candidates=candidates, reports=reports, replays=replays)
 
 
-def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: datetime | None, policy: Policy, checkout: Checkout, tree: Path) -> RunManifest:
+def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: datetime | None, policy: Policy, checkout: Checkout, tree: Path, requests: tuple[ModelCall, ...]) -> RunManifest:
     builds = tuple(build for report in outcome.reports for build in report.builds)
     return RunManifest(
         id=start.id,
@@ -451,6 +451,7 @@ def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: dat
         candidates=outcome.candidates,
         journeys=tuple(record for build in builds for record in journey_records(build)),
         cases=tuple(case_record(tree, key) for key in written_keys(builds)),
+        requests=requests,
     )
 
 
@@ -467,7 +468,7 @@ def run_build(arguments: argparse.Namespace) -> int:
         start = start_run(store, "build", arguments.tree)
         report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend, start.id)
         outcome = build_outcome(arguments.profile, arguments.spend, (report,), (), None)
-        store.write_manifest(run_manifest(start, outcome, adapters.mode(), adapters.replayed_at, policy, checkout, arguments.tree))
+        store.write_manifest(run_manifest(start, outcome, adapters.mode(), adapters.replayed_at, policy, checkout, arguments.tree, store.calls(start.id)))
     print("\n".join(function_lines(report)))
     print(f"recorded as run {start.id}")
     return exit_code(report)
@@ -509,7 +510,7 @@ def run_profile(arguments: argparse.Namespace) -> int:
             counted.update(report.trajectories)
             print("\n".join(function_lines(report)), flush=True)
         outcome = build_outcome(arguments.profile, arguments.spend, tuple(reports), tuple(paused), None)
-        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree))
+        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id)))
     print(f"{profile.repository}\ttrajectories\t{trajectory_counts(counted)}")
     print(f"{profile.repository}\tspent {spent:.2f} US dollars on the model")
     print(f"recorded as run {start.id}")
@@ -542,7 +543,7 @@ def run_deliver(arguments: argparse.Namespace) -> int:
         except DeliveryFailed as failed:
             raise CommandStopped(str(failed)) from failed
         outcome = RunOutcome(profile=None, functions=(), cap=0.0, candidates=tuple(delivery.candidates), reports=(), replays=None)
-        store.write_manifest(run_manifest(start, outcome, "live", None, load_policy(policy_file(), REGISTRY), checkout, arguments.tree))
+        store.write_manifest(run_manifest(start, outcome, "live", None, load_policy(policy_file(), REGISTRY), checkout, arguments.tree, store.calls(start.id)))
     print("\n".join(delivery.lines()))
     print(f"recorded as run {start.id}")
     if delivery.failed:
@@ -564,7 +565,7 @@ def replay_run(store: FileStore, original: RunManifest, checkout: Checkout) -> R
     adapters = replay_adapters(store, profile, licode_target(store, checkout, profile), at)
     reports = tuple(build_function(adapters, original.profile, function, tree, original.cap_usd, start.id) for function in original.functions)
     outcome = build_outcome(original.profile, original.cap_usd, reports, (), original.id)
-    return run_manifest(start, outcome, adapters.mode(), at, policy, checkout, tree)
+    return run_manifest(start, outcome, adapters.mode(), at, policy, checkout, tree, store.calls(start.id))
 
 
 def start_run_from(store: FileStore, command: RunCommand, snapshot: str) -> RunStart:
@@ -628,7 +629,7 @@ def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, mode
                 reports.append(build_function(adapters, profile_key, function, tree, cap - sum(report.cost() for report in reports), start.id))
         except ReplayMiss as missed:
             return BuildRun(run=start.id, manifest=None, missed=str(missed))
-        manifest = run_manifest(start, build_outcome(profile_key, cap, tuple(reports), (), None), adapters.mode(), at, policy, checkout, tree)
+        manifest = run_manifest(start, build_outcome(profile_key, cap, tuple(reports), (), None), adapters.mode(), at, policy, checkout, tree, store.calls(start.id))
         store.write_manifest(manifest)
         return BuildRun(run=start.id, manifest=manifest, missed=None)
 
@@ -734,7 +735,7 @@ def run_record_reference(arguments: argparse.Namespace) -> int:
         start = start_run(store, "record reference", tree)
         report = build_function(adapters, REFERENCE.profile, REFERENCE.function, tree, arguments.spend, start.id)
         outcome = build_outcome(REFERENCE.profile, arguments.spend, (report,), (), None)
-        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, tree))
+        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, tree, store.calls(start.id)))
     print("\n".join(function_lines(report)))
     print(f"recorded as run {start.id}, at a model cost of {report.cost():.4f} US dollars")
     return exit_code(report)

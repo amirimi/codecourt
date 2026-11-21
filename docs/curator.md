@@ -138,13 +138,15 @@ Code matches every element across builds by an identity fixed before the model a
 
 | Report part | What it holds |
 | --- | --- |
-| Builds | Each build's state, its attempt, its run, its spend and its cost by stage. A build is complete, spent out with the stage it stopped at, or a store miss with the question the store could not answer |
+| Builds | Each build's state, its attempt, its run, its spend, its cost and cache figures by stage, and its cache misses with their causes. A build is complete, spent out with the stage it stopped at, or a store miss with the question the store could not answer |
 | Differences | Each difference with its build, its field, its kind (`added`, `removed`, `changed`, `reordered`, `narrowed`, `widened`), both values, and whether it decides the verdict |
 | Quality | Per build, the templated slots, the editorial flags, the refusals by gate or review rule, and the model requests by stage |
 | Inputs | The source run, N, whether the model was live, the policy and prompt hashes, and the model |
 | Verdict | `incomplete` when any build did not complete, `disagree` when a deciding difference remains, `agree` otherwise |
 
 An added or removed option, beat, slot, claim or cited version decides the verdict, and so does a changed outcome, stop, gate result, templated slot, editorial flag kind or kept hunk. The same version cited at other lines, a new order and a different sentence count are reported and decide nothing. Phrasing is never compared, and the slot texts sit beside the differences for reading.
+
+A request misses the prompt cache when it writes cached tokens for a block an earlier request of the same build already sent. A block is a stage's rules, with the brief of one plan's cut and family for a stage that repairs. Code compares the miss with the latest earlier request that sent the block and gives it one cause: `prefix_changed` when the block's bytes differ, `provider_changed` when another provider served that request, `lifetime_lapsed` when more than five minutes passed since it, and `unexplained` otherwise. `curator status` shows each run's requests by provider, its cache figures and its misses the same way.
 
 `--against` reads two evals of one source run. A field both evals held at one value is stable when the values match and moved when they differ, and unsettled when either eval varied within itself. Three builds can show that two configurations differ, never why, so the report names the inputs that differ and claims no cause.
 
@@ -163,7 +165,7 @@ $CURATOR_HOME/
   seeds.jsonl                   one Seed per line, with its latest state
   runs/<run_id>/manifest.json   RunManifest
   runs/<run_id>/jobs/<key>.json one stage result per job key
-  runs/<run_id>/usage.jsonl     every request, model call and sandbox run with its cost
+  runs/<run_id>/calls.jsonl     every request sent to the live model: its cached block, provider, cache figures and cost
   bundles/<sha256>.json         every bundle that passed validation
   plans/<sha256>.json           every plan that passed its gates, rendered or not
   audits.jsonl                  fidelity audits and human readings
@@ -175,7 +177,7 @@ The store is reached through one protocol with five operations: `put_object(byte
 
 ### Jobs and replay
 
-A job key is the SHA-256 of the stage name, the hashes of its inputs in a canonical order, the hash of `policy.yaml`'s `model` section, the prompt file's hash and the model identifier. A stage first looks for its key under any run and reuses the stored result. A model reply is stored as the bytes received. A request that times out after it was sent is recorded as possibly billed. A run that stops resumes from the last committed job, and `replay` needs nothing but the store.
+A job key is the SHA-256 of the stage name, the hashes of its inputs in a canonical order, the hash of `policy.yaml`'s `model` section, the prompt file's hash and the model identifier. A stage first looks for its key under any run and reuses the stored result. A model reply is stored as the bytes received. Every request sent to the live model is journalled with the block its cached prefix holds, that prefix's SHA-256, the time it was sent, the provider that served it and its cache reads and writes, and the run's manifest carries the journal. A request that times out after it was sent is journalled as possibly billed. A run that stops resumes from the last committed job, and `replay` needs nothing but the store.
 
 ## 5. Contracts
 
@@ -608,7 +610,7 @@ Rulebook 4 draws challenges from one function's history. `curator lineage` reads
 
 `plan` builds the journey in three steps. The family's skeleton fixes the beats, the events and what each discloses, by code. `frame` writes what the reader meets before the decision. `reveal` writes what follows it. A blind review checks the first half and a second review checks every later sentence against its evidence, and the adapter then renders the plan as a case folder. A refused sentence is repaired alone, by the rules under [Repair](#repair), and a journey stops only when a slot with no fallback is refused through both rounds. Each model request returns structured output held to a schema, and code checks every reference in it.
 
-The model is `anthropic/claude-sonnet-5.5` through OpenRouter at effort `medium`, with the rules of this document in a cached prefix. Both reviews are separate requests that never see the writer's prompt. A review can refuse a draft and can never approve a claim: every factual gate in [section 10](#10-gates) is decided by code.
+The model is `anthropic/claude-sonnet-5.5` through OpenRouter at effort `medium`, with the rules of this document in a cached prefix. Each reply records its cache reads, its cache writes and the provider its id names, `msg_vrtx_` for Google Vertex, `msg_bdrk_` for Amazon Bedrock and `msg_` for Anthropic. Both reviews are separate requests that never see the writer's prompt. A review can refuse a draft and can never approve a claim: every factual gate in [section 10](#10-gates) is decided by code.
 
 ### The plan
 

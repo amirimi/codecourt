@@ -16,7 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from curator.adapters.store import FileStore
-from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse, Usage
+from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse
+from curator.domain.runs import ModelCall
 from curator.cli import build_function, policy_and_profile, replay_adapters
 
 
@@ -97,8 +98,8 @@ class CopyingStore:
             self.target.record_git(repository, found)
         return found
 
-    def record_usage(self, run_id: str, stage: str, usage: Usage) -> None:
-        self.target.record_usage(run_id, stage, usage)
+    def record_call(self, run_id: str, call: ModelCall) -> None:
+        self.target.record_call(run_id, call)
 
 
 def freeze(source: Path, tree: Path, profile_key: str, function: str, name: str) -> None:

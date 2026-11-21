@@ -143,7 +143,7 @@ def test_different_run_ids_and_timestamps_agree():
         return RunManifest(
             id=run_id, command="build", profile="psf-requests", functions=("f",), mode="live_model", replays=None, started_at=started,
             clock=started, policy_sha256="p", prompts_sha256="q", model="m", cap_usd=0.25, spent_usd=0.16, case_format=1, tree="t",
-            candidates=(), journeys=(journey(),), cases=(),
+            candidates=(), journeys=(journey(),), cases=(), requests=(),
         )
 
     first = manifest_build(1, manifest("build-20261121T100000", MOMENT), "complete", "")

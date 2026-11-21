@@ -34,13 +34,15 @@ def stage_replies(store: FileStore) -> dict[str, StoredReply]:
 @dataclass
 class FrozenReplies:
     """`edit` rewrites a reply's raw JSON by stage before it is returned, so a test can make one build differ.
-    `asked` holds each request's stage and whether its job key or its stage answered it."""
+    `asked` holds each request's stage and whether its job key or its stage answered it, and `requests` each request
+    as it was sent."""
 
     source: FileStore
     model_policy_sha256: str
     model_id: str
     edit: Edit = unchanged
     asked: list[tuple[str, str]] = field(default_factory=list)
+    requests: list[ModelRequest] = field(default_factory=list)
 
     def exchange(self, request: ModelRequest, output: type[BaseModel]) -> Exchange:
         found = self.source.find_job(request_key(request, output, self.model_policy_sha256, self.model_id))
@@ -51,4 +53,5 @@ class FrozenReplies:
         else:
             stored = StoredReply.model_validate_json(found)
         self.asked.append((request.stage, answered))
+        self.requests.append(request)
         return Exchange(raw=self.edit(request.stage, stored.raw), usage=stored.usage)

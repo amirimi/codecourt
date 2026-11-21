@@ -37,6 +37,8 @@ class Meter:
     model_requests: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
     sandbox_seconds: float = 0.0
     tests_seconds: float = 0.0
     seconds: float = 0.0
@@ -65,6 +67,8 @@ class Meter:
         self.model_requests += 1
         self.input_tokens += usage.input_tokens
         self.output_tokens += usage.output_tokens
+        self.cache_read_tokens += usage.cache_read_tokens
+        self.cache_write_tokens += usage.cache_write_tokens
         self.seconds += usage.seconds
         self.cost_usd += usage.cost_usd
 
@@ -87,4 +91,6 @@ class Meter:
             seconds=self.seconds,
             sandbox_seconds=self.sandbox_seconds + self.tests_seconds,
             cost_usd=round(self.cost_usd, 6),
+            cache_read_tokens=self.cache_read_tokens,
+            cache_write_tokens=self.cache_write_tokens,
         )
