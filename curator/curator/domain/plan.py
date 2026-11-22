@@ -7,8 +7,9 @@ its merge, then tells the report, any advisory, and the fix's release or merge o
 reveals its merge, then its first release when a tag holds it, and code writes the end state at the newest change to
 the function into the last beat, so it tells no report and no correction. The correction's skeleton
 reveals the fix's merge, then its release when a tag holds it. The repair's skeleton shows the report at entry, as a
-quote of its opening paragraphs, then reveals the fix's merge and its release when a tag holds it. Skeletons are looked
-up by the name a family record gives in `skeleton`.
+quote of its opening paragraphs, then reveals the fix's merge and its release when a tag holds it. A beat that tells
+only a merge or a release is written by code from its event, and the model writes every other beat. Skeletons are
+looked up by the name a family record gives in `skeleton`.
 """
 
 from __future__ import annotations
@@ -22,10 +23,11 @@ from curator.domain.evidence_text import MAX_SAVED_SOURCE, leading_paragraphs, s
 from curator.domain.relations import correcting_changes
 from curator.domain.outcome import Abstain
 
+CODE_TOLD = ("merged", "released")
 
 class SkeletonBeat(Frozen):
     """One beat as code lays it out, before any prose: its exhibits, the event it tells, the version it must quote,
-    and whether it must cite a line a discriminating probe executed."""
+    whether it must cite a line a discriminating probe executed, and whether code writes it."""
 
     id: str
     phase: Phase
@@ -33,6 +35,7 @@ class SkeletonBeat(Frozen):
     event: str | None
     quote_source: str | None
     cites_executed: bool
+    by_code: bool
 
 
 class Skeleton(Frozen):
@@ -54,6 +57,10 @@ class Skeleton(Frozen):
 
     def told(self) -> tuple[SkeletonBeat, ...]:
         return tuple(beat for beat in self.beats if beat.phase in ("reveal", "after"))
+
+    def written(self) -> tuple[SkeletonBeat, ...]:
+        """The told beats the model writes."""
+        return tuple(beat for beat in self.told() if not beat.by_code)
 
 
 SkeletonRule = Callable[[Episode, Cut, FamilySpec, Excerpts, Mapping[str, str]], Skeleton | Abstain]
@@ -145,11 +152,11 @@ def opening(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpts) 
     """The entry, explore and decide beats every skeleton of these families opens with."""
     changes = [code_exhibit(episode, excerpt) for excerpt in excerpts.changes()]
     views = [code_exhibit(episode, excerpt) for excerpt in excerpts.views()]
-    beats = [SkeletonBeat(id=f"{cut.id}:entry", phase="entry", exhibits=tuple(exhibit.id for exhibit in changes), event=None, quote_source=None, cites_executed=False)]
+    beats = [SkeletonBeat(id=f"{cut.id}:entry", phase="entry", exhibits=tuple(exhibit.id for exhibit in changes), event=None, quote_source=None, cites_executed=False, by_code=False)]
     if views:
-        beats.append(SkeletonBeat(id=f"{cut.id}:explore", phase="explore", exhibits=tuple(exhibit.id for exhibit in views), event=None, quote_source=None, cites_executed=False))
+        beats.append(SkeletonBeat(id=f"{cut.id}:explore", phase="explore", exhibits=tuple(exhibit.id for exhibit in views), event=None, quote_source=None, cites_executed=False, by_code=False))
     decision = short_id("decision", cut.id, family.key)
-    beats.append(SkeletonBeat(id=f"{cut.id}:decide", phase="decide", exhibits=(), event=None, quote_source=None, cites_executed=False))
+    beats.append(SkeletonBeat(id=f"{cut.id}:decide", phase="decide", exhibits=(), event=None, quote_source=None, cites_executed=False, by_code=False))
     return [*changes, *views], beats, decision
 
 
@@ -161,6 +168,7 @@ def told(cut: Cut, phase: Phase, event: HistoryEvent, cites_executed: bool) -> S
         event=event.id,
         quote_source=event.subject,
         cites_executed=cites_executed,
+        by_code=event.kind in CODE_TOLD,
     )
 
 

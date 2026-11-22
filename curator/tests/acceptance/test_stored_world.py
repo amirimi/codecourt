@@ -81,7 +81,7 @@ def test_the_journey_record_keeps_every_matched_element_and_slot_text(world):
 
 def test_every_repair_round_sends_the_first_request_s_cached_block_byte_for_byte(world):
     repaired = [request for request in world.stub.requests if request.cached]
-    assert [request.stage for request in repaired].count("frame") == 2
+    assert [request.stage for request in repaired].count("reveal") == 2
     for block in {request.block for request in repaired}:
         sent = [(request.system.encode(), request.content.encode()) for request in repaired if request.block == block]
         assert all(each == sent[0] for each in sent), block
@@ -91,7 +91,7 @@ def test_each_live_request_is_journalled_with_its_block_and_cached_prefix(world)
     calls = world.copy.calls(RUN)
     assert [call.stage for call in calls] == [stage for stage, _ in world.stub.asked]
     assert all(call.answered for call in calls)
-    frames = [call for call in calls if call.stage == "frame"]
-    assert len({call.block for call in frames}) == 1 and len({call.prefix_sha256 for call in frames}) == 1
+    reveals = [call for call in calls if call.stage == "reveal"]
+    assert len(reveals) == 2 and len({call.block for call in reveals}) == 1 and len({call.prefix_sha256 for call in reveals}) == 1
     reviews = [call for call in calls if call.stage == "review_blind"]
     assert {call.block for call in reviews} == {"review_blind"}

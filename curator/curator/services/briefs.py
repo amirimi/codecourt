@@ -17,6 +17,7 @@ from curator.domain.drafts import FrameAnswer, excerpt_label, in_diff, numbered_
 from curator.domain.evidence_text import text_key
 from curator.domain.change_hunks import ChangeHunk, hunk_lines
 from curator.domain.observed import executed
+from curator.domain.offers import Anchor, Remark
 from curator.domain.plan import Skeleton
 from curator.domain.placeholders import PlaceholderContext, event_labels, labelled_events
 
@@ -24,7 +25,8 @@ from curator.domain.placeholders import PlaceholderContext, event_labels, labell
 class Material(Frozen):
     """Everything one plan is composed from: the episode, the cut, its family, the excerpts, the text of every stored
     version by SHA-256, the changed test files at `reviewed`, the project's display name, and the shown change's
-    hunks with each changed file at the base, from which a narrower option's partial version is built."""
+    hunks with each changed file at the base, from which a narrower option's partial version is built, and where each
+    review comment sits in the change."""
 
     episode: Episode
     cut: Cut
@@ -35,6 +37,7 @@ class Material(Frozen):
     project: str
     hunks: tuple[ChangeHunk, ...]
     bases: dict[str, str]
+    anchors: dict[str, Anchor]
 
 
 class Brief(Frozen):
@@ -203,8 +206,24 @@ def opening_quotes(material: Material, skeleton: Skeleton) -> list[str]:
     return found
 
 
-def frame_brief(material: Material, limits: SlotLimits, skeleton: Skeleton) -> Brief:
-    """The admitted view as one request, and the versions and excerpts it holds."""
+def option_lines(roles: tuple[str, ...], hunks: tuple[int, ...]) -> list[str]:
+    """The options code offers, in order, and what a narrower one keeps."""
+    lines = [f"Options to word, one each, in this order: {', '.join(roles)}"]
+    if "accept_narrower" in roles:
+        lines.append(f"The accept_narrower option ships exactly hunks {', '.join(str(number) for number in hunks)} of the change and none of the others.")
+    return lines
+
+
+def request_section(request: Remark | None, material: Material) -> list[str]:
+    if request is None:
+        return []
+    version = material.episode.version(request.version)
+    assert version is not None, "a request quotes a version of the episode"
+    return ["## What the request option asks for, in the participant's words", source(version_label(version), request.sentence)]
+
+
+def frame_brief(material: Material, limits: SlotLimits, skeleton: Skeleton, hunks: tuple[int, ...], request: Remark | None) -> Brief:
+    """The admitted view as one request, with the options code offers, and the versions and excerpts it holds."""
     given: list[str] = []
     sources = []
     for version_id in material.cut.admitted:
@@ -220,8 +239,7 @@ def frame_brief(material: Material, limits: SlotLimits, skeleton: Skeleton) -> B
     parts = [
         "<request>",
         f"Repository: {material.episode.profile}. The change's title when it was merged: {material.cut.subject_title}",
-        f"Required roles, one option each: {', '.join(role.key for role in material.family.option_roles if role.required)}",
-        f"Optional roles, at most one option each and only when the material holds what each needs: {', '.join(role.key for role in material.family.option_roles if not role.required)}",
+        *option_lines(skeleton.roles, hunks),
         premise_line(material),
         f"Words you must not use before the decision, nor their other forms: {', '.join(material.family.outcome_words)}",
         f"Excerpt labels for cites: {labels_text(material)}",
@@ -231,8 +249,8 @@ def frame_brief(material: Material, limits: SlotLimits, skeleton: Skeleton) -> B
         "</request>",
         "## The code",
         code_section(material, marked=False),
-        "## The change's hunks, by number, for a narrower option",
-        "\n".join(hunk_lines(material.hunks)) or "The change has no hunks to split.",
+        *hunk_section(skeleton.roles, material.hunks),
+        *request_section(request, material),
         "## What a reviewer could read",
         *sources,
     ]
@@ -243,6 +261,12 @@ def frame_brief(material: Material, limits: SlotLimits, skeleton: Skeleton) -> B
     if events:
         parts += ["## Earlier events a reader already knows", *events]
     return Brief(content="\n\n".join(parts), versions=tuple(sorted(set(given) | from_code)), excerpts=tuple(excerpt.id for excerpt in material.excerpts.excerpts))
+
+
+def hunk_section(roles: tuple[str, ...], hunks: tuple[ChangeHunk, ...]) -> list[str]:
+    if "accept_narrower" not in roles:
+        return []
+    return ["## The change's hunks, by number", "\n".join(hunk_lines(hunks))]
 
 
 def options_text(answer: FrameAnswer) -> str:
@@ -317,6 +341,9 @@ def beat_lines(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...]
     events = {event_id: label for label, event_id in event_labels(material.episode).items()}
     lines = []
     for beat in skeleton.told():
+        if beat.by_code:
+            lines.append(f"- {labels[beat.id]}: phase {beat.phase}, tells event {events.get(beat.event or '', '?')}. Written by code: return no entry for it.")
+            continue
         quotable = [
             str(number) for number, claim in enumerate(claims, start=1)
             if claim.kind == "attributed_position" and claim.refs[0].version_id == beat.quote_source
@@ -367,7 +394,7 @@ def reveal_brief(material: Material, skeleton: Skeleton, claims: tuple[Claim, ..
         "<request>",
         f"Repository: {material.episode.profile}. Change: {material.cut.subject_title}",
         f"Excerpt labels for cites: {labels_text(material)}",
-        "Beats to write, in order:",
+        "Beats in order, each to write unless code writes it:",
         *beat_lines(material, skeleton, claims),
         "Roles and what the reader saw for each:",
         *role_lines(material, answer),

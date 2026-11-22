@@ -3,13 +3,14 @@ repaired in its slot alone through up to two rounds, a reveal slot still refused
 template stops the candidate."""
 
 from curator.domain.claims import central_claim
-from curator.domain.contracts import Claim, Composition
+from curator.domain.contracts import Claim, Composition, Evidence
+from curator.domain.gates import GATES, GateContext
 from curator.domain.drafts import BlindFinding, BlindReview, DraftSentence, FrameDraftOption, FrameReply, LineCite, RevealAnswer, RevealBeat, RevealFinding, RevealResponse, RevealReview, SentenceVerdict, chosen_answer
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
 from curator.services.compose import material_claims, plan
 from tests.composing import composer, material, scripted
-from tests.reference_episode import reference
+from tests.reference_episode import LICODE_CAPACITY, reference
 
 
 def first_material():
@@ -26,7 +27,7 @@ def number(claims: tuple[Claim, ...], kind: str, contains: str) -> int:
 
 
 def option(role: str, label: str, detail: str, grounding: str, cite: tuple[LineCite, ...]) -> FrameDraftOption:
-    return FrameDraftOption.model_validate({"role": role, "labels": (label,), "details": (detail,), "grounding": grounding, "cites": cite, "hunks": (), "request": ""})
+    return FrameDraftOption.model_validate({"role": role, "labels": (label,), "details": (detail,), "grounding": grounding, "cites": cite})
 
 
 def frame_answer(cite_line: int, situation: str, label: str = "Carry the proposed rules") -> FrameReply:
@@ -100,7 +101,10 @@ def test_a_scripted_journey_composes_a_plan_whose_frame_manifest_is_the_admitted
     assert [beat.phase for beat in plan_record.beats] == ["entry", "explore", "decide", "reveal", "after", "after"]
     assert plan_record.central_claim == central_claim(found.episode, found.cut, claims)
     assert [option.role for option in plan_record.decisions[0].options] == ["accept", "keep_existing"]
-    assert plan_record.beats[3].prose["title"][0].rendered == "Requests 2.20.0 ships the new rules."
+    assert plan_record.beats[3].prose["title"][0].rendered == "Released in Requests 2.20.0"
+    assert plan_record.beats[3].prose["text"][0].rendered.startswith("Requests 2.20.0 shipped it on ")
+    assert plan_record.beats[4].prose["text"][0].rendered == "Issue 4850 says Authorization was stripped and a 401 followed."
+    assert "aside" not in plan_record.beats[3].prose and "aside" not in plan_record.beats[5].prose
     report_quote = plan_record.quotes[1]
     version = found.episode.version(report_quote.version_id)
     assert found.texts[version.text_sha256][report_quote.start:report_quote.end] == "The authorization header is stripped and causing eventually 401 error."
@@ -203,18 +207,18 @@ def test_a_sentence_refused_through_both_repair_rounds_takes_its_template(policy
     })
     composed = plan(found, composer(model, policy, limits))
     assert isinstance(composed, Composition), composed
-    assert composed.plan.templated == ("R1.tab",)
-    assert composed.plan.beats[3].prose["tab"][0].rendered == "Released"
+    assert composed.plan.templated == ("R2.tab",)
+    assert composed.plan.beats[4].prose["tab"][0].rendered == "Reported"
     assert [finding.rule for finding in composed.findings if finding.verdict == "no"] == []
     assert "sentence:S1" not in {finding.rule for finding in composed.findings if finding.rule.startswith("sentence:") and finding.note == "Says more than the claim."}
     repair = [request for request in model.requests if request.stage == "reveal"][1]
-    assert "Rewrite only these slots: R1.tab." in repair.tail
+    assert "Rewrite only these slots: R2.tab." in repair.tail
 
 
 def test_a_payoff_refused_through_both_repair_rounds_stops_the_candidate(policy, limits):
     found = first_material()
     claims = claims_of(found)
-    refusing = review_yes(14).model_copy(update={"sentences": (SentenceVerdict(sentence="S12", verdict="no", claims=(), note="The lesson goes past its claim."),)})
+    refusing = review_yes(14).model_copy(update={"sentences": (SentenceVerdict(sentence="S6", verdict="no", claims=(), note="The lesson goes past its claim."),)})
     model = scripted({
         "frame": [frame_answer(132, SITUATION)],
         "review_blind": [BLIND_YES],
@@ -270,3 +274,25 @@ def test_a_repair_round_sends_the_same_cached_brief_and_the_repair_after_it(poli
     assert first.cached and repair.cached and first.content == repair.content
     assert first.tail == "" and repair.tail.startswith("\n\n<previous_draft>")
     assert not any(request.cached for request in model.requests if request.stage.startswith("review"))
+
+
+def test_a_beat_that_tells_only_a_release_is_written_by_code_whatever_the_model_returns_and_never_reviewed(policy, limits):
+    found = first_material()
+    claims = claims_of(found)
+    model = scripted({
+        "frame": [frame_answer(132, SITUATION)],
+        "review_blind": [BLIND_YES],
+        "reveal": [reveal_answer(claims, "An explicit port counts as a new origin.")],
+        "review_reveal": [review_yes(14)],
+    })
+    composed = plan(found, composer(model, policy, limits))
+    assert isinstance(composed, Composition), composed
+    reveal_request = next(request for request in model.requests if request.stage == "reveal")
+    assert "- R1: phase reveal, tells event E" in reveal_request.content and "Written by code: return no entry for it." in reveal_request.content
+    review = next(request for request in model.requests if request.stage == "review_reveal")
+    assert "The rules ship" not in review.content and "Released in" not in review.content
+    assert "A redirect breaks" in review.content
+    assert composed.plan.templated == ()
+    evidence = Evidence(episode=found.episode, excerpts=found.excerpts.excerpts, excerpt_observations=(), claims=claims, texts=found.texts)
+    context = GateContext(composition=composed, evidence=evidence, family=found.family, policy=policy, capacity=LICODE_CAPACITY, limits=limits, catalogue=(), passed_cuts=frozenset())
+    assert GATES["T1"](context).passed

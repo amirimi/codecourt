@@ -1,18 +1,19 @@
-"""Committed options: accept and keep_existing on every decision, a narrower option only as some but not all of the
-change's hunks whose partial version parses, a request only in a participant's own words, and LiCode shown two to
-four of them."""
+"""Committed options: accept and keep_existing on every decision, and code alone decides the rest. A request exists
+only from a participant's demand, a narrower option only from a participant's proposal and as the smallest proper subset
+of the change's hunks whose partial version gives the central probe the change's own result, and LiCode is shown two
+to four of them."""
 
 from dataclasses import dataclass, field, replace
 
 from curator.adapters.licode_case import CAPACITY
 from curator.domain.change_hunks import change_hunks
 from curator.domain.contracts import Decision, Observation, Probe
-from curator.domain.drafts import FrameAnswer, FrameOption, LineCite, option_problems, role_problems
-from curator.domain.families import LINEAGE
+from curator.domain.drafts import FrameAnswer, FrameOption, LineCite, role_problems
 from curator.domain.gates import capacity_problem
+from curator.domain.offers import Offer, Remark
 from curator.domain.plan import SKELETONS, Skeleton
 from curator.services.briefs import Material
-from curator.services.compose import Composer, Framed, narrowed
+from curator.services.compose import Composer, Decided, decide, framed_options, narrowed, offered_only
 from tests.acceptance.pair import pair
 from tests.composing import composer
 from tests.test_compose import first_material
@@ -21,69 +22,129 @@ BEFORE = "def tag(name):\n    return name\n\n\ndef abi(soabi):\n    return soabi
 AFTER = "def tag(name):\n    return name.lower()\n\n\ndef abi(soabi):\n    return soabi.split('-')[1]\n"
 HUNKS = change_hunks({"pkg/tags.py": (BEFORE, AFTER)})
 CITE = (LineCite(excerpt="sessions", side="after", line=132),)
+PROPOSAL = Remark(version="av_review", sentence="I think for this patch, we should focus on the suffix alone.")
+DEMAND = Remark(version="av_comment", sentence="Could you add a test for a malformed suffix first?")
 
 
-def framed_option(role: str, hunks: tuple[int, ...] = (), request: str = "") -> FrameOption:
-    return FrameOption(role=role, label="L", detail="D", grounding="counterfactual", cites=CITE, hunks=hunks, request=request)
+def framed_option(role: str) -> FrameOption:
+    return FrameOption(role=role, label="L", detail="D", grounding="counterfactual", cites=CITE)
 
 
 def answer(*roles: str) -> FrameAnswer:
     return FrameAnswer(topic="T", area="A", situation="S", context="C", options=tuple(framed_option(role) for role in roles))
 
 
-def test_accept_and_keep_existing_are_required_and_the_optional_roles_may_be_left_out():
-    assert role_problems(answer("accept", "keep_existing"), LINEAGE) == []
-    assert role_problems(answer("accept", "keep_existing", "accept_narrower", "request"), LINEAGE) == []
-    assert role_problems(answer("accept", "accept_narrower"), LINEAGE) != []
-    assert role_problems(answer("accept", "keep_existing", "keep_existing"), LINEAGE) != []
-    assert role_problems(answer("accept", "keep_existing", "defer"), LINEAGE) != []
-
-
-def test_a_narrower_option_keeps_some_hunks_and_a_request_quotes_a_participant_word_for_word():
-    assert option_problems(framed_option("accept_narrower", (1,)), HUNKS, ()) == []
-    assert option_problems(framed_option("accept_narrower", (1, 2)), HUNKS, ()) != []
-    comment = "Could you add a test\nfor a malformed suffix first?"
-    assert option_problems(framed_option("request", request="add a test for a malformed suffix"), HUNKS, (comment,)) == []
-    assert option_problems(framed_option("request", request="add a fuzz test"), HUNKS, (comment,)) != []
-    assert option_problems(framed_option("accept", (1,)), HUNKS, ()) != []
+def test_every_role_code_offers_is_required_and_any_other_role_is_dropped():
+    offered = ("accept", "keep_existing", "request")
+    assert role_problems(answer("accept", "keep_existing", "request"), offered) == []
+    assert role_problems(answer("accept", "keep_existing"), offered) == ["the request option is missing, and code offers it"]
+    kept = offered_only(answer("accept", "keep_existing", "accept_narrower", "keep_existing", "defer"), ("accept", "keep_existing"))
+    assert [option.role for option in kept.options] == ["accept", "keep_existing"]
 
 
 @dataclass
-class Recorded:
-    """Records each partial version it is asked to run, and returns what the head returned under the version's label."""
+class Partial:
+    """Runs partial versions: each probe gives `fixed` when the kept text holds that probe's marker, else `kept`, and
+    every run is recorded."""
 
+    template: Observation
+    markers: dict[str, str]
+    fixed: object = True
+    kept: object = False
     asked: list[dict[str, str]] = field(default_factory=list)
 
     def observe(self, probes: tuple[Probe, ...], revision: str, texts: dict[str, str], label: str) -> tuple[Observation, ...]:
         self.asked.append(texts)
-        return tuple(Observation.model_validate({**{key: value for key, value in observation.model_dump().items() if key != "schema_version"}, "id": f"{observation.id}-n", "revision": label}) for observation in first_material().episode.observations[:1])
+        found = []
+        for probe in probes:
+            value = self.kept
+            if self.markers.get(probe.id, "\0") in texts.get("pkg/tags.py", ""):
+                value = self.fixed
+            found.append(self.template.model_copy(update={"id": f"{self.template.id}-{label}-{probe.id}", "probe_id": probe.id, "revision": label, "outcome": "value", "value": value, "exception": None}))
+        return tuple(found)
 
 
-def narrow_framed(kept: tuple[int, ...]) -> Framed:
-    options = tuple(pair().first.composition.plan.decisions[0].options)
-    keep = next(option for option in options if option.role == "keep_existing")
-    accept = next(option for option in options if option.role == "accept")
-    narrow = accept.model_copy(update={"role": "accept_narrower", "hunks": kept})
-    framed_answer = FrameAnswer(topic="T", area="A", situation="S", context="C", options=(framed_option("accept"), framed_option("keep_existing"), framed_option("accept_narrower", kept)))
-    return Framed(answer=framed_answer, entry={}, options=(accept, keep, narrow), findings=())
+def discriminating(material: Material) -> list[Probe]:
+    return [probe for probe in material.episode.probes if probe.id in material.episode.discriminating]
 
 
-def test_a_narrower_version_that_parses_runs_and_one_that_does_not_is_left_out(policy, limits):
-    found = first_material()
-    material = found.model_copy(update={"hunks": HUNKS, "bases": {"pkg/tags.py": BEFORE}})
-    skeleton = skeleton_of(material)
-    runner = Recorded()
-    built = narrowed(material, composer_with(runner, policy, limits), narrow_framed((2,)), skeleton)
+def with_entry_points(material: Material) -> Material:
+    """The material as if the probed function stood before the change, returning false there, with the synthetic
+    two-hunk change in place of the real one."""
+    base = material.cut.code.base
+    observations = tuple(
+        observation.model_copy(update={"outcome": "value", "value": False, "exception": None})
+        if observation.revision == base and observation.probe_id in material.episode.discriminating else observation
+        for observation in material.episode.observations
+    )
+    episode = material.episode.model_copy(update={"observations": observations})
+    return material.model_copy(update={"episode": episode, "hunks": HUNKS, "bases": {"pkg/tags.py": BEFORE}})
+
+
+def template_of(material: Material) -> Observation:
+    return next(observation for observation in material.episode.observations if observation.probe_id in material.episode.discriminating and observation.revision == material.cut.code.reviewed)
+
+
+PROPOSED = Offer(required=("accept", "keep_existing"), request=None, proposal=PROPOSAL)
+
+
+def test_a_helper_the_change_introduces_is_no_entry_point_so_calling_it_directly_offers_no_narrower_option(policy, limits):
+    material = first_material()
+    runner = Partial(template=template_of(material), markers={})
+    decided = decide(material, composer_with(runner, policy, limits), PROPOSED)
+    assert decided == Decided(roles=("accept", "keep_existing"), hunks=(), request=None)
+    assert runner.asked == []
+
+
+def test_a_subset_that_fixes_some_inputs_the_change_fixes_and_not_others_is_a_narrower_option(policy, limits):
+    material = with_entry_points(first_material())
+    first, *rest = discriminating(material)
+    runner = Partial(template=template_of(material), markers={first.id: "soabi.split"})
+    decided = decide(material, composer_with(runner, policy, limits), Offer(required=("accept", "keep_existing"), request=None, proposal=PROPOSAL))
+    assert decided.roles == ("accept", "keep_existing", "accept_narrower") and decided.hunks == (2,)
+    assert len(runner.asked) == 2
+
+
+def test_a_subset_that_behaves_as_the_full_change_on_every_input_offers_no_narrower_option(policy, limits):
+    material = with_entry_points(first_material())
+    runner = Partial(template=template_of(material), markers={probe.id: "" for probe in discriminating(material)})
+    assert decide(material, composer_with(runner, policy, limits), PROPOSED).hunks == ()
+
+
+def test_a_subset_that_behaves_as_the_existing_code_on_every_input_offers_no_narrower_option(policy, limits):
+    material = with_entry_points(first_material())
+    runner = Partial(template=template_of(material), markers={})
+    assert decide(material, composer_with(runner, policy, limits), PROPOSED).hunks == ()
+
+
+def test_a_partial_version_that_does_not_parse_is_never_run(policy, limits):
+    material = with_entry_points(first_material())
+    broken = material.model_copy(update={"hunks": change_hunks({"pkg/tags.py": (BEFORE, AFTER.replace("return name.lower()", "return name.lower(("))})})
+    first, *rest = discriminating(material)
+    runner = Partial(template=template_of(material), markers={first.id: "soabi.split"})
+    assert decide(broken, composer_with(runner, policy, limits), PROPOSED).hunks == (2,)
+    assert all("lower((" not in texts["pkg/tags.py"] for texts in runner.asked)
+
+
+def test_without_a_proposal_no_partial_version_runs(policy, limits):
+    material = with_entry_points(first_material())
+    runner = Partial(template=template_of(material), markers={})
+    decided = decide(material, composer_with(runner, policy, limits), Offer(required=("accept", "keep_existing"), request=DEMAND, proposal=None))
+    assert decided.roles == ("accept", "keep_existing", "request") and runner.asked == []
+
+
+def test_the_narrower_version_runs_every_discriminating_probe_and_the_options_carry_what_code_decided(policy, limits):
+    material = with_entry_points(first_material())
+    runner = Partial(template=template_of(material), markers={})
+    built, observations = narrowed(material, composer_with(runner, policy, limits), (2,))
     assert runner.asked == [{"pkg/tags.py": BEFORE.replace("return soabi\n", "return soabi.split('-')[1]\n")}]
-    assert built.material.episode.narrower is not None and built.observations
-    assert "accept_narrower" in built.skeleton.roles
-    broken = material.model_copy(update={"hunks": change_hunks({"pkg/tags.py": (BEFORE, AFTER.replace("return name.lower()", "return name.lower(("))}), "bases": {"pkg/tags.py": BEFORE}})
-    dropped = narrowed(broken, composer_with(Recorded(), policy, limits), narrow_framed((1,)), skeleton)
-    assert [option.role for option in dropped.framed.options] == ["accept", "keep_existing"]
-    assert "accept_narrower" not in dropped.skeleton.roles and dropped.material.episode.narrower is None
+    assert built.episode.narrower is not None and len(observations) == len(discriminating(material))
+    decided = Decided(roles=("accept", "keep_existing", "accept_narrower", "request"), hunks=(2,), request=DEMAND)
+    options = framed_options(material, decided, answer("accept", "keep_existing", "accept_narrower", "request"), {}, limits)
+    assert [(option.role, option.hunks, option.request) for option in options] == [("accept", (), ""), ("keep_existing", (), ""), ("accept_narrower", (2,), ""), ("request", (), DEMAND.sentence)]
 
 
-def composer_with(runner: Recorded, policy, limits) -> Composer:
+def composer_with(runner: Partial, policy, limits) -> Composer:
     return replace(composer(None, policy, limits), partials=runner)
 
 

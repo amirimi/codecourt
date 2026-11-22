@@ -14,9 +14,8 @@ from typing import Literal
 
 from pydantic import Field
 
-from curator.domain.contracts import Claim, Episode, EvidenceRef, Excerpt, FamilySpec, Frozen, Grounding, Sentence, SlotLimits, Verdict, sha256_text
+from curator.domain.contracts import Claim, Episode, EvidenceRef, Excerpt, Frozen, Grounding, Sentence, SlotLimits, Verdict, sha256_text
 from curator.domain.distil import Excerpts
-from curator.domain.change_hunks import ChangeHunk, kept_problem
 from curator.domain.elision import marker_count
 from curator.domain.evidence_text import quote_fits
 from curator.domain.placeholders import PlaceholderContext, Refused, render
@@ -40,8 +39,6 @@ class FrameOption(Frozen):
     detail: str
     grounding: Grounding
     cites: tuple[LineCite, ...]
-    hunks: tuple[int, ...]
-    request: str
 
 
 class FrameAnswer(Frozen):
@@ -53,17 +50,14 @@ class FrameAnswer(Frozen):
 
 
 class FrameDraftOption(Frozen):
-    """One option as the frame stage returns it: three labels and three details, best first. A narrower option names
-    the hunks it keeps, and a request quotes the participant's words it rests on. Every other option leaves both
-    empty."""
+    """One option as the frame stage returns it: three labels and three details, best first, for a role code offered.
+    Code supplies the hunks a narrower option keeps and the words a request quotes."""
 
     role: str
     labels: tuple[str, ...]
     details: tuple[str, ...]
     grounding: Grounding
     cites: tuple[LineCite, ...]
-    hunks: tuple[int, ...]
-    request: str
 
 
 class FrameReply(Frozen):
@@ -245,48 +239,18 @@ def rendered_slot(template: str, context: PlaceholderContext, slot: str, limits:
     return Sentence(template=template, rendered=rendered, claims=()), slot_problems(slot, rendered, limits, where)
 
 
-def role_problems(answer: FrameAnswer, family: FamilySpec) -> list[str]:
-    """Every required role once, an optional role at most once, and no role the family does not offer."""
-    roles = [option.role for option in answer.options]
-    offered = {role.key for role in family.option_roles}
-    required = [role.key for role in family.option_roles if role.required]
-    problems = []
-    if len(set(roles)) != len(roles) or not set(roles) <= offered or not set(required) <= set(roles):
-        problems.append(f"the options take the roles {roles}; the family needs {required} once each, and offers only {sorted(offered)}")
-    return problems
+def role_problems(answer: FrameAnswer, roles: tuple[str, ...]) -> list[str]:
+    """Every role code offered, each once. Code drops any other role before this check."""
+    given = [option.role for option in answer.options]
+    return [f"the {role} option is missing, and code offers it" for role in roles if role not in given]
 
 
-def plain_words(text: str) -> str:
-    return " ".join(text.split())
-
-
-def option_problems(option: FrameOption, hunks: tuple[ChangeHunk, ...], requests: tuple[str, ...]) -> list[str]:
-    """A narrower option keeps some but not all hunks, a request quotes a participant's own words before the merge,
-    and no other option names either."""
-    where = f"the {option.role} option"
-    problems = []
-    match option.role:
-        case "accept_narrower":
-            problem = kept_problem(option.hunks, hunks)
-            if problem is not None:
-                problems.append(f"{where} {problem}")
-        case "request":
-            quoted = plain_words(option.request)
-            if not quoted or not any(quoted in plain_words(text) for text in requests):
-                problems.append(f"{where} quotes \"{option.request}\", which no participant's comment before the merge holds word for word")
-        case _:
-            if option.hunks or option.request:
-                problems.append(f"{where} names hunks or a request, which only a narrower option or a request may")
-    return problems
-
-
-def frame_problems(answer: FrameAnswer, family: FamilySpec, shown: dict[tuple[str, str, int], ShownLine], hunks: tuple[ChangeHunk, ...], requests: tuple[str, ...]) -> list[str]:
-    problems = role_problems(answer, family)
+def frame_problems(answer: FrameAnswer, roles: tuple[str, ...], shown: dict[tuple[str, str, int], ShownLine]) -> list[str]:
+    problems = role_problems(answer, roles)
     for option in answer.options:
         if not option.cites:
             problems.append(f"the {option.role} option cites no shown line")
         problems += resolve_cites(option.cites, shown, f"the {option.role} option")[1]
-        problems += option_problems(option, hunks, requests)
     return problems
 
 
@@ -365,8 +329,6 @@ def chosen_answer(reply: FrameReply, check: Callable[[str, str], list[str]]) -> 
             detail=first_passing(option.details, f"{option.role}.detail", check),
             grounding=option.grounding,
             cites=option.cites,
-            hunks=option.hunks,
-            request=option.request,
         )
         for option in reply.options
     )

@@ -62,6 +62,7 @@ class ApiFile(Payload):
 
 class ApiReview(Payload):
     id: int
+    node_id: str
     user: ApiUser | None
     body: str | None
     state: str
@@ -72,15 +73,19 @@ class ApiReview(Payload):
 
 class ApiReviewComment(Payload):
     id: int
+    node_id: str
     user: ApiUser | None
     body: str
     created_at: datetime
     original_commit_id: str | None
     html_url: str
+    path: str = ""
+    line: int | None = None
 
 
 class ApiIssueComment(Payload):
     id: int
+    node_id: str
     user: ApiUser | None
     body: str | None
     created_at: datetime

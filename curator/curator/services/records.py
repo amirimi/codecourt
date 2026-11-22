@@ -219,11 +219,23 @@ class CommentSource:
     via_app: bool
     body: str | None
     created_at: datetime | None
+    state: EditState | None
+
+
+def comment_availability(text: str, source: CommentSource) -> tuple[datetime | None, datetime | None, AvailabilityBasis]:
+    """When a comment's current text existed: at its creation when GraphQL says it was never edited, at its last
+    recovered edit when that edit is the current text, and otherwise unknown."""
+    if source.created_at is None:
+        return None, None, "unknown"
+    current = next(found for found in text_versions(text, sha256_text(text), source.created_at, source.state) if found.current)
+    return current.edited_at, current.available_by, current.basis
 
 
 def record_comment(recorder: Recorder, source: CommentSource, item: Item, complete: bool) -> ArtifactVersion:
-    """A comment or review. Its edit state is never read, because its text is quoted only after a decision."""
+    """A comment or review as its current text. A pull request's own thread is read with its edit state, so code may
+    read a remark the cut admits. Any other comment has none and stays unknown."""
     text = normalise_text(source.body or "")
+    edited_at, available_by, basis = comment_availability(text, source)
     return recorder.record(
         Draft(
             kind=source.kind,
@@ -235,9 +247,9 @@ def record_comment(recorder: Recorder, source: CommentSource, item: Item, comple
             object_sha256=item.object_sha256,
             text=text,
             created_at=source.created_at,
-            edited_at=None,
-            available_by=None,
-            basis="unknown",
+            edited_at=edited_at,
+            available_by=available_by,
+            basis=basis,
             refs=(),
             complete=complete,
         )

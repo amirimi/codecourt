@@ -58,15 +58,6 @@ def parses(path: str, text: str) -> bool:
     return True
 
 
-def kept_problem(kept: tuple[int, ...], hunks: tuple[ChangeHunk, ...]) -> str | None:
-    """Why a narrower option's hunks are not some but not all of the change, or None when they are."""
-    numbers = {hunk.number for hunk in hunks}
-    chosen = set(kept)
-    if not chosen or not chosen <= numbers or chosen == numbers or len(chosen) != len(kept):
-        return f"keeps hunks {list(kept)}, which must be some but not all of 1 to {len(hunks)}, each once"
-    return None
-
-
 def hunk_lines(hunks: tuple[ChangeHunk, ...]) -> list[str]:
     """The hunks as the frame reads them: each number, its file, and the lines it removes and adds."""
     lines: list[str] = []

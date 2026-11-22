@@ -263,9 +263,20 @@ def close_issues(context: Context, assembly: Assembly, pull: PullSnapshot) -> li
     return closed
 
 
+def keep_thread(context: Context, assembly: Assembly, pull: PullSnapshot) -> None:
+    """The pull request's reviews, review comments and comments written before its merge, from which code decides
+    whether a decision offers a request or a narrower option. No brief shows them to the writer."""
+    assert pull.merged_at is not None
+    for identifier in (*pull.reviews, *pull.review_comments, *pull.issue_comments):
+        found = context.sources.version(identifier)
+        if found is not None and found.created_at is not None and found.created_at <= pull.merged_at:
+            keep_version(context, assembly, identifier)
+
+
 def record_merge(context: Context, assembly: Assembly, pull: PullSnapshot, revisions: Revisions) -> None:
     assert pull.merged_at is not None
     keep_version(context, assembly, pull.version)
+    keep_thread(context, assembly, pull)
     assembly.event("merged", pull.merged_at, "api_event", pull.version, pull.number, None)
     assembly.merges.append((pull, revisions))
 
