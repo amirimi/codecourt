@@ -38,6 +38,7 @@ from curator.domain.families import REGISTRY
 from curator.domain.selection import Remark, judgement, outlived, tally
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
+from curator.domain.bar import bar
 from curator.domain.evals import EvalInputs, EvalRefused, against
 from curator.domain.runs import CandidateRecord, ModelCall, RunCommand, RunManifest, RunMode
 from curator.services.assemble import owning_pull
@@ -53,7 +54,7 @@ from curator.services.ports import Http, ReplayMiss, Store
 from curator.services.reference import REFERENCE, reference_tree
 from curator.services.report import report_lines
 from curator.services.rulebook import PROMPTS, prompt
-from curator.services.runs import case_record, files_sha256, journey_records, manifest_lines, replay_differences, restore_tree, status_lines, tree_snapshot, written_keys
+from curator.services.runs import bar_lines, case_record, files_sha256, journey_records, manifest_lines, replay_differences, restore_tree, status_lines, tree_snapshot, written_keys
 from curator.services.tests_tier import SuiteTools, second_tier
 
 
@@ -432,6 +433,7 @@ def build_outcome(profile: str, cap: float, reports: tuple[FunctionReport, ...],
 
 def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: datetime | None, policy: Policy, checkout: Checkout, tree: Path, requests: tuple[ModelCall, ...]) -> RunManifest:
     builds = tuple(build for report in outcome.reports for build in report.builds)
+    policy_sha256, prompts_sha256 = current_hashes()
     return RunManifest(
         id=start.id,
         command=start.command,
@@ -441,8 +443,8 @@ def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: dat
         replays=outcome.replays,
         started_at=start.started_at,
         clock=clock,
-        policy_sha256=files_sha256((policy_file().read_bytes(),)),
-        prompts_sha256=files_sha256(prompt(name).encode() for name in PROMPTS),
+        policy_sha256=policy_sha256,
+        prompts_sha256=prompts_sha256,
         model=policy.model.id,
         cap_usd=outcome.cap,
         spent_usd=sum(report.cost() for report in outcome.reports),
@@ -593,8 +595,24 @@ def run_replay(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def current_hashes() -> tuple[str, str]:
+    """The policy and prompts hashes a run on this checkout records."""
+    return files_sha256((policy_file().read_bytes(),)), files_sha256(prompt(name).encode() for name in PROMPTS)
+
+
+def run_bar(store: FileStore) -> int:
+    policy_sha256, prompts_sha256 = current_hashes()
+    lines = bar(store.eval_reports(), store.manifests(), policy_sha256, prompts_sha256)
+    print("\n".join(bar_lines(lines)))
+    if all(line.met for line in lines):
+        return 0
+    return 1
+
+
 def run_status(arguments: argparse.Namespace) -> int:
     store = FileStore(arguments.store or home())
+    if arguments.bar:
+        return run_bar(store)
     manifests = store.manifests()
     evals = store.eval_reports()
     if arguments.run is not None:
@@ -637,12 +655,13 @@ def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, mode
 
 
 def current_inputs(source: str, runs: int, live: bool, policy: Policy) -> EvalInputs:
+    policy_sha256, prompts_sha256 = current_hashes()
     return EvalInputs(
         source=source,
         runs=runs,
         live=live,
-        policy_sha256=files_sha256((policy_file().read_bytes(),)),
-        prompts_sha256=files_sha256(prompt(name).encode() for name in PROMPTS),
+        policy_sha256=policy_sha256,
+        prompts_sha256=prompts_sha256,
         model=policy.model.id,
     )
 
@@ -856,6 +875,7 @@ def parser() -> argparse.ArgumentParser:
     licode_argument(replaying)
     status = actions.add_parser("status", help="Print every recorded run and eval: its spend, its hashes, and what became of each candidate.")
     status.add_argument("run", nargs="?", default=None, help="Print this run or eval alone.")
+    status.add_argument("--bar", action="store_true", help="Check every line of the bar from the run records, and exit 1 when one is not met.")
     evaluating = actions.add_parser("eval", help="Rebuild a recorded build several times, each from its own copy of the store, and compare the builds.")
     evaluating.add_argument("run", nargs="?", default=None, help="The recorded build to rebuild, or with --against the later eval.")
     evaluating.add_argument("--runs", type=int, default=3, help="How many builds to make.")

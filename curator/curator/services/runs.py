@@ -11,7 +11,8 @@ from pathlib import Path, PurePosixPath
 from typing import Literal
 
 from curator.domain.cache import CacheMiss, cache_misses
-from curator.domain.contracts import Beat, Evidence, EvidenceRef, JourneyPlan, Option, Sentence
+from curator.domain.bar import BarLine
+from curator.domain.contracts import Beat, Bundle, Evidence, EvidenceRef, JourneyPlan, Option, Sentence
 from curator.domain.evidence_text import quote_text, span_text
 from curator.domain.plan_reading import quote_for
 from curator.domain.runs import (
@@ -56,7 +57,20 @@ def restore_tree(store: Store, snapshot: str, root: Path) -> Path:
 
 def case_record(tree: Path, key: str) -> CaseRecord:
     folder = tree / "cases" / key
-    return CaseRecord(key=key, files={str(path.relative_to(folder)): hashlib.sha256(path.read_bytes()).hexdigest() for path in tree_files(folder)})
+    files = {str(path.relative_to(folder)): hashlib.sha256(path.read_bytes()).hexdigest() for path in tree_files(folder)}
+    bundle = Bundle.model_validate_json((folder / "evidence" / "bundle.json").read_bytes())
+    return CaseRecord(key=key, files=files, templated=bundle.plan.templated, flags=tuple(flag.flag for flag in bundle.flags))
+
+
+def bar_line(line: BarLine) -> str:
+    standing = "not met"
+    if line.met:
+        standing = "met"
+    return f"{line.measure}\t{standing}\t{line.detail}"
+
+
+def bar_lines(lines: tuple[BarLine, ...]) -> list[str]:
+    return [bar_line(line) for line in lines]
 
 
 def journey_reason(journey: Journey) -> str:

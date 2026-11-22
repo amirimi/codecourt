@@ -104,10 +104,13 @@ class ModelCall(Frozen):
 
 
 class CaseRecord(Frozen):
-    """A case the run wrote, by the SHA-256 of each of its files."""
+    """A case the run wrote, by the SHA-256 of each of its files, with the slots its bundle templated and the editorial
+    flags it raised. Both are empty in a record written before they were kept."""
 
     key: str
     files: dict[str, str]
+    templated: tuple[str, ...] = ()
+    flags: tuple[str, ...] = ()
 
 
 class RunManifest(Frozen):
