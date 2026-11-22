@@ -169,10 +169,20 @@ def test_against_marks_each_field_and_names_the_inputs_that_differ(source, repla
     assert any(line.strip().startswith("stable") and "| outcome" in line for line in printed.splitlines())
 
 
-def test_against_refuses_evals_of_different_source_runs(source, replayed, capsys):
-    other = forged(source, replayed, "other-source", {"inputs": replayed.inputs.model_copy(update={"source": "build-20261101T000000"})})
-    assert main(["--store", str(source.store.root), "eval", "--against", replayed.id, other.id]) == 2
+def test_against_refuses_evals_of_another_build_and_names_a_re_recorded_source_run_among_the_inputs(source, replayed, capsys):
+    unknown = forged(source, replayed, "no-run", {"inputs": replayed.inputs.model_copy(update={"source": "build-20261101T000000"})})
+    assert main(["--store", str(source.store.root), "eval", "--against", replayed.id, unknown.id]) == 2
+    assert "holds no run build-20261101T000000" in capsys.readouterr().err
+    other = source.run.model_copy(update={"id": "build-20261102T000000", "functions": ("src/requests/models.py::Response.json",)})
+    source.store.write_manifest(other)
+    elsewhere = forged(source, replayed, "other-build", {"inputs": replayed.inputs.model_copy(update={"source": other.id})})
+    assert main(["--store", str(source.store.root), "eval", "--against", replayed.id, elsewhere.id]) == 2
     assert "cannot be set side by side" in capsys.readouterr().err
+    again = source.run.model_copy(update={"id": "build-20261103T000000"})
+    source.store.write_manifest(again)
+    recorded = forged(source, replayed, "re-recorded", {"inputs": replayed.inputs.model_copy(update={"source": again.id})})
+    assert main(["--store", str(source.store.root), "eval", "--against", replayed.id, recorded.id]) == 0
+    assert "inputs that differ: source" in capsys.readouterr().out
 
 
 def test_against_an_incomplete_eval_is_partial_names_the_rest_and_reads_only_the_complete_builds(source, replayed, capsys):

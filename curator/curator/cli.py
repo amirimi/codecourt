@@ -679,8 +679,16 @@ def run_against(store: FileStore, arguments: argparse.Namespace) -> int:
         if found is None:
             raise CommandStopped(f"the store at {store.root} holds no eval {wanted}")
     assert earlier is not None and later is not None
-    print("\n".join(against_lines(against(earlier, later))))
+    print("\n".join(against_lines(against(earlier, later, build_target(store, earlier.inputs.source), build_target(store, later.inputs.source)))))
     return 0
+
+
+def build_target(store: FileStore, run_id: str) -> str:
+    """The profile and functions a recorded build ran on, which two evals must share to be set side by side."""
+    manifest = store.manifest(run_id)
+    if manifest is None:
+        raise CommandStopped(f"the store at {store.root} holds no run {run_id}")
+    return f"{manifest.profile} {', '.join(manifest.functions)}"
 
 
 def run_complete(store: FileStore, arguments: argparse.Namespace) -> int:

@@ -1,0 +1,2663 @@
+{
+  "schema_version": 1,
+  "id": "eval-20261122T071058",
+  "created_at": "2026-11-22T07:10:58.778669Z",
+  "inputs": {
+    "schema_version": 1,
+    "source": "build-20261122T071046",
+    "runs": 3,
+    "live": true,
+    "policy_sha256": "61a22fe943796e17e95da5bc1392e3942ed13bfd54da0b912e8f40b97c5d15d4",
+    "prompts_sha256": "5a2dd326ddf086946f466752298de81cd88bf3e6bf213e3a0a36a89126829f68",
+    "model": "anthropic/claude-sonnet-5.5"
+  },
+  "builds": [
+    {
+      "schema_version": 1,
+      "build": 1,
+      "attempt": 1,
+      "state": "complete",
+      "detail": "",
+      "run": "build-20261122T071058",
+      "spent_usd": 0.151533,
+      "stages": [
+        {
+          "schema_version": 1,
+          "stage": "editorial",
+          "requests": 1,
+          "cost_usd": 0.009474,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 1076
+        },
+        {
+          "schema_version": 1,
+          "stage": "frame",
+          "requests": 1,
+          "cost_usd": 0.022965,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 6231
+        },
+        {
+          "schema_version": 1,
+          "stage": "reveal",
+          "requests": 3,
+          "cost_usd": 0.086861,
+          "cache_read_tokens": 22564,
+          "cache_write_tokens": 11282
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_blind",
+          "requests": 1,
+          "cost_usd": 0.013074,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 1456
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_reveal",
+          "requests": 1,
+          "cost_usd": 0.019159,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 1895
+        }
+      ],
+      "journeys": [
+        {
+          "schema_version": 1,
+          "seed": "seed_psf-requests_857e9b7ac20c",
+          "family": "lineage",
+          "outcome": "written",
+          "reason": "every gate passed",
+          "stopped": null,
+          "stage": null,
+          "flags": [
+            "incoherent_order",
+            "answer_given_away"
+          ],
+          "decisions": [
+            {
+              "schema_version": 1,
+              "cut": "cut_89dbcc50599bc862",
+              "options": [
+                {
+                  "schema_version": 1,
+                  "role": "accept",
+                  "hunks": []
+                },
+                {
+                  "schema_version": 1,
+                  "role": "keep_existing",
+                  "hunks": []
+                }
+              ]
+            }
+          ],
+          "beats": [
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:entry",
+              "phase": "entry",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:explore",
+              "phase": "explore",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:decide",
+              "phase": "decide",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686",
+              "phase": "reveal",
+              "event": "ev_2a041e130e4f8686"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a",
+              "phase": "after",
+              "event": "ev_2775f7f1ae30ac5a"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39",
+              "phase": "after",
+              "event": "ev_56e6ac2479aaad39"
+            }
+          ],
+          "slots": [
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.area",
+              "text": "Redirects",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.context",
+              "text": "`rebuild_auth` runs when a session follows a redirect and decides whether the `Authorization` header stays on the new request. The change moves that decision into `should_strip_auth`, which compares the old and new URLs, and keeps an http to https upgrade on standard ports.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.situation",
+              "text": "Auth was stripped only on a host change; now a scheme or port change strips it too.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.title",
+              "text": "Strip Authorization header whenever root URL changes",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.topic",
+              "text": "Authorization on redirect",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.tab",
+              "text": "Released",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.text",
+              "text": "Requests 2.20.0 shipped it on 18 October 2018.",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.title",
+              "text": "Released in Requests 2.20.0",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.quote",
+              "text": "Content-Type header parsing is now case-insensitive (e.g. charset=utf8 v Charset=utf8).",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_e39cf5b84bc97f6d",
+                  "start": 165,
+                  "end": 256
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.aside",
+              "text": "Issue 4850 was reported on 29 October 2018.",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.tab",
+              "text": "Stripped auth reported",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text",
+              "text": "Issue 4850 said the authorization header was stripped and causing eventually 401 error. Before pull request 4851, `should_strip_auth` returned true for a redirect from `http://example.com:80/foo` to `http://example.com/bar`.",
+              "sentences": 2,
+              "claims": [
+                "claim_1279ebd2dd561044",
+                "claim_a0d64ba81a19626c"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.title",
+              "text": "A redirect stripped auth and caused a 401",
+              "sentences": 1,
+              "claims": [
+                "claim_a0d64ba81a19626c"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 132,
+                  "end": 132
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.quote",
+              "text": "The authorization header is stripped and causing eventually 401 error.",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_57e075c3ee22da3f",
+                  "start": 447,
+                  "end": 517
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.aside",
+              "text": "At the newest change to the function, the same call returned False.",
+              "sentences": 1,
+              "claims": [
+                "claim_fe41fff8cb1f5ef5"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.tab",
+              "text": "Released",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.text",
+              "text": "Requests 2.20.1 shipped it on 8 November 2018.",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.title",
+              "text": "Released in Requests 2.20.1",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.quote",
+              "text": "Fixed bug with unintended Authorization header stripping for redirects using default ports (http/80, https/443).",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_ba59912cdc7db75f",
+                  "start": 163,
+                  "end": 277
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.label",
+              "text": "Strip when root URL changes",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.detail",
+              "text": "Moves the check into `should_strip_auth`, which compares scheme, host and port.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.response",
+              "text": "Shipping it, `should_strip_auth(\"https://example.com:443/foo\", \"https://example.com/bar\")` returns `True`; after pull request 4851, the same call returned False.",
+              "sentences": 1,
+              "claims": [
+                "claim_00bfa760c75abf99",
+                "claim_a11aec394dedbae7"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 122,
+                  "end": 122
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 132,
+                  "end": 132
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 255,
+                  "end": 255
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.label",
+              "text": "Keep the hostname-only check",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.detail",
+              "text": "Auth is stripped only when the hostname differs; scheme and port changes keep it.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.response",
+              "text": "Keeping the old code leaves issue 4716 standing, which said: \"The credentials that were intended to be sent over TLS were transmitted in plaintext with the redirected request.\"",
+              "sentences": 1,
+              "claims": [
+                "claim_71c89112e2dfb711"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 245,
+                  "end": 245
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 246,
+                  "end": 246
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "payoff",
+              "text": "When a redirect check compares only part of a URL, probe equivalent spellings of the same origin, because a stricter comparison can change results for inputs that should match.",
+              "sentences": 1,
+              "claims": [
+                "claim_1279ebd2dd561044",
+                "claim_acf6588aa9f8a167"
+              ],
+              "citations": []
+            }
+          ],
+          "gates": [
+            {
+              "schema_version": 1,
+              "id": "W1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "W2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P9",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P10",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P11",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "K1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "R1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L2",
+              "passed": true
+            }
+          ],
+          "templated": [
+            "accept.response",
+            "keep_existing.response"
+          ],
+          "review": [
+            {
+              "schema_version": 1,
+              "rule": "B1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S8",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U5",
+              "verdict": "yes"
+            }
+          ]
+        }
+      ],
+      "misses": []
+    },
+    {
+      "schema_version": 1,
+      "build": 2,
+      "attempt": 1,
+      "state": "complete",
+      "detail": "",
+      "run": "build-20261122T071224",
+      "spent_usd": 0.131538,
+      "stages": [
+        {
+          "schema_version": 1,
+          "stage": "editorial",
+          "requests": 1,
+          "cost_usd": 0.009586,
+          "cache_read_tokens": 1076,
+          "cache_write_tokens": 0
+        },
+        {
+          "schema_version": 1,
+          "stage": "frame",
+          "requests": 1,
+          "cost_usd": 0.007861,
+          "cache_read_tokens": 6231,
+          "cache_write_tokens": 0
+        },
+        {
+          "schema_version": 1,
+          "stage": "reveal",
+          "requests": 3,
+          "cost_usd": 0.075821,
+          "cache_read_tokens": 26676,
+          "cache_write_tokens": 7200
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_blind",
+          "requests": 1,
+          "cost_usd": 0.00965,
+          "cache_read_tokens": 1456,
+          "cache_write_tokens": 0
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_reveal",
+          "requests": 2,
+          "cost_usd": 0.02862,
+          "cache_read_tokens": 3790,
+          "cache_write_tokens": 0
+        }
+      ],
+      "journeys": [
+        {
+          "schema_version": 1,
+          "seed": "seed_psf-requests_857e9b7ac20c",
+          "family": "lineage",
+          "outcome": "written",
+          "reason": "every gate passed",
+          "stopped": null,
+          "stage": null,
+          "flags": [],
+          "decisions": [
+            {
+              "schema_version": 1,
+              "cut": "cut_89dbcc50599bc862",
+              "options": [
+                {
+                  "schema_version": 1,
+                  "role": "accept",
+                  "hunks": []
+                },
+                {
+                  "schema_version": 1,
+                  "role": "keep_existing",
+                  "hunks": []
+                }
+              ]
+            }
+          ],
+          "beats": [
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:entry",
+              "phase": "entry",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:explore",
+              "phase": "explore",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:decide",
+              "phase": "decide",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686",
+              "phase": "reveal",
+              "event": "ev_2a041e130e4f8686"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a",
+              "phase": "after",
+              "event": "ev_2775f7f1ae30ac5a"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39",
+              "phase": "after",
+              "event": "ev_56e6ac2479aaad39"
+            }
+          ],
+          "slots": [
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.area",
+              "text": "Redirects",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.context",
+              "text": "`rebuild_auth` runs when a session follows a redirect and rebuilds the prepared request's headers. It decides whether the `Authorization` header goes along to the new URL, and then may apply `.netrc` credentials for the new host.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.situation",
+              "text": "Redirects dropped `Authorization` only when the hostname changed; now a change of scheme or port drops it too.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.title",
+              "text": "Strip Authorization header whenever root URL changes",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.topic",
+              "text": "Authorization on redirect",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.tab",
+              "text": "Released",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.text",
+              "text": "Requests 2.20.0 shipped it on 18 October 2018.",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.title",
+              "text": "Released in Requests 2.20.0",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.quote",
+              "text": "Content-Type header parsing is now case-insensitive (e.g. charset=utf8 v Charset=utf8).",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_e39cf5b84bc97f6d",
+                  "start": 165,
+                  "end": 256
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.aside",
+              "text": "Issue 4850 was reported on 29 October 2018.",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.tab",
+              "text": "The report",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text",
+              "text": "Issue 4850 was opened on 29 October 2018.",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60",
+                "claim_a0d64ba81a19626c"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.title",
+              "text": "Default ports still stripped Authorization",
+              "sentences": 1,
+              "claims": [
+                "claim_49f6d7ca54d79253"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 132,
+                  "end": 132
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.quote",
+              "text": "The authorization header is stripped and causing eventually 401 error.",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_57e075c3ee22da3f",
+                  "start": 447,
+                  "end": 517
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.aside",
+              "text": "At the newest change to the function, the same call returned False.",
+              "sentences": 1,
+              "claims": [
+                "claim_fe41fff8cb1f5ef5"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.tab",
+              "text": "Released",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.text",
+              "text": "Requests 2.20.1 shipped it on 8 November 2018.",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.title",
+              "text": "Released in Requests 2.20.1",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.quote",
+              "text": "Fixed bug with unintended Authorization header stripping for redirects using default ports (http/80, https/443).",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_ba59912cdc7db75f",
+                  "start": 163,
+                  "end": 277
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.label",
+              "text": "Strip auth when root URL changes",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.detail",
+              "text": "`should_strip_auth` strips on a scheme or port change, with an http to https exception.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.response",
+              "text": "It would have shipped stripping on scheme changes, so https to http returned true. Its head also stripped for port 80 to the default port; pull request 4851 changed that.",
+              "sentences": 2,
+              "claims": [
+                "claim_0a4fa1e690894c6d",
+                "claim_49f6d7ca54d79253",
+                "claim_890db5e8e4ca8962"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 118,
+                  "end": 118
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 255,
+                  "end": 255
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.label",
+              "text": "Keep the hostname-only comparison",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.detail",
+              "text": "`rebuild_auth` compares hostnames only, so same-host redirects keep `Authorization`.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.response",
+              "text": "It would have kept hostname-only comparison, leaving the https to http case in issue 4716 open. The change brought default-port stripping, which a release note called unintended.",
+              "sentences": 2,
+              "claims": [
+                "claim_6c8f02666c5b62e4",
+                "claim_acb3f7a8f1f6272b",
+                "claim_ee18f32b840bb3e0"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 245,
+                  "end": 245
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 246,
+                  "end": 246
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "payoff",
+              "text": "When a credential check compares origins, test the default-port spellings of one origin, since they can disagree with the explicit form.",
+              "sentences": 1,
+              "claims": [
+                "claim_49f6d7ca54d79253",
+                "claim_acf6588aa9f8a167"
+              ],
+              "citations": []
+            }
+          ],
+          "gates": [
+            {
+              "schema_version": 1,
+              "id": "W1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "W2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P9",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P10",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P11",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "K1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "R1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L2",
+              "passed": true
+            }
+          ],
+          "templated": [
+            "R2.text"
+          ],
+          "review": [
+            {
+              "schema_version": 1,
+              "rule": "B1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S6",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S7",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S8",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S9",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U5",
+              "verdict": "yes"
+            }
+          ]
+        }
+      ],
+      "misses": []
+    },
+    {
+      "schema_version": 1,
+      "build": 3,
+      "attempt": 1,
+      "state": "complete",
+      "detail": "",
+      "run": "build-20261122T071347",
+      "spent_usd": 0.125578,
+      "stages": [
+        {
+          "schema_version": 1,
+          "stage": "editorial",
+          "requests": 1,
+          "cost_usd": 0.00648,
+          "cache_read_tokens": 1076,
+          "cache_write_tokens": 0
+        },
+        {
+          "schema_version": 1,
+          "stage": "frame",
+          "requests": 1,
+          "cost_usd": 0.008111,
+          "cache_read_tokens": 6231,
+          "cache_write_tokens": 0
+        },
+        {
+          "schema_version": 1,
+          "stage": "reveal",
+          "requests": 3,
+          "cost_usd": 0.074118,
+          "cache_read_tokens": 26640,
+          "cache_write_tokens": 7182
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_blind",
+          "requests": 1,
+          "cost_usd": 0.009454,
+          "cache_read_tokens": 1456,
+          "cache_write_tokens": 0
+        },
+        {
+          "schema_version": 1,
+          "stage": "review_reveal",
+          "requests": 2,
+          "cost_usd": 0.027415,
+          "cache_read_tokens": 3790,
+          "cache_write_tokens": 0
+        }
+      ],
+      "journeys": [
+        {
+          "schema_version": 1,
+          "seed": "seed_psf-requests_857e9b7ac20c",
+          "family": "lineage",
+          "outcome": "written",
+          "reason": "every gate passed",
+          "stopped": null,
+          "stage": null,
+          "flags": [
+            "incoherent_order",
+            "answer_given_away"
+          ],
+          "decisions": [
+            {
+              "schema_version": 1,
+              "cut": "cut_89dbcc50599bc862",
+              "options": [
+                {
+                  "schema_version": 1,
+                  "role": "accept",
+                  "hunks": []
+                },
+                {
+                  "schema_version": 1,
+                  "role": "keep_existing",
+                  "hunks": []
+                }
+              ]
+            }
+          ],
+          "beats": [
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:entry",
+              "phase": "entry",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:explore",
+              "phase": "explore",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:decide",
+              "phase": "decide",
+              "event": null
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686",
+              "phase": "reveal",
+              "event": "ev_2a041e130e4f8686"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a",
+              "phase": "after",
+              "event": "ev_2775f7f1ae30ac5a"
+            },
+            {
+              "schema_version": 1,
+              "id": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39",
+              "phase": "after",
+              "event": "ev_56e6ac2479aaad39"
+            }
+          ],
+          "slots": [
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.area",
+              "text": "Redirects",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.context",
+              "text": "`rebuild_auth` runs on a redirect and decides whether the prepared request keeps its `Authorization` header. The change moves that decision into a new `should_strip_auth` method that compares the old and new URLs.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.situation",
+              "text": "Auth was stripped only on a hostname change; now a scheme or port change strips it too.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.title",
+              "text": "Strip Authorization header whenever root URL changes",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:entry.topic",
+              "text": "Authorization on redirect",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.tab",
+              "text": "Released",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.text",
+              "text": "Requests 2.20.0 shipped it on 18 October 2018.",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.title",
+              "text": "Released in Requests 2.20.0",
+              "sentences": 1,
+              "claims": [
+                "claim_30d3313318005476"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:reveal:ev_2a041e130e4f8686.quote",
+              "text": "Content-Type header parsing is now case-insensitive (e.g. charset=utf8 v Charset=utf8).",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_e39cf5b84bc97f6d",
+                  "start": 165,
+                  "end": 256
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.tab",
+              "text": "The report",
+              "sentences": 1,
+              "claims": [
+                "claim_62b1d3455926fb60"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text",
+              "text": "Issue 4850 said the authorization header was stripped and caused a 401 error. At the base of pull request 4851, the check returned true for port 80 redirected to the same host with no port.",
+              "sentences": 2,
+              "claims": [
+                "claim_1279ebd2dd561044",
+                "claim_a0d64ba81a19626c"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.title",
+              "text": "A report of stripped auth",
+              "sentences": 1,
+              "claims": [
+                "claim_a0d64ba81a19626c"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 132,
+                  "end": 132
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.quote",
+              "text": "The authorization header is stripped and causing eventually 401 error.",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_57e075c3ee22da3f",
+                  "start": 447,
+                  "end": 517
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.aside",
+              "text": "At the newest change to the function, the same call returned False.",
+              "sentences": 1,
+              "claims": [
+                "claim_fe41fff8cb1f5ef5"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.tab",
+              "text": "Released",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.text",
+              "text": "Requests 2.20.1 shipped it on 8 November 2018.",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.title",
+              "text": "Released in Requests 2.20.1",
+              "sentences": 1,
+              "claims": [
+                "claim_f71b3b3206f160ba"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "cut_89dbcc50599bc862:after:ev_56e6ac2479aaad39.quote",
+              "text": "Fixed bug with unintended Authorization header stripping for redirects using default ports (http/80, https/443).",
+              "sentences": 1,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_ba59912cdc7db75f",
+                  "start": 163,
+                  "end": 277
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.label",
+              "text": "Strip auth when the root URL changes",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.detail",
+              "text": "Adds `should_strip_auth`, which compares hostname, scheme and port of both URLs.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.response",
+              "text": "It would have shipped stripping on a scheme or port change; https to http returned true. But port 80 to no port also returned true, and pull request 4851 made it false.",
+              "sentences": 2,
+              "claims": [
+                "claim_0a4fa1e690894c6d",
+                "claim_49f6d7ca54d79253",
+                "claim_890db5e8e4ca8962"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:accept.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 122,
+                  "end": 122
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 132,
+                  "end": 132
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_c5b5f7d3a9c644ea",
+                  "start": 255,
+                  "end": 255
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.label",
+              "text": "Keep the hostname-only comparison",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.detail",
+              "text": "Auth is removed only when the hostname differs, so same-host redirects keep it.",
+              "sentences": 1,
+              "claims": [],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.response",
+              "text": "It would have kept the hostname-only check, so https to http on one host kept its header. It would have skipped the default-port stripping the history says was fixed.",
+              "sentences": 2,
+              "claims": [
+                "claim_6c8f02666c5b62e4",
+                "claim_ee18f32b840bb3e0"
+              ],
+              "citations": []
+            },
+            {
+              "schema_version": 1,
+              "name": "option:keep_existing.cites",
+              "text": "",
+              "sentences": 0,
+              "claims": [],
+              "citations": [
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 245,
+                  "end": 245
+                },
+                {
+                  "schema_version": 1,
+                  "version": "av_da9d6091dad5cddf",
+                  "start": 246,
+                  "end": 246
+                }
+              ]
+            },
+            {
+              "schema_version": 1,
+              "name": "payoff",
+              "text": "When a security check compares parts of a URL, test the default-port and explicit-port forms of one address, since they differ in text but not in meaning.",
+              "sentences": 1,
+              "claims": [
+                "claim_acf6588aa9f8a167"
+              ],
+              "citations": []
+            }
+          ],
+          "gates": [
+            {
+              "schema_version": 1,
+              "id": "W1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "W2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "S3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "C7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "T5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P9",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P10",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "P11",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "K1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E2",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E3",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E4",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E5",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E6",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E7",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "E8",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "R1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L1",
+              "passed": true
+            },
+            {
+              "schema_version": 1,
+              "id": "L2",
+              "passed": true
+            }
+          ],
+          "templated": [],
+          "review": [
+            {
+              "schema_version": 1,
+              "rule": "B1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "B5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S5",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S6",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S7",
+              "verdict": "unsure"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S8",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "sentence:S9",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U1",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U2",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U3",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U4",
+              "verdict": "yes"
+            },
+            {
+              "schema_version": 1,
+              "rule": "U5",
+              "verdict": "yes"
+            }
+          ]
+        }
+      ],
+      "misses": []
+    }
+  ],
+  "attempts": [
+    {
+      "schema_version": 1,
+      "attempt": 1,
+      "builds": [
+        1,
+        2,
+        3
+      ],
+      "cap_usd": 0.75,
+      "spent_usd": 0.408649
+    }
+  ],
+  "spent_usd": 0.408649,
+  "comparison": {
+    "schema_version": 1,
+    "baseline": 1,
+    "compared": [
+      1,
+      2,
+      3
+    ],
+    "differences": [
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "templated slots",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "R2.text",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "templated slots",
+        "kind": "removed",
+        "baseline": "accept.response",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "templated slots",
+        "kind": "removed",
+        "baseline": "keep_existing.response",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "editorial flags",
+        "kind": "removed",
+        "baseline": "answer_given_away",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "editorial flags",
+        "kind": "removed",
+        "baseline": "incoherent_order",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_62b1d3455926fb60",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text claims",
+        "kind": "removed",
+        "baseline": "claim_1279ebd2dd561044",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.text sentences",
+        "kind": "changed",
+        "baseline": "2",
+        "found": "1",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.title claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_49f6d7ca54d79253",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.title claims",
+        "kind": "removed",
+        "baseline": "claim_a0d64ba81a19626c",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.cites lines of av_c5b5f7d3a9c644ea",
+        "kind": "changed",
+        "baseline": "122-122, 132-132, 255-255",
+        "found": "118-118, 255-255",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_0a4fa1e690894c6d",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_49f6d7ca54d79253",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_890db5e8e4ca8962",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "removed",
+        "baseline": "claim_00bfa760c75abf99",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "removed",
+        "baseline": "claim_a11aec394dedbae7",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response sentences",
+        "kind": "changed",
+        "baseline": "1",
+        "found": "2",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_6c8f02666c5b62e4",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_acb3f7a8f1f6272b",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_ee18f32b840bb3e0",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response claims",
+        "kind": "removed",
+        "baseline": "claim_71c89112e2dfb711",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response sentences",
+        "kind": "changed",
+        "baseline": "1",
+        "found": "2",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot payoff claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_49f6d7ca54d79253",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 2,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot payoff claims",
+        "kind": "removed",
+        "baseline": "claim_1279ebd2dd561044",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "templated slots",
+        "kind": "removed",
+        "baseline": "accept.response",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "templated slots",
+        "kind": "removed",
+        "baseline": "keep_existing.response",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slots",
+        "kind": "removed",
+        "baseline": "cut_89dbcc50599bc862:after:ev_2775f7f1ae30ac5a.aside",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_0a4fa1e690894c6d",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_49f6d7ca54d79253",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_890db5e8e4ca8962",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "removed",
+        "baseline": "claim_00bfa760c75abf99",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response claims",
+        "kind": "removed",
+        "baseline": "claim_a11aec394dedbae7",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:accept.response sentences",
+        "kind": "changed",
+        "baseline": "1",
+        "found": "2",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_6c8f02666c5b62e4",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response claims",
+        "kind": "added",
+        "baseline": "absent",
+        "found": "claim_ee18f32b840bb3e0",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response claims",
+        "kind": "removed",
+        "baseline": "claim_71c89112e2dfb711",
+        "found": "absent",
+        "decides": true
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot option:keep_existing.response sentences",
+        "kind": "changed",
+        "baseline": "1",
+        "found": "2",
+        "decides": false
+      },
+      {
+        "schema_version": 1,
+        "build": 3,
+        "journey": "seed_psf-requests_857e9b7ac20c lineage",
+        "field": "slot payoff claims",
+        "kind": "removed",
+        "baseline": "claim_1279ebd2dd561044",
+        "found": "absent",
+        "decides": true
+      }
+    ],
+    "verdict": "disagree"
+  },
+  "quality": [
+    {
+      "schema_version": 1,
+      "build": 1,
+      "templated": [
+        "accept.response",
+        "keep_existing.response"
+      ],
+      "flags": [
+        "incoherent_order",
+        "answer_given_away"
+      ],
+      "refusals": {},
+      "requests": {
+        "editorial": 1,
+        "frame": 1,
+        "reveal": 3,
+        "review_blind": 1,
+        "review_reveal": 1
+      }
+    },
+    {
+      "schema_version": 1,
+      "build": 2,
+      "templated": [
+        "R2.text"
+      ],
+      "flags": [],
+      "refusals": {},
+      "requests": {
+        "editorial": 1,
+        "frame": 1,
+        "reveal": 3,
+        "review_blind": 1,
+        "review_reveal": 2
+      }
+    },
+    {
+      "schema_version": 1,
+      "build": 3,
+      "templated": [],
+      "flags": [
+        "incoherent_order",
+        "answer_given_away"
+      ],
+      "refusals": {
+        "sentence:S7": 1
+      },
+      "requests": {
+        "editorial": 1,
+        "frame": 1,
+        "reveal": 3,
+        "review_blind": 1,
+        "review_reveal": 2
+      }
+    }
+  ]
+}

@@ -2,7 +2,8 @@
 
 The report holds each build's state, journeys and cost by stage, every attempt with its cap and spend, the inputs the
 builds ran on, the comparison and its verdict, and what code counts of each build's quality. Two reports of the same
-source run can be set side by side, field by field, with the inputs that differ between them named. When either eval
+build target, one profile and its functions, can be set side by side, field by field, with the inputs that differ
+between them named, a re-recorded source run among them. When either eval
 is incomplete the comparison is partial: it reads only the complete builds and names the state of the rest.
 """
 
@@ -16,7 +17,7 @@ from curator.domain.compare import BuildRecord, BuildState, Comparison, FieldSta
 from curator.domain.contracts import Frozen
 from curator.domain.runs import JourneyRecord
 
-COMPARED_INPUTS = ("runs", "live", "policy_sha256", "prompts_sha256", "model")
+COMPARED_INPUTS = ("source", "runs", "live", "policy_sha256", "prompts_sha256", "model")
 
 
 class EvalRefused(RuntimeError):
@@ -158,10 +159,11 @@ def complete_records(report: EvalReport) -> tuple[BuildRecord, ...]:
     return tuple(build_record(build) for build in report.builds if build.state == "complete")
 
 
-def against(earlier: EvalReport, later: EvalReport) -> Against:
-    """Two evals of one source run, field by field, partial when either is incomplete."""
-    if earlier.inputs.source != later.inputs.source:
-        raise EvalRefused(f"{earlier.id} rebuilt {earlier.inputs.source} and {later.id} rebuilt {later.inputs.source}, so they cannot be set side by side")
+def against(earlier: EvalReport, later: EvalReport, earlier_target: str, later_target: str) -> Against:
+    """Two evals of one build target, field by field, partial when either is incomplete. Each target names the source
+    run's profile and functions, so a re-recorded run of the same build compares with the run it replaced."""
+    if earlier_target != later_target:
+        raise EvalRefused(f"{earlier.id} rebuilt {earlier_target} and {later.id} rebuilt {later_target}, so they cannot be set side by side")
     for report in (earlier, later):
         if not complete_records(report):
             raise EvalRefused(f"{report.id} has no complete build to set beside the other")
