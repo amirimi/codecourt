@@ -7,9 +7,11 @@ after a signed-in call. This is the declaration Google asks of a page whose text
 from __future__ import annotations
 
 import json
+from datetime import UTC, date, datetime, time
 from typing import assert_never
 
 from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage
+from app.link_preview import case_card, image_address
 from app.practice import Journey
 from app.search_copy import SITE_NAME, search_copy
 
@@ -45,6 +47,11 @@ def website(origin: str) -> dict[str, object]:
     }
 
 
+def start_of(day: date) -> str:
+    """The first moment of a day in UTC. Google asks for a time and a zone, and the copy keeps only days."""
+    return datetime.combine(day, time.min, tzinfo=UTC).isoformat()
+
+
 def article(origin: str, page: CasePage) -> dict[str, object]:
     copy = search_copy().cases[page.case.key]
     return {
@@ -52,9 +59,10 @@ def article(origin: str, page: CasePage) -> dict[str, object]:
         "@type": "Article",
         "headline": copy.page.title,
         "description": copy.page.description,
+        "image": image_address(case_card(page.case), origin),
         "author": AUTHOR,
-        "datePublished": copy.published.isoformat(),
-        "dateModified": copy.modified(page.case).isoformat(),
+        "datePublished": start_of(copy.published),
+        "dateModified": start_of(copy.modified(page.case)),
         "mainEntityOfPage": f"{origin}{page.path}",
         "isAccessibleForFree": False,
         "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": GATED_SELECTOR},
