@@ -58,9 +58,9 @@ def secrets_of(case: Case) -> list[str]:
     return [case.lesson, case.provenance.note, *(event.text for event in case.unwind), *(event.title for event in case.unwind)]
 
 
-def test_the_indexable_pages_are_home_journeys_about_and_every_journey_and_case():
+def test_the_indexable_pages_are_the_six_site_pages_and_every_journey_and_case():
     cases = sum(len(journey.cases) for journey in journeys())
-    assert len(PAGES) == 3 + len(journeys()) + cases == 28
+    assert len(PAGES) == 6 + len(journeys()) + cases == 31
 
 
 @pytest.mark.parametrize("page", CASE_PAGES, ids=page_id)

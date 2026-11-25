@@ -1,9 +1,10 @@
 import {useEffect} from 'react'
 import {Route, Routes, useLocation} from 'react-router-dom'
-import {Stack} from '@primer/react'
+import {PageLayout} from '@primer/react'
 import {AppHeader} from './components/AppHeader'
 import {IdentityNotice} from './components/account/IdentityNotice'
 import {ShortcutsDialog} from './components/ShortcutsDialog'
+import {PublicationLayout} from './components/PageShell'
 import {WayOut} from './components/AsyncState'
 import {AboutScreen} from './screens/AboutScreen'
 import {CaseScreen} from './screens/CaseScreen'
@@ -18,6 +19,7 @@ import {SettingsLayout} from './screens/settings/SettingsLayout'
 import {TopicsSection} from './screens/settings/TopicsSection'
 import {JourneyScreen} from './screens/JourneyScreen'
 import {JourneysScreen} from './screens/JourneysScreen'
+import {SitePageScreen} from './screens/SitePageScreen'
 import {WelcomeScreen} from './screens/welcome/WelcomeScreen'
 import {RuntimeLayout} from './runtime/RuntimeProvider'
 import {titled, useDocumentTitle} from './pageTitle'
@@ -25,11 +27,15 @@ import {titled, useDocumentTitle} from './pageTitle'
 function NotFound() {
   useDocumentTitle(titled('Not found'))
   return (
-    <Stack as="main" className="async-state register-publication" align="center" gap="condensed">
-      <p className="eyebrow">404</p>
-      <h1 className="display display-medium">Nothing lives at this address.</h1>
-      <WayOut />
-    </Stack>
+    <PublicationLayout>
+      <PageLayout.Content>
+        <div className="async-state">
+          <p className="eyebrow">404</p>
+          <h1 className="display display-medium">Nothing lives at this address.</h1>
+          <WayOut />
+        </div>
+      </PageLayout.Content>
+    </PublicationLayout>
   )
 }
 
@@ -58,6 +64,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomeScreen />} />
         <Route path="/about" element={<AboutScreen />} />
+        <Route path="/contact" element={<SitePageScreen pageKey="contact" />} />
+        <Route path="/privacy" element={<SitePageScreen pageKey="privacy" />} />
+        <Route path="/terms" element={<SitePageScreen pageKey="terms" />} />
         <Route path="/journeys" element={<JourneysScreen />} />
         <Route path="/journeys/:journeyKey" element={<JourneyScreen />} />
         <Route path="/cases/:caseKey" element={<CaseScreen />} />

@@ -2,7 +2,6 @@ import {PageLayout, Stack} from '@primer/react'
 import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {PublicationLayout} from '../components/PageShell'
-import {SiteFooter} from '../components/SiteFooter'
 import {JourneyEntry} from '../components/journey/JourneyEntry'
 import type {JourneysResponse} from '../types'
 import {JOURNEYS_TITLE, useDocumentTitle} from '../pageTitle'
@@ -32,7 +31,6 @@ export function JourneysScreen() {
           ))}
         </Stack>
       </PageLayout.Content>
-      <SiteFooter />
     </PublicationLayout>
   )
 }

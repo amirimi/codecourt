@@ -1,9 +1,13 @@
 import type {PropsWithChildren} from 'react'
 import {PageLayout} from '@primer/react'
+import {SiteFooter} from './SiteFooter'
 
-type Width = 'medium' | 'large' | 'xlarge'
+export type PublicationWidth = 'medium' | 'large' | 'xlarge'
 
-export function PublicationLayout({children, width = 'medium'}: PropsWithChildren<{width?: Width}>) {
+type Props = PropsWithChildren<{width?: PublicationWidth}>
+
+/** The publication page alone, for a screen that keeps its own actions at the bottom. */
+export function PublicationShell({children, width = 'medium'}: Props) {
   return (
     <PageLayout
       containerWidth={width}
@@ -14,5 +18,15 @@ export function PublicationLayout({children, width = 'medium'}: PropsWithChildre
     >
       {children}
     </PageLayout>
+  )
+}
+
+/** A publication page, closed by the site's footer. */
+export function PublicationLayout({children, width = 'medium'}: Props) {
+  return (
+    <div className="publication-page">
+      <PublicationShell width={width}>{children}</PublicationShell>
+      <SiteFooter width={width} />
+    </div>
   )
 }

@@ -17,11 +17,21 @@ from typing import assert_never
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markupsafe import Markup
 
-from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, indexable_pages
+from app.addresses import (
+    AboutPage,
+    CasePage,
+    HomePage,
+    IndexablePage,
+    JourneyPage,
+    JourneysPage,
+    SitePage,
+    indexable_pages,
+)
 from app.case_payloads import specimen_payload, taken_heading, unwind_payload
 from app.patches import patch_summary
 from app.practice import journeys
 from app.search_copy import PageCopy, search_copy, tab_title
+from app.site_pages import site_pages
 from app.structured_data import as_script_text, structured_data
 
 
@@ -68,6 +78,8 @@ def copy_of(page: IndexablePage) -> PageCopy:
             return copy.pages["journeys"]
         case AboutPage():
             return copy.pages["about"]
+        case SitePage():
+            return copy.pages[page.key]
         case JourneyPage():
             return copy.journeys[page.journey.key]
         case CasePage():
@@ -85,6 +97,8 @@ def visible_text(page: IndexablePage) -> str:
             return render("journeys.html", {"heading": JOURNEYS_HEADING, "lede": JOURNEYS_LEDE, "journeys": journeys()})
         case AboutPage():
             return render("about.html", {"journeys": journeys()})
+        case SitePage():
+            return render("site_page.html", {"page": site_pages()[page.key]})
         case JourneyPage():
             return render("journey.html", {"journey": page.journey})
         case CasePage():
@@ -103,7 +117,7 @@ def gated_text(page: IndexablePage) -> str:
                 "taken_heading": taken_heading(page.case),
             }
             return render("outcome.html", context)
-        case HomePage() | JourneysPage() | AboutPage() | JourneyPage():
+        case HomePage() | JourneysPage() | AboutPage() | SitePage() | JourneyPage():
             return ""
         case _:
             assert_never(page)

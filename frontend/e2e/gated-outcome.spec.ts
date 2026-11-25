@@ -51,7 +51,7 @@ test('a signed-in call shows the outcome the page was carrying', async ({page}) 
 test('the server and the app give every page the same title and the same heading', async ({page, request}) => {
   const sitemap = await (await request.get('/sitemap.xml')).text()
   const paths = [...sitemap.matchAll(/<loc>[a-z]+:\/\/[^/]+([^<]*)<\/loc>/g)].map((match) => match[1])
-  expect(paths).toHaveLength(28)
+  expect(paths).toHaveLength(31)
   for (const path of paths) {
     const html = await (await request.get(path)).text()
     const heading = /<h1>([^<]*)<\/h1>/.exec(html)
@@ -75,7 +75,7 @@ test('without scripts a page shows its change and not its outcome', async ({brow
 
 test('About is one link from Home and reaches every case', async ({page}) => {
   await page.goto('/')
-  await page.getByRole('link', {name: 'About'}).click()
+  await page.getByRole('navigation', {name: 'Footer'}).getByRole('link', {name: 'About us'}).click()
   await expect(page.getByRole('heading', {level: 1, name: 'About LiCode'})).toBeVisible()
   await expect(page.locator('a[href^="/cases/"]')).toHaveCount(16)
 })

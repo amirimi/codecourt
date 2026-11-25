@@ -587,6 +587,23 @@ export interface AboutJourney {
   cases: Array<{key: string; title: string; url: string}>
 }
 
+export interface SitePageSegment {
+  text: string
+  href: string | null
+}
+
+export interface SitePageSection {
+  heading: string | null
+  paragraphs: SitePageSegment[][]
+}
+
+export interface SitePageResponse {
+  page_title: string
+  heading: string
+  updated: string | null
+  sections: SitePageSection[]
+}
+
 export interface AboutResponse {
   journeys: AboutJourney[]
 }

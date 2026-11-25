@@ -20,6 +20,7 @@ from app.addresses import (
     Missing,
     Moved,
     PrivatePage,
+    SitePage,
     address_of,
 )
 from app.analytics import tracker_tag
@@ -49,7 +50,7 @@ class PageDocuments:
                 return HTMLResponse(self.document(address.path, unindexed_head(address.path), EMPTY_ROOT), status_code=404)
             case PrivatePage():
                 return HTMLResponse(self.document(address.path, unindexed_head(address.path), EMPTY_ROOT))
-            case HomePage() | JourneysPage() | AboutPage() | JourneyPage() | CasePage():
+            case HomePage() | JourneysPage() | AboutPage() | SitePage() | JourneyPage() | CasePage():
                 return HTMLResponse(self.indexable(address))
             case _:
                 assert_never(address)

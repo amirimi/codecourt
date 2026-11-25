@@ -10,7 +10,7 @@ The backend splits by responsibility.
 
 | Module | Holds |
 | --- | --- |
-| `app/main.py` | The FastAPI app, the identity and CSRF middleware, and the Home, Journeys, About, Patterns and Settings routes |
+| `app/main.py` | The FastAPI app, the identity and CSRF middleware, and the Home, Journeys, About, site page, Patterns and Settings routes |
 | `app/config.py` | The only reader of the environment, with production's fail-closed checks |
 | `app/db.py` | The SQLAlchemy models |
 | `app/migrate.py`, `app/migrations/` | The migration runner, the frozen baseline, and the Alembic revisions |
@@ -28,6 +28,7 @@ The backend splits by responsibility.
 | `app/addresses.py` | What each address outside the API answers: an indexable page, a private page, a permanent move or a 404 |
 | `app/search_copy.py`, `app/search_copy.yaml` | The title and description of every indexable page, and the rules they must pass |
 | `app/search_pages.py`, `app/templates/` | The text of every indexable page, with a case's outcome in its gated section |
+| `app/site_pages.py`, `app/site_pages.yaml` | The text of Contact, Privacy and Terms, which the server templates and the screens share |
 | `app/structured_data.py` | The JSON-LD of every indexable page, which declares the gate |
 | `app/crawl_files.py` | `robots.txt`, `sitemap.xml` and `llms.txt` |
 | `app/page_document.py` | The HTML document for an address, from the built page shell, its head tags and its text |

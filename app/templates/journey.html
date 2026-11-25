@@ -3,4 +3,5 @@
   <p>{{ journey.destination }}</p>
   <p>{{ journey.introduction }}</p>
   <p><a href="/cases/{{ journey.cases[0].key }}">{{ journey.cases[0].title | inline_code }}</a></p>
+  {% include "footer.html" %}
 </main>

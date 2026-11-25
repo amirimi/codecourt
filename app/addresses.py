@@ -12,6 +12,7 @@ from functools import cache
 
 from app.cases import authored_cases
 from app.practice import Case, Journey, find_case, find_journey, journeys
+from app.site_pages import SITE_PAGE_KEYS, SitePageKey
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,15 @@ class JourneysPage:
 @dataclass(frozen=True)
 class AboutPage:
     path: str = "/about"
+
+
+@dataclass(frozen=True)
+class SitePage:
+    key: SitePageKey
+
+    @property
+    def path(self) -> str:
+        return f"/{self.key}"
 
 
 @dataclass(frozen=True)
@@ -63,7 +73,7 @@ class Missing:
     path: str
 
 
-IndexablePage = HomePage | JourneysPage | AboutPage | JourneyPage | CasePage
+IndexablePage = HomePage | JourneysPage | AboutPage | SitePage | JourneyPage | CasePage
 Address = IndexablePage | PrivatePage | Moved | Missing
 
 PRIVATE_PATHS = frozenset(
@@ -85,7 +95,7 @@ FORMER_JOURNEY = re.compile(r"^/tracks/([^/]+)$")
 
 @cache
 def indexable_pages() -> dict[str, IndexablePage]:
-    pages: list[IndexablePage] = [HomePage(), JourneysPage(), AboutPage()]
+    pages: list[IndexablePage] = [HomePage(), JourneysPage(), AboutPage(), *(SitePage(key) for key in SITE_PAGE_KEYS)]
     for journey in journeys():
         pages.append(JourneyPage(journey))
         pages.extend(CasePage(journey, case) for case in journey.cases)
