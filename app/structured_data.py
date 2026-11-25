@@ -10,7 +10,7 @@ import json
 from datetime import UTC, date, datetime, time
 from typing import assert_never
 
-from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage
+from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, SitePage
 from app.link_preview import case_card, image_address
 from app.practice import Journey
 from app.search_copy import SITE_NAME, search_copy
@@ -78,7 +78,7 @@ def structured_data(page: IndexablePage, origin: str) -> list[dict[str, object]]
         case CasePage():
             trail = [*journey_trail(page.journey), (page.case.title, page.path)]
             return [article(origin, page), breadcrumbs(origin, trail)]
-        case JourneysPage() | AboutPage():
+        case JourneysPage() | AboutPage() | SitePage():
             return []
         case _:
             assert_never(page)

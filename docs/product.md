@@ -15,7 +15,8 @@ The header holds the `li/code` wordmark, which is the only link Home, then Journ
 | Section | Routes | What it holds |
 | --- | --- | --- |
 | Home, through the wordmark | `/` | For a first visit, what LiCode is and the opening of the next case. Once there is saved work, unfinished work first with a resume link, then the journey band |
-| About | `/about` | What LiCode is, who made it, and every case by title. Home and Journeys link it at their foot |
+| About | `/about` | What LiCode is, who made it, and every case by title |
+| Contact, Privacy, Terms | `/contact`, `/privacy`, `/terms` | How to write to the owner, what LiCode keeps about a person, and the rules of use. The footer links them and About from every page except cases, the workbench, kept checks and the onboarding wizard |
 | Journeys | `/journeys`, `/journeys/:journey`, `/cases/:case` | Every journey, each journey, and each case at its own address. `/archive` opens Journeys, `/tracks/:key` the journey of the same key, and `/items/:slug` with its `/reveal` and `/carry` pages the case of the same key |
 
 History, at `/history`, opens from the account menu, or from the history icon beside the gear for a guest. It holds Patterns at `/patterns`, and kept checks open at `/checks/:id`. The workbench at `/investigate/:case?investigation=<id>&run=<n>` opens only from its case, and `/investigate` from older links opens Journeys.

@@ -71,6 +71,8 @@ Below 768px only unified is offered.
 | Patterns | `medium` | masthead | one column | none |
 | Settings | one column of at most 44rem | the serif headline and a row of monospace tabs | groups of rows divided by hairline rules, with no boxed panels | none |
 
+`PublicationLayout` closes a page with `SiteFooter`, one muted row of links under a hairline rule that sits at the bottom of the window on a short page and stacks below 768px. Cases, the workbench and kept checks show code and have no footer. The onboarding wizard keeps its actions at the bottom, so it uses `PublicationShell`, which is the same page without one.
+
 `PageLayout` accepts only `none`, `condensed` and `normal` for its own padding. Publication pages therefore pass `padding="none"` and take their outer spacing from `register-publication`. Primer's own padding rule owns padding on a `Stack`, so a class on a `Stack` never sets it. A padded surface is a plain element wrapping a `Stack`.
 
 ## Link preview cards

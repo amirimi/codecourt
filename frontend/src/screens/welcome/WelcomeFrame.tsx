@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react'
 import {PageLayout} from '@primer/react'
 import {CheckIcon} from '@primer/octicons-react'
-import {PublicationLayout} from '../../components/PageShell'
+import {PublicationShell} from '../../components/PageShell'
 import type {WelcomeStep} from '../../identity/welcome'
 
 const STEP_LABELS: Record<WelcomeStep, string> = {github: 'GitHub', topics: 'Topics'}
@@ -52,7 +52,7 @@ interface Props {
 /** One step of the wizard: where it stands, one headline and line, the step's content, and a row of actions. */
 export function WelcomeFrame({steps, current, title, lede, actions, children}: Props) {
   return (
-    <PublicationLayout width="medium">
+    <PublicationShell width="medium">
       <PageLayout.Content>
         <div className="welcome">
           <WelcomeProgress steps={steps} current={current} />
@@ -66,6 +66,6 @@ export function WelcomeFrame({steps, current, title, lede, actions, children}: P
           <div className="welcome-actions">{actions}</div>
         </div>
       </PageLayout.Content>
-    </PublicationLayout>
+    </PublicationShell>
   )
 }

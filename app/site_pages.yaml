@@ -1,0 +1,39 @@
+contact:
+  heading: Contact us
+  sections:
+    - paragraphs:
+        - "Amir Karimi runs LiCode. Write to [licode@agentfolio.cloud](mailto:licode@agentfolio.cloud) about anything, including a security problem."
+        - "To report a mistake in a case, use the flag on its result."
+privacy:
+  heading: Privacy
+  updated: 2026-11-25
+  sections:
+    - heading: What LiCode keeps
+      paragraphs:
+        - "For a guest, LiCode keeps investigations, saved checks and steps such as opening a case, under a random cookie. With an account it also keeps calls, notes, reports and chosen topics."
+        - "From Google it keeps your account ID, name, email and the address of your photo. From GitHub it keeps the same, your login, and the names, languages, topics, stars, last push and direct dependencies of your public repositories. It keeps no GitHub token and never asks for private code."
+    - heading: Cookies
+      paragraphs:
+        - "Cookies keep you signed in or remember a guest. Your browser also stores drafts and display settings. There are no advertising or tracking cookies."
+    - heading: Services involved
+      paragraphs:
+        - "Cloudflare carries the traffic. Google and GitHub handle sign-in, and a guest's page can load Google's sign-in prompt. LiCode counts visits without cookies on its own server. Sentry, in the EU, receives error reports without your identity, IP address or answers. Server logs can hold an IP address when a request fails, and old entries are overwritten."
+        - "LiCode does not sell your data."
+    - heading: Your control
+      paragraphs:
+        - "Settings, under Data and privacy, downloads your records and deletes them from LiCode's database. For anything else, write to [licode@agentfolio.cloud](mailto:licode@agentfolio.cloud)."
+terms:
+  heading: Terms
+  updated: 2026-11-25
+  sections:
+    - heading: Using LiCode
+      paragraphs:
+        - "LiCode is free and run by Amir Karimi. It is for practice and comes as it is, so it can contain mistakes, change or go offline. Check its content before you rely on it at work."
+        - "Do not attack it, overload it, or use another person's account."
+    - heading: Content
+      paragraphs:
+        - "Code and quotes from other projects belong to their authors, under their own licenses. Each adapted case links its source. What you write stays yours, and LiCode stores it so it can show it back to you and handle your reports."
+    - heading: Accounts and changes
+      paragraphs:
+        - "You can delete your account in Settings at any time. An account used to harm LiCode or other people may be closed. New terms appear on this page with a new date."
+        - "Questions go to [licode@agentfolio.cloud](mailto:licode@agentfolio.cloud)."

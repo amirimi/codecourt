@@ -15,13 +15,14 @@ from pathlib import Path
 import yaml
 
 from app.practice import Case, Journey, journeys
+from app.site_pages import SITE_PAGE_KEYS, SitePageKey
 
 
 SOURCE = Path(__file__).parent / "search_copy.yaml"
 SITE_NAME = "LiCode"
 MAX_TITLE = 60
 MAX_DESCRIPTION = 155
-PAGES = ("home", "journeys", "about")
+PAGES = ("home", "journeys", "about", *SITE_PAGE_KEYS)
 
 
 class SearchCopyError(RuntimeError):
@@ -110,6 +111,10 @@ def tab_title(title: str) -> str:
 
 def case_title(case: Case) -> str:
     return tab_title(search_copy().cases[case.key].page.title)
+
+
+def site_page_title(key: SitePageKey) -> str:
+    return tab_title(search_copy().pages[key].title)
 
 
 def journey_title(journey: Journey) -> str:

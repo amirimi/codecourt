@@ -39,7 +39,8 @@ from app.investigation_routes import router as investigation_router
 from app.interaction_routes import router as interaction_router
 from app.crawl_files import llms, robots, sitemap
 from app.page_document import PageDocuments
-from app.search_copy import search_copy
+from app.search_copy import search_copy, site_page_title
+from app.site_pages import SitePageKey, site_page_payload, site_pages
 from app.case_progress import retire_stale_calls
 from app.challenges import check_challenges
 from app.practice import journeys
@@ -60,6 +61,7 @@ async def lifespan(_: FastAPI):
     tag_table()
     check_challenges(journeys())
     search_copy()
+    site_pages()
     with SessionLocal() as db:
         retire_stale_calls(db)
         db.commit()
@@ -213,6 +215,11 @@ def journeys_screen_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
 @app.get("/api/about")
 def about_screen_payload() -> dict[str, object]:
     return about_payload()
+
+
+@app.get("/api/pages/{key}")
+def site_page_screen_payload(key: SitePageKey) -> dict[str, object]:
+    return site_page_payload(key, site_page_title(key))
 
 
 @app.get("/api/patterns")

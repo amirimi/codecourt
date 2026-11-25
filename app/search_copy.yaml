@@ -8,6 +8,15 @@ pages:
   about:
     title: About LiCode, a code review practice site
     description: "LiCode is a code review practice site by Amir Karimi. It is unrelated to Licode, the open-source WebRTC project."
+  contact:
+    title: Contact
+    description: "Write to Amir Karimi, who runs LiCode, at licode@agentfolio.cloud."
+  privacy:
+    title: Privacy
+    description: "What LiCode keeps about guests and accounts, the services involved, and how to download or delete your records."
+  terms:
+    title: Terms
+    description: "The short terms for using LiCode, a free code review practice site."
 journeys:
   requests-credentials:
     title: "Where credentials go: reviewing Python Requests changes"
