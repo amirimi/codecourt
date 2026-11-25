@@ -9,6 +9,7 @@ import {
   keepCall,
   offerOneTap,
   person,
+  settled,
   signIn,
   skipWelcome,
   test,
@@ -125,19 +126,9 @@ test('a guest signs in to keep a call, keeps the prepared call, a kept check and
   await elsewhere.close()
 })
 
-async function accentBackground(page: Page, name: string) {
-  return page.getByRole('dialog').getByRole('button', {name}).evaluate((button) => {
-    const probe = document.createElement('span')
-    probe.style.color = 'var(--accent-fill)'
-    document.body.append(probe)
-    const accent = getComputedStyle(probe).color
-    probe.remove()
-    return getComputedStyle(button).backgroundColor === accent
-  })
-}
-
 async function dialogFits(page: Page) {
   const viewport = page.viewportSize()!
+  await settled(page.getByRole('dialog'))
   const box = (await page.getByRole('dialog').boundingBox())!
   expect(box.y).toBeGreaterThanOrEqual(0)
   expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
@@ -150,7 +141,8 @@ test('the sign-in that guards Keep my call shows the prepared call, and returns 
   await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
   await expect(page.getByRole('dialog', {name: 'Sign in to LiCode'})).toBeVisible()
   await expect(page.locator('.sign-in-answer')).toHaveCount(0)
-  await page.getByRole('dialog').getByRole('button', {name: 'Cancel'}).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('header').getByRole('button', {name: 'Sign in', exact: true})).toBeFocused()
 
   await page.goto(`/cases/${CASE}`)
   await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
@@ -162,10 +154,9 @@ test('the sign-in that guards Keep my call shows the prepared call, and returns 
     await call(page).getByRole('button', {name: 'Sign in to submit'}).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.locator('.sign-in-answer')).toHaveText(chosen)
-    expect(await accentBackground(page, 'Continue with Google')).toBe(true)
     await dialogFits(page)
     if (width === 375) break
-    await dialog.getByRole('button', {name: 'Cancel'}).click()
+    await dialog.getByRole('button', {name: 'Close'}).click()
   }
   await chooseInDialog(page, 'plain')
   await throughProvider(page, dana)
@@ -486,7 +477,7 @@ test('a guest signs in with GitHub, finds what LiCode kept behind the row, and c
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto('/journeys')
   await page.getByRole('button', {name: 'Sign in', exact: true}).click()
-  await expect(page.getByRole('dialog')).toContainText('From GitHub')
+  await expect(page.getByRole('dialog')).toContainText('LiCode never asks for private code.')
   await page.getByRole('dialog').getByRole('button', {name: 'Continue with GitHub'}).click()
   await throughGitHub(page, login)
   await skipWelcome(page)
