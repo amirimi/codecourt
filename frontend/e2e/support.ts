@@ -1,4 +1,4 @@
-import {expect, test as base, type APIResponse, type Browser, type BrowserContext, type Page, type Request, type Route} from '@playwright/test'
+import {expect, test as base, type APIResponse, type Browser, type BrowserContext, type Locator, type Page, type Request, type Route} from '@playwright/test'
 
 export {expect}
 
@@ -85,9 +85,11 @@ export async function throughGitHub(page: Page, login: string) {
 
 export async function chooseInDialog(page: Page, choice: Choice) {
   const dialog = page.getByRole('dialog')
-  if (choice === 'keep') await dialog.getByRole('button', {name: 'Sign in and keep it'}).click()
-  if (choice === 'leave') await dialog.getByRole('button', {name: 'Sign in without it'}).click()
-  if (choice === 'plain') await dialog.getByRole('button', {name: 'Continue with Google'}).click()
+  const keep = dialog.getByRole('checkbox', {name: /from this browser to my account$/})
+  if (choice === 'keep') await expect(keep).toBeChecked()
+  if (choice === 'leave') await keep.uncheck()
+  if (choice === 'plain') await expect(keep).toHaveCount(0)
+  await dialog.getByRole('button', {name: 'Continue with Google'}).click()
 }
 
 /**
@@ -110,6 +112,11 @@ export async function signIn(page: Page, subject: string, choice: Choice) {
   await throughProvider(page, subject)
   await skipWelcome(page)
   await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
+}
+
+/** Wait until a dialog has finished moving into place. */
+export async function settled(dialog: Locator) {
+  await dialog.evaluate((element) => Promise.all(element.getAnimations({subtree: true}).map((animation) => animation.finished)))
 }
 
 /** A fresh account in this browser, for journeys that keep calls. */

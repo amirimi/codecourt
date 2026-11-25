@@ -71,7 +71,7 @@ Home leads with the unjudged item scoring highest, and after a call the next cha
 
 ## Claiming guest work
 
-A guest that holds saved work or drafts is asked at sign-in whether to keep it. The claim fills the account and never overwrites it.
+A guest that holds saved work or drafts meets a ticked checkbox in the sign-in dialog, which names the work and adds it to the account. The claim fills the account and never overwrites it.
 
 | Record | When the account already has an owner |
 | --- | --- |
