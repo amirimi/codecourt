@@ -1,6 +1,6 @@
 """Link preview cards: what a chat or social app shows when someone pastes a LiCode link.
 
-Crawlers read the first HTML response and never run JavaScript, so the server writes these tags into `index.html`.
+These apps read the first HTML response and never run JavaScript, so the server writes the tags into `index.html`.
 `card_for_path` picks a case, journey or site card from the address. A card carries only what its page shows before an
 answer. Every card has an image rendered ahead of time from `frontend/og/card.html`, named by a digest of the card's
 content, so a changed card gets a new image address and no crawler cache can pair new text with an old picture.
@@ -185,26 +185,13 @@ def all_cards() -> list[Card]:
     return cards
 
 
-def page_title(card: Card) -> str:
-    """The browser tab's first title. The screen sets the same title once it renders, so the two never disagree."""
-    match card.kind:
-        case "site":
-            return SITE_TITLE
-        case "journey" | "case" | "investigation":
-            return f"{plain(card.title)} · {SITE_NAME}"
-        case _:
-            assert_never(card.kind)
-
-
 def meta(attribute: str, name: str, content: str) -> str:
     return f'<meta {attribute}="{name}" content="{escape(content, quote=True)}" />'
 
 
-def head_tags(card: Card, path: str, origin: str | None) -> str:
-    """Every tag a crawler reads. Image and page addresses must be absolute, so they need the public origin."""
+def card_tags(card: Card, path: str, origin: str | None) -> str:
+    """The tags a chat or social app reads. Image and page addresses must be absolute, so they need the public origin."""
     tags = [
-        f"<title>{escape(page_title(card))}</title>",
-        meta("name", "description", card.description),
         meta("property", "og:site_name", SITE_NAME),
         meta("property", "og:type", "website"),
         meta("property", "og:title", card.title),

@@ -1,0 +1,128 @@
+"""What each address outside the API answers: a page search engines may index, a private page, a move, or nothing.
+
+React renders every page, but the server decides the status, so an unknown address is a real 404 and a retired one
+moves permanently. A private page holds one person's records or an interactive session and asks not to be indexed.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from functools import cache
+
+from app.cases import authored_cases
+from app.practice import Case, Journey, find_case, find_journey, journeys
+
+
+@dataclass(frozen=True)
+class HomePage:
+    path: str = "/"
+
+
+@dataclass(frozen=True)
+class JourneysPage:
+    path: str = "/journeys"
+
+
+@dataclass(frozen=True)
+class AboutPage:
+    path: str = "/about"
+
+
+@dataclass(frozen=True)
+class JourneyPage:
+    journey: Journey
+
+    @property
+    def path(self) -> str:
+        return f"/journeys/{self.journey.key}"
+
+
+@dataclass(frozen=True)
+class CasePage:
+    journey: Journey
+    case: Case
+
+    @property
+    def path(self) -> str:
+        return f"/cases/{self.case.key}"
+
+
+@dataclass(frozen=True)
+class PrivatePage:
+    path: str
+
+
+@dataclass(frozen=True)
+class Moved:
+    to: str
+
+
+@dataclass(frozen=True)
+class Missing:
+    path: str
+
+
+IndexablePage = HomePage | JourneysPage | AboutPage | JourneyPage | CasePage
+Address = IndexablePage | PrivatePage | Moved | Missing
+
+PRIVATE_PATHS = frozenset(
+    {"/history", "/patterns", "/settings", "/settings/topics", "/settings/data", "/welcome"}
+)
+PRIVATE_PATTERNS = (re.compile(r"^/checks/[^/]+$"), re.compile(r"^/welcome/[^/]+$"))
+FIXED_MOVES = {
+    "/weekly": "/",
+    "/archive": "/journeys",
+    "/investigate": "/journeys",
+    "/checks": "/history",
+    "/personal": "/patterns",
+    "/settings/connections": "/settings",
+    "/settings/stack": "/settings",
+}
+FORMER_CASE = re.compile(r"^/items/([^/]+)(?:/reveal|/carry)?$")
+FORMER_JOURNEY = re.compile(r"^/tracks/([^/]+)$")
+
+
+@cache
+def indexable_pages() -> dict[str, IndexablePage]:
+    pages: list[IndexablePage] = [HomePage(), JourneysPage(), AboutPage()]
+    for journey in journeys():
+        pages.append(JourneyPage(journey))
+        pages.extend(CasePage(journey, case) for case in journey.cases)
+    return {page.path: page for page in pages}
+
+
+def is_private(path: str) -> bool:
+    if path in PRIVATE_PATHS or any(pattern.match(path) for pattern in PRIVATE_PATTERNS):
+        return True
+    return any(path == f"/investigate/{case.key}" for case in authored_cases())
+
+
+def move_of(path: str) -> str | None:
+    """Where a retired address went. A former case or journey moves only when its key still names one."""
+    if path in FIXED_MOVES:
+        return FIXED_MOVES[path]
+    former_case = FORMER_CASE.match(path)
+    if former_case is not None and find_case(former_case.group(1)) is not None:
+        return f"/cases/{former_case.group(1)}"
+    former_journey = FORMER_JOURNEY.match(path)
+    if former_journey is not None and find_journey(former_journey.group(1)) is not None:
+        return f"/journeys/{former_journey.group(1)}"
+    return None
+
+
+def without_trailing_slash(path: str) -> str:
+    return path.rstrip("/") or "/"
+
+
+def address_of(requested: str) -> Address:
+    path = without_trailing_slash(requested)
+    page = indexable_pages().get(path)
+    if page is not None:
+        return page
+    if is_private(path):
+        return PrivatePage(path)
+    moved = move_of(path)
+    if moved is not None:
+        return Moved(moved)
+    return Missing(path)

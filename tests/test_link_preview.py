@@ -15,8 +15,7 @@ from app.link_preview import (
     Card,
     all_cards,
     card_for_path,
-    head_tags,
-    page_title,
+    card_tags,
     site_card,
 )
 from app.practice import journeys
@@ -143,7 +142,7 @@ def test_no_case_card_reveals_an_echo_its_unwind_or_its_lesson():
 
 
 def test_tags_are_absolute_and_drop_the_query_string():
-    tags = parsed(head_tags(card(f"/cases/{JOURNEY_CASE.key}"), f"/cases/{JOURNEY_CASE.key}", ORIGIN))
+    tags = parsed(card_tags(card(f"/cases/{JOURNEY_CASE.key}"), f"/cases/{JOURNEY_CASE.key}", ORIGIN))
     assert tags.meta["og:url"] == f"{ORIGIN}/cases/{JOURNEY_CASE.key}"
     assert tags.meta["og:image"].startswith(f"{ORIGIN}/og/case-{JOURNEY_CASE.key}-")
     assert tags.meta["og:image:width"] == str(IMAGE_WIDTH)
@@ -151,11 +150,10 @@ def test_tags_are_absolute_and_drop_the_query_string():
     assert tags.meta["twitter:card"] == "summary_large_image"
     assert tags.meta["og:site_name"] == "LiCode"
     assert tags.meta["og:type"] == "website"
-    assert tags.meta["description"] == tags.meta["og:description"]
 
 
 def test_without_a_public_origin_only_the_text_is_written():
-    tags = parsed(head_tags(site(), "/", None))
+    tags = parsed(card_tags(site(), "/", None))
     assert tags.meta["og:title"] == site().title
     assert "og:image" not in tags.meta
     assert "og:url" not in tags.meta
@@ -175,7 +173,7 @@ def test_card_text_is_escaped_inside_its_attribute():
         steps=0,
         image_alt="a",
     )
-    rendered = head_tags(hostile, "/", ORIGIN)
+    rendered = card_tags(hostile, "/", ORIGIN)
     assert "<script>" not in rendered
     assert parsed(rendered).meta["og:title"] == hostile.title
 
@@ -243,27 +241,3 @@ def test_a_page_answers_a_head_request(path):
     response = httpx.head(f"{BASE_URL}{path}", timeout=10)
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-
-
-@pytest.mark.parametrize(
-    "path, expected",
-    [
-        ("/", "LiCode: don't rubber-stamp AI slop"),
-        ("/archive", "LiCode: don't rubber-stamp AI slop"),
-        (f"/journeys/{JOURNEY.key}", f"{JOURNEY.title} · LiCode"),
-        (f"/cases/{JOURNEY_CASE.key}", f"{JOURNEY_CASE.title.replace('`', '')} · LiCode"),
-        (f"/investigate/{INVESTIGATION.key}", f"{INVESTIGATION.question} · LiCode"),
-    ],
-)
-def test_a_served_page_has_one_title_naming_it(path, expected):
-    tags = page(path)
-    assert tags.titles == [expected]
-
-
-def test_no_page_title_reveals_an_outcome_or_an_answer():
-    for journey in journeys():
-        for case in journey.cases:
-            title = page_title(card_for_path(f"/cases/{case.key}"))
-            assert all(direction.echo not in title for direction in case.directions)
-            assert all(event.title not in title for event in case.unwind)
-    assert "abc123" not in page_title(card_for_path("/checks/abc123"))

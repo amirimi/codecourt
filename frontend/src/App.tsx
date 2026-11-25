@@ -1,10 +1,11 @@
 import {useEffect} from 'react'
-import {Navigate, Route, Routes, useLocation, useParams} from 'react-router-dom'
+import {Route, Routes, useLocation} from 'react-router-dom'
 import {Stack} from '@primer/react'
 import {AppHeader} from './components/AppHeader'
 import {IdentityNotice} from './components/account/IdentityNotice'
 import {ShortcutsDialog} from './components/ShortcutsDialog'
 import {WayOut} from './components/AsyncState'
+import {AboutScreen} from './screens/AboutScreen'
 import {CaseScreen} from './screens/CaseScreen'
 import {CheckScreen} from './screens/CheckScreen'
 import {HistoryScreen} from './screens/HistoryScreen'
@@ -32,18 +33,6 @@ function NotFound() {
   )
 }
 
-/** A former track's address. Each track became the journey of the same key. */
-function ToJourney() {
-  const {journeyKey = ''} = useParams()
-  return <Navigate to={`/journeys/${journeyKey}`} replace />
-}
-
-/** A former practice item's address. Each item became a case under the same key. */
-function ToCase() {
-  const {slug = ''} = useParams()
-  return <Navigate to={`/cases/${slug}`} replace />
-}
-
 function RouteEffects() {
   const location = useLocation()
   useEffect(() => {
@@ -68,32 +57,22 @@ export default function App() {
       <ShortcutsDialog />
       <Routes>
         <Route path="/" element={<HomeScreen />} />
-        <Route path="/weekly" element={<Navigate to="/" replace />} />
-        <Route path="/items/:slug" element={<ToCase />} />
-        <Route path="/items/:slug/reveal" element={<ToCase />} />
-        <Route path="/items/:slug/carry" element={<ToCase />} />
+        <Route path="/about" element={<AboutScreen />} />
         <Route path="/journeys" element={<JourneysScreen />} />
         <Route path="/journeys/:journeyKey" element={<JourneyScreen />} />
-        <Route path="/tracks/:journeyKey" element={<ToJourney />} />
-        <Route path="/archive" element={<Navigate to="/journeys" replace />} />
-        <Route path="/investigate" element={<Navigate to="/journeys" replace />} />
         <Route path="/cases/:caseKey" element={<CaseScreen />} />
         <Route element={<RuntimeLayout />}>
           <Route path="/investigate/:caseKey" element={<InvestigationScreen />} />
           <Route path="/checks/:checkId" element={<CheckScreen />} />
         </Route>
         <Route path="/history" element={<HistoryScreen />} />
-        <Route path="/checks" element={<Navigate to="/history" replace />} />
         <Route path="/patterns" element={<PatternsScreen />} />
-        <Route path="/personal" element={<Navigate to="/patterns" replace />} />
         <Route path="/welcome" element={<WelcomeScreen />} />
         <Route path="/welcome/:step" element={<WelcomeScreen />} />
         <Route path="/settings" element={<SettingsLayout />}>
           <Route index element={<AccountSection />} />
-          <Route path="connections" element={<Navigate to="/settings" replace />} />
           <Route path="topics" element={<TopicsSection />} />
           <Route path="data" element={<DataSection />} />
-          <Route path="stack" element={<Navigate to="/settings" replace />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

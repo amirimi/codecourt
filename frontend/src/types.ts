@@ -429,6 +429,7 @@ export interface JourneyProgress {
 export interface Journey {
   key: string
   title: string
+  page_title: string
   repository: string
   language: string
   destination: string
@@ -463,6 +464,7 @@ export interface JourneyCase {
   key: string
   position: number
   title: string
+  page_title: string
   topic: string
   situation: string
   repository: string
@@ -576,6 +578,17 @@ export interface OtherJourney {
   url: string
   completed: number
   total: number
+}
+
+export interface AboutJourney {
+  key: string
+  title: string
+  url: string
+  cases: Array<{key: string; title: string; url: string}>
+}
+
+export interface AboutResponse {
+  journeys: AboutJourney[]
 }
 
 export interface CaseResponse {

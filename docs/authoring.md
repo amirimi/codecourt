@@ -149,6 +149,12 @@ The app loads every case and journey when it starts and refuses to start unless 
 
 After adding a journey or adding or reordering cases, update the `members` list in `journey_summary` and the `positions` list in `dropoff_by_position` in `docs/journey-stats.sql`. A test fails until they list every journey and case in order.
 
+## Search copy
+
+Every case and journey needs an entry in `app/search_copy.yaml`, and the app refuses to start without one. A title has at most 60 characters and never names an outcome, because the browser tab shows it before a call. A description has at most 155 characters and may. A case whose repository is made up never names its source in the title. Every CVE, pull request number and version must appear in the case's `case.yaml` or saved sources.
+
+The curator does not write this copy. Add it in the same change as a delivered case.
+
 ## Link preview cards
 
 Every case, journey and authored investigation has a link preview card, and so does the site. `app/link_preview.py` builds each card from what the page shows before an answer, and names its image after a digest of the card. Changing a title, a destination, or the opening lines of a change therefore changes an image name. The site card shows the first journey's first case, so reordering journeys changes it too, and `tests/test_link_preview.py` fails until the images are rendered again:

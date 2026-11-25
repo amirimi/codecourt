@@ -10,7 +10,7 @@ The backend splits by responsibility.
 
 | Module | Holds |
 | --- | --- |
-| `app/main.py` | The FastAPI app, the identity and CSRF middleware, and the Home, Archive, Patterns and Settings routes |
+| `app/main.py` | The FastAPI app, the identity and CSRF middleware, and the Home, Journeys, About, Patterns and Settings routes |
 | `app/config.py` | The only reader of the environment, with production's fail-closed checks |
 | `app/db.py` | The SQLAlchemy models |
 | `app/migrate.py`, `app/migrations/` | The migration runner, the frozen baseline, and the Alembic revisions |
@@ -25,6 +25,12 @@ The backend splits by responsibility.
 | `app/activity.py` | The investigation projection that Home, History and Patterns share |
 | `app/challenges.py` | Which investigation each challenge opens after its call, checked when the app starts |
 | `app/cases/` | The authored case model, one logic module per case, and the registry |
+| `app/addresses.py` | What each address outside the API answers: an indexable page, a private page, a permanent move or a 404 |
+| `app/search_copy.py`, `app/search_copy.yaml` | The title and description of every indexable page, and the rules they must pass |
+| `app/search_pages.py`, `app/templates/` | The text of every indexable page, with a case's outcome in its gated section |
+| `app/structured_data.py` | The JSON-LD of every indexable page, which declares the gate |
+| `app/crawl_files.py` | `robots.txt`, `sitemap.xml` and `llms.txt` |
+| `app/page_document.py` | The HTML document for an address, from the built page shell, its head tags and its text |
 | `app/analytics.py` | The Umami tracker tag, written into every page when analytics is configured |
 | `app/practice.py` | Cases and journeys: the loader and its validation, the order Journeys lists them in, and the diffs built from each case's two versions |
 | `app/case_sources.py` | The check that every quote Unwind shows appears in the source text the author saved |
@@ -50,11 +56,13 @@ The backend splits by responsibility.
 
 An empty database is created from the baseline and upgraded. A database created by an earlier release has LiCode's tables but no Alembic version. It first receives the column alignments those releases ran at start and is then compared with the frozen baseline in `app/migrations/baseline.py`. It is stamped at `0001_baseline` only if nothing differs. Any difference stops the run with a report and stamps nothing. A PostgreSQL advisory lock serialises concurrent migrators.
 
-## What the API withholds before a call
+## What a page withholds before a call
 
 A case's diff is built from its before and after files as one hunk per file that spans both versions whole, wrapped as a standard multi-file git patch and validated with `unidiff` before it reaches the client. The client folds the unchanged stretches, so the patch carries every enclosing signature.
 
-A case's payload carries the diff, context, its two to four directions and, when drawn, the illustration without its after-call parts and with only its before-call scenes. Each direction's echo, the case's Unwind with its quotes and after-call scenes, the whole drawing, the lesson and the provenance exist only in an attempt's response, which requires a kept call.
+A case's payload carries the diff, context, its two to four directions and, when drawn, the illustration without its after-call parts and with only its before-call scenes. Each direction's echo, the case's Unwind with its quotes and after-call scenes, the whole drawing, the lesson and the provenance exist in the API only in an attempt's response, which requires a kept call.
+
+Every case's HTML also carries its outcome, events, quotes, lesson and provenance in `<section class="gated">` beside `#root`. The stylesheet hides it, so a person reads it on the page only through Unwind. Every client is served the same bytes, and the case's JSON-LD marks `.gated` with `isAccessibleForFree: false`, which is how Google tells a content gate from hidden text. Echoes and after-call drawings stay out of it. A change to what a call shows must keep the two in step, and `tests/test_search_pages.py` compares them.
 
 ## What the tests cover
 

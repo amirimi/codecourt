@@ -11,7 +11,7 @@ topics:
 - performance
 next_step:
   label: Choose another journey
-  url: /archive
+  url: /journeys
   note: Each journey is a few real changes, with their recorded outcomes.
 cases:
 - django-cache-sentinel-header

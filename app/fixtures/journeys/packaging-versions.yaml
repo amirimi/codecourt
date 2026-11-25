@@ -19,7 +19,7 @@ topics:
 - pip
 next_step:
   label: Review historical changes
-  url: /archive
+  url: /journeys
   note: Real changes from other projects, with their recorded outcomes.
 cases:
 - packaging-607-refactor-generic-api-to-use-ext-suffix

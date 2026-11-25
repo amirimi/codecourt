@@ -16,6 +16,7 @@ from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
 from app.patches import excerpt, patch_summary
 from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Journey, ViewCitation, find_case, journey_of, journeys
+from app.search_copy import case_title, journey_title
 from app.suggestions import Profile, by_shared_topics
 
 
@@ -73,6 +74,7 @@ def journey_payload(journey: Journey) -> dict[str, object]:
     return {
         "key": journey.key,
         "title": journey.title,
+        "page_title": journey_title(journey),
         "repository": journey.repository,
         "language": journey.language,
         "destination": journey.destination,
@@ -304,6 +306,7 @@ def case_payload(journey: Journey, case: Case) -> dict[str, object]:
         "key": case.key,
         "position": journey.position(case.key),
         "title": case.title,
+        "page_title": case_title(case),
         "topic": case.topic,
         "situation": case.situation,
         "repository": case.repository,
@@ -361,3 +364,18 @@ def call_entries(db: Session, owner_id: str) -> list[dict[str, object]]:
             }
         )
     return entries
+
+
+def about_payload() -> dict[str, object]:
+    """Every journey with every case it holds, by title. A title says nothing about an outcome."""
+    return {
+        "journeys": [
+            {
+                "key": journey.key,
+                "title": journey.title,
+                "url": f"/journeys/{journey.key}",
+                "cases": [{"key": case.key, "title": case.title, "url": case_url(case)} for case in journey.cases],
+            }
+            for journey in journeys()
+        ]
+    }

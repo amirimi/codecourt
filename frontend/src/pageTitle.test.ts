@@ -15,7 +15,7 @@ describe('page titles', () => {
   })
 
   it('give Home the pitch on its own', () => {
-    expect(HOME_TITLE).toBe("LiCode: don't rubber-stamp AI slop")
+    expect(HOME_TITLE).toBe('LiCode: code review practice on real open-source changes')
   })
 
   it('set the tab once there is a title and keep the previous one while loading', () => {

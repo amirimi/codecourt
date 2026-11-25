@@ -7,6 +7,7 @@ import {Failure, Loading} from '../components/AsyncState'
 import {DiffView} from '../components/DiffView'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
+import {SiteFooter} from '../components/SiteFooter'
 import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
 import {ShareButton} from '../components/share/ShareButton'
 import {sitePage} from '../components/share/shareLink'
@@ -136,6 +137,7 @@ export function HomeScreen() {
           <JourneyEntry summary={data.journey} emphasis={journeyEmphasis} others={data.other_journeys} />
         </Stack>
       </PageLayout.Content>
+      <SiteFooter />
     </PublicationLayout>
   )
 }

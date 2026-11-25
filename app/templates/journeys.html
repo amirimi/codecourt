@@ -1,0 +1,11 @@
+<main class="prerender">
+  <h1>{{ heading }}</h1>
+  <p>{{ lede }}</p>
+  {% for journey in journeys %}
+  <section>
+    <h2><a href="/cases/{{ journey.cases[0].key }}">{{ journey.title }}</a></h2>
+    <p>{{ journey.destination }}</p>
+  </section>
+  {% endfor %}
+  <p><a href="/about">About</a></p>
+</main>
