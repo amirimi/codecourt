@@ -1,0 +1,103 @@
+pages:
+  home:
+    title: "LiCode: code review practice on real open-source changes"
+    description: "Read a real change from Requests, Django or Kubernetes, decide whether you would merge it, then see what happened to it."
+  journeys:
+    title: Code review journeys
+    description: "Nine code review journeys on real changes from Requests, Django, Kubernetes, gRPC-Go and more, taken one call at a time."
+  about:
+    title: About LiCode, a code review practice site
+    description: "LiCode is a code review practice site by Amir Karimi. It is unrelated to Licode, the open-source WebRTC project."
+journeys:
+  requests-credentials:
+    title: "Where credentials go: reviewing Python Requests changes"
+    description: "Review four psf/requests changes to netrc lookup, redirects and TLS, and say which server receives which credentials."
+  cancel-cleanly:
+    title: "Cancel cleanly: reviewing asyncio cancellation"
+    description: "Review five asyncio changes to shield, background tasks, TaskGroup and shutdown, and say what keeps running after a cancel."
+  django-message-header-parser:
+    title: "Per-part costs: reviewing Django header parsing"
+    description: "Review a Django change to header parameter parsing and say what it costs for every part of a multipart upload."
+  kubernetes-bounded-event-workers:
+    title: "Order under a pool: reviewing Kubernetes Events"
+    description: "Review a Kubernetes client-go change that queues Event writes for shared workers, and say what the pool gives up."
+  grpc-close-outside-pool-lock:
+    title: "Locks across a close: reviewing gRPC-Go"
+    description: "Review a gRPC-Go change to where the xDS client pool releases its lock, and say what a close can call back into."
+  prometheus-fresh-label-map:
+    title: "Shared defaults: reviewing Prometheus client_golang"
+    description: "Review a Prometheus client_golang change to HTTP metric labels, and say who writes to the shared map."
+  django-cache-sentinel-header:
+    title: "Flags on the wire: reviewing Django cache middleware"
+    description: "Review a Django change that marks cached responses with a header, and say who can read and set that flag."
+  tenant-profile-cache:
+    title: "Keys that cross tenants: reviewing a profile cache"
+    description: "Review a caching change in a multi-tenant service and say which tenant receives which profile."
+  packaging-versions:
+    title: "How packaging compares versions: reviewing pypa/packaging"
+    description: "Review changes to how pypa/packaging parses versions, markers and tags, and say what each one accepts."
+cases:
+  netrc-hostname-lookup:
+    title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
+    description: "CVE-2024-47081: Requests could send .netrc credentials to the wrong host. The diff, the advisory and the 2.32.4 fix."
+    published: 2026-10-09
+  redirect-auth-root-uri:
+    title: "Requests PR 4718: when redirects strip Authorization"
+    description: "The fix for CVE-2018-18074 shipped in Requests 2.20.0, then stripped auth over an explicit :443 until 2.20.1."
+    published: 2026-10-09
+  redirect-auth-default-ports:
+    title: "Requests PR 4851: default ports and redirect auth"
+    description: "How Requests 2.20.1 made an explicit default port and no port the same origin when a redirect keeps Authorization."
+    published: 2026-10-09
+  shared-ssl-context:
+    title: "Requests PR 6667: one shared SSLContext for connections"
+    description: "Requests 2.32.0 shared one SSLContext across connections. Client certificates collided, and 2.32.5 reverted it."
+    published: 2026-10-09
+  shield-keeps-worker:
+    title: "asyncio.shield: a worker while its request waits"
+    description: "What asyncio.shield leaves running when the request that started a worker is cancelled, shown on a small service."
+    published: 2026-10-03
+  fire-and-forget-audit:
+    title: "asyncio create_task: returning before the audit write"
+    description: "Why a background task that nothing refers to can be collected before it finishes, and how marimo PR 9261 keeps its tasks."
+    published: 2026-10-03
+  swallowed-cancellation:
+    title: "asyncio CancelledError as an empty answer"
+    description: "How suppressing CancelledError hides cancellation from the caller, and how aiohttp-sse 2.2.0 re-raises it."
+    published: 2026-10-03
+  taskgroup-batch:
+    title: "asyncio TaskGroup instead of gather for a batch"
+    description: "What happens to the other workers when one in a batch fails, under asyncio.gather and under a TaskGroup."
+    published: 2026-10-03
+  shutdown-before-cleanup:
+    title: "asyncio shutdown: closing the pool without waiting"
+    description: "Why closing a connection pool straight after Task.cancel breaks the cleanup that cancelled requests still run."
+    published: 2026-10-03
+  django-message-header-parser:
+    title: "Django PR 18424: headers with email.message.Message"
+    description: "Django adopted the standard header parser, measured one header parse at five times slower, and reverted before 6.0."
+    published: 2026-11-15
+  kubernetes-bounded-event-workers:
+    title: "Kubernetes PR 140448: a worker queue for Events"
+    description: "Eight shared workers broke the order of two identical Events. Kubernetes reverted the queue six days after the merge."
+    published: 2026-11-15
+  grpc-close-outside-pool-lock:
+    title: "gRPC-Go PR 8445: closing the xDS client after unlocking"
+    description: "How closing an xDS client under the pool lock deadlocked gRPC-Go, and how the fix reached 1.74.2."
+    published: 2026-11-15
+  prometheus-fresh-label-map:
+    title: "client_golang PR 1318: a fresh label map per request"
+    description: "One shared empty map caused concurrent map writes in Prometheus client_golang. The fix shipped in 1.17.0."
+    published: 2026-11-15
+  django-cache-sentinel-header:
+    title: "Django PR 18297: a header against double cache writes"
+    description: "A Django pull request marked cached responses with a header. A maintainer objected that clients and proxies could set it."
+    published: 2026-11-15
+  tenant-profile-cache:
+    title: "Caching profile lookups by user id across tenants"
+    description: "How a cache keyed by user id alone returns one tenant's profile to another, and what the key must name."
+    published: 2026-11-18
+  packaging-607-refactor-generic-api-to-use-ext-suffix:
+    title: "packaging PR 607: ABI tags from EXT_SUFFIX"
+    description: "packaging 23.0 read ABI tags from EXT_SUFFIX. A malformed suffix leaked an IndexError until 26.3 raised SystemError."
+    published: 2026-11-18

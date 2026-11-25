@@ -42,7 +42,7 @@ The [product guide](docs/product.md) walks every practice screen, and the [inves
 ## What LiCode claims
 
 - **Real changes:** Every adapted case is a public change, and each links to the files it changed and to every source its Unwind quotes.
-- **Blind calls:** The API withholds every echo, the Unwind, the lesson and the provenance until you keep your call.
+- **Calls before outcomes:** A case page shows its outcome only after you sign in and keep your call. The page source carries it for search engines, so the gate is a habit you keep and no proof of an unaided call.
 - **Counts over scores:** No call is graded. Patterns holds every measure LiCode keeps about you, and it reports counts only.
 - **Judgment you keep:** Agents draft more and more of the code engineers approve, and the habit of judging it fades with disuse. LiCode is a new kind of practice built to keep that habit in use, with a blind call on a real change before its record is shown. Investigations record prediction, evidence, revision and call separately and in order, so the effect can be measured as people use it.
 

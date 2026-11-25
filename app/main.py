@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.middleware.sessions import SessionMiddleware
@@ -13,13 +13,13 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.account_topics import owner_profile
 from app.accounts import work_counts, work_of
 from app.auth import router as auth_router
-from app.case_payloads import all_journey_summaries, home_journeys
+from app.case_payloads import about_payload, all_journey_summaries, home_journeys
 from app.case_reports import router as case_report_router
 from app.case_routes import LearnerZone, router as case_router
 from app.github_sign_in import router as github_router
 from app.topic_routes import router as topic_router
 from app.topics import tag_table
-from app.monitoring import MONITORING_PATH, page_tags, start_api_monitoring
+from app.monitoring import MONITORING_PATH, start_api_monitoring
 from app.monitoring import router as monitoring_router
 from app.config import CONFIG
 from app.db import SessionLocal, engine
@@ -37,8 +37,9 @@ from app.migrate import require_current
 from app.activity import investigation_patterns, owner_investigations, started_summaries
 from app.investigation_routes import router as investigation_router
 from app.interaction_routes import router as interaction_router
-from app.analytics import tracker_tag
-from app.link_preview import card_for_path, head_tags
+from app.crawl_files import llms, robots, sitemap
+from app.page_document import PageDocuments
+from app.search_copy import search_copy
 from app.case_progress import retire_stale_calls
 from app.challenges import check_challenges
 from app.practice import journeys
@@ -47,6 +48,7 @@ from app.runtime_routes import router as runtime_router
 
 BASE_DIR = Path(__file__).parent
 FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+DOCUMENTS = PageDocuments(FRONTEND_DIST / "index.html", CONFIG)
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 OAUTH_COOKIE = "licode_oauth"
 OAUTH_TRANSACTION_SECONDS = 600
@@ -57,6 +59,7 @@ async def lifespan(_: FastAPI):
     require_current(engine)
     tag_table()
     check_challenges(journeys())
+    search_copy()
     with SessionLocal() as db:
         retire_stale_calls(db)
         db.commit()
@@ -158,8 +161,29 @@ if CONFIG.sign_in is not None:
 
 
 @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
-def index():
-    return frontend_document("/")
+def index(request: Request) -> Response:
+    return DOCUMENTS.answer("/", request.url.query)
+
+
+def public_origin() -> str:
+    if CONFIG.public_origin is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    return CONFIG.public_origin
+
+
+@app.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
+def robots_file() -> PlainTextResponse:
+    return PlainTextResponse(robots(CONFIG.public_origin))
+
+
+@app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
+def sitemap_file() -> Response:
+    return Response(sitemap(public_origin()), media_type="application/xml")
+
+
+@app.api_route("/llms.txt", methods=["GET", "HEAD"], include_in_schema=False)
+def llms_file() -> PlainTextResponse:
+    return PlainTextResponse(llms(public_origin()))
 
 
 @app.get("/api/health", include_in_schema=False)
@@ -186,6 +210,11 @@ def journeys_screen_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
     return {"journeys": all_journey_summaries(db, owner_id, zone, now_utc())}
 
 
+@app.get("/api/about")
+def about_screen_payload() -> dict[str, object]:
+    return about_payload()
+
+
 @app.get("/api/patterns")
 def patterns_screen_payload(db: Database, owner_id: OwnerId):
     return {"investigation": investigation_patterns(owner_investigations(db, owner_id))}
@@ -196,26 +225,8 @@ def settings_screen_payload(db: Database, owner_id: OwnerId):
     return {"activity": work_counts(work_of(db, owner_id))}
 
 
-def frontend_document(path: str) -> HTMLResponse:
-    """The app's page, with the link preview card in its head for crawlers and, when configured, the analytics tracker
-    and the monitoring settings."""
-    index_file = FRONTEND_DIST / "index.html"
-    if not index_file.is_file():
-        raise HTTPException(
-            status_code=503,
-            detail="Frontend build is missing. Run `npm run build` in frontend/.",
-        )
-    tags = head_tags(card_for_path(path), path, CONFIG.public_origin)
-    monitoring = page_tags(CONFIG.monitoring)
-    if monitoring:
-        tags = f"{tags}\n  {monitoring}"
-    tracker = tracker_tag(CONFIG.umami_website_id, CONFIG.public_origin)
-    page = index_file.read_text().replace("</head>", f"  {tags}\n  </head>", 1)
-    return HTMLResponse(page.replace("</body>", f"  {tracker}\n  </body>", 1))
-
-
 @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
-def frontend(path: str):
+def frontend(path: str, request: Request) -> Response:
     if path.startswith(("api/", "runtime/")):
         raise HTTPException(status_code=404, detail="Not found")
 
@@ -223,4 +234,4 @@ def frontend(path: str):
     if requested.is_relative_to(FRONTEND_DIST.resolve()) and requested.is_file():
         return FileResponse(requested)
 
-    return frontend_document(f"/{path}")
+    return DOCUMENTS.answer(f"/{path}", request.url.query)

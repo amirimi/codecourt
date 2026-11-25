@@ -26,7 +26,7 @@ MAX_SERVICE = 4
 DEF_LINE = re.compile(r"^(?:async\s+)?def\s+(\w+)\s*\(.*:$")
 NEXT_STEP = {
     "label": "Review historical changes",
-    "url": "/archive",
+    "url": "/journeys",
     "note": "Real changes from other projects, with their recorded outcomes.",
 }
 ROMAN = (("X", 10), ("IX", 9), ("V", 5), ("IV", 4), ("I", 1))

@@ -1603,6 +1603,34 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   }
 }
 
+.prerender,
+.gated {
+  display: none;
+}
+
+@media (scripting: none) {
+  .prerender {
+    display: block;
+    max-width: 80ch;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  .prerender pre {
+    overflow-x: auto;
+  }
+}
+
+.site-footer {
+  font-size: 13px;
+}
+
+.about-cases {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.8;
+}
+
 .home-more {
   margin: 0;
   font-size: 14px;

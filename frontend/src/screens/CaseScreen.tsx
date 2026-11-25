@@ -25,7 +25,7 @@ import {jumpTo, lineAnchor, viewLineAnchor} from '../jump'
 import {submissionPause} from '../motion'
 import {clearPreparedJourney, loadPreparedJourney, savePreparedJourney} from '../practice/preparedAnswer'
 import type {CaseResponse, CitedLine, JourneyAttempt, JourneyProgress, UnwindCite, UnwindEvent} from '../types'
-import {titled, useDocumentTitle} from '../pageTitle'
+import {useDocumentTitle} from '../pageTitle'
 
 const CHANGE_VIEW = 'change'
 
@@ -88,7 +88,7 @@ export function CaseScreen() {
   const {data, error, loading, setData} = useApi<CaseResponse>(`/api/cases/${caseKey}`)
   const journeyKey = data?.journey.key ?? ''
   let title: string | null = null
-  if (data) title = titled(data.case.title)
+  if (data) title = data.case.page_title
   useDocumentTitle(title)
   const startedAt = useRef(performance.now())
   const restoredFor = useRef<string | null>(null)

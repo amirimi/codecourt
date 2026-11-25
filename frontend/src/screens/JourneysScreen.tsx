@@ -2,13 +2,14 @@ import {PageLayout, Stack} from '@primer/react'
 import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {PublicationLayout} from '../components/PageShell'
+import {SiteFooter} from '../components/SiteFooter'
 import {JourneyEntry} from '../components/journey/JourneyEntry'
 import type {JourneysResponse} from '../types'
-import {titled, useDocumentTitle} from '../pageTitle'
+import {JOURNEYS_TITLE, useDocumentTitle} from '../pageTitle'
 
 export function JourneysScreen() {
   const {data, error, loading} = useApi<JourneysResponse>('/api/journeys')
-  useDocumentTitle(titled('Journeys'))
+  useDocumentTitle(JOURNEYS_TITLE)
 
   if (loading) return <Loading label="Opening the journeys" />
   if (error || !data) return <Failure error={error ?? new Error('The journeys are unavailable.')} />
@@ -31,6 +32,7 @@ export function JourneysScreen() {
           ))}
         </Stack>
       </PageLayout.Content>
+      <SiteFooter />
     </PublicationLayout>
   )
 }

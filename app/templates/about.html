@@ -1,0 +1,15 @@
+<main class="prerender">
+  <h1>About LiCode</h1>
+  <p>LiCode is a code review practice site. Each case is a change you read, decide on, and then see the outcome of. Most are real pull requests from open-source projects, and the rest are written for LiCode or adapted from real bugs.</p>
+  <p><a href="https://github.com/amirimi">Amir Karimi</a> made LiCode in 2026. It is unrelated to Licode, the open-source WebRTC project.</p>
+  {% for journey in journeys %}
+  <section>
+    <h2><a href="/journeys/{{ journey.key }}">{{ journey.title }}</a></h2>
+    <ul>
+      {% for case in journey.cases %}
+      <li><a href="/cases/{{ case.key }}">{{ case.title | inline_code }}</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</main>

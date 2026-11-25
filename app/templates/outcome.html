@@ -1,0 +1,26 @@
+<section class="gated">
+  <h2>{{ unwind.heading }}</h2>
+  <p>{{ taken_heading }}: {{ case.taken.label | inline_code }}</p>
+  <p>{{ case.lesson | inline_code }}</p>
+  {% for event in unwind.events %}
+  <article>
+    {% if event.date %}
+    <p><time datetime="{{ event.date }}">{{ event.date }}</time></p>
+    {% endif %}
+    <h3>{{ event.title | inline_code }}</h3>
+    <p>{{ event.text | inline_code }}</p>
+    {% if event.aside %}
+    <p>{{ event.aside | inline_code }}</p>
+    {% endif %}
+    {% for source in event.sources %}
+    <blockquote cite="{{ source.url }}">{{ source.quote | inline_code }}</blockquote>
+    <p><a href="{{ source.url }}">{{ source.label }}</a></p>
+    {% endfor %}
+  </article>
+  {% endfor %}
+  <p>{{ case.provenance.label }}. {{ case.provenance.note | inline_code }}</p>
+  <p><a href="{{ case.provenance.link_url }}">{{ case.provenance.link_label }}</a></p>
+  {% if unwind.checked_through %}
+  <p>History checked through {{ unwind.checked_through }}.</p>
+  {% endif %}
+</section>

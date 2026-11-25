@@ -11,7 +11,7 @@ import {ServiceFigure} from '../components/journey/ServiceFigure'
 import {JourneyProgressLine} from '../components/journey/JourneyProgress'
 import {caseCount} from '../components/journey/JourneyEntry'
 import type {Journey, JourneyProgress, JourneyResponse, JourneyStep} from '../types'
-import {titled, useDocumentTitle} from '../pageTitle'
+import {useDocumentTitle} from '../pageTitle'
 
 function stepNote(step: JourneyStep) {
   switch (step.state) {
@@ -84,7 +84,7 @@ export function JourneyScreen() {
   const {journeyKey = ''} = useParams()
   const {data, error, loading} = useApi<JourneyResponse>(`/api/journeys/${journeyKey}`)
   let title: string | null = null
-  if (data) title = titled(data.journey.title)
+  if (data) title = data.journey.page_title
   useDocumentTitle(title)
   if (loading) return <Loading label="Opening the journey" />
   if (error || !data) return <Failure error={error ?? new Error('This journey is unavailable.')} />
