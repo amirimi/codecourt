@@ -189,6 +189,10 @@ def meta(attribute: str, name: str, content: str) -> str:
     return f'<meta {attribute}="{name}" content="{escape(content, quote=True)}" />'
 
 
+def image_address(card: Card, origin: str) -> str:
+    return f"{origin}/og/{card.image_name}"
+
+
 def card_tags(card: Card, path: str, origin: str | None) -> str:
     """The tags a chat or social app reads. Image and page addresses must be absolute, so they need the public origin."""
     tags = [
@@ -201,7 +205,7 @@ def card_tags(card: Card, path: str, origin: str | None) -> str:
         meta("name", "twitter:description", card.description),
     ]
     if origin is not None:
-        image = f"{origin}/og/{card.image_name}"
+        image = image_address(card, origin)
         tags.extend(
             (
                 meta("property", "og:url", f"{origin}{path}"),

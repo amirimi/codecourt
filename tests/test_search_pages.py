@@ -9,6 +9,7 @@ from app.addresses import CasePage, Missing, Moved, PrivatePage, address_of, ind
 from app.case_payloads import attempt_payload
 from app.crawl_files import llms, robots, sitemap
 from app.db import CaseAttempt
+from app.link_preview import case_card
 from app.practice import Case, journeys
 from app.search_copy import search_copy
 from app.search_pages import indexable_head, inline_code, search_page
@@ -129,8 +130,9 @@ def test_a_cases_structured_data_marks_only_the_gate_as_not_free(page):
     assert article["@type"] == "Article"
     assert article["isAccessibleForFree"] is False
     assert article["hasPart"] == {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": ".gated"}
-    assert article["datePublished"] == copy.published.isoformat()
-    assert article["dateModified"] == copy.modified(page.case).isoformat()
+    assert article["datePublished"] == f"{copy.published.isoformat()}T00:00:00+00:00"
+    assert article["dateModified"] == f"{copy.modified(page.case).isoformat()}T00:00:00+00:00"
+    assert article["image"] == f"{ORIGIN}/og/{case_card(page.case).image_name}"
     assert [item["position"] for item in trail["itemListElement"]] == [1, 2, 3]
 
 
