@@ -5,7 +5,6 @@ import pytest
 from tests.support.browser import PROVIDER_INTERNAL_BASE, Browser, database_url, delete_owners
 
 
-CASE = "tenant-profile-cache"
 
 
 def credential(person: str, nonce: str) -> str:
@@ -38,17 +37,16 @@ def nonce(browser: Browser) -> str:
     return response.json()["nonce"]
 
 
-def test_one_tap_signs_a_guest_in_without_leaving_the_page_and_keeps_its_work(guest):
-    investigation_id = guest.open(CASE)["investigation"]["id"]
-    guest.command(investigation_id, {"kind": "skip_prediction"})
+def test_one_tap_signs_a_guest_in_without_leaving_the_page_as_the_same_owner(guest):
+    guest_owner = guest.owner_id
     issued = nonce(guest)
     response = guest.post("/api/auth/one-tap", json={"credential": credential("alice", issued)})
     assert response.status_code == 200, response.text
     body = response.json()
+    assert list(body) == ["me"]
     assert body["me"]["account"]["email"] == "alice@example.test"
-    assert body["claim"]["mode"] == "attached"
     guest.adopt(body["me"])
-    assert guest.get(f"/api/investigations/{investigation_id}").status_code == 200
+    assert guest.owner_id == guest_owner
     assert sign_ins(guest.owner_id) == ['{"method": "one_tap", "claim": "attached"}']
 
 

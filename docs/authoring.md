@@ -157,7 +157,7 @@ The curator does not write this copy. Add it in the same change as a delivered c
 
 ## Link preview cards
 
-Every case, journey and authored investigation has a link preview card, and so does the site. `app/link_preview.py` builds each card from what the page shows before an answer, and names its image after a digest of the card. Changing a title, a destination, or the opening lines of a change therefore changes an image name. The site card shows the first journey's first case, so reordering journeys changes it too, and `tests/test_link_preview.py` fails until the images are rendered again:
+Every case and journey has a link preview card, and so does the site. `app/link_preview.py` builds each card from what the page shows before an answer, and names its image after a digest of the card. Changing a title, a destination, or the opening lines of a change therefore changes an image name. The site card shows the first journey's first case, so reordering journeys changes it too, and `tests/test_link_preview.py` fails until the images are rendered again:
 
 ```sh
 docker compose exec -T app python -m app.link_preview > /tmp/cards.json

@@ -3,8 +3,6 @@ import os
 import httpx
 import pytest
 
-from app.runtime import frame_policy
-from app.runtime_routes import RUNTIME_DIST
 
 
 GATEWAY_URL = os.environ.get("LICODE_TEST_GATEWAY_URL", "http://gateway:8080")
@@ -23,17 +21,11 @@ def topics_body(characters: int) -> bytes:
     return b'{"topics": "' + b"a" * characters + b'"}'
 
 
-@pytest.mark.parametrize("path", ["/", "/investigate", "/api/health"])
-def test_app_pages_and_the_api_cannot_be_framed_by_another_site(gateway, path):
+@pytest.mark.parametrize("path", ["/", "/journeys", "/api/health", "/runtime/frame.html"])
+def test_every_page_and_the_api_cannot_be_framed_by_another_site(gateway, path):
     response = gateway.get(path)
     assert response.headers["content-security-policy"] == "frame-ancestors 'none'"
     assert response.headers["x-frame-options"] == "DENY"
-
-
-def test_the_runner_frame_keeps_only_its_own_policy(gateway):
-    response = gateway.get("/runtime/frame.html")
-    assert response.headers.get_list("content-security-policy") == [frame_policy((RUNTIME_DIST / "frame.js").read_text())]
-    assert "x-frame-options" not in response.headers
 
 
 def test_a_body_over_the_limit_is_refused_before_it_reaches_the_app(gateway):

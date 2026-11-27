@@ -2,12 +2,11 @@ import {Button, PageLayout, Stack} from '@primer/react'
 import {ArrowRightIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {useApi} from '../api'
-import {InvestigationRow, JourneyRow} from '../components/ActivityRow'
+import {JourneyRow} from '../components/ActivityRow'
 import {Failure, Loading} from '../components/AsyncState'
 import {DiffView} from '../components/DiffView'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
-import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
 import {ShareButton} from '../components/share/ShareButton'
 import {sitePage} from '../components/share/shareLink'
 import {JourneyEntry} from '../components/journey/JourneyEntry'
@@ -95,7 +94,7 @@ function Returning({topics}: {topics: TopicLabel[]}) {
 }
 
 function Continue({data}: {data: HomeResponse}) {
-  if (data.continue.length === 0 && data.in_progress.length === 0) return null
+  if (data.in_progress.length === 0) return null
   return (
     <section className="tool-surface" aria-labelledby="continue-heading">
       <header className="tool-surface-head">
@@ -107,9 +106,6 @@ function Continue({data}: {data: HomeResponse}) {
         {data.in_progress.map((journey) => (
           <JourneyRow key={journey.key} journey={journey} />
         ))}
-        {data.continue.map((entry) => (
-          <InvestigationRow key={entry.id} summary={entry} action="Resume" />
-        ))}
       </ul>
     </section>
   )
@@ -120,7 +116,7 @@ export function HomeScreen() {
   useDocumentTitle(HOME_TITLE)
   if (loading) return <Loading label="Opening your work" />
   if (error || !data) return <Failure error={error ?? new Error('Home is unavailable.')} />
-  const newcomer = data.investigation_count === 0 && data.call_count === 0
+  const newcomer = data.call_count === 0
   let journeyEmphasis: 'primary' | 'quiet' = 'primary'
   if (newcomer) journeyEmphasis = 'quiet'
   let masthead = <Returning topics={data.topics} />
@@ -131,7 +127,6 @@ export function HomeScreen() {
       <PageLayout.Content>
         <Stack gap="spacious">
           {masthead}
-          <KeepWorkPrompt />
           <Continue data={data} />
           <JourneyEntry summary={data.journey} emphasis={journeyEmphasis} others={data.other_journeys} />
         </Stack>

@@ -19,7 +19,7 @@ STATS = Path(__file__).parent.parent / "docs" / "journey-stats.sql"
 JOURNEY = "cancel-cleanly"
 CASES = [case.key for case in find_journey(JOURNEY).cases]
 FIRST = CASES[0]
-COPIED = ("case_attempts", "interaction_records", "investigations", "investigation_events")
+COPIED = ("case_attempts", "interaction_records")
 
 
 def queries() -> dict[str, str]:
@@ -48,7 +48,7 @@ def keep(browser: Browser, case_key: str, key: str, views: list[str] | None = No
 
 def signed_in() -> Browser:
     browser = Browser()
-    browser.sign_in(f"stats-{uuid4().hex[:12]}", keep=False)
+    browser.sign_in(f"stats-{uuid4().hex[:12]}")
     return browser
 
 
@@ -76,11 +76,6 @@ def run(owners: list[str]) -> dict[str, list[tuple]]:
     with psycopg.connect(database_url()) as connection:
         for table in COPIED:
             source = f"SELECT * FROM public.{table} WHERE session_id = ANY(%s)"
-            if table == "investigation_events":
-                source = (
-                    "SELECT e.* FROM public.investigation_events e JOIN public.investigations i "
-                    "ON i.id = e.investigation_id WHERE i.session_id = ANY(%s)"
-                )
             connection.execute(f"CREATE TEMP TABLE {table} AS {source}", (owners,))
         for name, sql in queries().items():
             results[name] = connection.execute(sql).fetchall()
@@ -102,7 +97,6 @@ def test_every_figure_matches_what_the_learners_did(learners):
         "left_at",
         "journey_summary",
         "dropoff_by_position",
-        "investigation_activity",
     }
     assert row(results["case_funnel"], FIRST) == (FIRST, 3, 2, 2)
     assert row(results["direction_distribution"], FIRST, direction(FIRST, 1))[2] == 1

@@ -1,11 +1,5 @@
 export type OwnerKind = 'guest' | 'account'
 
-export interface Work {
-  calls: number
-  investigations: number
-  kept_checks: number
-}
-
 export type Provider = 'google' | 'github'
 
 export interface GitHubConnection {
@@ -32,23 +26,14 @@ export interface Me {
   sign_in_available: boolean
   github_available: boolean
   one_tap_client_id: string | null
-  guest_work: Work | null
   notice: 'session_ended' | null
-}
-
-export type ClaimMode = 'none' | 'declined' | 'attached' | 'merged' | 'already_claimed' | 'claimed_elsewhere' | 'over_limit'
-
-export interface Claim {
-  mode: ClaimMode
-  moved: Work | null
-  guest_owner_ref: string | null
 }
 
 export type SignInOutcome =
   | {status: 'none'}
   | {status: 'cancelled'}
   | {status: 'failed'}
-  | {status: 'signed_in'; email: string | null; claim: Claim}
+  | {status: 'signed_in'; email: string | null}
   | {status: 'connected'; login: string}
   | {status: 'connect_refused'; reason: 'taken' | 'other_connected'}
 
@@ -63,8 +48,4 @@ export function accountLabel(account: Account) {
   if (account.email) return account.email
   if (account.github?.login) return `@${account.github.login}`
   return account.name ?? 'Your account'
-}
-
-export function hasWork(work: Work | null) {
-  return work !== null && work.calls + work.investigations + work.kept_checks > 0
 }

@@ -35,8 +35,6 @@ from app.accounts import (
 from app.auth import (
     CALLBACK_FAILURES,
     OUTCOME_KEY,
-    claim_payload,
-    keep_guest_cookie,
     me_payload,
     safe_return_path,
     starting_guest,
@@ -62,7 +60,6 @@ class GitHubLoginPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     return_to: str = Field(default=HOME_PATH, max_length=2000)
-    keep_guest_work: bool
 
 
 class ConnectPayload(BaseModel):
@@ -237,17 +234,16 @@ async def read_dependencies_later(github: GitHub, token: dict, user: GitHubUser)
 def finish_github_sign_in(
     token: str | None,
     guest_credential: str,
-    keep: bool,
     user: GitHubUser,
     repositories: list[dict[str, object]] | None,
-) -> tuple[SignedIn, Auth | None]:
+) -> SignedIn:
     """Sign in through the GitHub identity, then keep its snapshot. Runs in a worker thread."""
     with SessionLocal() as db:
         now = now_utc()
         guest = starting_guest(db, token, guest_credential, now)
-        signed_in = sign_in(db, user.identity(), guest, keep, "github", now)
+        signed_in = sign_in(db, user.identity(), guest, "github", now)
         keep_snapshot(db, user, repositories)
-        return signed_in, guest
+        return signed_in
 
 
 def finish_connect(
@@ -315,7 +311,7 @@ async def login(request: Request, payload: GitHubLoginPayload, auth: CurrentAuth
     configured()
     if auth.kind != "guest":
         raise HTTPException(status_code=409, detail="This browser is already signed in.")
-    extra = {"keep": payload.keep_guest_work, "guest_credential": auth.credential_id}
+    extra = {"guest_credential": auth.credential_id}
     return await start(request, "sign_in", payload.return_to, extra)
 
 
@@ -348,23 +344,17 @@ async def callback(request: Request) -> RedirectResponse:
         if connected == "connected" and repositories is not None:
             await read_dependencies_later(github, token, user)
         return finish(request, connect_outcome(connected, user), return_to)
-    signed_in, guest = await run_in_threadpool(
+    signed_in = await run_in_threadpool(
         finish_github_sign_in,
         session_token,
         str(pending["guest_credential"]),
-        bool(pending["keep"]),
         user,
         repositories,
     )
     adopt(request, signed_in.auth)
-    keep_guest_cookie(request, guest, signed_in)
     if repositories is not None:
         await read_dependencies_later(github, token, user)
-    return finish(
-        request,
-        {"status": "signed_in", "email": signed_in.email, "claim": claim_payload(signed_in.claim)},
-        return_to,
-    )
+    return finish(request, {"status": "signed_in", "email": signed_in.email}, return_to)
 
 
 @router.post("/account/github/disconnect")

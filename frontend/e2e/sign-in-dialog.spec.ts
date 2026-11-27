@@ -84,18 +84,10 @@ test('Privacy and Terms open beside the dialog', async ({page}) => {
 })
 
 for (const provider of ['GitHub', 'Google']) {
-  for (const keep of [true, false]) {
-    test(`with saved work, ${provider} is told keep ${keep}`, async ({page}) => {
-      await page.goto('/investigate/tenant-profile-cache')
-      await page.getByRole('button', {name: 'Skip prediction'}).click()
-      await expect(page.getByRole('button', {name: 'Run Two tenants, same user id'})).toBeVisible()
-      const dialog = await open(page)
-      const checkbox = dialog.getByRole('checkbox', {name: 'Add 1 investigation from this browser to my account'})
-      await expect(checkbox).toBeChecked()
-      if (!keep) await checkbox.uncheck()
-      const asked = page.waitForRequest(LOGIN)
-      await dialog.getByRole('button', {name: `Continue with ${provider}`}).click()
-      expect((await asked).postDataJSON()).toMatchObject({keep_guest_work: keep})
-    })
-  }
+  test(`${provider} is asked only for the page to return to`, async ({page}) => {
+    const dialog = await open(page)
+    const asked = page.waitForRequest(LOGIN)
+    await dialog.getByRole('button', {name: `Continue with ${provider}`}).click()
+    expect((await asked).postDataJSON()).toEqual({return_to: '/'})
+  })
 }

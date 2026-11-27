@@ -16,11 +16,9 @@ import re
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from html import escape
-from typing import Literal, assert_never
+from typing import Literal
 
 from app import practice
-from app.cases import authored_cases, find_case
-from app.cases.model import AuthoredCase
 from app.patches import parse_patch
 from app.practice import Case, Journey, find_journey, journey_of, journeys
 
@@ -38,11 +36,10 @@ SITE_DESCRIPTION = (
 SITE_HEADLINE = "Your agent writes fast. Your judgment decides what ships."
 SITE_SUBLINE = "Real changes from prominent open-source projects."
 
-CardKind = Literal["site", "journey", "case", "investigation"]
+CardKind = Literal["site", "journey", "case"]
 
 JOURNEY_PATH = re.compile(r"^/journeys/([^/]+)/?$")
 CASE_PATH = re.compile(r"^/cases/([^/]+)/?$")
-INVESTIGATION_PATH = re.compile(r"^/investigate/([^/]+)/?$")
 
 
 @dataclass(frozen=True)
@@ -133,22 +130,6 @@ def case_card(case: Case) -> Card:
     )
 
 
-def investigation_card(case: AuthoredCase) -> Card:
-    lines = marked([(" ", line) for line in case.proposed_source.splitlines()[:CODE_LINES]])
-    return Card(
-        kind="investigation",
-        key=case.key,
-        title=case.question,
-        description="An authored pending change. Predict, run a check, make the call.",
-        headline=case.question,
-        subline=f"Investigate · {case.reviewed_path}",
-        code=lines,
-        code_label=case.reviewed_path,
-        steps=0,
-        image_alt=f"LiCode investigation: {case.question}",
-    )
-
-
 def matched_card(path: str) -> Card | None:
     if found := JOURNEY_PATH.match(path):
         journey = find_journey(found.group(1))
@@ -160,11 +141,6 @@ def matched_card(path: str) -> Card | None:
         if case is None:
             return None
         return case_card(case)
-    if found := INVESTIGATION_PATH.match(path):
-        case = find_case(found.group(1))
-        if case is None:
-            return None
-        return investigation_card(case)
     return None
 
 
@@ -181,7 +157,6 @@ def all_cards() -> list[Card]:
     for journey in journeys():
         cards.append(journey_card(journey))
         cards.extend(case_card(case) for case in journey.cases)
-    cards.extend(investigation_card(case) for case in authored_cases())
     return cards
 
 

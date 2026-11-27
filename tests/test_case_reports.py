@@ -20,7 +20,7 @@ OTHER_CASE = find_journey(JOURNEY).cases[1].key
 
 def signed_in() -> Browser:
     browser = Browser()
-    browser.sign_in(f"reporter-{uuid4().hex[:12]}", keep=False)
+    browser.sign_in(f"reporter-{uuid4().hex[:12]}")
     return browser
 
 

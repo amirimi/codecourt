@@ -7,7 +7,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from app.cases import authored_cases
 from app.link_preview import (
     IMAGE_HEIGHT,
     IMAGE_WIDTH,
@@ -76,7 +75,6 @@ def site() -> Card:
 
 JOURNEY = journeys()[0]
 JOURNEY_CASE = JOURNEY.cases[0]
-INVESTIGATION = authored_cases()[0]
 
 
 def test_a_journey_card_carries_its_title_and_destination():
@@ -89,11 +87,6 @@ def test_a_case_card_names_its_title_without_backticks():
     assert found.kind == "case"
     assert found.title == JOURNEY_CASE.title.replace("`", "")
     assert found.description == f"Case 1 of {len(JOURNEY.cases)} in {JOURNEY.title}. Make the call on LiCode."
-
-
-def test_an_investigation_card_asks_its_question():
-    found = card(f"/investigate/{INVESTIGATION.key}")
-    assert (found.kind, found.title) == ("investigation", INVESTIGATION.question)
 
 
 @pytest.mark.parametrize(
@@ -186,7 +179,7 @@ def png_size(path: Path) -> tuple[int, int]:
 
 def test_every_card_has_a_rendered_image_of_the_right_size_and_weight():
     cards = all_cards()
-    assert len(cards) == 1 + sum(1 + len(journey.cases) for journey in journeys()) + len(authored_cases())
+    assert len(cards) == 1 + sum(1 + len(journey.cases) for journey in journeys())
     for found in cards:
         image = PUBLIC / "og" / found.image_name
         assert image.is_file(), f"{found.image_name} is missing. Run the card render script."

@@ -6,7 +6,7 @@ Each screen picks one of two visual registers with a single class, composes its 
 
 1. This is a review tool. Where a choice about reading or reviewing code is ambiguous, do what GitHub does, because familiarity is the feature. The diff, its colours and its controls follow GitHub. The pages around them carry LiCode's own palette and type.
 2. Code is the content and everything else is chrome. Code gets width, density and full attention. Prose gets a readable measure.
-3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and patterns are destinations. The onboarding wizard is a moment.
+3. A capability gets a page only if a user would deliberately navigate to it. Otherwise it appears at the moment it changes what happens next, then gets out of the way. Archive and History are destinations. The onboarding wizard is a moment.
 4. Deliver value before asking for input. Reading a case, its context and preparing an answer need nothing, and there is no tour and no modal. Submitting an answer is the one step that asks for sign-in, and the prepared answer survives it. A first sign-in then runs a wizard of at most two steps, GitHub and topics, which the prepared answer also survives and every step of which can be skipped.
 5. Labels name what the user gets, never what the action does to the system.
 6. Reveal the record, never grade it. A historical outcome is no answer key, so agreement and disagreement with it render identically and only the words differ. Outcomes get no colour coding, celebration, marking or animation. Journey cases are authored with one defensible answer, so their result says right or wrong in words, in one colour and one layout for both.
@@ -21,7 +21,7 @@ Progress stays personal. Sharing sends a link and a line of text, never the send
 One class on the `PageLayout` root decides which register a screen is in, and nothing else in a screen makes that choice.
 
 - **Tool** (`register-tool`) is GitHub density, unadapted GitHub diff colours, and sans throughout, with the code and the rail on panels. The case page and anything showing code sit here. Section labels are 12px semibold sentence case in the muted foreground, the way a GitHub sidebar labels Reviewers and Assignees.
-- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space. Home, patterns, archive, the journey page, settings and the onboarding wizard sit here.
+- **Publication** (`register-publication`) is serif display type, monospace metadata, and generous space. Home, History, archive, the journey page, settings and the onboarding wizard sit here.
 
 Both registers share the theme's ground, so moving between them changes type and density without a flash of a different background.
 
@@ -49,15 +49,17 @@ Every colour has a role-named token, defined once in `:root` for the light theme
 
 ## Layout
 
-Every screen composes from Primer's own layout primitives. `PageLayout` supplies the page skeleton, `PageLayout.Header` the masthead, `PageLayout.Content` the main column, and `PageLayout.Pane` the rail on publication pages. The case page and the investigation workbench share `ReviewWorkspace`, which keeps `PageLayout` for the register and lays the code and the rail out itself. `Stack` handles every vertical and horizontal run inside those regions, `PageHeader` renders the case page's title area, and `Text`, `Label`, `Link` and `Button` carry the rest. Primer React 38 exports no `Box` and no `sx` prop, so every layout decision is a primitive with props.
+Every screen composes from Primer's own layout primitives. `PageLayout` supplies the page skeleton, `PageLayout.Header` the masthead, `PageLayout.Content` the main column, and `PageLayout.Pane` the rail on publication pages. The case page uses `ReviewWorkspace`, which keeps `PageLayout` for the register and lays the code and the rail out itself. `Stack` handles every vertical and horizontal run inside those regions, `PageHeader` renders the case page's title area, and `Text`, `Label`, `Link` and `Button` carry the rest. Primer React 38 exports no `Box` and no `sx` prop, so every layout decision is a primitive with props.
 
 | Screen | Container | Header | Content | Pane |
 | --- | --- | --- | --- | --- |
-| Case, Investigation, Journey case | `ReviewWorkspace` | the case introduction | code at its layout's width | review rail, sticky beside the code |
+| Case, Journey case | `ReviewWorkspace` | the case introduction | code at its layout's width | review rail, sticky beside the code |
 | Archive | `xlarge` | masthead | journey list | none |
 | Home | `xlarge` | none | two columns, the proposition beside the featured change's code, then the journey band and the entries below on the same column lines | none |
 | Journey | `large` | masthead | the destination, the progress or completion state, the service figure and the ordered cases | none |
 | Welcome | `medium` | none | the step bar, one headline and one line, the step's content, and a row of actions that sticks to the bottom | none |
+| History | `large` | masthead | the kept calls, newest first | none |
+| Settings | one column of at most 44rem | the serif headline and a row of monospace tabs | groups of rows divided by hairline rules, with no boxed panels | none |
 
 `ReviewWorkspace` sizes its two columns from the diff layout.
 
@@ -68,10 +70,8 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 | Below 1012px | full width | follows the code |
 
 Below 768px only unified is offered.
-| Patterns | `medium` | masthead | one column | none |
-| Settings | one column of at most 44rem | the serif headline and a row of monospace tabs | groups of rows divided by hairline rules, with no boxed panels | none |
 
-`PublicationLayout` closes a page with `SiteFooter`, one muted row of links under a hairline rule that sits at the bottom of the window on a short page and stacks below 768px. Cases, the workbench and kept checks show code and have no footer. The onboarding wizard keeps its actions at the bottom, so it uses `PublicationShell`, which is the same page without one.
+`PublicationLayout` closes a page with `SiteFooter`, one muted row of links under a hairline rule that sits at the bottom of the window on a short page and stacks below 768px. Cases show code and have no footer. The onboarding wizard keeps its actions at the bottom, so it uses `PublicationShell`, which is the same page without one.
 
 `PageLayout` accepts only `none`, `condensed` and `normal` for its own padding. Publication pages therefore pass `padding="none"` and take their outer spacing from `register-publication`. Primer's own padding rule owns padding on a `Stack`, so a class on a `Stack` never sets it. A padded surface is a plain element wrapping a `Stack`.
 

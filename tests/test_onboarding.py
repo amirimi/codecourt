@@ -49,14 +49,14 @@ def browsers():
 
 def google_account(browsers: list[Browser]) -> Browser:
     browser = Browser()
-    browser.sign_in(f"topics-{uuid4().hex[:10]}", keep=False)
+    browser.sign_in(f"topics-{uuid4().hex[:10]}")
     browsers.append(browser)
     return browser
 
 
 def github_account(browsers: list[Browser], prefix: str = "octo") -> Browser:
     browser = Browser()
-    browser.sign_in_with_github(f"{prefix}-{uuid4().hex[:10]}", keep=False)
+    browser.sign_in_with_github(f"{prefix}-{uuid4().hex[:10]}")
     browsers.append(browser)
     return browser
 

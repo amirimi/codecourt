@@ -148,11 +148,6 @@ class Owner(Base):
     )
 
     account: Mapped[Account | None] = relationship(back_populates="owner")
-    investigations: Mapped[list[Investigation]] = relationship(
-        back_populates="owner",
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-    )
     interactions: Mapped[list[InteractionRecord]] = relationship(
         back_populates="owner",
         cascade="all, delete-orphan",
@@ -189,46 +184,6 @@ class AuthSession(Base):
     idle_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     absolute_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
-
-class Investigation(Base):
-    __tablename__ = "investigations"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    owner_id: Mapped[str] = mapped_column(
-        "session_id",
-        ForeignKey("sessions.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    case_key: Mapped[str] = mapped_column(String(80), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-
-    owner: Mapped[Owner] = relationship(back_populates="investigations")
-    events: Mapped[list[InvestigationEvent]] = relationship(
-        back_populates="investigation",
-        cascade="all, delete-orphan",
-        order_by="InvestigationEvent.seq",
-    )
-
-
-class InvestigationEvent(Base):
-    """One immutable entry in an investigation's log. Rows are inserted and never updated."""
-
-    __tablename__ = "investigation_events"
-    __table_args__ = (UniqueConstraint("investigation_id", "seq", name="one_event_per_position"),)
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    investigation_id: Mapped[str] = mapped_column(
-        ForeignKey("investigations.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    seq: Mapped[int] = mapped_column(Integer, nullable=False)
-    kind: Mapped[str] = mapped_column(String(24), nullable=False, index=True)
-    payload: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-
-    investigation: Mapped[Investigation] = relationship(back_populates="events")
 
 
 def get_db() -> Generator[Session, None, None]:

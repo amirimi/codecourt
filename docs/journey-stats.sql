@@ -45,7 +45,7 @@ ORDER BY case_key, direction_key;
 
 
 -- name: context_opened
--- Per case and view: people who opened it before keeping their call. Reading context is normal investigation.
+-- Per case and view: people who opened it before keeping their call. Reading context is a normal part of a review.
 SELECT
     case_key,
     view_key,
@@ -185,17 +185,3 @@ FROM positions p
 LEFT JOIN case_attempts a ON a.case_key = p.case_key AND a.seen_at IS NOT NULL
 GROUP BY p.journey_key, p.position, p.case_key
 ORDER BY p.journey_key, p.position;
-
-
--- name: investigation_activity
--- Per authored investigation case: investigations with at least one step, checks run, and review calls, from the
--- investigation event log.
-SELECT
-    i.case_key,
-    COUNT(DISTINCT e.investigation_id) AS investigations_started,
-    COUNT(*) FILTER (WHERE e.kind = 'ran') AS checks_run,
-    COUNT(*) FILTER (WHERE e.kind = 'decided') AS calls
-FROM investigations i
-JOIN investigation_events e ON e.investigation_id = i.id
-GROUP BY i.case_key
-ORDER BY i.case_key;

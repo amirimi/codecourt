@@ -12,7 +12,6 @@ from __future__ import annotations
 import hashlib
 import json
 from html import escape
-import re
 import time
 from collections import deque
 
@@ -29,7 +28,6 @@ from app.identity import SESSION_COOKIE
 router = APIRouter(prefix="/api")
 MONITORING_PATH = "/api/monitoring"
 KEPT_HEADERS = {"user-agent"}
-CHECK_ADDRESS = re.compile(r"/checks/[^/?#]+")
 SERVER_ERRORS = set(range(500, 600))
 MAX_ENVELOPE_BYTES = 200_000
 FORWARD_TIMEOUT_SECONDS = 5
@@ -41,9 +39,8 @@ ENVELOPE_CONTENT_TYPE = "application/x-sentry-envelope"
 
 
 def scrub_url(url: str) -> str:
-    """The address without its query or fragment, and with any kept check's id replaced."""
-    bare = url.split("#", 1)[0].split("?", 1)[0]
-    return CHECK_ADDRESS.sub("/checks/:id", bare)
+    """The address without its query or fragment."""
+    return url.split("#", 1)[0].split("?", 1)[0]
 
 
 def scrub_request(request: dict) -> dict:

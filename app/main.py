@@ -11,9 +11,9 @@ from sqlalchemy import text
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.account_topics import owner_profile
-from app.accounts import work_counts, work_of
+from app.accounts import call_count
 from app.auth import router as auth_router
-from app.case_payloads import about_payload, all_journey_summaries, home_journeys
+from app.case_payloads import about_payload, all_journey_summaries, call_entries, home_journeys
 from app.case_reports import router as case_report_router
 from app.case_routes import LearnerZone, router as case_router
 from app.github_sign_in import router as github_router
@@ -34,17 +34,13 @@ from app.identity import (
     now_utc,
 )
 from app.migrate import require_current
-from app.activity import investigation_patterns, owner_investigations, started_summaries
-from app.investigation_routes import router as investigation_router
 from app.interaction_routes import router as interaction_router
 from app.crawl_files import llms, robots, sitemap
 from app.page_document import PageDocuments
 from app.search_copy import search_copy, site_page_title
 from app.site_pages import SitePageKey, site_page_payload, site_pages
 from app.case_progress import retire_stale_calls
-from app.challenges import check_challenges
 from app.practice import journeys
-from app.runtime_routes import router as runtime_router
 
 
 BASE_DIR = Path(__file__).parent
@@ -59,7 +55,7 @@ OAUTH_TRANSACTION_SECONDS = 600
 async def lifespan(_: FastAPI):
     require_current(engine)
     tag_table()
-    check_challenges(journeys())
+    journeys()
     search_copy()
     site_pages()
     with SessionLocal() as db:
@@ -81,8 +77,6 @@ app.include_router(auth_router)
 app.include_router(github_router)
 app.include_router(topic_router)
 app.include_router(monitoring_router)
-app.include_router(investigation_router)
-app.include_router(runtime_router)
 app.include_router(interaction_router)
 app.include_router(case_router)
 app.include_router(case_report_router)
@@ -141,7 +135,7 @@ def finish(request: Request, response: Response) -> Response:
 
 @app.middleware("http")
 async def identity(request: Request, call_next):
-    if request.url.path.startswith(("/assets/", "/runtime/")):
+    if request.url.path.startswith("/assets/"):
         return await call_next(request)
     begin_request(request)
     refusal = cross_site_refusal(request)
@@ -197,12 +191,8 @@ def health(db: Database) -> dict[str, str]:
 
 @app.get("/api/home")
 def home_payload(db: Database, owner_id: OwnerId, zone: LearnerZone):
-    loaded = owner_investigations(db, owner_id)
-    investigations = started_summaries(loaded)
     return {
-        "continue": [summary for summary in investigations if summary["unfinished"]],
-        "investigation_count": len(investigations),
-        "call_count": work_of(db, owner_id).calls,
+        "call_count": call_count(db, owner_id),
         **home_journeys(db, owner_id, owner_profile(db, owner_id), zone, now_utc()),
     }
 
@@ -222,19 +212,20 @@ def site_page_screen_payload(key: SitePageKey) -> dict[str, object]:
     return site_page_payload(key, site_page_title(key))
 
 
-@app.get("/api/patterns")
-def patterns_screen_payload(db: Database, owner_id: OwnerId):
-    return {"investigation": investigation_patterns(owner_investigations(db, owner_id))}
+@app.get("/api/history")
+def history_screen_payload(db: Database, owner_id: OwnerId):
+    """Every call this owner kept, newest first."""
+    return {"entries": sorted(call_entries(db, owner_id), key=lambda entry: str(entry["at"]), reverse=True)}
 
 
 @app.get("/api/settings")
 def settings_screen_payload(db: Database, owner_id: OwnerId):
-    return {"activity": work_counts(work_of(db, owner_id))}
+    return {"calls": call_count(db, owner_id)}
 
 
 @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 def frontend(path: str, request: Request) -> Response:
-    if path.startswith(("api/", "runtime/")):
+    if path.startswith("api/"):
         raise HTTPException(status_code=404, detail="Not found")
 
     requested = (FRONTEND_DIST / path).resolve()

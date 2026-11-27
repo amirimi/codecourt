@@ -86,7 +86,7 @@ def test_home_names_no_practice_item():
 
 def test_one_kept_call_ends_the_first_visit_whichever_journey_leads_home():
     learner = Browser()
-    learner.sign_in(f"returning-{uuid4().hex[:12]}", keep=False)
+    learner.sign_in(f"returning-{uuid4().hex[:12]}")
     try:
         assert learner.get("/api/home").json()["call_count"] == 0
         learner.call("django-message-header-parser")

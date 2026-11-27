@@ -9,13 +9,12 @@ const WITH_FOOTER = [
   '/privacy',
   '/terms',
   '/history',
-  '/patterns',
   '/settings',
   '/settings/topics',
   '/settings/data',
   '/no-such-page',
 ]
-const WITHOUT_FOOTER = ['/cases/netrc-hostname-lookup', '/investigate/tenant-profile-cache']
+const WITHOUT_FOOTER = ['/cases/netrc-hostname-lookup']
 const PAGES = [
   {link: 'About us', path: '/about', heading: 'About LiCode'},
   {link: 'Contact us', path: '/contact', heading: 'Contact us'},
@@ -106,7 +105,7 @@ test('the contact page writes to the contact address', async ({page}) => {
 test('the onboarding wizard keeps its own actions at the bottom and has no footer', async ({page}) => {
   await page.goto('/')
   await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
-  await chooseInDialog(page, 'plain')
+  await chooseInDialog(page)
   await throughProvider(page, person('footer'))
   await expect(page).toHaveURL(/\/welcome\/github$/)
   await expect(page.locator('.welcome-actions')).toBeVisible()

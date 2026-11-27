@@ -18,8 +18,7 @@ npm run test:e2e
 
 - The Python suite runs inside the app container against its database. It calls the app directly at `127.0.0.1:8000` inside the container, and `tests/test_gateway.py` calls Caddy at `http://gateway:8080`, which `LICODE_TEST_GATEWAY_URL` overrides.
 - `npm run test:e2e` drives the running stack and its overlay with Playwright at `http://127.0.0.1:8000`, through the Caddy gateway. Set `PLAYWRIGHT_BASE_URL` to use another port. It launches Chrome from `/usr/bin/google-chrome` or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` when either exists, and otherwise needs `npx playwright install chromium` once. The `light` project runs every journey with a light system scheme. The `dark` project runs the layout, Home, Journey and onboarding journeys again in Midnight, and `--project=light` skips it.
-- Set `LICODE_SHOTS` to a directory to save the investigation screenshots used in the docs.
-- `python -m tests.fidelity` rewrites `frontend/e2e/fidelity.json` from native CPython. Run it after changing a harness or an edit it lists, then run the fidelity journey, which records every entry through the product in Pyodide.
+- Set `LICODE_SHOTS` to a directory to save the journey screenshots.
 
 CI runs the Python suite and `npm test` on every pull request that changes anything outside `curator/`, and the image build runs `npm run build`. The curator's own suite runs in a separate workflow, as the [deployment guide](docs/deploy.md) describes. The browser suite runs locally only.
 
@@ -34,7 +33,7 @@ cd frontend
 npm run dev
 ```
 
-Vite serves the client with hot reload on port 5173 and proxies `/api` and `/runtime` to the stack on port 8000. The stack serves the runner frame and the Pyodide files from its own build, so checks run against the frontend code the image was built from until you rebuild it.
+Vite serves the client with hot reload on port 5173 and proxies `/api` to the stack on port 8000.
 
 ## Render the link preview cards
 
@@ -93,10 +92,9 @@ The [architecture guide](docs/architecture.md#migrations) explains how the runne
 ## Project layout
 
 ```text
-app/              FastAPI backend, accounts, seeding, statistics and the investigation engine
+app/              FastAPI backend, accounts, statistics and the server-rendered pages
 app/migrations/   Alembic revisions and the frozen baseline
-app/cases/        Per-case logic for the authored investigations
-app/fixtures/     The cases, the journeys that order them, and the two authored investigations
+app/fixtures/     The cases and the journeys that order them
 frontend/src/     React and TypeScript client built on Primer React
 frontend/e2e/     Playwright browser journeys
 tests/            pytest suite
@@ -110,10 +108,9 @@ The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The fro
 
 | Guide | Covers |
 | --- | --- |
-| [Product guide](docs/product.md) | Every practice screen, from Home through journeys, cases and Unwind to patterns |
-| [Pending-change investigation](docs/investigation.md) | The workbench, bound calls, staleness, execution limits and exported checks |
+| [Product guide](docs/product.md) | Every practice screen, from Home through journeys, cases and Unwind to History |
 | [Design](docs/design.md) | UI principles, the two visual registers, page layouts and the shared diff renderer |
-| [Accounts and ownership](docs/accounts.md) | Guest and account credentials, claiming guest work at sign-in, export and deletion |
+| [Accounts and ownership](docs/accounts.md) | Guest and account credentials, claiming the guest at sign-in, export and deletion |
 | [Architecture](docs/architecture.md) | Backend modules, migrations, what the API withholds before a call, and what the tests cover |
 | [Authoring cases](docs/authoring.md) | The case and journey formats and the rules startup enforces |
 | [Curator rulebook](docs/curator.md) | How the curator builds a case from a project's history, its gates, its commands and its case contract with LiCode |
@@ -125,6 +122,4 @@ The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The fro
 
 - A `licode inspect --base main` command that opens a diff from your own repository
 - Running arbitrary repositories, repository indexing, remote providers and model suggestions
-- Engineer-written claims and free-form tests
-- Sharing kept checks with anyone other than their owner
 - Organisations, invitations, billing, and sign-in providers other than Google

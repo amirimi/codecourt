@@ -118,7 +118,7 @@ def test_only_the_test_environment_accepts_another_provider():
 @pytest.mark.parametrize(
     ("given", "expected"),
     [
-        ("/investigate/tenant-profile-cache?investigation=abc", "/investigate/tenant-profile-cache?investigation=abc"),
+        ("/cases/tenant-profile-cache?signin=1", "/cases/tenant-profile-cache?signin=1"),
         ("/history#top", "/history"),
         ("https://evil.example/", "/"),
         ("//evil.example/", "/"),

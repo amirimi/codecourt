@@ -27,7 +27,7 @@ from app.analytics import tracker_tag
 from app.config import Config
 from app.link_preview import card_for_path, card_tags, meta
 from app.monitoring import page_tags
-from app.search_copy import SITE_NAME, tab_title
+from app.search_copy import SITE_NAME
 from app.search_pages import indexable_head, search_page
 
 
@@ -84,13 +84,8 @@ class PageDocuments:
 
 
 def unindexed_head(path: str) -> str:
-    """A private or missing page keeps the site's name until its screen sets a title. An investigation asks its
-    question."""
-    card = card_for_path(path)
-    title = SITE_NAME
-    if card.kind == "investigation":
-        title = tab_title(card.title)
-    return f'<title>{escape(title)}</title>\n    {meta("name", "robots", "noindex")}'
+    """A private or missing page keeps the site's name until its screen sets a title."""
+    return f'<title>{escape(SITE_NAME)}</title>\n    {meta("name", "robots", "noindex")}'
 
 
 def with_query(path: str, query: str) -> str:

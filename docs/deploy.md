@@ -6,9 +6,9 @@ A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, r
 
 A request reaches the app in four hops. Cloudflare terminates TLS and sends it through the `personal-projects` tunnel to the host's `cloudflared` service. That service forwards it to `127.0.0.1:3001`, where the `gateway` container proxies it to the app. The app joins only internal networks. It can reach Postgres and `gateway` and has no route to the internet.
 
-The gateway is Caddy, defined once in `compose.yaml` with its Caddyfile inline, so development, CI and production run the same configuration. It refuses a request body over 256 KB with 413 before the app parses it, so a large body cannot stall other users. It adds `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` to every response outside `/runtime/`, where the runner frame sends its own policy. The header loads account photos from Google's and GitHub's image hosts, so any future `img-src` directive must allow `https://*.googleusercontent.com` and `https://avatars.githubusercontent.com`. The page's first script is inline in `frontend/index.html` and sets the theme before the first frame, so any future `script-src` directive must list that script's SHA-256 hash. Each environment's Compose file publishes the gateway on loopback: `compose.override.yaml` on port 8000 for a plain `docker compose up`, the test overlay on 8000, and production on 3001.
+The gateway is Caddy, defined once in `compose.yaml` with its Caddyfile inline, so development, CI and production run the same configuration. It refuses a request body over 256 KB with 413 before the app parses it, so a large body cannot stall other users. It adds `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` to every response. The header loads account photos from Google's and GitHub's image hosts, so any future `img-src` directive must allow `https://*.googleusercontent.com` and `https://avatars.githubusercontent.com`. The page's first script is inline in `frontend/index.html` and sets the theme before the first frame, so any future `script-src` directive must list that script's SHA-256 hash. Each environment's Compose file publishes the gateway on loopback: `compose.override.yaml` on port 8000 for a plain `docker compose up`, the test overlay on 8000, and production on 3001.
 
-Sign-in and monitoring are the two exceptions. Both go through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `github.com`, `api.github.com` and the Sentry organisation's ingest host. They reach it through `LICODE_OUTBOUND_PROXY`. Checks run in the engineer's browser, so the app executes nothing and makes no other outbound request.
+Sign-in and monitoring are the two exceptions. Both go through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `github.com`, `api.github.com` and the Sentry organisation's ingest host. They reach it through `LICODE_OUTBOUND_PROXY`. The app makes no other outbound request.
 
 Each project on the host publishes one port on 127.0.0.1 and gets one route on the tunnel.
 
@@ -18,7 +18,7 @@ Each project on the host publishes one port on 127.0.0.1 and gets one route on t
 | 3001 | licode |
 | 3002 | licode's Umami dashboard, reached only through an SSH tunnel and never routed on the tunnel |
 
-Cloudflare's single rate limiting rule covers paths containing `/commands` or `/reproduce`, the two routes that record runs and every other investigation event. It allows 10 requests per 10 s from one IP. Checks execute in the browser, so the rule bounds writes, and a run needs one `/commands` request after its script is prepared. Extending it to `/api/auth/` would bound sign-in attempts the same way.
+Cloudflare's single rate limiting rule allows 10 requests per 10 s from one IP on paths containing `/commands` or `/reproduce`. No route has either path since the investigation workbench left, so the rule limits nothing until it names another path, such as `/api/auth/` for sign-in attempts.
 
 ## Server layout
 
@@ -34,8 +34,6 @@ The source of `licode-deploy` is `deploy/licode-deploy` in this repository. `dep
 ## Release order
 
 Each deploy starts the database, runs the `migrate` service to upgrade the schema, and only then starts the app, which seeds the corpus. A release without the sign-in variables serves guests only. A release with an incomplete set fails its health check, and the deploy then starts the previous release again. That restart works only when the failed release ran no migration, because every release refuses a database at any revision but its own. Set the sign-in variables in `/opt/licode/.env` before merging a release that should offer sign-in.
-
-The release that moves checks into the browser changes every page's view identity, so pages open during its deploy show one stale-view conflict. After that deploy, a request for `/runtime/pyodide/314.0.7/pyodide.asm.wasm` with `Accept-Encoding: gzip` should answer with `Content-Encoding: gzip` and `Cache-Control: public, max-age=31536000, immutable`. If Cloudflare strips either header, cold visits download 13.5 MB instead of 6.4 MB, or revisits download the runtime again.
 
 ## Google sign-in setup
 

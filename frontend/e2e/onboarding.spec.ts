@@ -29,7 +29,7 @@ async function noSidewaysScroll(page: Page) {
 async function signInFromHomeWithGoogle(page: Page, subject: string) {
   await page.goto('/')
   await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
-  await chooseInDialog(page, 'plain')
+  await chooseInDialog(page)
   await throughProvider(page, subject)
 }
 
@@ -41,7 +41,7 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await page.keyboard.press('2')
   await call(page).getByRole('button', {name: 'Sign in to submit'}).click()
-  await chooseInDialog(page, 'plain')
+  await chooseInDialog(page)
   await throughProvider(page, subject)
 
   await expect(page).toHaveURL(/\/welcome\/github\?next=%2Fcases%2Fshield-keeps-worker$/)
@@ -164,7 +164,7 @@ test('leaving the wizard part way brings it back at the next sign-in, even after
 test('Settings saves each change as it happens, the row keeps its order until a reload, and Home follows', async ({page}) => {
   const subject = person('settings')
   await page.goto('/settings/topics')
-  await signIn(page, subject, 'plain')
+  await signIn(page, subject)
   await expect(page).toHaveURL(/\/settings\/topics$/)
   await expect(page.getByRole('button', {name: 'Save topics'})).toHaveCount(0)
   await expect(page.getByRole('heading', {name: 'Your topics'})).toHaveCount(0)
@@ -197,7 +197,7 @@ test('Settings saves each change as it happens, the row keeps its order until a 
 test('a failed save leaves the chips in place and says so, and Try again sends the latest set', async ({page}) => {
   const subject = person('failed')
   await page.goto('/settings/topics')
-  await signIn(page, subject, 'plain')
+  await signIn(page, subject)
   await expect(page.locator(chips).first()).toBeVisible()
   const refuse = (route: Route) => {
     if (route.request().method() === 'PUT') return route.fulfill({status: 500, json: {detail: 'refused'}})
@@ -256,7 +256,7 @@ test('a topic chosen without GitHub moves Home to a matching journey, and Review
   const subject = person('suggested')
   const specimen = page.locator('.home-specimen')
   await page.goto('/settings/topics')
-  await signIn(page, subject, 'plain')
+  await signIn(page, subject)
   await expect(page).toHaveURL(/\/settings\/topics$/)
   await Promise.all([saved(page), group(page, 'On LiCode').getByRole('button', {name: 'Go', exact: true}).click()])
   await page.getByRole('link', {name: 'LiCode home'}).click()
@@ -268,7 +268,7 @@ test('a topic chosen without GitHub moves Home to a matching journey, and Review
 test('a typed topic lands in the row and saves, a typo offers the tag it most likely meant, and a removed one stays until a reload', async ({page}) => {
   const subject = person('typed')
   await page.goto('/settings/topics')
-  await signIn(page, subject, 'plain')
+  await signIn(page, subject)
   await expect(page).toHaveURL(/\/settings\/topics$/)
   const field = page.getByRole('textbox', {name: 'Topic to add'})
   await page.getByRole('button', {name: 'Add a topic'}).click()

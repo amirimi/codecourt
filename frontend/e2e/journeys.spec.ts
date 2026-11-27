@@ -1,4 +1,4 @@
-import {asReviewer, expect, freshContext, person, test, throughProvider, chooseInDialog, skipWelcome, type Choice} from './support'
+import {asReviewer, expect, freshContext, person, test, throughProvider, chooseInDialog, skipWelcome} from './support'
 import type {Page} from '@playwright/test'
 
 const SHOTS = process.env.LICODE_SHOTS
@@ -35,11 +35,11 @@ async function keepWith(page: Page, key: string) {
   await expect(page.locator('#comparison')).toBeFocused()
 }
 
-async function signInFromCall(page: Page, subject: string, choice: Choice) {
+async function signInFromCall(page: Page, subject: string) {
   const chosen = await call(page).locator('.journey-direction:has(input:checked) .journey-direction-label').innerText()
   await call(page).getByRole('button', {name: 'Sign in to submit'}).click()
   await expect(page.getByRole('dialog').locator('.sign-in-answer')).toHaveText(chosen)
-  await chooseInDialog(page, choice)
+  await chooseInDialog(page)
   await throughProvider(page, subject)
   await skipWelcome(page)
   await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
@@ -82,7 +82,7 @@ test('a learner starts the journey, keeps a call on each case, leaves, returns a
   await choose(page, '2')
   await call(page).getByRole('textbox', {name: 'Your condition or concern (optional)'}).fill('Only if shutdown still cancels it')
   await shot(page, 'exercise-question')
-  await signInFromCall(page, person('learner'), 'plain')
+  await signInFromCall(page, person('learner'))
 
   await expect(call(page).getByRole('radio', {name: /Shield it, but give it an owner/})).toBeChecked()
   await expect(call(page).getByRole('textbox', {name: 'Your condition or concern (optional)'})).toHaveValue('Only if shutdown still cancels it')
@@ -157,7 +157,7 @@ test('a learner starts the journey, keeps a call on each case, leaves, returns a
   await expect(page).toHaveURL(new RegExp(`${JOURNEY}$`))
   await expect(page.getByRole('heading', {name: 'Journey complete.'})).toBeVisible()
   await expect(page.getByText(/correct first time/)).toHaveCount(0)
-  await expect(page.getByRole('button', {name: 'Investigate the shield case'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Choose another journey'})).toBeVisible()
   await shot(page, 'journey-complete', true)
 
   const calls = await exportedCalls(page)
@@ -359,7 +359,7 @@ test('progress stays quiet and fits a phone, and the submission respects reduced
   await page.goto(`/cases/${CASES[0]}`)
   await choose(page, '1')
   await noSidewaysScroll(page)
-  await signInFromCall(page, person('phone'), 'plain')
+  await signInFromCall(page, person('phone'))
   await call(page).getByRole('button', {name: 'Submit'}).click()
   await expect(page.locator('#comparison')).toBeFocused()
   await noSidewaysScroll(page)
@@ -385,7 +385,7 @@ test('a learner works through Where credentials go and reads what happened to ea
   await page.getByRole('tab', {name: 'Caller'}).click()
   await page.getByRole('tab', {name: 'Change'}).click()
   await choose(page, '1')
-  await signInFromCall(page, person('credentials'), 'plain')
+  await signInFromCall(page, person('credentials'))
   await call(page).getByRole('button', {name: 'Submit'}).click()
   await expect(page.getByRole('heading', {level: 2, name: 'Merged'})).toBeVisible()
   const events = unwind(page).getByRole('navigation', {name: 'Unwind events'}).getByRole('button')
@@ -444,7 +444,7 @@ test('Unwind fits a phone', async ({browser}) => {
   await page.goto('/cases/shared-ssl-context')
   await noSidewaysScroll(page)
   await choose(page, '3')
-  await signInFromCall(page, person('credentials-phone'), 'plain')
+  await signInFromCall(page, person('credentials-phone'))
   await call(page).getByRole('button', {name: 'Submit'}).click()
   await expect(page.getByRole('heading', {level: 2, name: 'Merged, then reverted'})).toBeVisible()
   await noSidewaysScroll(page)

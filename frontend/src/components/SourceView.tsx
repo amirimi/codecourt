@@ -1,5 +1,5 @@
 import {useEffect, useState, type CSSProperties} from 'react'
-import {highlightSource, type ShikiToken} from '../diffHighlight'
+import {highlightSource, type ShikiToken} from './diffHighlight'
 
 interface Props {
   source: string

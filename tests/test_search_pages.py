@@ -155,9 +155,6 @@ def test_authored_text_cannot_leave_its_element():
     [
         ("/weekly", "/"),
         ("/archive", "/journeys"),
-        ("/investigate", "/journeys"),
-        ("/checks", "/history"),
-        ("/personal", "/patterns"),
         ("/settings/connections", "/settings"),
         ("/settings/stack", "/settings"),
         (f"/items/{FIRST.case.key}", FIRST.path),
@@ -179,7 +176,12 @@ def test_a_retired_address_moves_once(path, expected):
         "/tracks/no-such-track",
         "/journeys/no-such-journey",
         "/cases/no-such-case",
-        "/investigate/no-such-case",
+        "/investigate/tenant-profile-cache",
+        "/investigate",
+        "/checks",
+        "/checks/abc",
+        "/patterns",
+        "/personal",
         f"/journeys/{FIRST.journey.key}/{FIRST.case.key}",
     ],
 )
@@ -189,7 +191,7 @@ def test_an_unknown_address_is_missing(path):
 
 @pytest.mark.parametrize(
     "path",
-    ["/history", "/patterns", "/settings", "/settings/topics", "/settings/data", "/welcome", "/welcome/topics", "/checks/abc"],
+    ["/history", "/settings", "/settings/topics", "/settings/data", "/welcome", "/welcome/topics"],
 )
 def test_a_private_address_is_private(path):
     assert address_of(path) == PrivatePage(path)
@@ -237,7 +239,7 @@ def test_a_served_retired_address_moves_permanently_and_keeps_its_query():
     assert response.headers["location"] == f"{FIRST.path}?utm_source=x"
 
 
-@pytest.mark.parametrize("path, status", [("/nowhere", 404), ("/cases/no-such-case", 404), ("/history", 200), ("/checks/abc", 200)])
+@pytest.mark.parametrize("path, status", [("/nowhere", 404), ("/cases/no-such-case", 404), ("/history", 200), ("/patterns", 404), ("/investigate/tenant-profile-cache", 404), ("/checks/abc", 404)])
 def test_a_page_not_for_search_asks_not_to_be_indexed(path, status):
     response = served(path)
     document = read(response.text)

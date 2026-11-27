@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 
 from app.account_topics import owner_tags, tag_labels
 from app.case_reports import report_on, report_payload
-from app.challenges import investigation_for
 from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
 from app.patches import excerpt, patch_summary
@@ -259,7 +258,6 @@ def attempt_payload(case: Case, attempt: CaseAttempt, report: CaseReport | None)
         },
         "lesson": case.lesson,
         "report": report_payload(report),
-        "checks_url": checks_url(case),
     }
 
 
@@ -272,14 +270,6 @@ def taken_heading(case: Case) -> str:
             return "What the requirement asks"
         case _:
             assert_never(case.provenance.kind)
-
-
-def checks_url(case: Case) -> str | None:
-    """The investigation this challenge opens once its call is kept, where its prediction and bounded checks run."""
-    investigation = investigation_for(case.key)
-    if investigation is None:
-        return None
-    return f"/investigate/{investigation.key}"
 
 
 def case_introduction(case: Case) -> dict[str, object]:

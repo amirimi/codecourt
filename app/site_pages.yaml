@@ -6,15 +6,15 @@ contact:
         - "To report a mistake in a case, use the flag on its result."
 privacy:
   heading: Privacy
-  updated: 2026-11-25
+  updated: 2026-11-27
   sections:
     - heading: What LiCode keeps
       paragraphs:
-        - "For a guest, LiCode keeps investigations, saved checks and steps such as opening a case, under a random cookie. With an account it also keeps calls, notes, reports and chosen topics."
+        - "For a guest, LiCode keeps steps such as opening a case, under a random cookie. With an account it also keeps calls, notes, reports and chosen topics."
         - "From Google it keeps your account ID, name, email and the address of your photo. From GitHub it keeps the same, your login, and the names, languages, topics, stars, last push and direct dependencies of your public repositories. It keeps no GitHub token and never asks for private code."
     - heading: Cookies
       paragraphs:
-        - "Cookies keep you signed in or remember a guest. Your browser also stores drafts and display settings. There are no advertising or tracking cookies."
+        - "Cookies keep you signed in or remember a guest. Your browser also stores a call you are preparing and your display settings. There are no advertising or tracking cookies."
     - heading: Services involved
       paragraphs:
         - "Cloudflare carries the traffic. Google and GitHub handle sign-in, and a guest's page can load Google's sign-in prompt. LiCode counts visits without cookies on its own server. Sentry, in the EU, receives error reports without your identity, IP address or answers. Server logs can hold an IP address when a request fails, and old entries are overwritten."

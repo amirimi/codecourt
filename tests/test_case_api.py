@@ -57,7 +57,7 @@ def progress(browser: Browser, zone: str = "UTC") -> dict:
 @pytest.fixture
 def learner():
     browser = Browser()
-    browser.sign_in(f"learner-{uuid4().hex[:12]}", keep=False)
+    browser.sign_in(f"learner-{uuid4().hex[:12]}")
     yield browser
     delete_owners(browser.owner_id)
 
@@ -255,7 +255,7 @@ def test_a_negative_wait_is_refused(learner):
 def test_another_account_cannot_acknowledge_an_attempt(learner):
     attempt = submit(learner, FIRST, a_direction(FIRST))["attempt"]
     other = Browser()
-    other.sign_in(f"other-{uuid4().hex[:12]}", keep=False)
+    other.sign_in(f"other-{uuid4().hex[:12]}")
     try:
         acknowledge(other, attempt["id"], expected=404)
     finally:
@@ -294,7 +294,7 @@ def test_finishing_the_journey_reports_completion_and_the_next_step_with_no_scor
     assert summary["next"] is None
     assert "first_try_correct" not in progress(learner)
     journey = learner.get(f"/api/journeys/{JOURNEY}").json()["journey"]
-    assert journey["next_step"]["url"] == "/investigate/inference-request-cancellation"
+    assert journey["next_step"]["url"] == "/journeys"
 
 
 def test_home_features_the_journey_being_worked_on_and_names_the_others(learner):
@@ -322,7 +322,7 @@ def test_journeys_lists_every_journey_with_its_progress(learner):
 
 def test_the_export_holds_case_attempts_with_their_note_and_deletion_removes_them():
     browser = Browser()
-    browser.sign_in(f"exporter-{uuid4().hex[:12]}", keep=False)
+    browser.sign_in(f"exporter-{uuid4().hex[:12]}")
     owner_id = browser.owner_id
     try:
         attempt = submit(browser, FIRST, a_direction(FIRST), opened_views=["caller"], note="Only with an owner")["attempt"]
@@ -368,31 +368,16 @@ def test_entering_a_journey_opens_its_first_uncalled_challenge_and_old_addresses
     assert learner.get("/api/archive").status_code == 404
 
 
-def test_history_lists_kept_calls_and_investigations_newest_first(learner):
+def test_history_lists_kept_calls_newest_first(learner):
     submit(learner, FIRST, a_direction(FIRST))
-    investigation_id = learner.open("tenant-profile-cache")["investigation"]["id"]
-    learner.command(investigation_id, {"kind": "skip_prediction"})
+    submit(learner, CASES[1], a_direction(CASES[1]))
     entries = learner.get("/api/history").json()["entries"]
-    assert [entry["kind"] for entry in entries] == ["investigation", "call"]
+    assert [entry["url"] for entry in entries] == [f"/cases/{CASES[1]}", f"/cases/{FIRST}"]
     call = entries[1]
+    assert call["kind"] == "call"
     assert call["title"] == find_journey(JOURNEY).cases[0].title
     assert call["journey"] == find_journey(JOURNEY).title
     assert call["url"] == f"/cases/{FIRST}"
-
-
-@pytest.mark.parametrize(("case_key", "investigation"), [("shield-keeps-worker", "inference-request-cancellation"), ("tenant-profile-cache", "tenant-profile-cache"), ("netrc-hostname-lookup", None)])
-def test_a_case_with_checks_offers_them_only_after_the_call(learner, case_key, investigation):
-    assert "checks_url" not in learner.get(f"/api/cases/{case_key}").text
-    attempt = submit(learner, case_key, a_direction(case_key))["attempt"]
-    expected = None
-    if investigation is not None:
-        expected = f"/investigate/{investigation}"
-    assert attempt["checks_url"] == expected
-
-
-def test_the_workbench_leads_back_to_its_case(learner):
-    opened = learner.open("tenant-profile-cache")
-    assert opened["case"]["challenge_url"] == "/cases/tenant-profile-cache"
 
 
 @pytest.mark.parametrize(("case_key", "taken", "heading"), [("shared-ssl-context", "keep", "What the project did"), ("tenant-profile-cache", "narrow", "What the requirement asks")])

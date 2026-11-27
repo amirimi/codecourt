@@ -1,9 +1,9 @@
 """Identity routes: who am I, sign in with the configured OpenID provider, sign out, export and delete.
 
-Sign-in runs in this order. `POST /api/auth/login` records the return path, the keep choice and the guest
-credential that asked, and returns the provider's authorization URL. Authlib keeps state, nonce and the PKCE
+Sign-in runs in this order. `POST /api/auth/login` records the return path and the guest credential that asked, and
+returns the provider's authorization URL. Authlib keeps state, nonce and the PKCE
 verifier in the short-lived `licode_oauth` cookie. The provider sends the browser to `GET /api/auth/callback`,
-where Authlib exchanges the code and validates the ID token, and `app.accounts.sign_in` claims or parks the guest
+where Authlib exchanges the code and validates the ID token, and `app.accounts.sign_in` claims the guest
 and issues an account credential. The page then reads `GET /api/auth/outcome` once.
 """
 
@@ -25,7 +25,6 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.accounts import (
-    Claim,
     ProviderIdentity,
     SignedIn,
     SignInMethod,
@@ -35,23 +34,18 @@ from app.accounts import (
     picture_url,
     providers_of,
     sign_in,
-    work_counts,
-    work_of,
 )
 from app.config import CONFIG, GOOGLE_METADATA_URL, SignIn
 from app.db import Account, SessionLocal
 from app.identity import (
     HOME_PATH,
-    PARKED_GUEST_COOKIE,
     SESSION_COOKIE,
     Auth,
     CurrentAuth,
     Database,
     adopt,
     authenticate,
-    forget_parked_guest,
     now_utc,
-    park_guest,
     revoke,
     revoke_owner,
     start_guest,
@@ -73,7 +67,6 @@ class LoginPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     return_to: str = Field(default=HOME_PATH, max_length=2000)
-    keep_guest_work: bool
 
 
 class OneTapPayload(BaseModel):
@@ -151,13 +144,6 @@ def accepted_issuers(issuer: str, metadata_url: str) -> list[str]:
     return [issuer]
 
 
-def work_payload(db: Session, auth: Auth) -> dict[str, int] | None:
-    if auth.kind != "guest":
-        return None
-    work = work_of(db, auth.owner_id)
-    return work_counts(work)
-
-
 def me_payload(db: Session, auth: Auth, notice: str | None) -> dict[str, object]:
     account = None
     if auth.account_id is not None:
@@ -181,22 +167,13 @@ def me_payload(db: Session, auth: Auth, notice: str | None) -> dict[str, object]
         "sign_in_available": CLIENT is not None,
         "github_available": CONFIG.github is not None,
         "one_tap_client_id": one_tap_client_id,
-        "guest_work": work_payload(db, auth),
         "notice": notice,
     }
 
 
-def resume_or_start_guest(request: Request, db: Session) -> Auth:
-    """The browser's parked guest if it is still valid, otherwise a new guest. Used after an account credential ends."""
-    now = now_utc()
-    parked = request.cookies.get(PARKED_GUEST_COOKIE)
-    forget_parked_guest(request)
-    if parked:
-        restored = authenticate(db, parked, now)
-        if isinstance(restored, Auth) and restored.kind == "guest":
-            adopt(request, restored)
-            return restored
-    guest = start_guest(db, now)
+def fresh_guest(request: Request, db: Session) -> Auth:
+    """A new guest for this browser, adopted at once. Used after an account credential ends."""
+    guest = start_guest(db, now_utc())
     adopt(request, guest)
     return guest
 
@@ -213,7 +190,7 @@ def me(request: Request, db: Database) -> dict[str, object]:
             return me_payload(db, found, None)
         if found is not None and found.kind == "account":
             notice = "session_ended"
-            return me_payload(db, resume_or_start_guest(request, db), notice)
+            return me_payload(db, fresh_guest(request, db), notice)
     guest = start_guest(db, now_utc())
     adopt(request, guest)
     return me_payload(db, guest, notice)
@@ -229,17 +206,9 @@ async def login(request: Request, payload: LoginPayload, auth: CurrentAuth) -> d
     request.session[PENDING_KEY] = {
         "state": authorization["state"],
         "return_to": safe_return_path(payload.return_to),
-        "keep": payload.keep_guest_work,
         "guest_credential": auth.credential_id,
     }
     return {"authorize_url": authorization["url"]}
-
-
-def claim_payload(claim: Claim) -> dict[str, object]:
-    moved = None
-    if claim.moved is not None:
-        moved = work_counts(claim.moved)
-    return {"mode": claim.mode, "moved": moved, "guest_owner_ref": claim.guest_owner_ref}
 
 
 def starting_guest(db: Session, token: str | None, guest_credential: str, now: datetime) -> Auth | None:
@@ -253,13 +222,13 @@ def starting_guest(db: Session, token: str | None, guest_credential: str, now: d
 
 
 def finish_sign_in(
-    token: str | None, guest_credential: str, keep: bool, identity: ProviderIdentity, method: SignInMethod
-) -> tuple[SignedIn, Auth | None]:
+    token: str | None, guest_credential: str, identity: ProviderIdentity, method: SignInMethod
+) -> SignedIn:
     """Resolve the guest that started this sign-in, then run the sign-in transaction. Runs in a worker thread."""
     with SessionLocal() as db:
         now = now_utc()
         guest = starting_guest(db, token, guest_credential, now)
-        return sign_in(db, identity, guest, keep, method, now), guest
+        return sign_in(db, identity, guest, method, now)
 
 
 def ended(request: Request, status: Outcome, return_to: str) -> RedirectResponse:
@@ -298,27 +267,17 @@ async def callback(request: Request) -> RedirectResponse:
         )
     except CALLBACK_FAILURES:
         return ended(request, "failed", return_to)
-    signed_in, guest = await run_in_threadpool(
+    signed_in = await run_in_threadpool(
         finish_sign_in,
         request.cookies.get(SESSION_COOKIE),
         str(pending["guest_credential"]),
-        bool(pending["keep"]),
         identity,
         "redirect",
     )
     request.session.clear()
-    request.session[OUTCOME_KEY] = {"status": "signed_in", "email": signed_in.email, "claim": claim_payload(signed_in.claim)}
+    request.session[OUTCOME_KEY] = {"status": "signed_in", "email": signed_in.email}
     adopt(request, signed_in.auth)
-    keep_guest_cookie(request, guest, signed_in)
     return RedirectResponse(with_marker(return_to), status_code=303)
-
-
-def keep_guest_cookie(request: Request, guest: Auth | None, signed_in: SignedIn) -> None:
-    """Park a guest whose work stayed behind, so signing out returns to it. Otherwise forget any parked guest."""
-    if guest is not None and signed_in.claim.mode in ("declined", "over_limit"):
-        park_guest(request, guest)
-    else:
-        forget_parked_guest(request)
 
 
 @router.get("/auth/one-tap")
@@ -334,7 +293,7 @@ def one_tap_nonce(request: Request, auth: CurrentAuth) -> dict[str, str]:
 
 @router.post("/auth/one-tap")
 async def one_tap(request: Request, payload: OneTapPayload, auth: CurrentAuth) -> dict[str, object]:
-    """Sign a guest in from Google's One Tap credential without leaving the page, keeping the guest's work."""
+    """Sign a guest in from Google's One Tap credential without leaving the page."""
     client, sign_in_config = configured()
     if auth.kind != "guest":
         raise HTTPException(status_code=409, detail="This browser is already signed in.")
@@ -363,14 +322,13 @@ async def one_tap(request: Request, payload: OneTapPayload, auth: CurrentAuth) -
         )
     except CALLBACK_FAILURES as failure:
         raise refused from failure
-    signed_in, guest = await run_in_threadpool(
-        finish_sign_in, request.cookies.get(SESSION_COOKIE), auth.credential_id, True, identity, "one_tap"
+    signed_in = await run_in_threadpool(
+        finish_sign_in, request.cookies.get(SESSION_COOKIE), auth.credential_id, identity, "one_tap"
     )
     adopt(request, signed_in.auth)
-    keep_guest_cookie(request, guest, signed_in)
     with SessionLocal() as db:
         me = me_payload(db, signed_in.auth, None)
-    return {"me": me, "claim": claim_payload(signed_in.claim)}
+    return {"me": me}
 
 
 @router.get("/auth/outcome")
@@ -392,7 +350,7 @@ def logout(request: Request, auth: CurrentAuth, db: Database) -> dict[str, objec
     signed_in_only(auth)
     revoke(db, auth.credential_id, now_utc())
     db.commit()
-    return me_payload(db, resume_or_start_guest(request, db), None)
+    return me_payload(db, fresh_guest(request, db), None)
 
 
 @router.post("/auth/logout-everywhere")
@@ -400,7 +358,7 @@ def logout_everywhere(request: Request, auth: CurrentAuth, db: Database) -> dict
     signed_in_only(auth)
     revoke_owner(db, auth.owner_id, "account", now_utc())
     db.commit()
-    return me_payload(db, resume_or_start_guest(request, db), None)
+    return me_payload(db, fresh_guest(request, db), None)
 
 
 @router.get("/account/export")
@@ -419,7 +377,7 @@ def delete(request: Request, payload: DeletePayload, auth: CurrentAuth, db: Data
     delete_activity(db, auth)
     request.state.auth = None
     if auth.kind == "account":
-        return me_payload(db, resume_or_start_guest(request, db), None)
+        return me_payload(db, fresh_guest(request, db), None)
     guest = start_guest(db, now_utc())
     adopt(request, guest)
     return me_payload(db, guest, None)
