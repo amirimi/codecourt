@@ -12,9 +12,9 @@ interface Props {
 }
 
 /**
- * The review workspace: code beside a rail of reasoning, shared by practice cases and investigations. Unified code
- * gets a reading measure and the rest of the row stays as margin. Split code takes the room the rail leaves. Below
- * 1012px the rail follows the code. A page with no rail, such as a journey case, gives the code the whole row.
+ * The review workspace: code beside a rail of reasoning. Unified code gets a reading measure and the rest of the row
+ * stays as margin. Split code takes the room the rail leaves. Below 1012px the rail follows the code. A page with no
+ * rail, such as a journey case, gives the code the whole row.
  */
 export function ReviewWorkspace({header, code, rail, railLabel, layout, className = ''}: Props) {
   let body = 'workspace-frame workspace-body'

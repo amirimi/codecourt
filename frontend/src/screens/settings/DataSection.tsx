@@ -4,8 +4,6 @@ import {DownloadIcon} from '@primer/octicons-react'
 import {useApi} from '../../api'
 import {Failure, Loading} from '../../components/AsyncState'
 import {useIdentity} from '../../identity/IdentityProvider'
-import {describeWork} from '../../identity/notices'
-import {hasWork} from '../../identity/types'
 import type {SettingsResponse} from '../../types'
 import {SettingGroup, SettingRow} from './SettingRow'
 
@@ -16,7 +14,7 @@ function DeleteDialog({label, onClose}: {label: string; onClose: () => void}) {
   const [typed, setTyped] = useState('')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
-  let consequence = 'This deletes every investigation and kept check saved for this browser.'
+  let consequence = 'This deletes everything saved for this browser.'
   if (me.account !== null) consequence = 'This deletes your account and everything saved in it, and signs out every device.'
 
   async function confirm() {
@@ -40,7 +38,7 @@ function DeleteDialog({label, onClose}: {label: string; onClose: () => void}) {
       ]}
     >
       <p>
-        {consequence} Unsaved drafts in this browser are deleted too. This cannot be undone.
+        {consequence} This cannot be undone.
       </p>
       <FormControl>
         <FormControl.Label>Type “{DELETE_CONFIRMATION}” to confirm</FormControl.Label>
@@ -64,10 +62,8 @@ export function DataSection() {
     status = 'Deletes your account and everything in it.'
   }
   let saved = 'Nothing saved yet.'
-  if (hasWork(data.activity)) {
-    const work = describeWork(data.activity)
-    saved = `${work.charAt(0).toUpperCase()}${work.slice(1)} saved.`
-  }
+  if (data.calls === 1) saved = '1 call saved.'
+  if (data.calls > 1) saved = `${data.calls} calls saved.`
 
   return (
     <>
@@ -79,12 +75,8 @@ export function DataSection() {
       <details className="setting-disclosure">
         <summary>What is shared and what is counted</summary>
         <ul className="limits">
-          <li>
-            The export holds every call and its note, your topics, and each investigation with its full event log and kept
-            records.
-          </li>
-          <li>Unsaved edits stay in this browser's local storage until you save or discard them. They are not exported and never run.</li>
-          <li>Calls and investigations are never shown to anyone else.</li>
+          <li>The export holds every call with its note and report, your topics, and the steps LiCode recorded.</li>
+          <li>Calls are never shown to anyone else.</li>
           <li>
             LiCode counts visits with Umami, a cookieless tool running on LiCode's own server. It sees which pages load and a
             few steps such as sharing, never who you are or what you answered.

@@ -198,7 +198,6 @@ export function anAttempt(overrides: Partial<JourneyAttempt> = {}): JourneyAttem
     },
     lesson: 'A context shared across a whole process must never be handed to code that changes it.',
     report: null,
-    checks_url: null,
     ...overrides,
   }
 }

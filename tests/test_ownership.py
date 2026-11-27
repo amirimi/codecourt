@@ -4,13 +4,11 @@ import httpx
 import psycopg
 import pytest
 
-from app.runtime import pinned_runtime
 from tests.support.browser import BASE_URL, Browser, database_url
 
 
 CASE = "netrc-hostname-lookup"
 JOURNEY = "requests-credentials"
-TENANT = "tenant-profile-cache"
 REASON = "a private reason only alice wrote"
 SUBJECTS = ["alice-subject", "bob-subject"]
 
@@ -24,75 +22,30 @@ def forget_people() -> None:
 def owners():
     forget_people()
     alice, bob = Browser(), Browser()
-    alice.sign_in("alice", keep=False)
-    bob.sign_in("bob", keep=False)
+    alice.sign_in("alice")
+    bob.sign_in("bob")
     attempt_id = alice.call(CASE, note=REASON)
-    investigation_id = alice.open(TENANT)["investigation"]["id"]
-    alice.command(investigation_id, {"kind": "predict", "expectation": "leaks", "confidence": 4, "note": REASON})
-    run = alice.run(investigation_id, "two_tenants")["investigation"]["runs"][-1]
-    check_id = alice.command(investigation_id, {"kind": "keep", "run": run["seq"]})["event"]["id"]
-    yield {
-        "alice": alice,
-        "bob": bob,
-        "attempt": attempt_id,
-        "investigation": investigation_id,
-        "check": check_id,
-        "view": alice.views[investigation_id],
-    }
+    yield {"alice": alice, "bob": bob, "attempt": attempt_id}
     alice.close()
     bob.close()
     forget_people()
 
 
-EXECUTION = {
-    "script_sha256": "0" * 64,
-    "runtime": pinned_runtime().record(),
-    "duration_ms": 1,
-    "result": {"kind": "timed_out"},
-}
-
-
 def secrets_of(owners: dict) -> tuple[str, ...]:
-    return (owners["attempt"], owners["investigation"], owners["check"], REASON)
+    return (owners["attempt"], REASON)
 
 
-@pytest.mark.parametrize(
-    ("method", "path"),
-    [
-        ("GET", "/api/investigations/{investigation}"),
-        ("POST", "/api/investigations/{investigation}/commands"),
-        ("POST", "/api/investigations/{investigation}/runs/prepare"),
-        ("GET", "/api/checks/{check}"),
-        ("POST", "/api/checks/{check}/reproduce"),
-        ("GET", "/api/checks/{check}/record.json"),
-        ("GET", "/api/checks/{check}/check.py"),
-    ],
-)
-def test_another_owner_cannot_reach_a_record_by_its_id(owners, method, path):
-    url = path.format(**owners)
-    body = {"kind": "skip_prediction", "view": owners["view"]}
-    if "prepare" in path:
-        body = {"check": "two_tenants", "view": owners["view"]}
-    if "reproduce" in path:
-        body = {"execution": EXECUTION}
+def test_another_owner_cannot_reach_a_call_by_its_id(owners):
+    bob = owners["bob"]
+    seen = bob.post(f"/api/attempts/{owners['attempt']}/seen")
+    reported = bob.put("/api/reports", json={"attempt_id": owners["attempt"], "reason": "other", "note": REASON})
 
-    response = owners["bob"].client.request(method, url, json=body if method == "POST" else None)
-
-    assert response.status_code == 404
-    assert REASON not in response.text
+    assert [seen.status_code, reported.status_code] == [404, 404]
+    assert REASON not in seen.text + reported.text
 
 
-@pytest.mark.parametrize(
-    "path",
-    [
-        "/api/investigations/{investigation}",
-        "/api/checks/{check}",
-        "/api/checks/{check}/record.json",
-        "/api/checks/{check}/check.py",
-    ],
-)
-def test_the_owner_reaches_the_same_records(owners, path):
-    assert owners["alice"].get(path.format(**owners)).status_code == 200
+def test_the_owner_reaches_the_same_call(owners):
+    assert owners["alice"].post(f"/api/attempts/{owners['attempt']}/seen").status_code == 200
 
 
 @pytest.mark.parametrize(
@@ -100,7 +53,6 @@ def test_the_owner_reaches_the_same_records(owners, path):
     [
         "/api/home",
         "/api/history",
-        "/api/patterns",
         "/api/settings",
         "/api/archive",
         "/api/account/export",
@@ -117,29 +69,27 @@ def test_another_owner_sees_none_of_the_first_owners_activity(owners, path):
 def test_another_owner_reads_its_own_state_on_shared_cases(owners):
     bob = owners["bob"]
     assert bob.get(f"/api/cases/{CASE}").json()["attempt"] is None
-    assert bob.get("/api/settings").json()["activity"] == {"calls": 0, "investigations": 0, "kept_checks": 0}
+    assert bob.get("/api/settings").json() == {"calls": 0}
 
 
-@pytest.mark.parametrize(
-    "path", ["/api/home", "/api/history", "/api/settings", "/api/investigations/{investigation}", "/api/account/export"]
-)
+@pytest.mark.parametrize("path", ["/api/home", "/api/history", "/api/settings", "/api/account/export"])
 def test_a_request_without_a_live_credential_is_refused(owners, path):
-    response = httpx.get(f"{BASE_URL}{path.format(**owners)}", timeout=10)
+    response = httpx.get(f"{BASE_URL}{path}", timeout=10)
     assert response.status_code == 401
     assert response.json()["detail"]["code"] == "session_ended"
 
 
 def test_unsafe_requests_need_this_credentials_token_and_this_origin(owners):
     alice, bob = owners["alice"], owners["bob"]
-    url = f"/api/investigations/{owners['investigation']}/commands"
-    body = {"kind": "skip_prediction", "view": owners["view"]}
+    url = "/api/reports"
+    body = {"attempt_id": owners["attempt"], "reason": "other", "note": "forged"}
 
-    missing = alice.client.post(url, json=body, headers={"X-CSRF-Token": ""})
-    borrowed = alice.client.post(url, json=body, headers={"X-CSRF-Token": bob.me["csrf_token"]})
-    foreign = alice.client.post(url, json=body, headers={"Origin": "https://evil.example"})
+    missing = alice.client.put(url, json=body, headers={"X-CSRF-Token": ""})
+    borrowed = alice.client.put(url, json=body, headers={"X-CSRF-Token": bob.me["csrf_token"]})
+    foreign = alice.client.put(url, json=body, headers={"Origin": "https://evil.example"})
 
     assert [missing.status_code, borrowed.status_code, foreign.status_code] == [403, 403, 403]
-    assert alice.get(f"/api/investigations/{owners['investigation']}").json()["investigation"]["prediction"] is not None
+    assert alice.get(f"/api/cases/{CASE}").json()["attempt"]["report"] is None
 
 
 def test_every_private_response_names_the_owner_it_was_served_for(owners):

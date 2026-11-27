@@ -2,7 +2,7 @@ import {useEffect} from 'react'
 import {requestIdentity} from '../api'
 import {recordStep} from '../interactions'
 import {GSI_SCRIPT, markOffered, oneTapClient} from './oneTap'
-import type {Claim, Me} from './types'
+import type {Me} from './types'
 
 interface Notification {
   getMomentType?: () => string
@@ -29,7 +29,6 @@ declare global {
 
 export interface OneTapResult {
   me: Me
-  claim: Claim
 }
 
 function loadScript(): Promise<GoogleIdentity> {

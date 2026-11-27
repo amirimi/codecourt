@@ -5,7 +5,6 @@
  * recognise. No event carries who someone is or what they answered.
  */
 
-import {cleanPath} from './privacy'
 
 export type AnalyticsEvent =
   | {name: 'sign-in'; method: 'redirect' | 'one_tap'}
@@ -57,7 +56,7 @@ function cleanAddress(address: string) {
   }
   let query = ''
   if (kept.size > 0) query = `?${kept.toString()}`
-  const path = `${cleanPath(url.pathname)}${query}`
+  const path = `${url.pathname}${query}`
   if (address.startsWith('/')) return path
   return `${url.origin}${path}`
 }

@@ -74,8 +74,8 @@ def test_a_guests_records_follow_it_into_an_account_and_sign_in_is_recorded(gues
     guest.post("/api/interactions", json={"kind": "journey_case_opened", "subject": CASE, "detail": {}})
     account = Browser()
     try:
-        account.sign_in("alice", keep=False)
-        guest.sign_in("alice", keep=True)
+        account.sign_in("alice")
+        guest.sign_in("alice")
         kinds = [kind for kind, _, _ in records(guest.owner_id)]
         assert "journey_case_opened" in kinds
         assert kinds[-1] == "sign_in_completed"

@@ -25,7 +25,6 @@ from app.db import AuthSession, Owner, get_db
 
 HOME_PATH = "/"
 SESSION_COOKIE = "licode_session"
-PARKED_GUEST_COOKIE = "licode_guest"
 AUTH_COOKIE_PATH = "/api/auth"
 GUEST_IDLE = timedelta(days=365)
 ACCOUNT_IDLE = timedelta(days=14)
@@ -237,14 +236,6 @@ def adopt(request: Request, auth: Auth) -> None:
     """Make this credential the browser's, and the one this response is labelled with."""
     request.state.auth = auth
     queue_cookie(request, CookieWrite(SESSION_COOKIE, auth.token, cookie_lifetime(auth.kind), "/"))
-
-
-def park_guest(request: Request, guest: Auth) -> None:
-    queue_cookie(request, CookieWrite(PARKED_GUEST_COOKIE, guest.token, cookie_lifetime("guest"), AUTH_COOKIE_PATH))
-
-
-def forget_parked_guest(request: Request) -> None:
-    queue_cookie(request, CookieWrite(PARKED_GUEST_COOKIE, None, 0, AUTH_COOKIE_PATH))
 
 
 def session_ended() -> HTTPException:

@@ -16,7 +16,6 @@ from uuid import uuid4
 import httpx
 import psycopg
 
-from tests.support import native
 from tests.support.oidc_provider import PEOPLE
 
 
@@ -51,7 +50,6 @@ def wait_for_app(client: httpx.Client) -> None:
 class Browser:
     def __init__(self, cookie: str | None = None) -> None:
         self.client = httpx.Client(base_url=BASE_URL, timeout=30)
-        self.views: dict[str, dict] = {}
         wait_for_app(self.client)
         if cookie is not None:
             self.client.cookies.set(SESSION_COOKIE, cookie, domain=urlsplit(BASE_URL).hostname or "", path="/")
@@ -82,48 +80,6 @@ class Browser:
         assert row is not None, "The browser's credential is stored."
         return row[0]
 
-    def open(self, case: str) -> dict:
-        response = self.client.get(f"/api/cases/{case}/investigation")
-        response.raise_for_status()
-        payload = response.json()
-        self.views[payload["investigation"]["id"]] = payload["investigation"]["view"]
-        return payload
-
-    def view_of(self, investigation_id: str) -> dict | None:
-        if investigation_id not in self.views:
-            reopened = self.client.get(f"/api/investigations/{investigation_id}")
-            if reopened.status_code == 200:
-                self.views[investigation_id] = reopened.json()["investigation"]["view"]
-        return self.views.get(investigation_id)
-
-    def command(self, investigation_id: str, body: dict, expected: int = 200) -> dict:
-        """Submit from a page that has seen every earlier response, as one open tab would have."""
-        view = self.view_of(investigation_id)
-        response = self.client.post(f"/api/investigations/{investigation_id}/commands", json={"view": view, **body})
-        assert response.status_code == expected, response.text
-        if response.status_code == 200:
-            self.views[investigation_id] = response.json()["investigation"]["view"]
-        return response.json()
-
-    def run(self, investigation_id: str, check: str, expected: int = 200) -> dict:
-        """Prepare a run as the page does, execute the script natively in place of the browser, and record it."""
-        prepared = self.client.post(
-            f"/api/investigations/{investigation_id}/runs/prepare",
-            json={"check": check, "view": self.view_of(investigation_id)},
-        )
-        if prepared.status_code != 200:
-            assert prepared.status_code == expected, prepared.text
-            return prepared.json()
-        execution = native.execution(prepared.json()["script"])
-        return self.command(investigation_id, {"kind": "run", "check": check, "execution": execution}, expected)
-
-    def reproduce(self, check_id: str, expected: int = 200) -> dict:
-        """Run a kept file natively in place of the browser and record whether it reproduced."""
-        script = self.client.get(f"/api/checks/{check_id}").json()["check"]["record"]["reproduction"]["script"]
-        response = self.client.post(f"/api/checks/{check_id}/reproduce", json={"execution": native.execution(script)})
-        assert response.status_code == expected, response.text
-        return response.json()
-
     def call(self, case_key: str, direction: str = "carry", note: str | None = None, expected: int = 200) -> str:
         """Keep a call on a case in one request, as the page does, and return the kept call's id. Only a signed-in
         browser can."""
@@ -145,8 +101,8 @@ class Browser:
     def put(self, url: str, **kwargs) -> httpx.Response:
         return self.client.put(url, **kwargs)
 
-    def start_sign_in(self, keep: bool, return_to: str = "/") -> str:
-        response = self.post("/api/auth/login", json={"return_to": return_to, "keep_guest_work": keep})
+    def start_sign_in(self, return_to: str = "/") -> str:
+        response = self.post("/api/auth/login", json={"return_to": return_to})
         assert response.status_code == 200, response.text
         return response.json()["authorize_url"]
 
@@ -182,11 +138,11 @@ class Browser:
         self.identify()
         return outcome
 
-    def sign_in(self, person: str, keep: bool = True, return_to: str = "/", picture: str = "") -> dict:
-        return self.complete(self.choose(self.start_sign_in(keep, return_to), person, picture))
+    def sign_in(self, person: str, return_to: str = "/", picture: str = "") -> dict:
+        return self.complete(self.choose(self.start_sign_in(return_to), person, picture))
 
-    def start_github(self, keep: bool, return_to: str = "/") -> str:
-        response = self.post("/api/auth/github/login", json={"return_to": return_to, "keep_guest_work": keep})
+    def start_github(self, return_to: str = "/") -> str:
+        response = self.post("/api/auth/github/login", json={"return_to": return_to})
         assert response.status_code == 200, response.text
         return response.json()["authorize_url"]
 
@@ -218,8 +174,8 @@ class Browser:
         assert decided.status_code == 303, decided.text
         return decided.headers["location"]
 
-    def sign_in_with_github(self, login: str, keep: bool = True, return_to: str = "/") -> dict:
-        return self.complete(self.choose_on_github(self.start_github(keep, return_to), login))
+    def sign_in_with_github(self, login: str, return_to: str = "/") -> dict:
+        return self.complete(self.choose_on_github(self.start_github(return_to), login))
 
     def connect_github(self, login: str, return_to: str = "/settings") -> dict:
         return self.complete(self.choose_on_github(self.start_connect(return_to), login))
@@ -242,7 +198,7 @@ class Browser:
 
     def forget(self) -> None:
         """Delete the guests this browser holds credentials for, then close it. Accounts are removed by their tests."""
-        tokens = [token for token in (self.client.cookies.get(SESSION_COOKIE, path="/"), self.parked) if token]
+        tokens = [token for token in (self.client.cookies.get(SESSION_COOKIE, path="/"),) if token]
         with psycopg.connect(database_url()) as connection:
             connection.execute(
                 "DELETE FROM sessions WHERE account_id IS NULL AND id IN "
@@ -250,10 +206,6 @@ class Browser:
                 ([token_hash(token) for token in tokens],),
             )
         self.client.close()
-
-    @property
-    def parked(self) -> str | None:
-        return self.client.cookies.get("licode_guest", path="/api/auth")
 
     def close(self) -> None:
         self.client.close()
@@ -268,7 +220,7 @@ def guest_client() -> tuple[httpx.Client, str]:
 def account_client() -> tuple[httpx.Client, str]:
     """A browser signed in to a new account, as every call needs: its client and its owner id."""
     browser = Browser()
-    browser.sign_in(f"tester-{uuid4().hex[:12]}", keep=False)
+    browser.sign_in(f"tester-{uuid4().hex[:12]}")
     return browser.client, browser.owner_id
 
 

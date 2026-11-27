@@ -17,22 +17,8 @@ import {
   throughProvider,
 } from './support'
 
-const CANCELLATION = '/investigate/inference-request-cancellation'
-const TENANT = '/investigate/tenant-profile-cache'
 const CASE = 'kubernetes-bounded-event-workers'
 const NOTE = 'Your condition or concern (optional)'
-const DRAFT = `async def run_request(worker, audit):
-    task = asyncio.create_task(worker.generate())
-    try:
-        return await task
-    except asyncio.CancelledError:
-        audit.append("request cancelled")
-        raise
-`
-
-function observation(page: Page) {
-  return page.locator('#observation')
-}
 
 function notice(page: Page) {
   return page.locator('.identity-notice')
@@ -51,78 +37,38 @@ async function practise(page: Page) {
   await keepCall(page)
 }
 
-async function keepTenantCheck(page: Page) {
-  await page.goto(TENANT)
-  await expect(page.getByRole('heading', {name: 'Your prediction'})).toBeVisible()
-  await expect(page).toHaveURL(/investigation=/)
-  await page.getByRole('button', {name: 'Skip prediction'}).click()
-  await page.getByRole('button', {name: 'Run Two tenants, same user id'}).click()
-  await expect(observation(page).getByRole('heading', {name: 'Run 1 · Two tenants, same user id'})).toBeVisible()
-  await observation(page).getByRole('button', {name: 'Keep this check'}).click()
-  await expect(observation(page).getByRole('link', {name: 'open the record →'})).toBeVisible()
-  return page.url().replace(/&run=\d+/, '')
-}
-
-async function leaveDraft(page: Page) {
-  await page.goto(CANCELLATION)
-  await expect(page.getByRole('heading', {name: 'Your prediction'})).toBeVisible()
-  await expect(page).toHaveURL(/investigation=/)
-  await page.getByRole('button', {name: 'Edit run_request'}).click()
-  const editor = page.getByRole('textbox', {name: 'Edit the reviewed function'})
-  await editor.fill(DRAFT)
-  await editor.press('Escape')
-  await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
-  return page.url()
-}
-
 async function signOut(page: Page, subject: string) {
   await page.getByRole('button', {name: `Account: ${subject}@example.test`}).click()
   await page.getByRole('menuitem', {name: 'Sign out'}).click()
 }
 
-function storedDrafts(page: Page) {
-  return page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('licode.draft.')))
-}
-
-test('a guest signs in to keep a call, keeps the prepared call, a kept check and a draft, then resumes on another device', async ({page, browser}) => {
+test('a guest signs in to keep a call, keeps the prepared call, then resumes on another device', async ({page, browser}) => {
   const alice = person('alice')
-  const tenant = await keepTenantCheck(page)
-  const cancellation = await leaveDraft(page)
-
   await page.goto(`/cases/${CASE}`)
   await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await page.keyboard.press('2')
   await call(page).getByRole('textbox', {name: NOTE}).fill('the watch outlives its owner')
   await call(page).getByRole('button', {name: 'Sign in to submit'}).click()
-  await expect(page.getByRole('dialog')).toContainText('1 investigation, 1 kept check and 1 unsaved draft')
-  await chooseInDialog(page, 'keep')
+  await chooseInDialog(page)
   await throughProvider(page, alice)
   await skipWelcome(page)
 
   await expect(page).toHaveURL(new RegExp(`/cases/${CASE}$`))
-  await expect(notice(page)).toContainText(`Signed in as ${alice}@example.test.`)
-  await expect(notice(page)).toContainText('1 investigation and 1 kept check')
+  await expect(notice(page)).toHaveCount(0)
   await expect(direction(page, 1)).toBeChecked()
   await expect(call(page).getByRole('textbox', {name: NOTE})).toHaveValue('the watch outlives its owner')
   await call(page).getByRole('button', {name: 'Submit'}).click()
   await expect(page.locator('#comparison')).toBeFocused()
   await expect(page.getByRole('region', {name: 'Your call'})).toContainText('the watch outlives its owner')
-  await page.goto(cancellation)
-  await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
 
   const elsewhere = await freshContext(browser)
   const phone = await elsewhere.newPage()
   await phone.goto('/')
-  await signIn(phone, alice, 'plain')
-  await phone.goto(tenant)
-  await expect(observation(phone).getByRole('heading', {name: 'Run 1 · Two tenants, same user id'})).toBeVisible()
+  await signIn(phone, alice)
   await phone.goto('/history')
-  await expect(phone.getByText(/Kept · Two tenants, same user id/)).toBeVisible()
+  await expect(phone.getByRole('list', {name: 'Your work, newest first'}).getByRole('listitem')).toHaveCount(1)
   await phone.goto(`/cases/${CASE}`)
   await expect(phone.getByRole('region', {name: 'Your call'})).toBeVisible()
-  await phone.goto(cancellation)
-  await expect(phone.getByRole('heading', {name: 'Your prediction'})).toBeVisible()
-  await expect(phone.getByText(/Unsaved draft from/)).toHaveCount(0)
   await elsewhere.close()
 })
 
@@ -158,36 +104,13 @@ test('the sign-in that guards Keep my call shows the prepared call, and returns 
     if (width === 375) break
     await dialog.getByRole('button', {name: 'Close'}).click()
   }
-  await chooseInDialog(page, 'plain')
+  await chooseInDialog(page)
   await throughProvider(page, dana)
   await skipWelcome(page)
 
   await expect(page.getByRole('button', {name: `Account: ${dana}@example.test`})).toBeVisible()
   await expect(call(page).getByRole('button', {name: 'Submit'})).toBeFocused()
   await expect(notice(page)).toHaveCount(0)
-})
-
-test('a guest cannot submit an investigation call, and the prepared call survives signing in', async ({page}) => {
-  const erin = person('erin')
-  await page.goto(TENANT)
-  await page.getByRole('button', {name: 'Skip prediction'}).click()
-  await page.getByRole('button', {name: 'Run Two tenants, same user id'}).click()
-  await expect(observation(page).getByRole('heading', {name: 'Run 1 · Two tenants, same user id'})).toBeVisible()
-  const call = page.locator('#call')
-  await call.getByRole('button', {name: 'Request changes', exact: true}).click()
-  await call.getByRole('textbox', {name: 'Reason for your call (optional)'}).fill('profiles leak across tenants')
-  await call.getByRole('button', {name: 'Sign in to submit'}).click()
-  await expect(page.getByRole('dialog').locator('.sign-in-answer')).toHaveText('Request changes')
-  await chooseInDialog(page, 'keep')
-  await throughProvider(page, erin)
-  await skipWelcome(page)
-
-  await expect(page.getByRole('button', {name: `Account: ${erin}@example.test`})).toBeVisible()
-  await expect(call.getByRole('button', {name: 'Request changes', exact: true})).toHaveAttribute('aria-pressed', 'true')
-  await expect(call.getByRole('textbox', {name: 'Reason for your call (optional)'})).toHaveValue('profiles leak across tenants')
-  await expect(call.getByRole('button', {name: 'Submit call'})).toBeFocused()
-  await call.getByRole('button', {name: 'Submit call'}).click()
-  await expect(call).toContainText('Request changes on proposed')
 })
 
 test('One Tap signs a guest in on the page, keeping the case and the prepared call', async ({page}) => {
@@ -224,47 +147,24 @@ test('a dismissed One Tap does not return in the same session, and the sign-in b
   await expect(prompt).toHaveCount(0)
 })
 
-test('signing into an existing account brings the guest drafts along with its work', async ({page, browser}) => {
-  const bob = person('bob')
-  const first = await freshContext(browser)
-  const laptop = await first.newPage()
-  await laptop.goto('/')
-  await signIn(laptop, bob, 'plain')
-  await practise(laptop)
-  await first.close()
-
-  const cancellation = await leaveDraft(page)
-  await signIn(page, bob, 'keep')
-
-  await expect(notice(page)).toHaveCount(0)
-  await page.goto(cancellation)
-  await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
-  await page.getByRole('button', {name: 'Continue editing'}).click()
-  await expect(page.getByRole('textbox', {name: 'Edit the reviewed function'})).toHaveValue(DRAFT)
-})
-
-test('a cancelled sign-in changes nothing, and signing out settles unsaved drafts first', async ({page}) => {
+test('a cancelled sign-in changes nothing, and signing out asks once', async ({page}) => {
   const carol = person('carol')
-  const cancellation = await leaveDraft(page)
+  await page.goto(`/cases/${CASE}`)
   await page.getByRole('button', {name: 'Sign in', exact: true}).click()
-  await chooseInDialog(page, 'keep')
+  await chooseInDialog(page)
   await expect(page).toHaveURL(PROVIDER_AUTHORIZE)
   await page.getByRole('button', {name: 'Cancel'}).click()
 
   await expect(notice(page)).toContainText('Sign-in was cancelled.')
-  await expect(page).toHaveURL(cancellation)
-  await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/cases/${CASE}$`))
   await expect(page.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
 
-  await signIn(page, carol, 'keep')
-  await expect(page.getByText(/Unsaved draft from/)).toBeVisible()
+  await signIn(page, carol)
   await signOut(page, carol)
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('You have 1 unsaved draft in this browser.')
-  await dialog.getByRole('button', {name: 'Delete drafts and sign out'}).click()
+  const dialog = page.getByRole('dialog', {name: 'Sign out of LiCode?'})
+  await dialog.getByRole('button', {name: 'Sign out'}).click()
 
   await expect(page.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
-  expect(await storedDrafts(page)).toEqual([])
   await page.goto('/history')
   await expect(page.getByText('Nothing yet.')).toBeVisible()
 })
@@ -272,18 +172,10 @@ test('a cancelled sign-in changes nothing, and signing out settles unsaved draft
 test('an account switch in another tab drops every response still on its way for the previous account', async ({context}) => {
   const alice = person('alice')
   const bob = person('bob')
-  const workbench = await context.newPage()
-  await workbench.goto('/')
-  await signIn(workbench, alice, 'plain')
-  await practise(workbench)
-  await workbench.goto(TENANT)
-  await workbench.getByRole('button', {name: 'Skip prediction'}).click()
-  await expect(workbench.locator('#prediction')).toContainText('Skipped')
-  const alicesInvestigation = workbench.url()
-
-  const run = await hold(workbench, '**/commands', 'answer')
-  await workbench.getByRole('button', {name: 'Run Two tenants, same user id'}).click()
-  await run.reached
+  const first = await context.newPage()
+  await first.goto('/')
+  await signIn(first, alice)
+  await practise(first)
 
   const history = await context.newPage()
   const alicesHistory = await hold(history, '**/api/history', 'answer')
@@ -295,67 +187,12 @@ test('an account switch in another tab drops every response still on its way for
   await signOut(switcher, alice)
   await switcher.getByRole('dialog').getByRole('button', {name: 'Sign out'}).click()
   await expect(switcher.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
-  await signIn(switcher, bob, 'plain')
-  const bobsDraft = await leaveDraft(switcher)
-
-  await expect(workbench.getByRole('button', {name: `Account: ${bob}@example.test`})).toBeVisible()
-  await run.deliver()
-  await expect(workbench).toHaveURL(alicesInvestigation)
-  await expect(workbench.getByText('That view could not be loaded.')).toBeVisible()
-  await expect(observation(workbench)).toHaveCount(0)
+  await signIn(switcher, bob)
 
   await alicesHistory.deliver()
   await expect(history.getByRole('button', {name: `Account: ${bob}@example.test`})).toBeVisible()
   await expect(history.getByText('Nothing yet.')).toBeVisible()
-  await expect(history.getByText(/grpc|xDS|Two tenants/)).toHaveCount(0)
-
-  await switcher.goto(bobsDraft)
-  await expect(switcher.getByText(/Unsaved draft from/)).toBeVisible()
-})
-
-test('a run still executing when the account changes in another tab is stopped and recorded for nobody', async ({context}) => {
-  const alice = person('alice')
-  const bob = person('bob')
-  const refusesTwice = JSON.parse(readFileSync(new URL('./fidelity.json', import.meta.url), 'utf8')).find(
-    (entry: {variant: string}) => entry.variant === 'refuses cancellation twice',
-  ).source
-  const workbench = await context.newPage()
-  const posted: string[] = []
-  workbench.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().endsWith('/commands')) posted.push(request.postData() ?? '')
-  })
-  await workbench.goto('/')
-  await signIn(workbench, alice, 'plain')
-  await workbench.goto(CANCELLATION)
-  await workbench.getByRole('button', {name: 'Skip prediction'}).click()
-  await expect(workbench.locator('#prediction')).toContainText('Skipped')
-  await workbench.getByRole('button', {name: 'Edit run_request'}).click()
-  await workbench.getByRole('textbox', {name: 'Edit the reviewed function'}).fill(refusesTwice)
-  await workbench.getByRole('button', {name: /Save snapshot/}).click()
-  await expect(workbench.getByRole('textbox', {name: 'Edit the reviewed function'})).toHaveCount(0)
-  const alicesInvestigation = workbench.url()
-  await workbench.getByRole('button', {name: 'Run Cancel after the worker starts'}).click()
-  await expect(workbench.getByRole('button', {name: 'Stop Cancel after the worker starts'})).toBeVisible()
-
-  const switcher = await context.newPage()
-  await switcher.goto('/')
-  await signOut(switcher, alice)
-  await switcher.getByRole('dialog').getByRole('button', {name: 'Sign out'}).click()
-  await expect(switcher.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
-  await signIn(switcher, bob, 'plain')
-
-  await expect(workbench.getByRole('button', {name: `Account: ${bob}@example.test`})).toBeVisible()
-  await expect(workbench.getByRole('button', {name: 'Stop Cancel after the worker starts'})).toHaveCount(0)
-  await workbench.waitForTimeout(11_000)
-  expect(posted.filter((body) => body.includes('"kind":"run"'))).toEqual([])
-  await expect(workbench).toHaveURL(alicesInvestigation)
-  await expect(observation(workbench)).toHaveCount(0)
-
-  await signOut(switcher, bob)
-  await switcher.getByRole('dialog').getByRole('button', {name: 'Sign out'}).click()
-  await signIn(switcher, alice, 'plain')
-  await switcher.goto(alicesInvestigation)
-  await expect(observation(switcher)).toContainText('No check has run yet.')
+  await expect(history.getByText(/Kubernetes|bounded/i)).toHaveCount(0)
 })
 
 test('signing out everywhere ends other devices, and the owner can export and then delete everything', async ({browser}) => {
@@ -366,7 +203,7 @@ test('signing out everywhere ends other devices, and the owner can export and th
   const second = await two.newPage()
   for (const page of [first, second]) {
     await page.goto('/')
-    await signIn(page, dana, 'plain')
+    await signIn(page, dana)
   }
 
   await first.goto('/settings')
@@ -378,7 +215,7 @@ test('signing out everywhere ends other devices, and the owner can export and th
   await expect(notice(second)).toContainText('Your sign-in ended.')
   await expect(second.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
 
-  await signIn(second, dana, 'plain')
+  await signIn(second, dana)
   await practise(second)
   await second.goto('/settings/data')
   await expect(second.getByText('1 call saved.')).toBeVisible()
@@ -397,7 +234,7 @@ test('signing out everywhere ends other devices, and the owner can export and th
   await expect(second).toHaveURL('/')
   await expect(second.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
   await second.goto('/')
-  await signIn(second, dana, 'plain')
+  await signIn(second, dana)
   await second.goto('/history')
   await expect(second.getByText('Nothing yet.')).toBeVisible()
   await one.close()
@@ -413,7 +250,7 @@ const ONE_PIXEL_PNG = Buffer.from(
 async function signInWithPhoto(page: Page, subject: string, picture: string) {
   await page.goto('/')
   await page.getByRole('button', {name: 'Sign in', exact: true}).click()
-  await chooseInDialog(page, 'plain')
+  await chooseInDialog(page)
   await expect(page).toHaveURL(PROVIDER_AUTHORIZE)
   await page.getByRole('textbox', {name: 'Test person'}).fill(subject)
   await page.getByRole('textbox', {name: 'Test picture'}).fill(picture)
@@ -503,7 +340,7 @@ test('a Google account connects GitHub from Settings and disconnects it after co
   const login = person('octo')
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto('/settings')
-  await signIn(page, subject, 'plain')
+  await signIn(page, subject)
   await expect(githubRow(page)).toContainText('Not connected.')
   await githubRow(page).getByRole('button', {name: 'Connect'}).click()
   await throughGitHub(page, login)
@@ -538,7 +375,7 @@ test('the account menu names who is signed in, reaches History, Settings and sha
   const subject = person('menu')
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto('/')
-  await signIn(page, subject, 'plain')
+  await signIn(page, subject)
   await page.getByRole('button', {name: `Account: ${subject}@example.test`}).click()
   const menu = page.getByRole('menu')
   await expect(page.getByText(`${subject}@example.test`, {exact: true}).last()).toBeVisible()

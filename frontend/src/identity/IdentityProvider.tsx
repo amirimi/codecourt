@@ -5,7 +5,6 @@ import {adoptSession, onDrift, requestIdentity} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {journeyEvent} from '../analytics'
 import {recordVisit} from '../interactions'
-import {forgetOwnerDrafts, moveOwnerDrafts} from '../investigation/draftStore'
 import {IDENTITY_CHANGED, SESSION_ENDED, noticeForOutcome} from './notices'
 import {OneTap, type OneTapResult} from './OneTap'
 import {OwnerContext} from './owner'
@@ -17,17 +16,15 @@ const CHANNEL = 'licode-identity'
 const SIGN_IN_MARKER = 'signin'
 const LOGIN_PATHS: Record<Provider, string> = {google: '/api/auth/login', github: '/api/auth/github/login'}
 
-export type DraftChoice = 'keep' | 'delete'
-
 export interface Identity {
   me: Me
   notice: Notice | null
   dismissNotice: () => void
-  signIn: (keep: boolean, provider: Provider) => Promise<void>
+  signIn: (provider: Provider) => Promise<void>
   connectGitHub: (returnTo: string) => Promise<void>
   disconnectGitHub: () => Promise<void>
-  signOut: (drafts: DraftChoice) => Promise<void>
-  signOutEverywhere: (drafts: DraftChoice) => Promise<void>
+  signOut: () => Promise<void>
+  signOutEverywhere: () => Promise<void>
   deleteActivity: (confirm: string) => Promise<void>
 }
 
@@ -69,8 +66,7 @@ function withoutMarker(search: string) {
 /**
  * Who this browser is, from `/api/me`, and the only place that changes it. Everything below renders under a key
  * of the owner's reference, so a change of owner remounts every screen and hook, and private queries of any
- * other owner are cancelled and dropped. Returning from sign-in, the result is read and drafts follow merged work
- * before any screen mounts. An account that has not finished onboarding then goes to the wizard, which returns it
+ * other owner are cancelled and dropped. Returning from sign-in, the result is read before any screen mounts. An account that has not finished onboarding then goes to the wizard, which returns it
  * to the page it signed in from.
  */
 export function IdentityProvider({children}: {children: ReactNode}) {
@@ -130,9 +126,6 @@ export function IdentityProvider({children}: {children: ReactNode}) {
     navigate(landed, {replace: true})
     requestIdentity<SignInOutcome>('/api/auth/outcome')
       .then((outcome) => {
-        if (outcome.status === 'signed_in' && outcome.claim.mode === 'merged' && outcome.claim.guest_owner_ref) {
-          moveOwnerDrafts(outcome.claim.guest_owner_ref, ownerRef)
-        }
         if (!(outcome.status === 'connected' && isWelcome(landed))) setNotice(noticeForOutcome(outcome))
         if (outcome.status === 'signed_in') {
           journeyEvent({name: 'sign-in', method: 'redirect'})
@@ -147,10 +140,10 @@ export function IdentityProvider({children}: {children: ReactNode}) {
 
   const returnTo = `${location.pathname}${location.search}`
   const login = useMutation({
-    mutationFn: ({keep, provider}: {keep: boolean; provider: Provider}) =>
+    mutationFn: (provider: Provider) =>
       requestIdentity<{authorize_url: string}>(LOGIN_PATHS[provider], {
         method: 'POST',
-        body: JSON.stringify({return_to: returnTo, keep_guest_work: keep}),
+        body: JSON.stringify({return_to: returnTo}),
       }),
   })
   const connect = useMutation({
@@ -175,16 +168,13 @@ export function IdentityProvider({children}: {children: ReactNode}) {
     announce()
   }
 
-  function signedInWithOneTap({me: next, claim}: OneTapResult) {
-    if (claim.mode === 'merged' && claim.guest_owner_ref) moveOwnerDrafts(claim.guest_owner_ref, next.owner.ref)
-    setNotice(noticeForOutcome({status: 'signed_in', email: next.account?.email ?? null, claim}))
+  function signedInWithOneTap({me: next}: OneTapResult) {
     journeyEvent({name: 'sign-in', method: 'one_tap'})
     settle(next)
     welcomeIfNew(next, returnTo)
   }
 
-  async function leaveWith(path: string, drafts: DraftChoice) {
-    if (drafts === 'delete') forgetOwnerDrafts(shown.owner.ref)
+  async function leaveWith(path: string) {
     settle(await leave.mutateAsync(path))
   }
 
@@ -192,8 +182,8 @@ export function IdentityProvider({children}: {children: ReactNode}) {
     me: shown,
     notice,
     dismissNotice: () => setNotice(null),
-    signIn: async (keep, provider) => {
-      const {authorize_url} = await login.mutateAsync({keep, provider})
+    signIn: async (provider) => {
+      const {authorize_url} = await login.mutateAsync(provider)
       window.location.assign(authorize_url)
     },
     connectGitHub: async (afterwards) => {
@@ -203,12 +193,10 @@ export function IdentityProvider({children}: {children: ReactNode}) {
     disconnectGitHub: async () => {
       settle(await leave.mutateAsync('/api/account/github/disconnect'))
     },
-    signOut: (drafts) => leaveWith('/api/auth/logout', drafts),
-    signOutEverywhere: (drafts) => leaveWith('/api/auth/logout-everywhere', drafts),
+    signOut: () => leaveWith('/api/auth/logout'),
+    signOutEverywhere: () => leaveWith('/api/auth/logout-everywhere'),
     deleteActivity: async (confirm) => {
-      const next = await erase.mutateAsync(confirm)
-      forgetOwnerDrafts(shown.owner.ref)
-      settle(next)
+      settle(await erase.mutateAsync(confirm))
       navigate('/', {replace: true})
     },
   }

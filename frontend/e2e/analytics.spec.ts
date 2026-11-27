@@ -59,20 +59,14 @@ test('a visit from a share keeps only its campaign tags and records where it cam
   expect(rest).toEqual([expect.objectContaining({name: 'visit-from-share', data: {campaign: 'site'}})])
 })
 
-test('a kept check address never reaches the tracker with its id', async ({page}) => {
-  await withTracker(page)
-  await page.goto('/checks/0f8e7d6c-private-id?run=3')
-  await expect.poll(async () => (await sent(page))[0]?.url).toBe(`${new URL(page.url()).origin}/checks/:id`)
-})
-
 test('moving between pages records each page with the previous one as its referrer', async ({page}) => {
   await withTracker(page)
-  await page.goto('/checks/0f8e7d6c-private-id?run=3')
+  await page.goto('/history?private=1')
   await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link', {name: 'Journeys'}).click()
   await expect(page).toHaveURL(/\/journeys$/)
   await expect.poll(async () => (await sent(page)).filter((entry) => entry.name === undefined).length).toBe(2)
   const [, archive] = await sent(page)
-  expect(archive).toMatchObject({url: `${new URL(page.url()).origin}/journeys`, referrer: '/checks/:id'})
+  expect(archive).toMatchObject({url: `${new URL(page.url()).origin}/journeys`, referrer: '/history'})
 })
 
 test('signing in, answering and sharing each record one event with only its own properties', async ({page}) => {

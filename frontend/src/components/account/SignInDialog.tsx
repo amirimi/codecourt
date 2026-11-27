@@ -1,9 +1,6 @@
-import {useEffect, useRef, useState, type ReactNode, type RefObject} from 'react'
-import {useQueryClient} from '@tanstack/react-query'
-import {Button, Checkbox, Dialog, FormControl} from '@primer/react'
-import {describeHoldings} from '../../identity/notices'
-import {ME_KEY, useIdentity} from '../../identity/IdentityProvider'
-import {ownerDrafts} from '../../investigation/draftStore'
+import {useRef, useState, type ReactNode, type RefObject} from 'react'
+import {Button, Dialog} from '@primer/react'
+import {useIdentity} from '../../identity/IdentityProvider'
 import type {Provider} from '../../identity/types'
 import {ProviderMark} from './ProviderMark'
 
@@ -39,16 +36,6 @@ function ProviderButton({provider, opening, buttonRef, onChoose}: ProviderButton
   )
 }
 
-function KeepWork({holdings, keep, onChange}: {holdings: string; keep: boolean; onChange: (keep: boolean) => void}) {
-  return (
-    <FormControl>
-      <Checkbox checked={keep} onChange={(event) => onChange(event.target.checked)} />
-      <FormControl.Label>Add {holdings} from this browser to my account</FormControl.Label>
-      <FormControl.Caption>Clear this on a shared browser.</FormControl.Caption>
-    </FormControl>
-  )
-}
-
 function Assurance({github}: {github: boolean}) {
   return (
     <div className="sign-in-assurance">
@@ -66,30 +53,19 @@ function Assurance({github}: {github: boolean}) {
   )
 }
 
-/**
- * Sign in with GitHub or Google. A guest with saved work chooses whether that work joins the account. Opened from
- * Submit, it shows the answer waiting to be submitted.
- */
+/** Sign in with GitHub or Google. Opened from Submit, it shows the answer waiting to be submitted. */
 export function SignInDialog({answer, onClose}: Props) {
   const {me, signIn} = useIdentity()
-  const client = useQueryClient()
   const first = useRef<HTMLButtonElement>(null)
   const [opening, setOpening] = useState<Provider | null>(null)
   const [failure, setFailure] = useState('')
-  const [keep, setKeep] = useState(true)
-  const holdings = describeHoldings(me.guest_work, ownerDrafts(me.owner.ref).length)
-  const held = holdings !== ''
-
-  useEffect(() => {
-    void client.invalidateQueries({queryKey: ME_KEY})
-  }, [client])
 
   async function choose(provider: Provider) {
     if (opening !== null) return
     setOpening(provider)
     setFailure('')
     try {
-      await signIn(held && keep, provider)
+      await signIn(provider)
     } catch (caught) {
       setOpening(null)
       setFailure(caught instanceof Error ? caught.message : 'Sign-in could not start.')
@@ -123,7 +99,6 @@ export function SignInDialog({answer, onClose}: Props) {
     >
       <div className="sign-in-body">
         {lead}
-        {held && <KeepWork holdings={holdings} keep={keep} onChange={setKeep} />}
         <div className="sign-in-providers">
           {providers.map((provider) => (
             <ProviderButton

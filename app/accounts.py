@@ -7,9 +7,9 @@ through `connect_github`, while that account is signed in.
 A sign-in runs as one transaction. It locks the identity row, the account row, then its owner row, then the guest
 owner row, so
 repeated callbacks and competing tabs claim a guest at most once and never for two accounts. A first sign-in
-turns the guest owner itself into the account owner. A later one merges the guest into the account's owner by
-filling only what the account lacks, then deletes the guest. Investigations move whole and their events are never
-rewritten. Every claim revokes the guest's credentials, and every sign-in issues a new credential.
+turns the guest owner itself into the account owner. A later one moves the guest's step records and resume path into
+the account's owner, then deletes the guest. Every claim revokes the guest's credentials, and every sign-in issues a
+new credential.
 """
 
 from __future__ import annotations
@@ -24,7 +24,6 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.capacity import fits_together, usage_of
 from app.db import (
     Account,
     AccountIdentity,
@@ -32,11 +31,9 @@ from app.db import (
     CaseReport,
     GitHubSnapshot,
     InteractionRecord,
-    Investigation,
-    InvestigationEvent,
     Owner,
 )
-from app.identity import HOME_PATH, Auth, issue, new_owner, owner_reference, revoke_owner
+from app.identity import HOME_PATH, Auth, issue, new_owner, revoke_owner
 from app.interactions import record
 
 
@@ -44,7 +41,7 @@ SignInMethod = Literal["redirect", "one_tap", "github"]
 Provider = Literal["google", "github"]
 ConnectRefusal = Literal["taken", "other_connected"]
 DisconnectRefusal = Literal["not_connected", "only_identity"]
-ClaimMode = Literal["none", "declined", "attached", "merged", "already_claimed", "claimed_elsewhere", "over_limit"]
+ClaimMode = Literal["none", "attached", "merged", "already_claimed", "claimed_elsewhere"]
 
 
 MAX_PICTURE_URL = 2_048
@@ -63,48 +60,14 @@ class ProviderIdentity:
 
 
 @dataclass(frozen=True)
-class Work:
-    calls: int
-    investigations: int
-    kept_checks: int
-
-    @property
-    def empty(self) -> bool:
-        return self.calls == 0 and self.investigations == 0 and self.kept_checks == 0
-
-
-@dataclass(frozen=True)
-class Claim:
-    mode: ClaimMode
-    moved: Work | None = None
-    guest_owner_ref: str | None = None
-
-
-@dataclass(frozen=True)
 class SignedIn:
     auth: Auth
-    claim: Claim
+    claim: ClaimMode
     email: str | None
 
 
-def work_of(db: Session, owner_id: str) -> Work:
-    calls = db.scalar(select(func.count()).select_from(CaseAttempt).where(CaseAttempt.owner_id == owner_id))
-    started = db.scalar(
-        select(func.count(func.distinct(InvestigationEvent.investigation_id)))
-        .join(Investigation, Investigation.id == InvestigationEvent.investigation_id)
-        .where(Investigation.owner_id == owner_id)
-    )
-    kept = db.scalar(
-        select(func.count())
-        .select_from(InvestigationEvent)
-        .join(Investigation, Investigation.id == InvestigationEvent.investigation_id)
-        .where(Investigation.owner_id == owner_id, InvestigationEvent.kind == "kept")
-    )
-    return Work(calls=calls or 0, investigations=started or 0, kept_checks=kept or 0)
-
-
-def work_counts(work: Work) -> dict[str, int]:
-    return {"calls": work.calls, "investigations": work.investigations, "kept_checks": work.kept_checks}
+def call_count(db: Session, owner_id: str) -> int:
+    return db.scalar(select(func.count()).select_from(CaseAttempt).where(CaseAttempt.owner_id == owner_id)) or 0
 
 
 def picture_url(claim: object) -> str | None:
@@ -278,16 +241,14 @@ def providers_of(db: Session, account_id: str) -> list[str]:
     )
 
 
-def merge_into(db: Session, source: Owner, target: Owner) -> Claim:
-    """Fill the target with the source's work where the target has none, then delete the source."""
-    moved = work_of(db, source.id)
-    db.execute(update(Investigation).where(Investigation.owner_id == source.id).values(owner_id=target.id))
+def merge_into(db: Session, source: Owner, target: Owner) -> ClaimMode:
+    """Move the source's step records and, where the target has none, its resume path. Then delete the source."""
     db.execute(update(InteractionRecord).where(InteractionRecord.owner_id == source.id).values(owner_id=target.id))
     if target.resume_path == HOME_PATH:
         target.resume_path = source.resume_path
     db.flush()
     db.execute(delete(Owner).where(Owner.id == source.id))
-    return Claim(mode="merged", moved=moved, guest_owner_ref=owner_reference(source.id))
+    return "merged"
 
 
 def claim_guest(
@@ -296,43 +257,38 @@ def claim_guest(
     owner: Owner | None,
     guest: Auth,
     now: datetime,
-) -> tuple[Owner | None, Claim]:
+) -> tuple[Owner | None, ClaimMode]:
     source = db.scalar(select(Owner).where(Owner.id == guest.owner_id).with_for_update())
     if source is None:
-        return owner, Claim(mode="claimed_elsewhere")
+        return owner, "claimed_elsewhere"
     if source.account_id == account.id:
-        return owner, Claim(mode="already_claimed")
+        return owner, "already_claimed"
     if source.account_id is not None:
-        return owner, Claim(mode="claimed_elsewhere")
+        return owner, "claimed_elsewhere"
     assert not db.scalar(select(func.count()).select_from(CaseReport).where(CaseReport.owner_id == source.id)), (
         "Only accounts report, and a claimed owner is a guest."
     )
     if owner is None:
-        work = work_of(db, source.id)
         source.account_id = account.id
         revoke_owner(db, source.id, "guest", now)
-        return source, Claim(mode="attached", moved=work, guest_owner_ref=owner_reference(source.id))
-    if not fits_together(usage_of(db, source.id), usage_of(db, owner.id)):
-        return owner, Claim(mode="over_limit")
+        return source, "attached"
     return owner, merge_into(db, source, owner)
 
 
 def sign_in(
-    db: Session, identity: ProviderIdentity, guest: Auth | None, keep: bool, method: SignInMethod, now: datetime
+    db: Session, identity: ProviderIdentity, guest: Auth | None, method: SignInMethod, now: datetime
 ) -> SignedIn:
     account = lock_account(db, identity, now)
     owner = db.scalar(select(Owner).where(Owner.account_id == account.id).with_for_update())
-    claim = Claim(mode="none")
-    if guest is not None and keep:
+    claim: ClaimMode = "none"
+    if guest is not None:
         owner, claim = claim_guest(db, account, owner, guest, now)
-    elif guest is not None:
-        claim = Claim(mode="declined")
     if owner is None:
         owner = new_owner(str(uuid4()), account.id, now)
         db.add(owner)
         db.flush()
     auth = issue(db, owner.id, account.id, now)
-    record(db, owner.id, "sign_in_completed", None, {"method": method, "claim": claim.mode}, now)
+    record(db, owner.id, "sign_in_completed", None, {"method": method, "claim": claim}, now)
     db.commit()
     return SignedIn(auth=auth, claim=claim, email=account.email)
 
@@ -390,7 +346,7 @@ def report_exports(db: Session, owner_id: str) -> list[dict[str, object]]:
 
 
 def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]:
-    """Everything saved for this owner, in the form each table holds it. Drafts live only in the browser."""
+    """Everything saved for this owner, in the form each table holds it."""
     owner = db.get(Owner, auth.owner_id)
     assert owner is not None, "An authenticated owner exists."
     account = None
@@ -404,39 +360,12 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
             "topics": [saved.tag for saved in owner.account.tags],
             "identities": [identity_export(identity) for identity in owner.account.identities],
         }
-    investigations = []
-    for investigation in db.scalars(
-        select(Investigation).where(Investigation.owner_id == owner.id).order_by(Investigation.created_at)
-    ):
-        events = db.scalars(
-            select(InvestigationEvent)
-            .where(InvestigationEvent.investigation_id == investigation.id)
-            .order_by(InvestigationEvent.seq)
-        )
-        investigations.append(
-            {
-                "id": investigation.id,
-                "case": investigation.case_key,
-                "created_at": iso(investigation.created_at),
-                "events": [
-                    {
-                        "id": event.id,
-                        "seq": event.seq,
-                        "kind": event.kind,
-                        "payload": event.payload,
-                        "created_at": iso(event.created_at),
-                    }
-                    for event in events
-                ],
-            }
-        )
     return {
         "exported_at": now.isoformat(),
         "owner": {"kind": auth.kind, "account": account, "created_at": iso(owner.created_at)},
         "preferences": {
             "resume_path": owner.resume_path,
         },
-        "investigations": investigations,
         "case_attempts": [
             {
                 "case": attempt.case_key,
@@ -464,5 +393,4 @@ def export_activity(db: Session, auth: Auth, now: datetime) -> dict[str, object]
             )
         ],
         "reports": report_exports(db, owner.id),
-        "not_included": "Unsaved drafts stay in the browser that wrote them and are never sent to the server.",
     }

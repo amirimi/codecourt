@@ -59,8 +59,6 @@ export async function offerOneTap(page: Page, subject: string) {
   await page.route(GSI_SCRIPT, (route) => route.fulfill({contentType: 'text/javascript', body: script}))
 }
 
-export type Choice = 'keep' | 'leave' | 'plain'
-
 export function person(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 }
@@ -83,13 +81,8 @@ export async function throughGitHub(page: Page, login: string) {
   await page.getByRole('button', {name: 'Authorize LiCode'}).click()
 }
 
-export async function chooseInDialog(page: Page, choice: Choice) {
-  const dialog = page.getByRole('dialog')
-  const keep = dialog.getByRole('checkbox', {name: /from this browser to my account$/})
-  if (choice === 'keep') await expect(keep).toBeChecked()
-  if (choice === 'leave') await keep.uncheck()
-  if (choice === 'plain') await expect(keep).toHaveCount(0)
-  await dialog.getByRole('button', {name: 'Continue with Google'}).click()
+export async function chooseInDialog(page: Page) {
+  await page.getByRole('dialog').getByRole('button', {name: 'Continue with Google'}).click()
 }
 
 /**
@@ -106,9 +99,9 @@ export async function skipWelcome(page: Page) {
   await expect(page).not.toHaveURL(/\/welcome/)
 }
 
-export async function signIn(page: Page, subject: string, choice: Choice) {
+export async function signIn(page: Page, subject: string) {
   await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
-  await chooseInDialog(page, choice)
+  await chooseInDialog(page)
   await throughProvider(page, subject)
   await skipWelcome(page)
   await expect(page.getByRole('button', {name: `Account: ${subject}@example.test`})).toBeVisible()
@@ -123,7 +116,7 @@ export async function settled(dialog: Locator) {
 export async function asReviewer(page: Page) {
   await page.goto('/')
   const subject = person('reviewer')
-  await signIn(page, subject, 'plain')
+  await signIn(page, subject)
   return subject
 }
 

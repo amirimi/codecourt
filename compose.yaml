@@ -88,9 +88,8 @@ services:
       start_interval: 1s
 
   # Every request reaches the app through Caddy, which refuses bodies over 256 KB before the app parses them and
-  # stops other sites from framing LiCode's pages. The runner frame under /runtime/ sends its own policy. The
-  # Caddyfile travels in this file, because a release bundle carries only the Compose files. Each environment's
-  # file publishes the gateway on a loopback port.
+  # stops other sites from framing LiCode's pages. The Caddyfile travels in this file, because a release bundle
+  # carries only the Compose files. Each environment's file publishes the gateway on a loopback port.
   gateway:
     logging: *logging
     image: caddy:2.11.4-alpine@sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b
@@ -105,8 +104,7 @@ services:
         	request_body {
         		max_size 256KB
         	}
-        	@app not path /runtime/*
-        	header @app {
+        	header {
         		Content-Security-Policy "frame-ancestors 'none'"
         		X-Frame-Options "DENY"
         	}

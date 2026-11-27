@@ -4,8 +4,6 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.cases import authored_cases
-from app.challenges import check_challenges
 from app.patches import cited_line_keys
 from app.practice import (
     FIXTURES,
@@ -43,7 +41,7 @@ def test_the_cancellation_journey_holds_five_ordered_cases_from_one_service():
     assert [journey.position(case.key) for case in journey.cases] == [1, 2, 3, 4, 5]
     assert len({case.key for case in journey.cases}) == 5
     assert journey.repository == "example/inference-service"
-    assert journey.next_step.url.startswith("/investigate/")
+    assert journey.next_step.url == "/journeys"
 
 
 def test_practice_lists_its_journeys_in_order_and_every_case_folder_once():
@@ -571,17 +569,6 @@ def scene_without_a_drawing(document: dict) -> None:
 
 def test_an_event_scene_in_a_case_with_no_illustration_is_refused(tmp_path):
     refused(tmp_path, "redirect-auth-root-uri", scene_without_a_drawing, "no illustration")
-
-
-def test_every_investigation_opens_from_one_case_a_journey_holds():
-    check_challenges(journeys())
-    assert {case.challenge for case in authored_cases()} == {"shield-keeps-worker", "tenant-profile-cache"}
-
-
-def test_an_investigation_whose_challenge_no_journey_holds_is_refused():
-    held = tuple(journey for journey in journeys() if journey.key != "tenant-profile-cache")
-    with pytest.raises(PracticeError, match="tenant-profile-cache, which no journey holds"):
-        check_challenges(held)
 
 
 @pytest.mark.parametrize(

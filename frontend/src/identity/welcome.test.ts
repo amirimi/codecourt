@@ -55,7 +55,6 @@ describe('the finishing button', () => {
     expect(destinationLabel('/')).toBe('Go to Home')
     expect(destinationLabel('/cases/redirect-auth-root-uri')).toBe('Back to the case')
     expect(destinationLabel('/items/some-change')).toBe('Back to the case')
-    expect(destinationLabel('/investigate/tenant-profile-cache')).toBe('Back to the case')
     expect(destinationLabel('/archive')).toBe('Continue')
   })
 })

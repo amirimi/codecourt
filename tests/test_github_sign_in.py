@@ -69,17 +69,15 @@ def snapshot_of(login: str) -> tuple | None:
     return rows[0]
 
 
-def test_a_guest_signs_in_with_github_keeps_their_work_and_returns_where_they_started(people):
+def test_a_guest_signs_in_with_github_as_the_same_owner_and_returns_where_they_started(people):
     login = people.name("octo")
     guest = people.browser()
-    investigation_id = guest.open(TENANT)["investigation"]["id"]
-    guest.command(investigation_id, {"kind": "skip_prediction"})
+    guest_owner = guest.owner_id
 
-    outcome = guest.sign_in_with_github(login, keep=True, return_to="/archive")
+    outcome = guest.sign_in_with_github(login, return_to="/archive")
 
-    assert outcome["status"] == "signed_in"
-    assert outcome["claim"]["mode"] == "attached"
-    assert outcome["claim"]["moved"]["investigations"] == 1
+    assert outcome == {"status": "signed_in", "email": None}
+    assert guest.owner_id == guest_owner
     assert guest.landed == "/archive?signin=1"
     account = guest.me["account"]
     assert account["email"] is None
@@ -95,12 +93,12 @@ def test_a_guest_signs_in_with_github_keeps_their_work_and_returns_where_they_st
 def test_the_same_github_identity_reaches_the_same_account_and_replaces_its_snapshot(people):
     login = people.name("octo")
     first = people.browser()
-    first.sign_in_with_github(login, keep=False)
+    first.sign_in_with_github(login)
     account_id = account_of_login(login)
     before = snapshot_of(login)
 
     second = people.browser()
-    second.sign_in_with_github(login, keep=False)
+    second.sign_in_with_github(login)
 
     assert account_of_login(login) == account_id
     after = snapshot_of(login)
@@ -113,7 +111,7 @@ def test_the_same_github_identity_reaches_the_same_account_and_replaces_its_snap
 def test_competing_first_sign_ins_with_one_github_identity_create_one_account(people):
     login = people.name("octo")
     tabs = [people.browser(), people.browser()]
-    callbacks = [tab.choose_on_github(tab.start_github(False), login) for tab in tabs]
+    callbacks = [tab.choose_on_github(tab.start_github(), login) for tab in tabs]
     with ThreadPoolExecutor(max_workers=2) as pool:
         outcomes = list(pool.map(lambda pair: pair[0].complete(pair[1]), zip(tabs, callbacks)))
     assert [outcome["status"] for outcome in outcomes] == ["signed_in", "signed_in"]
@@ -124,7 +122,7 @@ def test_a_google_account_connects_github_and_either_provider_then_signs_in_to_i
     subject = people.name("google")
     login = people.name("octo")
     google = people.browser()
-    google.sign_in(subject, keep=False)
+    google.sign_in(subject)
 
     outcome = google.connect_github(login)
 
@@ -133,7 +131,7 @@ def test_a_google_account_connects_github_and_either_provider_then_signs_in_to_i
     assert google.me["account"]["providers"] == ["google", "github"]
     assert google.me["account"]["github"]["languages"] == ["Python", "Go"]
     other_device = people.browser()
-    other_device.sign_in_with_github(login, keep=False)
+    other_device.sign_in_with_github(login)
     assert other_device.me["account"]["email"] == f"{subject}@example.test"
     assert other_device.me["account"]["providers"] == ["google", "github"]
     assert account_of_login(login) == query("SELECT account_id FROM account_identities WHERE subject = %s", (subject,))[0][0]
@@ -142,10 +140,10 @@ def test_a_google_account_connects_github_and_either_provider_then_signs_in_to_i
 def test_connecting_a_github_identity_that_belongs_to_another_account_is_refused(people):
     login = people.name("octo")
     owner = people.browser()
-    owner.sign_in_with_github(login, keep=False)
+    owner.sign_in_with_github(login)
     account_id = account_of_login(login)
     google = people.browser()
-    google.sign_in(people.name("google"), keep=False)
+    google.sign_in(people.name("google"))
 
     outcome = google.connect_github(login)
 
@@ -158,7 +156,7 @@ def test_connecting_a_second_github_identity_is_refused_until_the_first_is_disco
     first = people.name("octo")
     second = people.name("octo")
     google = people.browser()
-    google.sign_in(people.name("google"), keep=False)
+    google.sign_in(people.name("google"))
     google.connect_github(first)
 
     assert google.connect_github(second) == {"status": "connect_refused", "reason": "other_connected"}
@@ -168,7 +166,7 @@ def test_connecting_a_second_github_identity_is_refused_until_the_first_is_disco
 def test_a_failed_repository_read_still_signs_in_and_keeps_the_previous_snapshot(people):
     login = people.name("repos-down")
     tab = people.browser()
-    assert tab.sign_in_with_github(login, keep=False)["status"] == "signed_in"
+    assert tab.sign_in_with_github(login)["status"] == "signed_in"
     assert snapshot_of(login) is None
     with psycopg.connect(database_url()) as connection:
         connection.execute(
@@ -179,7 +177,7 @@ def test_a_failed_repository_read_still_signs_in_and_keeps_the_previous_snapshot
     kept = snapshot_of(login)
 
     again = people.browser()
-    assert again.sign_in_with_github(login, keep=False)["status"] == "signed_in"
+    assert again.sign_in_with_github(login)["status"] == "signed_in"
 
     assert snapshot_of(login) == kept
 
@@ -202,7 +200,7 @@ def test_cancelling_on_github_leaves_the_guest_unchanged(people):
 def test_no_github_token_is_stored_returned_or_exported(people):
     login = people.name("octo")
     tab = people.browser()
-    tab.sign_in_with_github(login, keep=False)
+    tab.sign_in_with_github(login)
     deadline = time.monotonic() + 20
     while tab.get("/api/account/topics").json()["dependencies_pending"] and time.monotonic() < deadline:
         time.sleep(0.25)
@@ -217,7 +215,7 @@ def test_no_github_token_is_stored_returned_or_exported(people):
 def test_disconnecting_removes_the_identity_and_its_snapshot(people):
     login = people.name("octo")
     google = people.browser()
-    google.sign_in(people.name("google"), keep=False)
+    google.sign_in(people.name("google"))
     google.connect_github(login)
 
     response = google.post("/api/account/github/disconnect")
@@ -232,7 +230,7 @@ def test_disconnecting_removes_the_identity_and_its_snapshot(people):
 def test_an_account_reached_only_through_github_cannot_disconnect_it(people):
     login = people.name("octo")
     tab = people.browser()
-    tab.sign_in_with_github(login, keep=False)
+    tab.sign_in_with_github(login)
 
     response = tab.post("/api/account/github/disconnect")
 
@@ -244,7 +242,7 @@ def test_an_account_reached_only_through_github_cannot_disconnect_it(people):
 def test_the_export_holds_the_identities_and_deletion_removes_them(people):
     login = people.name("octo")
     tab = people.browser()
-    tab.sign_in_with_github(login, keep=False)
+    tab.sign_in_with_github(login)
     identities = tab.get("/api/account/export").json()["owner"]["account"]["identities"]
     assert [identity["provider"] for identity in identities] == ["github"]
     assert identities[0]["login"] == login
@@ -261,8 +259,8 @@ def test_each_flow_needs_the_right_kind_of_browser(people):
     guest = people.browser()
     assert guest.post("/api/auth/github/connect", json={"return_to": "/settings"}).status_code == 409
     signed_in = people.browser()
-    signed_in.sign_in_with_github(people.name("octo"), keep=False)
-    refused = signed_in.post("/api/auth/github/login", json={"return_to": "/", "keep_guest_work": False})
+    signed_in.sign_in_with_github(people.name("octo"))
+    refused = signed_in.post("/api/auth/github/login", json={"return_to": "/"})
     assert refused.status_code == 409
 
 

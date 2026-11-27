@@ -9,29 +9,29 @@ function event(lineno = 3): ErrorEvent {
     type: undefined,
     user: {id: 'owner-1', email: 'a@example.test', ip_address: '203.0.113.9'},
     request: {
-      url: 'https://licode.example/checks/0f3a?utm_source=x#top',
+      url: 'https://licode.example/cases/x?utm_source=x#top',
       headers: {'User-Agent': 'Browser/1', Referer: 'https://licode.example/cases/x?reason=private', Cookie: 'licode_session=s'},
     },
     exception: {values: [{type: 'TypeError', value: 'x is undefined', stacktrace: {frames: [{filename: 'app.js', lineno}]}}]},
     breadcrumbs: [
       {category: 'console', message: 'private console text'},
       {category: 'ui.click', message: 'button[aria-label="Account: a@example.test"]'},
-      {category: 'navigation', data: {from: '/checks/abc', to: '/history?x=1'}},
+      {category: 'navigation', data: {from: '/cases/x?signin=1', to: '/history?x=1'}},
     ],
   }
 }
 
 describe('error reports carry the failure and nothing about the person', () => {
-  it('removes queries, fragments and private ids from addresses', () => {
-    expect(scrubAddress('https://licode.example/checks/0f3a?utm_source=x#top')).toBe('https://licode.example/checks/:id')
+  it('removes queries and fragments from addresses', () => {
+    expect(scrubAddress('https://licode.example/cases/x?utm_source=x#top')).toBe('https://licode.example/cases/x')
     expect(scrubAddress('/archive?stack=1')).toBe('/archive')
   })
 
   it('keeps the error, the page and the browser, and drops the user, cookies, referrer and DOM text', () => {
     const scrubbed = scrubEvent(event(), {originalException: new TypeError('x is undefined')}, new Set())
     expect(scrubbed?.user).toBeUndefined()
-    expect(scrubbed?.request).toEqual({url: 'https://licode.example/checks/:id', headers: {'User-Agent': 'Browser/1'}})
-    expect(scrubbed?.breadcrumbs).toEqual([{category: 'navigation', data: {from: '/checks/:id', to: '/history'}}])
+    expect(scrubbed?.request).toEqual({url: 'https://licode.example/cases/x', headers: {'User-Agent': 'Browser/1'}})
+    expect(scrubbed?.breadcrumbs).toEqual([{category: 'navigation', data: {from: '/cases/x', to: '/history'}}])
     const text = JSON.stringify(scrubbed)
     for (const secret of ['owner-1', 'a@example.test', '203.0.113.9', 'private', 'licode_session']) {
       expect(text).not.toContain(secret)

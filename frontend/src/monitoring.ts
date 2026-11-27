@@ -8,7 +8,6 @@
 import * as Sentry from '@sentry/react'
 import type {Breadcrumb, ErrorEvent, EventHint} from '@sentry/react'
 import {ApiError, IdentityChanged} from './api'
-import {cleanPath} from './privacy'
 
 const TUNNEL = '/api/monitoring'
 const KEPT_HEADERS = ['User-Agent']
@@ -19,10 +18,10 @@ function meta(name: string) {
   return document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? null
 }
 
-/** The address without its query or fragment, and with any private path replaced. */
+/** The address without its query or fragment. */
 export function scrubAddress(address: string) {
   const url = new URL(address, 'https://licode.invalid')
-  const path = cleanPath(url.pathname)
+  const path = url.pathname
   if (address.startsWith('/')) return path
   return `${url.origin}${path}`
 }

@@ -56,10 +56,10 @@ def test_an_event_keeps_the_failure_and_loses_people_and_what_they_sent():
         assert secret not in text
 
 
-def test_a_kept_check_address_loses_its_id():
-    assert monitoring.scrub_url("https://licode.example/checks/0f3a9c?x=1") == "https://licode.example/checks/:id"
-    assert monitoring.scrub_breadcrumb({"data": {"from": "/checks/abc", "to": "/history"}})["data"] == {
-        "from": "/checks/:id",
+def test_an_address_loses_its_query_and_fragment():
+    assert monitoring.scrub_url("https://licode.example/cases/a?x=1#y") == "https://licode.example/cases/a"
+    assert monitoring.scrub_breadcrumb({"data": {"from": "/cases/a?signin=1", "to": "/history#top"}})["data"] == {
+        "from": "/cases/a",
         "to": "/history",
     }
 

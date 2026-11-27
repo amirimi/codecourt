@@ -13,9 +13,9 @@ service:
     signature: 'async def write(self, entry: str) -> None:'
 topics: [python, asyncio, concurrency, error-handling]
 next_step:
-  label: Investigate the shield case
-  url: /investigate/inference-request-cancellation
-  note: Run real checks against the first case's code in your browser.
+  label: Choose another journey
+  url: /journeys
+  note: Each journey is a few real changes, with their recorded outcomes.
 cases:
   - shield-keeps-worker
   - fire-and-forget-audit

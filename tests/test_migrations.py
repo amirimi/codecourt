@@ -104,14 +104,6 @@ def populate_release_1b664b7(engine: Engine) -> None:
         )
 
 
-def rows(engine: Engine) -> dict[str, list[tuple]]:
-    with engine.connect() as connection:
-        return {
-            table: [tuple(row) for row in connection.execute(text(f"SELECT * FROM {table} ORDER BY 1")).all()]
-            for table in ("investigations", "investigation_events")
-        }
-
-
 def test_a_fresh_database_upgrades_to_head_and_matches_the_models():
     with scratch_database() as engine:
         assert migrate(engine) == head_revision()
@@ -119,14 +111,13 @@ def test_a_fresh_database_upgrades_to_head_and_matches_the_models():
         assert migrate(engine) == head_revision()
 
 
-def test_a_populated_database_from_release_1b664b7_keeps_its_investigations_and_its_guest_cookies():
+def test_a_populated_database_from_release_1b664b7_keeps_its_guest_cookies_and_drops_its_investigations():
     with scratch_database() as engine:
         populate_release_1b664b7(engine)
-        before = rows(engine)
 
         assert migrate(engine) == head_revision()
 
-        assert rows(engine) == before
+        assert {"investigations", "investigation_events"}.isdisjoint(inspect(engine).get_table_names())
         assert differences(engine, Base.metadata) == []
         with Session(engine) as db:
             legacy = authenticate(db, GUEST.upper(), datetime.now(timezone.utc))
@@ -581,3 +572,39 @@ def test_track_steps_and_addresses_become_journey_steps_and_back_again():
         with engine.begin() as connection:
             assert connection.execute(text("SELECT kind FROM interaction_records ORDER BY kind")).scalars().all() == ["track_case_opened", "visit"]
             assert connection.execute(text("SELECT resume_path FROM sessions")).scalar_one() == "/tracks/cancel-cleanly"
+
+
+def test_investigations_leave_with_their_events_and_come_back_empty():
+    owner = str(uuid4())
+    with scratch_database() as engine:
+        with engine.connect() as connection:
+            command.upgrade(alembic_config(connection), "0021_journeys")
+            connection.commit()
+        with engine.begin() as connection:
+            for resume_path in ("/investigate/tenant-profile-cache", "/cases/tenant-profile-cache"):
+                connection.execute(
+                    text("INSERT INTO sessions (id, created_at, last_seen_at, resume_path) VALUES (gen_random_uuid()::text, now(), now(), :path)"),
+                    {"path": resume_path},
+                )
+            connection.execute(
+                text("INSERT INTO sessions (id, created_at, last_seen_at, resume_path) VALUES (:id, now(), now(), '/checks/abc')"),
+                {"id": owner},
+            )
+            connection.execute(text("INSERT INTO investigations VALUES ('i1', :owner, 'tenant-profile-cache', now())"), {"owner": owner})
+            connection.execute(text("INSERT INTO investigation_events VALUES ('e1', 'i1', 1, 'edited', '{}', now())"))
+
+        assert migrate(engine) == head_revision()
+
+        assert {"investigations", "investigation_events"}.isdisjoint(inspect(engine).get_table_names())
+        with engine.begin() as connection:
+            paths = connection.execute(text("SELECT resume_path FROM sessions ORDER BY resume_path")).scalars().all()
+        assert paths == ["/", "/", "/cases/tenant-profile-cache"]
+        assert differences(engine, Base.metadata) == []
+
+        with engine.connect() as connection:
+            command.downgrade(alembic_config(connection), "0021_journeys")
+            connection.commit()
+        with engine.begin() as connection:
+            assert connection.execute(text("SELECT count(*) FROM investigations")).scalar_one() == 0
+            assert connection.execute(text("SELECT count(*) FROM investigation_events")).scalar_one() == 0
+        assert migrate(engine) == head_revision()

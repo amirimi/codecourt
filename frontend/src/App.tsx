@@ -8,11 +8,8 @@ import {PublicationLayout} from './components/PageShell'
 import {WayOut} from './components/AsyncState'
 import {AboutScreen} from './screens/AboutScreen'
 import {CaseScreen} from './screens/CaseScreen'
-import {CheckScreen} from './screens/CheckScreen'
 import {HistoryScreen} from './screens/HistoryScreen'
 import {HomeScreen} from './screens/HomeScreen'
-import {InvestigationScreen} from './screens/InvestigationScreen'
-import {PatternsScreen} from './screens/PatternsScreen'
 import {AccountSection} from './screens/settings/AccountSection'
 import {DataSection} from './screens/settings/DataSection'
 import {SettingsLayout} from './screens/settings/SettingsLayout'
@@ -21,7 +18,6 @@ import {JourneyScreen} from './screens/JourneyScreen'
 import {JourneysScreen} from './screens/JourneysScreen'
 import {SitePageScreen} from './screens/SitePageScreen'
 import {WelcomeScreen} from './screens/welcome/WelcomeScreen'
-import {RuntimeLayout} from './runtime/RuntimeProvider'
 import {titled, useDocumentTitle} from './pageTitle'
 
 function NotFound() {
@@ -70,12 +66,7 @@ export default function App() {
         <Route path="/journeys" element={<JourneysScreen />} />
         <Route path="/journeys/:journeyKey" element={<JourneyScreen />} />
         <Route path="/cases/:caseKey" element={<CaseScreen />} />
-        <Route element={<RuntimeLayout />}>
-          <Route path="/investigate/:caseKey" element={<InvestigationScreen />} />
-          <Route path="/checks/:checkId" element={<CheckScreen />} />
-        </Route>
         <Route path="/history" element={<HistoryScreen />} />
-        <Route path="/patterns" element={<PatternsScreen />} />
         <Route path="/welcome" element={<WelcomeScreen />} />
         <Route path="/welcome/:step" element={<WelcomeScreen />} />
         <Route path="/settings" element={<SettingsLayout />}>

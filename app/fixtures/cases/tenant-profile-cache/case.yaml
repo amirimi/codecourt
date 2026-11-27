@@ -51,6 +51,6 @@ unwind:
     quote: Include the tenant identifier in every cache key whose value or authorization varies by tenant.
 provenance:
   kind: authored
-  note: Built to exercise one caching path, and it reconstructs no incident. The same code opens the tenant cache investigation.
+  note: Built to exercise one caching path, and it reconstructs no incident.
   reference_label: OWASP Multi-Tenant Security Cheat Sheet
   reference_url: https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html

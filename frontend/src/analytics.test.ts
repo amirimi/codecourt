@@ -4,27 +4,23 @@ import {flushPending, scrub, journeyEvent} from './analytics'
 const BASE = {website: 'w', hostname: 'licode.example.test', language: 'en', screen: '1x1', title: 'LiCode', referrer: ''}
 
 describe('scrubbing what the tracker sends', () => {
-  it('hides a kept check id and drops its query', () => {
-    expect(scrub('event', {...BASE, url: '/checks/abc123?run=2'})).toEqual({...BASE, url: '/checks/:id'})
-  })
-
   it('keeps the UTM tags of a shared link and nothing else', () => {
     const sent = scrub('event', {...BASE, url: '/items/x?topic=security&utm_source=x&utm_medium=share&utm_campaign=challenge'})
     expect(sent).toEqual({...BASE, url: '/items/x?utm_source=x&utm_medium=share&utm_campaign=challenge'})
   })
 
-  it('drops an investigation id and run from the address', () => {
-    expect(scrub('event', {...BASE, url: '/investigate/case?investigation=1f2e&run=3'})).toEqual({...BASE, url: '/investigate/case'})
+  it('drops every other query parameter from the address', () => {
+    expect(scrub('event', {...BASE, url: '/cases/case?signin=1&note=private'})).toEqual({...BASE, url: '/cases/case'})
   })
 
   it('strips the query from the referrer when it is a LiCode page', () => {
-    const sent = scrub('event', {...BASE, url: '/', referrer: 'https://licode.example.test/checks/abc?run=1'})
-    expect(sent).toEqual({...BASE, url: '/', referrer: 'https://licode.example.test/checks/:id'})
+    const sent = scrub('event', {...BASE, url: '/', referrer: 'https://licode.example.test/cases/abc?signin=1'})
+    expect(sent).toEqual({...BASE, url: '/', referrer: 'https://licode.example.test/cases/abc'})
   })
 
   it('cleans a LiCode referrer that the tracker sends as a bare path after a route change', () => {
-    const sent = scrub('event', {...BASE, url: 'https://licode.example.test/archive', referrer: '/checks/abc?run=1'})
-    expect(sent).toEqual({...BASE, url: 'https://licode.example.test/archive', referrer: '/checks/:id'})
+    const sent = scrub('event', {...BASE, url: 'https://licode.example.test/archive', referrer: '/cases/abc?signin=1'})
+    expect(sent).toEqual({...BASE, url: 'https://licode.example.test/archive', referrer: '/cases/abc'})
   })
 
   it('leaves another site\'s referrer untouched', () => {

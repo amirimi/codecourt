@@ -10,7 +10,6 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
-from app.cases import authored_cases
 from app.practice import Case, Journey, find_case, find_journey, journeys
 from app.site_pages import SITE_PAGE_KEYS, SitePageKey
 
@@ -77,15 +76,12 @@ IndexablePage = HomePage | JourneysPage | AboutPage | SitePage | JourneyPage | C
 Address = IndexablePage | PrivatePage | Moved | Missing
 
 PRIVATE_PATHS = frozenset(
-    {"/history", "/patterns", "/settings", "/settings/topics", "/settings/data", "/welcome"}
+    {"/history", "/settings", "/settings/topics", "/settings/data", "/welcome"}
 )
-PRIVATE_PATTERNS = (re.compile(r"^/checks/[^/]+$"), re.compile(r"^/welcome/[^/]+$"))
+PRIVATE_PATTERNS = (re.compile(r"^/welcome/[^/]+$"),)
 FIXED_MOVES = {
     "/weekly": "/",
     "/archive": "/journeys",
-    "/investigate": "/journeys",
-    "/checks": "/history",
-    "/personal": "/patterns",
     "/settings/connections": "/settings",
     "/settings/stack": "/settings",
 }
@@ -103,9 +99,7 @@ def indexable_pages() -> dict[str, IndexablePage]:
 
 
 def is_private(path: str) -> bool:
-    if path in PRIVATE_PATHS or any(pattern.match(path) for pattern in PRIVATE_PATTERNS):
-        return True
-    return any(path == f"/investigate/{case.key}" for case in authored_cases())
+    return path in PRIVATE_PATHS or any(pattern.match(path) for pattern in PRIVATE_PATTERNS)
 
 
 def move_of(path: str) -> str | None:

@@ -12,7 +12,7 @@ export const RETURN_LIMIT = 2000
 
 const ROOT = '/welcome'
 const ORIGIN = 'https://licode.invalid'
-const CASE_PAGE = /^\/(cases|items|investigate)\//
+const CASE_PAGE = /^\/(cases|items)\//
 
 function hasControlCharacter(value: string) {
   return [...value].some((character) => {

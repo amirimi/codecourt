@@ -1,49 +1,4 @@
-import {listed} from '../text'
-import type {Claim, Notice, SignInOutcome, Work} from './types'
-
-function count(value: number, one: string, many: string) {
-  if (value === 1) return `1 ${one}`
-  return `${value} ${many}`
-}
-
-function workParts(work: Work) {
-  const parts: string[] = []
-  if (work.calls > 0) parts.push(count(work.calls, 'call', 'calls'))
-  if (work.investigations > 0) parts.push(count(work.investigations, 'investigation', 'investigations'))
-  if (work.kept_checks > 0) parts.push(count(work.kept_checks, 'kept check', 'kept checks'))
-  return parts
-}
-
-export function describeWork(work: Work) {
-  return listed(workParts(work)) || 'no saved work'
-}
-
-/** What a guest would lose journey of by signing in without keeping: saved work, and drafts kept only here. */
-export function describeHoldings(work: Work | null, drafts: number) {
-  const parts: string[] = []
-  if (work !== null) parts.push(...workParts(work))
-  if (drafts > 0) parts.push(count(drafts, 'unsaved draft', 'unsaved drafts'))
-  return listed(parts)
-}
-
-/** What a sign-in did to the work in this browser, or null when it moved and refused nothing. */
-function claimDescription(claim: Claim) {
-  switch (claim.mode) {
-    case 'attached':
-    case 'merged': {
-      if (claim.moved === null || workParts(claim.moved).length === 0) return null
-      return `Moved into your account from this browser: ${describeWork(claim.moved)}.`
-    }
-    case 'claimed_elsewhere':
-      return 'The work in this browser had already been added to another account, so it was not added again.'
-    case 'over_limit':
-      return 'Your account holds close to the most work LiCode keeps per person, so the work in this browser was not added. It stays here as a guest and comes back when you sign out.'
-    case 'none':
-    case 'declined':
-    case 'already_claimed':
-      return null
-  }
-}
+import type {Notice, SignInOutcome} from './types'
 
 function connectRefusal(reason: 'taken' | 'other_connected'): Notice {
   switch (reason) {
@@ -70,21 +25,16 @@ export function noticeForOutcome(outcome: SignInOutcome): Notice | null {
       return {
         variant: 'info',
         title: 'Sign-in was cancelled.',
-        description: 'Nothing changed. Your work and unsaved drafts are still in this browser.',
+        description: 'Nothing changed.',
       }
     case 'failed':
       return {
         variant: 'critical',
         title: 'Sign-in did not complete.',
-        description: 'Nothing changed. Your work and unsaved drafts are still in this browser. Try again.',
+        description: 'Nothing changed. Try again.',
       }
-    case 'signed_in': {
-      const description = claimDescription(outcome.claim)
-      if (description === null) return null
-      let title = 'Signed in.'
-      if (outcome.email) title = `Signed in as ${outcome.email}.`
-      return {variant: 'success', title, description}
-    }
+    case 'signed_in':
+      return null
     case 'connected':
       return {
         variant: 'success',

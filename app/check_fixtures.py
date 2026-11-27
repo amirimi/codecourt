@@ -10,7 +10,6 @@ import argparse
 import sys
 from pathlib import Path
 
-from app.challenges import check_challenges
 from app.practice import FIXTURES, PracticeError, load_practice
 
 
@@ -20,7 +19,6 @@ def main(argv: list[str]) -> int:
     arguments = parser.parse_args(argv)
     try:
         journeys = load_practice(arguments.root)
-        check_challenges(journeys)
     except PracticeError as error:
         print(f"The fixtures are refused: {error}", file=sys.stderr)
         return 1

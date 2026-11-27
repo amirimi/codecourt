@@ -148,6 +148,6 @@ illustration:
       - worker-after
 provenance:
   kind: authored
-  note: Built to exercise one cancellation path, and it reconstructs no incident. The same code opens the shield investigation.
+  note: Built to exercise one cancellation path, and it reconstructs no incident.
   reference_label: asyncio.shield in the Python documentation
   reference_url: https://docs.python.org/3/library/asyncio-task.html#asyncio.shield

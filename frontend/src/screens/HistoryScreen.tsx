@@ -1,10 +1,8 @@
 import {PageLayout, Stack} from '@primer/react'
 import {useApi} from '../api'
-import {CallRow, InvestigationRow} from '../components/ActivityRow'
+import {CallRow} from '../components/ActivityRow'
 import {Failure, Loading} from '../components/AsyncState'
-import {HistoryTabs} from '../components/HistoryTabs'
 import {InternalLink} from '../components/InternalLink'
-import {KeepWorkPrompt} from '../components/account/KeepWorkPrompt'
 import {PublicationLayout} from '../components/PageShell'
 import type {HistoryResponse} from '../types'
 import {titled, useDocumentTitle} from '../pageTitle'
@@ -18,14 +16,10 @@ export function HistoryScreen() {
   return (
     <PublicationLayout width="large">
       <PageLayout.Header>
-        <Stack gap="condensed">
-          <HistoryTabs active="activity" />
-          <h1 className="display display-large">Everything you have worked on.</h1>
-        </Stack>
+        <h1 className="display display-large">Every call you have kept.</h1>
       </PageLayout.Header>
       <PageLayout.Content>
         <Stack gap="normal">
-          <KeepWorkPrompt />
           {data.entries.length === 0 && (
             <div className="quiet">
               <p className="note">
@@ -35,10 +29,9 @@ export function HistoryScreen() {
           )}
           {data.entries.length > 0 && (
             <ul className="activity-list" aria-label="Your work, newest first">
-              {data.entries.map((entry) => {
-                if (entry.kind === 'call') return <CallRow key={entry.id} entry={entry} />
-                return <InvestigationRow key={entry.id} summary={entry} action="Open" />
-              })}
+              {data.entries.map((entry) => (
+                <CallRow key={entry.id} entry={entry} />
+              ))}
             </ul>
           )}
         </Stack>

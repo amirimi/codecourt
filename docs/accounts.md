@@ -2,7 +2,7 @@
 
 A browser first asks `/api/me` who it is and receives a guest credential if it has none. Private routes then resolve the owner from that credential alone. Signing in runs Google's or GitHub's authorization-code flow through Authlib and maps the provider's issuer and subject to an account through its identity. In one transaction it attaches or merges the guest, revokes the guest credential and issues a new account credential. Another device that signs in to the same account sees the same owner. Signing out revokes that credential and returns the browser to a guest.
 
-Guests can read every case, prepare answers and work through investigations. Keeping a call on a case or an investigation needs an account credential, and a guest receives 401 with code `sign_in_required` while nothing is stored. Predictions, runs, edits and kept checks stay open to guests.
+Guests can read every case and prepare answers. Keeping a call needs an account credential, and a guest receives 401 with code `sign_in_required` while nothing is stored.
 
 ## Tables
 
@@ -69,18 +69,18 @@ Suggestions read a profile in `app/suggestions.py`. A tag the account saved coun
 
 Home leads with the unjudged item scoring highest, and after a call the next change follows the same score within the current filter. Ties go to the featured item, then the lowest `difficulty_tier`, then catalog order. With no shared tag, Home keeps the featured item and then catalog order, and the next change keeps the next one in catalog order. Home features the journey of the latest attempt, else the unfinished journey scoring highest, else the first unfinished one. The other journeys follow in the same order. The chosen topics replace Home's audience line, and Settings edits them at `/settings/topics`.
 
-## Claiming guest work
+## Claiming the guest
 
-A guest that holds saved work or drafts meets a ticked checkbox in the sign-in dialog, which names the work and adds it to the account. The claim fills the account and never overwrites it.
+Every sign-in claims the guest that started it, and the dialog asks nothing about it. A guest holds no calls, so the claim fills the account and never overwrites it.
 
 | Record | When the account already has an owner |
 | --- | --- |
-| Investigations, their events and kept records | Move whole. Events are never rewritten. |
+| Interaction records | Move to the account's owner |
 | Resume path | The guest's, when the account's is still Home |
 
-A first sign-in turns the guest owner itself into the account owner. The account row, its owner and the guest owner are locked in that order, so repeated callbacks and competing tabs attach one guest to at most one account. A claim needs the guest credential that started the sign-in. Declining parks the guest credential in an HttpOnly `licode_guest` cookie scoped to `/api/auth`, and signing out returns to it. A claim into an existing account is refused when the combined work would pass the per-person caps that [Storage caps](investigation.md#storage-caps) lists. The guest is then parked the same way, with its work intact, and the sign-in notice says why.
+A first sign-in turns the guest owner itself into the account owner. The account row, its owner and the guest owner are locked in that order, so repeated callbacks and competing tabs attach one guest to at most one account. A claim needs the guest credential that started the sign-in. Signing out starts a new guest.
 
-The sign-in notice appears under the header when a sign-in moved or refused the guest's work. A plain sign-in shows no notice, because the account button already names who is signed in. A confirmation or a cancellation closes after 8 seconds, and the timer pauses while the pointer or keyboard focus is on it. A warning or a failure stays until it is dismissed.
+The sign-in notice appears under the header after a cancelled or failed sign-in and after a GitHub connection. A completed sign-in shows no notice, because the account button already names who is signed in. A confirmation or a cancellation closes after 8 seconds, and the timer pauses while the pointer or keyboard focus is on it. A warning or a failure stays until it is dismissed.
 
 Guest cookies from before accounts keep working. The accounts migration stores the SHA-256 of every existing owner id as that owner's guest credential, which is exactly the value its browser already holds. An unknown UUID or the id of a guest already claimed opens nothing.
 
@@ -95,7 +95,7 @@ Each row holds a time, an owner, a kind, an optional subject that is an item slu
 | `sign_in_prompted`, `one_tap_shown`, `one_tap_dismissed` | The page |
 | `sign_in_completed`, with the method and the claim mode | The server, inside the sign-in transaction |
 
-The page posts its steps to `POST /api/interactions`, which accepts only the page's kinds. Calls and investigation events are already stored, so they are never copied here. Each owner keeps at most 2,000 records and recording stops silently beyond that. A guest claim moves the guest's records to the account. Export includes them, and deleting an owner deletes them.
+The page posts its steps to `POST /api/interactions`, which accepts only the page's kinds. Calls are already stored, so they are never copied here. Each owner keeps at most 2,000 records and recording stops silently beyond that. A guest claim moves the guest's records to the account. Export includes them, and deleting an owner deletes them.
 
 This query reads the practice funnel by day:
 
@@ -112,7 +112,7 @@ GROUP BY 1
 ORDER BY 1;
 ```
 
-Calls per day come from `case_attempts.created_at`, and investigation progress comes from `investigation_events`.
+Calls per day come from `case_attempts.created_at`.
 
 ## Profile photo
 
@@ -120,8 +120,4 @@ Each sign-in, by redirect or One Tap, reads Google's `picture` claim and stores 
 
 ## Export and deletion
 
-Settings shows who is signed in and signs out here or on every device. It downloads every saved record as JSON, including the photo address, the chosen topics and `onboarded_at`, and it deletes the owner after the words "delete my activity" are typed. Deleting an account removes the account, its owner, every record and every credential. Its practice calls leave the shared response counts and medians. Kept checks exported earlier stay valid files on the engineer's machine.
-
-## Execution
-
-Guests and accounts run checks in their own browser, in the sandbox that [Browser execution](investigation.md#browser-execution) describes. The server executes nothing, so no setting turns running edited code on or off. The server still validates every saved edit against the case's source policy, and an owner's edits run only in that owner's browser.
+Settings shows who is signed in and signs out here or on every device. It downloads every saved record as JSON, including the photo address, the chosen topics and `onboarded_at`, and it deletes the owner after the words "delete my activity" are typed. Deleting an account removes the account, its owner, every record and every credential. Its practice calls leave the shared response counts and medians.

@@ -26,7 +26,7 @@ def subject():
 
 def signed_in(subject: str, browsers: list[Browser], picture: str) -> Browser:
     browser = Browser()
-    browser.sign_in(subject, keep=False, picture=picture)
+    browser.sign_in(subject, picture=picture)
     browsers.append(browser)
     return browser
 
