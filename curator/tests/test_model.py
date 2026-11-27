@@ -4,11 +4,11 @@ from datetime import UTC, datetime
 
 import pytest
 
-from curator.adapters.model import Exchange, RecordedModel, content_blocks, job_key, prefix_sha256, reply_cost, reply_provider, request_key
+from curator.adapters.model import POSSIBLY_BILLED, Exchange, RecordedModel, content_blocks, job_key, prefix_sha256, reply_cost, reply_provider, request_key
 from curator.adapters.store import FileStore
 from curator.domain.contracts import Usage
 from curator.domain.drafts import BlindFinding, BlindReview
-from curator.services.ports import ModelOutputInvalid, ModelRequest, ReplayMiss
+from curator.services.ports import ModelOutputInvalid, ModelRefused, ModelRequest, ReplayMiss
 
 
 REQUEST = ModelRequest(stage="review_blind", system="rules", content="the plan", tail="", cached=False, block="review_blind", max_tokens=100, seconds=10.0)
@@ -27,8 +27,11 @@ class OneReply:
 
 
 class Failing:
+    def __init__(self, error):
+        self.error = error
+
     def exchange(self, request, output):
-        raise ModelOutputInvalid("the stage passed its 10 seconds")
+        raise self.error
 
 
 def recorded(store, live):
@@ -57,12 +60,14 @@ def test_the_job_key_changes_with_the_prompt_the_policy_the_model_and_the_input(
     assert job_key("s", ("b", "a"), "p", "q", "m") == job_key("s", ("a", "b"), "p", "q", "m")
 
 
-def test_a_request_that_fails_after_it_was_sent_is_logged_as_possibly_billed(tmp_path):
+@pytest.mark.parametrize("error", [ModelOutputInvalid("the stage passed its 10 seconds"), ModelRefused("the model declined")])
+def test_a_request_that_fails_after_it_was_sent_is_logged_as_possibly_billed(tmp_path, error):
     store = FileStore(tmp_path)
-    with pytest.raises(ModelOutputInvalid):
-        recorded(store, Failing()).ask(REQUEST, BlindReview)
+    with pytest.raises(type(error)) as raised:
+        recorded(store, Failing(error)).ask(REQUEST, BlindReview)
+    assert raised.value is error
     (call,) = store.calls("run1")
-    assert (call.stage, call.answered, call.usage.requests, call.started_at) == ("review_blind", False, 1, SENT)
+    assert (call.stage, call.answered, call.usage, call.started_at) == ("review_blind", False, POSSIBLY_BILLED, SENT)
 
 
 def test_cost_counts_cache_reads_and_writes_from_the_price_table(policy):

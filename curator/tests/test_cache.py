@@ -43,8 +43,8 @@ def test_a_block_written_again_after_five_minutes_is_lifetime_lapsed():
     assert causes(call(0, "anthropic", 0, BRIEF), call(301, "anthropic", 0, BRIEF)) == [(1, "lifetime_lapsed")]
 
 
-def test_the_lifetime_runs_from_the_latest_request_that_sent_the_block():
-    assert causes(call(0, "anthropic", 0, BRIEF), call(200, "anthropic", BRIEF, 0), call(400, "anthropic", BRIEF, 0)) == []
+def test_the_lifetime_runs_from_the_latest_answered_request_that_sent_the_block():
+    assert causes(call(0, "anthropic", 0, BRIEF), call(200, "anthropic", BRIEF, 0), call(400, "anthropic", 0, BRIEF)) == [(2, "unexplained")]
 
 
 def test_a_block_written_again_by_the_same_provider_within_the_lifetime_is_unexplained():
@@ -56,7 +56,7 @@ def test_the_rules_read_while_the_brief_is_written_again_is_still_a_miss():
 
 
 def test_a_request_that_failed_after_it_was_sent_is_neither_a_miss_nor_the_earlier_request():
-    assert causes(call(0, "anthropic", 0, BRIEF), call(30, None, 0, 0, answered=False), call(60, "anthropic", BRIEF, 0)) == []
+    assert causes(call(0, None, 0, 0, answered=False), call(60, "anthropic", 0, BRIEF)) == []
 
 
 def test_a_reply_recorded_before_providers_were_is_never_provider_changed():

@@ -84,6 +84,31 @@ def test_status_prints_the_eval_with_its_verdict(source, replayed, capsys):
     assert capsys.readouterr().out.startswith(f"{replayed.id}\teval\tagree\t3 builds of {source.run.id}, replayed")
 
 
+def test_legacy_eval_cache_figures_are_unrecorded(replayed, tmp_path, capsys):
+    store = FileStore(tmp_path)
+    data = replayed.model_dump(mode="json")
+    stage = {"stage": "frame", "requests": 1, "cost_usd": 0.01}
+    data["builds"][0]["stages"] = [stage]
+    del data["builds"][0]["misses"]
+    data["builds"][1]["stages"] = [{**stage, "cache_read_tokens": 0, "cache_write_tokens": 0}]
+    raw = json.dumps(data)
+    report = EvalReport.model_validate_json(raw)
+    legacy, current = report.builds[:2]
+    assert legacy.misses is None and current.misses == ()
+    assert legacy.stages[0].cache_read_tokens is None and legacy.stages[0].cache_write_tokens is None
+
+    path = store.eval_path(report.id)
+    path.parent.mkdir(parents=True)
+    path.write_text(raw)
+    assert store.eval_reports() == (report,)
+    assert main(["--store", str(tmp_path), "status", report.id]) == 0
+    printed = capsys.readouterr().out
+    assert "build 1 frame: 1 requests, 0.0100 US dollars, cache tokens: unrecorded read, unrecorded written" in printed
+    assert "build 1 cache misses: unrecorded" in printed
+    assert "build 2 frame: 1 requests, 0.0100 US dollars, cache tokens: 0 read, 0 written" in printed
+    assert "build 2 cache misses: unrecorded" not in printed
+
+
 def without_option(role: str) -> Edit:
     def edit(stage: str, raw: str) -> str:
         if stage != "frame":

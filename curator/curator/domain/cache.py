@@ -1,10 +1,9 @@
 """Prompt-cache misses, each given one cause.
 
-A request misses the cache when it writes cached tokens for a block an earlier request of the same run already sent,
-because a hit reads the whole prefix and writes nothing. Code compares the miss with the latest earlier request that
-sent the block. The prefix changed when the block's bytes differ from that request's, the provider changed when another
-provider served it, and the lifetime lapsed when more than the cache's five minutes passed since it was sent. Any other
-miss is unexplained.
+An answered request misses the cache when it writes cached tokens for a block an earlier answered request of the
+same run already sent. Code compares the miss with the latest earlier answered request that sent the block. The
+prefix changed when the block's bytes differ, the provider changed when both providers are recorded and differ, and
+the lifetime lapsed when more than five minutes passed between the requests. Any other miss is unexplained.
 """
 
 from __future__ import annotations

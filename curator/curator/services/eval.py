@@ -152,8 +152,13 @@ def eval_lines(report: EvalReport) -> list[str]:
         lines.append(f"  build {build.build}\t{build.state}{detail}\t{build.spent_usd:.4f} US dollars\t{build.run}")
     for build in report.builds:
         for stage in build.stages:
-            lines.append(f"  build {build.build} {stage.stage}: {stage.requests} requests, {stage.cost_usd:.4f} US dollars, {stage.cache_read_tokens} tokens read from the cache, {stage.cache_write_tokens} written")
-        lines.extend(f"  build {build.build} {miss_line(miss)}" for miss in build.misses)
+            read = stage.cache_read_tokens if stage.cache_read_tokens is not None else "unrecorded"
+            written = stage.cache_write_tokens if stage.cache_write_tokens is not None else "unrecorded"
+            lines.append(f"  build {build.build} {stage.stage}: {stage.requests} requests, {stage.cost_usd:.4f} US dollars, cache tokens: {read} read, {written} written")
+        if build.misses is None:
+            lines.append(f"  build {build.build} cache misses: unrecorded")
+        else:
+            lines.extend(f"  build {build.build} {miss_line(miss)}" for miss in build.misses)
     for quality in report.quality:
         lines.append(f"  build {quality.build} quality: {len(quality.templated)} templated, flags {', '.join(quality.flags) or 'none'}, refusals {quality.refusals or 'none'}, requests {quality.requests or 'none'}")
     for difference in report.comparison.differences:

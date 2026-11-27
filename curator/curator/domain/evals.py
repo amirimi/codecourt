@@ -26,14 +26,14 @@ class StageCost(Frozen):
     stage: str
     requests: int
     cost_usd: float
-    cache_read_tokens: int
-    cache_write_tokens: int
+    cache_read_tokens: int | None = None
+    cache_write_tokens: int | None = None
 
 
 class EvalBuild(Frozen):
     """One build of the eval as its latest attempt left it. `detail` names the stage a spent-out build stopped at, or
     the question a store-miss build could not have answered. `misses` holds every prompt-cache miss among the build's
-    live requests, with its cause."""
+    live requests, with its cause, or is None if misses were not recorded."""
 
     build: int
     attempt: int
@@ -43,7 +43,7 @@ class EvalBuild(Frozen):
     spent_usd: float
     stages: tuple[StageCost, ...]
     journeys: tuple[JourneyRecord, ...]
-    misses: tuple[CacheMiss, ...]
+    misses: tuple[CacheMiss, ...] | None = None
 
 
 class EvalAttempt(Frozen):

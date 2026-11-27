@@ -114,7 +114,8 @@ class RunManifest(Frozen):
     """`tree` is the store object listing the fixture tree as it stood before the run, so a replay starts from the same
     tree. `clock` is the time a replay read, so replaying a replay reads it again. `mode` says what answered: everything
     live, everything from the store, or the live model over a store that answered everything else. `requests` holds
-    every request the run sent to the live model, in order, and is empty for a replay."""
+    every request the run sent to the live model, in order. It is empty when no live requests were sent and None
+    when request history was not recorded in the manifest."""
 
     id: str
     command: RunCommand
@@ -134,4 +135,4 @@ class RunManifest(Frozen):
     candidates: tuple[CandidateRecord, ...]
     journeys: tuple[JourneyRecord, ...]
     cases: tuple[CaseRecord, ...]
-    requests: tuple[ModelCall, ...]
+    requests: tuple[ModelCall, ...] | None = None

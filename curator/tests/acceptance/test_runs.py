@@ -1,6 +1,7 @@
 """Runs leave a record: a replayed build writes a manifest that `curator status` prints with every candidate's reason,
 and `curator replay <run>` rebuilds the case it wrote byte for byte."""
 
+import json
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -56,6 +57,27 @@ def test_status_prints_the_run_with_each_candidate_s_reason(recorded, capsys):
     assert "857e9b7a\tfixed\tfixed by ea9436a5, ends held" in printed
     assert "ea9436a5\theld\tno review, comment or rewritten assertion carries a judgement to test" in printed
     assert "lineage\twritten\tevery gate passed" in printed
+
+
+def test_legacy_run_preserves_spend_and_candidates_with_unrecorded_requests(recorded, tmp_path, capsys):
+    store = FileStore(tmp_path)
+    current = recorded.manifest
+    assert current.requests == ()
+    store.write_manifest(current)
+    data = current.model_dump(mode="json")
+    data["id"] = "legacy"
+    del data["requests"]
+    path = store.manifest_path("legacy")
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(data))
+
+    legacy = store.manifest("legacy")
+    assert legacy is not None and legacy.requests is None
+    assert legacy.spent_usd == current.spent_usd and legacy.candidates == current.candidates
+    assert store.manifest(current.id) == current
+    assert set(manifest.id for manifest in store.manifests()) == {current.id, "legacy"}
+    assert main(["--store", str(tmp_path), "status"]) == 0
+    assert capsys.readouterr().out.count("model request history: unrecorded") == 1
 
 
 def test_replay_rebuilds_the_written_case_byte_for_byte(recorded, capsys):

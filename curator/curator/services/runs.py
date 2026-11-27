@@ -225,7 +225,9 @@ def miss_line(miss: CacheMiss) -> str:
     return f"cache miss at request {miss.request + 1}, {miss.block}: {miss.cause}, {miss.written_tokens} tokens written again, {miss.detail}"
 
 
-def request_lines(requests: tuple[ModelCall, ...]) -> list[str]:
+def request_lines(requests: tuple[ModelCall, ...] | None) -> list[str]:
+    if requests is None:
+        return ["  model request history: unrecorded"]
     if not requests:
         return []
     by_provider = Counter(call.usage.provider or "unrecorded" for call in requests)

@@ -214,7 +214,7 @@ class RecordedModel:
         started = self.now()
         try:
             exchanged = self.live.exchange(request, output)
-        except ModelOutputInvalid:
+        except (ModelOutputInvalid, ModelRefused):
             self.store.record_call(self.run_id, self.call(request, started, False, POSSIBLY_BILLED))
             raise
         stored = StoredReply(stage=request.stage, model=self.model_id, schema_name=output.__name__, raw=exchanged.raw, usage=exchanged.usage)
