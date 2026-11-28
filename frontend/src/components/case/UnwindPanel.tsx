@@ -4,13 +4,14 @@ import {ArrowLeftIcon, ArrowRightIcon, LightBulbIcon} from '@primer/octicons-rea
 import {useNavigate} from 'react-router-dom'
 import {ShareButton} from '../share/ShareButton'
 import {journeyPage} from '../share/shareLink'
-import {CaseSource} from './CaseSource'
-import {Illustration} from './Illustration'
-import {InlineCode} from './InlineCode'
-import {JourneyProgressLine} from './JourneyProgress'
-import {Citation} from './Citation'
-import {citeKey} from './cite'
-import {Glyph, Pictograph, eventIcon, outcomeIcon, sourceIcon} from './pictographs'
+import {CaseSource} from '../journey/CaseSource'
+import {Citation} from '../journey/Citation'
+import {Illustration} from '../journey/Illustration'
+import {InlineCode} from '../journey/InlineCode'
+import {KeptCall} from '../journey/JourneyCall'
+import {JourneyProgressLine} from '../journey/JourneyProgress'
+import {citeKey} from '../journey/cite'
+import {Glyph, Pictograph, outcomeIcon, sourceIcon} from '../journey/pictographs'
 import type {Journey, JourneyAttempt, JourneyCase, JourneyProgress, UnwindCite, UnwindEvent} from '../../types'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -21,8 +22,8 @@ interface Props {
   attempt: JourneyAttempt
   progress: JourneyProgress
   arriving: string | null
-  event: number
-  onEvent: (index: number) => void
+  step: number
+  onStep: (index: number) => void
   onShowCite: (cite: UnwindCite) => void
 }
 
@@ -30,6 +31,11 @@ interface Props {
 export function eventDate(iso: string) {
   const [year, month, day] = iso.split('-').map(Number)
   return `${day} ${MONTHS[month - 1]} ${year}`
+}
+
+/** How many steps Unwind holds: the kept call, then each event. */
+export function unwindSteps(attempt: JourneyAttempt) {
+  return attempt.unwind.events.length + 1
 }
 
 function NextAction({journey, progress}: {journey: Journey; progress: JourneyProgress}) {
@@ -49,38 +55,13 @@ function NextAction({journey, progress}: {journey: Journey; progress: JourneyPro
   )
 }
 
-function currentStep(index: number, current: number) {
-  if (index === current) return 'step'
-  return undefined
-}
-
-function Timeline({events, current, onEvent}: {events: UnwindEvent[]; current: number; onEvent: (index: number) => void}) {
-  return (
-    <nav className="unwind-tabs" aria-label="Unwind events">
-      {events.map((event, index) => (
-        <button
-          key={event.title}
-          type="button"
-          className="unwind-tab"
-          aria-current={currentStep(index, current)}
-          onClick={() => onEvent(index)}
-        >
-          <small>
-            {event.date && eventDate(event.date)}
-            {event.kind && <Glyph icon={eventIcon(event.kind)} />}
-          </small>
-          <b>{event.tab}</b>
-        </button>
-      ))}
-    </nav>
-  )
-}
-
-function Story({event, dated, journeyCase, onShowCite}: {event: UnwindEvent; dated: boolean; journeyCase: JourneyCase; onShowCite: (cite: UnwindCite) => void}) {
+function Story({event, journeyCase, onShowCite}: {event: UnwindEvent; journeyCase: JourneyCase; onShowCite: (cite: UnwindCite) => void}) {
   return (
     <div className="unwind-story">
-      {dated && event.date && <p className="unwind-when">{eventDate(event.date)}</p>}
-      <h3 className="unwind-title">{event.title}</h3>
+      {event.date && <p className="unwind-when">{eventDate(event.date)}</p>}
+      <h3 className="unwind-title" id="unwind-title">
+        {event.title}
+      </h3>
       <p className="unwind-text">
         <InlineCode text={event.text} />
       </p>
@@ -122,66 +103,70 @@ function SceneOf({event, drawing, journeyCase, onShowCite}: {event: UnwindEvent;
   )
 }
 
-function Ending({attempt}: {attempt: JourneyAttempt}) {
+function Lesson({attempt}: {attempt: JourneyAttempt}) {
   return (
-    <>
-      <div className="unwind-lesson">
-        <Pictograph icon={LightBulbIcon} label="Worth keeping" />
-        <p>
-          <InlineCode text={attempt.lesson} />
+    <div className="unwind-lesson">
+      <Pictograph icon={LightBulbIcon} label="Worth keeping" />
+      <p>
+        <InlineCode text={attempt.lesson} />
+      </p>
+    </div>
+  )
+}
+
+function EventCard({event, last, attempt, journeyCase, onShowCite}: {event: UnwindEvent; last: boolean; attempt: JourneyAttempt; journeyCase: JourneyCase; onShowCite: (cite: UnwindCite) => void}) {
+  return (
+    <article className="unwind-card" aria-labelledby="unwind-title">
+      <Story event={event} journeyCase={journeyCase} onShowCite={onShowCite} />
+      {event.aside && (
+        <p className="unwind-aside">
+          <InlineCode text={event.aside} />
         </p>
-      </div>
-    </>
+      )}
+      <SceneOf event={event} drawing={attempt.unwind.illustration} journeyCase={journeyCase} onShowCite={onShowCite} />
+      {last && <Lesson attempt={attempt} />}
+    </article>
   )
 }
 
 /**
- * What became of the change, one event at a time, after the learner keeps a call. Each source link is followed by the
- * words it is quoted for, so a reader who never clicks still reads them. The last event names the lesson, and its next
- * action takes the place the step button held, so the primary button never moves.
+ * What became of the change, one step at a time, after the learner keeps a call. The first step sets the call beside
+ * what the project did, and each later step is one event. Each source link is followed by the words it is quoted for,
+ * so a reader who never clicks still reads them. The last step names the lesson, and its next action takes the place
+ * the forward button held, so the primary button never moves.
  */
-export function Unwind({journey, journeyCase, attempt, progress, arriving, event, onEvent, onShowCite}: Props) {
+export function UnwindPanel({journey, journeyCase, attempt, progress, arriving, step, onStep, onShowCite}: Props) {
   const {unwind} = attempt
-  const count = unwind.events.length
-  const several = count > 1
-  const shown = unwind.events[event]
-  const last = event === count - 1
+  const total = unwindSteps(attempt)
+  const last = step === total - 1
+  const event = unwind.events[step - 1]
   return (
     <section className="unwind" aria-labelledby="unwind-heading">
-      <p className="rail-heading">Unwind</p>
-      <h2 className="unwind-heading" id="unwind-heading" tabIndex={-1}>
-        <Glyph icon={outcomeIcon(unwind.outcome)} />
-        {unwind.heading}
-      </h2>
-      <CaseSource provenance={attempt.provenance} checkedThrough={unwind.checked_through} />
-      {several && <Timeline events={unwind.events} current={event} onEvent={onEvent} />}
+      <div className="unwind-head">
+        <h2 className="unwind-heading" id="unwind-heading" tabIndex={-1}>
+          <Glyph icon={outcomeIcon(unwind.outcome)} />
+          {unwind.heading}
+        </h2>
+        <CaseSource provenance={attempt.provenance} checkedThrough={unwind.checked_through} />
+      </div>
+      <div className="unwind-body">
+        {step === 0 && <KeptCall journeyCase={journeyCase} attempt={attempt} />}
+        {event && <EventCard event={event} last={last} attempt={attempt} journeyCase={journeyCase} onShowCite={onShowCite} />}
+      </div>
       <div className="unwind-controls">
-        {several && (
-          <Button leadingVisual={ArrowLeftIcon} disabled={event === 0} onClick={() => onEvent(event - 1)}>
-            Earlier
-          </Button>
-        )}
+        <Button leadingVisual={ArrowLeftIcon} disabled={step === 0} onClick={() => onStep(step - 1)}>
+          Earlier
+        </Button>
+        <span className="unwind-count">
+          {step + 1} of {total}
+        </span>
         {!last && (
-          <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => onEvent(event + 1)}>
+          <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => onStep(step + 1)}>
             What happened next
           </Button>
         )}
         {last && <NextAction journey={journey} progress={progress} />}
       </div>
-      <article className="unwind-card" data-scene={shown.scene !== null} aria-labelledby="unwind-title">
-        <Story event={shown} dated={!several} journeyCase={journeyCase} onShowCite={onShowCite} />
-        {(shown.aside || shown.scene || last) && (
-          <aside className="unwind-aside">
-            {shown.aside && (
-              <p>
-                <InlineCode text={shown.aside} />
-              </p>
-            )}
-            <SceneOf event={shown} drawing={unwind.illustration} journeyCase={journeyCase} onShowCite={onShowCite} />
-            {last && <Ending attempt={attempt} />}
-          </aside>
-        )}
-      </article>
       <div className="journey-result-progress">
         <JourneyProgressLine progress={progress} arriving={arriving} size="small" />
         {progress.finished && (

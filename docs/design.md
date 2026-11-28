@@ -49,11 +49,10 @@ Every colour has a role-named token, defined once in `:root` for the light theme
 
 ## Layout
 
-Every screen composes from Primer's own layout primitives. `PageLayout` supplies the page skeleton, `PageLayout.Header` the masthead, `PageLayout.Content` the main column, and `PageLayout.Pane` the rail on publication pages. The case page uses `ReviewWorkspace`, which keeps `PageLayout` for the register and lays the code and the rail out itself. `Stack` handles every vertical and horizontal run inside those regions, `PageHeader` renders the case page's title area, and `Text`, `Label`, `Link` and `Button` carry the rest. Primer React 38 exports no `Box` and no `sx` prop, so every layout decision is a primitive with props.
+Every screen composes from Primer's own layout primitives. `PageLayout` supplies the page skeleton, `PageLayout.Header` the masthead, `PageLayout.Content` the main column, and `PageLayout.Pane` the rail on publication pages. The case page is a workspace of its own, laid out in CSS grid without `PageLayout`. `Stack` handles every vertical and horizontal run inside those regions, and `Text`, `Label`, `Link` and `Button` carry the rest. Primer React 38 exports no `Box` and no `sx` prop, so every layout decision is a primitive with props.
 
 | Screen | Container | Header | Content | Pane |
 | --- | --- | --- | --- | --- |
-| Case, Journey case | `ReviewWorkspace` | the case introduction | code at its layout's width | review rail, sticky beside the code |
 | Archive | `xlarge` | masthead | journey list | none |
 | Home | `xlarge` | none | two columns, the proposition beside the featured change's code, then the journey band and the entries below on the same column lines | none |
 | Journey | `large` | masthead | the destination, the progress or completion state, the service figure and the ordered cases | none |
@@ -61,13 +60,15 @@ Every screen composes from Primer's own layout primitives. `PageLayout` supplies
 | History | `large` | masthead | the kept calls, newest first | none |
 | Settings | one column of at most 44rem | the serif headline and a row of monospace tabs | groups of rows divided by hairline rules, with no boxed panels | none |
 
-`ReviewWorkspace` sizes its two columns from the diff layout.
+The case workspace follows CodeRabbit's and Graphite's review layouts, quieter than either. A bar holds the journey and the case's place in it, the title on one line, and **Make your call** at the right end. The situation, the project and its language sit under the bar. From 1024px the window holds three columns that scroll on their own.
 
-| Layout | Code column | Rail |
-| --- | --- | --- |
-| Unified | at most 54rem, about 100 columns of 12px code with both gutters. The 95th percentile line of every case fits, and longer lines scroll inside the code area. Space beyond the code and the rail stays as margin. | 24rem, before and after the outcome, so the code never reflows |
-| Split | everything the rail leaves | the same |
-| Below 1012px | full width | follows the code |
+| Column | Width | Before the call | After the call |
+| --- | --- | --- | --- |
+| Rail | 220px, 184px below 1280px | **Code**: the change and each context view as a vertical tab list. **Files** when the change has several | **Unwind** joins it: the kept call, then each event, numbered |
+| Centre | what the rail and the panel leave | the selected view | the same, and the drawing as a **Drawing** view |
+| Panel | up to 400px, 320px below 1280px | the drawing, when the case has one. A case without one has no panel | Unwind, one step at a time, with **Earlier**, the step count and **What happened next** at its foot |
+
+`[` hides the rail, `]` the panel and Z both. J and K move through the views before the call and through Unwind's steps after it, and U switches unified and split. Selecting a step marks the lines it cites and brings them into view. Below 1024px the views, the drawing and Unwind become one row of tabs, and **Make your call** floats at the bottom right of the screen.
 
 Below 768px only unified is offered.
 

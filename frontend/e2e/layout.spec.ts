@@ -112,8 +112,8 @@ test('colour names a role: teal points at code, amber marks history, indigo stay
   await page.setViewportSize({width: 1440, height: 900})
   await asReviewer(page)
   await page.goto('/cases/shared-ssl-context')
-  await expect(page.locator('.journey-code .illustration')).toBeVisible()
-  expect(await roleOf(page, '.journey-breadcrumb a')).toBe('--time')
+  await expect(page.getByRole('complementary', {name: 'Drawing'}).locator('.illustration')).toBeVisible()
+  expect(await roleOf(page, '.case-header-back')).toBe('--time')
   expect(await roleOf(page, '.illustration .citation-link')).toBe('--code')
   const lit = page.locator('.illustration-drawing .node.is-lit rect').first()
   expect(await lit.evaluate((rect) => getComputedStyle(rect).stroke)).toBe(
@@ -130,11 +130,10 @@ test('colour names a role: teal points at code, amber marks history, indigo stay
   const keep = page.getByRole('dialog', {name: 'Make your call'}).getByRole('button', {name: 'Submit'})
   await keep.click()
   await expect(page.locator('#comparison')).toBeFocused()
-  expect(await roleOf(page, '.unwind-tab small')).toBe('--time')
   expect(await roleOf(page, '.unwind-heading .glyph')).toBe('--time')
-  await page.locator('.unwind-tab').nth(2).click()
+  await page.locator('.case-rail-step').nth(3).click()
   expect(await roleOf(page, '.unwind .citation-link')).toBe('--code')
-  expect(await weakText(page, '.citation-link, .unwind-tab small, .journey-breadcrumb a')).toEqual([])
+  expect(await weakText(page, '.citation-link, .case-header-back, .case-rail-title')).toEqual([])
 })
 
 test('on a wide screen the header keeps one row with the links, the gear and the account button in order', async ({page}) => {

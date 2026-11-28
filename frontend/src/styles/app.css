@@ -118,6 +118,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Primer's menus, popovers and dialogs sit above every sticky header on the page */
+
+#__primerPortalRoot__ {
+  z-index: 20;
+}
+
 /* Registers */
 
 .register-tool {
@@ -1450,78 +1456,8 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   line-height: 1.5;
 }
 
-/* Review workspace: code beside the rail, sized by the diff layout */
-
-.workspace {
-  --code-measure: 54rem;
-  --rail-width: 24rem;
-  --workspace-gap: 32px;
-  padding-top: 16px;
-}
-
-.workspace-frame {
-  width: 100%;
-  max-width: calc(var(--code-measure) + var(--workspace-gap) + var(--rail-width));
-  margin: 0 auto;
-}
-
-.workspace--split .workspace-frame {
-  max-width: none;
-}
-
-.workspace-header {
-  padding-bottom: 12px;
-}
-
-.workspace-body {
-  display: grid;
-  grid-template-columns: minmax(0, var(--code-measure)) minmax(20rem, var(--rail-width));
-  gap: var(--workspace-gap);
-  align-items: start;
-  padding-top: 16px;
-}
-
-.workspace--split .workspace-body {
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, var(--rail-width));
-}
-
-.workspace-body--single,
-.workspace--split .workspace-body--single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.workspace-code {
-  min-width: 0;
-}
-
-.workspace-rail,
 .case-intro {
   overflow-wrap: anywhere;
-}
-
-.workspace-rail {
-  position: sticky;
-  top: calc(var(--header-height) + 16px);
-  max-height: calc(100vh - var(--header-height) - 32px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-@media (max-width: 1011px) {
-  .workspace-frame {
-    max-width: none;
-  }
-
-  .workspace-body,
-  .workspace--split .workspace-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .workspace-rail {
-    position: static;
-    max-height: none;
-    overflow: visible;
-  }
 }
 
 /*
@@ -1847,11 +1783,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 
 /* The exercise */
 
-.journey-breadcrumb {
-  margin: 0;
-  font-size: 13px;
-}
-
 .case-intro-situation code,
 .case-intro-context code,
 .sign-in-answer code,
@@ -1887,30 +1818,15 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   font-size: 14px;
 }
 
-/*
- * The call sits under the code, and Unwind takes the code's place once the call is kept. The call line and Unwind
- * stack above the code only while the swap runs, on the page's own ground, so the code slides beneath them.
- */
-
-.journey-column {
-  display: grid;
-  gap: 28px;
-}
-
-.journey-code {
-  min-width: 0;
-}
-
-.journey-unwind-slot + .journey-code {
-  padding-top: 24px;
-  border-top: 1px solid var(--rule);
-}
+/* Unwind, the steps after a kept call */
 
 .unwind-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  font-family: var(--serif);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-family: var(--sans);
+  font-weight: 600;
 }
 
 .journey-directions {
@@ -1979,26 +1895,11 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   min-width: 0;
 }
 
-/*
- * Until the reader reaches the end of the code, Make your call docks at the bottom of the screen. It opens a popover
- * anchored to it, above the button while docked and below it otherwise, holding the directions, the note and Submit.
- */
-
-.journey-call-slot[data-docking='true'] {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-}
+/* Make your call opens a popover below it, holding the directions, the note and Submit */
 
 .journey-call {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--call-border);
-  border-radius: 12px;
-  background: var(--call-ground);
 }
 
 .journey-popover-form {
@@ -2048,12 +1949,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   }
 }
 
-.journey-call[data-docked='true'] {
-  margin-bottom: 10px;
-  padding: 12px 14px;
-  box-shadow: 0 10px 28px var(--dock-shadow);
-}
-
 .journey-popover-form .form-status:empty {
   display: none;
 }
@@ -2075,21 +1970,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 
 @media (pointer: coarse) {
   .journey-direction-key {
-    display: none;
-  }
-}
-
-@media (max-width: 767px) {
-
-  .journey-call[data-docked='true'][data-chosen='true'] form {
-    grid-template-areas: 'count keep';
-  }
-
-  .journey-call[data-docked='true'][data-chosen='true'] .journey-call-row {
-    display: contents;
-  }
-
-  .journey-call[data-docked='true'][data-chosen='true'] .journey-call-note {
     display: none;
   }
 }
@@ -2145,103 +2025,13 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   gap: 14px;
 }
 
-.unwind > .rail-heading {
-  margin-bottom: -10px;
-}
-
 .unwind-heading {
-  font-size: clamp(26px, 3vw, 34px);
-  line-height: 1.15;
+  font-size: 20px;
+  line-height: 1.3;
 }
 
 .unwind-heading:focus {
   outline: none;
-}
-
-.unwind-tabs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 8px;
-}
-
-.unwind-tab {
-  display: grid;
-  gap: 4px;
-  padding: 10px 8px 0 0;
-  border: 0;
-  border-top: 2px solid var(--rule);
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.unwind-tab[aria-current='step'] {
-  border-top-color: var(--time);
-  color: var(--text);
-}
-
-.unwind-tab small {
-  color: var(--time);
-  font-family: var(--mono);
-  font-size: 11px;
-  text-transform: uppercase;
-}
-
-.unwind-tab b {
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.unwind-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.unwind-card:not(:has(.unwind-aside)) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.unwind-story,
-.unwind-aside {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-  min-width: 0;
-  padding: 22px 24px;
-  overflow-wrap: anywhere;
-}
-
-.unwind-aside {
-  border-left: 1px solid var(--rule);
-  background: var(--panel-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.unwind-aside p {
-  margin: 0;
-}
-
-.unwind-when {
-  margin: 0;
-  color: var(--time);
-  font-family: var(--mono);
-  font-size: 11px;
-  text-transform: uppercase;
-}
-
-.unwind-title {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 23px;
-  font-weight: 400;
-  line-height: 1.25;
 }
 
 .unwind-text {
@@ -2271,17 +2061,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   border-top: 1px solid var(--rule);
 }
 
-.unwind-controls {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.unwind-controls > :last-child {
-  margin-left: auto;
-}
-
 .unwind-checked {
   margin: 0;
   color: var(--text-faint);
@@ -2304,19 +2083,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
  * look and never whether a call was right.
  */
 
-.journey-work {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
-}
-
-@media (min-width: 1280px) {
-  .journey-work--illustrated {
-    grid-template-columns: minmax(0, 1.45fr) minmax(18rem, 1fr);
-    align-items: start;
-  }
-}
-
 .illustration {
   display: grid;
   gap: 12px;
@@ -2326,10 +2092,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--panel-muted);
-}
-
-.unwind-aside .illustration {
-  background: var(--panel);
 }
 
 .illustration-head {
@@ -2481,10 +2243,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   font-size: 0.88em;
 }
 
-.unwind-card[data-scene='true'] {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .illustration-drawing .node,
   .illustration-drawing .node rect,
@@ -2500,16 +2258,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 }
 
 @media (max-width: 760px) {
-  .unwind-card,
-  .unwind-card[data-scene='true'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .unwind-aside {
-    border-top: 1px solid var(--rule);
-    border-left: 0;
-  }
-
   .journey-call-row {
     flex-direction: column;
   }
@@ -2518,11 +2266,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 @media (max-width: 480px) {
   .journey-directions {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .unwind-story,
-  .unwind-aside {
-    padding: 18px;
   }
 }
 
@@ -3209,15 +2952,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   margin-right: 10px;
 }
 
-.unwind-tab small .glyph {
-  margin: 0 0 0 6px;
-}
-
-.unwind-tab small .glyph svg {
-  width: 13px;
-  height: 13px;
-}
-
 .unwind-source {
   display: inline-flex;
   align-items: center;
@@ -3254,8 +2988,7 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   color: var(--text-muted);
 }
 
-.illustration-steps,
-.journey-call-count {
+.illustration-steps {
   display: flex;
   align-items: center;
   margin: 0;
@@ -3278,8 +3011,7 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   cursor: pointer;
 }
 
-.illustration-step::before,
-.journey-call-mark {
+.illustration-step::before {
   content: '';
   width: 8px;
   height: 8px;
@@ -3287,15 +3019,9 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   border-radius: 50%;
 }
 
-.illustration-step[aria-current='step']::before,
-.journey-call-mark[aria-current='step'] {
+.illustration-step[aria-current='step']::before {
   border-color: var(--strong);
   background: var(--strong);
-}
-
-.journey-call-count {
-  gap: 6px;
-  min-height: 18px;
 }
 
 /*
@@ -3303,12 +3029,7 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
  * a pictograph takes its role's colour.
  */
 
-.journey-breadcrumb a {
-  color: var(--time);
-}
-
-.citation-link .glyph,
-.unwind-tab small .glyph {
+.citation-link .glyph {
   color: inherit;
 }
 
@@ -3321,75 +3042,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
  * The journey case header reads in one place: the title and situation on the left at reading size, and the project and
  * facts as a quiet column on the right edge, so the eye starts at the title and the facts wait until wanted.
  */
-
-@media (min-width: 768px) {
-  .journey-workspace .case-intro {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'heading project'
-      'situation facts'
-      'context .';
-    column-gap: 48px;
-    row-gap: 10px;
-    align-items: start;
-  }
-
-  .journey-workspace .case-intro-heading {
-    grid-area: heading;
-  }
-
-  .journey-workspace .case-intro-situation {
-    grid-area: situation;
-  }
-
-  .journey-workspace .case-intro-context {
-    grid-area: context;
-  }
-
-  .journey-workspace .case-intro-project {
-    grid-area: project;
-    justify-self: end;
-    padding-top: 8px;
-  }
-
-  .journey-workspace .case-intro-facts {
-    grid-area: facts;
-    justify-content: flex-end;
-    padding-top: 4px;
-  }
-}
-
-.journey-workspace .case-intro-heading--h1 {
-  font-size: clamp(24px, 2.2vw, 30px);
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-.journey-workspace .case-intro-situation {
-  max-width: 62ch;
-  color: var(--text-soft);
-  font-size: 16px;
-  line-height: 1.65;
-}
-
-.journey-workspace .case-intro-context {
-  max-width: 62ch;
-  font-size: 15px;
-  line-height: 1.6;
-}
-
-.journey-workspace .case-intro-facts,
-.journey-workspace .case-intro-project {
-  color: var(--text-muted);
-}
-
-.journey-workspace .journey-breadcrumb {
-  margin-bottom: 6px;
-}
-
-.journey-workspace .workspace-header {
-  padding: 8px 0 24px;
-}
 
 .code-tab-mark {
   width: 7px;
@@ -3452,3 +3104,366 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
     transition: none;
   }
 }
+
+/*
+ * Case workspace. From 1024px the bar, the rail, the code and the panel fill the window, and each column scrolls on
+ * its own, so the decision and the index never leave the screen. Below that the panes become one row of tabs, and
+ * Make your call floats at the bottom right of the screen.
+ */
+
+.case-workspace.register-tool {
+  padding: 0;
+}
+
+.case-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 10px var(--page-gutter) 4px;
+  background: var(--ground);
+}
+
+.case-header-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.case-header-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  color: var(--time);
+  font-size: 12px;
+}
+
+.case-header-title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.case-header-action {
+  flex: none;
+}
+
+.case-lede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 0 var(--page-gutter) 10px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--ground);
+}
+
+.case-lede-situation {
+  flex: 1 1 40ch;
+  max-width: 96ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.case-lede-facts {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.case-lede-situation code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--panel-muted);
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+.journey-kept-line {
+  max-width: 30rem;
+  overflow: hidden;
+  padding: 5px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.journey-kept-line:hover {
+  border-color: var(--text-faint);
+}
+
+.journey-kept-line-label {
+  color: var(--text-muted);
+}
+
+.case-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.case-body[data-rail='true'] {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.case-body[data-panel='true'] {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+}
+
+.case-body[data-rail='true'][data-panel='true'] {
+  grid-template-columns: 220px minmax(0, 1fr) minmax(320px, 400px);
+}
+
+.case-rail,
+.case-centre,
+.case-panel {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.case-rail {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 16px 10px;
+  border-right: 1px solid var(--rule);
+}
+
+.case-centre {
+  padding: 16px 20px 32px;
+}
+
+.case-panel {
+  padding: 16px 20px 32px;
+  border-left: 1px solid var(--rule);
+}
+
+.case-rail-title {
+  margin: 0 0 6px;
+  padding: 0 10px;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.case-rail-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-rail-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.case-rail-row:hover {
+  background: var(--panel-muted);
+  color: var(--text);
+}
+
+.case-rail-row[aria-selected='true'],
+.case-rail-row[aria-current='step'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--text);
+}
+
+.case-rail-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.case-rail-tally {
+  display: inline-flex;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-rail-tally b:first-child {
+  color: var(--diff-added);
+}
+
+.case-rail-tally b:last-child {
+  color: var(--diff-removed);
+}
+
+.case-rail-index {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--panel-muted);
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.case-body--narrow {
+  padding: 12px var(--page-gutter) 40px;
+}
+
+.case-body--narrow .unwind {
+  padding: 16px;
+}
+
+.unwind {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.unwind-body > * {
+  min-width: 0;
+}
+
+.unwind-head {
+  display: grid;
+  gap: 6px;
+}
+
+.unwind-body {
+  display: grid;
+  gap: 14px;
+}
+
+.unwind-card {
+  display: grid;
+  gap: 14px;
+}
+
+.unwind-story {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.unwind-when {
+  margin: 0;
+  color: var(--time);
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.unwind-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.unwind-aside {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.unwind-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.unwind-count {
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .case-body[data-rail='true'] {
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
+
+  .case-body[data-panel='true'] {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .case-body[data-rail='true'][data-panel='true'] {
+    grid-template-columns: 184px minmax(0, 1fr) 320px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .case-workspace {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    height: calc(100vh - var(--header-height));
+    min-height: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .case-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 6px;
+  }
+
+  .case-header-title {
+    white-space: normal;
+  }
+
+  .case-header-action:has(.journey-call) {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 5;
+  }
+
+  .case-header-action .journey-call-open {
+    box-shadow: 0 10px 28px var(--dock-shadow);
+  }
+
+  .case-body--narrow {
+    padding-bottom: 88px;
+  }
+}
+

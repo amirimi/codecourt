@@ -4,9 +4,12 @@ import {KeybindingHint} from '@primer/react/experimental'
 import {typingInto} from '../keys'
 
 const SHORTCUTS: Array<{keys: string[]; action: string}> = [
-  {keys: ['1', '2', '3'], action: 'Choose an answer'},
+  {keys: ['1', '2', '3', '4'], action: 'Choose a direction'},
   {keys: ['Mod+Enter'], action: 'Submit'},
-  {keys: ['[', ']'], action: 'Switch between the change and its context'},
+  {keys: ['J', 'K'], action: 'Next or previous view, or Unwind step after the call'},
+  {keys: ['U'], action: 'Unified or split diff'},
+  {keys: ['[', ']'], action: 'Hide or show the side panels'},
+  {keys: ['Z'], action: 'Focus on the code'},
 ]
 
 /** Keyboard help, opened with `?` from any page, the way GitHub offers it. */

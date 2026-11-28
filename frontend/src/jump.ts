@@ -11,6 +11,10 @@ export function lineAnchor(path: string, side: 'old' | 'new', line: number) {
   return `line-${side}-${line}-${path.replace(/[^A-Za-z0-9]/g, '-')}`
 }
 
+export function fileAnchor(path: string) {
+  return `file-${path.replace(/[^A-Za-z0-9]/g, '-')}`
+}
+
 export function viewLineAnchor(view: string, line: number) {
   return `view-${view.replace(/[^A-Za-z0-9]/g, '-')}-line-${line}`
 }
@@ -56,6 +60,17 @@ export function revealElement(id: string, flash = false) {
       const row = element.closest('tr') ?? element
       row.classList.add('is-flashing')
       window.setTimeout(() => row.classList.remove('is-flashing'), FLASH_MS)
+    }),
+  )
+}
+
+/** Scroll a target to the middle of its scroller once the view has rendered, leaving focus where it is. */
+export function bringIntoView(id: string) {
+  window.requestAnimationFrame(() =>
+    window.requestAnimationFrame(() => {
+      let behavior: ScrollBehavior = 'smooth'
+      if (reducedMotion()) behavior = 'auto'
+      document.getElementById(id)?.scrollIntoView({block: 'center', behavior})
     }),
   )
 }

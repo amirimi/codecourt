@@ -23,7 +23,7 @@ async function journeyCasePaths(page: Page): Promise<JourneyCasePath[]> {
 }
 
 function codeWidth(page: Page) {
-  return page.locator('.workspace-code').evaluate((element) => element.getBoundingClientRect().width)
+  return page.locator('.case-centre').evaluate((element) => element.getBoundingClientRect().width)
 }
 
 function overflowIn(page: Page, selector: string) {
@@ -38,7 +38,7 @@ function overflowIn(page: Page, selector: string) {
 
 async function keptCorner(page: Page) {
   return page.locator('.journey-kept .result-actions').evaluate((element) => {
-    const column = element.closest('.workspace-code')!.getBoundingClientRect()
+    const column = element.closest('.unwind')!.getBoundingClientRect()
     const boxes = [...element.querySelectorAll('button, a')]
       .filter((control) => control.getClientRects().length > 0)
       .map((control) => control.getBoundingClientRect())
@@ -52,20 +52,16 @@ async function keptCorner(page: Page) {
   })
 }
 
-test('every journey case shows Make your call on the first screen and reads the call back above Unwind', async ({page}) => {
+test('every journey case shows Make your call in its bar and reads the call back as the first step of Unwind', async ({page}) => {
   test.setTimeout(180_000)
   await asReviewer(page)
   for (const path of await journeyCasePaths(page)) {
     await page.setViewportSize({width: 1280, height: 800})
     await page.goto(path.url)
-    const header = page.locator('.workspace-header')
-    const bar = page.getByRole('region', {name: 'Call'})
-    await expect(page.getByRole('button', {name: 'Make your call'})).toBeInViewport()
-    if ((await bar.getAttribute('data-docked')) === 'true') {
-      expect((await bar.boundingBox())?.height ?? 0, path.url).toBeLessThanOrEqual(80)
-    }
+    const header = page.locator('.case-header')
+    await expect(header.getByRole('button', {name: 'Make your call'})).toBeInViewport()
     await expect(page.getByRole('radio')).toHaveCount(0)
-    await expect(page.locator('.workspace-rail')).toHaveCount(0)
+    await expect(page.getByRole('list', {name: 'Unwind steps'})).toHaveCount(0)
     expect(await header.innerText(), path.url).not.toContain('?')
     expect(await header.innerText(), path.url).not.toContain('`')
 
@@ -77,11 +73,12 @@ test('every journey case shows Make your call on the first screen and reads the 
     expect(await overflowIn(page, '.journey-popover'), path.url).toEqual([])
     const box = await call.boundingBox()
     expect(box && box.y >= 0 && box.y + box.height <= 800 && box.x + box.width <= 1280, path.url).toBe(true)
+    const hadPanel = (await page.getByRole('complementary', {name: 'Drawing'}).count()) > 0
     const before = await codeWidth(page)
 
     await call.getByRole('button', {name: 'Submit'}).click()
     await expect(page.getByRole('heading', {level: 2, name: /Merged|Closed|What this code does/})).toBeVisible()
-    expect(await codeWidth(page), path.url).toBe(before)
+    if (hadPanel) expect(await codeWidth(page), path.url).toBe(before)
     expect(await overflowIn(page, '.unwind'), path.url).toEqual([])
     expect(await page.locator('.unwind').innerText(), path.url).not.toContain('`')
     const kept = page.getByRole('region', {name: 'Your call'})
@@ -91,23 +88,20 @@ test('every journey case shows Make your call on the first screen and reads the 
     await page.setViewportSize({width: 375, height: 812})
     await page.reload()
     await expect(page.locator('.unwind-heading')).toBeVisible()
-    const keptBox = await kept.boundingBox()
-    const unwindBox = await page.locator('.unwind').boundingBox()
-    const codeBox = await page.locator('.journey-code').boundingBox()
-    expect(keptBox && unwindBox && codeBox && keptBox.y < unwindBox.y && unwindBox.y < codeBox.y, path.url).toBe(true)
+    await expect(page.getByRole('tab', {name: 'Unwind'})).toHaveAttribute('aria-selected', 'true')
+    await expect(kept).toBeVisible()
     expect(await keptCorner(page), path.url).toEqual({count: 2, oneRow: true, inside: true, targets: true})
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path.url).toBeLessThanOrEqual(375)
   }
 })
 
-test('on a phone the docked button opens the directions within the screen', async ({page}) => {
+test('on a phone Make your call stays in reach while the code scrolls and opens the directions within the screen', async ({page}) => {
   await asReviewer(page)
   const [journeyCase] = await journeyCasePaths(page)
   await page.setViewportSize({width: 375, height: 812})
   await page.goto(journeyCase.url)
-  const bar = page.getByRole('region', {name: 'Call'})
-  await expect(bar).toHaveAttribute('data-docked', 'true')
-  expect((await bar.boundingBox())?.height ?? 0).toBeLessThanOrEqual(64)
+  await page.mouse.wheel(0, 2000)
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeInViewport()
   await page.getByRole('button', {name: 'Make your call'}).click()
   const call = page.getByRole('dialog', {name: 'Make your call'})
   await expect(call.getByRole('radio').first()).toBeInViewport()
@@ -172,7 +166,7 @@ test('longer titles and directions than today still fit at both widths', async (
   for (const [width, height] of [[1280, 800], [375, 812]]) {
     await page.setViewportSize({width, height})
     await page.goto(journeyCase.url)
-    await expect(page.locator('.workspace-header')).toContainText('A later case may carry')
+    await expect(page.locator('.case-header')).toContainText('A later case may carry')
     await page.getByRole('button', {name: 'Make your call'}).click()
     expect(await overflowIn(page, '.journey-popover')).toEqual([])
     await page.keyboard.press('Escape')
