@@ -315,6 +315,7 @@ export function CaseScreen() {
       setPane(UNWIND_VIEW)
       return
     }
+    setPanes((current) => ({...current, panel: true, focus: false}))
     const cite = attempt?.unwind.events[index - 1]?.cites.find((each) => each.kind === 'diff')
     if (cite?.kind !== 'diff') return
     setPane(CHANGE_VIEW)

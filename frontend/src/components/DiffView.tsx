@@ -158,11 +158,24 @@ function HunkHeader({hunk}: {hunk: HunkData}) {
   )
 }
 
-function CollapsedHunk({hunk, hunkIndex}: {hunk: HunkData; hunkIndex: number}) {
+/** The positions of the changes a citation selects, which stay unfolded wherever they sit. */
+function citedPositions(changes: ChangeData[], selectedKeys: string[]) {
+  return changes.map((change, index) => ({index, key: getChangeKey(change)})).filter(({key}) => selectedKeys.includes(key)).map(({index}) => index)
+}
+
+function CollapsedHunk({hunk, hunkIndex, selectedKeys}: {hunk: HunkData; hunkIndex: number; selectedKeys: string[]}) {
   const [visible, setVisible] = useState(() => initiallyVisible(hunk.changes))
   const bands = useMemo(() => changeBands(hunk.changes, visible), [hunk.changes, visible])
 
   useEffect(() => setVisible(initiallyVisible(hunk.changes)), [hunk])
+
+  useEffect(() => {
+    const cited = citedPositions(hunk.changes, selectedKeys)
+    setVisible((current) => {
+      if (cited.every((index) => current.has(index))) return current
+      return new Set([...current, ...cited])
+    })
+  }, [hunk, selectedKeys])
 
   function reveal(start: number, end: number, direction: 'up' | 'down' | 'all') {
     const revealStart = direction === 'up' ? Math.max(start, end - EXPAND_STEP) : start
@@ -313,7 +326,7 @@ function FileDiff({
           renderGutter={renderGutter}
           selectedChanges={selectedChanges}
         >
-          {(hunks) => hunks.map((hunk, index) => <CollapsedHunk key={hunk.content} hunk={hunk} hunkIndex={index} />)}
+          {(hunks) => hunks.map((hunk, index) => <CollapsedHunk key={hunk.content} hunk={hunk} hunkIndex={index} selectedKeys={selectedChanges} />)}
         </Diff>
       </div>
     </article>
