@@ -1,6 +1,5 @@
-import {useEffect, useRef, type KeyboardEvent, type ReactNode} from 'react'
+import {useRef, type KeyboardEvent, type ReactNode} from 'react'
 import type {Icon} from '@primer/octicons-react'
-import {typingInto} from '../keys'
 
 export interface ViewTab {
   key: string
@@ -18,7 +17,6 @@ interface Props {
   label: string
   idPrefix: string
   context?: ReactNode
-  shortcuts?: boolean
 }
 
 function tabName(tab: ViewTab) {
@@ -26,22 +24,9 @@ function tabName(tab: ViewTab) {
   return undefined
 }
 
-export function ViewTabs({tabs, active, onChange, label, idPrefix, context, shortcuts = false}: Props) {
+export function ViewTabs({tabs, active, onChange, label, idPrefix, context}: Props) {
   const buttons = useRef<Array<HTMLButtonElement | null>>([])
   const keys = tabs.map((tab) => tab.key)
-
-  useEffect(() => {
-    if (!shortcuts) return
-    function onKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey || typingInto(event.target)) return
-      if (event.key !== '[' && event.key !== ']') return
-      event.preventDefault()
-      const step = event.key === ']' ? 1 : -1
-      onChange(keys[(keys.indexOf(active) + step + keys.length) % keys.length])
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  })
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next = index

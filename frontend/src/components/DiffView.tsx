@@ -24,7 +24,7 @@ import {
   FileDiffIcon,
   RowsIcon,
 } from '@primer/octicons-react'
-import {lineAnchor} from '../jump'
+import {fileAnchor, lineAnchor} from '../jump'
 import type {DiffLayout, DiffLayoutChoice} from '../diffLayout'
 import type {CitedLine, Side} from '../types'
 import {highlightHunks} from './diffHighlight'
@@ -47,6 +47,26 @@ interface Props {
 
 function pathOf(file: FileData) {
   return (file.newPath || file.oldPath).replace(/^[ab]\//, '')
+}
+
+export interface FileTally {
+  path: string
+  additions: number
+  deletions: number
+}
+
+function tally(file: FileData): FileTally {
+  const changes = file.hunks.flatMap((hunk) => hunk.changes)
+  return {
+    path: pathOf(file),
+    additions: changes.filter((change) => change.type === 'insert').length,
+    deletions: changes.filter((change) => change.type === 'delete').length,
+  }
+}
+
+/** Each file a patch changes, with its additions and deletions, in the patch's order. */
+export function fileTallies(patch: string): FileTally[] {
+  return parseDiff(patch, {nearbySequences: 'zip'}).map(tally)
 }
 
 export function citationKey(path: string, side: Side, line: number) {
@@ -138,11 +158,24 @@ function HunkHeader({hunk}: {hunk: HunkData}) {
   )
 }
 
-function CollapsedHunk({hunk, hunkIndex}: {hunk: HunkData; hunkIndex: number}) {
+/** The positions of the changes a citation selects, which stay unfolded wherever they sit. */
+function citedPositions(changes: ChangeData[], selectedKeys: string[]) {
+  return changes.map((change, index) => ({index, key: getChangeKey(change)})).filter(({key}) => selectedKeys.includes(key)).map(({index}) => index)
+}
+
+function CollapsedHunk({hunk, hunkIndex, selectedKeys}: {hunk: HunkData; hunkIndex: number; selectedKeys: string[]}) {
   const [visible, setVisible] = useState(() => initiallyVisible(hunk.changes))
   const bands = useMemo(() => changeBands(hunk.changes, visible), [hunk.changes, visible])
 
   useEffect(() => setVisible(initiallyVisible(hunk.changes)), [hunk])
+
+  useEffect(() => {
+    const cited = citedPositions(hunk.changes, selectedKeys)
+    setVisible((current) => {
+      if (cited.every((index) => current.has(index))) return current
+      return new Set([...current, ...cited])
+    })
+  }, [hunk, selectedKeys])
 
   function reveal(start: number, end: number, direction: 'up' | 'down' | 'all') {
     const revealStart = direction === 'up' ? Math.max(start, end - EXPAND_STEP) : start
@@ -275,11 +308,10 @@ function FileDiff({
 
   const renderToken: RenderToken = (token, defaultRender, index) =>
     renderShikiToken(token, defaultRender, index)
-  const additions = file.hunks.flatMap((hunk) => hunk.changes).filter((change) => change.type === 'insert').length
-  const deletions = file.hunks.flatMap((hunk) => hunk.changes).filter((change) => change.type === 'delete').length
+  const {additions, deletions} = tally(file)
 
   return (
-    <article className="diff-file" data-path={path}>
+    <article className="diff-file" id={fileAnchor(path)} data-path={path} tabIndex={-1}>
       <header className="diff-file-header">
         <span className="diff-file-path"><FileDiffIcon size={16} /> {path}</span>
         <span className="diff-file-tally"><b>+{additions}</b> <b>−{deletions}</b></span>
@@ -294,7 +326,7 @@ function FileDiff({
           renderGutter={renderGutter}
           selectedChanges={selectedChanges}
         >
-          {(hunks) => hunks.map((hunk, index) => <CollapsedHunk key={hunk.content} hunk={hunk} hunkIndex={index} />)}
+          {(hunks) => hunks.map((hunk, index) => <CollapsedHunk key={hunk.content} hunk={hunk} hunkIndex={index} selectedKeys={selectedChanges} />)}
         </Diff>
       </div>
     </article>

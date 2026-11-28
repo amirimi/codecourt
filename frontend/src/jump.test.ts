@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {holdFocus, jumpTo, lineAnchor, revealElement} from './jump'
+import {fileAnchor, holdFocus, jumpTo, lineAnchor, revealElement} from './jump'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -66,5 +66,11 @@ describe('jumping to a reference', () => {
     stayed.reveal('checks')
     await vi.advanceTimersByTimeAsync(40)
     expect(document.activeElement).toBe(checks)
+  })
+})
+
+describe('file anchors', () => {
+  it('keep paths apart that differ only in punctuation', () => {
+    expect(fileAnchor('src/foo-bar.ts')).not.toBe(fileAnchor('src/foo_bar.ts'))
   })
 })

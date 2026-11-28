@@ -1,6 +1,7 @@
 import {fireEvent, render, screen} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 import {DiffView, citationKey, initiallyVisible} from './DiffView'
+import {lineAnchor} from '../jump'
 import type {ChangeData} from 'react-diff-view'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -84,6 +85,18 @@ describe('DiffView', () => {
     fireEvent.click(screen.getByRole('button', {name: 'Cite line 11 on the old side of labels.go'}))
     expect(onChange).toHaveBeenCalledWith([{path: 'labels.go', side: 'old', line: 11}])
     expect(citationKey('labels.go', 'old', 11)).not.toBe(citationKey('labels.go', 'new', 11))
+  })
+
+  it('unfolds a cited line that sits far from any change', () => {
+    const body = Array.from({length: 30}, (_, index) => (index === 1 ? '+added = True' : ` line_${index} = ${index}`))
+    const folded = `diff --git a/far.py b/far.py\nindex 0000000..1111111 100644\n--- a/far.py\n+++ b/far.py\n@@ -1,29 +1,30 @@\n${body.join('\n')}\n`
+    const view = (cited: Array<{path: string; side: 'old' | 'new'; line: number}>) => (
+      <DiffView patch={folded} language="python" repository="r" additions={1} deletions={0} fileCount={1} locked selectedLines={cited} diffLayout={UNIFIED} />
+    )
+    const {rerender} = render(view([]))
+    expect(document.getElementById(lineAnchor('far.py', 'new', 25))).toBeNull()
+    rerender(view([{path: 'far.py', side: 'new', line: 25}]))
+    expect(document.getElementById(lineAnchor('far.py', 'new', 25))).not.toBeNull()
   })
 
   it('never hides a changed line when it collapses distant context', () => {

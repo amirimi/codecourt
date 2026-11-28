@@ -9,7 +9,6 @@ vi.mock('@primer/react', () => import('../../test/primerMock'))
 function call(overrides: Partial<Parameters<typeof JourneyCall>[0]> = {}) {
   const props = {
     journeyCase: aTrackCase(),
-    total: 4,
     chosen: null,
     note: '',
     guest: false,
@@ -17,7 +16,6 @@ function call(overrides: Partial<Parameters<typeof JourneyCall>[0]> = {}) {
     submitting: false,
     focusSubmit: false,
     status: '',
-    docked: false,
     onOpen: vi.fn(),
     onChoose: vi.fn(),
     onNote: vi.fn(),
@@ -32,7 +30,7 @@ function popover() {
   return screen.getByRole('dialog', {name: 'Make your call'})
 }
 
-describe('the call at the end of the code', () => {
+describe('the call in the case bar', () => {
   it('shows only Make your call until it is pressed, then opens the popover', () => {
     const props = call({open: false})
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -58,10 +56,9 @@ describe('the call at the end of the code', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Choose a direction first.')
   })
 
-  it('marks each direction with the pictograph of its kind of move and its count as marks', () => {
+  it('marks each direction with the pictograph of its kind of move', () => {
     call()
     expect(document.querySelectorAll('.journey-direction .glyph')).toHaveLength(4)
-    expect(screen.getByRole('list', {name: 'Case 1 of 4'})).toBeInTheDocument()
   })
 
   it('focuses Submit once a restored call is due', () => {
@@ -80,11 +77,6 @@ describe('the call at the end of the code', () => {
     fireEvent.keyDown(popover(), {key: 'Escape'})
     expect(props.onOpen).toHaveBeenCalledWith(false)
     expect(props.onChoose).not.toHaveBeenCalled()
-  })
-
-  it('docks the button while the code is on screen', () => {
-    call({docked: true, open: false})
-    expect(screen.getByRole('region', {name: 'Call'})).toHaveAttribute('data-docked', 'true')
   })
 
   it('offers four directions, each with its detail, and keeps nothing until one is chosen', () => {

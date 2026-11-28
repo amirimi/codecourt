@@ -12,7 +12,6 @@ export const NOTE_LIMIT = 280
 
 interface Props {
   journeyCase: JourneyCase
-  total: number
   chosen: string | null
   note: string
   guest: boolean
@@ -20,7 +19,6 @@ interface Props {
   submitting: boolean
   focusSubmit: boolean
   status: string
-  docked: boolean
   onOpen: (open: boolean) => void
   onChoose: (key: string) => void
   onNote: (note: string) => void
@@ -47,34 +45,27 @@ export function ChosenDirection({journeyCase, chosen}: Pick<Props, 'journeyCase'
 }
 
 /**
- * The call at the end of the code: one Make your call button, docked to the bottom of the screen while the code is in
- * view. It opens a popover anchored to it with its two to four ungraded directions on the number keys, an optional note and Submit.
- * Escape closes it and keeps the choice. Nothing here says which direction is sound, because none is graded.
+ * The call in the case's bar: one Make your call button that opens a popover below it with the two to four ungraded
+ * directions on the number keys, an optional note and Submit. Escape closes it and keeps the choice. Nothing here says
+ * which direction is sound, because none is graded.
  */
 export function JourneyCall(props: Props) {
-  const {journeyCase, total, chosen, note, guest, open, submitting, focusSubmit, status, docked} = props
+  const {journeyCase, chosen, note, guest, open, submitting, focusSubmit, status} = props
   const submitRef = useFocusWhen<HTMLButtonElement>(focusSubmit && open)
   const firstRef = useRef<HTMLInputElement>(null)
   const directionsRef = useRef<HTMLFieldSetElement>(null)
   const [missing, setMissing] = useState(false)
   let said = status
   if (missing && chosen === null) said = CHOOSE_FIRST
-  let side: 'outside-top' | 'outside-bottom' = 'outside-bottom'
-  if (docked) side = 'outside-top'
   let initialFocus: RefObject<HTMLElement | null> = firstRef
   if (focusSubmit) initialFocus = submitRef
   return (
-    <section className="journey-call" aria-label="Call" data-docked={docked}>
-      <ol className="journey-call-count" aria-label={`Case ${journeyCase.position} of ${total}`}>
-        {Array.from({length: total}, (_, index) => (
-          <li key={index} className="journey-call-mark" aria-current={index + 1 === journeyCase.position ? 'step' : undefined} />
-        ))}
-      </ol>
+    <section className="journey-call" aria-label="Call">
       <AnchoredOverlay
         open={open}
         onOpen={() => props.onOpen(true)}
         onClose={() => props.onOpen(false)}
-        side={side}
+        side="outside-bottom"
         align="end"
         width="xlarge"
         focusTrapSettings={{initialFocusRef: initialFocus}}
@@ -144,6 +135,15 @@ export function JourneyCall(props: Props) {
         </form>
       </AnchoredOverlay>
     </section>
+  )
+}
+
+/** Where the button stood once the call is kept: the call in one quiet line that opens the first step of Unwind. */
+export function KeptLine({attempt, onShow}: {attempt: JourneyAttempt; onShow: () => void}) {
+  return (
+    <button type="button" className="journey-kept-line" onClick={onShow}>
+      <span className="journey-kept-line-label">Your call:</span> <InlineCode text={attempt.direction_label} />
+    </button>
   )
 }
 
