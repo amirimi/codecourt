@@ -401,14 +401,17 @@ export function CaseScreen() {
         else diffLayout.choose('split')
         return true
       case '[':
+        if (!wide) return false
         setPanes((current) => ({...current, rail: !current.rail, focus: false}))
-        return wide
+        return true
       case ']':
+        if (!wide) return false
         setPanes((current) => ({...current, panel: !current.panel, focus: false}))
-        return wide
+        return true
       case 'z':
+        if (!wide) return false
         setPanes((current) => ({...current, focus: !current.focus}))
-        return wide
+        return true
       default:
         return false
     }

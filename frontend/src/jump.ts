@@ -11,8 +11,9 @@ export function lineAnchor(path: string, side: 'old' | 'new', line: number) {
   return `line-${side}-${line}-${path.replace(/[^A-Za-z0-9]/g, '-')}`
 }
 
+/** A file's anchor, distinct for every distinct path. */
 export function fileAnchor(path: string) {
-  return `file-${path.replace(/[^A-Za-z0-9]/g, '-')}`
+  return `file-${encodeURIComponent(path)}`
 }
 
 export function viewLineAnchor(view: string, line: number) {
