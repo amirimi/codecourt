@@ -12,7 +12,7 @@ Read a change, decide whether you would merge it, then see whether it was revert
 
 Open [licode.agentfolio.cloud](https://licode.agentfolio.cloud) and start the journey Home offers, or choose one from Journeys. You can read cases and prepare answers as a guest. Submitting an answer needs a Google or GitHub sign-in, which also keeps your work across devices.
 
-![LiCode Home for a first-time visitor, with the proposition, the opening lines of a real change, and a way into each activity](docs/assets/home-first-visit.png)
+![LiCode Home for a first-time visitor, with the proposition, the opening lines of a real change, and the featured journey](docs/assets/home-first-visit.png)
 
 ## Quickstart
 
