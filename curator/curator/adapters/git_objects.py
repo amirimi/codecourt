@@ -26,15 +26,16 @@ SAFE_CONFIG = (
     "-c", "core.fsmonitor=false",
 )
 GIT_SECONDS = 300
+NO_LAZY_FETCH = ("env", "GIT_NO_LAZY_FETCH=1")
 
 
 class GitFailed(RuntimeError):
     pass
 
 
-def git(clone: Path, arguments: list[str], allow_failure: bool) -> subprocess.CompletedProcess[bytes]:
+def git(clone: Path, arguments: list[str], allow_failure: bool, launcher: tuple[str, ...] = ()) -> subprocess.CompletedProcess[bytes]:
     finished = subprocess.run(
-        ["git", *SAFE_CONFIG, "-C", str(clone), *arguments],
+        [*launcher, "git", *SAFE_CONFIG, "-C", str(clone), *arguments],
         capture_output=True,
         timeout=GIT_SECONDS,
         check=False,
@@ -70,12 +71,14 @@ class LiveGit:
         return git(self.clone, arguments, allow_failure=False).stdout.decode()
 
     def present(self, sha: str) -> bool:
-        return git(self.clone, ["cat-file", "-e", f"{sha}^{{commit}}"], allow_failure=True).returncode == 0
+        """Whether the clone holds the commit. A clone an older filtered fetch left partial would otherwise fetch a
+        missing object from GitHub to answer, so the question is asked with lazy fetching turned off."""
+        return git(self.clone, ["cat-file", "-e", f"{sha}^{{commit}}"], allow_failure=True, launcher=NO_LAZY_FETCH).returncode == 0
 
     def ensure(self, sha: str) -> bool:
         if self.present(sha):
             return True
-        git(self.clone, ["fetch", "--quiet", "--filter=blob:none", "origin", sha], allow_failure=True)
+        git(self.clone, ["fetch", "--quiet", "origin", sha], allow_failure=True)
         return self.present(sha)
 
     def commit(self, sha: str) -> CommitInfo | None:
@@ -114,7 +117,7 @@ class LiveGit:
 
     def pull_head(self, number: int) -> str | None:
         ref = f"refs/remotes/origin/pull/{number}"
-        git(self.clone, ["fetch", "--quiet", "--filter=blob:none", "origin", f"+refs/pull/{number}/head:{ref}"], allow_failure=True)
+        git(self.clone, ["fetch", "--quiet", "origin", f"+refs/pull/{number}/head:{ref}"], allow_failure=True)
         finished = git(self.clone, ["rev-parse", "--verify", "--quiet", ref], allow_failure=True)
         if finished.returncode != 0:
             return None
