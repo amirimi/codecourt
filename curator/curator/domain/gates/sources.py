@@ -1,5 +1,4 @@
-"""S1 to S3: what the shown excerpts cite and which versions a plan uses, by policy class (section 10, "Sources").
-"""
+"""S1 to S3: what the shown excerpts cite and which versions a plan uses, by policy class (section 10, "Sources")."""
 
 from __future__ import annotations
 

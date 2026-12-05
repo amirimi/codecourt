@@ -19,7 +19,8 @@ from curator.adapters.store import FileStore
 from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse
 from curator.domain.runs import ModelCall
 from curator.adapters.licode_contract import open_checkout
-from curator.cli import build_function, licode_target, policy_and_profile, recorded_time, replay_adapters
+from curator.commands.building import build_function
+from curator.commands.wiring import licode_target, policy_and_profile, recorded_time, replay_adapters
 
 
 HERE = Path(__file__).parent

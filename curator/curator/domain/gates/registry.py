@@ -1,5 +1,4 @@
-"""Every gate by its id, and the prose gates a draft meets before its review is paid for.
-"""
+"""Every gate by its id, and the prose gates a draft meets before its review is paid for."""
 
 from __future__ import annotations
 

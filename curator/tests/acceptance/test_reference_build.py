@@ -16,7 +16,8 @@ from curator.adapters.licode_case import LicodeCase
 from curator.adapters.licode_contract import Checkout
 from curator.adapters.store import FileStore
 from curator.services.funnel import FunctionReport
-from curator.cli import build_function, policy_and_profile, recorded_time, replay_adapters
+from curator.commands.building import build_function
+from curator.commands.wiring import policy_and_profile, recorded_time, replay_adapters
 from curator.services.reference import REFERENCE, reference_tree
 from tests.conftest import GOLDEN
 

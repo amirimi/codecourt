@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from curator.adapters.store import FileStore
-from curator.cli import LICODE_ENVIRONMENT, main
+from curator.adapters.store import LICODE_ENVIRONMENT, FileStore
+from curator.cli import main
 from curator.domain.runs import RunManifest
 from curator.services.reference import REFERENCE, reference_tree
 from tests.acceptance.test_reference_build import FROZEN

@@ -1,5 +1,4 @@
-"""W1 and W2: the central claim, its evidence and the structural query it rests on (section 10, "The central claim").
-"""
+"""W1 and W2: the central claim, its evidence and the structural query it rests on (section 10, "The central claim")."""
 
 from __future__ import annotations
 

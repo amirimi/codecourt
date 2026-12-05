@@ -12,7 +12,16 @@ import pytest
 from curator.adapters.sandbox import RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore
 from curator.adapters.licode_case import LicodeCase
-from curator.cli import pipeline_over, recorded_time, policy_and_profile, recorded_model, replay_adapters, seed_for, suite_tools, table_builder
+from curator.commands.building import seed_for
+from curator.commands.wiring import (
+    pipeline_over,
+    policy_and_profile,
+    recorded_model,
+    recorded_time,
+    replay_adapters,
+    suite_tools,
+    table_builder,
+)
 from curator.domain.budget import Meter, no_time
 from curator.domain.claims import central_claim
 from curator.domain.consequence import Finding, Held, trajectories

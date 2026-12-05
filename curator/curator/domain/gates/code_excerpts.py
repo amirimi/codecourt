@@ -1,5 +1,4 @@
-"""C1, C2 and C5 to C7: shown code is upstream's by elision alone, and what it leaves out is named (section 10, "Code").
-"""
+"""C1, C2 and C5 to C7: shown code is upstream's by elision alone, and what it leaves out is named (section 10, "Code")."""
 
 from __future__ import annotations
 

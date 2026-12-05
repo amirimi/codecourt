@@ -1,5 +1,4 @@
-"""K1: a journey whose cut or changed lines the catalogue already holds is dropped (section 10, "The catalogue").
-"""
+"""K1: a journey whose cut or changed lines the catalogue already holds is dropped (section 10, "The catalogue")."""
 
 from __future__ import annotations
 

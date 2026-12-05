@@ -1,5 +1,4 @@
-"""L0: the adapter's capacity, and the reason a plan comes back unrendered (section 10, "The adapter").
-"""
+"""L0: the adapter's capacity, and the reason a plan comes back unrendered (section 10, "The adapter")."""
 
 from __future__ import annotations
 
