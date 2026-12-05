@@ -68,3 +68,9 @@ def test_status_shows_each_provider_the_cache_figures_and_each_miss_with_its_cau
     assert lines[0] == f"  3 model requests (1 from anthropic, 2 from google-vertex), {BRIEF} tokens read from the cache, {2 * BRIEF} written"
     assert lines[1].startswith(f"  cache miss at request 2, reveal c1 lineage: provider_changed, {BRIEF} tokens written again")
     assert len(lines) == 2
+
+
+def test_status_counts_the_claude_code_requests_apart_and_never_calls_their_price_a_bill():
+    by_claude_code = call(60, "anthropic", BRIEF, 0).model_copy(update={"route": "claude-code"})
+    lines = request_lines((call(0, "anthropic", 0, BRIEF), by_claude_code))
+    assert lines[1] == "  1 request by Claude Code on the plan quota, 0.0200 US dollars at list price, not billed"

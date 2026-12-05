@@ -470,6 +470,7 @@ class Finding(Frozen):
 
 
 ModelProvider = Literal["anthropic", "google-vertex", "amazon-bedrock", "other"]
+ModelRoute = Literal["openrouter", "claude-code"]
 
 
 class Usage(Frozen):

@@ -1,11 +1,15 @@
-"""The Model port on Claude through OpenRouter's Anthropic Messages endpoint, and its recording twin.
+"""The Model port on Claude by two routes, OpenRouter's Anthropic Messages endpoint and the published `claude` binary,
+and their recording twin.
 
-The live adapter authenticates with the OpenRouter key alone, puts the stage's rules in a cached system prefix and,
+The OpenRouter adapter authenticates with the OpenRouter key alone, puts the stage's rules in a cached system prefix and,
 for a stage that repairs, its brief in a cached first block, sends the policy's provider order with fallback as
 allowed, holds
 the reply to its schema with structured output, sets effort from `policy.yaml`, and streams so a stage that passes its
-time limit is stopped. Cost comes from the policy's price table, cache reads and writes included, and each reply
-records its cache reads, cache writes and the provider its id names. The recording adapter keys each request as section
+time limit is stopped. The Claude Code adapter runs the unmodified `claude` binary once per request on the owner's
+subscription token, with the stage's rules as its whole system prompt, no tools, no settings, no session, and an empty
+home, so nothing of the owner's shell or configuration reaches it. Both price a reply from the policy's price table,
+cache reads and writes included, and record its cache reads, cache writes and provider. On the Claude Code route that
+price is the list price of plan quota, never a bill. The recording adapter keys each request as section
 4 says, by stage, input hashes, policy hash, prompt hash and model id, stores the reply's bytes as received under that
 key, and answers a repeated request from the store alone, so replay needs no network. Every request it sends to the
 live model is journalled with its cached block, when it was sent and what it cost.
@@ -15,16 +19,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from pathlib import Path
+from typing import ClassVar, Protocol
 
 import anthropic
 from anthropic.types.beta.parsed_beta_message import ParsedBetaMessage
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 
-from curator.domain.contracts import Frozen, ModelProvider, Usage
+from curator.domain.contracts import Frozen, ModelProvider, ModelRoute, Usage
 from curator.domain.policy import ModelPolicy, Price, RoutingPolicy
 from curator.domain.runs import ModelCall
 from curator.services.ports import Answer, ModelOutputInvalid, ModelRefused, ModelRequest, ReplayMiss, Store
@@ -53,6 +60,8 @@ class StoredReply(Frozen):
 
 
 class Exchanger(Protocol):
+    route: ClassVar[ModelRoute]
+
     def exchange(self, request: ModelRequest, output: type[Answer]) -> Exchange: ...
 
 
@@ -68,6 +77,22 @@ def reply_cost(price: Price, fresh: int, cache_read: int, cache_write: int, outp
         + cache_write * price.cache_write_per_million
         + output * price.output_per_million
     ) / 1_000_000
+
+
+def priced(price: Price, raw: str, fresh: int, cache_read: int, cache_write: int, output: int, seconds: float, provider: ModelProvider) -> Usage:
+    """One reply's usage, `input_tokens` counting every input token, those read from and written to the cache included."""
+    return Usage(
+        requests=1,
+        bytes=len(raw.encode()),
+        input_tokens=fresh + cache_read + cache_write,
+        output_tokens=output,
+        seconds=round(seconds, 3),
+        sandbox_seconds=0.0,
+        cost_usd=round(reply_cost(price, fresh, cache_read, cache_write, output), 6),
+        cache_read_tokens=cache_read,
+        cache_write_tokens=cache_write,
+        provider=provider,
+    )
 
 
 def content_blocks(request: ModelRequest) -> list[dict[str, object]]:
@@ -98,7 +123,10 @@ def checked(message: ParsedBetaMessage[Answer], output: type[Answer]) -> str:
         raise ModelRefused("the model declined the request")
     if message.stop_reason == "max_tokens":
         raise ModelOutputInvalid("the reply ran out of tokens before it was complete")
-    raw = reply_text(message)
+    return valid(reply_text(message), output)
+
+
+def valid(raw: str, output: type[Answer]) -> str:
     try:
         output.model_validate_json(raw)
     except ValidationError as invalid:
@@ -113,29 +141,17 @@ class OpenRouterModel:
     routing: RoutingPolicy
     price: Price
     clock: Callable[[], float]
+    route: ClassVar[ModelRoute] = "openrouter"
 
     def exchange(self, request: ModelRequest, output: type[Answer]) -> Exchange:
         started = self.clock()
         message = self.stream(request, output, started)
         usage = message.usage
+        raw = checked(message, output)
+        seconds = self.clock() - started
         cache_read = usage.cache_read_input_tokens or 0
         cache_write = usage.cache_creation_input_tokens or 0
-        raw = checked(message, output)
-        return Exchange(
-            raw=raw,
-            usage=Usage(
-                requests=1,
-                bytes=len(raw.encode()),
-                input_tokens=usage.input_tokens + cache_read + cache_write,
-                output_tokens=usage.output_tokens,
-                seconds=round(self.clock() - started, 3),
-                sandbox_seconds=0.0,
-                cost_usd=round(reply_cost(self.price, usage.input_tokens, cache_read, cache_write, usage.output_tokens), 6),
-                cache_read_tokens=cache_read,
-                cache_write_tokens=cache_write,
-                provider=reply_provider(message.id),
-            ),
-        )
+        return Exchange(raw=raw, usage=priced(self.price, raw, usage.input_tokens, cache_read, cache_write, usage.output_tokens, seconds, reply_provider(message.id)))
 
     def stream(self, request: ModelRequest, output: type[Answer], started: float) -> ParsedBetaMessage[Answer]:
         timeout = anthropic.Timeout(request.seconds, read=SILENCE_SECONDS, connect=CONNECT_SECONDS)
@@ -167,6 +183,122 @@ class OpenRouterModel:
     def ask(self, request: ModelRequest, output: type[Answer]) -> tuple[Answer, Usage]:
         found = self.exchange(request, output)
         return output.model_validate_json(found.raw), found.usage
+
+
+class CliUsage(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    input_tokens: int
+    output_tokens: int
+    cache_read_input_tokens: int = 0
+    cache_creation_input_tokens: int = 0
+
+
+class CliResult(BaseModel):
+    """The fields of `claude --output-format json` the adapter reads. The binary adds others between releases, so the
+    rest are ignored."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    subtype: str
+    is_error: bool
+    stop_reason: str | None = None
+    result: str = ""
+    structured_output: JsonValue = None
+    usage: CliUsage
+
+
+def cli_result(finished: subprocess.CompletedProcess[str]) -> CliResult:
+    try:
+        return CliResult.model_validate_json(finished.stdout)
+    except ValidationError as unreadable:
+        said = finished.stderr.strip()[:300] or "no result"
+        raise ModelOutputInvalid(f"claude exited {finished.returncode} with no JSON result: {said}") from unreadable
+
+
+def structured(found: CliResult, output: type[Answer]) -> str:
+    if found.stop_reason == "refusal":
+        raise ModelRefused("the model declined the request")
+    if found.is_error:
+        raise ModelOutputInvalid(f"claude answered {found.subtype}: {found.result[:300]}")
+    if found.structured_output is None:
+        raise ModelOutputInvalid("the reply carried no structured output")
+    return valid(json.dumps(found.structured_output, ensure_ascii=False), output)
+
+
+def prompt_text(request: ModelRequest) -> str:
+    return "\n\n".join(part for part in (request.content, request.tail) if part)
+
+
+@dataclass(frozen=True)
+class ClaudeCodeModel:
+    """Claude through the published `claude` binary, signed in with a token from `claude setup-token`. `search_path` is
+    the shell's PATH, read by the CLI and handed down, because this module reads no environment."""
+
+    binary: Path
+    token: str
+    model: str
+    policy: ModelPolicy
+    price: Price
+    search_path: str
+    clock: Callable[[], float]
+    route: ClassVar[ModelRoute] = "claude-code"
+
+    def exchange(self, request: ModelRequest, output: type[Answer]) -> Exchange:
+        started = self.clock()
+        with tempfile.TemporaryDirectory(prefix="curator-claude-") as scratch:
+            found = cli_result(self.run(request, output, Path(scratch)))
+        raw = structured(found, output)
+        usage = found.usage
+        seconds = self.clock() - started
+        return Exchange(raw=raw, usage=priced(self.price, raw, usage.input_tokens, usage.cache_read_input_tokens, usage.cache_creation_input_tokens, usage.output_tokens, seconds, "anthropic"))
+
+    def run(self, request: ModelRequest, output: type[Answer], scratch: Path) -> subprocess.CompletedProcess[str]:
+        home, workdir = scratch / "home", scratch / "work"
+        home.mkdir()
+        workdir.mkdir()
+        rules = scratch / "rules.md"
+        rules.write_text(request.system)
+        try:
+            return subprocess.run(
+                self.arguments(output, rules),
+                input=prompt_text(request),
+                capture_output=True,
+                text=True,
+                timeout=request.seconds,
+                cwd=workdir,
+                env=self.environment(request, home),
+                check=False,
+            )
+        except subprocess.TimeoutExpired as late:
+            raise ModelOutputInvalid(f"the {request.stage} stage passed its {request.seconds:.0f} seconds") from late
+
+    def arguments(self, output: type[Answer], rules: Path) -> list[str]:
+        return [
+            str(self.binary),
+            "--print",
+            "--output-format", "json",
+            "--json-schema", json.dumps(anthropic.transform_schema(output)),
+            "--system-prompt-file", str(rules),
+            "--model", self.model,
+            "--effort", self.policy.effort,
+            "--tools", "",
+            "--strict-mcp-config",
+            "--setting-sources", "",
+            "--no-session-persistence",
+        ]
+
+    def environment(self, request: ModelRequest, home: Path) -> dict[str, str]:
+        """The token and an empty home with its own configuration folder, so no setting, memory, plugin or stored
+        account of the owner's reaches the binary, and no other secret of the shell does either."""
+        return {
+            "CLAUDE_CODE_OAUTH_TOKEN": self.token,
+            "PATH": self.search_path,
+            "HOME": str(home),
+            "CLAUDE_CONFIG_DIR": str(home / ".claude"),
+            "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(request.max_tokens),
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        }
 
 
 def sha256_of(text: str) -> str:
@@ -215,15 +347,16 @@ class RecordedModel:
         if self.live is None:
             raise ReplayMiss(f"no recorded {request.stage} reply under job {key}")
         started = self.now()
+        route = self.live.route
         try:
             exchanged = self.live.exchange(request, output)
         except ModelOutputInvalid:
-            self.store.record_call(self.run_id, self.call(request, started, False, POSSIBLY_BILLED))
+            self.store.record_call(self.run_id, self.call(request, route, started, False, POSSIBLY_BILLED))
             raise
         stored = StoredReply(stage=request.stage, model=self.model_id, schema_name=output.__name__, raw=exchanged.raw, usage=exchanged.usage)
         self.store.commit_job(self.run_id, key, stored.model_dump_json())
-        self.store.record_call(self.run_id, self.call(request, started, True, exchanged.usage))
+        self.store.record_call(self.run_id, self.call(request, route, started, True, exchanged.usage))
         return output.model_validate_json(exchanged.raw), exchanged.usage
 
-    def call(self, request: ModelRequest, started: datetime, answered: bool, usage: Usage) -> ModelCall:
-        return ModelCall(stage=request.stage, block=request.block, prefix_sha256=prefix_sha256(request), started_at=started, answered=answered, usage=usage)
+    def call(self, request: ModelRequest, route: ModelRoute, started: datetime, answered: bool, usage: Usage) -> ModelCall:
+        return ModelCall(stage=request.stage, block=request.block, prefix_sha256=prefix_sha256(request), started_at=started, answered=answered, usage=usage, route=route)

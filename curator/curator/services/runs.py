@@ -247,8 +247,22 @@ def request_lines(requests: tuple[ModelCall, ...]) -> list[str]:
     read = sum(call.usage.cache_read_tokens for call in requests)
     written = sum(call.usage.cache_write_tokens for call in requests)
     lines = [f"  {len(requests)} model requests ({providers}), {read} tokens read from the cache, {written} written"]
+    lines.extend(plan_quota_lines(requests))
     lines.extend(f"  {miss_line(miss)}" for miss in cache_misses(requests))
     return lines
+
+
+def plan_quota_lines(requests: tuple[ModelCall, ...]) -> list[str]:
+    """The requests that went by Claude Code, whose price is the list price of the owner's plan quota and never a bill."""
+    by_claude_code = [call for call in requests if call.route == "claude-code"]
+    if not by_claude_code:
+        return []
+    count = len(by_claude_code)
+    noun = "request"
+    if count > 1:
+        noun = "requests"
+    price = sum(call.usage.cost_usd for call in by_claude_code)
+    return [f"  {count} {noun} by Claude Code on the plan quota, {price:.4f} US dollars at list price, not billed"]
 
 
 def status_lines(manifests: Iterable[RunManifest]) -> list[str]:

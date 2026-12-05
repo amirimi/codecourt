@@ -18,6 +18,7 @@ from pathlib import Path
 from curator.adapters.store import FileStore, copy_store, eval_json
 from curator.domain.cache import cache_misses
 from curator.domain.compare import BuildState
+from curator.domain.contracts import ModelRoute
 from curator.domain.evals import Against, EvalAttempt, EvalStanding, EvalBuild, EvalInputs, EvalRefused, EvalReport, StageCost, configuration_problems, report_of
 from curator.domain.runs import ModelCall, RunManifest
 from curator.services.runs import miss_line, restore_tree
@@ -63,24 +64,32 @@ def build_state(ran: BuildRun) -> tuple[BuildState, str]:
 
 
 def stage_costs(calls: tuple[ModelCall, ...]) -> tuple[StageCost, ...]:
-    """Each stage's live requests, cost and cache figures. A request that failed after it was sent counts under its
-    stage with `:possibly_billed` after it."""
-    by_stage: dict[str, list[ModelCall]] = defaultdict(list)
+    """Each stage's live requests, cost and cache figures, by route. A request that failed after it was sent counts
+    under its stage with `:possibly_billed` after it."""
+    by_stage: dict[tuple[str, ModelRoute], list[ModelCall]] = defaultdict(list)
     for call in calls:
         stage = call.stage
         if not call.answered:
             stage = f"{call.stage}:possibly_billed"
-        by_stage[stage].append(call)
+        by_stage[(stage, call.route)].append(call)
     return tuple(
         StageCost(
             stage=stage,
+            route=route,
             requests=sum(call.usage.requests for call in found),
             cost_usd=sum(call.usage.cost_usd for call in found),
             cache_read_tokens=sum(call.usage.cache_read_tokens for call in found),
             cache_write_tokens=sum(call.usage.cache_write_tokens for call in found),
         )
-        for stage, found in sorted(by_stage.items())
+        for (stage, route), found in sorted(by_stage.items())
     )
+
+
+def stage_line(build: int, stage: StageCost) -> str:
+    price = f"{stage.cost_usd:.4f} US dollars"
+    if stage.route == "claude-code":
+        price = f"{price} at list price on the Claude Code plan quota, not billed"
+    return f"  build {build} {stage.stage}: {stage.requests} requests, {price}, {stage.cache_read_tokens} tokens read from the cache, {stage.cache_write_tokens} written"
 
 
 def eval_build(plan: EvalPlan, folder: Path, number: int, attempt: int, cap: float) -> EvalBuild:
@@ -151,8 +160,7 @@ def eval_lines(report: EvalReport) -> list[str]:
             detail = f": {build.detail}"
         lines.append(f"  build {build.build}\t{build.state}{detail}\t{build.spent_usd:.4f} US dollars\t{build.run}")
     for build in report.builds:
-        for stage in build.stages:
-            lines.append(f"  build {build.build} {stage.stage}: {stage.requests} requests, {stage.cost_usd:.4f} US dollars, {stage.cache_read_tokens} tokens read from the cache, {stage.cache_write_tokens} written")
+        lines.extend(stage_line(build.build, stage) for stage in build.stages)
         lines.extend(f"  build {build.build} {miss_line(miss)}" for miss in build.misses)
     for quality in report.quality:
         lines.append(f"  build {quality.build} quality: {len(quality.templated)} templated, flags {', '.join(quality.flags) or 'none'}, refusals {quality.refusals or 'none'}, requests {quality.requests or 'none'}")

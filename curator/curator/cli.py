@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -14,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
+from typing import assert_never, get_args
 
 import httpx
 
@@ -25,14 +27,14 @@ from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
 from curator.adapters.licode_case import LicodeCase, catalogue, curated_families
 from curator.adapters.licode_contract import Checkout, ContractRefused, open_checkout
 from curator.adapters.licode_environment import EnvironmentFailed, LicodeEnvironment
-from curator.adapters.model import Exchanger, OpenRouterModel, RecordedModel, openrouter_client
+from curator.adapters.model import ClaudeCodeModel, Exchanger, OpenRouterModel, RecordedModel, openrouter_client
 from curator.adapters.package_data import policy_file, profile_file, profile_files
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
 from curator.adapters.store import LICODE_ENVIRONMENT, FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
 from curator.domain.budget import Meter, no_time
 from curator.domain.consequence import STRENGTH, Consequence, Finding, Held, NoConsequence, Trajectory, trajectories
-from curator.domain.contracts import Seed
+from curator.domain.contracts import ModelRoute, Seed
 from curator.domain.lineage import Lineage, interest
 from curator.domain.families import REGISTRY
 from curator.domain.selection import Remark, judgement, outlived, tally
@@ -58,7 +60,7 @@ from curator.services.runs import bar_lines, case_record, files_sha256, journey_
 from curator.services.tests_tier import SuiteTools, second_tier
 
 
-KEY_VARIABLE = "OPEN_ROUTER_API_KEY"
+CREDENTIALS: dict[ModelRoute, str] = {"openrouter": "OPEN_ROUTER_API_KEY", "claude-code": "CLAUDE_CODE_OAUTH_TOKEN"}
 HOME_VARIABLE = "CURATOR_HOME"
 
 
@@ -96,12 +98,27 @@ def rest_over(http: Http, store: Store, token: str) -> GitHubRest:
     return GitHubRest(http=http, store=store, token=token, clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
 
 
-def live_model(policy: Policy) -> OpenRouterModel | None:
-    """The model when its key is in the shell. Without it, only recorded replies are answered."""
-    key = os.environ.get(KEY_VARIABLE, "")
-    if not key:
+def live_model(policy: Policy, via: ModelRoute) -> Exchanger | None:
+    """The model by the chosen route when that route's credential is in the shell. Without it, only recorded replies
+    are answered."""
+    secret = os.environ.get(CREDENTIALS[via], "")
+    if not secret:
         return None
-    return OpenRouterModel(client=openrouter_client(key, policy.model.base_url), policy=policy.model, routing=policy.routing, price=policy.price(), clock=time.monotonic)
+    match via:
+        case "openrouter":
+            return OpenRouterModel(client=openrouter_client(secret, policy.model.base_url), policy=policy.model, routing=policy.routing, price=policy.price(), clock=time.monotonic)
+        case "claude-code":
+            return claude_code_model(policy, secret)
+        case _:
+            assert_never(via)
+
+
+def claude_code_model(policy: Policy, token: str) -> ClaudeCodeModel:
+    binary = shutil.which("claude")
+    if binary is None:
+        raise CommandStopped("--via claude-code runs the claude binary, and none is on PATH")
+    search_path = os.environ.get("PATH", "")
+    return ClaudeCodeModel(binary=Path(binary), token=token, model=policy.routes.claude_code.model, policy=policy.model, price=policy.price(), search_path=search_path, clock=time.monotonic)
 
 
 def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | None) -> RecordedModel:
@@ -379,7 +396,7 @@ def pinned_git(store: FileStore, profile: Profile) -> RecordingGit:
     return RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository)
 
 
-def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: LicodeCase, git: RecordingGit) -> Adapters:
+def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: LicodeCase, git: RecordingGit, via: ModelRoute) -> Adapters:
     return Adapters(
         store=store,
         http=LiveHttp(store=store, client=client, clock=utc_now),
@@ -387,7 +404,7 @@ def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profil
         git=git,
         inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow),
         tests=live_runner(store, policy, profile),
-        live=live_model(policy),
+        live=live_model(policy, via),
         target=target,
         replayed_at=None,
     )
@@ -464,7 +481,7 @@ def run_build(arguments: argparse.Namespace) -> int:
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         target = licode_target(store, checkout, profile)
         if arguments.live:
-            adapters = live_adapters(store, client, policy, profile, target, fetched_git(store, profile))
+            adapters = live_adapters(store, client, policy, profile, target, fetched_git(store, profile), arguments.via)
         else:
             adapters = replay_adapters(store, profile, target, recorded_time(store))
         start = start_run(store, "build", arguments.tree)
@@ -492,7 +509,7 @@ def run_profile(arguments: argparse.Namespace) -> int:
     reports: list[FunctionReport] = []
     paused: list[CandidateRecord] = []
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
-        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), fetched_git(store, profile))
+        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), fetched_git(store, profile), arguments.via)
         start = start_run(store, "run", arguments.tree)
         ranked = ranked_lineages(adapters.git, profile, (), profile.window.since)[: policy.lineage.functions]
         print(f"{profile.repository}\t{len(ranked)} functions ranked for tables")
@@ -666,13 +683,14 @@ def current_inputs(source: str, runs: int, live: bool, policy: Policy) -> EvalIn
     )
 
 
-def eval_model(live: bool, policy: Policy) -> Exchanger | None:
-    """The live model for a live eval, or none for a replayed one. A live eval with no key in the shell stops."""
+def eval_model(live: bool, policy: Policy, via: ModelRoute) -> Exchanger | None:
+    """The live model for a live eval, or none for a replayed one. A live eval without the route's credential in the
+    shell stops."""
     if not live:
         return None
-    model = live_model(policy)
+    model = live_model(policy, via)
     if model is None:
-        raise CommandStopped(f"a live eval calls the model, so set {KEY_VARIABLE} first")
+        raise CommandStopped(f"a live eval calls the model, so set {CREDENTIALS[via]} first")
     return model
 
 
@@ -686,7 +704,7 @@ def eval_plan(store: FileStore, arguments: argparse.Namespace, source: str, runs
     if original.command not in REPLAYABLE:
         raise CommandStopped(f"{original.id} is a {original.command}, and only builds are evaluated")
     policy = load_policy(policy_file(), REGISTRY)
-    builder = eval_builder(checkout, policy, original, eval_model(live, policy))
+    builder = eval_builder(checkout, policy, original, eval_model(live, policy, arguments.via))
     return EvalPlan(source=store, original=original, inputs=current_inputs(source, runs, live, policy), builder=builder, reports=arguments.reports)
 
 
@@ -758,7 +776,7 @@ def run_record_reference(arguments: argparse.Namespace) -> int:
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         tree = reference_tree(checkout.fixtures(), store.root / "reference" / "fixtures")
-        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), pinned_git(store, profile))
+        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), pinned_git(store, profile), arguments.via)
         start = start_run(store, "record reference", tree)
         report = build_function(adapters, REFERENCE.profile, REFERENCE.function, tree, arguments.spend, start.id)
         outcome = build_outcome(REFERENCE.profile, arguments.spend, (report,), (), None)
@@ -837,6 +855,10 @@ def run_table(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def via_argument(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--via", choices=get_args(ModelRoute), default="openrouter", help="How live requests reach the model: OpenRouter with OPEN_ROUTER_API_KEY, or the claude binary with CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`.")
+
+
 def licode_argument(command: argparse.ArgumentParser) -> None:
     command.add_argument("--licode", type=Path, required=True, help="The LiCode checkout whose case contract the cases are rendered and checked by.")
 
@@ -851,11 +873,13 @@ def parser() -> argparse.ArgumentParser:
     building.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
     building.add_argument("--live", action="store_true", help="Read GitHub, run Docker and call the model. Without it the build is answered from the store alone.")
     building.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost.")
+    via_argument(building)
     licode_argument(building)
     running = actions.add_parser("run", help="The development run: rank a profile's functions, then table and build the top ones until the model money is spent.")
     running.add_argument("profile")
     running.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
     running.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost across the run.")
+    via_argument(running)
     licode_argument(running)
     ranking = actions.add_parser("lineage", help="Rank a profile's functions by the interest of their history, from git alone.")
     ranking.add_argument("profile")
@@ -885,9 +909,11 @@ def parser() -> argparse.ArgumentParser:
     evaluating.add_argument("--against", default=None, metavar="EARLIER", help="Set this earlier eval beside the later one, field by field.")
     evaluating.add_argument("--reports", type=Path, default=Path("evals"), help="The folder the report is also written into as JSON, `curator/evals/` when run from `curator/`.")
     evaluating.add_argument("--licode", type=Path, default=None, help="The LiCode checkout the builds render and check cases by.")
+    via_argument(evaluating)
     recording = actions.add_parser("record", help="Record a frozen build for the offline suite.").add_subparsers(dest="recorded", required=True)
     reference = recording.add_parser("reference", help="Build the reference live into the store, reusing every reply it already holds.")
     reference.add_argument("--spend", type=float, default=1.0, help="The most US dollars the model may cost.")
+    via_argument(reference)
     licode_argument(reference)
     return commands
 
