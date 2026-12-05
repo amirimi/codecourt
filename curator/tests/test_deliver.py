@@ -1,6 +1,8 @@
-"""Shadow delivery: the challenges a build wrote go onto one branch from the base, one commit each, and open one pull
-request only after LiCode's checks pass. Nothing new makes no branch, a third challenge waits, and a case already on
-the base or in an open curator pull request is never sent again."""
+"""Shadow delivery: the challenges a build wrote go onto one branch from the base, one commit each, into a track the
+base does not hold, and open one pull request only after LiCode's checks pass. Nothing new makes no branch, a third
+challenge waits, a case already on the base or in an open curator pull request is never sent again, a rebuilt case
+the base holds is blocked, and a branch that changes an existing file stops. Flags and templated slots block nothing
+and head the body."""
 
 from __future__ import annotations
 
@@ -66,6 +68,17 @@ class Repository:
         cases = tuple(sorted(path.name for path in (root / "app" / "fixtures" / "cases").iterdir()))
         self.commits.append((message, cases))
 
+    def modified(self, root: Path) -> tuple[str, ...]:
+        base = self.base()
+        found = []
+        for path in sorted(base.rglob("*")):
+            if not path.is_file():
+                continue
+            relative = path.relative_to(base)
+            if not (root / relative).is_file() or (root / relative).read_bytes() != path.read_bytes():
+                found.append(str(relative))
+        return tuple(found)
+
     def push(self, root: Path, name: str) -> None:
         self.pushed.append(name)
 
@@ -95,9 +108,12 @@ class Checks:
     roots: list[Path] = field(default_factory=list)
     rendered: list[Path] = field(default_factory=list)
     cards: bool = True
+    touches: str | None = None
 
     def render_cards(self, root: Path) -> GateResult:
         self.rendered.append(root)
+        if self.touches is not None:
+            (root / self.touches).write_text("rewritten by a delivery\n")
         return GateResult(id="L4", passed=self.cards, detail="node: cannot find module @playwright/test")
 
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]:
@@ -140,11 +156,12 @@ def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pu
     assert repository.pushed == [branch]
     assert [opened[0] for opened in pulls.opened] == [branch]
     assert checks.roots == [tmp_path / "branch-1"]
-    track = yaml.safe_load((tmp_path / "branch-1" / "app" / "fixtures" / "journeys" / "requests-credentials.yaml").read_text())
-    assert track["cases"][-2:] == keys
+    journeys = tmp_path / "branch-1" / "app" / "fixtures" / "journeys"
+    assert yaml.safe_load((journeys / "requests-credentials-2.yaml").read_text())["cases"] == keys
+    assert (journeys / "requests-credentials.yaml").read_bytes() == (repository.base() / "app" / "fixtures" / "journeys" / "requests-credentials.yaml").read_bytes()
     assert checks.rendered == [tmp_path / "branch-1", tmp_path / "branch-1"]
     stats = (tmp_path / "branch-1" / "docs" / "journey-stats.sql").read_text()
-    assert all(f"('requests-credentials', '{key}')" in stats for key in keys)
+    assert all(f"('requests-credentials-2', '{key}')" in stats for key in keys)
     assert delivery.url == "https://github.com/o/licode/pull/1" and not delivery.failed
 
 
@@ -185,7 +202,8 @@ def test_the_body_holds_each_challenge_s_evidence_for_the_owner(requests_profile
     assert "| Row | Change base | Change head | Consequence base | Consequence head |" in body
     assert f"Gates: {sum(gate.passed for gate in bundle.gates)} of {len(bundle.gates)} passed" in body
     assert "Review answers" in body
-    for line in ("- Quality signals:", "- Editorial flags:", "- Templated slots:", "- Model cost:"):
+    assert body.index("## Review notes") < body.index(f"## {bundle.case}")
+    for line in ("- Quality signals:", "- Model cost:"):
         assert line in body
     assert len(body) < 60_000
 
@@ -207,19 +225,27 @@ def test_cards_that_do_not_render_stop_the_delivery_before_any_commit_or_push(tm
     assert delivery.failed and "@playwright/test" in delivery.lines()[-1]
 
 
-def test_a_rebuilt_case_the_base_holds_with_another_bundle_is_delivered_as_an_update_and_an_unchanged_one_is_not(tmp_path, requests_profile, licode):
+def test_a_case_the_base_holds_is_skipped_when_unchanged_and_blocked_when_rebuilt(tmp_path, requests_profile, licode):
     tree, keys = built(licode, tmp_path, requests_profile, 1)
     repository = Repository(scratch=tmp_path, licode=licode)
     held = repository.base() / "app" / "fixtures" / "cases" / keys[0]
     shutil.copytree(tree / "cases" / keys[0], held)
-    (held / "stale.txt").write_text("left by an older build\n")
     unchanged = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert unchanged.lines() == ["nothing new to deliver"]
     (held / "evidence" / "bundle.json").write_text("{}\n")
-    updated = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
-    assert [message for message, _ in repository.commits] == [f"Update the curated case {keys[0]}"]
-    assert updated.url is not None
-    assert not (tmp_path / "branch-1" / "app" / "fixtures" / "cases" / keys[0] / "stale.txt").exists()
+    rebuilt = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    assert repository.branches == [] and repository.commits == []
+    assert rebuilt.lines() == [f"{keys[0]}\tblocked: case_exists: the base already holds this case, and the curator never edits it"]
+
+
+def test_a_branch_that_changes_an_existing_file_stops_before_the_push(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 1)
+    repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
+    existing = "app/fixtures/journeys/requests-credentials.yaml"
+    delivery = deliver(tree, repository, pulls, Checks(result=PASSING, touches=existing), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    assert repository.pushed == [] and pulls.opened == []
+    assert repository.discarded == repository.branches
+    assert delivery.lines()[-1] == f"stopped before the push: touches_catalogue: the branch changes {existing}"
 
 
 def rebundled(tree: Path, key: str, update: dict) -> None:
@@ -230,33 +256,17 @@ def rebundled(tree: Path, key: str, update: dict) -> None:
     os.utime(path, (stamp, stamp))
 
 
-def test_a_templated_response_or_an_editorial_flag_blocks_a_challenge_with_its_own_reason(tmp_path, requests_profile, licode):
-    tree, keys = built(licode, tmp_path, requests_profile, 3)
+def test_flags_and_templated_slots_block_nothing_and_head_the_body(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 2)
     bundle = Bundle.model_validate_json((tree / "cases" / keys[0] / "evidence" / "bundle.json").read_bytes())
-    rebundled(tree, keys[0], {"plan": bundle.plan.model_copy(update={"templated": ("R3.aside", "accept.response")})})
-    rebundled(tree, keys[1], {"flags": (EditorialFlag(flag="answer_given_away", text="the port check"),)})
+    quality = bundle.quality.model_copy(update={"templated_slots": ("accept.response",)})
+    rebundled(tree, keys[0], {"quality": quality, "flags": (EditorialFlag(flag="answer_given_away", text="the port check"),)})
     repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
     delivery = deliver(tree, repository, pulls, Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
-    assert [message for message, _ in repository.commits] == [f"Add the curated case {keys[2]}"]
-    reasons = {candidate.subject: (candidate.outcome, candidate.reason) for candidate in delivery.candidates}
-    assert reasons[keys[0]] == ("blocked", "response_templated: accept.response fell back to a template")
-    assert reasons[keys[1]] == ("blocked", "editorial_flag_open: the editorial read raised answer_given_away")
-    assert f"{keys[0]}\tblocked: response_templated: accept.response fell back to a template" in delivery.lines()
-
-
-def test_a_templated_aside_alone_blocks_nothing(tmp_path, requests_profile, licode):
-    tree, keys = built(licode, tmp_path, requests_profile, 1)
-    bundle = Bundle.model_validate_json((tree / "cases" / keys[0] / "evidence" / "bundle.json").read_bytes())
-    rebundled(tree, keys[0], {"plan": bundle.plan.model_copy(update={"templated": ("R3.aside",)})})
-    repository = Repository(scratch=tmp_path, licode=licode)
-    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
-    assert len(repository.commits) == 1 and delivery.url is not None
-
-
-def test_when_every_challenge_is_blocked_no_branch_is_made(tmp_path, requests_profile, licode):
-    tree, keys = built(licode, tmp_path, requests_profile, 1)
-    rebundled(tree, keys[0], {"flags": (EditorialFlag(flag="incoherent_order", text="the order"),)})
-    repository = Repository(scratch=tmp_path, licode=licode)
-    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
-    assert repository.branches == []
-    assert delivery.lines() == [f"{keys[0]}\tblocked: editorial_flag_open: the editorial read raised incoherent_order"]
+    assert [message for message, _ in repository.commits] == [f"Add the curated case {key}" for key in keys]
+    assert delivery.url is not None
+    body = pulls.opened[0][2]
+    notes = body.index("## Review notes")
+    assert notes < body.index(f"## {keys[0]}")
+    assert f"- `{keys[0]}`:\n  - Editorial flag `answer_given_away`: the port check\n  - Templated slot `accept.response`" in body
+    assert f"- `{keys[1]}`: no editorial flag, templated slot or unsure review answer" in body

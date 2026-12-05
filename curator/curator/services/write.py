@@ -3,7 +3,8 @@
 The episode's cases are written in order, each into `cases/<key>/` with its draft's files and its bundle as
 `evidence/bundle.json`. They are then placed together: appended, in order, to the first track whose paths match the
 shown files, or to the profile's default track, each track holding at most eight cases and a full one continuing as
-`<key>-2`, `<key>-3`. A missing track is created from the profile with a `service` of up to four `def` lines the new
+`<key>-2`, `<key>-3`. A track LiCode's `main` already holds is closed, so new cases start the next numbered track and
+the catalogue on `main` is never edited. A missing track is created from the profile with a `service` of up to four `def` lines the new
 cases show, most shared first, and added to `journeys.yaml`. A case already placed is left where it is, so writing
 twice changes nothing. `journey_stats` rewrites the two journey lists of LiCode's `docs/journey-stats.sql` from the
 tree's journeys, which delivery runs on the checkout it commits.
@@ -171,8 +172,14 @@ def append_cases(tree: Path, key: str, keys: tuple[str, ...]) -> None:
     write_file(path, yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
 
 
-def place(tree: Path, profile: Profile, keys: tuple[str, ...], paths: tuple[str, ...]) -> str:
-    """Put cases, in order, into one track with room for all of them, and return that track's key."""
+def published_tracks(fixtures: Path) -> frozenset[str]:
+    """The tracks a fixture tree lists, which the curator treats as closed when the tree is LiCode's own."""
+    return frozenset(practice_tracks(fixtures))
+
+
+def place(tree: Path, profile: Profile, keys: tuple[str, ...], paths: tuple[str, ...], closed: frozenset[str]) -> str:
+    """Put cases, in order, into one track with room for all of them that is not closed, and return that track's
+    key."""
     base = profile.track_for(paths)
     placed = [track for key in keys if (track := holding_track(tree, key)) is not None]
     waiting = tuple(key for key in keys if holding_track(tree, key) is None)
@@ -181,6 +188,9 @@ def place(tree: Path, profile: Profile, keys: tuple[str, ...], paths: tuple[str,
     index = 1
     while True:
         key = track_key(base, index)
+        if key in closed:
+            index += 1
+            continue
         cases = track_cases(tree, key)
         if cases is None:
             create_track(tree, base, index, waiting)
@@ -191,13 +201,14 @@ def place(tree: Path, profile: Profile, keys: tuple[str, ...], paths: tuple[str,
         index += 1
 
 
-def write(cases: tuple[tuple[CaseDraft, Bundle], ...], tree: Path, profile: Profile) -> str:
-    """Write an episode's cases into the fixture tree and place them together, returning the track that holds them."""
+def write(cases: tuple[tuple[CaseDraft, Bundle], ...], tree: Path, profile: Profile, closed: frozenset[str]) -> str:
+    """Write an episode's cases into the fixture tree and place them together outside the closed tracks, returning the
+    track that holds them."""
     assert cases, "write needs at least one case"
     for draft, bundle in cases:
         write_case(draft, bundle, tree)
     paths = tuple(dict.fromkeys(excerpt.path for _, bundle in cases for excerpt in bundle.excerpts if excerpt.kind == "change"))
-    return place(tree, profile, tuple(draft.key for draft, _ in cases), paths)
+    return place(tree, profile, tuple(draft.key for draft, _ in cases), paths, closed)
 
 
 MEMBERS_START = "WITH members (journey_key, case_key) AS (\n    VALUES\n"

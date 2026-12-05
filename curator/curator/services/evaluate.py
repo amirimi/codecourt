@@ -1,8 +1,8 @@
 """Journey quality, section 11: the signals code computes for every plan, and one editorial read through the model.
 
 Neither ever changes a gate's result. The signals are recorded in the bundle, and a value that cannot be known is None
-with its reason in `missing`. The editorial read returns flags, each with the text it refers to, and in auto mode a plan
-flagged `answer_given_away` or `incoherent_order` is delivered in shadow so that a person reads it first.
+with its reason in `missing`. The editorial read returns flags, each with the text it refers to, which head the delivery's
+pull request as review notes.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ from curator.domain.contracts import (
     Claim,
     Cut,
     EditorialFlag,
-    EditorialFlagKind,
     Evidence,
     Frozen,
     JourneyPlan,
@@ -45,11 +44,9 @@ from curator.domain.plan_reading import (
     plan_cut,
     shown_excerpts,
 )
-from curator.domain.policy import Mode
 from curator.services.rulebook import prompt
 from curator.services.ports import Model, ModelRequest
 
-SHADOW_FLAGS: frozenset[EditorialFlagKind] = frozenset({"answer_given_away", "incoherent_order"})
 TEST_PATH = re.compile(r"(^|/)tests?[/_.]|_test\.|test_")
 EDITORIAL_TOKENS = 2000
 EDITORIAL_SECONDS = 120.0
@@ -352,14 +349,3 @@ def editorial_read(plan: JourneyPlan, evidence: Evidence, model: Model) -> tuple
     )
     answer, usage = model.ask(request, EditorialAnswer)
     return answer.flags, usage
-
-
-def delivery_mode(mode: Mode, flags: tuple[EditorialFlag, ...]) -> Mode:
-    """The mode a plan is delivered in: shadow when the profile is in shadow, or when a flag asks a person to read it."""
-    match mode:
-        case "shadow":
-            return "shadow"
-        case "auto":
-            if any(flag.flag in SHADOW_FLAGS for flag in flags):
-                return "shadow"
-            return "auto"

@@ -417,12 +417,9 @@ def test_a_quote_with_one_word_changed_does_not_resolve(policy, limits):
     assert text_ref(sources(), "av_issue_4850", REPORT_QUOTE) == report
 
 
-def test_an_unsure_journey_answer_passes_p8_in_shadow_and_fails_it_in_auto(policy, limits):
+def test_an_unsure_journey_answer_passes_p8_and_a_no_fails_it(policy, limits):
     assert edits.gate(edits.results(journey_review_answers("unsure"), policy, limits), "P8").passed
-    families = {key: entry.model_copy(update={"auto_qualified": True}) for key, entry in policy.families.items()}
-    modes = {**policy.modes, "psf-requests": {key: "auto" for key in policy.modes["psf-requests"]}}
-    automatic = policy.model_copy(update={"families": families, "modes": modes})
-    assert not edits.gate(edits.results(journey_review_answers("unsure"), automatic, limits), "P8").passed
+    assert not edits.gate(edits.results(journey_review_answers("no"), policy, limits), "P8").passed
 
 
 def test_a_report_beat_with_no_claim_into_the_report_is_refused_in_its_text_slot(policy, limits):

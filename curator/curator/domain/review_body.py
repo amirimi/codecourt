@@ -1,9 +1,10 @@
 """The body of a shadow delivery's pull request (docs/curator.md section 13, "Delivery").
 
-Each challenge gets its function, the change a reader meets and the consequence that followed, each as its pull
-request and the two commits its cut compares, then the table's rows with what each returned at those four commits.
-The gates, the review answers, the quality signals, the editorial flags, the templated slots and the model cost
-follow, so the owner can judge the challenge on LiCode with its evidence beside it."""
+The body opens with the review notes: every editorial flag with the text it quotes, every templated slot and every
+`unsure` review answer, per challenge, since none of them blocks delivery and the owner's reading on LiCode decides. Each challenge then gets its
+function, the change a reader meets and the consequence that followed, each as its pull request and the two commits
+its cut compares, then the table's rows with what each returned at those four commits. The gates, the review answers,
+the quality signals and the model cost follow, so the owner can judge the challenge with its evidence beside it."""
 
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from curator.domain.table import cell_of
 CELL_CHARACTERS = 160
 HEADER = (
     "Shadow delivery from the curator. Nothing merges without the owner. Review each challenge on LiCode from this "
-    "branch, then merge, edit or close this pull request."
+    "branch, then merge or close this pull request."
 )
 
 
@@ -109,14 +110,10 @@ def challenge_section(bundle: Bundle) -> list[str]:
     if consequence is not None:
         lines.append(cut_line(bundle, "Consequence", consequence))
         columns = (*columns, ("Consequence base", revisions(consequence)[0]), ("Consequence head", revisions(consequence)[1]))
-    flags = "; ".join(f"{flag.flag}: {cell(flag.text)}" for flag in bundle.flags) or "none"
-    templated = ", ".join(bundle.quality.templated_slots) or "none"
     usage = bundle.usage
     lines.extend(signal_lines(bundle))
     lines.extend(
         [
-            f"- Editorial flags: {flags}",
-            f"- Templated slots: {templated}",
             f"- Model cost: {usage.cost_usd:.4f} US dollars over {usage.input_tokens} input and {usage.output_tokens} output tokens, with {bundle.model}",
             "",
             *table_lines(bundle, columns),
@@ -129,8 +126,19 @@ def challenge_section(bundle: Bundle) -> list[str]:
     return lines
 
 
+def note_lines(bundle: Bundle) -> list[str]:
+    notes = [f"  - Editorial flag `{flag.flag}`: {cell(flag.text)}" for flag in bundle.flags]
+    notes += [f"  - Templated slot `{slot}`" for slot in bundle.quality.templated_slots]
+    notes += [f"  - Review `{finding.rule}` answered unsure: {cell(finding.note)}" for finding in bundle.review if finding.verdict == "unsure"]
+    if not notes:
+        return [f"- `{bundle.case}`: no editorial flag, templated slot or unsure review answer"]
+    return [f"- `{bundle.case}`:", *notes]
+
+
 def review_body(bundles: tuple[Bundle, ...]) -> str:
-    lines = [HEADER]
+    lines = [HEADER, "", "## Review notes", ""]
+    for bundle in bundles:
+        lines.extend(note_lines(bundle))
     for bundle in bundles:
         lines.extend(["", *challenge_section(bundle)])
     return "\n".join(lines) + "\n"

@@ -53,6 +53,7 @@ from curator.services.table import RepositoryBudget, RepositoryBudgetSpent, Tabl
 from curator.services.fetch import GitHubSources
 from curator.services.eval import Builder, BuildRun, EvalPlan, against_lines, complete_eval, eval_lines, run_eval
 from curator.services.ports import Http, ReplayMiss, Store
+from curator.services.write import published_tracks
 from curator.services.reference import REFERENCE, reference_tree
 from curator.services.report import report_lines
 from curator.services.rulebook import PROMPTS, prompt
@@ -164,6 +165,7 @@ def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | Recordi
         policy=policy,
         profile=profile,
         catalogue=lambda: catalogue(tree),
+        closed=published_tracks(adapter.checkout.fixtures()),
         clock=clock,
     )
 
