@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 
 from pydantic import JsonValue
 
+from curator.domain.budget import BudgetExhausted
 from curator.domain.consequence import Consequence, Held, NoConsequence, trajectories
 from curator.domain.contracts import Observation, Probe, ProbeOverlay, short_id
 from curator.domain.lineage import FunctionChange, Lineage
@@ -204,10 +206,20 @@ class TableBuilder:
         self.observe_harness(lineage, found, chosen)
         self.rows.extend(row for row, _ in chosen.values())
         if self.tier is not None:
-            for change in self.unobserved_changes(found, chosen):
-                self.observe_tests(change, found)
+            observed_while_budget_lasts(self.unobserved_changes(found, chosen), lambda change: self.observe_tests(change, found))
         tested = tuple(change.sha for change in found.changes if change.tested)
         return Table(lineage=lineage.key, revisions=found.revisions, parents=found.parents, paths=found.paths, tested=tested, rows=tuple(self.rows), cells=dict(self.cells))
+
+
+def observed_while_budget_lasts(changes: tuple[FunctionChange, ...], observe: Callable[[FunctionChange], None]) -> tuple[FunctionChange, ...]:
+    """Each change's own tests run in turn until their budget is spent. The change whose run spent it and every one
+    after it stay unobserved, and are returned."""
+    for index, change in enumerate(changes):
+        try:
+            observe(change)
+        except BudgetExhausted:
+            return changes[index:]
+    return ()
 
 
 def chain_text(found: Consequence) -> str:

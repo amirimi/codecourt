@@ -4,7 +4,8 @@ evidence observes its rows at its base and head and at the newest change to the 
 merge, and its skeleton tells the merge and the release with no report and no correction."""
 
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -36,6 +37,7 @@ from curator.services.assemble import Assembled, assemble
 from curator.services.briefs import Material
 from curator.services.build import Pipeline, Seeded, code_for, episode_texts, make_cut, material_for
 from curator.services.compose.plan import material_claims
+from curator.services.fetch import SourceDeferred
 from curator.services.funnel import FunctionReport
 from curator.services.lineage import lineages
 from curator.services.tests_tier import second_tier
@@ -137,3 +139,17 @@ def test_a_seed_that_reaches_the_episode_request_cap_notes_budget_paused_and_bui
     report = FunctionReport(function=REFERENCE.function)
     assert admitted_seed(held.spent, report, held.finding, tmp_path) is None
     assert [(candidate.outcome, candidate.reason) for candidate in report.candidates] == [("budget_paused", "the episode reached 0 HTTP requests")]
+
+
+class Deferring:
+    """Sources whose every question about a commit's pull requests GitHub asks to wait on past the reader's limit."""
+
+    def commit_pulls(self, repository: str, sha: str) -> tuple[int, ...]:
+        raise SourceDeferred(f"{repository} commit {sha} may be retried later", datetime(2026, 12, 5, 22, tzinfo=UTC))
+
+
+def test_a_seed_github_defers_notes_the_wait_and_builds_nothing(held, tmp_path):
+    report = FunctionReport(function=REFERENCE.function)
+    assert admitted_seed(replace(held.pipeline, sources=Deferring()), report, held.finding, tmp_path) is None
+    assert [candidate.outcome for candidate in report.candidates] == ["source_deferred"]
+    assert report.candidates[0].reason.endswith("may be retried later")

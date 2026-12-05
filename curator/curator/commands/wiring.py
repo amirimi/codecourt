@@ -51,14 +51,15 @@ from curator.services.write import published_tracks
 
 CREDENTIALS: dict[ModelRoute, str] = {"openrouter": "OPEN_ROUTER_API_KEY", "claude-code": "CLAUDE_CODE_OAUTH_TOKEN"}
 HOME_VARIABLE = "CURATOR_HOME"
+RATE_WAIT = timedelta(minutes=5)
 
 
 class CommandStopped(RuntimeError):
     pass
 
 
-def refuse_to_wait(until: datetime) -> None:
-    raise CommandStopped(f"GitHub asked the curator to wait until {until.isoformat()}")
+def sleep_until(until: datetime) -> None:
+    time.sleep(max(0.0, (until - utc_now()).total_seconds()))
 
 
 def github_token() -> str:
@@ -84,7 +85,9 @@ def meter_for(policy: Policy, stopwatch: Callable[[], float]) -> Meter:
 
 
 def rest_over(http: Http, store: Store, token: str) -> GitHubRest:
-    return GitHubRest(http=http, store=store, token=token, clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
+    """GitHub's REST API. A wait GitHub asks for is slept through when it ends within `RATE_WAIT`, and a longer one comes
+    back as the time to retry."""
+    return GitHubRest(http=http, store=store, token=token, clock=utc_now, wait=sleep_until, max_wait=RATE_WAIT)
 
 
 def live_model(policy: Policy, via: ModelRoute) -> Exchanger | None:

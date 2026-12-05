@@ -31,6 +31,7 @@ from curator.domain.table import barren
 from curator.services.assemble import owning_pull
 from curator.services.build import Pipeline, SandboxPartials, build
 from curator.services.compose.session import Composer, load_prompts
+from curator.services.fetch import SourceDeferred
 from curator.services.funnel import FunctionReport
 from curator.services.lineage import lineages
 from curator.services.observe import PackageFiles
@@ -157,8 +158,8 @@ def build_change(building: Building, report: FunctionReport, finding: Finding) -
 
 def admitted_seed(pipeline: Pipeline, report: FunctionReport, finding: Finding, tree: Path) -> Seed | None:
     """The change's seed, or None with the note why it builds nothing: its seed has no merged pull request, it held
-    without a judgement worth testing or room in the catalogue, or reading its pull request reached the episode's
-    budget."""
+    without a judgement worth testing or room in the catalogue, reading its pull request reached the episode's budget,
+    or GitHub asked for a longer wait than the curator takes."""
     cut = finding.change.cut
     try:
         seed = seed_for(pipeline, finding)
@@ -173,6 +174,9 @@ def admitted_seed(pipeline: Pipeline, report: FunctionReport, finding: Finding, 
             report.note(cut, "held", "seeded, since its pull request carries a judgement to test")
     except BudgetExhausted as spent:
         report.note(cut, "budget_paused", str(spent))
+        return None
+    except SourceDeferred as deferred:
+        report.note(cut, "source_deferred", str(deferred))
         return None
     return seed
 
