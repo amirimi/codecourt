@@ -1,6 +1,6 @@
 # Curator history
 
-Sections 1 and 2 of the curator's rulebook live here: the decisions that shaped it, each with its reason, and the checks it was written against. [The rulebook](curator.md) holds the rules in force and the operating guide, and its other sections keep their numbers.
+Sections 1 and 2 of the curator's rulebook live here: the decisions that shaped it, each with its reason, and the checks it was written against. Section 3 records what the refactor of December 2026 removed, and section 4 holds the plan the first build followed. [The rulebook](curator.md) holds the rules in force and the operating guide, and its other sections keep their numbers.
 
 ## 1. Decisions and what changed
 
@@ -84,3 +84,53 @@ The four rows the fix adds to the project's own test, such as `https://example.c
 Two things in the table were not in the earlier documents. The same-origin strip that issue 4850 reported is present in the first reviewed commit of June 2018 and in every later revision of the pull request, through a review that discussed ports. And the first reviewed commit stripped `Authorization` on the upgrade from `http` to `https`, which the final revision keeps, so the review's main disagreement is itself a behaviour difference between two retrievable revisions.
 
 The same rules show a leak in the hand-written `redirect-auth-root-uri`. Its `requirements` view tells the reader before the call that "A redirect that stays on the same origin keeps Authorization", and its `narrow` direction is "Treat default ports as equal first". Both state the later fix. The 31 October plan flagged the note. Under [section 10](curator.md#10-gates) the note fails C1, because its lines are in no upstream blob, and the direction fails T3, because "default port" occurs in the fix's commit message and in nothing a reviewer of pull request 4718 could have read.
+
+## 3. What the refactor removed
+
+On 5 December 2026 the owner set LiCode in maintenance mode, and `specs/curator-refactor.md` turned the curator into a pipeline that adds new challenges and never edits the catalogue on `main`. Five things went with that.
+
+- **Auto mode.** It would have merged a delivery once CI passed, after a family qualified on ten audited shadow journeys and a profile on three of its own. Nothing ever qualified, and every delivery is now a pull request the owner merges or closes. `modes`, `auto_qualified` and `auto_episodes_per_week` left `policy.yaml`, and an `unsure` second review passes P8 and heads the pull request.
+- **Delivery blocks on editorial flags and templated responses.** Every challenge written on 22 November carried a flag, and three rebuilds of the reference from the same inputs raised flags twice and none once. Both now head the pull request as review notes.
+- **Updates to delivered cases.** A rebuilt case whose key `main` held replaced that folder whole. Delivery now refuses it with `case_exists`, writes new cases outside every track `main` holds, and stops a branch that changes any other existing file with `touches_catalogue`.
+- **Revision and correction of published cases.** A later discovery is the owner's to act on.
+- **Reader figures and `curator audit`.** Neither was built.
+
+## 4. The first build plan
+
+The rulebook's section 18 held this plan until the refactor. The milestone and probe labels the rulebook still uses point here.
+
+The coordinator freezes the contracts and captures the reference episode's responses. Four workers then build against the same files in parallel, the coordinator joins them, and publication comes only after the unseen run. M0 through M6 build F1, F2 and F3 and nothing else.
+
+| Milestone | Work | Done when |
+| --- | --- | --- |
+| M0 | `contracts.py` with the plan and family records, the registry holding F1 and F2, `policy.yaml`, the Requests profile, the abstention reasons, golden captures of every response the reference episode needs, and probes P1 to P3 below | The contracts load the golden files, P1 to P3 have recorded answers, and the stub-family test of [section 15](#15-acceptance) passes against hand-built records |
+| M1 | Store, sources, the harness (A1), the sandbox, probe proposal from test diffs, attribution, `assemble`, discovery, the four profiles of the unseen run, then probe P4 | From the seed alone and offline, the reference table, attribution, relationships, events and releases match [section 15](#15-acceptance), and P4 has a recorded answer |
+| M2 | `cut`, `distil`, the F1 and F2 skeleton, `frame`, `reveal`, both reviews, `validate`, the signals and the editorial read, the `licode_case` adapter, `write` | The two reference plans validate and render into a scratch copy of the fixtures from which the two hand-written redirect cases were removed, so K1 does not drop them. The cases pass `check_fixtures`, and each mutation test in the table fails its gate |
+| M2b | Rulebook 3 on the development profiles: F3, hunks inside a member, repair by slot with fallbacks, the 48-month window, and the two asynchronous development profiles | Two replays with no model report how many of the 53 discriminating development fixes fit as F3, how many of them stop with `no_report`, and how many of the 13 size stops fit with hunks. Every rulebook 3 prompt change is made before the reference pair is recorded again, once. Then, with policy and prompts frozen, development yields three passing journeys from two repositories, a pair counting as one. After the first 10 journeys composed under rulebook 3, the build stops and reports the pass count, the cost per composed journey, and the refusals by slot, and spends nothing further when none of the 10 passed. Development model spend is capped at 20 US dollars in all, the unseen run keeps its own 15, and an episode keeps its 1.50 |
+| M3 | The unseen run, after M2b | The run's report exists and meets its condition, or expansion stops with the report |
+| M4 | A2, A4, A5, `deliver` in shadow mode, the workflow, the publish token, then probe P5 | A shadow pull request holding one unseen pair passes CI with no hand edit, the pair loads on the local site, and P5 has a recorded answer |
+| M5 | A3, the fidelity audit and human reading records, reader figures, withdrawal, revision | A case is read, audited, withdrawn and revised on the local stack with a kept call still readable |
+| M6 | Auto mode for the lineage family on the profiles that meet the conditions of [section 13](#13-publication-audit-and-withdrawal) | A journey is merged and deployed with nobody acting |
+| M7 | Further families from [section 3](#3-families), each with its record, evidence builder, skeleton and an acceptance table added to this file first. The second sandbox tier, probes from reports and from the model, A6, `archive_event`. A second adapter or an app change, when a family's plans do not fit `licode_case` | Each passes its own acceptance table and starts in shadow |
+
+| Worker | Owns | Builds against |
+| --- | --- | --- |
+| Coordinator | `contracts.py`, `families.py`, `policy.yaml`, profiles, `cli.py`, `commands.py`, this file, CI, every change under `app/` and `frontend/` | Everything |
+| A, store and sources | `adapters/store.py`, `github_rest.py`, `github_graphql.py`, `git_objects.py`, `services/fetch.py`, `discover.py` | The golden captures |
+| B, evidence | `app/evidence_harness.py` with the coordinator, `curator/sandbox/`, `adapters/sandbox.py`, `domain/attribution.py`, `services/observe.py`, `assemble.py` | Blobs from the golden clone |
+| C, planning | `domain/cut.py`, `elision.py`, `plan.py`, `prose.py`, `adapters/model.py`, `services/compose.py`, `prompts/` | A frozen `Episode` file for the reference episode, and recorded model replies |
+| D, validation and delivery | `domain/gates.py`, `services/validate.py`, `evaluate.py`, `adapters/licode_case.py`, `write.py`, `publish.py`, `audit.py`, `adapters/forge.py`, `tests/acceptance/` | Hand-built valid and invalid plans, never C's output as its oracle |
+
+A to D start after M0. B and C use an in-memory store until A's lands. No worker changes a contract. A needed change goes to the coordinator, who changes the contract, this file and the golden files together.
+
+### The feasibility probes
+
+Each probe answers one question that could not be settled from git, and each has a behaviour that holds until it is answered. P1 to P3 need only the GitHub APIs and the events archive, so M0 answers them. P4 needs the harness, the sandbox, probe proposal and discovery, so it runs as the last step of M1, and its answer decides, before M3 starts, whether the second sandbox tier moves ahead of the unseen run. P4 records counts and reasons only: no harness rule changes in response to a P4 failure before the unseen run, so the four repositories stay unseen by the rules. P5 needs the publish token, which exists from M4, and it gates only M6.
+
+| Probe | Question | Until answered | If the answer is no |
+| --- | --- | --- | --- |
+| P1 | Does `userContentEdits` return the text of each edit for bodies and comments edited since 2018? | `edit_history` is off. Edited text is `unknown` | It stays off. Nothing shown before a decision depends on it |
+| P2 | Do reviews and review comments on old pull requests still carry `commit_id` and `original_commit_id` that git can fetch? | F1 and F2 do not need them. They use merge parents | A family that cuts at a review revision is limited to pull requests where they do |
+| P3 | Does the public events archive hold the body of an issue or comment as of each event, under the repository's earlier names? | `archive_event` is off | It stays off |
+| P4 | How many of 100 fixes with tests in the four unseen repositories have a target the harness can reach? | Unknown yield | Below one in five, the second sandbox tier moves ahead of M3 |
+| P5 | Does a pull request opened with the publish token start CI, and can the curator read that run's conclusion for the pushed commit? | Shadow mode only | Auto mode waits for a token that can |
