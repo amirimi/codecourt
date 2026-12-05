@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -103,7 +104,7 @@ def read(name: str, store: FileStore, clone: Path) -> None:
     policy = load_policy(policy_file(), REGISTRY)
     profile = load_profile(profile_file(episode["profile"]))
     with httpx.Client(follow_redirects=False) as client:
-        http = RecordedRestLiveGraphql(replay=ReplayHttp(store), live=LiveHttp(store=store, client=client, clock=utc_now))
+        http = RecordedRestLiveGraphql(replay=ReplayHttp(store), live=LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep))
         rest = GitHubRest(http=http, store=store, token=token(), clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
         sources = GitHubSources(
             rest=rest,

@@ -38,6 +38,8 @@ RECORDED_HEADERS = (
     "content-type",
 )
 TIMEOUT_SECONDS = 30.0
+TRANSPORT_ATTEMPTS = 3
+TRANSPORT_PAUSE_SECONDS = 10.0
 NOT_MODIFIED = 304
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
 DOCUMENT_HOPS = 5
@@ -140,14 +142,27 @@ def record_exchange(
 
 @dataclass
 class LiveHttp:
-    """One serial client. Credentials are passed per request by the adapter that owns them."""
+    """One serial client. Credentials are passed per request by the adapter that owns them. A request whose connection
+    drops or times out is sent again after `pause`, up to `TRANSPORT_ATTEMPTS` times. Every request the curator sends
+    reads, so sending one again changes nothing."""
 
     store: Store
     client: httpx.Client
     clock: Callable[[], datetime]
+    pause: Callable[[float], None]
+
+    def answered(self, method: str, url: str, body: bytes | None, headers: dict[str, str]) -> httpx.Response:
+        for attempt in range(1, TRANSPORT_ATTEMPTS + 1):
+            try:
+                return self.client.request(method, url, content=body, headers=headers, timeout=TIMEOUT_SECONDS)
+            except httpx.TransportError:
+                if attempt == TRANSPORT_ATTEMPTS:
+                    raise
+                self.pause(TRANSPORT_PAUSE_SECONDS)
+        raise AssertionError("the last attempt either returns or raises")
 
     def exchange(self, method: str, url: str, body: bytes | None, headers: dict[str, str]) -> HttpResponse:
-        response = self.client.request(method, url, content=body, headers=headers, timeout=TIMEOUT_SECONDS)
+        response = self.answered(method, url, body, headers)
         received = {name: value for name, value in response.headers.items()}
         return record_exchange(self.store, method, url, body, headers, response.status_code, received, response.content, self.clock())
 

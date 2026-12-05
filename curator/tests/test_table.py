@@ -6,7 +6,9 @@ from datetime import UTC, datetime
 from curator.domain.consequence import Consequence, Held, Link, NoConsequence, trajectories
 from curator.domain.contracts import Observation
 from curator.domain.lineage import FunctionChange, Lineage
+from curator.domain.budget import BudgetExhausted
 from curator.domain.table import Row, Table, barren, cell_of
+from curator.services.table import observed_while_budget_lasts
 
 
 def observation(outcome: str, value: object = None, exception: str | None = None, repeats: int = 2, detail: str | None = None) -> Observation:
@@ -130,3 +132,17 @@ def test_a_table_with_no_behaviour_change_names_the_first_reason_it_gave_none():
     assert barren(replace(flipping, rows=(), cells={})) == "no_test_inputs"
     assert barren(table({"a": [None, None]}, ("r0", "r1"))) == "unobserved"
     assert barren(table({"a": ["true", "true"]}, ("r0", "r1"))) == "no_flip"
+
+
+def test_test_runs_stop_at_the_change_that_spends_their_budget_and_leave_the_rest_unobserved():
+    changes = tuple(FunctionChange(sha=sha, path="pkg/mod.py", kind="changed", committed_at=datetime(2020, 1, 1, tzinfo=UTC), subject=sha, tested=True, assertion_changed=False, reverts=None, is_revert=False) for sha in ("a", "b", "c"))
+    ran: list[str] = []
+
+    def observe(change: FunctionChange) -> None:
+        ran.append(change.sha)
+        if change.sha == "b":
+            raise BudgetExhausted("the episode reached 1200 seconds of test runs")
+
+    left = observed_while_budget_lasts(changes, observe)
+    assert ran == ["a", "b"]
+    assert [change.sha for change in left] == ["b", "c"]

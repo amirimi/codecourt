@@ -32,7 +32,7 @@ def sleep_until(until: datetime) -> None:
 def live_rest(tmp_path):
     store = FileStore(tmp_path)
     with httpx.Client(follow_redirects=False) as client:
-        http = LiveHttp(store=store, client=client, clock=utc_now)
+        http = LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep)
         yield GitHubRest(http=http, store=store, token=token(), clock=utc_now, wait=sleep_until, max_wait=timedelta(seconds=90)), store
 
 

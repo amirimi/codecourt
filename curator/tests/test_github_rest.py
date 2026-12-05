@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from curator.adapters.github_rest import API, COMMIT_CAP, FILE_CAP, dated_query, search_url
-from curator.adapters.http import LiveHttp, conditional_key
+from curator.adapters.http import TRANSPORT_ATTEMPTS, TRANSPORT_PAUSE_SECONDS, LiveHttp, conditional_key
 from curator.adapters.store import FileStore
 from curator.domain.budget import BudgetExhausted, Meter, no_time
 from tests.sources_support import NOW, FakeHttp, reply, rest_over
@@ -77,7 +77,7 @@ def test_live_http_records_a_304_without_losing_the_200_it_revalidated(tmp_path)
         return httpx.Response(200, json={"number": 1}, headers={"etag": '"abc"'})
 
     with httpx.Client(transport=httpx.MockTransport(answer)) as client:
-        live = LiveHttp(store=store, client=client, clock=lambda: NOW)
+        live = LiveHttp(store=store, client=client, clock=lambda: NOW, pause=lambda seconds: None)
         live.get(url, {})
         revalidated = live.get(url, {"If-None-Match": '"abc"'})
     assert revalidated.status == 304
@@ -182,3 +182,34 @@ def test_a_redirect_off_the_api_host_is_not_followed(tmp_path, meter):
     http = FakeHttp(store, {url: [reply(302, {}, {"Location": "https://example.com/"})]})
     assert rest_over(http, store).get(url, meter).status == "unsupported"
     assert len(http.sent) == 1
+
+
+def test_a_dropped_connection_is_sent_again_after_a_pause(tmp_path):
+    url = f"{API}/repos/psf/requests/pulls/1"
+    attempts: list[str] = []
+    pauses: list[float] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        attempts.append(str(request.url))
+        if len(attempts) == 1:
+            raise httpx.ReadTimeout("the read operation timed out", request=request)
+        return httpx.Response(200, json={"number": 1})
+
+    with httpx.Client(transport=httpx.MockTransport(answer)) as client:
+        found = LiveHttp(store=FileStore(tmp_path), client=client, clock=lambda: NOW, pause=pauses.append).get(url, {})
+    assert found.status == 200
+    assert (len(attempts), pauses) == (2, [TRANSPORT_PAUSE_SECONDS])
+
+
+def test_a_connection_that_keeps_dropping_stops_after_its_last_attempt(tmp_path):
+    url = f"{API}/repos/psf/requests/pulls/1"
+    pauses: list[float] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("the connection was reset", request=request)
+
+    with httpx.Client(transport=httpx.MockTransport(answer)) as client:
+        live = LiveHttp(store=FileStore(tmp_path), client=client, clock=lambda: NOW, pause=pauses.append)
+        with pytest.raises(httpx.ConnectError):
+            live.get(url, {})
+    assert len(pauses) == TRANSPORT_ATTEMPTS - 1

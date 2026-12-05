@@ -14,6 +14,7 @@ from pathlib import Path
 
 from pydantic import JsonValue
 
+from curator.adapters.http import TRANSPORT_ATTEMPTS
 from curator.domain.contracts import GitAnswer
 from curator.services.ports import CommitInfo, FileCommit, GitObjects, ReplayMiss, Store, TagRef
 
@@ -26,6 +27,7 @@ SAFE_CONFIG = (
     "-c", "core.fsmonitor=false",
 )
 GIT_SECONDS = 300
+FETCH_SECONDS = 120.0
 NO_LAZY_FETCH = ("env", "GIT_NO_LAZY_FETCH=1")
 
 
@@ -45,6 +47,18 @@ def git(clone: Path, arguments: list[str], allow_failure: bool, launcher: tuple[
     return finished
 
 
+def fetch(clone: Path, arguments: list[str], seconds: float) -> bool:
+    """A fetch, tried again when its connection fails or hangs past `seconds`. False when every attempt failed."""
+    for _ in range(TRANSPORT_ATTEMPTS):
+        try:
+            finished = subprocess.run(["git", *SAFE_CONFIG, "-C", str(clone), "fetch", "--quiet", *arguments], capture_output=True, timeout=seconds, check=False)
+        except subprocess.TimeoutExpired:
+            continue
+        if finished.returncode == 0:
+            return True
+    return False
+
+
 def full_clone(clone: Path, repository: str) -> Path:
     """A full bare clone, made on first use and brought up to date after. A function's history reads one blob per
     commit, which a blobless clone would fetch one request at a time."""
@@ -59,7 +73,7 @@ def full_clone(clone: Path, repository: str) -> Path:
         if finished.returncode != 0:
             raise GitFailed(f"cloning {repository} in full failed: {finished.stderr.decode(errors='replace').strip()}")
         return clone
-    git(clone, ["fetch", "--quiet", "--tags", "origin", "+refs/heads/*:refs/heads/*"], allow_failure=True)
+    fetch(clone, ["--tags", "origin", "+refs/heads/*:refs/heads/*"], GIT_SECONDS)
     return clone
 
 
@@ -78,7 +92,7 @@ class LiveGit:
     def ensure(self, sha: str) -> bool:
         if self.present(sha):
             return True
-        git(self.clone, ["fetch", "--quiet", "origin", sha], allow_failure=True)
+        fetch(self.clone, ["origin", sha], FETCH_SECONDS)
         return self.present(sha)
 
     def commit(self, sha: str) -> CommitInfo | None:
@@ -117,7 +131,8 @@ class LiveGit:
 
     def pull_head(self, number: int) -> str | None:
         ref = f"refs/remotes/origin/pull/{number}"
-        git(self.clone, ["fetch", "--quiet", "origin", f"+refs/pull/{number}/head:{ref}"], allow_failure=True)
+        if not fetch(self.clone, ["origin", f"+refs/pull/{number}/head:{ref}"], FETCH_SECONDS):
+            return None
         finished = git(self.clone, ["rev-parse", "--verify", "--quiet", ref], allow_failure=True)
         if finished.returncode != 0:
             return None

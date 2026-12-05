@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -65,7 +66,7 @@ def capture(name: str) -> None:
     store = FileStore(HERE / name)
     secret = token()
     with httpx.Client(follow_redirects=False) as client:
-        http = LiveHttp(store=store, client=client, clock=utc_now)
+        http = LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep)
         for number in episode["pulls"]:
             paged(http, f"{API}/repos/{repository}/pulls/{number}", secret)
             for template in PULL_COLLECTIONS:

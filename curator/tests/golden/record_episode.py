@@ -9,6 +9,7 @@ from __future__ import annotations
 import shutil
 import sys
 import tempfile
+import time
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -131,7 +132,7 @@ def record(store: FileStore, profile_key: str, clone: Path, licode: Checkout) ->
     policy = load_policy(policy_file(), REGISTRY)
     profile = load_profile(profile_file(profile_key))
     with httpx.Client(follow_redirects=False) as client:
-        http = ReplayFirstHttp(replay=ReplayHttp(store), live=LiveHttp(store=store, client=client, clock=utc_now))
+        http = ReplayFirstHttp(replay=ReplayHttp(store), live=LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep))
         rest = GitHubRest(http=http, store=store, token=token(), clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
         git = ReplayFirstGit(replay=ReplayGit(store, profile.repository), live=RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository))
         sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time), policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
