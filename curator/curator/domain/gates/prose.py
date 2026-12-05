@@ -13,7 +13,7 @@ from curator.domain import code_shape
 from curator.domain.claims import call_text
 from curator.domain.contracts import Beat, Evidence, EvidenceRef, GateResult, Observation, Sentence
 from curator.domain.evidence_text import MAX_SAVED_SOURCE, quote_fits, quote_text, ref_resolves, saved_source, span_text
-from curator.domain.gates.context import BLIND_RULES, GateContext, entry_quote_refs, quoted, rule_answers, verdict
+from curator.domain.gates.context import BLIND_RULES, GateContext, entry_quote_refs, rule_answers, verdict
 from curator.domain.placeholders import event_labels
 from curator.domain.plan_reading import (
     Shown,

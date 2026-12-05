@@ -13,7 +13,9 @@ from curator.domain.gates.adapter import capacity_problem
 from curator.domain.offers import Offer, Remark
 from curator.domain.plan import SKELETONS, Skeleton
 from curator.services.briefs import Material
-from curator.services.compose import Composer, Decided, decide, framed_options, narrowed, offered_only
+from curator.services.compose.frame import framed_options, offered_only
+from curator.services.compose.options import decide, narrowed
+from curator.services.compose.session import Composer, Decided
 from tests.acceptance.pair import pair
 from tests.composing import composer
 from tests.test_compose import first_material

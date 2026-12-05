@@ -25,7 +25,7 @@ from curator.domain.templates import end_state_template
 from curator.services.assemble import Assembled, assemble
 from curator.services.briefs import Material
 from curator.services.build import Pipeline, Seeded, code_for, episode_texts, make_cut, material_for
-from curator.services.compose import material_claims
+from curator.services.compose.plan import material_claims
 from curator.services.lineage import lineages
 from curator.services.tests_tier import second_tier
 from curator.services.reference import REFERENCE

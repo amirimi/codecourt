@@ -46,7 +46,7 @@ from curator.domain.evals import EvalInputs, EvalRefused, against
 from curator.domain.runs import CandidateRecord, ModelCall, RunCommand, RunManifest, RunMode
 from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, SandboxPartials, build
-from curator.services.compose import Composer, load_prompts
+from curator.services.compose.session import Composer, load_prompts
 from curator.services.deliver import Layout, deliver
 from curator.services.lineage import lineages, ranked_lineages
 from curator.services.observe import PackageFiles

@@ -16,7 +16,6 @@ from curator.domain.contracts import (
     Composition,
     Cut,
     Evidence,
-    EvidenceRef,
     FamilySpec,
     Frozen,
     GateResult,
@@ -74,14 +73,6 @@ def upstream_observation(evidence: Evidence, probe_id: str, revision: str) -> Ob
     return next(
         (found for found in evidence.episode.observations if found.probe_id == probe_id and found.revision == revision),
         None,
-    )
-
-
-def quoted(plan: JourneyPlan, ref: EvidenceRef) -> bool:
-    shown = {exhibit.ref for exhibit in plan.exhibits if exhibit.kind == "quote"}
-    return any(
-        quote.version_id == ref.version_id and quote.start <= ref.start and ref.end <= quote.end and quote.sha256 in shown
-        for quote in plan.quotes
     )
 
 

@@ -6,9 +6,9 @@ from __future__ import annotations
 import re
 from typing import assert_never
 
-from curator.domain.contracts import Claim, Evidence, GateResult, StructuralQuery
+from curator.domain.contracts import Claim, Evidence, EvidenceRef, GateResult, JourneyPlan, StructuralQuery
 from curator.domain.evidence_text import blob_version, ref_resolves, version_intact, version_text
-from curator.domain.gates.context import MIN_REPEATS, GateContext, quoted, verdict
+from curator.domain.gates.context import MIN_REPEATS, GateContext, verdict
 from curator.domain.observed import DECIDING
 from curator.domain.plan_reading import observation
 
@@ -47,6 +47,14 @@ def problems_for_claim(context: GateContext, claim: Claim) -> list[str]:
             return [f"{claim.id} is an interpretation, which never warrants a central claim"]
         case _:
             assert_never(claim.kind)
+
+
+def quoted(plan: JourneyPlan, ref: EvidenceRef) -> bool:
+    shown = {exhibit.ref for exhibit in plan.exhibits if exhibit.kind == "quote"}
+    return any(
+        quote.version_id == ref.version_id and quote.start <= ref.start and ref.end <= quote.end and quote.sha256 in shown
+        for quote in plan.quotes
+    )
 
 
 def query_found(evidence: Evidence, query: StructuralQuery) -> bool | None:
