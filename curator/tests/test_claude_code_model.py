@@ -92,7 +92,8 @@ def test_the_binary_sees_the_token_and_an_empty_home_and_nothing_else_of_the_she
     binary = fake_claude(tmp_path, result())
     model(binary, policy).exchange(REQUEST, BlindReview)
     environment = seen(binary)["environment"]
-    assert set(environment) - {"PWD", "SHLVL", "_", "LC_CTYPE"} == {"CLAUDE_CODE_OAUTH_TOKEN", "PATH", "HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_MAX_OUTPUT_TOKENS", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"}
+    assert set(environment) - {"PWD", "SHLVL", "_", "LC_CTYPE"} == {"CLAUDE_CODE_OAUTH_TOKEN", "PATH", "HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_MAX_OUTPUT_TOKENS", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "CLAUDE_CODE_MAX_RETRIES", "MAX_STRUCTURED_OUTPUT_RETRIES"}
+    assert (environment["CLAUDE_CODE_MAX_RETRIES"], environment["MAX_STRUCTURED_OUTPUT_RETRIES"]) == ("0", "0")
     assert (environment["CLAUDE_CODE_OAUTH_TOKEN"], environment["PATH"], environment["CLAUDE_CODE_MAX_OUTPUT_TOKENS"]) == ("sk-ant-oat01-token", "/usr/bin:/bin", "900")
     assert environment["CLAUDE_CONFIG_DIR"].startswith(environment["HOME"])
     assert not environment["HOME"].startswith(str(Path.home()))
@@ -105,7 +106,8 @@ def test_a_refusal_raises_model_refused(tmp_path, policy):
 
 
 def test_an_error_result_names_what_the_binary_said(tmp_path, policy):
-    binary = fake_claude(tmp_path, result(subtype="error_during_execution", is_error=True, result="Claude usage limit reached", structured_output=None), exit_code=1)
+    failed = json.dumps({"type": "result", "subtype": "error_during_execution", "is_error": True, "errors": ["Claude usage limit reached"], "usage": USAGE})
+    binary = fake_claude(tmp_path, failed, exit_code=1)
     with pytest.raises(ModelOutputInvalid, match="usage limit reached"):
         model(binary, policy).exchange(REQUEST, BlindReview)
 
@@ -185,3 +187,13 @@ def test_every_command_that_calls_the_model_takes_via_and_it_defaults_to_openrou
     for command in (["build", "p", "f", "--tree", "t", "--licode", "l"], ["run", "p", "--tree", "t", "--licode", "l"], ["eval", "r"], ["record", "reference", "--licode", "l"]):
         assert parser().parse_args(command).via == "openrouter"
         assert parser().parse_args([*command, "--via", "claude-code"]).via == "claude-code"
+
+
+def test_a_binary_found_through_a_relative_path_entry_is_kept_absolute(policy, monkeypatch, tmp_path):
+    binary = fake_claude(tmp_path, result())
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PATH", "bin")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "sk-ant-oat01-token")
+    found = live_model(policy, "claude-code")
+    assert isinstance(found, ClaudeCodeModel) and found.binary == binary
+    found.exchange(REQUEST, BlindReview)

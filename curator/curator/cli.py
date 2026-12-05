@@ -118,7 +118,7 @@ def claude_code_model(policy: Policy, token: str) -> ClaudeCodeModel:
     if binary is None:
         raise CommandStopped("--via claude-code runs the claude binary, and none is on PATH")
     search_path = os.environ.get("PATH", "")
-    return ClaudeCodeModel(binary=Path(binary), token=token, model=policy.routes.claude_code.model, policy=policy.model, price=policy.price(), search_path=search_path, clock=time.monotonic)
+    return ClaudeCodeModel(binary=Path(binary).absolute(), token=token, model=policy.routes.claude_code.model, policy=policy.model, price=policy.price(), search_path=search_path, clock=time.monotonic)
 
 
 def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | None) -> RecordedModel:

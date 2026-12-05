@@ -204,6 +204,7 @@ class CliResult(BaseModel):
     is_error: bool
     stop_reason: str | None = None
     result: str = ""
+    errors: tuple[str, ...] = ()
     structured_output: JsonValue = None
     usage: CliUsage
 
@@ -220,7 +221,8 @@ def structured(found: CliResult, output: type[Answer]) -> str:
     if found.stop_reason == "refusal":
         raise ModelRefused("the model declined the request")
     if found.is_error:
-        raise ModelOutputInvalid(f"claude answered {found.subtype}: {found.result[:300]}")
+        said = "; ".join(found.errors) or found.result
+        raise ModelOutputInvalid(f"claude answered {found.subtype}: {said[:300]}")
     if found.structured_output is None:
         raise ModelOutputInvalid("the reply carried no structured output")
     return valid(json.dumps(found.structured_output, ensure_ascii=False), output)
@@ -290,7 +292,9 @@ class ClaudeCodeModel:
 
     def environment(self, request: ModelRequest, home: Path) -> dict[str, str]:
         """The token and an empty home with its own configuration folder, so no setting, memory, plugin or stored
-        account of the owner's reaches the binary, and no other secret of the shell does either."""
+        account of the owner's reaches the binary, and no other secret of the shell does either. Retries are off, as on
+        the OpenRouter route, so one request spends one reply of plan quota and a failure goes to the stage's own
+        repair round."""
         return {
             "CLAUDE_CODE_OAUTH_TOKEN": self.token,
             "PATH": self.search_path,
@@ -298,6 +302,8 @@ class ClaudeCodeModel:
             "CLAUDE_CONFIG_DIR": str(home / ".claude"),
             "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(request.max_tokens),
             "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+            "CLAUDE_CODE_MAX_RETRIES": "0",
+            "MAX_STRUCTURED_OUTPUT_RETRIES": "0",
         }
 
 
