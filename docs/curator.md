@@ -425,7 +425,7 @@ def observe(probes: tuple[Probe, ...], revisions: tuple[str, ...], sandbox: Sand
 def attribute(probe: Probe, fixed: str, sandbox: Sandbox, limits: Limits) -> Attribution: ...
 ```
 
-`SourceResult.status` is one of `complete`, `partial`, `not_found`, `forbidden`, `unsupported` or `retry_at`. `Abstain` carries one reason from the list in [section 10](#10-gates) and the gate that produced it. A budget that runs out gives `budget_paused`, which is never read as complete. A development run records it against the change it stopped and goes on to the next function.
+`SourceResult.status` is one of `complete`, `partial`, `not_found`, `forbidden`, `unsupported` or `retry_at`. `Abstain` carries one reason from the list in [section 10](#10-gates) and the gate that produced it. A budget that runs out gives `budget_paused`, which is never read as complete. When an episode's budget runs out, a development run records `budget_paused` against that change and goes on to the next function. When the repository's table budget runs out, the run records it against the function it stopped at and ends, and the functions after it stay untabled.
 
 An `Adapter` has four operations: `capacity()`, the most a plan may hold for this format; `limits()`, the length of each prose slot; `render(plan, episode)`, which returns a draft or `Unrendered` with a reason; and `check(tree)`, which runs the format's own checks. `distil` reads the capacity and the writers read the limits, so a plan is composed for one target and names it.
 
