@@ -4,7 +4,7 @@ collections paged by `Link: rel="next"` exactly as the server gives it, and rate
 A request answered 403 or 429 with `Retry-After` or an exhausted rate limit stores its next attempt time per rate
 resource (core, search, graphql). A later request on that resource waits when the time is within `max_wait`, and
 otherwise returns `retry_at` without being sent. Every request, retries included, is admitted by the episode's meter
-before it is sent and charged before its answer is read. A meter that refuses raises `BudgetPaused`."""
+before it is sent and charged before its answer is read. A meter that refuses raises `BudgetExhausted`."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from curator.adapters.github_payloads import ApiSearchPage
 from curator.adapters.http import NOT_MODIFIED, REDIRECTS, header
 from curator.domain.budget import BudgetExhausted, Meter
 from curator.domain.contracts import RecordedResponse
-from curator.services.ports import BudgetPaused, Http, HttpResponse, Store
+from curator.services.ports import Http, HttpResponse, Store
 
 
 API = "https://api.github.com"
@@ -181,13 +181,10 @@ class GitHubRest:
     def admit(self, meter: Meter) -> None:
         """Refuse a request the meter could not pay for before it is sent."""
         if meter.requests + 1 > meter.limits.http_requests:
-            raise BudgetPaused(f"the episode reached {meter.limits.http_requests} HTTP requests")
+            raise BudgetExhausted(f"the episode reached {meter.limits.http_requests} HTTP requests")
 
     def charge(self, meter: Meter, size: int) -> None:
-        try:
-            meter.charge_request(size)
-        except BudgetExhausted as exhausted:
-            raise BudgetPaused(str(exhausted)) from exhausted
+        meter.charge_request(size)
 
     def gate(self, resource: Resource) -> datetime | None:
         """Wait out a stored retry time within `max_wait`, or return it when it lies further ahead."""

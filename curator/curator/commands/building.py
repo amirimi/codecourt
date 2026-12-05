@@ -20,6 +20,7 @@ from curator.commands.wiring import (
     suite_tools,
     table_builder,
 )
+from curator.domain.budget import BudgetExhausted
 from curator.domain.consequence import Consequence, Finding, Held, NoConsequence, trajectories
 from curator.domain.contracts import Seed
 from curator.domain.families import REGISTRY
@@ -145,20 +146,35 @@ def build_change(building: Building, report: FunctionReport, finding: Finding) -
         return
     adapters, policy, profile = building.adapters, building.policy, building.profile
     meter = meter_within(policy, left, adapters.stopwatch)
-    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree, adapters.target, adapters.now)
-    seed = seed_for(pipeline, finding)
+    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree, adapters.target, adapters.closed, adapters.now)
+    seed = admitted_seed(pipeline, report, finding, building.tree)
     if seed is None:
-        report.note(cut, "fix_without_introducer", "the seeding commit belongs to no merged pull request")
         return
-    if isinstance(finding.change, Held):
-        refused = held_refusal(pipeline, seed, finding, building.tree)
-        if refused is not None:
-            report.note(cut, "held", refused)
-            return
-        report.note(cut, "held", "seeded, since its pull request carries a judgement to test")
     partials = SandboxPartials(sandbox=pipeline.sandbox, files=PackageFiles(git=adapters.git, roots=profile.package_roots), tier=second_tier(building.suite, adapters.git, profile, policy, meter))
     composer = Composer(model=building.model, meter=meter, limits=pipeline.adapter.limits(), target=pipeline.adapter.name, prompts=load_prompts(), policy=policy, capacity=pipeline.adapter.capacity(), partials=partials)
     report.builds.append(build(pipeline, seed, finding, meter, composer, building.tree))
+
+
+def admitted_seed(pipeline: Pipeline, report: FunctionReport, finding: Finding, tree: Path) -> Seed | None:
+    """The change's seed, or None with the note why it builds nothing: its seed has no merged pull request, it held
+    without a judgement worth testing or room in the catalogue, or reading its pull request reached the episode's
+    budget."""
+    cut = finding.change.cut
+    try:
+        seed = seed_for(pipeline, finding)
+        if seed is None:
+            report.note(cut, "fix_without_introducer", "the seeding commit belongs to no merged pull request")
+            return None
+        if isinstance(finding.change, Held):
+            refused = held_refusal(pipeline, seed, finding, tree)
+            if refused is not None:
+                report.note(cut, "held", refused)
+                return None
+            report.note(cut, "held", "seeded, since its pull request carries a judgement to test")
+    except BudgetExhausted as spent:
+        report.note(cut, "budget_paused", str(spent))
+        return None
+    return seed
 
 
 def held_refusal(pipeline: Pipeline, seed: Seed, finding: Finding, tree: Path) -> str | None:

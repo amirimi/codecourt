@@ -6,8 +6,7 @@ import pytest
 from curator.adapters.github_rest import API, COMMIT_CAP, FILE_CAP, dated_query, search_url
 from curator.adapters.http import LiveHttp, conditional_key
 from curator.adapters.store import FileStore
-from curator.domain.budget import Meter, no_time
-from curator.services.ports import BudgetPaused
+from curator.domain.budget import BudgetExhausted, Meter, no_time
 from tests.sources_support import NOW, FakeHttp, reply, rest_over
 
 
@@ -163,7 +162,7 @@ def test_a_meter_that_refuses_pauses_the_request(tmp_path, policy):
     url = f"{API}/repos/psf/requests/pulls/1"
     meter = Meter(limits=policy.budget.model_copy(update={"http_requests": 0}), price=policy.price(), stopwatch=no_time)
     http = FakeHttp(store, {url: [reply(200, {"number": 1})]})
-    with pytest.raises(BudgetPaused):
+    with pytest.raises(BudgetExhausted):
         rest_over(http, store).get(url, meter)
 
 

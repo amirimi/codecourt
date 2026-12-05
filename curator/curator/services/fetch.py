@@ -2,7 +2,7 @@
 profile, and `fetch` answers one `SourceRequest` through it.
 
 Every item read becomes an `ArtifactVersion` in the store before anything reads it. Every request, retries included,
-is charged to the episode's meter, and a meter that refuses raises `BudgetPaused`, which is never read as complete."""
+is charged to the episode's meter, and a meter that refuses raises `BudgetExhausted`, which is never read as complete."""
 
 from __future__ import annotations
 
@@ -16,11 +16,11 @@ from curator.adapters.github_payloads import ApiAdvisory, ApiNumbered
 from curator.adapters.github_rest import API, UNCAPPED, GitHubRest, Item
 from curator.adapters.http import DocumentAnswer, fetch_document
 from curator.domain.availability import normalise_text
-from curator.domain.budget import BudgetExhausted, Meter
+from curator.domain.budget import Meter
 from curator.domain.contracts import ArtifactVersion, AvailabilityBasis, SourceRequest, SourceResult, SourceStatus, sha256_text
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
-from curator.services.ports import BudgetPaused, GitObjects, Store
+from curator.services.ports import GitObjects, Store
 from curator.services.records import Draft, Recorder, parse
 from curator.services.snapshots import Collector, IssueReader, PullReader, stopped
 
@@ -148,10 +148,7 @@ class GitHubSources:
         )
 
     def charge(self, size: int) -> None:
-        try:
-            self.meter.charge_request(size)
-        except BudgetExhausted as exhausted:
-            raise BudgetPaused(str(exhausted)) from exhausted
+        self.meter.charge_request(size)
 
     def document(self, url: str) -> SourceResult:
         """An external document. It is always after-call evidence, so its availability is never proven."""

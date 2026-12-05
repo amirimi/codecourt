@@ -134,7 +134,9 @@ class RunManifest(Frozen):
     tree. `clock` is the time a replay read, so replaying a replay reads it again. `mode` says what answered: everything
     live, everything from the store, or the live model over a store that answered everything else. `requests` holds
     every request the run sent to the live model, in order, and is empty for a replay. `traces` holds where each tabled
-function ended, and is empty in a record written before stage paths were kept."""
+function ended, and is empty in a record written before stage paths were kept. `closed` holds the tracks LiCode had
+published when the run began, which a replay places cases by. It is empty in a record written before tracks closed,
+when no track was."""
 
     id: str
     command: RunCommand
@@ -156,3 +158,4 @@ function ended, and is empty in a record written before stage paths were kept.""
     cases: tuple[CaseRecord, ...]
     requests: tuple[ModelCall, ...]
     traces: tuple[FunctionTrace, ...] = ()
+    closed: tuple[str, ...] = ()

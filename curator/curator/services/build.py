@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from curator.adapters.github_payloads import ApiReviewComment
-from curator.domain.budget import Meter
+from curator.domain.budget import BudgetExhausted, Meter
 from curator.domain.consequence import Finding
 from curator.domain.contracts import (
     ArtifactVersion,
@@ -421,7 +421,15 @@ def make_cut(pipeline: Pipeline, seeded: Seeded, seed: Seed, family: FamilySpec,
     attribution = seeded.episode.attribution
     if attribution is None or attribution.pull is None:
         return Abstain(reason="fix_without_introducer", stage="cut", detail="the cut commit belongs to no pull request")
-    episode, record = cut_on(pipeline, seeded.episode, family, family.cut_rule, attribution.pull, None, tier)
+    try:
+        return cut_pair(pipeline, seeded, seed, family, tier, attribution.pull)
+    except BudgetExhausted as spent:
+        return Abstain(reason="budget_paused", stage="cut", detail=str(spent))
+
+
+def cut_pair(pipeline: Pipeline, seeded: Seeded, seed: Seed, family: FamilySpec, tier: SecondTier | None, pull: int) -> Abstain | None:
+    """The cut on `pull`, then the consequence's cut when the family names a rule for it, recorded on `seeded`."""
+    episode, record = cut_on(pipeline, seeded.episode, family, family.cut_rule, pull, None, tier)
     seeded.episode = episode
     if isinstance(record, Abstain):
         return record

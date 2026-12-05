@@ -12,10 +12,11 @@ import pytest
 from curator.adapters.sandbox import RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore
 from curator.adapters.licode_case import LicodeCase
-from curator.commands.building import seed_for
+from curator.commands.building import admitted_seed, seed_for
 from curator.commands.wiring import (
     pipeline_over,
     policy_and_profile,
+    published_by,
     recorded_model,
     recorded_time,
     replay_adapters,
@@ -35,6 +36,7 @@ from curator.services.assemble import Assembled, assemble
 from curator.services.briefs import Material
 from curator.services.build import Pipeline, Seeded, code_for, episode_texts, make_cut, material_for
 from curator.services.compose.plan import material_claims
+from curator.services.funnel import FunctionReport
 from curator.services.lineage import lineages
 from curator.services.tests_tier import second_tier
 from curator.services.reference import REFERENCE
@@ -48,6 +50,7 @@ class HeldRun:
     seed: Seed
     finding: Finding
     episode: Episode
+    spent: Pipeline
 
 
 @pytest.fixture(scope="module")
@@ -56,7 +59,7 @@ def held(tmp_path_factory, licode) -> HeldRun:
     shutil.copytree(FROZEN, store.root)
     policy, profile = policy_and_profile("psf-requests")
     target = LicodeCase(profile=profile, checkout=licode, python=Path("unused"))
-    adapters = replay_adapters(store, profile, target, recorded_time(store))
+    adapters = replay_adapters(store, profile, target, recorded_time(store), published_by(target))
     path, _, member = REFERENCE.function.partition("::")
     lineage = next(item for item in lineages(adapters.git, profile, adapters.git.head(profile.default_branch), (path,)) if item.member == member)
     sandbox = RecordedSandbox(inner=None, store=store, run_id="held", harness=harness_sha256(licode.harness()))
@@ -65,12 +68,14 @@ def held(tmp_path_factory, licode) -> HeldRun:
     change = next(item for item in trajectories(table, lineage, policy.lineage.chain) if isinstance(item, Held))
     finding = Finding(lineage=lineage, table=table, change=change)
     meter = Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time)
-    pipeline = pipeline_over(store, adapters.http, adapters.token, adapters.git, sandbox, suite, recorded_model(store, policy, "held", None), policy, profile, meter, Path("unused"), target, adapters.now)
+    pipeline = pipeline_over(store, adapters.http, adapters.token, adapters.git, sandbox, suite, recorded_model(store, policy, "held", None), policy, profile, meter, Path("unused"), target, adapters.closed, adapters.now)
     seed = seed_for(pipeline, finding)
     assert seed is not None
     assembled = assemble(seed, finding, (HELD,), store, sandbox, pipeline.sources, adapters.git, profile, policy, meter, suite)
     assert isinstance(assembled, Assembled) and not assembled.stopped, assembled
-    return HeldRun(pipeline=pipeline, seed=seed, finding=finding, episode=assembled.episode)
+    no_requests = Meter(limits=policy.budget.model_copy(update={"http_requests": 0}), price=policy.price(), stopwatch=no_time)
+    spent = pipeline_over(store, adapters.http, adapters.token, adapters.git, sandbox, suite, recorded_model(store, policy, "held", None), policy, profile, no_requests, Path("unused"), target, adapters.closed, adapters.now)
+    return HeldRun(pipeline=pipeline, seed=seed, finding=finding, episode=assembled.episode, spent=spent)
 
 
 def test_the_change_that_held_seeds_its_own_pull_request(held):
@@ -119,3 +124,16 @@ def test_the_evidence_gates_read_the_one_cut_as_both_the_change_and_what_it_is_c
     evidence = Evidence(episode=seeded.episode, excerpts=(), excerpt_observations=(), claims=(), texts={})
     assert introducing_cut_of(plan, evidence) == record == correcting_cut_of(plan, evidence)
     assert {probe.id for probe in discriminating_probes(plan, evidence)} == set(seeded.episode.discriminating)
+
+
+def test_a_cut_that_reaches_the_episode_request_cap_stops_the_journey_with_budget_paused(held):
+    seeded = Seeded(episode=held.episode, stopped={})
+    stopped = make_cut(held.spent, seeded, held.seed, HELD, None)
+    assert stopped is not None
+    assert (stopped.reason, stopped.stage) == ("budget_paused", "cut")
+
+
+def test_a_seed_that_reaches_the_episode_request_cap_notes_budget_paused_and_builds_nothing(held, tmp_path):
+    report = FunctionReport(function=REFERENCE.function)
+    assert admitted_seed(held.spent, report, held.finding, tmp_path) is None
+    assert [(candidate.outcome, candidate.reason) for candidate in report.candidates] == [("budget_paused", "the episode reached 0 HTTP requests")]

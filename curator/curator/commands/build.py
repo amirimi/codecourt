@@ -16,6 +16,7 @@ from curator.commands.wiring import (
     licode_target,
     live_adapters,
     policy_and_profile,
+    published_by,
     recorded_time,
     replay_adapters,
 )
@@ -35,11 +36,11 @@ def run_build(arguments: argparse.Namespace) -> int:
         if arguments.live:
             adapters = live_adapters(store, client, policy, profile, target, fetched_git(store, profile), arguments.via)
         else:
-            adapters = replay_adapters(store, profile, target, recorded_time(store))
+            adapters = replay_adapters(store, profile, target, recorded_time(store), published_by(target))
         start = start_run(store, "build", arguments.tree)
         report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend, start.id)
         outcome = build_outcome(arguments.profile, arguments.spend, (report,), (), None)
-        store.write_manifest(run_manifest(start, outcome, adapters.mode(), adapters.replayed_at, policy, checkout, arguments.tree, store.calls(start.id)))
+        store.write_manifest(run_manifest(start, outcome, adapters.mode(), adapters.replayed_at, policy, checkout, arguments.tree, store.calls(start.id), adapters.closed))
     print("\n".join(function_lines(report)))
     print(f"recorded as run {start.id}")
     return exit_code(report)
@@ -81,7 +82,7 @@ def run_profile(arguments: argparse.Namespace) -> int:
             counted.update(report.trajectories)
             print("\n".join(function_lines(report)), flush=True)
         outcome = build_outcome(arguments.profile, arguments.spend, tuple(reports), tuple(paused), None)
-        manifest = run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id))
+        manifest = run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id), adapters.closed)
         store.write_manifest(manifest)
     print("\n".join(funnel_lines((manifest,))))
     print(f"{profile.repository}\ttrajectories\t{trajectory_counts(counted)}")
