@@ -68,7 +68,8 @@ from curator.domain.drafts import (
 from curator.domain.offers import Offer, Remark, offer
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS, Skeleton, SkeletonBeat
-from curator.domain.gates import draft_problems, hindsight_problems, verdict_word_problems
+from curator.domain.gates.registry import draft_problems
+from curator.domain.gates.timeline import hindsight_problems, verdict_word_problems
 from curator.domain.policy import Policy
 from curator.domain.plan_reading import Shown
 from curator.domain.prose_check import backticked, literal_parts, numbers, states_absence

@@ -18,7 +18,8 @@ from curator.domain.claims import central_claim
 from curator.domain.consequence import Finding, Held, trajectories
 from curator.domain.contracts import Episode, Evidence, JourneyPlan, Seed
 from curator.domain.families import HELD
-from curator.domain.gates import correcting_cut_of, discriminating_probes, introducing_cut_of
+from curator.domain.gates.context import correcting_cut_of, discriminating_probes
+from curator.domain.gates.family import introducing_cut_of
 from curator.domain.plan import SKELETONS, Skeleton
 from curator.domain.templates import end_state_template
 from curator.services.assemble import Assembled, assemble

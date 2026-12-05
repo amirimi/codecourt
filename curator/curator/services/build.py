@@ -45,7 +45,7 @@ from curator.domain.change_hunks import shown_change
 from curator.domain.distil import CodeInputs, compared_revisions, distil
 from curator.domain.evidence_text import text_key
 from curator.domain.families import FamilyRegistry
-from curator.domain.gates import catalogued
+from curator.domain.gates.catalogue import catalogued
 from curator.domain.observed import target_path
 from curator.domain.offers import Anchor
 from curator.domain.outcome import Abstain

@@ -12,7 +12,8 @@ import yaml
 from curator.adapters.licode_case import CAPACITY, LicodeCase
 from curator.domain.contracts import CaseDraft, Decision, Option, Unrendered
 from curator.domain.families import LINEAGE
-from curator.domain.gates import GATES, GateContext
+from curator.domain.gates.context import GateContext
+from curator.domain.gates.registry import GATES
 from tests.acceptance import edits
 from tests.acceptance.edits import Run
 from tests.acceptance.pair import Journey, pair

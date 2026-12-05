@@ -2,7 +2,7 @@
 
 from curator.domain.claims import event_text, told_kind
 from curator.domain.contracts import Evidence
-from curator.domain.gates import bound_texts
+from curator.domain.gates.prose import bound_texts
 from curator.domain.prose_check import backticked
 from curator.domain.templates import beat_template, response_template
 from tests.test_compose import claims_of, first_material, number

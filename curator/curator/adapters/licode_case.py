@@ -55,7 +55,7 @@ from curator.domain.evidence_text import (
     span_text,
     version_text,
 )
-from curator.domain.gates import capacity_problem
+from curator.domain.gates.adapter import capacity_problem
 from curator.domain.observed import target_path
 from curator.domain.plan_reading import (
     AFTER_PHASES,

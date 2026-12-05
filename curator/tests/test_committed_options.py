@@ -9,7 +9,7 @@ from curator.adapters.licode_case import CAPACITY
 from curator.domain.change_hunks import change_hunks
 from curator.domain.contracts import Decision, Observation, Probe
 from curator.domain.drafts import FrameAnswer, FrameOption, LineCite, role_problems
-from curator.domain.gates import capacity_problem
+from curator.domain.gates.adapter import capacity_problem
 from curator.domain.offers import Offer, Remark
 from curator.domain.plan import SKELETONS, Skeleton
 from curator.services.briefs import Material
