@@ -242,7 +242,7 @@ def pinned_git(store: FileStore, profile: Profile) -> RecordingGit:
 def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: LicodeCase, git: RecordingGit, via: ModelRoute) -> Adapters:
     return Adapters(
         store=store,
-        http=LiveHttp(store=store, client=client, clock=utc_now),
+        http=LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep),
         token=github_token(),
         git=git,
         inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow),
