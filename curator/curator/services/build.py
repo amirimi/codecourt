@@ -79,6 +79,7 @@ class Pipeline:
     policy: Policy
     profile: Profile
     catalogue: Callable[[], tuple[CatalogueEntry, ...]]
+    closed: frozenset[str]
     clock: Callable[[], datetime]
 
 
@@ -514,7 +515,7 @@ def adapter_gates(pipeline: Pipeline, report: BuildReport, tree: Path) -> tuple[
     with tempfile.TemporaryDirectory() as scratch:
         trial = Path(scratch) / "tree"
         shutil.copytree(tree, trial)
-        write(drafted_cases(pipeline, report), trial, pipeline.profile)
+        write(drafted_cases(pipeline, report), trial, pipeline.profile, pipeline.closed)
         return pipeline.adapter.check(trial)
 
 
@@ -529,4 +530,4 @@ def write_passed(pipeline: Pipeline, report: BuildReport, tree: Path) -> None:
         journey.gates = (*journey.gates, *checks)
         journey.stopped = stopped
     if stopped is None:
-        report.written = write(cases, tree, pipeline.profile)
+        report.written = write(cases, tree, pipeline.profile, pipeline.closed)

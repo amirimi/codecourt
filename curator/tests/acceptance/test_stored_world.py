@@ -12,8 +12,9 @@ from curator.adapters.git_objects import ReplayGit
 from curator.adapters.http import ReplayHttp
 from curator.adapters.licode_case import LicodeCase
 from curator.adapters.store import FileStore, copy_store, is_model_reply
-from curator.cli import FunctionReport, build_function, policy_and_profile, recorded_time, stored_world_adapters
+from curator.cli import build_function, policy_and_profile, recorded_time, stored_world_adapters
 from curator.domain.policy import model_policy_sha256
+from curator.services.funnel import FunctionReport
 from curator.services.reference import REFERENCE, reference_tree
 from curator.services.runs import journey_records
 from tests.acceptance.test_reference_build import FROZEN

@@ -20,7 +20,7 @@ The rules here supersede the 19 October Phase 2 text and the 31 October curator 
 | Cut | One point in an episode where a reader may take a position: the subject they take it on, the revisions it compares when it shows code, and the moment after which nothing may be shown before the decision |
 | Family | A class of journey defined by the evidence its central claim rests on. A family is one record in a registry and is enabled for publication on its own |
 | Probe | One input to one function, with the output observed at one or more pinned revisions. The evidence of the first families |
-| Shadow, auto | The two publication modes. Shadow opens a pull request for the owner to merge. Auto merges it once CI passes |
+| Shadow delivery | The one way a challenge reaches LiCode: a pull request the owner merges or closes |
 
 ## 3. Families
 
@@ -122,8 +122,8 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator build <profile> <path>::<function> --tree <fixtures> --licode <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
 | `curator run <profile> --tree <fixtures> --licode <checkout> --spend <dollars>` | The development run: ranks the profile's functions, then tables and builds the top ten live until the spend is used up |
 | `curator replay <run> --licode <checkout>` | Rebuilds a recorded build from the store alone, from the fixture tree it started from and at the time it read, and checks that it writes the same cases byte for byte |
-| `curator status [run]` | Prints every recorded run and eval, or one: its command, spend against cap, model, policy and prompt hashes, each candidate's outcome and reason, each journey's outcome and editorial flags, and the cases it wrote |
-| `curator status --bar` | Checks every line of the bar from the run records and eval reports: the latest live eval on the current policy and prompts agrees on outcome, option roles, kept hunks and beats; three delivered challenges from two repositories under one policy and prompts hash, with no templated response, no editorial flag, a byte-for-byte replay, their cost, and no cache miss whose prefix changed or that nothing explains. Exits 1 when a line is not met |
+| `curator status [run]` | Prints the funnel, which counts the stage and reason each function's latest attempt ended at and the challenges delivered, then one line per recent run and per eval. Given a run or eval, prints it in full: its command, spend against cap, model, policy and prompt hashes, each candidate's outcome and reason, each journey's outcome and editorial flags, the cases it wrote, and where each function ended |
+| `curator status --bar` | Checks every line of the bar from the run records and eval reports: the latest live eval on the current policy and prompts agrees on outcome, option roles, kept hunks and beats; three delivered challenges from two repositories under one policy and prompts hash, a byte-for-byte replay, their cost, and no cache miss whose prefix changed or that nothing explains. Exits 1 when a line is not met |
 | `curator eval <run> --runs <count> --spend <dollars> --licode <checkout>` | Rebuilds a recorded build `--runs` times, 3 by default, each from its own copy of the store, replaying the recorded replies at no cost, and compares the builds |
 | `curator eval <run> --runs <count> --spend <dollars> --licode <checkout> --live` | The same eval with the model called afresh in every build and everything else answered from the copies. Each build may cost at most `--spend` over `--runs` US dollars |
 | `curator eval --complete <eval> --spend <dollars> --licode <checkout>` | Rebuilds only the eval's builds that spent out or missed the store, at an equal share of a new spend, refusing when the policy, prompts or model changed |
@@ -714,7 +714,7 @@ The second review receives each sentence with its claims, each claim with its ev
 - U3. The payoff follows from the central claim.
 - U4. The payoff could be acted on in another codebase.
 
-A `no` sends the draft back once. An `unsure` drops the candidate in auto mode and is listed at the top of the pull request in shadow mode.
+A `no` sends the draft back once. An `unsure` passes and is listed at the top of the pull request.
 
 ### Repair
 
@@ -861,7 +861,7 @@ Five rules of rulebook 1 are no longer gates. The project's approval and its own
 
 ### Reasons that are not a gate
 
-A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, the trajectories `changed_again` and `unknown`, `held` when the selection rule refuses the change, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice` and `ci_failed`. Two more stop a written challenge before delivery: `response_templated` and `editorial_flag_open`.
+A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, the trajectories `changed_again` and `unknown`, `held` when the selection rule refuses the change, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_refused`, `review_refused_twice`. Delivery refuses a challenge with `case_exists` or stops a branch with `touches_catalogue`, under [section 13](#13-publication-audit-and-withdrawal).
 
 ## 11. Journey quality
 
@@ -901,7 +901,7 @@ One model request per plan, after its gates pass, reads the plan as a reader wou
 | `payoff_restates` | The payoff repeats the reveal and gives no rule a reader could carry |
 | `incoherent_order` | A beat relies on something a later beat shows |
 
-A flag never fails a gate and never promotes a plan. Any flag blocks the challenge's delivery with `editorial_flag_open`, in every mode. The read catches defects a careful editor would catch. It measures nothing about readers.
+A flag never fails a gate, never promotes a plan and never blocks delivery. Each flag heads the delivery's pull request with the text it quotes, beside every templated slot, and the owner's reading decides. The read catches defects a careful editor would catch. It measures nothing about readers.
 
 ### The human reading
 
@@ -916,19 +916,17 @@ A reader takes the journey as the app shows it, on the site or for a shadow pull
 
 A journey is worth presenting when Coherent and Substantive are yes and at least one of the other two is. The answers are a `QualityRecord`: the case, its revision, the reader, the four answers, the four sentences and the date. The reader is the owner until others are invited, and every record names its reader, so one person's taste stays visible as one person's.
 
-Every shadow journey is read. In auto mode every journey is read within seven days until twenty have been, then one in four, chosen by the case key's hash.
+Every delivered journey is read.
 
 ### Readers
 
-`docs/curator-feedback.sql` reads, per curated case, starts, kept calls, completions, the median time to the call, and reports by reason. `curator audit --feedback <file>` stores its output beside the readings. A case whose completion rate after twenty starts is under half the median of the hand-written cases is marked for a human reading.
+Reader figures and `curator audit` were never built and are no longer planned. [The curator's history](curator-history.md#3-what-the-refactor-removed) records them.
 
 ### What the results change
 
 | Result | Effect |
 | --- | --- |
-| A family's shadow run | Qualifying for auto needs seven of ten journeys worth presenting, and each profile then needs three of its own ([section 13](#13-publication-audit-and-withdrawal)) |
-| Two of any five read journeys from one profile not worth presenting | The family returns to shadow for that profile |
-| Signals and flags | Any flag, or a templated response, blocks delivery. Signals change nothing else |
+| Signals, flags and templated slots | They head the pull request and block nothing |
 | Thirty human readings | `curator status` prints, for each signal and flag, how often it agreed with worth presenting. Before that table exists no signal or flag is described as predicting quality, and after it only by that table |
 
 A quality result never alters a gate's result, and a gate's result never counts as quality. A journey can be true and dull, and the records keep the two apart.
@@ -952,40 +950,25 @@ app/fixtures/cases/<key>/
 
 A saved source is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTORY-v2.20.1.md`, and its URL in `case.yaml` is the permanent one: an issue or pull request address, or a `blob/<tag commit>/` address for release notes.
 
-`write` then places the case. It appends the case to the first track whose paths match, or to the profile's `default_track`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `journeys.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. Delivery then rewrites the two journey lists in `docs/journey-stats.sql` from the checkout's journeys.
+`write` then places the case. Every track LiCode's `main` holds is closed, because the curator adds to the catalogue and never edits it. The case goes to the first open track whose paths match, or to the profile's `default_track`, and a closed or full track continues as the next numbered one. New Requests challenges therefore open `requests-credentials-2`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `journeys.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. Delivery then rewrites the two journey lists in `docs/journey-stats.sql` from the checkout's journeys.
 
 ## 13. Publication, audit and withdrawal
 
-`deliver` commits a batch, proves it against LiCode, and opens a pull request. The mode of the batch's profile and family decides who merges it. Audits after publication can suspend a family or withdraw a case.
+`deliver` commits a batch of new challenges, proves it against LiCode, and opens a pull request that the owner merges or closes. The curator adds to the catalogue on `main` and never edits it. An audit after publication can withdraw a case.
 
 ### Delivery
 
-`curator deliver --tree <dir>` takes the challenges builds wrote into a fixture tree. It skips any already on `main` or in an open curator pull request. It blocks a challenge whose option response fell back to its template with `response_templated`, and one the editorial read flagged with `editorial_flag_open`, since nothing closes a flag. A beat code writes by design is no fallback. It then puts the oldest two on a branch, checks them with LiCode's own code, and opens one pull request. The owner reviews each challenge on LiCode and merges, edits or closes the pull request. Nothing reviews curator output in artifacts or HTML previews.
+`curator deliver --tree <dir>` takes the challenges builds wrote into a fixture tree. It skips any already on `main` with the same bundle or in an open curator pull request, and it blocks one whose key `main` holds with another bundle with `case_exists`. Editorial flags and templated slots block nothing. It then puts the oldest two on a branch, checks them with LiCode's own code, and opens one pull request. The owner reviews each challenge on LiCode and merges or closes the pull request. Nothing reviews curator output in artifacts or HTML previews.
 
-1. Fetch `main` and create `curator/<date>-<first case>` in a worktree under the store, so the owner's checkout is never touched. Copy each challenge into `app/fixtures`, place it in its track as `write` does, and commit each as one commit. A challenge whose case `main` already holds with a different bundle is an update and replaces that folder whole.
-2. Rewrite the journey lists in `docs/journey-stats.sql` and render the link-preview cards with `python -m app.link_preview` and `frontend/scripts/render-og.mjs`, committing both with each challenge. Then run `python -m app.check_fixtures`, each case's evidence check, and the tests that read fixtures: `test_check_fixtures`, `test_journey_evidence`, `test_journey_stats`'s file check, `test_link_preview` and `test_practice`, leaving out the link-preview tests that call a running app. They run from the worktree in an environment `uv` builds from its `requirements.txt` under the store, so the owner's virtual environment is never changed. A failure stops the delivery with its output, and nothing is pushed. The onboarding tests need the browser stack and run in CI.
-3. Push, and open one pull request with the owner's `gh` session. Its body lists, per challenge, the function, the change's pull request and the two commits its cut compares, the consequence's pull request and its two commits, the table's rows with what each returned at those four commits, every gate with its result, each review answer, the quality signals, the editorial flags, the templated slots and the model cost.
-4. Shadow: stop. `.gitattributes` marks each case's `evidence/bundle.json` as generated, so GitHub collapses it and the diff shows what a reader sees. The owner merges, edits or closes it. A merge deploys to production like any change, which serves as the review environment while the owner is its only user. An edit to a curated case counts as a defect against the rule that should have caught it. Closing the pull request, or a later one that removes a case, withdraws it.
-5. Auto, in M4: wait for the pull request's CI run on the pushed commit to conclude, at most 40 minutes. On success, merge with squash, naming the head commit so a later push cannot ride along. On failure or timeout, close the pull request and record `ci_failed`.
-
-`policy.yaml`'s `delivery` names the repository, the base branch, the remote and the number of challenges one pull request carries, two today. The local worktree and branch are removed after every delivery. Auto mode publishes at most two challenges per profile per week, and its pull request is opened with the publish token, because a pull request opened with the workflow's own token starts no CI.
+1. Fetch `main` and create `curator/<date>-<first case>` in a worktree under the store, so the owner's checkout is never touched. Copy each challenge into `app/fixtures`, place it as `write` does outside every track `main` holds, and commit each as one commit.
+2. Rewrite the journey lists in `docs/journey-stats.sql` and render the link-preview cards with `python -m app.link_preview` and `frontend/scripts/render-og.mjs`, committing both with each challenge. The branch may change no existing file besides `app/fixtures/journeys.yaml` and `docs/journey-stats.sql`, and any other change stops the delivery with `touches_catalogue`. Then run `python -m app.check_fixtures`, each case's evidence check, and the tests that read fixtures: `test_check_fixtures`, `test_journey_evidence`, `test_journey_stats`'s file check, `test_link_preview` and `test_practice`, leaving out the link-preview tests that call a running app. They run from the worktree in an environment `uv` builds from its `requirements.txt` under the store, so the owner's virtual environment is never changed. A failure stops the delivery with its output, and nothing is pushed. The onboarding tests need the browser stack and run in CI.
+3. Push, and open one pull request with the owner's `gh` session. Its body opens with the review notes: per challenge, every editorial flag with the text it quotes, every templated slot and every `unsure` review answer. It then lists, per challenge, the function, the change's pull request and the two commits its cut compares, the consequence's pull request and its two commits, the table's rows with what each returned at those four commits, every gate with its result, each review answer, the quality signals and the model cost.
+4. Stop there. `.gitattributes` marks each case's `evidence/bundle.json` as generated, so GitHub collapses it and the diff shows what a reader sees. The owner merges or closes it. A merge deploys to production like any change, which serves as the review environment while the owner is its only user. A challenge that falls short is closed, never edited. Closing the pull request, or a later one of the owner's that removes a case, withdraws it.
+`policy.yaml`'s `delivery` names the repository, the base branch, the remote and the number of challenges one pull request carries, two today. The local worktree and branch are removed after every delivery.
 
 ### Modes
 
-Auto mode is granted at two levels. A family first qualifies for auto as a whole, and a qualified family is then switched to auto one repository at a time. `policy.yaml` records both: `families.<key>.auto_qualified` and `modes.<profile>.<family>`. Every pair starts in shadow, either level changes only by a pull request to `policy.yaml`, and the policy loader refuses a profile in auto for a family that is not qualified.
-
-A family qualifies when all of these hold:
-
-- The acceptance tests for that family in [section 15](#15-acceptance) pass.
-- Ten consecutive shadow journeys of that family, from at least two repositories, passed a fidelity audit with no critical defect.
-- At least seven of those ten were judged worth presenting in a human reading ([section 11](#11-journey-quality)).
-- None of the ten was edited by hand.
-- App changes A1 through A5 in [section 14](#14-changes-to-licode) are on `main`.
-- Probe P5 passed.
-
-A qualified family may then run in auto on one profile when that profile's three most recent shadow journeys of the family each passed a fidelity audit with no critical defect, were judged worth presenting, and were not edited by hand. Those three may be among the family's ten. A profile that contributed none of the ten therefore stays in shadow until it has three of its own.
-
-Returning to shadow follows the same two levels. A critical defect withdraws the family's qualification, which returns every profile to shadow. Two of any five read journeys from one profile that are not worth presenting return that profile alone.
+Auto mode, which would have merged a pull request once CI passed, was never built and is removed. [The curator's history](curator-history.md#3-what-the-refactor-removed) records it.
 
 ### Fidelity audit
 
@@ -999,13 +982,13 @@ The auditor checks the published case against its bundle, after the human readin
 | A behaviour or a fact about the code is claimed beyond what its evidence holds |
 | Shown code is not what upstream held |
 
-The audit follows the same sample as the human reading. One critical defect withdraws the family's qualification, which returns it to shadow for every profile, withdraws the case, and marks for audit every published case built with the same prompt and policy hashes. Two reports of "the record is wrong" from different accounts mark a case for a fidelity audit within seven days.
+The audit follows the same sample as the human reading. One critical defect withdraws the case and marks for audit every published case built with the same prompt and policy hashes. Two reports of "the record is wrong" from different accounts mark a case for a fidelity audit within seven days.
 
 Ten clean journeys say little about the rate: with no defect in ten independent journeys the one-sided 95% upper bound on the defect rate is 26%, in thirty it is 9.5%, and in sixty 4.9%. The gates carry the weight. The audit exists to catch a failure the gates share.
 
 ### Revision and withdrawal
 
-A later discovery, such as a second correction, rebuilds the journey from the same cut with `revision` one higher and a dated `corrections` entry saying what changed. A withdrawn case keeps its folder and its address with a `withdrawn` entry and leaves its track's `cases` for the track's `withdrawn` list. Neither needs a migration once A3 is in.
+The curator never rebuilds or revises a case on `main`. A later discovery about a published case is the owner's to act on, and a case is withdrawn by a pull request of the owner's that removes it.
 
 ## 14. Changes to LiCode
 
@@ -1067,9 +1050,9 @@ The review timestamps recorded on 31 October, 2018-09-14 12:07:27 UTC for `857e9
 | Families | No stage's code names a family. A test registers a stub family whose central claim is an `attributed_position` and whose record names no evidence builder and no family gate. A hand-built episode and plan for it pass every universal gate, and no lineage gate is evaluated. The same plan with an `interpretation` as its central claim fails W2. A family that `policy.yaml` does not enable gives `family_not_enabled` |
 | Plan | The lineage skeleton gives the beats of [section 9](#9-planning-the-journey) for the reference episode. An exhibit disclosed at entry whose version is dated after the boundary fails T1. A plan with no decision validates, and so does a plan with two |
 | Adapter | The reference plan renders to one case, with its context. Plans with no decision, with two decisions, with five options, and with an `objected` event each come back `Unrendered` with their reason and are stored under `plans/`. A slot over its limit fails P1 before rendering. No module outside `adapters/licode_case.py` and `services/write.py` contains the words `carry`, `echo` or `unwind` as a field name |
-| Quality | Signals are computed for the reference plan, with `input_untested` true. An editorial flag changes no gate's result, and a flagged challenge is blocked from delivery with `editorial_flag_open`. A reading with Coherent answered no is not worth presenting |
+| Quality | Signals are computed for the reference plan, with `input_untested` true. An editorial flag changes no gate's result and blocks no delivery. A reading with Coherent answered no is not worth presenting |
 | Gate R1 | A response bound only to a merge fails R1, and a refused response's template states the consequence's observed result |
-| Repair | A draft with one refused sentence sends back that slot alone, and every other slot's text is byte-identical afterwards. A slot refused through both rounds takes its template, which passes P2 to P7 and is sent to no review. A refused `aside` is dropped. A refused payoff stops the journey. `templated_slots` names each templated slot, and a challenge with a templated response is blocked from delivery with `response_templated` |
+| Repair | A draft with one refused sentence sends back that slot alone, and every other slot's text is byte-identical afterwards. A slot refused through both rounds takes its template, which passes P2 to P7 and is sent to no review. A refused `aside` is dropped. A refused payoff stops the journey. `templated_slots` names each templated slot, and the delivery's pull request lists each one first |
 
 ### The unseen run
 
@@ -1109,41 +1092,7 @@ Every candidate's requests, bytes, tokens, seconds and cost are logged whether i
 
 ## 18. Milestones and work packages
 
-The coordinator freezes the contracts and captures the reference episode's responses. Four workers then build against the same files in parallel, the coordinator joins them, and publication comes only after the unseen run. M0 through M6 build F1, F2 and F3 and nothing else.
-
-| Milestone | Work | Done when |
-| --- | --- | --- |
-| M0 | `contracts.py` with the plan and family records, the registry holding F1 and F2, `policy.yaml`, the Requests profile, the abstention reasons, golden captures of every response the reference episode needs, and probes P1 to P3 below | The contracts load the golden files, P1 to P3 have recorded answers, and the stub-family test of [section 15](#15-acceptance) passes against hand-built records |
-| M1 | Store, sources, the harness (A1), the sandbox, probe proposal from test diffs, attribution, `assemble`, discovery, the four profiles of the unseen run, then probe P4 | From the seed alone and offline, the reference table, attribution, relationships, events and releases match [section 15](#15-acceptance), and P4 has a recorded answer |
-| M2 | `cut`, `distil`, the F1 and F2 skeleton, `frame`, `reveal`, both reviews, `validate`, the signals and the editorial read, the `licode_case` adapter, `write` | The two reference plans validate and render into a scratch copy of the fixtures from which the two hand-written redirect cases were removed, so K1 does not drop them. The cases pass `check_fixtures`, and each mutation test in the table fails its gate |
-| M2b | Rulebook 3 on the development profiles: F3, hunks inside a member, repair by slot with fallbacks, the 48-month window, and the two asynchronous development profiles | Two replays with no model report how many of the 53 discriminating development fixes fit as F3, how many of them stop with `no_report`, and how many of the 13 size stops fit with hunks. Every rulebook 3 prompt change is made before the reference pair is recorded again, once. Then, with policy and prompts frozen, development yields three passing journeys from two repositories, a pair counting as one. After the first 10 journeys composed under rulebook 3, the build stops and reports the pass count, the cost per composed journey, and the refusals by slot, and spends nothing further when none of the 10 passed. Development model spend is capped at 20 US dollars in all, the unseen run keeps its own 15, and an episode keeps its 1.50 |
-| M3 | The unseen run, after M2b | The run's report exists and meets its condition, or expansion stops with the report |
-| M4 | A2, A4, A5, `deliver` in shadow mode, the workflow, the publish token, then probe P5 | A shadow pull request holding one unseen pair passes CI with no hand edit, the pair loads on the local site, and P5 has a recorded answer |
-| M5 | A3, the fidelity audit and human reading records, reader figures, withdrawal, revision | A case is read, audited, withdrawn and revised on the local stack with a kept call still readable |
-| M6 | Auto mode for the lineage family on the profiles that meet the conditions of [section 13](#13-publication-audit-and-withdrawal) | A journey is merged and deployed with nobody acting |
-| M7 | Further families from [section 3](#3-families), each with its record, evidence builder, skeleton and an acceptance table added to this file first. The second sandbox tier, probes from reports and from the model, A6, `archive_event`. A second adapter or an app change, when a family's plans do not fit `licode_case` | Each passes its own acceptance table and starts in shadow |
-
-| Worker | Owns | Builds against |
-| --- | --- | --- |
-| Coordinator | `contracts.py`, `families.py`, `policy.yaml`, profiles, `cli.py`, `commands.py`, this file, CI, every change under `app/` and `frontend/` | Everything |
-| A, store and sources | `adapters/store.py`, `github_rest.py`, `github_graphql.py`, `git_objects.py`, `services/fetch.py`, `discover.py` | The golden captures |
-| B, evidence | `app/evidence_harness.py` with the coordinator, `curator/sandbox/`, `adapters/sandbox.py`, `domain/attribution.py`, `services/observe.py`, `assemble.py` | Blobs from the golden clone |
-| C, planning | `domain/cut.py`, `elision.py`, `plan.py`, `prose.py`, `adapters/model.py`, `services/compose.py`, `prompts/` | A frozen `Episode` file for the reference episode, and recorded model replies |
-| D, validation and delivery | `domain/gates.py`, `services/validate.py`, `evaluate.py`, `adapters/licode_case.py`, `write.py`, `publish.py`, `audit.py`, `adapters/forge.py`, `tests/acceptance/` | Hand-built valid and invalid plans, never C's output as its oracle |
-
-A to D start after M0. B and C use an in-memory store until A's lands. No worker changes a contract. A needed change goes to the coordinator, who changes the contract, this file and the golden files together.
-
-### Feasibility probes
-
-Each probe answers one question that could not be settled from git, and each has a behaviour that holds until it is answered. P1 to P3 need only the GitHub APIs and the events archive, so M0 answers them. P4 needs the harness, the sandbox, probe proposal and discovery, so it runs as the last step of M1, and its answer decides, before M3 starts, whether the second sandbox tier moves ahead of the unseen run. P4 records counts and reasons only: no harness rule changes in response to a P4 failure before the unseen run, so the four repositories stay unseen by the rules. P5 needs the publish token, which exists from M4, and it gates only M6.
-
-| Probe | Question | Until answered | If the answer is no |
-| --- | --- | --- | --- |
-| P1 | Does `userContentEdits` return the text of each edit for bodies and comments edited since 2018? | `edit_history` is off. Edited text is `unknown` | It stays off. Nothing shown before a decision depends on it |
-| P2 | Do reviews and review comments on old pull requests still carry `commit_id` and `original_commit_id` that git can fetch? | F1 and F2 do not need them. They use merge parents | A family that cuts at a review revision is limited to pull requests where they do |
-| P3 | Does the public events archive hold the body of an issue or comment as of each event, under the repository's earlier names? | `archive_event` is off | It stays off |
-| P4 | How many of 100 fixes with tests in the four unseen repositories have a target the harness can reach? | Unknown yield | Below one in five, the second sandbox tier moves ahead of M3 |
-| P5 | Does a pull request opened with the publish token start CI, and can the curator read that run's conclusion for the pushed commit? | Shadow mode only | Auto mode waits for a token that can |
+The milestones M0 to M7, the split among four workers and the feasibility probes P1 to P5 planned the first build. They are kept in [the curator's history](curator-history.md#4-the-first-build-plan), where the labels elsewhere in this document point.
 
 ## 19. Assumptions and limits
 
@@ -1155,7 +1104,7 @@ Each probe answers one question that could not be settled from git, and each has
 - The model has read the public history of well-known projects. T2 keeps later text out of the blind stage's input, and T3 and T4 catch what the model brings from memory only when it surfaces as a token or a listed word. The blind review and the audit are the remaining checks.
 - A force-pushed commit was readable by hash eight years later in the one case tried. GitHub does not promise that, and a missing commit is a recorded gap that drops the cut.
 - Quoting short spans of public issues and release notes with a link follows the practice of the existing cases. The policy classes in S3 are defaults set by the owner, and nothing here is legal advice.
-- Whether engineers return to these journeys is not something the curator can establish. The gates make a journey true and bounded. The human readings and reader figures of [section 11](#11-journey-quality) are the only evidence of interest, and they start at zero. Neither the signals nor the editorial read stands in for them.
+- Whether engineers return to these journeys is not something the curator can establish. The gates make a journey true and bounded. The human readings of [section 11](#11-journey-quality) are the only evidence of interest, and they start at zero. Neither the signals nor the editorial read stands in for them.
 - The situations in [section 3](#3-families) beyond F1, F2 and F3 have contracts and gates that admit them, and no evidence builder, skeleton or acceptance table. The stub-family test shows the pipeline does not exclude them. It does not show that any of them yields good journeys.
 - A plan's prose is written to one adapter's slot limits. A second adapter with other limits needs `frame` and `reveal` run again. The episode, its evidence and the skeleton are reused.
 - F3 may read as an obvious approval. No gate can tell, and only the human reading's Substantive answer does. If most F3 journeys read that way, the family is disabled in `policy.yaml` and the pair stands alone.
@@ -1198,7 +1147,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 10, P9 | The payoff may not name the repository as `owner/name`, the project as a capitalised name or in backticks, a shown file, or an identifier written as code. A project or identifier that is also an ordinary word, such as "requests" or "url", stays usable as the word | A case-insensitive match refused a payoff about HTTP requests |
 | 9, 10 | Frame runs T3 and T4, and reveal runs P2 to P7, P9 to P11, E4 and E6, on their own drafts with the gates' own functions, before the reviews are paid for. A failure goes back to the writer as the one retry | Gates that only validation applied dropped drafts the retry could have fixed |
 | 9 | Frame returns three candidates for every slot, best first, and code keeps the first of each that passes its own checks. A detail carries its option's cites and grounding | The model counted characters poorly and lost both attempts to a situation of 126 characters. Rulebook 3 asks for three candidates of every frame slot |
-| 9, P8 | An `unsure` from the second review passes P8 in shadow mode and heads the pull request. In auto mode it fails P8 | Section 9 says an `unsure` is listed in shadow mode and drops the candidate in auto mode. P8 required `yes` in both |
+| 9, P8 | An `unsure` from the second review passes P8 and heads the pull request | P8 required `yes`, and every delivery is read by the owner |
 | 9, B1 and B2 | The blind review judges B2 by truth, not completeness, and B1 treats a true statement of behaviour as no verdict | The reviewer refused true situations for leaving out a branch, and true descriptions of the old behaviour as hints |
 | 9, U1 | U1 covers every sentence but the payoff, which U3 and U4 judge | The second review refused a general rule in the payoff for covering more than the one observed case, which is what a payoff states |
 | 5 | A reference into code selects lines. A reference into quotable text, release notes included, selects characters | Section 5 said lines for any blob, and release notes are blobs that are quoted |
@@ -1231,7 +1180,6 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 9 | The brief tells both writer and blind review whether the reader already meets the failure, and the frame brief lists the family's T4 words. Rulebook 2's B1 text had a sentence split around the rest of the rule, and it is rewritten whole | B1 and T4 differ by family |
 | 10, T4 | A family's record lists every word form it refuses. F2 and F3 list only the past forms of an outcome: merged, landed, released, shipped, reverted and reverting | An option label such as "Merge `should_strip_auth`" names the action under decision, so "merge" stays allowed |
 | 11 | `alternative_voiced` is recorded for every plan, as whether someone other than the author commented in review before the boundary | Code cannot tell an objection from agreement in a comment |
-| 13 | Under auto mode, a plan with more than a third of its later slots templated is delivered in shadow. This rule waits for `deliver`, which M4 builds | Nothing is delivered before M4 |
 | 9 | After templating, a templated sentence has no review finding, every other sentence keeps the verdict its text was given, and a rule refused only for sentences that took templates no longer holds against the journey | P8 read the refusal of a sentence that a template had replaced, and stopped a journey whose every shown sentence held |
 | 9, 10 | Frame runs P3 and P4 on every candidate of every slot, against the shown code | Reveal refused both attrs 675 journeys for a frame label in backticks that no shown code held, which reveal cannot repair |
 | 10, P1 to P5 | The entry's title, the pull request's own as of the boundary, is held to none of the writer's slot and prose rules | packaging 1299 stopped at P1 for a 62-character title, and click 3434 at P3 for a title that names an issue number |

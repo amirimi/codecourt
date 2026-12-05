@@ -234,7 +234,8 @@ class ReplayMiss(RuntimeError):
 
 
 class DeliveryRepository(Protocol):
-    """The LiCode repository a delivery branches from: the cases on its base, and one worktree per delivery branch."""
+    """The LiCode repository a delivery branches from: the cases on its base, one worktree per delivery branch, and the
+    existing files a branch changed or deleted."""
 
     def base_cases(self) -> frozenset[str]: ...
 
@@ -243,6 +244,8 @@ class DeliveryRepository(Protocol):
     def branch(self, name: str) -> Path: ...
 
     def commit(self, root: Path, message: str) -> None: ...
+
+    def modified(self, root: Path) -> tuple[str, ...]: ...
 
     def push(self, root: Path, name: str) -> None: ...
 

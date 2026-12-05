@@ -5,11 +5,10 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-import yaml
-
 from curator.adapters.licode_case import LicodeCase
 from curator.adapters.licode_contract import Checkout
 from curator.domain.profile import Profile
+from curator.services.reference import without_cases
 
 HAND_WRITTEN_PAIR = ("redirect-auth-root-uri", "redirect-auth-default-ports")
 
@@ -19,14 +18,7 @@ def scratch_tree(licode: Checkout, root: Path, removed: tuple[str, ...]) -> Path
     folders and tracks, and the harness at its contract path so a case's `evidence/check.py` finds it by walking up."""
     tree = root / licode.contract.fixtures
     shutil.copytree(licode.fixtures(), tree)
-    for key in removed:
-        shutil.rmtree(tree / "cases" / key)
-    for path in (tree / "journeys").glob("*.yaml"):
-        document = yaml.safe_load(path.read_text())
-        kept = [key for key in document["cases"] if key not in removed]
-        if kept != document["cases"]:
-            document["cases"] = kept
-            path.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
+    without_cases(tree, removed)
     harness = root / licode.contract.evidence_harness
     harness.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(licode.harness(), harness)

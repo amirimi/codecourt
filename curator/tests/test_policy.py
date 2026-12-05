@@ -10,30 +10,15 @@ def raw_policy() -> dict:
     return yaml.safe_load(policy_file().read_text())
 
 
-def test_every_family_starts_in_shadow_and_none_is_qualified_for_auto(policy):
-    assert all(not entry.auto_qualified for entry in policy.families.values())
-    assert {mode for modes in policy.modes.values() for mode in modes.values()} == {"shadow"}
-
-
-def test_a_profile_in_auto_for_a_family_that_has_not_qualified_is_refused():
+def test_the_policy_holds_no_publication_mode():
     document = raw_policy()
-    document["modes"]["psf-requests"]["lineage"] = "auto"
-    with pytest.raises(PolicyError, match="not qualified"):
-        check_policy(Policy.model_validate(document), REGISTRY)
-
-
-def test_a_qualified_family_may_run_in_auto_on_one_profile_while_others_stay_in_shadow():
-    document = raw_policy()
-    document["families"]["lineage"]["auto_qualified"] = True
-    document["modes"]["psf-requests"]["lineage"] = "auto"
-    policy = check_policy(Policy.model_validate(document), REGISTRY)
-    assert policy.mode("psf-requests", "lineage") == "auto"
-    assert policy.mode("encode-httpx", "lineage") == "shadow"
+    assert "modes" not in document and "auto_episodes_per_week" not in document
+    assert all(set(entry) == {"enabled"} for entry in document["families"].values())
 
 
 def test_a_policy_naming_an_unknown_family_is_refused():
     document = raw_policy()
-    document["families"]["F9"] = {"enabled": True, "auto_qualified": False}
+    document["families"]["F9"] = {"enabled": True}
     with pytest.raises(PolicyError, match="F9"):
         check_policy(Policy.model_validate(document), REGISTRY)
 

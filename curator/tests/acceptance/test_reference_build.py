@@ -15,13 +15,15 @@ import yaml
 from curator.adapters.licode_case import LicodeCase
 from curator.adapters.licode_contract import Checkout
 from curator.adapters.store import FileStore
-from curator.cli import FunctionReport, build_function, policy_and_profile, recorded_time, replay_adapters
+from curator.services.funnel import FunctionReport
+from curator.cli import build_function, policy_and_profile, recorded_time, replay_adapters
 from curator.services.reference import REFERENCE, reference_tree
 from tests.conftest import GOLDEN
 
 
 FROZEN = GOLDEN / "reference-build"
 DIGESTS = GOLDEN / "reference-build-digests.json"
+WRITTEN = f"{REFERENCE.track}-2"
 
 
 @dataclass(frozen=True)
@@ -60,7 +62,7 @@ def test_4718_is_fixed_by_4851_which_held_and_its_journey_passes_every_gate_and_
     assert build.passed, [journey.stopped for journey in build.journeys]
     assert [journey.family for journey in build.journeys] == ["lineage"]
     assert all(gate.passed for gate in build.journeys[0].gates)
-    assert build.written == "requests-credentials"
+    assert build.written == WRITTEN
     assert report.lines() == [
         "857e9b7a\tfixed\tfixed by ea9436a5, ends held",
         "ea9436a5\theld\t4 rows flipped",
@@ -76,11 +78,11 @@ def test_the_cut_is_4718_as_merged_against_its_own_base(built):
     assert (code.reviewed[:8], code.base[:8], code.teaching_base[:8]) == ("857e9b7a", "dd754d13", "dd754d13")
 
 
-def test_the_case_follows_the_existing_cases_in_its_track_and_holds_a_context(built, licode):
+def test_the_case_opens_a_new_track_beside_the_one_on_main_and_holds_a_context(built, licode):
     tree = built.tree
-    document = yaml.safe_load((tree / "journeys" / "requests-credentials.yaml").read_text())
+    document = yaml.safe_load((tree / "journeys" / f"{WRITTEN}.yaml").read_text())
     assert len(new_cases(licode, tree)) == 1
-    assert document["cases"][-1:] == new_cases(licode, tree)
+    assert document["cases"] == new_cases(licode, tree)
     case = yaml.safe_load((tree / "cases" / new_cases(licode, tree)[0] / "case.yaml").read_text())
     assert case["context"]
 
@@ -90,7 +92,7 @@ def test_licode_loads_the_fixtures_with_the_new_cases(built, licode):
     checked = built.target.check_fixtures(tree)
     assert checked.passed, checked.detail
     cases = len([path for path in (licode.fixtures() / "cases").iterdir() if path.is_dir()]) - len(REFERENCE.removed) + len(new_cases(licode, tree))
-    journeys = len(yaml.safe_load((licode.fixtures() / "journeys.yaml").read_text())["journeys"])
+    journeys = len(yaml.safe_load((licode.fixtures() / "journeys.yaml").read_text())["journeys"]) + 1
     assert f"{cases} cases in {journeys} journeys" in checked.detail
 
 
@@ -128,5 +130,5 @@ def test_the_replayed_case_and_its_track_are_byte_for_byte_the_frozen_build(buil
     """A replay reads its clock from the store, so every file is the same on every run and on every day."""
     expected = json.loads(DIGESTS.read_text())
     (key,) = new_cases(licode, built.tree)
-    track = hashlib.sha256((built.tree / "journeys" / f"{REFERENCE.track}.yaml").read_bytes()).hexdigest()
+    track = hashlib.sha256((built.tree / "journeys" / f"{WRITTEN}.yaml").read_bytes()).hexdigest()
     assert (key, digests(built.tree / "cases" / key), track) == (expected["key"], expected["files"], expected["track"])

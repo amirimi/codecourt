@@ -919,16 +919,14 @@ def gate_p7(context: GateContext) -> GateResult:
     return verdict("P7", problems)
 
 
-def tolerated(context: GateContext, answer: str) -> bool:
-    """An `unsure` from the second review stops a journey in auto mode, and in shadow mode heads its pull request."""
-    if answer == "yes":
-        return True
-    return answer == "unsure" and context.policy.mode(context.evidence.episode.profile, context.family.key) == "shadow"
+def tolerated(answer: str) -> bool:
+    """An `unsure` from the second review passes and heads the challenge's pull request, where the owner reads it."""
+    return answer in ("yes", "unsure")
 
 
 def gate_p8(context: GateContext) -> GateResult:
     findings = [(finding.rule, finding.verdict) for finding in context.composition.findings]
-    accepted = [(rule, "yes") if tolerated(context, answer) else (rule, answer) for rule, answer in findings if rule not in BLIND_RULES]
+    accepted = [(rule, "yes") if tolerated(answer) else (rule, answer) for rule, answer in findings if rule not in BLIND_RULES]
     problems = rule_answers(accepted, JOURNEY_RULES)
     problems.extend(
         f"the review did not answer yes on {rule}"

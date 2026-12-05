@@ -1,7 +1,8 @@
 """Write: the hand-built pair, rendered and written into a scratch copy of the fixtures from which the two hand-written
 redirect cases were removed, passes LiCode's fixture check, and writing twice changes nothing. With the hand-written
-cases present, K1 drops both. Placement fills a track to eight and continues in `<key>-2`, and a missing track is
-created with its `service` and its `journeys.yaml` entry."""
+cases present, K1 drops both. A track LiCode's `main` holds is closed, so new cases start `<key>-2` and the track on
+`main` keeps its bytes. Placement fills a track to eight and continues in the next one, and a missing track is created
+with its `service` and its `journeys.yaml` entry."""
 
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from curator.domain.contracts import ZERO_USAGE, Bundle, CaseDraft
 from curator.domain.families import LINEAGE
 from curator.domain.profile import Profile, TrackProfile
 from curator.services.evaluate import signals
-from curator.services.write import place, write, write_case
+from curator.services.write import place, published_tracks, write, write_case
 from tests.acceptance import edits
 from tests.acceptance.edits import Run
 from tests.acceptance.fixture_tree import HAND_WRITTEN_PAIR, adapter, scratch_tree
@@ -71,22 +72,32 @@ def snapshot(tree: Path) -> dict[str, bytes]:
 def test_the_pair_written_into_the_fixtures_passes_check_fixtures_and_writing_twice_changes_nothing(tmp_path, requests_profile, licode, licode_python):
     tree = scratch_tree(licode, tmp_path, HAND_WRITTEN_PAIR)
     cases = episode_cases(licode, requests_profile)
-    assert write(cases, tree, requests_profile) == "requests-credentials"
-    track = yaml.safe_load((tree / "journeys" / "requests-credentials.yaml").read_text())
-    assert track["cases"][-1:] == [draft.key for draft, _ in cases]
+    closed = published_tracks(licode.fixtures())
+    assert write(cases, tree, requests_profile, closed) == "requests-credentials-2"
+    track = yaml.safe_load((tree / "journeys" / "requests-credentials-2.yaml").read_text())
+    assert track["cases"] == [draft.key for draft, _ in cases]
     assert (tree / "cases" / cases[0][0].key / "evidence" / "bundle.json").is_file()
     written = yaml.safe_load((tree / "cases" / cases[0][0].key / "case.yaml").read_text())
     assert written["taken"] == "carry"
     fixtures = adapter(licode, requests_profile, licode_python).check_fixtures(tree)
     assert fixtures.passed, fixtures.detail
     before = snapshot(tree)
-    write(cases, tree, requests_profile)
+    write(cases, tree, requests_profile, closed)
     assert snapshot(tree) == before
+
+
+def test_a_track_on_main_keeps_its_bytes_when_new_cases_are_written(tmp_path, requests_profile, licode):
+    tree = scratch_tree(licode, tmp_path, ())
+    before = (tree / "journeys" / "requests-credentials.yaml").read_bytes()
+    cases = episode_cases(licode, requests_profile)
+    renamed = tuple((draft.model_copy(update={"key": f"{draft.key}-new"}), bundle.model_copy(update={"case": f"{draft.key}-new"})) for draft, bundle in cases)
+    assert write(renamed, tree, requests_profile, published_tracks(licode.fixtures())) == "requests-credentials-2"
+    assert (tree / "journeys" / "requests-credentials.yaml").read_bytes() == before
 
 
 def test_each_written_case_passes_its_evidence_check_against_the_real_harness(tmp_path, requests_profile, licode, licode_python):
     tree = scratch_tree(licode, tmp_path, HAND_WRITTEN_PAIR)
-    write(episode_cases(licode, requests_profile), tree, requests_profile)
+    write(episode_cases(licode, requests_profile), tree, requests_profile, published_tracks(licode.fixtures()))
     result = adapter(licode, requests_profile, licode_python).check_evidence(tree)
     assert result.passed, result.detail
 
@@ -107,7 +118,7 @@ def test_a_full_track_continues_in_a_second_track_titled_ii(tmp_path, requests_p
     document["cases"] = [f"case-{index}" for index in range(8)]
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     keys = tuple(draft.key for draft, _ in cases)
-    assert place(tree, requests_profile, keys, ("requests/sessions.py",)) == "requests-credentials-2"
+    assert place(tree, requests_profile, keys, ("requests/sessions.py",), frozenset()) == "requests-credentials-2"
     second = yaml.safe_load((tree / "journeys" / "requests-credentials-2.yaml").read_text())
     assert second["title"] == "Where credentials go II"
     assert second["cases"] == list(keys)
@@ -126,7 +137,7 @@ def test_a_missing_track_is_created_with_its_service_and_listed_in_practice(tmp_
     )
     profile = requests_profile.model_copy(update={"tracks": (redirects, *requests_profile.tracks)})
     tree = scratch_tree(licode, tmp_path, ())
-    assert write(episode_cases(licode, profile), tree, profile) == "requests-redirects"
+    assert write(episode_cases(licode, profile), tree, profile, published_tracks(licode.fixtures())) == "requests-redirects"
     created = yaml.safe_load((tree / "journeys" / "requests-redirects.yaml").read_text())
     assert 1 <= len(created["service"]) <= 4
     assert all(part["signature"].startswith("def ") for part in created["service"])

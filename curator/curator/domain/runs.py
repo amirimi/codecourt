@@ -11,6 +11,7 @@ from curator.domain.contracts import Frozen, ModelRoute, Usage
 
 RunCommand = Literal["build", "run", "replay", "record reference", "deliver"]
 RunMode = Literal["live", "replay", "live_model"]
+TraceStage = Literal["table", "seed", "build", "written"]
 
 
 class CandidateRecord(Frozen):
@@ -115,11 +116,25 @@ class CaseRecord(Frozen):
     flags: tuple[str, ...] = ()
 
 
+class FunctionTrace(Frozen):
+    """Where one function a build tabled ended: at its table with no behaviour change, at the seed when no change was
+    built, at a build that stopped, or written. `code` is the stop's code and `reason` its full text, and `cases` are
+    the challenges it wrote."""
+
+    function: str
+    stage: TraceStage
+    code: str
+    reason: str
+    cost_usd: float
+    cases: tuple[str, ...]
+
+
 class RunManifest(Frozen):
     """`tree` is the store object listing the fixture tree as it stood before the run, so a replay starts from the same
     tree. `clock` is the time a replay read, so replaying a replay reads it again. `mode` says what answered: everything
     live, everything from the store, or the live model over a store that answered everything else. `requests` holds
-    every request the run sent to the live model, in order, and is empty for a replay."""
+    every request the run sent to the live model, in order, and is empty for a replay. `traces` holds where each tabled
+function ended, and is empty in a record written before stage paths were kept."""
 
     id: str
     command: RunCommand
@@ -140,3 +155,4 @@ class RunManifest(Frozen):
     journeys: tuple[JourneyRecord, ...]
     cases: tuple[CaseRecord, ...]
     requests: tuple[ModelCall, ...]
+    traces: tuple[FunctionTrace, ...] = ()

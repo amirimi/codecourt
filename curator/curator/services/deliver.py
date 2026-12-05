@@ -1,12 +1,15 @@
 """`curator deliver`: shadow delivery of built challenges as one pull request (docs/curator.md section 13).
 
-The challenges builds wrote into a fixture tree are listed oldest first, and any already on the base branch or in an
-open curator pull request is skipped. A challenge with a response that fell back to its template or an editorial flag
-is blocked with that reason and never delivered. The policy's number of them goes onto a new branch from the base, one commit
-each, placed into their tracks as `write` places them, with the stats file's journey lists rewritten and the link-preview
-cards rendered. LiCode's own checks and the tests that read fixtures then run on that checkout, and a failure discards
-the branch before anything is pushed. Otherwise the branch is pushed and one pull request is opened, which
-the owner merges, edits or closes. The local worktree and branch are removed either way. Nothing here merges."""
+The challenges builds wrote into a fixture tree are listed oldest first. One already delivered to the base branch, or
+carried by an open curator pull request, is skipped, and one whose key the base holds with another bundle is blocked
+with `case_exists`, because the curator adds to the catalogue and never edits it. Editorial flags and templated slots
+block nothing: the pull request body lists them first for the owner. The policy's number of challenges goes onto a new
+branch from the base, one commit each, placed as `write` places them outside every track the base holds, with the stats
+file's journey lists rewritten and the link-preview cards rendered. The branch may change no existing file besides the
+journey list and the stats file, and `touches_catalogue` stops it otherwise. LiCode's own checks and the tests that
+read fixtures then run on that checkout, and a failure discards the branch before anything is pushed. Otherwise the
+branch is pushed and one pull request is opened, which the owner merges or closes. The local worktree and branch are
+removed either way. Nothing here merges."""
 
 from __future__ import annotations
 
@@ -16,14 +19,13 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from curator.domain.contracts import Bundle
-from curator.domain.outcome import weak_output
 from curator.domain.policy import DeliveryPolicy
 from curator.domain.profile import Profile
 from curator.domain.review_body import review_body
 from curator.domain.runs import CandidateRecord
 from curator.services.ports import AppChecks, DeliveryRepository, PullRequests
 from curator.services.validate import first_failure
-from curator.services.write import case_folder, journey_stats, place
+from curator.services.write import case_folder, journey_stats, place, published_tracks
 
 
 
@@ -34,17 +36,19 @@ class Layout:
     fixtures: PurePosixPath
     stats: PurePosixPath
 
+    def editable(self) -> frozenset[str]:
+        """The existing files a delivery may change: the journey list and the stats file."""
+        return frozenset({str(self.fixtures / "journeys.yaml"), str(self.stats)})
+
 
 @dataclass(frozen=True)
 class Candidate:
-    """A built challenge to deliver. `update` marks one whose case the base already holds with a different bundle,
-    which a rebuild replaces whole."""
+    """A built challenge to deliver, which the base does not hold."""
 
     key: str
     folder: Path
     bundle: Bundle
     profile: Profile
-    update: bool
 
     def paths(self) -> tuple[str, ...]:
         return tuple(dict.fromkeys(excerpt.path for excerpt in self.bundle.excerpts if excerpt.kind == "change"))
@@ -92,9 +96,10 @@ def profile_of(bundle: Bundle, profiles: dict[str, Profile]) -> Profile:
     return profiles[repository]
 
 
-def candidates(tree: Path, repository: DeliveryRepository, carried: frozenset[str], profiles: dict[str, Profile], layout: Layout) -> list[Candidate]:
-    """The built challenges not yet delivered: new ones, and ones the base holds whose rebuilt bundle differs. A case
-    an open curator pull request carries waits for that pull request."""
+def candidates(tree: Path, repository: DeliveryRepository, carried: frozenset[str], profiles: dict[str, Profile], layout: Layout, delivery: Delivery) -> list[Candidate]:
+    """The built challenges the base does not hold. A case an open curator pull request carries waits for that pull
+    request, one the base holds with the same bundle was delivered already, and one it holds with another bundle is
+    blocked, since the catalogue on the base is never edited."""
     base = repository.base_cases()
     found = []
     for _, key in built_keys(tree):
@@ -102,17 +107,16 @@ def candidates(tree: Path, repository: DeliveryRepository, carried: frozenset[st
             continue
         folder = case_folder(tree, key)
         data = (folder / "evidence" / "bundle.json").read_bytes()
-        update = key in base
-        if update and repository.base_file(str(layout.fixtures / "cases" / key / "evidence" / "bundle.json")) == data:
+        if key in base:
+            if repository.base_file(str(layout.fixtures / "cases" / key / "evidence" / "bundle.json")) != data:
+                delivery.note(key, "blocked", "case_exists: the base already holds this case, and the curator never edits it")
             continue
         bundle = Bundle.model_validate_json(data)
-        found.append(Candidate(key=key, folder=folder, bundle=bundle, profile=profile_of(bundle, profiles), update=update))
+        found.append(Candidate(key=key, folder=folder, bundle=bundle, profile=profile_of(bundle, profiles)))
     return found
 
 
 def commit_message(candidate: Candidate) -> str:
-    if candidate.update:
-        return f"Update the curated case {candidate.key}"
     return f"Add the curated case {candidate.key}"
 
 
@@ -122,27 +126,18 @@ def title(chosen: list[Candidate]) -> str:
     return f"Curated challenges for review: {chosen[0].key} and {len(chosen) - 1} more"
 
 
-def lay(root: Path, candidate: Candidate, layout: Layout) -> None:
-    """Copy one challenge into the checkout's fixtures, replacing the case it updates, place it in its track, and list
-    it in the stats file."""
+def lay(root: Path, candidate: Candidate, layout: Layout, closed: frozenset[str]) -> None:
+    """Copy one challenge into the checkout's fixtures, place it in a track the base does not hold, and list it in the
+    stats file."""
     fixtures = root / layout.fixtures
-    target = case_folder(fixtures, candidate.key)
-    if candidate.update:
-        shutil.rmtree(target)
-    shutil.copytree(candidate.folder, target)
-    place(fixtures, candidate.profile, (candidate.key,), candidate.paths())
+    shutil.copytree(candidate.folder, case_folder(fixtures, candidate.key))
+    place(fixtures, candidate.profile, (candidate.key,), candidate.paths(), closed)
     journey_stats(fixtures, root / layout.stats)
 
 
 def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, policy: DeliveryPolicy, profiles: dict[str, Profile], layout: Layout, today: date) -> Delivery:
     delivery = Delivery()
-    waiting = []
-    for candidate in candidates(tree, repository, pulls.open_cases(), profiles, layout):
-        blocked = weak_output(candidate.bundle)
-        if blocked is None:
-            waiting.append(candidate)
-        else:
-            delivery.note(candidate.key, "blocked", f"{blocked.reason}: {blocked.detail}")
+    waiting = candidates(tree, repository, pulls.open_cases(), profiles, layout, delivery)
     if not waiting:
         return delivery
     chosen, left = waiting[: policy.challenges], waiting[policy.challenges :]
@@ -164,15 +159,20 @@ def stop(delivery: Delivery, chosen: list[Candidate], reason: str) -> None:
 
 
 def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate], repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, layout: Layout) -> None:
-    """Commit each challenge with its cards, check the checkout, then push and open the pull request when the checks
-    pass."""
+    """Commit each challenge with its cards, check that no existing file but the editable ones changed, check the
+    checkout, then push and open the pull request when every check passes."""
+    closed = published_tracks(root / layout.fixtures)
     for candidate in chosen:
-        lay(root, candidate, layout)
+        lay(root, candidate, layout, closed)
         rendered = checks.render_cards(root)
         if not rendered.passed:
             stop(delivery, chosen, f"the cards did not render: {rendered.detail}")
             return
         repository.commit(root, commit_message(candidate))
+    touched = sorted(set(repository.modified(root)) - layout.editable())
+    if touched:
+        stop(delivery, chosen, f"touches_catalogue: the branch changes {', '.join(touched)}")
+        return
     stopped = first_failure(checks.check(root, chosen[0].profile))
     if stopped is not None:
         stop(delivery, chosen, f"{stopped.reason}: {stopped.detail}")

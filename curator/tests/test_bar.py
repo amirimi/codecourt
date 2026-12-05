@@ -83,7 +83,7 @@ def lines(manifests: tuple[RunManifest, ...]) -> dict[str, bool]:
 
 
 def test_three_delivered_challenges_from_two_repositories_that_replay_meet_every_line():
-    assert lines(proving()) == {"Repeatable": True, "Delivered": True, "Responses": True, "Editorial flags": True, "Reproducible": True, "Cost": True, "Cache": True}
+    assert lines(proving()) == {"Repeatable": True, "Delivered": True, "Reproducible": True, "Cost": True, "Cache": True}
 
 
 def test_two_delivered_challenges_or_one_repository_fail_the_delivered_line():
@@ -93,11 +93,10 @@ def test_two_delivered_challenges_or_one_repository_fail_the_delivered_line():
     assert not lines(one)["Delivered"]
 
 
-def test_a_templated_response_an_open_flag_or_a_missing_replay_fail_their_lines():
+def test_a_templated_response_or_an_open_flag_fails_no_line_and_a_missing_replay_fails_reproducible():
     builds = list(proving())
     builds[0] = build_manifest("build-a", "pypa-packaging", "packaging-1", templated=("accept.response",), flags=("answer_given_away",))
-    found = lines(tuple(builds))
-    assert not found["Responses"] and not found["Editorial flags"]
+    assert all(lines(tuple(builds)).values())
     without = tuple(manifest for manifest in proving() if manifest.id != "replay-build-a")
     assert not lines(without)["Reproducible"]
 

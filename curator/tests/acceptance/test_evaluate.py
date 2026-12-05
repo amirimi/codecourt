@@ -13,7 +13,6 @@ from curator.domain.evidence_text import sha256_of
 from curator.domain.families import LINEAGE
 from curator.services.evaluate import (
     EditorialAnswer,
-    delivery_mode,
     editorial_read,
     signals,
     untested_input_claim,
@@ -84,15 +83,6 @@ def test_an_editorial_flag_changes_no_gate_result(policy, limits):
     assert request.stage == "editorial"
     assert request.content.index("<before_the_decision>") < request.content.index("<after_the_decision>")
     assert "Editorial read" in request.system
-
-
-def test_under_auto_mode_a_plan_that_gives_the_answer_away_is_delivered_in_shadow():
-    given_away = (EditorialFlag(flag="answer_given_away", text="x"),)
-    overlapping = (EditorialFlag(flag="options_overlap", text="x"),)
-    assert delivery_mode("auto", given_away) == "shadow"
-    assert delivery_mode("auto", (EditorialFlag(flag="incoherent_order", text="x"),)) == "shadow"
-    assert delivery_mode("auto", overlapping) == "auto"
-    assert delivery_mode("shadow", ()) == "shadow"
 
 
 def test_a_reading_with_coherent_answered_no_is_not_worth_presenting():

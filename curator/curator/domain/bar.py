@@ -4,8 +4,9 @@ Repeatable reads the latest live eval on the current policy and prompts: every b
 and no difference in what code decides, which is each journey's outcome, its decisions' option roles and kept hunks,
 and its beats. Differences in claims, cited versions, templated slots, gate results and editorial flags are left to
 the report. The other lines read what `curator deliver` delivered and the build that wrote each challenge: three from
-two repositories under one policy and one prompts hash, no templated response, no editorial flag, a replay of the build
-that wrote the same files, its cost, and no cache miss whose prefix changed or that nothing explains.
+two repositories under one policy and one prompts hash, a replay of the build that wrote the same files, its cost, and
+no cache miss whose prefix changed or that nothing explains. Templated responses and editorial flags are review notes
+for the owner's reading (`specs/curator-refactor.md`), so no line of the bar counts them.
 """
 
 from __future__ import annotations
@@ -83,16 +84,6 @@ def delivered_line(cases: tuple[DeliveredCase, ...]) -> BarLine:
     return BarLine(measure="Delivered", met=met, detail=detail)
 
 
-def responses_line(cases: tuple[DeliveredCase, ...]) -> BarLine:
-    templated = [f"{found.case.key}: {slot}" for found in cases for slot in found.case.templated if slot.endswith(".response")]
-    return BarLine(measure="Responses", met=bool(cases) and not templated, detail="; ".join(templated) or f"no templated response in {len(cases)} delivered")
-
-
-def flags_line(cases: tuple[DeliveredCase, ...]) -> BarLine:
-    flagged = [f"{found.case.key}: {', '.join(found.case.flags)}" for found in cases if found.case.flags]
-    return BarLine(measure="Editorial flags", met=bool(cases) and not flagged, detail="; ".join(flagged) or f"none open in {len(cases)} delivered")
-
-
 def replayed(found: DeliveredCase, manifests: tuple[RunManifest, ...]) -> bool:
     for manifest in manifests:
         if manifest.command == "replay" and manifest.replays == found.build.id:
@@ -138,8 +129,6 @@ def bar(evals: tuple[EvalReport, ...], manifests: tuple[RunManifest, ...], polic
     return (
         repeatable(report),
         delivered_line(cases),
-        responses_line(cases),
-        flags_line(cases),
         reproducible_line(cases, manifests),
         cost_line(report, cases),
         cache_line(report, cases),

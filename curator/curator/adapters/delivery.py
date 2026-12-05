@@ -82,6 +82,10 @@ class GitWorktrees:
         run(["git", "add", "--all", *(path for path in self.checkout.contract.delivered_paths if (root / path).exists())], root, None)
         run(["git", "commit", "--quiet", "-m", message], root, None)
 
+    def modified(self, root: Path) -> tuple[str, ...]:
+        listed = run(["git", "diff", "--name-only", "--diff-filter=MDRT", f"{self.remote}/{self.base}", "HEAD"], root, None)
+        return tuple(line for line in listed.splitlines() if line)
+
     def push(self, root: Path, name: str) -> None:
         run(["git", "push", "--quiet", self.remote, name], root, None)
 

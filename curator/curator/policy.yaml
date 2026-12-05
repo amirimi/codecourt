@@ -1,5 +1,4 @@
-# Budgets, enabled families, publication modes, the model and its prices. Starting values to measure in the unseen
-# run, and none is a measured result. A mode changes only by a pull request to this file.
+# Budgets, enabled families, the model and its prices. Starting values to measure, and none is a measured result.
 rulebook: 4
 model:
   id: anthropic/claude-sonnet-5.5
@@ -32,22 +31,8 @@ budget:
   active_seconds: 900
   cost_usd: 1.50
 families:
-  lineage: {enabled: true, auto_qualified: false}
-  held: {enabled: true, auto_qualified: false}
-modes:
-  psf-requests: {lineage: shadow, held: shadow}
-  urllib3-urllib3: {lineage: shadow, held: shadow}
-  encode-httpx: {lineage: shadow, held: shadow}
-  pallets-werkzeug: {lineage: shadow, held: shadow}
-  kludex-starlette: {lineage: shadow, held: shadow}
-  pallets-click: {lineage: shadow, held: shadow}
-  pypa-packaging: {lineage: shadow, held: shadow}
-  python-attrs-attrs: {lineage: shadow, held: shadow}
-  marshmallow-code-marshmallow: {lineage: shadow, held: shadow}
-  agronholm-anyio: {lineage: shadow, held: shadow}
-  pallets-quart: {lineage: shadow, held: shadow}
-  pallets-jinja: {lineage: shadow, held: shadow}
-  python-jsonschema-jsonschema: {lineage: shadow, held: shadow}
+  lineage: {enabled: true}
+  held: {enabled: true}
 document_hosts: [docs.python.org, peps.python.org, datatracker.ietf.org, www.rfc-editor.org]
 use:
   repository_code: excerpt
@@ -87,4 +72,3 @@ delivery:
   base: main
   remote: origin
   challenges: 2
-auto_episodes_per_week: 2

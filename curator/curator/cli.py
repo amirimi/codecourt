@@ -12,7 +12,7 @@ import sys
 import time
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import assert_never, get_args
@@ -33,6 +33,7 @@ from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha
 from curator.adapters.store import LICODE_ENVIRONMENT, FileStore, WriterLock
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, GitTrees, RecordedEnvironments, RecordedTestRunner, runner_sha256
 from curator.domain.budget import Meter, no_time
+from curator.domain.table import barren
 from curator.domain.consequence import STRENGTH, Consequence, Finding, Held, NoConsequence, Trajectory, trajectories
 from curator.domain.contracts import ModelRoute, Seed
 from curator.domain.lineage import Lineage, interest
@@ -44,7 +45,7 @@ from curator.domain.bar import bar
 from curator.domain.evals import EvalInputs, EvalRefused, against
 from curator.domain.runs import CandidateRecord, ModelCall, RunCommand, RunManifest, RunMode
 from curator.services.assemble import owning_pull
-from curator.services.build import BuildReport, Pipeline, SandboxPartials, build
+from curator.services.build import Pipeline, SandboxPartials, build
 from curator.services.compose import Composer, load_prompts
 from curator.services.deliver import Layout, deliver
 from curator.services.lineage import lineages, ranked_lineages
@@ -53,10 +54,12 @@ from curator.services.table import RepositoryBudget, RepositoryBudgetSpent, Tabl
 from curator.services.fetch import GitHubSources
 from curator.services.eval import Builder, BuildRun, EvalPlan, against_lines, complete_eval, eval_lines, run_eval
 from curator.services.ports import Http, ReplayMiss, Store
+from curator.services.write import published_tracks
 from curator.services.reference import REFERENCE, reference_tree
 from curator.services.report import report_lines
 from curator.services.rulebook import PROMPTS, prompt
-from curator.services.runs import bar_lines, case_record, files_sha256, journey_records, manifest_lines, replay_differences, restore_tree, status_lines, tree_snapshot, written_keys
+from curator.services.runs import bar_lines, case_record, files_sha256, journey_records, manifest_lines, replay_differences, restore_tree, tree_snapshot, written_keys
+from curator.services.funnel import FunctionReport, funnel_lines, status_lines, trace_lines
 from curator.services.tests_tier import SuiteTools, second_tier
 
 
@@ -164,6 +167,7 @@ def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | Recordi
         policy=policy,
         profile=profile,
         catalogue=lambda: catalogue(tree),
+        closed=published_tracks(adapter.checkout.fixtures()),
         clock=clock,
     )
 
@@ -251,23 +255,6 @@ class Adapters:
         return no_time()
 
 
-@dataclass
-class FunctionReport:
-    function: str
-    candidates: list[CandidateRecord] = field(default_factory=list)
-    trajectories: list[Trajectory] = field(default_factory=list)
-    builds: list[BuildReport] = field(default_factory=list)
-
-    def cost(self) -> float:
-        return sum(report.usage.cost_usd for report in self.builds if report.usage is not None)
-
-    def note(self, change: str, outcome: str, reason: str) -> None:
-        self.candidates.append(CandidateRecord(function=self.function, subject=change, outcome=outcome, reason=reason))
-
-    def lines(self) -> list[str]:
-        return [f"{candidate.subject[:8]}\t{candidate.outcome}\t{candidate.reason}" for candidate in self.candidates]
-
-
 def meter_within(policy: Policy, remaining: float, stopwatch: Callable[[], float]) -> Meter:
     """An episode's meter, its cost cap lowered to what the run has left."""
     limits = policy.budget.model_copy(update={"cost_usd": min(policy.budget.cost_usd, remaining)})
@@ -305,7 +292,7 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
     suite = suite_tools(store, run_id, policy, adapters.tests)
     building = Building(adapters=adapters, policy=policy, profile=profile, model=recorded_model(store, policy, run_id, adapters.live), sandbox=sandbox, suite=suite, tree=tree, remaining=remaining)
     table = table_builder(store, policy, profile, git, sandbox, suite, run_id, adapters.stopwatch).build(found, profile.window.since)
-    report = FunctionReport(function=function)
+    report = FunctionReport(function=function, barren=barren(table))
     for result in sorted(trajectories(table, found, policy.lineage.chain), key=held_last):
         match result:
             case NoConsequence():
@@ -414,7 +401,8 @@ def function_lines(report: FunctionReport) -> list[str]:
     lines = [report.function, *report.lines()]
     for build_report in report.builds:
         lines.extend(report_lines(build_report))
-    return lines
+    ended = report.trace()
+    return [*lines, f"ended at the {ended.stage}: {ended.reason}"]
 
 
 @dataclass(frozen=True)
@@ -471,6 +459,7 @@ def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: dat
         journeys=tuple(record for build in builds for record in journey_records(build)),
         cases=tuple(case_record(tree, key) for key in written_keys(builds)),
         requests=requests,
+        traces=tuple(report.trace() for report in outcome.reports),
     )
 
 
@@ -529,7 +518,9 @@ def run_profile(arguments: argparse.Namespace) -> int:
             counted.update(report.trajectories)
             print("\n".join(function_lines(report)), flush=True)
         outcome = build_outcome(arguments.profile, arguments.spend, tuple(reports), tuple(paused), None)
-        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id)))
+        manifest = run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id))
+        store.write_manifest(manifest)
+    print("\n".join(funnel_lines((manifest,))))
     print(f"{profile.repository}\ttrajectories\t{trajectory_counts(counted)}")
     print(f"{profile.repository}\tspent {spent:.2f} US dollars on the model")
     print(f"recorded as run {start.id}")
@@ -637,10 +628,11 @@ def run_status(arguments: argparse.Namespace) -> int:
         evals = tuple(report for report in evals if report.id == arguments.run)
         if not manifests and not evals:
             raise CommandStopped(f"the store at {store.root} holds no run or eval {arguments.run}")
-    lines = [line for report in evals for line in eval_lines(report)]
-    if manifests or not evals:
-        lines = [*status_lines(manifests), *lines]
-    print("\n".join(lines))
+        lines = [line for manifest in manifests for line in (*manifest_lines(manifest), *trace_lines(manifest))]
+        lines += [line for report in evals for line in eval_lines(report)]
+        print("\n".join(lines))
+        return 0
+    print("\n".join(status_lines(manifests, evals)))
     return 0
 
 
