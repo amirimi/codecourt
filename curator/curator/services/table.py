@@ -206,7 +206,8 @@ class TableBuilder:
         if self.tier is not None:
             for change in self.unobserved_changes(found, chosen):
                 self.observe_tests(change, found)
-        return Table(lineage=lineage.key, revisions=found.revisions, parents=found.parents, paths=found.paths, rows=tuple(self.rows), cells=dict(self.cells))
+        tested = tuple(change.sha for change in found.changes if change.tested)
+        return Table(lineage=lineage.key, revisions=found.revisions, parents=found.parents, paths=found.paths, tested=tested, rows=tuple(self.rows), cells=dict(self.cells))
 
 
 def chain_text(found: Consequence) -> str:

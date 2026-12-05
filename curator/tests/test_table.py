@@ -1,11 +1,12 @@
 """A behaviour table's cells and flips, and which behaviour changes have a consequence (rulebook 4)."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from curator.domain.consequence import Consequence, Held, Link, NoConsequence, trajectories
 from curator.domain.contracts import Observation
 from curator.domain.lineage import FunctionChange, Lineage
-from curator.domain.table import Row, Table, cell_of
+from curator.domain.table import Row, Table, barren, cell_of
 
 
 def observation(outcome: str, value: object = None, exception: str | None = None, repeats: int = 2, detail: str | None = None) -> Observation:
@@ -42,7 +43,7 @@ def table(rows: dict[str, list[str | None]], revisions: tuple[str, ...], introdu
     parents = dict(zip(revisions[1:], revisions, strict=False))
     owners = introduced or {}
     found = tuple(Row(key=row, label=row, introduced_by=owners.get(row, revisions[1]), tier="harness", args=(), test=None) for row in rows)
-    return Table(lineage="pkg/mod.py::strip", revisions=revisions, parents=parents, paths={}, rows=found, cells=cells)
+    return Table(lineage="pkg/mod.py::strip", revisions=revisions, parents=parents, paths={}, tested=revisions[1:], rows=found, cells=cells)
 
 
 def history(*changes: tuple[str, str | None]) -> Lineage:
@@ -62,7 +63,7 @@ def test_a_flip_needs_an_observed_value_on_both_sides():
 
 def test_a_flip_compares_a_revision_with_its_parent_so_commits_between_two_columns_are_not_counted():
     found = table({"a": ["false", "true", "false"]}, ("r0", "r1", "r2"))
-    between = Table(lineage=found.lineage, revisions=found.revisions, parents={"r1": "r0", "r2": "p2"}, paths={}, rows=found.rows, cells={**found.cells, ("a", "p2"): "false"})
+    between = Table(lineage=found.lineage, revisions=found.revisions, parents={"r1": "r0", "r2": "p2"}, paths={}, tested=found.tested, rows=found.rows, cells={**found.cells, ("a", "p2"): "false"})
     assert between.flips_at("r1") == ("a",)
     assert between.flips_at("r2") == ()
 
@@ -120,3 +121,12 @@ def test_a_chain_whose_fix_was_later_altered_without_a_fix_ends_changed_again_an
     first = trajectories(found, HISTORY, 4)[0]
     assert isinstance(first, Consequence)
     assert (first.consequence, first.end, first.ended_by) == ("r2", "changed_again", "r3")
+
+
+def test_a_table_with_no_behaviour_change_names_the_first_reason_it_gave_none():
+    flipping = table({"a": ["false", "true"]}, ("r0", "r1"))
+    assert barren(flipping) is None
+    assert barren(replace(flipping, tested=())) == "no_tested_change"
+    assert barren(replace(flipping, rows=(), cells={})) == "no_test_inputs"
+    assert barren(table({"a": [None, None]}, ("r0", "r1"))) == "unobserved"
+    assert barren(table({"a": ["true", "true"]}, ("r0", "r1"))) == "no_flip"

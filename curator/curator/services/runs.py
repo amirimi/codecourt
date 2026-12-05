@@ -265,13 +265,6 @@ def plan_quota_lines(requests: tuple[ModelCall, ...]) -> list[str]:
     return [f"  {count} {noun} by Claude Code on the plan quota, {price:.4f} US dollars at list price, not billed"]
 
 
-def status_lines(manifests: Iterable[RunManifest]) -> list[str]:
-    lines = [line for manifest in manifests for line in manifest_lines(manifest)]
-    if not lines:
-        return ["the store holds no run"]
-    return lines
-
-
 def replay_differences(original: RunManifest, replayed: RunManifest) -> list[str]:
     """Each way the replay's written cases differ from the original's, byte for byte."""
     before = {case.key: case.files for case in original.cases}
