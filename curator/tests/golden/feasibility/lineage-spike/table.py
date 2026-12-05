@@ -13,7 +13,7 @@ from pathlib import Path
 
 from curator.adapters.git_objects import LiveGit
 from curator.adapters.sandbox import DockerSandbox
-from curator.cli import policy_and_profile
+from curator.commands.wiring import policy_and_profile
 from curator.domain.contracts import Probe
 from curator.domain.proposal import added_lines, proposed_calls
 from curator.services.observe import PackageFiles, observe, probe_id

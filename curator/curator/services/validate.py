@@ -12,7 +12,8 @@ from curator.domain.contracts import (
     GateResult,
     SlotLimits,
 )
-from curator.domain.gates import GATES, GateContext
+from curator.domain.gates.context import GateContext
+from curator.domain.gates.registry import GATES
 from curator.domain.outcome import UNIVERSAL_GATES, Abstain
 from curator.domain.policy import Policy
 

@@ -10,7 +10,7 @@ import pytest
 from curator.domain.contracts import EditorialFlagKind
 from curator.domain.drafts import BlindRule, RevealRule
 from curator.domain.families import REGISTRY
-from curator.domain.gates import GATES
+from curator.domain.gates.registry import GATES
 from curator.domain.outcome import UNIVERSAL_GATES, GateId
 from curator.domain.rules import BY_ID, RULES, rule_ids
 from curator.services.rulebook import GATE_GROUPS, PROMPTS, gate_table, marked_ids, prompt, render, template

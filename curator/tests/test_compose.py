@@ -4,11 +4,12 @@ template stops the candidate."""
 
 from curator.domain.claims import central_claim
 from curator.domain.contracts import Claim, Composition, Evidence
-from curator.domain.gates import GATES, GateContext
+from curator.domain.gates.context import GateContext
+from curator.domain.gates.registry import GATES
 from curator.domain.drafts import BlindFinding, BlindReview, DraftSentence, FrameDraftOption, FrameReply, LineCite, RevealAnswer, RevealBeat, RevealFinding, RevealResponse, RevealReview, SentenceVerdict, chosen_answer
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
-from curator.services.compose import material_claims, plan
+from curator.services.compose.plan import material_claims, plan
 from tests.composing import composer, material, scripted
 from tests.reference_episode import LICODE_CAPACITY, reference
 

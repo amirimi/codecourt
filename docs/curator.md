@@ -93,16 +93,20 @@ The gates of history, time and prose are checked on the episode and the plan. On
 curator/
   pyproject.toml
   curator/
-    policy.yaml                  budgets, enabled families, modes, model, prices
+    policy.yaml                  budgets, enabled families, model, prices
     profiles/<owner>-<repo>.yaml one repository profile each
-    domain/     contracts.py families.py rules.py runs.py plan.py gates.py placeholders.py elision.py cut.py budget.py outcome.py ...
+    domain/     contracts.py families.py rules.py runs.py plan.py placeholders.py elision.py cut.py budget.py outcome.py ...
+      gates/    context.py central_claim.py sources.py code_excerpts.py timeline.py prose.py catalogue.py family.py
+                adapter.py registry.py, one module per rule group
     adapters/   store.py github_rest.py github_graphql.py git_objects.py model.py sandbox.py tests_sandbox.py licode_contract.py
                 licode_environment.py licode_case.py delivery.py package_data.py
-    services/   fetch.py assemble.py lineage.py table.py build.py compose.py validate.py evaluate.py write.py deliver.py
-                rulebook.py runs.py reference.py ...
+    services/   fetch.py assemble.py lineage.py table.py build.py validate.py evaluate.py write.py deliver.py
+                rulebook.py runs.py funnel.py reference.py ...
+      compose/  session.py options.py frame.py reveal.py reviews.py repair.py assembly.py plan.py, one module per stage
+    commands/   wiring.py building.py records.py and one module per command
     prompts/    frame.md reveal.md review_blind.md review_reveal.md editorial.md, templates rendered by rulebook.py
     sandbox/    Dockerfile run_probes.py tier2/
-    cli.py
+    cli.py      arguments and dispatch
   tests/        unit tests, golden/ captured responses, acceptance/
 app/case_contract.py           the case contract, standard library only, loaded by path
 app/evidence_harness.py        the tier-1 harness, standard library only, run by path

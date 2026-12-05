@@ -14,7 +14,7 @@ from curator.domain.contracts import Observation, Probe, SlotLimits, Usage
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy
 from curator.services.briefs import Material
-from curator.services.compose import Composer, load_prompts
+from curator.services.compose.session import Composer, load_prompts
 from curator.services.ports import Answer, ModelRequest
 from tests.reference_episode import LICODE_CAPACITY, Reference
 

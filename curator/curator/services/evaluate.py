@@ -32,11 +32,8 @@ from curator.domain.evidence_text import (
     excerpt_text,
     version_text,
 )
-from curator.domain.gates import (
-    correcting_cut_of,
-    discriminating_probes,
-    introducing_cut_of,
-)
+from curator.domain.gates.context import correcting_cut_of, discriminating_probes
+from curator.domain.gates.family import introducing_cut_of
 from curator.domain.plan_reading import (
     after_sentences,
     before_views,

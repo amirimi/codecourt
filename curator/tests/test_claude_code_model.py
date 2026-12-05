@@ -10,7 +10,9 @@ import pytest
 
 from curator.adapters.model import ClaudeCodeModel, Exchange, OpenRouterModel, RecordedModel, reply_cost
 from curator.adapters.store import FileStore
-from curator.cli import CommandStopped, eval_model, live_model, parser
+from curator.cli import parser
+from curator.commands.evals import eval_model
+from curator.commands.wiring import CommandStopped, live_model
 from curator.domain.contracts import Usage
 from curator.domain.drafts import BlindFinding, BlindReview
 from curator.domain.runs import ModelCall

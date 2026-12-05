@@ -20,7 +20,7 @@ from curator.domain.contracts import (
 )
 from curator.domain.evidence_text import kept_text, sha256_of
 from curator.domain.families import LINEAGE
-from curator.domain.gates import GATES
+from curator.domain.gates.registry import GATES
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.services.validate import first_failure
 from tests.acceptance import edits

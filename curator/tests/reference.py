@@ -14,7 +14,7 @@ from curator.adapters.git_objects import ReplayGit
 from curator.adapters.http import ReplayHttp
 from curator.adapters.licode_contract import Checkout
 from curator.adapters.sandbox import harness_sha256
-from curator.cli import standalone_table_builder
+from curator.commands.wiring import standalone_table_builder
 from curator.adapters.store import FileStore
 from curator.domain.budget import Meter, no_time
 from curator.domain.consequence import Consequence, Finding, trajectories

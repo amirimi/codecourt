@@ -45,7 +45,7 @@ from curator.domain.change_hunks import shown_change
 from curator.domain.distil import CodeInputs, compared_revisions, distil
 from curator.domain.evidence_text import text_key
 from curator.domain.families import FamilyRegistry
-from curator.domain.gates import catalogued
+from curator.domain.gates.catalogue import catalogued
 from curator.domain.observed import target_path
 from curator.domain.offers import Anchor
 from curator.domain.outcome import Abstain
@@ -54,7 +54,8 @@ from curator.domain.policy import Policy, enablement
 from curator.domain.profile import Profile
 from curator.services.assemble import assemble, derive_outcomes, pull_revisions
 from curator.services.briefs import Material
-from curator.services.compose import Composer, material_claims, plan
+from curator.services.compose.plan import material_claims, plan
+from curator.services.compose.session import Composer
 from curator.services.cuts import cut, gather_code
 from curator.services.evaluate import editorial_read, signals
 from curator.services.observe import PackageFiles

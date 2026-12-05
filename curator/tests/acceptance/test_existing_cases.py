@@ -25,7 +25,8 @@ from curator.domain.contracts import (
 )
 from curator.domain.evidence_text import blob_native_id, sha256_of
 from curator.domain.families import LINEAGE
-from curator.domain.gates import GATES, GateContext
+from curator.domain.gates.context import GateContext
+from curator.domain.gates.registry import GATES
 from tests.golden.blobs import (
     BLOBS_STORE,
     REPOSITORY,

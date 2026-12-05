@@ -6,7 +6,7 @@ from datetime import datetime
 
 from curator.adapters.git_objects import ReplayGit
 from curator.adapters.store import FileStore
-from curator.cli import policy_and_profile, standalone_table_builder
+from curator.commands.wiring import policy_and_profile, standalone_table_builder
 from curator.domain.consequence import Consequence, Held, trajectories
 from curator.adapters.licode_contract import Checkout
 from curator.domain.lineage import FunctionChange, Lineage

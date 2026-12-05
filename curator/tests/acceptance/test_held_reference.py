@@ -12,19 +12,29 @@ import pytest
 from curator.adapters.sandbox import RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore
 from curator.adapters.licode_case import LicodeCase
-from curator.cli import pipeline_over, recorded_time, policy_and_profile, recorded_model, replay_adapters, seed_for, suite_tools, table_builder
+from curator.commands.building import seed_for
+from curator.commands.wiring import (
+    pipeline_over,
+    policy_and_profile,
+    recorded_model,
+    recorded_time,
+    replay_adapters,
+    suite_tools,
+    table_builder,
+)
 from curator.domain.budget import Meter, no_time
 from curator.domain.claims import central_claim
 from curator.domain.consequence import Finding, Held, trajectories
 from curator.domain.contracts import Episode, Evidence, JourneyPlan, Seed
 from curator.domain.families import HELD
-from curator.domain.gates import correcting_cut_of, discriminating_probes, introducing_cut_of
+from curator.domain.gates.context import correcting_cut_of, discriminating_probes
+from curator.domain.gates.family import introducing_cut_of
 from curator.domain.plan import SKELETONS, Skeleton
 from curator.domain.templates import end_state_template
 from curator.services.assemble import Assembled, assemble
 from curator.services.briefs import Material
 from curator.services.build import Pipeline, Seeded, code_for, episode_texts, make_cut, material_for
-from curator.services.compose import material_claims
+from curator.services.compose.plan import material_claims
 from curator.services.lineage import lineages
 from curator.services.tests_tier import second_tier
 from curator.services.reference import REFERENCE

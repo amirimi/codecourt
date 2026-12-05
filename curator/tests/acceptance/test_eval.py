@@ -12,7 +12,8 @@ import pytest
 
 from curator.adapters.licode_contract import Checkout
 from curator.adapters.store import LICODE_ENVIRONMENT, FileStore, is_model_reply
-from curator.cli import current_inputs, eval_builder, main
+from curator.cli import main
+from curator.commands.evals import current_inputs, eval_builder
 from curator.domain.evals import EvalReport
 from curator.domain.policy import load_policy, model_policy_sha256
 from curator.domain.families import REGISTRY
