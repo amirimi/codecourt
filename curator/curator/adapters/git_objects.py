@@ -131,7 +131,8 @@ class LiveGit:
 
     def pull_head(self, number: int) -> str | None:
         ref = f"refs/remotes/origin/pull/{number}"
-        fetch(self.clone, ["origin", f"+refs/pull/{number}/head:{ref}"], FETCH_SECONDS)
+        if not fetch(self.clone, ["origin", f"+refs/pull/{number}/head:{ref}"], FETCH_SECONDS):
+            return None
         finished = git(self.clone, ["rev-parse", "--verify", "--quiet", ref], allow_failure=True)
         if finished.returncode != 0:
             return None
