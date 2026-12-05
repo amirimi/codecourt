@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from curator.domain.contracts import Frozen, Usage
+from curator.domain.contracts import Frozen, ModelRoute, Usage
 
 RunCommand = Literal["build", "run", "replay", "record reference", "deliver"]
 RunMode = Literal["live", "replay", "live_model"]
@@ -92,8 +92,9 @@ class JourneyRecord(Frozen):
 
 class ModelCall(Frozen):
     """One request sent to the live model: its stage, the block its cached prefix holds and that prefix's SHA-256, when
-    it was sent, and what it cost with its cache figures and provider. `answered` is false for a request that failed
-    after it was sent and may still be billed."""
+    it was sent, the route it went by, and what it cost with its cache figures and provider. `answered` is false for a
+    request that failed after it was sent and may still be billed. A request recorded before routes went by
+    OpenRouter."""
 
     stage: str
     block: str
@@ -101,6 +102,7 @@ class ModelCall(Frozen):
     started_at: datetime
     answered: bool
     usage: Usage
+    route: ModelRoute = "openrouter"
 
 
 class CaseRecord(Frozen):

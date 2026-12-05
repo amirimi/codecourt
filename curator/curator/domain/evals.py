@@ -14,7 +14,7 @@ from datetime import datetime
 
 from curator.domain.cache import CacheMiss
 from curator.domain.compare import BuildRecord, BuildState, Comparison, FieldStanding, compare, side_by_side
-from curator.domain.contracts import Frozen
+from curator.domain.contracts import Frozen, ModelRoute
 from curator.domain.runs import JourneyRecord
 
 COMPARED_INPUTS = ("source", "runs", "live", "policy_sha256", "prompts_sha256", "model")
@@ -25,11 +25,14 @@ class EvalRefused(RuntimeError):
 
 
 class StageCost(Frozen):
+    """One stage's requests by one route. A stage recorded before routes went by OpenRouter."""
+
     stage: str
     requests: int
     cost_usd: float
     cache_read_tokens: int
     cache_write_tokens: int
+    route: ModelRoute = "openrouter"
 
 
 class EvalBuild(Frozen):

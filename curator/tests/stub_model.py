@@ -7,11 +7,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from pydantic import BaseModel
 
 from curator.adapters.model import Exchange, StoredReply, request_key
 from curator.adapters.store import FileStore, is_model_reply
+from curator.domain.contracts import ModelRoute
 from curator.services.ports import ModelRequest
 
 Edit = Callable[[str, str], str]
@@ -44,6 +46,7 @@ class FrozenReplies:
     asked: list[tuple[str, str]] = field(default_factory=list)
     requests: list[ModelRequest] = field(default_factory=list)
     given: set[str] = field(default_factory=set)
+    route: ClassVar[ModelRoute] = "openrouter"
 
     def exchange(self, request: ModelRequest, output: type[BaseModel]) -> Exchange:
         key = request_key(request, output, self.model_policy_sha256, self.model_id)

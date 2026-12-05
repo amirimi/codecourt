@@ -20,6 +20,8 @@ SENT = datetime(2026, 11, 21, 9, tzinfo=UTC)
 
 
 class OneReply:
+    route = "openrouter"
+
     def __init__(self) -> None:
         self.calls = 0
 
@@ -29,6 +31,8 @@ class OneReply:
 
 
 class Failing:
+    route = "openrouter"
+
     def exchange(self, request, output):
         raise ModelOutputInvalid("the stage passed its 10 seconds")
 

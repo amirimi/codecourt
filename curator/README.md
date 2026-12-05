@@ -13,7 +13,7 @@ The rulebook is [docs/curator.md](../docs/curator.md), and section 20 records wh
 
 ## Set up
 
-You need [uv](https://docs.astral.sh/uv/), Docker, the GitHub CLI signed in, and a LiCode checkout. Live builds also need an OpenRouter key in your shell.
+You need [uv](https://docs.astral.sh/uv/), Docker, the GitHub CLI signed in, and a LiCode checkout. Live builds also need a credential for the route the model is reached by, which every live command chooses with `--via`.
 
 ```sh
 cd licode/curator
@@ -23,6 +23,22 @@ docker build -f curator/sandbox/tier2/Dockerfile -t curator-tier2 ..
 export OPEN_ROUTER_API_KEY=...
 ```
 
+### Model routes
+
+`--via openrouter` is the default. It reads `OPEN_ROUTER_API_KEY` and is billed by OpenRouter.
+
+`--via claude-code` runs Claude through your Claude subscription. It needs the `claude` binary on `PATH` and a token from `claude setup-token` in `CLAUDE_CODE_OAUTH_TOKEN`:
+
+```sh
+claude setup-token
+export CLAUDE_CODE_OAUTH_TOKEN=...
+```
+
+The curator runs the unmodified binary once per request. The stage's rules replace its system prompt, and tools, settings, MCP servers and sessions are all off. The binary runs in an empty home of its own and sees the token and `PATH` alone, so no other secret of your shell and none of your Claude Code settings or memory reach it. Requests go one at a time and count against your plan's usage limits. A request that meets a limit stops the run. Every reply already answered replays from the store when you run the command again after the limit resets. Status and eval reports price these requests at list price and mark them as not billed.
+
+Anthropic permits subscription credentials only through Claude Code itself, for your own use ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)). Anyone else who runs the curator signs in with their own subscription or uses their own key.
+
+A recorded reply answers whichever route recorded it, because the route is not part of the job key.
 Both images are pinned by their digests in `curator/policy.yaml`, under `sandbox` and `tests_sandbox`. Rebuilding one changes its digest, and the policy must name the new one. The second tier keeps installed environments under the store's `environments/`, at most 30 GiB, and a full clone of each repository under `clones/`.
 
 ## The LiCode checkout

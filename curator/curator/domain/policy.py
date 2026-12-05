@@ -32,6 +32,19 @@ class ModelPolicy(Frozen):
     base_url: str
 
 
+class ClaudeCodeRoute(Frozen):
+    """The model the Claude Code route names to the `claude` binary, the same model `model.id` names to OpenRouter."""
+
+    model: str
+
+
+class Routes(Frozen):
+    """What each route beside OpenRouter needs. It sits apart from `model`, so choosing a route never changes a job
+    key, and a reply recorded by one route answers the other."""
+
+    claude_code: ClaudeCodeRoute
+
+
 class RoutingPolicy(Frozen):
     """The providers OpenRouter tries first, in order, and whether it may fall back to another when they fail. It sits
     apart from `model` because it changes who serves a request, never what the request asks, so editing it leaves
@@ -107,6 +120,7 @@ class Policy(Frozen):
     rulebook: int
     model: ModelPolicy
     routing: RoutingPolicy
+    routes: Routes
     prices: dict[str, Price]
     budget: EpisodeBudget
     families: dict[str, FamilyPolicy]

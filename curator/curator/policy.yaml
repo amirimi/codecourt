@@ -8,6 +8,9 @@ model:
 routing:
   order: [anthropic]
   allow_fallbacks: true
+routes:
+  claude_code:
+    model: claude-sonnet-5-5
 prices:
   anthropic/claude-sonnet-5.5:
     input_per_million: 2.0
