@@ -44,9 +44,9 @@ def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, mode
     def build(number: int, store: FileStore, tree: Path, cap: float) -> BuildRun:
         target = licode_target(store, checkout, profile)
         at = original.clock or recorded_time(store)
-        adapters = replay_adapters(store, profile, target, at)
+        adapters = replay_adapters(store, profile, target, at, frozenset(original.closed))
         if model is not None:
-            adapters = stored_world_adapters(store, profile, target, at, model)
+            adapters = stored_world_adapters(store, profile, target, at, model, frozenset(original.closed))
         start = start_run_from(store, "build", original.tree)
         reports: list[FunctionReport] = []
         try:
@@ -54,7 +54,7 @@ def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, mode
                 reports.append(build_function(adapters, profile_key, function, tree, cap - sum(report.cost() for report in reports), start.id))
         except ReplayMiss as missed:
             return BuildRun(run=start.id, manifest=None, missed=str(missed))
-        manifest = run_manifest(start, build_outcome(profile_key, cap, tuple(reports), (), None), adapters.mode(), at, policy, checkout, tree, store.calls(start.id))
+        manifest = run_manifest(start, build_outcome(profile_key, cap, tuple(reports), (), None), adapters.mode(), at, policy, checkout, tree, store.calls(start.id), adapters.closed)
         store.write_manifest(manifest)
         return BuildRun(run=start.id, manifest=manifest, missed=None)
 

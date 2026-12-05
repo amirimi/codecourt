@@ -43,7 +43,7 @@ def run_deliver(arguments: argparse.Namespace) -> int:
         except DeliveryFailed as failed:
             raise CommandStopped(str(failed)) from failed
         outcome = RunOutcome(profile=None, functions=(), cap=0.0, candidates=tuple(delivery.candidates), reports=(), replays=None)
-        store.write_manifest(run_manifest(start, outcome, "live", None, load_policy(policy_file(), REGISTRY), checkout, arguments.tree, store.calls(start.id)))
+        store.write_manifest(run_manifest(start, outcome, "live", None, load_policy(policy_file(), REGISTRY), checkout, arguments.tree, store.calls(start.id), frozenset()))
     print("\n".join(delivery.lines()))
     print(f"recorded as run {start.id}")
     if delivery.failed:

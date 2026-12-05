@@ -225,10 +225,6 @@ class ModelOutputInvalid(RuntimeError):
     pass
 
 
-class BudgetPaused(RuntimeError):
-    pass
-
-
 class ReplayMiss(RuntimeError):
     """Replay was asked for something the store never recorded."""
 

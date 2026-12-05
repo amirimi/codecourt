@@ -26,7 +26,7 @@ def run_record_reference(arguments: argparse.Namespace) -> int:
         start = start_run(store, "record reference", tree)
         report = build_function(adapters, REFERENCE.profile, REFERENCE.function, tree, arguments.spend, start.id)
         outcome = build_outcome(REFERENCE.profile, arguments.spend, (report,), (), None)
-        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, tree, store.calls(start.id)))
+        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, tree, store.calls(start.id), adapters.closed))
     print("\n".join(function_lines(report)))
     print(f"recorded as run {start.id}, at a model cost of {report.cost():.4f} US dollars")
     return exit_code(report)

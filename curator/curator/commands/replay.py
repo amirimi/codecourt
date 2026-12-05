@@ -29,10 +29,10 @@ def replay_run(store: FileStore, original: RunManifest, checkout: Checkout) -> R
     at = original.clock or recorded_time(store)
     start = start_run_from(store, "replay", original.tree)
     tree = restore_tree(store, original.tree, store.root / "replays" / start.id / "fixtures")
-    adapters = replay_adapters(store, profile, licode_target(store, checkout, profile), at)
+    adapters = replay_adapters(store, profile, licode_target(store, checkout, profile), at, frozenset(original.closed))
     reports = tuple(build_function(adapters, original.profile, function, tree, original.cap_usd, start.id) for function in original.functions)
     outcome = build_outcome(original.profile, original.cap_usd, reports, (), original.id)
-    return run_manifest(start, outcome, adapters.mode(), at, policy, checkout, tree, store.calls(start.id))
+    return run_manifest(start, outcome, adapters.mode(), at, policy, checkout, tree, store.calls(start.id), adapters.closed)
 
 
 def run_replay(arguments: argparse.Namespace) -> int:

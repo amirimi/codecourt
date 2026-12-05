@@ -79,3 +79,12 @@ def test_only_a_build_replays(recorded, capsys):
     recorded.store.write_manifest(delivery)
     assert main(["--store", str(recorded.store.root), "replay", delivery.id, "--licode", str(recorded.licode)]) == 2
     assert "only builds replay" in capsys.readouterr().err
+
+
+def test_the_manifest_records_the_tracks_main_had_published_and_a_replay_reads_them_from_it(recorded, capsys):
+    assert REFERENCE.track in recorded.manifest.closed
+    before = recorded.manifest.model_copy(update={"id": f"{recorded.manifest.id}-before-publication", "closed": ()})
+    recorded.store.write_manifest(before)
+    main(["--store", str(recorded.store.root), "replay", before.id, "--licode", str(recorded.licode)])
+    replayed = next(manifest for manifest in recorded.store.manifests() if manifest.replays == before.id)
+    assert replayed.closed == ()

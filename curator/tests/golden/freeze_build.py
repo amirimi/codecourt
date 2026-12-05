@@ -20,7 +20,7 @@ from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedRespons
 from curator.domain.runs import ModelCall
 from curator.adapters.licode_contract import open_checkout
 from curator.commands.building import build_function
-from curator.commands.wiring import licode_target, policy_and_profile, recorded_time, replay_adapters
+from curator.commands.wiring import licode_target, policy_and_profile, published_by, recorded_time, replay_adapters
 
 
 HERE = Path(__file__).parent
@@ -117,7 +117,7 @@ def freeze(source: Path, tree: Path, profile_key: str, function: str, name: str,
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / "tree"
         shutil.copytree(tree, copy)
-        report = build_function(replay_adapters(store, profile, adapter, recorded_time(working)), profile_key, function, copy, 3.0, FROZEN_RUN)
+        report = build_function(replay_adapters(store, profile, adapter, recorded_time(working), published_by(adapter)), profile_key, function, copy, 3.0, FROZEN_RUN)
     print(f"froze {name}: passed {[build.passed for build in report.builds]}")
 
 

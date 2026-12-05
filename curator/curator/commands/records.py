@@ -48,7 +48,7 @@ def build_outcome(profile: str, cap: float, reports: tuple[FunctionReport, ...],
     return RunOutcome(profile=profile, functions=tuple(report.function for report in reports), cap=cap, candidates=candidates, reports=reports, replays=replays)
 
 
-def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: datetime | None, policy: Policy, checkout: Checkout, tree: Path, requests: tuple[ModelCall, ...]) -> RunManifest:
+def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: datetime | None, policy: Policy, checkout: Checkout, tree: Path, requests: tuple[ModelCall, ...], closed: frozenset[str]) -> RunManifest:
     builds = tuple(build for report in outcome.reports for build in report.builds)
     policy_sha256, prompts_sha256 = current_hashes()
     return RunManifest(
@@ -72,6 +72,7 @@ def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: dat
         cases=tuple(case_record(tree, key) for key in written_keys(builds)),
         requests=requests,
         traces=tuple(report.trace() for report in outcome.reports),
+        closed=tuple(sorted(closed)),
     )
 
 

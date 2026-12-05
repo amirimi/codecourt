@@ -13,7 +13,7 @@ from curator.adapters.http import ReplayHttp
 from curator.adapters.licode_case import LicodeCase
 from curator.adapters.store import FileStore, copy_store, is_model_reply
 from curator.commands.building import build_function
-from curator.commands.wiring import policy_and_profile, recorded_time, stored_world_adapters
+from curator.commands.wiring import policy_and_profile, published_by, recorded_time, stored_world_adapters
 from curator.domain.policy import model_policy_sha256
 from curator.services.funnel import FunctionReport
 from curator.services.reference import REFERENCE, reference_tree
@@ -47,7 +47,8 @@ def world(tmp_path_factory, licode, licode_python) -> World:
     replies_before = model_replies(copy)
     policy, profile = policy_and_profile(REFERENCE.profile)
     stub = FrozenReplies(source=FileStore(FROZEN), model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id)
-    adapters = stored_world_adapters(copy, profile, LicodeCase(profile=profile, checkout=licode, python=licode_python), recorded_time(copy), stub)
+    target = LicodeCase(profile=profile, checkout=licode, python=licode_python)
+    adapters = stored_world_adapters(copy, profile, target, recorded_time(copy), stub, published_by(target))
     assert isinstance(adapters.http, ReplayHttp) and isinstance(adapters.git, ReplayGit)
     assert adapters.inner is None and adapters.tests is None and adapters.mode() == "live_model"
     tree = reference_tree(licode.fixtures(), root / "fixtures")

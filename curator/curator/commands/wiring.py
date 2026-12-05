@@ -138,7 +138,7 @@ def licode_target(store: FileStore, checkout: Checkout, profile: Profile) -> Lic
     return LicodeCase(profile=profile, checkout=checkout, python=python)
 
 
-def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path, adapter: LicodeCase, clock: Callable[[], datetime]) -> Pipeline:
+def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path, adapter: LicodeCase, closed: frozenset[str], clock: Callable[[], datetime]) -> Pipeline:
     rest = rest_over(http, store, token)
     sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=clock, resolve=resolve_host)
     return Pipeline(
@@ -153,7 +153,7 @@ def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | Recordi
         policy=policy,
         profile=profile,
         catalogue=lambda: catalogue(tree),
-        closed=published_tracks(adapter.checkout.fixtures()),
+        closed=closed,
         clock=clock,
     )
 
@@ -170,6 +170,7 @@ class Adapters:
     tests: DockerTestRunner | None
     live: Exchanger | None
     target: LicodeCase
+    closed: frozenset[str]
     replayed_at: datetime | None
 
     def mode(self) -> RunMode:
@@ -206,16 +207,22 @@ def recorded_time(store: FileStore) -> datetime:
     return recorded
 
 
-def replay_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime) -> Adapters:
-    """Adapters answered from the store alone: no network, no Docker, no model, and the clock stopped at `at`."""
-    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=None, target=target, replayed_at=at)
+def published_by(target: LicodeCase) -> frozenset[str]:
+    """The tracks the LiCode checkout has published, which a new build never adds a case to."""
+    return published_tracks(target.checkout.fixtures())
 
 
-def stored_world_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime, model: Exchanger) -> Adapters:
+def replay_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime, closed: frozenset[str]) -> Adapters:
+    """Adapters answered from the store alone: no network, no Docker, no model, the clock stopped at `at`, and the tracks
+    in `closed` treated as published."""
+    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=None, target=target, closed=closed, replayed_at=at)
+
+
+def stored_world_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime, model: Exchanger, closed: frozenset[str]) -> Adapters:
     """GitHub, git and the sandbox answered from the store alone, with the clock stopped at `at`, and the model live.
     A build on these never reaches the network for anything but the model and never starts Docker. A question the
     store cannot answer stops the build with `ReplayMiss`."""
-    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=model, target=target, replayed_at=at)
+    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=model, target=target, closed=closed, replayed_at=at)
 
 
 def fetched_git(store: FileStore, profile: Profile) -> RecordingGit:
@@ -242,6 +249,7 @@ def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profil
         tests=live_runner(store, policy, profile),
         live=live_model(policy, via),
         target=target,
+        closed=published_by(target),
         replayed_at=None,
     )
 

@@ -17,7 +17,7 @@ from curator.adapters.licode_contract import Checkout
 from curator.adapters.store import FileStore
 from curator.services.funnel import FunctionReport
 from curator.commands.building import build_function
-from curator.commands.wiring import policy_and_profile, recorded_time, replay_adapters
+from curator.commands.wiring import policy_and_profile, published_by, recorded_time, replay_adapters
 from curator.services.reference import REFERENCE, reference_tree
 from tests.conftest import GOLDEN
 
@@ -36,7 +36,7 @@ class Built:
 
 def replayed(store: FileStore, tree: Path, target: LicodeCase) -> FunctionReport:
     _, profile = policy_and_profile(REFERENCE.profile)
-    return build_function(replay_adapters(store, profile, target, recorded_time(store)), REFERENCE.profile, REFERENCE.function, tree, 3.0, "reference")
+    return build_function(replay_adapters(store, profile, target, recorded_time(store), published_by(target)), REFERENCE.profile, REFERENCE.function, tree, 3.0, "reference")
 
 
 @pytest.fixture(scope="module")
