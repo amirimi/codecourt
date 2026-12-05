@@ -3,7 +3,7 @@
 The build is replayed from the working store through a store that copies every object, version, exchange, git
 answer and job it touches into the target. The target then replays the same build alone.
 
-    uv run python -m tests.golden.freeze_build <working store> <fixture tree> psf-requests <path>::<function> reference-build
+    uv run python -m tests.golden.freeze_build <working store> <fixture tree> psf-requests <path>::<function> reference-build <licode checkout>
 """
 
 from __future__ import annotations
@@ -16,8 +16,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from curator.adapters.store import FileStore
-from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse, Usage
-from curator.cli import build_function, policy_and_profile, replay_adapters
+from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse
+from curator.domain.runs import ModelCall
+from curator.adapters.licode_contract import open_checkout
+from curator.cli import build_function, licode_target, policy_and_profile, recorded_time, replay_adapters
 
 
 HERE = Path(__file__).parent
@@ -97,22 +99,26 @@ class CopyingStore:
             self.target.record_git(repository, found)
         return found
 
-    def record_usage(self, run_id: str, stage: str, usage: Usage) -> None:
-        self.target.record_usage(run_id, stage, usage)
+    def record_call(self, run_id: str, call: ModelCall) -> None:
+        self.target.record_call(run_id, call)
 
 
-def freeze(source: Path, tree: Path, profile_key: str, function: str, name: str) -> None:
+def freeze(source: Path, tree: Path, profile_key: str, function: str, name: str, licode: Path) -> None:
+    """The build replayed from the working store at the moment the store last recorded a response, copying all it
+    reads into the target."""
     target = HERE / name
     if target.exists():
         shutil.rmtree(target)
-    store = CopyingStore(source=FileStore(source), target=FileStore(target))
+    working = FileStore(source)
+    store = CopyingStore(source=working, target=FileStore(target))
     _, profile = policy_and_profile(profile_key)
+    adapter = licode_target(working, open_checkout(licode), profile)
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / "tree"
         shutil.copytree(tree, copy)
-        report = build_function(replay_adapters(store, profile), profile_key, function, copy, 3.0)
+        report = build_function(replay_adapters(store, profile, adapter, recorded_time(working)), profile_key, function, copy, 3.0, FROZEN_RUN)
     print(f"froze {name}: passed {[build.passed for build in report.builds]}")
 
 
 if __name__ == "__main__":
-    freeze(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5])
+    freeze(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5], Path(sys.argv[6]))

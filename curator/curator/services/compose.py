@@ -1,7 +1,10 @@
 """`plan`: the journey for one cut, composed in order (section 9).
 
-The family's skeleton lays out the beats by code. `frame` then writes the entry and the options from the admitted view
-alone, with its input manifest recorded, and the blind review answers B1 to B5. `reveal` writes every later beat, each
+The family's skeleton lays out the beats by code, and code decides which options the decision offers: the required
+roles, a request when a participant's demand is still open at the cut and a probe ran the line it concerns, and a
+narrower option when a participant proposed one and some proper subset of the change's hunks behaves, through the
+change's entry points, unlike both the code before the change and the full change. `frame` then words those options and the entry from the
+admitted view alone, with its input manifest recorded, and the blind review answers B1 to B5. `reveal` writes every later beat, each
 option's response and the payoff from numbered claims, and the second review answers for every sentence and U1 to U5.
 Code checks every reference in each reply first. Each refusal is located to its slot, and up to two repair rounds
 rewrite only the refused slots while every other slot keeps its text. A frame slot still refused stops the candidate
@@ -13,6 +16,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field, replace
+from itertools import combinations
 from typing import TypeVar
 
 from pydantic import BaseModel
@@ -29,12 +33,12 @@ from curator.domain.contracts import (
     Decision,
     EvidenceRef,
     Exhibit,
-    FamilySpec,
     Finding,
     Frozen,
     InputManifest,
     JourneyPlan,
     Observation,
+    Probe,
     Option,
     Sentence,
     SlotLimits,
@@ -61,13 +65,14 @@ from curator.domain.drafts import (
     resolve_cites,
     shown_lines,
 )
+from curator.domain.offers import Offer, Remark, offer
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS, Skeleton, SkeletonBeat
 from curator.domain.gates import draft_problems, hindsight_problems, verdict_word_problems
 from curator.domain.policy import Policy
 from curator.domain.plan_reading import Shown
 from curator.domain.prose_check import backticked, literal_parts, numbers, states_absence
-from curator.domain.templates import beat_template, end_state_template, response_template
+from curator.domain.templates import beat_template, end_state_template, response_template, said_by
 from curator.domain.rules import rule_ids
 from curator.services.rulebook import prompt
 from curator.services.briefs import Brief, Located, Material, beat_labels, blind_brief, frame_brief, frame_context, reveal_brief, reveal_context, review_brief, version_name
@@ -88,6 +93,7 @@ REVEAL_RULES = rule_ids("second_review")
 REVEAL_FIELDS = ("tab", "title", "text", "aside")
 REPAIR_ROUNDS = 2
 REPAIRED_STAGES = ("frame", "reveal")
+MAX_PARTIALS = 15
 
 Answer = TypeVar("Answer", bound=BaseModel)
 
@@ -115,6 +121,15 @@ class Composer:
     partials: Partials
 
 
+class Decided(Frozen):
+    """What code decided the decision offers: its roles in the family's order, the hunks a narrower option keeps, and
+    the participant's sentence a request quotes."""
+
+    roles: tuple[str, ...]
+    hunks: tuple[int, ...]
+    request: Remark | None
+
+
 class Stopped(RuntimeError):
     def __init__(self, abstain: Abstain) -> None:
         super().__init__(abstain.detail)
@@ -127,6 +142,7 @@ class Session:
 
     composer: Composer
     material: Material
+    decided: Decided
     usages: list[Usage] = field(default_factory=list)
     manifests: list[InputManifest] = field(default_factory=list)
     attempts: int = 0
@@ -138,7 +154,8 @@ class Session:
         except BudgetExhausted as spent:
             raise Stopped(Abstain(reason="budget_paused", stage=stage, detail=str(spent))) from spent
         self.manifests.append(InputManifest(stage=stage, cut=self.material.cut.id, versions=brief.versions, excerpts=brief.excerpts, rulebook_sha256=sha256_text(system)))
-        request = ModelRequest(stage=stage, system=system, content=brief.content, tail=tail, cached=stage in REPAIRED_STAGES, max_tokens=max_tokens, seconds=STAGE_SECONDS)
+        cached = stage in REPAIRED_STAGES
+        request = ModelRequest(stage=stage, system=system, content=brief.content, tail=tail, cached=cached, block=self.block(stage, cached), max_tokens=max_tokens, seconds=STAGE_SECONDS)
         try:
             answer, usage = self.composer.model.ask(request, output)
         except ModelRefused as refused:
@@ -146,6 +163,13 @@ class Session:
         self.composer.meter.charge_model(usage)
         self.usages.append(usage)
         return answer
+
+    def block(self, stage: str, cached: bool) -> str:
+        """What the request's cached prefix holds: the stage's rules alone, or with the brief of this plan's cut and
+        family, which every repair round of the stage sends again."""
+        if not cached:
+            return stage
+        return f"{stage} {self.material.cut.id} {self.material.family.key}"
 
     def usage(self) -> Usage:
         return Usage(
@@ -156,6 +180,8 @@ class Session:
             seconds=round(sum(usage.seconds for usage in self.usages), 3),
             sandbox_seconds=0.0,
             cost_usd=round(sum(usage.cost_usd for usage in self.usages), 6),
+            cache_read_tokens=sum(usage.cache_read_tokens for usage in self.usages),
+            cache_write_tokens=sum(usage.cache_write_tokens for usage in self.usages),
         )
 
 
@@ -187,7 +213,8 @@ def entry_prose(material: Material, answer: FrameAnswer, limits: SlotLimits) -> 
     return prose
 
 
-def framed_options(material: Material, answer: FrameAnswer, shown: dict[tuple[str, str, int], ShownLine], limits: SlotLimits) -> tuple[Option, ...]:
+def framed_options(material: Material, decided: Decided, answer: FrameAnswer, shown: dict[tuple[str, str, int], ShownLine], limits: SlotLimits) -> tuple[Option, ...]:
+    """The worded options, with the hunks and the quoted request code decided."""
     context = frame_context(material)
     options: list[Option] = []
     for option in answer.options:
@@ -195,7 +222,13 @@ def framed_options(material: Material, answer: FrameAnswer, shown: dict[tuple[st
         detail, _ = rendered_slot(option.detail, context, "detail", limits, f"the {option.role} option")
         cites, _ = resolve_cites(option.cites, shown, f"the {option.role} option")
         assert label is not None and detail is not None, "a framed option passed its checks"
-        options.append(Option(role=option.role, label=label.rendered, detail=detail.rendered, cites=cites, grounding=option.grounding, response=(), hunks=option.hunks, request=option.request))
+        hunks: tuple[int, ...] = ()
+        request = ""
+        if option.role == "accept_narrower":
+            hunks = decided.hunks
+        if option.role == "request" and decided.request is not None:
+            request = decided.request.sentence
+        options.append(Option(role=option.role, label=label.rendered, detail=detail.rendered, cites=cites, grounding=option.grounding, response=(), hunks=hunks, request=request))
     return tuple(options)
 
 
@@ -264,34 +297,17 @@ def answer_texts(answer: FrameAnswer, skeleton: Skeleton) -> dict[str, str]:
     return texts
 
 
-REQUEST_KINDS = ("review", "review_comment", "issue_comment")
-
-
-def participant_requests(material: Material) -> tuple[str, ...]:
-    """What participants wrote in reviews and comments the cut admits, from which a request must quote."""
-    found = []
-    for version_id in material.cut.admitted:
-        version = material.episode.version(version_id)
-        if version is not None and version.kind in REQUEST_KINDS and version.text_sha256 in material.texts:
-            found.append(material.texts[version.text_sha256])
-    return tuple(found)
-
-
-def optional_only(refusals: Refusals, family: FamilySpec) -> frozenset[str]:
-    """The optional roles that hold every refusal left, or none when any refusal touches anything else."""
-    optional = {role.key for role in family.option_roles if not role.required}
-    roles = {slot.split(".")[0] for slot in refusals.located}
-    if refusals.unlocated or not roles or not roles <= optional:
-        return frozenset()
-    return frozenset(roles)
-
-
-def without_roles(answer: FrameAnswer, roles: frozenset[str]) -> FrameAnswer:
-    return answer.model_copy(update={"options": tuple(option for option in answer.options if option.role not in roles)})
+def offered_only(answer: FrameAnswer, roles: tuple[str, ...]) -> FrameAnswer:
+    """The answer without any option for a role code did not offer, each offered role once."""
+    kept: dict[str, FrameOption] = {}
+    for option in answer.options:
+        if option.role in roles and option.role not in kept:
+            kept[option.role] = option
+    return answer.model_copy(update={"options": tuple(kept.values())})
 
 
 def frame_code_refusals(material: Material, limits: SlotLimits, skeleton: Skeleton, answer: FrameAnswer) -> Refusals:
-    problems = frame_problems(answer, material.family, shown_lines(material.excerpts), material.hunks, participant_requests(material))
+    problems = frame_problems(answer, skeleton.roles, shown_lines(material.excerpts))
     for slot, text in answer_texts(answer, skeleton).items():
         problems += frame_slot_problems(material, limits, slot, text)
     return located_problems(problems, frame_wheres(skeleton))
@@ -329,14 +345,15 @@ def picked(slot: str, slots: frozenset[str], old: str, new: str) -> str:
 def merged_option(option: FrameOption, fresh: FrameOption, slots: frozenset[str]) -> FrameOption:
     """An option with its refused label or detail taken from the new draft. A detail carries its cites and grounding."""
     if f"{option.role}.detail" in slots:
-        option = option.model_copy(update={"detail": fresh.detail, "grounding": fresh.grounding, "cites": fresh.cites, "hunks": fresh.hunks, "request": fresh.request})
+        option = option.model_copy(update={"detail": fresh.detail, "grounding": fresh.grounding, "cites": fresh.cites})
     if f"{option.role}.label" in slots:
         option = option.model_copy(update={"label": fresh.label})
     return option
 
 
 def merged_answer(previous: FrameAnswer, drafted: FrameAnswer, slots: frozenset[str]) -> FrameAnswer:
-    """The previous answer with only the given slots taken from the new draft."""
+    """The previous answer with only the given slots taken from the new draft, and any option the previous answer
+    lacked taken whole from it."""
     options = []
     for option in previous.options:
         fresh = next((candidate for candidate in drafted.options if candidate.role == option.role), None)
@@ -344,6 +361,8 @@ def merged_answer(previous: FrameAnswer, drafted: FrameAnswer, slots: frozenset[
             options.append(option)
         else:
             options.append(merged_option(option, fresh, slots))
+    held = {option.role for option in previous.options}
+    options.extend(option for option in drafted.options if option.role not in held)
     return FrameAnswer(
         topic=picked("topic", slots, previous.topic, drafted.topic),
         area=picked("area", slots, previous.area, drafted.area),
@@ -379,7 +398,8 @@ def drafted_frame(session: Session, brief: Brief, tail: str) -> FrameAnswer | st
         reply = session.ask("frame", composer.prompts.frame, brief, tail, FrameReply, FRAME_TOKENS)
     except ModelOutputInvalid as invalid:
         return str(invalid)
-    return chosen_answer(reply, lambda slot, text: frame_slot_problems(material, composer.limits, slot, text))
+    chosen = chosen_answer(reply, lambda slot, text: frame_slot_problems(material, composer.limits, slot, text))
+    return offered_only(chosen, session.decided.roles)
 
 
 def judged_frame(session: Session, skeleton: Skeleton, answer: FrameAnswer) -> FrameRound:
@@ -399,10 +419,9 @@ def judged_frame(session: Session, skeleton: Skeleton, answer: FrameAnswer) -> F
 
 def frame(session: Session, skeleton: Skeleton) -> Framed:
     """A draft, then up to two repair rounds that rewrite only the refused slots. A frame slot has no fallback, so one
-    refused through both rounds stops the journey, unless only optional options hold the refusals, which are then
-    left out."""
+    refused through both rounds stops the journey, an option code offered included."""
     material, composer = session.material, session.composer
-    brief = frame_brief(material, composer.limits, skeleton)
+    brief = frame_brief(material, composer.limits, skeleton, session.decided.hunks, session.decided.request)
     every = frozenset(frame_slots(skeleton))
     current = FrameRound(answer=None, refusals=Refusals())
     for _ in range(REPAIR_ROUNDS + 1):
@@ -421,15 +440,13 @@ def frame(session: Session, skeleton: Skeleton) -> Framed:
             answer = merged_answer(previous, drafted, changed)
         current = judged_frame(session, skeleton, answer)
         if current.refusals.empty():
-            return framed_from(material, composer, skeleton, answer, current.findings)
-    dropped = optional_only(current.refusals, material.family)
-    if dropped and current.answer is not None:
-        return framed_from(material, composer, skeleton, without_roles(current.answer, dropped), current.findings)
+            return framed_from(session, skeleton, answer, current.findings)
     raise Stopped(Abstain(reason="review_refused_twice", stage="frame", detail="; ".join(current.refusals.reasons())))
 
 
-def framed_from(material: Material, composer: Composer, skeleton: Skeleton, answer: FrameAnswer, findings: tuple[Finding, ...]) -> Framed:
-    options = framed_options(material, answer, shown_lines(material.excerpts), composer.limits)
+def framed_from(session: Session, skeleton: Skeleton, answer: FrameAnswer, findings: tuple[Finding, ...]) -> Framed:
+    material, composer = session.material, session.composer
+    options = framed_options(material, session.decided, answer, shown_lines(material.excerpts), composer.limits)
     ordered = tuple(option for role in skeleton.roles for option in options if option.role == role)
     return Framed(answer=answer, entry=entry_prose(material, answer, composer.limits), options=ordered, findings=findings)
 
@@ -461,6 +478,56 @@ def beat_prose(material: Material, beat: SkeletonBeat, written: RevealBeat, clai
     return prose, problems
 
 
+def code_quote(material: Material, beat: SkeletonBeat, claims: tuple[Claim, ...], limits: SlotLimits) -> int | None:
+    """The claim a code-written beat quotes: the first sentence of its source that names no one and fits the quote
+    limit, a sentence naming the change's pull request first when the source has one."""
+    assert beat.quote_source is not None, "a told beat quotes a source"
+    pull = material.episode.version(material.cut.subject)
+    marker = None
+    if pull is not None and pull.kind == "pull":
+        marker = f"#{pull.native_id}"
+    candidates = [
+        number for number, claim in enumerate(claims, start=1)
+        if claim.kind == "attributed_position" and claim.refs[0].version_id == beat.quote_source and "@" not in said_by(claim)
+    ]
+    preferred = [number for number in candidates if marker is not None and marker in claims[number - 1].text]
+    for number in (*preferred, *candidates):
+        quote, problems = quoted_span(number, number, beat.quote_source, claims, material.texts, material.episode, limits, "a code-written beat")
+        if quote is not None and not problems:
+            return number
+    return None
+
+
+def code_beat(material: Material, skeleton: Skeleton, beat: SkeletonBeat, claims: tuple[Claim, ...], limits: SlotLimits) -> RevealBeat:
+    """A beat that tells only a merge or a release, written by code from its event: its tab, title and text from the
+    event's templates, the quote code chooses, and no aside or cite."""
+    label = beat_labels(skeleton)[beat.id]
+    event = None
+    if beat.event is not None:
+        event = material.episode.event(beat.event)
+    quoted = code_quote(material, beat, claims, limits)
+    if event is None or quoted is None:
+        raise Stopped(Abstain(reason="source_gap", stage="reveal", detail=f"code cannot write beat {label}: its event or a quotable sentence of its source is missing"))
+    slots = {field: beat_template(material.episode, event, claims, field, quoted) for field in ("tab", "title", "text")}
+    tab, title, text = slots["tab"], slots["title"], slots["text"]
+    if tab is None or title is None or text is None:
+        raise Stopped(Abstain(reason="source_gap", stage="reveal", detail=f"code cannot write beat {label}: its event has no template"))
+    return RevealBeat(beat=label, tab=tab, title=title, text=text, aside=(), quote_first=quoted, quote_last=quoted, cites=())
+
+
+def with_code_beats(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer, limits: SlotLimits) -> RevealAnswer:
+    """The answer with every beat code writes in its place, whatever the model returned for it."""
+    labels = beat_labels(skeleton)
+    written = {beat.beat: beat for beat in answer.beats}
+    beats = []
+    for beat in skeleton.told():
+        if beat.by_code:
+            beats.append(code_beat(material, skeleton, beat, claims, limits))
+        elif labels[beat.id] in written:
+            beats.append(written[labels[beat.id]])
+    return answer.model_copy(update={"beats": tuple(beats)})
+
+
 def written_beats(material: Material, skeleton: Skeleton, answer: RevealAnswer, claims: tuple[Claim, ...], composer: Composer, entries: list[Located]) -> tuple[Written, list[str]]:
     labels = beat_labels(skeleton)
     by_label = {beat.beat: beat for beat in answer.beats}
@@ -476,7 +543,10 @@ def written_beats(material: Material, skeleton: Skeleton, answer: RevealAnswer, 
         written = by_label.get(label)
         if written is None:
             continue
-        prose[beat.id], found = beat_prose(material, beat, written, claims, composer, label, entries)
+        reviewed = entries
+        if beat.by_code:
+            reviewed = []
+        prose[beat.id], found = beat_prose(material, beat, written, claims, composer, label, reviewed)
         problems += found
         assert beat.quote_source is not None
         quote, quote_problems = quoted_span(written.quote_first, written.quote_last, beat.quote_source, claims, material.texts, material.episode, composer.limits, f"beat {label}")
@@ -515,8 +585,11 @@ def written_responses(material: Material, answer: RevealAnswer, claims: tuple[Cl
 
 def quote_texts(material: Material, skeleton: Skeleton, quotes: dict[str, EvidenceRef]) -> dict[str, str]:
     labels = beat_labels(skeleton)
+    written = {beat.id for beat in skeleton.written()}
     found = {}
     for beat_id, ref in quotes.items():
+        if beat_id not in written:
+            continue
         version = material.episode.version(ref.version_id)
         assert version is not None and version.text_sha256 is not None
         found[f"{labels[beat_id]} quotes {version_name(material, ref.version_id)}"] = material.texts[version.text_sha256][ref.start:ref.end]
@@ -525,7 +598,7 @@ def quote_texts(material: Material, skeleton: Skeleton, quotes: dict[str, Eviden
 
 def reveal_slots(skeleton: Skeleton, roles: tuple[str, ...]) -> tuple[str, ...]:
     labels = beat_labels(skeleton)
-    beats = tuple(f"{labels[beat.id]}.{field}" for beat in skeleton.told() for field in (*REVEAL_FIELDS, "quote"))
+    beats = tuple(f"{labels[beat.id]}.{field}" for beat in skeleton.written() for field in (*REVEAL_FIELDS, "quote"))
     return (*beats, *(f"{role}.response" for role in roles), "payoff")
 
 
@@ -826,7 +899,7 @@ def reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, ...], cent
         answer = drafted
         if previous is not None:
             answer = merged_reveal(previous, drafted, changed)
-        answer = with_end_state(material, skeleton, claims, answer)
+        answer = with_end_state(material, skeleton, claims, with_code_beats(material, skeleton, claims, answer, composer.limits))
         current = judged_reveal(session, skeleton, claims, central, framed, answer).carrying(current)
         if current.refusals.empty() and current.written is not None:
             return revealed_from(current.written, current.findings, ())
@@ -882,50 +955,113 @@ def assembled(material: Material, skeleton: Skeleton, framed: Framed, revealed: 
 
 
 def material_claims(material: Material, skeleton: Skeleton) -> tuple[Claim, ...]:
-    """The claims a plan for this material binds, built the same way every time, so the evidence can be rebuilt."""
-    return build_claims(material.episode, material.cut, skeleton.quote_sources(), material.texts, material.tests)
+    """The claims a plan for this material binds, built the same way every time, so the evidence can be rebuilt. The
+    remark a request quotes is a quoted source, so its response can bind the participant's words."""
+    sources = skeleton.quote_sources()
+    request = offer(material.family, material.episode, material.cut, material.texts, material.anchors).request
+    if request is not None:
+        sources = (*sources, request.version)
+    return build_claims(material.episode, material.cut, sources, material.texts, material.tests)
 
 
-@dataclass(frozen=True)
-class Narrowed:
-    """The composition's material once a narrower option's partial version has run, with the options and skeleton
-    left after any option that could not be built is dropped."""
-
-    material: Material
-    framed: Framed
-    skeleton: Skeleton
-    observations: tuple[Observation, ...]
+def partial_label(texts: dict[str, str]) -> str:
+    return f"partial:{sha256_text(json.dumps(texts, sort_keys=True))[:16]}"
 
 
-def offered(framed: Framed, skeleton: Skeleton, roles: tuple[str, ...]) -> tuple[Framed, Skeleton]:
-    """The framed options and the skeleton's roles cut to the given roles."""
-    options = tuple(option for option in framed.options if option.role in roles)
-    answer = without_roles(framed.answer, frozenset(option.role for option in framed.options if option.role not in roles))
-    return framed.model_copy(update={"options": options, "answer": answer}), skeleton.model_copy(update={"roles": tuple(option.role for option in options)})
+def same_result(found: Observation, wanted: Observation) -> bool:
+    return (found.outcome, found.value, found.exception) == (wanted.outcome, wanted.value, wanted.exception)
 
 
-def narrowed(material: Material, composer: Composer, framed: Framed, skeleton: Skeleton) -> Narrowed:
-    """Run the narrower option's partial version on the discriminating probes. A partial version that does not parse
-    removes the option, since a reader could not have shipped it."""
-    framed, skeleton = offered(framed, skeleton, tuple(option.role for option in framed.options))
-    narrow = next((option for option in framed.options if option.role == "accept_narrower"), None)
-    if narrow is None:
-        return Narrowed(material=material, framed=framed, skeleton=skeleton, observations=())
-    texts = partial_texts(material.bases, material.hunks, narrow.hunks)
+class EntryPoint(Frozen):
+    """A discriminating probe that reaches the code through something that stood before the change, with what it gave
+    before the change and with the whole change."""
+
+    probe: Probe
+    before: Observation
+    after: Observation
+
+
+def entry_points(material: Material) -> tuple[EntryPoint, ...]:
+    """The discriminating probes observed both before the change, where their target was present, and at its head. A
+    probe whose target the change itself introduced calls a helper no caller reached, so it judges no partial version."""
     code = material.cut.code
-    if code is None or not all(parses(path, text) for path, text in texts.items()):
-        framed, skeleton = offered(framed, skeleton, tuple(option.role for option in framed.options if option.role != "accept_narrower"))
-        return Narrowed(material=material, framed=framed, skeleton=skeleton, observations=())
-    label = f"partial:{sha256_text(json.dumps(texts, sort_keys=True))[:16]}"
+    if code is None:
+        return ()
+    found = []
+    for probe in material.episode.probes:
+        if probe.id not in material.episode.discriminating:
+            continue
+        before = next((item for item in material.episode.observations if item.probe_id == probe.id and item.revision == code.base), None)
+        after = next((item for item in material.episode.observations if item.probe_id == probe.id and item.revision == code.reviewed), None)
+        if before is not None and after is not None and before.outcome != "absent":
+            found.append(EntryPoint(probe=probe, before=before, after=after))
+    return tuple(found)
+
+
+def distinct(points: tuple[EntryPoint, ...], found: tuple[Observation, ...]) -> bool:
+    """Whether a partial version gives the whole change's result where that differs from the code before it on some
+    input, and differs from the whole change on another, so it is neither alternative under another name."""
+    given = {observation.probe_id: observation for observation in found}
+    fixes = any(point.probe.id in given and same_result(given[point.probe.id], point.after) and not same_result(point.after, point.before) for point in points)
+    leaves = any(point.probe.id in given and not same_result(given[point.probe.id], point.after) for point in points)
+    return fixes and leaves
+
+
+def kept_hunks(material: Material, composer: Composer) -> tuple[int, ...]:
+    """The smallest proper subset of the change's hunks, first in number order, whose partial version parses and is
+    distinct through the change's entry points. None is tried past `MAX_PARTIALS` partial versions, a change with no
+    entry point keeps nothing, and none found keeps nothing."""
+    code = material.cut.code
+    points = entry_points(material)
+    if code is None or not points:
+        return ()
+    probes = tuple(point.probe for point in points)
+    numbers = [hunk.number for hunk in material.hunks]
+    tried = 0
+    for size in range(1, len(numbers)):
+        for kept in combinations(numbers, size):
+            texts = partial_texts(material.bases, material.hunks, kept)
+            if not all(parses(path, text) for path, text in texts.items()):
+                continue
+            if tried == MAX_PARTIALS:
+                return ()
+            tried += 1
+            if distinct(points, composer.partials.observe(probes, code.base, texts, partial_label(texts))):
+                return kept
+    return ()
+
+
+def decide(material: Material, composer: Composer, offered: Offer) -> Decided:
+    """The roles the decision offers, in the family's order: each required role, a narrower option when a participant
+    proposed one and code finds hunks for it, and a request when a participant's demand is still open."""
+    hunks: tuple[int, ...] = ()
+    if offered.proposal is not None:
+        hunks = kept_hunks(material, composer)
+    wanted = set(offered.required)
+    if hunks:
+        wanted.add("accept_narrower")
+    if offered.request is not None:
+        wanted.add("request")
+    roles = tuple(role.key for role in material.family.option_roles if role.key in wanted)
+    return Decided(roles=roles, hunks=hunks, request=offered.request)
+
+
+def narrowed(material: Material, composer: Composer, hunks: tuple[int, ...]) -> tuple[Material, tuple[Observation, ...]]:
+    """The material with the narrower option's partial version run on the discriminating probes, when there is one."""
+    code = material.cut.code
+    if not hunks or code is None:
+        return material, ()
+    texts = partial_texts(material.bases, material.hunks, hunks)
+    label = partial_label(texts)
     probes = tuple(probe for probe in material.episode.probes if probe.id in material.episode.discriminating)
     found = composer.partials.observe(probes, code.base, texts, label)
     episode = material.episode.model_copy(update={"observations": (*material.episode.observations, *found), "narrower": label})
-    return Narrowed(material=material.model_copy(update={"episode": episode}), framed=framed, skeleton=skeleton, observations=found)
+    return material.model_copy(update={"episode": episode}), found
 
 
 def plan(material: Material, composer: Composer) -> Composition | Abstain:
-    """The journey for one cut, or the reason it stopped. The frame chooses which optional options to offer, and the
-    reveal writes a response for each option offered."""
+    """The journey for one cut, or the reason it stopped. Code decides which options the decision offers, the frame
+    words them, and the reveal writes a response for each."""
     rule = SKELETONS.get(material.family.skeleton)
     assert rule is not None, f"no skeleton is named {material.family.skeleton}"
     skeleton = rule(material.episode, material.cut, material.family, material.excerpts, material.texts)
@@ -935,22 +1071,26 @@ def plan(material: Material, composer: Composer) -> Composition | Abstain:
     central = central_claim(material.episode, material.cut, claims)
     if central is None:
         return Abstain(reason="no_discriminating_probe", stage="plan", detail="no observation at the reviewed revision can be the central claim")
-    session = Session(composer=composer, material=material)
+    try:
+        decided = decide(material, composer, offer(material.family, material.episode, material.cut, material.texts, material.anchors))
+        built, observations = narrowed(material, composer, decided.hunks)
+    except BudgetExhausted as spent:
+        return Abstain(reason="budget_paused", stage="plan", detail=str(spent))
+    skeleton = skeleton.model_copy(update={"roles": decided.roles})
+    session = Session(composer=composer, material=built, decided=decided)
     try:
         framed = frame(session, skeleton)
-        built = narrowed(material, composer, framed, skeleton)
-        session.material = built.material
-        claims = material_claims(built.material, built.skeleton)
+        claims = material_claims(built, skeleton)
         number = next(index for index, claim in enumerate(claims, start=1) if claim.id == central)
-        revealed = reveal(session, built.skeleton, claims, number, built.framed)
+        revealed = reveal(session, skeleton, claims, number, framed)
     except Stopped as stopped:
         return stopped.abstain
     return Composition(
-        plan=assembled(built.material, built.skeleton, built.framed, revealed, central, composer.target),
-        findings=(*built.framed.findings, *revealed.findings),
+        plan=assembled(built, skeleton, framed, revealed, central, composer.target),
+        findings=(*framed.findings, *revealed.findings),
         manifests=tuple(session.manifests),
         usage=session.usage(),
         attempts=session.attempts,
-        narrower=built.material.episode.narrower,
-        narrowed=built.observations,
+        narrower=built.episode.narrower,
+        narrowed=observations,
     )

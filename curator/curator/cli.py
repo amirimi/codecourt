@@ -38,8 +38,9 @@ from curator.domain.families import REGISTRY
 from curator.domain.selection import Remark, judgement, outlived, tally
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, load_profile
+from curator.domain.bar import bar
 from curator.domain.evals import EvalInputs, EvalRefused, against
-from curator.domain.runs import CandidateRecord, RunCommand, RunManifest, RunMode
+from curator.domain.runs import CandidateRecord, ModelCall, RunCommand, RunManifest, RunMode
 from curator.services.assemble import owning_pull
 from curator.services.build import BuildReport, Pipeline, SandboxPartials, build
 from curator.services.compose import Composer, load_prompts
@@ -53,7 +54,7 @@ from curator.services.ports import Http, ReplayMiss, Store
 from curator.services.reference import REFERENCE, reference_tree
 from curator.services.report import report_lines
 from curator.services.rulebook import PROMPTS, prompt
-from curator.services.runs import case_record, files_sha256, journey_records, manifest_lines, replay_differences, restore_tree, status_lines, tree_snapshot, written_keys
+from curator.services.runs import bar_lines, case_record, files_sha256, journey_records, manifest_lines, replay_differences, restore_tree, status_lines, tree_snapshot, written_keys
 from curator.services.tests_tier import SuiteTools, second_tier
 
 
@@ -100,11 +101,11 @@ def live_model(policy: Policy) -> OpenRouterModel | None:
     key = os.environ.get(KEY_VARIABLE, "")
     if not key:
         return None
-    return OpenRouterModel(client=openrouter_client(key, policy.model.base_url), policy=policy.model, price=policy.price(), clock=time.monotonic)
+    return OpenRouterModel(client=openrouter_client(key, policy.model.base_url), policy=policy.model, routing=policy.routing, price=policy.price(), clock=time.monotonic)
 
 
 def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | None) -> RecordedModel:
-    return RecordedModel(store=store, live=live, run_id=run_id, model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id)
+    return RecordedModel(store=store, live=live, run_id=run_id, model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id, now=utc_now)
 
 
 def suite_tools(store: Store, run_id: str, policy: Policy, live: DockerTestRunner | None) -> SuiteTools:
@@ -430,8 +431,9 @@ def build_outcome(profile: str, cap: float, reports: tuple[FunctionReport, ...],
     return RunOutcome(profile=profile, functions=tuple(report.function for report in reports), cap=cap, candidates=candidates, reports=reports, replays=replays)
 
 
-def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: datetime | None, policy: Policy, checkout: Checkout, tree: Path) -> RunManifest:
+def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: datetime | None, policy: Policy, checkout: Checkout, tree: Path, requests: tuple[ModelCall, ...]) -> RunManifest:
     builds = tuple(build for report in outcome.reports for build in report.builds)
+    policy_sha256, prompts_sha256 = current_hashes()
     return RunManifest(
         id=start.id,
         command=start.command,
@@ -441,8 +443,8 @@ def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: dat
         replays=outcome.replays,
         started_at=start.started_at,
         clock=clock,
-        policy_sha256=files_sha256((policy_file().read_bytes(),)),
-        prompts_sha256=files_sha256(prompt(name).encode() for name in PROMPTS),
+        policy_sha256=policy_sha256,
+        prompts_sha256=prompts_sha256,
         model=policy.model.id,
         cap_usd=outcome.cap,
         spent_usd=sum(report.cost() for report in outcome.reports),
@@ -451,6 +453,7 @@ def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: dat
         candidates=outcome.candidates,
         journeys=tuple(record for build in builds for record in journey_records(build)),
         cases=tuple(case_record(tree, key) for key in written_keys(builds)),
+        requests=requests,
     )
 
 
@@ -467,7 +470,7 @@ def run_build(arguments: argparse.Namespace) -> int:
         start = start_run(store, "build", arguments.tree)
         report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend, start.id)
         outcome = build_outcome(arguments.profile, arguments.spend, (report,), (), None)
-        store.write_manifest(run_manifest(start, outcome, adapters.mode(), adapters.replayed_at, policy, checkout, arguments.tree))
+        store.write_manifest(run_manifest(start, outcome, adapters.mode(), adapters.replayed_at, policy, checkout, arguments.tree, store.calls(start.id)))
     print("\n".join(function_lines(report)))
     print(f"recorded as run {start.id}")
     return exit_code(report)
@@ -509,7 +512,7 @@ def run_profile(arguments: argparse.Namespace) -> int:
             counted.update(report.trajectories)
             print("\n".join(function_lines(report)), flush=True)
         outcome = build_outcome(arguments.profile, arguments.spend, tuple(reports), tuple(paused), None)
-        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree))
+        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id)))
     print(f"{profile.repository}\ttrajectories\t{trajectory_counts(counted)}")
     print(f"{profile.repository}\tspent {spent:.2f} US dollars on the model")
     print(f"recorded as run {start.id}")
@@ -542,7 +545,7 @@ def run_deliver(arguments: argparse.Namespace) -> int:
         except DeliveryFailed as failed:
             raise CommandStopped(str(failed)) from failed
         outcome = RunOutcome(profile=None, functions=(), cap=0.0, candidates=tuple(delivery.candidates), reports=(), replays=None)
-        store.write_manifest(run_manifest(start, outcome, "live", None, load_policy(policy_file(), REGISTRY), checkout, arguments.tree))
+        store.write_manifest(run_manifest(start, outcome, "live", None, load_policy(policy_file(), REGISTRY), checkout, arguments.tree, store.calls(start.id)))
     print("\n".join(delivery.lines()))
     print(f"recorded as run {start.id}")
     if delivery.failed:
@@ -564,7 +567,7 @@ def replay_run(store: FileStore, original: RunManifest, checkout: Checkout) -> R
     adapters = replay_adapters(store, profile, licode_target(store, checkout, profile), at)
     reports = tuple(build_function(adapters, original.profile, function, tree, original.cap_usd, start.id) for function in original.functions)
     outcome = build_outcome(original.profile, original.cap_usd, reports, (), original.id)
-    return run_manifest(start, outcome, adapters.mode(), at, policy, checkout, tree)
+    return run_manifest(start, outcome, adapters.mode(), at, policy, checkout, tree, store.calls(start.id))
 
 
 def start_run_from(store: FileStore, command: RunCommand, snapshot: str) -> RunStart:
@@ -592,8 +595,24 @@ def run_replay(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def current_hashes() -> tuple[str, str]:
+    """The policy and prompts hashes a run on this checkout records."""
+    return files_sha256((policy_file().read_bytes(),)), files_sha256(prompt(name).encode() for name in PROMPTS)
+
+
+def run_bar(store: FileStore) -> int:
+    policy_sha256, prompts_sha256 = current_hashes()
+    lines = bar(store.eval_reports(), store.manifests(), policy_sha256, prompts_sha256)
+    print("\n".join(bar_lines(lines)))
+    if all(line.met for line in lines):
+        return 0
+    return 1
+
+
 def run_status(arguments: argparse.Namespace) -> int:
     store = FileStore(arguments.store or home())
+    if arguments.bar:
+        return run_bar(store)
     manifests = store.manifests()
     evals = store.eval_reports()
     if arguments.run is not None:
@@ -628,7 +647,7 @@ def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, mode
                 reports.append(build_function(adapters, profile_key, function, tree, cap - sum(report.cost() for report in reports), start.id))
         except ReplayMiss as missed:
             return BuildRun(run=start.id, manifest=None, missed=str(missed))
-        manifest = run_manifest(start, build_outcome(profile_key, cap, tuple(reports), (), None), adapters.mode(), at, policy, checkout, tree)
+        manifest = run_manifest(start, build_outcome(profile_key, cap, tuple(reports), (), None), adapters.mode(), at, policy, checkout, tree, store.calls(start.id))
         store.write_manifest(manifest)
         return BuildRun(run=start.id, manifest=manifest, missed=None)
 
@@ -636,12 +655,13 @@ def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, mode
 
 
 def current_inputs(source: str, runs: int, live: bool, policy: Policy) -> EvalInputs:
+    policy_sha256, prompts_sha256 = current_hashes()
     return EvalInputs(
         source=source,
         runs=runs,
         live=live,
-        policy_sha256=files_sha256((policy_file().read_bytes(),)),
-        prompts_sha256=files_sha256(prompt(name).encode() for name in PROMPTS),
+        policy_sha256=policy_sha256,
+        prompts_sha256=prompts_sha256,
         model=policy.model.id,
     )
 
@@ -678,8 +698,16 @@ def run_against(store: FileStore, arguments: argparse.Namespace) -> int:
         if found is None:
             raise CommandStopped(f"the store at {store.root} holds no eval {wanted}")
     assert earlier is not None and later is not None
-    print("\n".join(against_lines(against(earlier, later))))
+    print("\n".join(against_lines(against(earlier, later, build_target(store, earlier.inputs.source), build_target(store, later.inputs.source)))))
     return 0
+
+
+def build_target(store: FileStore, run_id: str) -> str:
+    """The profile and functions a recorded build ran on, which two evals must share to be set side by side."""
+    manifest = store.manifest(run_id)
+    if manifest is None:
+        raise CommandStopped(f"the store at {store.root} holds no run {run_id}")
+    return f"{manifest.profile} {', '.join(manifest.functions)}"
 
 
 def run_complete(store: FileStore, arguments: argparse.Namespace) -> int:
@@ -734,7 +762,7 @@ def run_record_reference(arguments: argparse.Namespace) -> int:
         start = start_run(store, "record reference", tree)
         report = build_function(adapters, REFERENCE.profile, REFERENCE.function, tree, arguments.spend, start.id)
         outcome = build_outcome(REFERENCE.profile, arguments.spend, (report,), (), None)
-        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, tree))
+        store.write_manifest(run_manifest(start, outcome, "live", None, policy, checkout, tree, store.calls(start.id)))
     print("\n".join(function_lines(report)))
     print(f"recorded as run {start.id}, at a model cost of {report.cost():.4f} US dollars")
     return exit_code(report)
@@ -847,6 +875,7 @@ def parser() -> argparse.ArgumentParser:
     licode_argument(replaying)
     status = actions.add_parser("status", help="Print every recorded run and eval: its spend, its hashes, and what became of each candidate.")
     status.add_argument("run", nargs="?", default=None, help="Print this run or eval alone.")
+    status.add_argument("--bar", action="store_true", help="Check every line of the bar from the run records, and exit 1 when one is not met.")
     evaluating = actions.add_parser("eval", help="Rebuild a recorded build several times, each from its own copy of the store, and compare the builds.")
     evaluating.add_argument("run", nargs="?", default=None, help="The recorded build to rebuild, or with --against the later eval.")
     evaluating.add_argument("--runs", type=int, default=3, help="How many builds to make.")

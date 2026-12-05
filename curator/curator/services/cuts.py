@@ -55,11 +55,13 @@ def prerequisite_versions(episode: Episode, prerequisite: Cut, pull: PullSnapsho
 
 
 def candidates(episode: Episode, pull: PullSnapshot, code: CodeRevisions, inputs: CodeInputs, prerequisite: Cut | None, merged: HistoryEvent) -> tuple[ArtifactVersion, ...]:
-    """Every version the admitted view may hold, before availability is read."""
+    """Every version the admitted view may hold, before availability is read: the pull request, its commits and its
+    thread, the changed files at both revisions, and the issues it closes."""
     wanted = {pull.version}
     if pull.body_version is not None:
         wanted.add(pull.body_version)
     wanted |= set(pull.commit_versions)
+    wanted |= {*pull.reviews, *pull.review_comments, *pull.issue_comments}
     natives = {blob_key(path, code.reviewed) for path in inputs.changed}
     natives |= {blob_key(path, code.teaching_base) for path in inputs.changed if path not in inputs.tests}
     issues = {str(number) for number in pull.closes}

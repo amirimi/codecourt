@@ -87,10 +87,14 @@ class Collector:
         return found
 
     def edit_state(self, node_id: str) -> tuple[EditState | None, SourceResult | None]:
-        states = self.graphql.edit_states((node_id,), self.meter)
+        states, deferred = self.edit_states((node_id,))
+        return states.get(node_id), deferred
+
+    def edit_states(self, node_ids: tuple[str, ...]) -> tuple[dict[str, EditState], SourceResult | None]:
+        states = self.graphql.edit_states(node_ids, self.meter)
         if states.status == "retry_at":
-            return None, stopped("retry_at", states.retry_at, (), states.detail)
-        return states.states.get(node_id), None
+            return {}, stopped("retry_at", states.retry_at, (), states.detail)
+        return states.states, None
 
 
 def first_failure(collected: dict[str, Collected], recorded: tuple[str, ...]) -> SourceResult | None:
@@ -195,10 +199,10 @@ class PullReader:
         failure = first_failure(collected, collector.recorder.since(start))
         if failure is not None:
             return failure
-        state, deferred = collector.edit_state(pull.node_id)
+        states, deferred = collector.edit_states((pull.node_id, *thread_nodes(collected)))
         if deferred is not None:
             return deferred
-        return self.snapshot(pull, fetched.item, collected, state, start)
+        return self.snapshot(pull, fetched.item, collected, states, start)
 
     def paths(self) -> dict[str, str]:
         return {
@@ -210,16 +214,16 @@ class PullReader:
             "timeline": f"issues/{self.number}/timeline",
         }
 
-    def snapshot(self, pull: ApiPull, item: Item, collected: dict[str, Collected], state: EditState | None, start: int) -> SourceResult:
+    def snapshot(self, pull: ApiPull, item: Item, collected: dict[str, Collected], states: dict[str, EditState], start: int) -> SourceResult:
         collector = self.collector
         recorder = collector.recorder
         repositories = collector.repositories()
         source = BodySource(kind="pull", native_id=str(self.number), url=pull.html_url, user=pull.user, body=pull.body, created_at=pull.created_at, object_sha256=item.object_sha256)
-        body = record_body(recorder, source, state)
+        body = record_body(recorder, source, states.get(pull.node_id))
         timeline = record_timeline(recorder, collected["timeline"], pull.html_url, repositories)
-        reviews, review_events = self.reviews(collected["reviews"])
-        comments, comment_events = self.review_comments(collected["review_comments"])
-        issue_comments = self.issue_comments(collected["issue_comments"])
+        reviews, review_events = self.reviews(collected["reviews"], states)
+        comments, comment_events = self.review_comments(collected["review_comments"], states)
+        issue_comments = record_issue_comments(recorder, collected["issue_comments"], states)
         events = (*review_events, *comment_events, *self.timeline_events(timeline, pull, body))
         commit_versions, gaps = CommitGraph(collector, collected["commits"], events).record()
         gaps = (*gaps, *self.head_gap())
@@ -257,32 +261,29 @@ class PullReader:
             return (f"pull_head:{self.number}",)
         return ()
 
-    def reviews(self, collected: Collected) -> tuple[tuple[str, ...], tuple[CommitEvent, ...]]:
+    def reviews(self, collected: Collected, states: dict[str, EditState]) -> tuple[tuple[str, ...], tuple[CommitEvent, ...]]:
         versions: list[str] = []
         events: list[CommitEvent] = []
         for item in collected.items:
             review = parse(ApiReview, item)
-            source = CommentSource(kind="review", native_id=str(review.id), url=review.html_url, user=review.user, via_app=False, body=review.body, created_at=review.submitted_at)
+            source = CommentSource(kind="review", native_id=str(review.id), url=review.html_url, user=review.user, via_app=False, body=review.body, created_at=review.submitted_at, state=states.get(review.node_id))
             version = record_comment(self.collector.recorder, source, item, collected.complete)
             versions.append(version.id)
             if review.commit_id is not None and review.submitted_at is not None:
                 events.append(CommitEvent(commit=review.commit_id, at=review.submitted_at, ref=version.id))
         return tuple(versions), tuple(events)
 
-    def review_comments(self, collected: Collected) -> tuple[tuple[str, ...], tuple[CommitEvent, ...]]:
+    def review_comments(self, collected: Collected, states: dict[str, EditState]) -> tuple[tuple[str, ...], tuple[CommitEvent, ...]]:
         versions: list[str] = []
         events: list[CommitEvent] = []
         for item in collected.items:
             comment = parse(ApiReviewComment, item)
-            source = CommentSource(kind="review_comment", native_id=str(comment.id), url=comment.html_url, user=comment.user, via_app=False, body=comment.body, created_at=comment.created_at)
+            source = CommentSource(kind="review_comment", native_id=str(comment.id), url=comment.html_url, user=comment.user, via_app=False, body=comment.body, created_at=comment.created_at, state=states.get(comment.node_id))
             version = record_comment(self.collector.recorder, source, item, collected.complete)
             versions.append(version.id)
             if comment.original_commit_id is not None:
                 events.append(CommitEvent(commit=comment.original_commit_id, at=comment.created_at, ref=version.id))
         return tuple(versions), tuple(events)
-
-    def issue_comments(self, collected: Collected) -> tuple[str, ...]:
-        return record_issue_comments(self.collector.recorder, collected)
 
     def timeline_events(self, timeline: Timeline, pull: ApiPull, body: Body) -> tuple[CommitEvent, ...]:
         """Pushes and the merge name commits at a moment. A `committed` event states no moment of its own. When the
@@ -304,7 +305,16 @@ class PullReader:
         return tuple(events)
 
 
-def record_issue_comments(recorder: Recorder, collected: Collected) -> tuple[str, ...]:
+def thread_nodes(collected: dict[str, Collected]) -> tuple[str, ...]:
+    """The node id of every review, review comment and comment on a pull request, whose edit states are read with its
+    body's."""
+    found = [parse(ApiReview, item).node_id for item in collected["reviews"].items]
+    found += [parse(ApiReviewComment, item).node_id for item in collected["review_comments"].items]
+    found += [parse(ApiIssueComment, item).node_id for item in collected["issue_comments"].items]
+    return tuple(found)
+
+
+def record_issue_comments(recorder: Recorder, collected: Collected, states: dict[str, EditState]) -> tuple[str, ...]:
     versions: list[str] = []
     for item in collected.items:
         comment = parse(ApiIssueComment, item)
@@ -316,6 +326,7 @@ def record_issue_comments(recorder: Recorder, collected: Collected) -> tuple[str
             via_app=comment.performed_via_github_app is not None,
             body=comment.body,
             created_at=comment.created_at,
+            state=states.get(comment.node_id),
         )
         versions.append(record_comment(recorder, source, item, collected.complete).id)
     return tuple(versions)
@@ -349,7 +360,7 @@ class IssueReader:
         source = BodySource(kind="issue", native_id=str(self.number), url=issue.html_url, user=issue.user, body=issue.body, created_at=issue.created_at, object_sha256=item.object_sha256)
         body = record_body(recorder, source, state)
         timeline = record_timeline(recorder, collected["timeline"], issue.html_url, collector.repositories())
-        comments = record_issue_comments(recorder, collected["comments"])
+        comments = record_issue_comments(recorder, collected["comments"], {})
         complete = {name: collected[name].complete for name in ISSUE_COLLECTIONS}
         snapshot = IssueSnapshot(
             repository=collector.profile.repository,

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import fcntl
 import hashlib
-import json
 import os
 import shutil
 from collections.abc import Iterator
@@ -19,9 +18,9 @@ from typing import IO
 from pydantic import ValidationError
 
 from curator.adapters.model import StoredReply
-from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse, Usage
+from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse
 from curator.domain.evals import EvalReport
-from curator.domain.runs import RunManifest
+from curator.domain.runs import ModelCall, RunManifest
 
 
 class StoreLocked(RuntimeError):
@@ -169,17 +168,12 @@ class FileStore:
         self.load_git(repository)
         return self.git_index.get((repository, operation, arguments))
 
-    def record_usage(self, run_id: str, stage: str, usage: Usage) -> None:
-        append_line(self.root / "runs" / run_id / "usage.jsonl", json.dumps({"stage": stage, **usage.model_dump(mode="json")}))
+    def record_call(self, run_id: str, call: ModelCall) -> None:
+        append_line(self.root / "runs" / run_id / "calls.jsonl", call.model_dump_json())
 
-    def usage(self, run_id: str) -> tuple[tuple[str, Usage], ...]:
-        """What each model stage of a run cost, as `RecordedModel` recorded it, in order."""
-        found = []
-        for line in read_lines(self.root / "runs" / run_id / "usage.jsonl"):
-            entry = json.loads(line)
-            stage = entry.pop("stage")
-            found.append((stage, Usage.model_validate(entry)))
-        return tuple(found)
+    def calls(self, run_id: str) -> tuple[ModelCall, ...]:
+        """Every request a run sent to the live model, as `RecordedModel` recorded it, in order."""
+        return tuple(ModelCall.model_validate_json(line) for line in read_lines(self.root / "runs" / run_id / "calls.jsonl"))
 
     def eval_path(self, eval_id: str) -> Path:
         return self.root / "evals" / eval_id / "report.json"

@@ -30,7 +30,7 @@ def material(built: Reference, index: int) -> Material:
     code = built.code[record.id]
     tests = {path: code.blob(path, record.code.reviewed) or "" for path in code.tests}
     hunks, bases = shown_change(code, record.code, built.excerpts[record.id])
-    return Material(episode=built.episode, cut=record, family=family, excerpts=built.excerpts[record.id], texts=built.texts, tests=tests, project="Requests", hunks=hunks, bases=bases)
+    return Material(episode=built.episode, cut=record, family=family, excerpts=built.excerpts[record.id], texts=built.texts, tests=tests, project="Requests", hunks=hunks, bases=bases, anchors={})
 
 
 def meter(policy: Policy) -> Meter:

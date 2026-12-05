@@ -1,7 +1,8 @@
 """`curator deliver`: shadow delivery of built challenges as one pull request (docs/curator.md section 13).
 
 The challenges builds wrote into a fixture tree are listed oldest first, and any already on the base branch or in an
-open curator pull request is skipped. The policy's number of them goes onto a new branch from the base, one commit
+open curator pull request is skipped. A challenge with a response that fell back to its template or an editorial flag
+is blocked with that reason and never delivered. The policy's number of them goes onto a new branch from the base, one commit
 each, placed into their tracks as `write` places them, with the stats file's journey lists rewritten and the link-preview
 cards rendered. LiCode's own checks and the tests that read fixtures then run on that checkout, and a failure discards
 the branch before anything is pushed. Otherwise the branch is pushed and one pull request is opened, which
@@ -15,6 +16,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from curator.domain.contracts import Bundle
+from curator.domain.outcome import weak_output
 from curator.domain.policy import DeliveryPolicy
 from curator.domain.profile import Profile
 from curator.domain.review_body import review_body
@@ -66,7 +68,10 @@ class Delivery:
     def lines(self) -> list[str]:
         if not self.candidates:
             return ["nothing new to deliver"]
-        lines = [f"{candidate.subject}\tleft for the next delivery" for candidate in self.candidates if candidate.outcome == "waiting"]
+        lines = [f"{candidate.subject}\tblocked: {candidate.reason}" for candidate in self.candidates if candidate.outcome == "blocked"]
+        lines += [f"{candidate.subject}\tleft for the next delivery" for candidate in self.candidates if candidate.outcome == "waiting"]
+        if self.url is None and self.stopped is None:
+            return lines
         if self.stopped is not None:
             return [*lines, f"stopped before the push: {self.stopped}"]
         lines += [f"{candidate.subject}\tdelivered" for candidate in self.candidates if candidate.outcome == "delivered"]
@@ -131,7 +136,13 @@ def lay(root: Path, candidate: Candidate, layout: Layout) -> None:
 
 def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, policy: DeliveryPolicy, profiles: dict[str, Profile], layout: Layout, today: date) -> Delivery:
     delivery = Delivery()
-    waiting = candidates(tree, repository, pulls.open_cases(), profiles, layout)
+    waiting = []
+    for candidate in candidates(tree, repository, pulls.open_cases(), profiles, layout):
+        blocked = weak_output(candidate.bundle)
+        if blocked is None:
+            waiting.append(candidate)
+        else:
+            delivery.note(candidate.key, "blocked", f"{blocked.reason}: {blocked.detail}")
     if not waiting:
         return delivery
     chosen, left = waiting[: policy.challenges], waiting[policy.challenges :]

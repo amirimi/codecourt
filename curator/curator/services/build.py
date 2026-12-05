@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from curator.adapters.github_payloads import ApiReviewComment
 from curator.domain.budget import Meter
 from curator.domain.consequence import Finding
 from curator.domain.contracts import (
@@ -46,6 +47,7 @@ from curator.domain.evidence_text import text_key
 from curator.domain.families import FamilyRegistry
 from curator.domain.gates import catalogued
 from curator.domain.observed import target_path
+from curator.domain.offers import Anchor
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
 from curator.domain.policy import Policy, enablement
@@ -271,7 +273,24 @@ def material_for(pipeline: Pipeline, episode: Episode, record: Cut, family: Fami
         return excerpts
     tests = {path: code.blob(path, record.code.reviewed) or "" for path in code.tests}
     hunks, bases = shown_change(code, record.code, excerpts)
-    return Material(episode=episode, cut=record, family=family, excerpts=excerpts, texts={**texts, **excerpts.texts}, tests=tests, project=pipeline.profile.project, hunks=hunks, bases=bases)
+    return Material(episode=episode, cut=record, family=family, excerpts=excerpts, texts={**texts, **excerpts.texts}, tests=tests, project=pipeline.profile.project, hunks=hunks, bases=bases, anchors=remark_anchors(pipeline.store, episode))
+
+
+def remark_anchors(store: Store, episode: Episode) -> dict[str, Anchor]:
+    """Where each review comment of the episode sits in its change, read from the page it was stored from."""
+    anchors: dict[str, Anchor] = {}
+    for version in episode.versions:
+        if version.kind != "review_comment":
+            continue
+        page = json.loads(store.get_object(version.object_sha256))
+        items = page
+        if isinstance(page, dict):
+            items = [page]
+        for item in items:
+            comment = ApiReviewComment.model_validate(item)
+            if str(comment.id) == version.native_id:
+                anchors[version.id] = Anchor(path=comment.path, line=comment.line)
+    return anchors
 
 
 def claims_of(material: Material) -> tuple[Claim, ...]:

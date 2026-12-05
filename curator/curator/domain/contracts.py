@@ -469,7 +469,14 @@ class Finding(Frozen):
     note: str
 
 
+ModelProvider = Literal["anthropic", "google-vertex", "amazon-bedrock", "other"]
+
+
 class Usage(Frozen):
+    """What requests cost. `input_tokens` counts every input token, those read from and written to the prompt cache
+    included, and `cache_read_tokens` and `cache_write_tokens` count those apart. `provider` names who served a single
+    reply, and stays unset on a sum of requests and on a reply recorded before providers were."""
+
     requests: int
     bytes: int
     input_tokens: int
@@ -477,6 +484,9 @@ class Usage(Frozen):
     seconds: float
     sandbox_seconds: float
     cost_usd: float
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    provider: ModelProvider | None = None
 
 
 ZERO_USAGE = Usage(requests=0, bytes=0, input_tokens=0, output_tokens=0, seconds=0.0, sandbox_seconds=0.0, cost_usd=0.0)

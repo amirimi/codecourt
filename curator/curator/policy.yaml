@@ -5,6 +5,9 @@ model:
   id: anthropic/claude-sonnet-5.5
   effort: medium
   base_url: https://openrouter.ai/api
+routing:
+  order: [anthropic]
+  allow_fallbacks: true
 prices:
   anthropic/claude-sonnet-5.5:
     input_per_million: 2.0

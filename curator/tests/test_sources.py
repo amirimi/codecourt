@@ -43,7 +43,7 @@ def commit_json(sha, parents, message):
 
 
 def review_json(review_id, commit, at):
-    return {"id": review_id, "user": {"login": "reviewer"}, "body": "Looks right.", "state": "APPROVED", "submitted_at": stamp(at), "commit_id": commit, "html_url": f"https://github.com/psf/requests/pull/1#pullrequestreview-{review_id}"}
+    return {"id": review_id, "node_id": f"PRR_{review_id}", "user": {"login": "reviewer"}, "body": "Looks right.", "state": "APPROVED", "submitted_at": stamp(at), "commit_id": commit, "html_url": f"https://github.com/psf/requests/pull/1#pullrequestreview-{review_id}"}
 
 
 def edits(node_id, last_edited_at, history):
@@ -61,7 +61,11 @@ def edits(node_id, last_edited_at, history):
     }
 
 
-def pull_replies(number, body, reviews=(), timeline=(), edit_state=None, title="Keep credentials on redirect"):
+def review_comment_json(comment_id, body, at):
+    return {"id": comment_id, "node_id": f"PRRC_{comment_id}", "user": {"login": "reviewer"}, "body": body, "created_at": stamp(at), "original_commit_id": HEAD, "html_url": f"https://github.com/psf/requests/pull/1#discussion_r{comment_id}"}
+
+
+def pull_replies(number, body, reviews=(), timeline=(), edit_state=None, title="Keep credentials on redirect", review_comments=()):
     if edit_state is None:
         edit_state = edits(f"PR_{number}", None, [])
     return {
@@ -69,7 +73,7 @@ def pull_replies(number, body, reviews=(), timeline=(), edit_state=None, title="
         f"{REPO}/pulls/{number}/commits?per_page=100": [reply(200, [commit_json(HEAD, (BASE,), "Keep credentials\r\n\r\nFixes #7.")])],
         f"{REPO}/pulls/{number}/files?per_page=100": [reply(200, [{"filename": "src/requests/sessions.py", "status": "modified", "additions": 3, "deletions": 1}])],
         f"{REPO}/pulls/{number}/reviews?per_page=100": [reply(200, list(reviews))],
-        f"{REPO}/pulls/{number}/comments?per_page=100": [reply(200, [])],
+        f"{REPO}/pulls/{number}/comments?per_page=100": [reply(200, list(review_comments))],
         f"{REPO}/issues/{number}/comments?per_page=100": [reply(200, [])],
         f"{REPO}/issues/{number}/timeline?per_page=100": [reply(200, list(timeline))],
         GRAPHQL: [reply(200, edit_state)],
@@ -198,3 +202,19 @@ def test_a_document_keeps_at_most_256_kb_of_text_and_sends_no_credential(tmp_pat
     assert version.availability_basis == "unknown"
     assert version.use == "metadata_only"
     assert "Authorization" not in http.sent[0][1]
+
+
+def test_a_review_comment_never_edited_is_admitted_at_its_creation_and_one_edited_without_history_is_unknown(tmp_path, policy, requests_profile):
+    written = CREATED + timedelta(hours=2)
+    comments = [review_comment_json(20, "We should check the port here.", written), review_comment_json(21, "Could you add a test?", written)]
+    state = {"data": {"nodes": [
+        {"id": "PR_1", "lastEditedAt": None, "includesCreatedEdit": False, "userContentEdits": {"totalCount": 0, "nodes": []}},
+        {"id": "PRRC_20", "lastEditedAt": None, "includesCreatedEdit": False, "userContentEdits": {"totalCount": 0, "nodes": []}},
+        {"id": "PRRC_21", "lastEditedAt": stamp(BOUNDARY + timedelta(days=1)), "includesCreatedEdit": False, "userContentEdits": {"totalCount": 0, "nodes": []}},
+    ]}}
+    sources, _ = reader(tmp_path, pull_replies(1, "Fixes #7", edit_state=state, review_comments=comments), policy, requests_profile)
+    pull = sources.pull("psf/requests", 1).pull
+    unedited, edited = (sources.version(version_id) for version_id in pull.review_comments)
+    assert (unedited.availability_basis, unedited.available_by) == ("never_edited", written)
+    assert admitted(unedited, BOUNDARY)
+    assert edited.availability_basis == "unknown" and not admitted(edited, BOUNDARY)
