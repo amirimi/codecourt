@@ -72,11 +72,19 @@
       },
       {
         "schema_version": 1,
-        "id": "exhibit_1fbdf326da90817f",
+        "id": "exhibit_27cc669c78ff7b52",
         "kind": "quote",
-        "ref": "1b3e37380f196affe77e9a8d68e2ca19d6328b1ebfa312d611d0cd2dee64d683",
+        "ref": "f168c9b93e624a8695d2bbe875c285044955922f0fb22fb038f24c3cf163fb6c",
         "disclose": "after_decision",
         "available_by": null
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_83f0e3a4ad8b025f",
+        "kind": "quote",
+        "ref": "16f7fb52c8a6eff6d616d4620392d72f5ec2a019b821f2557415132b03e38890",
+        "disclose": "after_decision",
+        "available_by": "2024-02-21T21:48:47Z"
       }
     ],
     "quotes": [
@@ -97,9 +105,16 @@
       {
         "schema_version": 1,
         "version_id": "av_a1ba42cf3d56ecf6",
-        "start": 151,
-        "end": 231,
-        "sha256": "1b3e37380f196affe77e9a8d68e2ca19d6328b1ebfa312d611d0cd2dee64d683"
+        "start": 1213,
+        "end": 1292,
+        "sha256": "f168c9b93e624a8695d2bbe875c285044955922f0fb22fb038f24c3cf163fb6c"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_59e6a5f1f1709a6e",
+        "start": 0,
+        "end": 46,
+        "sha256": "16f7fb52c8a6eff6d616d4620392d72f5ec2a019b821f2557415132b03e38890"
       }
     ],
     "beats": [
@@ -138,16 +153,16 @@
           "situation": [
             {
               "schema_version": 1,
-              "template": "Paths with leading `//` were sent as is; now trimmed to one `/`.",
-              "rendered": "Paths with leading `//` were sent as is; now trimmed to one `/`.",
+              "template": "`request_url` returned `//v:h`, which urllib3 parsed as an authority and rejected before sending.",
+              "rendered": "`request_url` returned `//v:h`, which urllib3 parsed as an authority and rejected before sending.",
               "claims": []
             }
           ],
           "context": [
             {
               "schema_version": 1,
-              "template": "`request_url` builds the target string for a prepared request, starting from `request.path_url`. A proxied HTTP request uses the full URL instead.",
-              "rendered": "`request_url` builds the target string for a prepared request, starting from `request.path_url`. A proxied HTTP request uses the full URL instead.",
+              "template": "The new adapter trims path targets to one leading slash. HTTP requests through a non-SOCKS proxy use the absolute URL instead.",
+              "rendered": "The new adapter trims path targets to one leading slash. HTTP requests through a non-SOCKS proxy use the absolute URL instead.",
               "claims": []
             }
           ]
@@ -184,7 +199,8 @@
         "phase": "reveal",
         "exhibits": [
           "exhibit_3c58c02cbf3a69d1",
-          "exhibit_30ef88f5e7213f10"
+          "exhibit_30ef88f5e7213f10",
+          "exhibit_83f0e3a4ad8b025f"
         ],
         "prose": {
           "tab": [
@@ -213,7 +229,8 @@
               "template": "{release:v2.32.0} shipped it on {date:E2}.",
               "rendered": "Requests 2.32.0 shipped it on 20 May 2024.",
               "claims": [
-                "claim_24f492153e72f037"
+                "claim_24f492153e72f037",
+                "claim_994807780e11fe78"
               ]
             }
           ]
@@ -307,7 +324,7 @@
         "phase": "after",
         "exhibits": [
           "exhibit_e63360d595ef4937",
-          "exhibit_1fbdf326da90817f"
+          "exhibit_27cc669c78ff7b52"
         ],
         "prose": {
           "tab": [
@@ -333,20 +350,30 @@
           "text": [
             {
               "schema_version": 1,
-              "template": "{release:v2.34.0} shipped it on {date:E5}.",
-              "rendered": "Requests 2.34.0 shipped it on 11 May 2026.",
+              "template": "{release:v2.34.0} corrected how `request_url` handles leading slashes.",
+              "rendered": "Requests 2.34.0 corrected how `request_url` handles leading slashes.",
               "claims": [
-                "claim_c9ec73d94063e61c"
+                "claim_c9ec73d94063e61c",
+                "claim_d138e2b98c550f34",
+                "claim_43dac07f8f6833e3"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "The full transport fix requires urllib3 2.7.0 or later.",
+              "rendered": "The full transport fix requires urllib3 2.7.0 or later.",
+              "claims": [
+                "claim_9009fc913ffdf49c"
               ]
             }
           ],
           "aside": [
             {
               "schema_version": 1,
-              "template": "At the newest change to the function, the same test passed.",
-              "rendered": "At the newest change to the function, the same test passed.",
+              "template": "The correction test passed and checks only the target returned by `request_url`.",
+              "rendered": "The correction test passed and checks only the target returned by `request_url`.",
               "claims": [
-                "claim_21f5930f03b8e0e6"
+                "claim_0f4f793e9217503f"
               ]
             }
           ]
@@ -388,8 +415,8 @@
             "response": [
               {
                 "schema_version": 1,
-                "template": "Shipping it, `test_request_url_handles_leading_path_separators` fails with `AssertionError`; after {pr:7315}, the same test passed.",
-                "rendered": "Shipping it, `test_request_url_handles_leading_path_separators` fails with `AssertionError`; after pull request 7315, the same test passed.",
+                "template": "Shipping the slash trim made `test_request_url_handles_leading_path_separators` fail with `AssertionError`; after {pr:7315}, the same test passed.",
+                "rendered": "Shipping the slash trim made `test_request_url_handles_leading_path_separators` fail with `AssertionError`; after pull request 7315, the same test passed.",
                 "claims": [
                   "claim_a391b9a7ae6cac9f",
                   "claim_0f4f793e9217503f"
@@ -451,9 +478,7 @@
       }
     ],
     "target": "licode_case",
-    "templated": [
-      "accept.response"
-    ]
+    "templated": []
   },
   "adapter": "licode_case@1",
   "cuts": [
@@ -1131,6 +1156,79 @@
       "complete": true,
       "use": "quote",
       "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2ac1abce4ec05caf",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "timeline_event",
+      "native_id": "head_ref_force_pushed:11898261472",
+      "version_key": "ab1ffee9051b522e7c8880d9c26893ae4a7c252fcb857317191e34bb58ded1dc",
+      "url": "https://api.github.com/repos/psf/requests/issues/events/11898261472",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "74d5700658f5d1ca789844073c0a7645754fc5783a92766e676411c2cd2af0bb",
+      "text_sha256": null,
+      "created_at": "2024-02-23T00:37:06Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-06T01:43:39.728872Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "metadata_only",
+      "license": "other"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b6a18b4ce606261e",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "commit",
+      "native_id": "60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "60389df6d69ce833164696dcf36cbb43336d3426",
+      "url": "https://github.com/psf/requests/commit/60389df6d69ce833164696dcf36cbb43336d3426",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "699f7ff6cd578f80e74d6c4e0005e53835d7d8f6c532e4e6e79c4d485fe803bc",
+      "text_sha256": "9c9999f2e012e70bac4cd77472a7b328d69f043130b357579c5a5f309b2cacf4",
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-06T01:43:38.849679Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_2ac1abce4ec05caf"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d0346b511b4ead03",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "commit",
+      "native_id": "cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "url": "https://github.com/psf/requests/commit/cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "author": "nateprewitt",
+      "agent": "unknown",
+      "object_sha256": "cc54ceb519239385ab8282832dac5f29c7ffaea55b1f3696082c59627fb84120",
+      "text_sha256": "ffbbf510b757a4b1f586e88b2655e5a00ecc05bdae1e351111f001edcf7f3799",
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-06T01:43:40.753338Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f5c5eabc4cbfda0"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
     },
     {
       "schema_version": 1,
@@ -2181,17 +2279,28 @@
         "kept": [
           [
             4,
+            4
+          ],
+          [
+            6,
             8
           ]
         ],
-        "markers": [],
-        "sha256": "5813789d895d2ec5d7ff44b7e18134374f3f1c04453f1d881f396e25a99281e8"
+        "markers": [
+          [
+            5,
+            5
+          ]
+        ],
+        "sha256": "f769cb4b4f300bdecf241e6c817041325745a00ee422b7fc172703c861d483e9"
       },
       "members": [
         "test_request_url_trims_leading_path_separators"
       ],
       "left_out": [],
-      "marked": []
+      "marked": [
+        "test_request_url_trims_leading_path_separators"
+      ]
     }
   ],
   "relationships": [
@@ -6013,8 +6122,8 @@
     {
       "schema_version": 1,
       "id": "C2",
-      "passed": true,
-      "detail": "holds"
+      "passed": false,
+      "detail": "The published test excerpt manually omits upstream line 5 to defer the issue link. The one-line marker is shorter than the curator’s eight-line minimum."
     },
     {
       "schema_version": 1,
@@ -6198,18 +6307,19 @@
       "verdict": "yes",
       "cites": [
         "# Don't confuse urllib3",
-        "See also https://github.com/psf/requests/issues/6643."
+        "# [1 lines not shown]"
       ],
-      "note": "Nothing names a failure, a revert or a later problem; the comment and the issue link describe the motivation, not a verdict, and the options are not graded."
+      "note": "The entry and test excerpt describe the original parsing problem and show the change without identifying what happened after it shipped."
     },
     {
       "schema_version": 1,
       "rule": "B2",
       "verdict": "yes",
       "cites": [
-        "Paths with leading `//` were sent as is; now trimmed to one `/`."
+        "`request_url` returned `//v:h`, which urllib3 parsed as an authority and rejected before sending.",
+        "The new adapter trims path targets to one leading slash. HTTP requests through a non-SOCKS proxy use the absolute URL instead."
       ],
-      "note": "Before the change request.path_url was used unchanged, and after it a leading `//` is collapsed to a single `/`, which matches the shown lines."
+      "note": "The old adapter returns the path target; the new adapter trims it and retains the absolute-URL branch for HTTP through a non-SOCKS proxy."
     },
     {
       "schema_version": 1,
@@ -6219,44 +6329,45 @@
         "Trim leading `//` to `/`",
         "Leave `request_url` unchanged"
       ],
-      "note": "Both are actions a reviewer could take, shipping the change or keeping the old code, and each detail matches the code and the test."
+      "note": "Each option is a concrete action grounded in the shown diff."
     },
     {
       "schema_version": 1,
       "rule": "B4",
       "verdict": "yes",
       "cites": [
-        "Ships a check that rewrites a `//` path start to a single `/`",
-        "Keeps `url = request.path_url` as the target"
+        "Ships a check that rewrites a `//` path start to a single `/`, with a test for `//v:h`.",
+        "Keeps `url = request.path_url` as the target, with no rewriting of a `//` start."
       ],
-      "note": "The options are shipping the change and keeping the prior code, two committed positions that ship different things."
+      "note": "One option ships the normalization and the other keeps the existing target."
     },
     {
       "schema_version": 1,
       "rule": "B5",
       "verdict": "yes",
       "cites": [
-        "`request_url` builds the target string for a prepared request, starting from `request.path_url`."
+        "`request_url` returned `//v:h`, which urllib3 parsed as an authority and rejected before sending.",
+        "The new adapter trims path targets to one leading slash. HTTP requests through a non-SOCKS proxy use the absolute URL instead."
       ],
-      "note": "The context says what the function builds, and the situation says what the change does to a `//` path, so a newcomer can follow the decision."
+      "note": "The initial parsing failure and the two forms of request target explain what the decision changes."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S1",
-      "verdict": "unsure",
+      "verdict": "yes",
       "cites": [
-        "3"
+        "2"
       ],
-      "note": "Fragment 'The report' is incomplete; it states nothing beyond claim 3, so it cannot be judged as overreaching, but it says nothing checkable."
+      "note": "Release card label."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S2",
       "verdict": "yes",
       "cites": [
-        "49"
+        "2"
       ],
-      "note": "Matches the attributed report that presigned URLs can no longer be used after the change."
+      "note": "Claim 2 identifies the release."
     },
     {
       "schema_version": 1,
@@ -6264,76 +6375,161 @@
       "verdict": "yes",
       "cites": [
         "2",
-        "16",
-        "3"
+        "16"
       ],
-      "note": "v2.32.0 released 2024-05-20 and contains PR 6644; issue 6711 reported 2024-05-21."
+      "note": "Claim 2 records the date and claim 16 identifies the change in it."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S4",
       "verdict": "yes",
       "cites": [
-        "49"
+        "3"
       ],
-      "note": "Attributed to the report, matches claim 49."
+      "note": "Label for the issue report."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S5",
       "verdict": "yes",
       "cites": [
-        "18"
+        "49"
       ],
-      "note": "Claim 18 states the test failed with AssertionError at the head of PR 6644."
+      "note": "Claim 49 attributes the failure to the report."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S6",
+      "verdict": "yes",
+      "cites": [
+        "2",
+        "16",
+        "3"
+      ],
+      "note": "Claims 2, 16 and 3 establish the release, inclusion and report."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S7",
       "verdict": "yes",
       "cites": [
-        "20"
+        "49"
       ],
-      "note": "Option text says url = request.path_url is kept unchanged; claim 20 shows base behaviour."
+      "note": "Claim 49 supports the attributed description."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S8",
       "verdict": "yes",
       "cites": [
-        "49",
-        "7"
+        "18"
       ],
-      "note": "Keeping path_url avoids the rewrite the issue blames (reasonable reading of 49), and 6643 closed by 6644 would stay unfixed (claim 7)."
+      "note": "Claim 18 records the failure and exception."
     },
     {
       "schema_version": 1,
       "rule": "sentence:S9",
       "verdict": "yes",
       "cites": [
+        "5"
+      ],
+      "note": "Release card label."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S10",
+      "verdict": "yes",
+      "cites": [
+        "5"
+      ],
+      "note": "Claim 5 identifies the release."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S11",
+      "verdict": "yes",
+      "cites": [
+        "5",
+        "13",
+        "71"
+      ],
+      "note": "Claims 13 and 71 tie the correction and slash behavior to this release."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S12",
+      "verdict": "yes",
+      "cites": [
+        "73"
+      ],
+      "note": "Claim 73 states the transport dependency."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S13",
+      "verdict": "yes",
+      "cites": [
+        "21"
+      ],
+      "note": "Claim 21 records the pass; the correction test asserts the returned target without sending a request."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S14",
+      "verdict": "yes",
+      "cites": [
+        "18",
+        "21"
+      ],
+      "note": "Claims 18 and 21 record the correction test failing on the shipped trim and passing after PR 7315."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S15",
+      "verdict": "yes",
+      "cites": [
+        "20"
+      ],
+      "note": "The existing adapter excerpt shows the path target is kept; claim 20 records the correction test passing at that revision."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S16",
+      "verdict": "yes",
+      "cites": [
+        "49",
+        "7"
+      ],
+      "note": "Claim 49 ties the reported failure to the rewrite, and claim 7 identifies the original issue addressed by the change."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S17",
+      "verdict": "yes",
+      "cites": [
         "78"
       ],
-      "note": "General lesson drawn from the central claim; no episode fact asserted beyond claims."
+      "note": "The payoff draws a general lesson from the recorded failure and issue report."
     },
     {
       "schema_version": 1,
       "rule": "U1",
-      "verdict": "unsure",
+      "verdict": "yes",
       "cites": [
-        "The report",
-        "It would have shipped the `//` to `/` rewrite, closing issue 6643."
+        "The full transport fix requires urllib3 2.7.0 or later.",
+        "The correction test passed and checks only the target returned by `request_url`."
       ],
-      "note": "S1 is a bare fragment, and S6 is borderline; nothing clearly exceeds the claims."
+      "note": "The release note supports the transport requirement; the test result is limited to the adapter return value."
     },
     {
       "schema_version": 1,
       "rule": "U2",
       "verdict": "yes",
       "cites": [
-        "It would have shipped the `//` to `/` rewrite, closing issue 6643.",
+        "Shipping the slash trim made `test_request_url_handles_leading_path_separators` fail with `AssertionError`; after pull request 7315, the same test passed.",
         "It would have kept `url = request.path_url` unchanged."
       ],
-      "note": "Each response states what its option would have shipped or kept and compares with what happened without grading."
+      "note": "The accept response names the slash trim and compares the correction test’s AssertionError at PR 6644 (claim 18) with its pass at PR 7315 (claim 21). The keep response names the unchanged target and explains the tradeoff."
     },
     {
       "schema_version": 1,
@@ -6342,7 +6538,7 @@
       "cites": [
         "Rewriting a request target before sending it can change what a signature covers"
       ],
-      "note": "Follows from the failing test and the issue report about signature mismatch."
+      "note": "The lesson follows from the failing test and the issue report about a signature mismatch."
     },
     {
       "schema_version": 1,
@@ -6351,16 +6547,17 @@
       "cites": [
         "check any such rewrite against signed inputs"
       ],
-      "note": "Actionable in any codebase that normalizes request targets."
+      "note": "The check can be applied wherever request targets are normalized."
     },
     {
       "schema_version": 1,
       "rule": "U5",
       "verdict": "yes",
       "cites": [
+        "Shipping the slash trim made `test_request_url_handles_leading_path_separators` fail with `AssertionError`; after pull request 7315, the same test passed.",
         "That avoids the failure issue 6711 reports, but issue 6643 would have stayed unfixed."
       ],
-      "note": "Keep_existing states both gain and loss; accept states the fix and the later breakage."
+      "note": "The accept response states the regression supported by its test claims. The keep response states both sides of the tradeoff."
     }
   ],
   "quality": {
@@ -6379,27 +6576,14 @@
     "options_from_participants": 0,
     "options_counterfactual": 0,
     "mechanism_shown": 0.03,
-    "templated_slots": [
-      "accept.response"
-    ],
+    "templated_slots": [],
     "missing": {
-      "accepted_by_project": "no stored review record names the pull request",
-      "approved_by_other": "no stored review record names the pull request",
+      "accepted_by_project": "The only approval (review 1896266764) covers revision 57e8c3b0, before the reviewed revision 60389df6.",
+      "approved_by_other": "The approval from nateprewitt covers revision 57e8c3b0; no approval from someone other than the author covers 60389df6.",
       "own_tests_agree": "no probe carries what its test asserts"
     }
   },
-  "flags": [
-    {
-      "schema_version": 1,
-      "flag": "answer_given_away",
-      "text": "See also https://github.com/psf/requests/issues/6643.\"\"\"\n    a = requests.adapters.HTTPAdapter()"
-    },
-    {
-      "schema_version": 1,
-      "flag": "no_stake",
-      "text": "Paths with leading `//` were sent as is; now trimmed to one `/`."
-    }
-  ],
+  "flags": [],
   "usage": {
     "schema_version": 1,
     "requests": 82,
