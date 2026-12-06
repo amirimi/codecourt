@@ -8,3 +8,4 @@ journeys:
 - django-cache-sentinel-header
 - tenant-profile-cache
 - packaging-versions
+- requests-credentials-2
