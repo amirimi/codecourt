@@ -4,7 +4,7 @@ pages:
     description: "Read a real change from Requests, Django or Kubernetes, decide whether you would merge it, then see what happened to it."
   journeys:
     title: Code review journeys
-    description: "Nine code review journeys on real changes from Requests, Django, Kubernetes, gRPC-Go and more, taken one call at a time."
+    description: "Ten code review journeys on real changes from Requests, Django, Kubernetes, gRPC-Go and more, taken one call at a time."
   about:
     title: About LiCode, a code review practice site
     description: "LiCode is a code review practice site by Amir Karimi. It is unrelated to Licode, the open-source WebRTC project."
@@ -21,6 +21,9 @@ journeys:
   requests-credentials:
     title: "Where credentials go: reviewing Python Requests changes"
     description: "Review four psf/requests changes to netrc lookup, redirects and TLS, and say which server receives which credentials."
+  requests-credentials-2:
+    title: "Where credentials go II: reviewing Requests URL paths"
+    description: "Review a Python Requests change to leading slashes and trace what a rewrite does to a signed URL."
   cancel-cleanly:
     title: "Cancel cleanly: reviewing asyncio cancellation"
     description: "Review five asyncio changes to shield, background tasks, TaskGroup and shutdown, and say what keeps running after a cancel."
@@ -62,6 +65,10 @@ cases:
     title: "Requests PR 6667: one shared SSLContext for connections"
     description: "Requests 2.32.0 shared one SSLContext across connections. Client certificates collided, and 2.32.5 reverted it."
     published: 2026-10-09
+  requests-6644-trim-excess-leading-path-separators:
+    title: "Python Requests: leading slashes in request targets"
+    description: "Review how Requests builds a request target for a path with extra leading slashes, then follow the effect on presigned URLs."
+    published: 2026-12-06
   shield-keeps-worker:
     title: "asyncio.shield: a worker while its request waits"
     description: "What asyncio.shield leaves running when the request that started a worker is cancelled, shown on a small service."

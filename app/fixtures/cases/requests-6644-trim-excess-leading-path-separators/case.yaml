@@ -1,0 +1,104 @@
+key: requests-6644-trim-excess-leading-path-separators
+repository: psf/requests
+language: Python
+title: Trim excess leading path separators
+topic: Leading path separators
+lesson: Rewriting a request target before sending it can change what a signature covers, so check any such rewrite against
+  signed inputs.
+area: Adapters
+situation: '`request_url` returned `//v:h`, which urllib3 parsed as an authority and rejected before sending.'
+context: 'The new adapter trims path targets to one leading slash. HTTP requests through a non-SOCKS proxy
+  use the absolute URL instead.'
+files:
+- path: src/requests/adapters.py
+  before: adapters.before.py
+  after: adapters.after.py
+views:
+- key: tests
+  label: Tests
+  path: tests/test_adapters.py
+  file: tests.py
+directions:
+- key: carry
+  label: Trim leading `//` to `/`
+  detail: Ships a check that rewrites a `//` path start to a single `/`, with a test for `//v:h`.
+  echo: Shipping the slash trim made `test_request_url_handles_leading_path_separators` fail with `AssertionError`;
+    after pull request 7315, the same test passed.
+- key: keep
+  label: Leave `request_url` unchanged
+  detail: Keeps `url = request.path_url` as the target, with no rewriting of a `//` start.
+  echo: It would have kept `url = request.path_url` unchanged. That avoids the failure issue 6711 reports, but issue 6643
+    would have stayed unfixed.
+taken: carry
+unwind:
+- date: '2024-05-20'
+  kind: released
+  tab: Released
+  title: Released in Requests 2.32.0
+  text: Requests 2.32.0 shipped it on 20 May 2024.
+  sources:
+  - label: Release notes
+    url: https://github.com/psf/requests/blob/d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f/HISTORY.md
+    file: HISTORY-v2.32.0.md
+    quote: (#6644)
+  - label: Original report (issue 6643)
+    url: https://github.com/psf/requests/issues/6643
+    file: issue-6643.md
+    quote: Leading slash in uri followed by column fails.
+- date: '2024-05-21'
+  kind: broke
+  tab: The report
+  title: Presigned URLs failed after the release
+  text: Requests 2.32.0, which contained pull request 6644, shipped on 20 May 2024; issue 6711 followed on 21 May 2024. The
+    report says generated presigned urls for s3 keys that start with a / could no longer be used.
+  aside: At the head of pull request 6644, the correction's test failed with an AssertionError.
+  sources:
+  - label: Issue 6711
+    url: https://github.com/psf/requests/issues/6711
+    file: issue-6711.md
+    quote: This has introduced an issue where generated presigned urls for s3 keys that start with a / can no longer be used.
+      requests now strips that second / meaning that the key is modified and the signature does not match resulting in 403
+      errors.
+  cites:
+  - path: src/requests/adapters.py
+    side: new
+    text: 'if url.startswith("//"):  # Don''t confuse urllib3'
+  - path: src/requests/adapters.py
+    side: new
+    text: url = f"/{url.lstrip('/')}"
+- date: '2026-05-11'
+  kind: released
+  tab: Released
+  title: Released in Requests 2.34.0
+  text: Requests 2.34.0 corrected how `request_url` handles leading slashes. The full transport fix requires urllib3 2.7.0 or later.
+  aside: The correction test passed and checks only the target returned by `request_url`.
+  sources:
+  - label: Release notes
+    url: https://github.com/psf/requests/blob/0b401c76b6e80a4eecf3c690085b2553f6e261ca/HISTORY.md
+    file: HISTORY-v2.34.0.md
+    quote: Requests no longer incorrectly strips duplicate leading slashes in URI paths.
+provenance:
+  kind: adapted
+  source_label: psf/requests pull request 6644
+  source_url: https://github.com/psf/requests/pull/6644
+  note: 'Cut from `src/requests/adapters.py` at 7a13c041 and 60389df6. Shown: `request_url`. Shown by its changed lines, with
+    marked gaps: `HTTPAdapter.request_url`. The test also marks its omitted docstring.'
+record:
+  outcome: merged_then_fixed
+  base: 7a13c041dbef42f9f3feb14110f02626f6892e9a
+  reviewed: 60389df6d69ce833164696dcf36cbb43336d3426
+  checked_through: '2026-12-05'
+  review_notes: []
+  later:
+  - date: '2024-05-20'
+    summary: Requests v2.32.0 is released.
+    url: https://github.com/psf/requests/blob/d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f/HISTORY.md
+  - date: '2024-05-21'
+    summary: Issue 6711 is reported.
+    url: https://github.com/psf/requests/issues/6711
+  - date: '2026-05-10'
+    summary: Pull request 7315 is merged.
+    url: https://github.com/psf/requests/pull/7315
+  - date: '2026-05-11'
+    summary: Requests v2.34.0 is released.
+    url: https://github.com/psf/requests/blob/0b401c76b6e80a4eecf3c690085b2553f6e261ca/HISTORY.md

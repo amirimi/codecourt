@@ -1,0 +1,37 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_80e05dbc2e65407a",
+      "target": "tests/test_adapters.py::test_request_url_handles_leading_path_separators"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "files": {
+        "adapters.before.py": "6939b09ed3379a50f2a3cec0f7c726bbd37f8eb09f029af1eb99fd49453ebf81"
+      },
+      "results": {
+        "pt_80e05dbc2e65407a": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "60389df6d69ce833164696dcf36cbb43336d3426",
+      "files": {
+        "adapters.after.py": "bb006c6b7db3aec66a045da259298267ab9dd3d2ca9fe15b627cd8fc734a78d7"
+      },
+      "results": {
+        "pt_80e05dbc2e65407a": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

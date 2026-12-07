@@ -1,0 +1,6602 @@
+{
+  "schema_version": 1,
+  "rulebook": 4,
+  "family": "lineage",
+  "case": "requests-6644-trim-excess-leading-path-separators",
+  "function": "src/requests/adapters.py::HTTPAdapter.request_url",
+  "revision": 1,
+  "plan": {
+    "schema_version": 1,
+    "id": "plan_f124f97fc420800b",
+    "family": "lineage",
+    "episode": "ep_594a87650562db81",
+    "cuts": [
+      "cut_cc08db13d7b70ca0"
+    ],
+    "exhibits": [
+      {
+        "schema_version": 1,
+        "id": "exhibit_aca12cb486fce77c",
+        "kind": "code",
+        "ref": "xc_b724c7f9d4f53c3f",
+        "disclose": "entry",
+        "available_by": "2024-02-23T00:37:06Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_90fafa915a2b4bc0",
+        "kind": "view",
+        "ref": "xc_e863995f57a8b199",
+        "disclose": "on_request",
+        "available_by": "2024-02-23T00:37:06Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_3c58c02cbf3a69d1",
+        "kind": "event",
+        "ref": "ev_d85423d84f00ec1a",
+        "disclose": "after_decision",
+        "available_by": "2024-05-20T00:00:00Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_beb08d077050c74c",
+        "kind": "event",
+        "ref": "ev_a77e153dce8ae120",
+        "disclose": "after_decision",
+        "available_by": "2024-05-21T16:04:59Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_e63360d595ef4937",
+        "kind": "event",
+        "ref": "ev_d3f051cb3893aa90",
+        "disclose": "after_decision",
+        "available_by": "2026-05-11T00:00:00Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_30ef88f5e7213f10",
+        "kind": "quote",
+        "ref": "9f90a3ec619fc5b1b8c36e11d55b488553fa7e32371614880aac49b8a19be31e",
+        "disclose": "after_decision",
+        "available_by": null
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_38d1b6faa57a6d7d",
+        "kind": "quote",
+        "ref": "3aa50138736f9d4c1d02c1d04632a09045e053cefe8ca30ae71db3a8f274a956",
+        "disclose": "after_decision",
+        "available_by": "2024-05-21T16:04:59Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_27cc669c78ff7b52",
+        "kind": "quote",
+        "ref": "f168c9b93e624a8695d2bbe875c285044955922f0fb22fb038f24c3cf163fb6c",
+        "disclose": "after_decision",
+        "available_by": null
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_83f0e3a4ad8b025f",
+        "kind": "quote",
+        "ref": "16f7fb52c8a6eff6d616d4620392d72f5ec2a019b821f2557415132b03e38890",
+        "disclose": "after_decision",
+        "available_by": "2024-02-21T21:48:47Z"
+      }
+    ],
+    "quotes": [
+      {
+        "schema_version": 1,
+        "version_id": "av_3815d8c24cd025f6",
+        "start": 1342,
+        "end": 1349,
+        "sha256": "9f90a3ec619fc5b1b8c36e11d55b488553fa7e32371614880aac49b8a19be31e"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_759e63c8fa130673",
+        "start": 102,
+        "end": 341,
+        "sha256": "3aa50138736f9d4c1d02c1d04632a09045e053cefe8ca30ae71db3a8f274a956"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_a1ba42cf3d56ecf6",
+        "start": 1213,
+        "end": 1292,
+        "sha256": "f168c9b93e624a8695d2bbe875c285044955922f0fb22fb038f24c3cf163fb6c"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_59e6a5f1f1709a6e",
+        "start": 0,
+        "end": 46,
+        "sha256": "16f7fb52c8a6eff6d616d4620392d72f5ec2a019b821f2557415132b03e38890"
+      }
+    ],
+    "beats": [
+      {
+        "schema_version": 1,
+        "id": "cut_cc08db13d7b70ca0:entry",
+        "phase": "entry",
+        "exhibits": [
+          "exhibit_aca12cb486fce77c"
+        ],
+        "prose": {
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Trim excess leading path separators",
+              "rendered": "Trim excess leading path separators",
+              "claims": []
+            }
+          ],
+          "topic": [
+            {
+              "schema_version": 1,
+              "template": "Leading path separators",
+              "rendered": "Leading path separators",
+              "claims": []
+            }
+          ],
+          "area": [
+            {
+              "schema_version": 1,
+              "template": "Adapters",
+              "rendered": "Adapters",
+              "claims": []
+            }
+          ],
+          "situation": [
+            {
+              "schema_version": 1,
+              "template": "`request_url` returned `//v:h`, which urllib3 parsed as an authority and rejected before sending.",
+              "rendered": "`request_url` returned `//v:h`, which urllib3 parsed as an authority and rejected before sending.",
+              "claims": []
+            }
+          ],
+          "context": [
+            {
+              "schema_version": 1,
+              "template": "The new adapter trims path targets to one leading slash. HTTP requests through a non-SOCKS proxy use the absolute URL instead.",
+              "rendered": "The new adapter trims path targets to one leading slash. HTTP requests through a non-SOCKS proxy use the absolute URL instead.",
+              "claims": []
+            }
+          ]
+        },
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_cc08db13d7b70ca0:explore",
+        "phase": "explore",
+        "exhibits": [
+          "exhibit_90fafa915a2b4bc0"
+        ],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_cc08db13d7b70ca0:decide",
+        "phase": "decide",
+        "exhibits": [],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": "decision_2b1c68296149be32"
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_cc08db13d7b70ca0:reveal:ev_d85423d84f00ec1a",
+        "phase": "reveal",
+        "exhibits": [
+          "exhibit_3c58c02cbf3a69d1",
+          "exhibit_30ef88f5e7213f10",
+          "exhibit_83f0e3a4ad8b025f"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Released",
+              "rendered": "Released",
+              "claims": [
+                "claim_24f492153e72f037"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Released in {release:v2.32.0}",
+              "rendered": "Released in Requests 2.32.0",
+              "claims": [
+                "claim_24f492153e72f037"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:v2.32.0} shipped it on {date:E2}.",
+              "rendered": "Requests 2.32.0 shipped it on 20 May 2024.",
+              "claims": [
+                "claim_24f492153e72f037",
+                "claim_994807780e11fe78"
+              ]
+            }
+          ]
+        },
+        "event": "ev_d85423d84f00ec1a",
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_cc08db13d7b70ca0:after:ev_a77e153dce8ae120",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_beb08d077050c74c",
+          "exhibit_38d1b6faa57a6d7d"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "The report",
+              "rendered": "The report",
+              "claims": [
+                "claim_81ccce3d47f48bc0"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Presigned URLs failed after the release",
+              "rendered": "Presigned URLs failed after the release",
+              "claims": [
+                "claim_104cdeabb75dd149"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:v2.32.0}, which contained {pr:6644}, shipped on {date:E2}; {issue:6711} followed on {date:E3}.",
+              "rendered": "Requests 2.32.0, which contained pull request 6644, shipped on 20 May 2024; issue 6711 followed on 21 May 2024.",
+              "claims": [
+                "claim_24f492153e72f037",
+                "claim_994807780e11fe78",
+                "claim_81ccce3d47f48bc0"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "The report says generated presigned urls for s3 keys that start with a / could no longer be used.",
+              "rendered": "The report says generated presigned urls for s3 keys that start with a / could no longer be used.",
+              "claims": [
+                "claim_104cdeabb75dd149"
+              ]
+            }
+          ],
+          "aside": [
+            {
+              "schema_version": 1,
+              "template": "At the head of {pr:6644}, the correction's test failed with an AssertionError.",
+              "rendered": "At the head of pull request 6644, the correction's test failed with an AssertionError.",
+              "claims": [
+                "claim_a391b9a7ae6cac9f"
+              ]
+            }
+          ]
+        },
+        "event": "ev_a77e153dce8ae120",
+        "cites": [
+          {
+            "schema_version": 1,
+            "version_id": "av_3df1f36e807c562a",
+            "start": 393,
+            "end": 393,
+            "sha256": "148dfcdeb40e5538d3ddb27119bf2373c9fa580f213d03e9fbc00e5e42a73a43"
+          },
+          {
+            "schema_version": 1,
+            "version_id": "av_3df1f36e807c562a",
+            "start": 394,
+            "end": 394,
+            "sha256": "c51145736265ac221a7c679a5c10249b6ad27f4cdff5a10d6a9f76927fb25902"
+          }
+        ],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_cc08db13d7b70ca0:after:ev_d3f051cb3893aa90",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_e63360d595ef4937",
+          "exhibit_27cc669c78ff7b52"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Released",
+              "rendered": "Released",
+              "claims": [
+                "claim_c9ec73d94063e61c"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Released in {release:v2.34.0}",
+              "rendered": "Released in Requests 2.34.0",
+              "claims": [
+                "claim_c9ec73d94063e61c"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:v2.34.0} corrected how `request_url` handles leading slashes.",
+              "rendered": "Requests 2.34.0 corrected how `request_url` handles leading slashes.",
+              "claims": [
+                "claim_c9ec73d94063e61c",
+                "claim_d138e2b98c550f34",
+                "claim_43dac07f8f6833e3"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "The full transport fix requires urllib3 2.7.0 or later.",
+              "rendered": "The full transport fix requires urllib3 2.7.0 or later.",
+              "claims": [
+                "claim_9009fc913ffdf49c"
+              ]
+            }
+          ],
+          "aside": [
+            {
+              "schema_version": 1,
+              "template": "The correction test passed and checks only the target returned by `request_url`.",
+              "rendered": "The correction test passed and checks only the target returned by `request_url`.",
+              "claims": [
+                "claim_0f4f793e9217503f"
+              ]
+            }
+          ]
+        },
+        "event": "ev_d3f051cb3893aa90",
+        "cites": [],
+        "decision": null
+      }
+    ],
+    "decisions": [
+      {
+        "schema_version": 1,
+        "id": "decision_2b1c68296149be32",
+        "cut": "cut_cc08db13d7b70ca0",
+        "question": null,
+        "options": [
+          {
+            "schema_version": 1,
+            "role": "accept",
+            "label": "Trim leading `//` to `/`",
+            "detail": "Ships a check that rewrites a `//` path start to a single `/`, with a test for `//v:h`.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_3df1f36e807c562a",
+                "start": 393,
+                "end": 393,
+                "sha256": "148dfcdeb40e5538d3ddb27119bf2373c9fa580f213d03e9fbc00e5e42a73a43"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_3df1f36e807c562a",
+                "start": 394,
+                "end": 394,
+                "sha256": "c51145736265ac221a7c679a5c10249b6ad27f4cdff5a10d6a9f76927fb25902"
+              }
+            ],
+            "grounding": "proposed_change",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "Shipping the slash trim made `test_request_url_handles_leading_path_separators` fail with `AssertionError`; after {pr:7315}, the same test passed.",
+                "rendered": "Shipping the slash trim made `test_request_url_handles_leading_path_separators` fail with `AssertionError`; after pull request 7315, the same test passed.",
+                "claims": [
+                  "claim_a391b9a7ae6cac9f",
+                  "claim_0f4f793e9217503f"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          },
+          {
+            "schema_version": 1,
+            "role": "keep_existing",
+            "label": "Leave `request_url` unchanged",
+            "detail": "Keeps `url = request.path_url` as the target, with no rewriting of a `//` start.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_8923c61cc88dc459",
+                "start": 392,
+                "end": 392,
+                "sha256": "f8f726d6c1aff9c88172be6bb547b71b0986d67aa8dff728b645b2ba9f6af5f6"
+              }
+            ],
+            "grounding": "existing_code",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "It would have kept `url = request.path_url` unchanged.",
+                "rendered": "It would have kept `url = request.path_url` unchanged.",
+                "claims": [
+                  "claim_b8596b2cfbb2141f"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "That avoids the failure {issue:6711} reports, but {issue:6643} would have stayed unfixed.",
+                "rendered": "That avoids the failure issue 6711 reports, but issue 6643 would have stayed unfixed.",
+                "claims": [
+                  "claim_104cdeabb75dd149",
+                  "claim_6ab9eb746fc3d2ad"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          }
+        ]
+      }
+    ],
+    "central_claim": "claim_a391b9a7ae6cac9f",
+    "payoff": [
+      {
+        "schema_version": 1,
+        "template": "Rewriting a request target before sending it can change what a signature covers, so check any such rewrite against signed inputs.",
+        "rendered": "Rewriting a request target before sending it can change what a signature covers, so check any such rewrite against signed inputs.",
+        "claims": [
+          "claim_1f57d09fadfc87e5"
+        ]
+      }
+    ],
+    "target": "licode_case",
+    "templated": []
+  },
+  "adapter": "licode_case@1",
+  "cuts": [
+    {
+      "schema_version": 1,
+      "id": "cut_cc08db13d7b70ca0",
+      "family": "lineage",
+      "subject": "av_bc5f088745b41104",
+      "subject_title": "Trim excess leading path separators",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "60389df6d69ce833164696dcf36cbb43336d3426",
+        "base": "7a13c041dbef42f9f3feb14110f02626f6892e9a",
+        "teaching_base": "7a13c041dbef42f9f3feb14110f02626f6892e9a"
+      },
+      "boundary": "2024-02-23T00:49:42Z",
+      "boundary_basis": "ev_8b24bf7a6ed13ee5",
+      "admitted": [
+        "av_0411c239f2c800c0",
+        "av_07f38e19c8ceb6a6",
+        "av_1a2f2f468f0a875b",
+        "av_2c5d904eb4619a07",
+        "av_2c5f045d4fedc899",
+        "av_3df1f36e807c562a",
+        "av_479c5248487def7f",
+        "av_47e6409b8c7cc035",
+        "av_59e6a5f1f1709a6e",
+        "av_5af8ab2d21fa9970",
+        "av_61b534cd871d72d4",
+        "av_795200d287998cdf",
+        "av_86a0934ab4ab37ec",
+        "av_8923c61cc88dc459",
+        "av_9bbbac94dabf7876",
+        "av_a603d7dd7ed36c05",
+        "av_b4b0c90fd8c973a8",
+        "av_bc5f088745b41104",
+        "av_c4e14f94b1a1490f",
+        "av_cad34282bcaca5f3",
+        "av_d1833c7f3f1dbe2c",
+        "av_ddc43de079b7cf2e",
+        "av_df81a1bbf6b3fbbe",
+        "av_e6ac84f548380e22"
+      ],
+      "excluded": [],
+      "prerequisite": null
+    },
+    {
+      "schema_version": 1,
+      "id": "cut_57023af036d5166b",
+      "family": "lineage",
+      "subject": "av_c67163ca3cefd3e9",
+      "subject_title": "Preserve leading slashes in request path_url",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "cead573dedd928161ca7c402ddacbd8c8e05faee",
+        "base": "6360477c52303c9445b45fa8744b02d05a2f0905",
+        "teaching_base": "6360477c52303c9445b45fa8744b02d05a2f0905"
+      },
+      "boundary": "2026-05-10T21:41:25Z",
+      "boundary_basis": "ev_60ef42c938e4a318",
+      "admitted": [
+        "av_13a76cc29146df60",
+        "av_294820934bfa1d34",
+        "av_508cb72faefa76f0",
+        "av_6c404fa4ef61a20f",
+        "av_6f5c5eabc4cbfda0",
+        "av_759e63c8fa130673",
+        "av_bc5f088745b41104",
+        "av_c67163ca3cefd3e9"
+      ],
+      "excluded": [
+        [
+          "av_3815d8c24cd025f6",
+          "availability unknown"
+        ]
+      ],
+      "prerequisite": "cut_cc08db13d7b70ca0"
+    }
+  ],
+  "versions": [
+    {
+      "schema_version": 1,
+      "id": "av_c67163ca3cefd3e9",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "pull",
+      "native_id": "7315",
+      "version_key": "294fc5dab9b4214c41829daedab8506c9a7953da1e705f32b90ec34f6d66e6c7",
+      "url": "https://github.com/psf/requests/pull/7315",
+      "author": "typhon8",
+      "agent": "unknown",
+      "object_sha256": "88a4d53d36ab904e3b80eb8c86b6bd9f65d5f699c2f4a48b42c6d8eb26e6eb9c",
+      "text_sha256": "294fc5dab9b4214c41829daedab8506c9a7953da1e705f32b90ec34f6d66e6c7",
+      "created_at": "2026-03-31T22:38:22Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2026-03-31T22:38:22Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_759e63c8fa130673",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "issue",
+      "native_id": "6711",
+      "version_key": "d67d8a6c35c1eb90ab6e2b4c32ed93f1d59e434abcb4eb650a206d9bf774b66c",
+      "url": "https://github.com/psf/requests/issues/6711",
+      "author": "kristianelliott80",
+      "agent": "unknown",
+      "object_sha256": "3f24e1b741b2054faddc42d39bac4714c5201f2c9bcb2b8e5587d3ae82a8b868",
+      "text_sha256": "d67d8a6c35c1eb90ab6e2b4c32ed93f1d59e434abcb4eb650a206d9bf774b66c",
+      "created_at": "2024-05-21T16:04:59Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-05-21T16:04:59Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6f5c5eabc4cbfda0",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "4259956013",
+      "version_key": "a022a2e5c329ea319d026792bac57895c46c3ae6071928cc05eed791b513b3ac",
+      "url": "https://github.com/psf/requests/pull/7315#pullrequestreview-4259956013",
+      "author": "nateprewitt",
+      "agent": "unknown",
+      "object_sha256": "66bfe9ff299ddc713ed499f7f5dd10ef155258b430fd0433e97139e755dfbabc",
+      "text_sha256": "a022a2e5c329ea319d026792bac57895c46c3ae6071928cc05eed791b513b3ac",
+      "created_at": "2026-05-10T21:39:54Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_294820934bfa1d34",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "issue_comment",
+      "native_id": "4187429009",
+      "version_key": "5ddc5ea1500c8db20233d3be2521c1b13b85cd304965ef2ddfe06c923fede526",
+      "url": "https://github.com/psf/requests/pull/7315#issuecomment-4187429009",
+      "author": "nateprewitt",
+      "agent": "unknown",
+      "object_sha256": "bfe2bf04ff10a9e1b16e33381f7dca6e8c3d8e8c5986bea9e54c905bdf552327",
+      "text_sha256": "5ddc5ea1500c8db20233d3be2521c1b13b85cd304965ef2ddfe06c923fede526",
+      "created_at": "2026-04-04T17:11:16Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2026-04-04T17:11:16Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bc5f088745b41104",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "pull",
+      "native_id": "6644",
+      "version_key": "9b9d2ef672098a46ee6e83226a0d0e49a76e07d8eef69cde5bfabab5567b3f1f",
+      "url": "https://github.com/psf/requests/pull/6644",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "db3b8bc8f4fbcb05bae1290ccda5a51a6cee6055d234b44900fb9943447255d7",
+      "text_sha256": "9b9d2ef672098a46ee6e83226a0d0e49a76e07d8eef69cde5bfabab5567b3f1f",
+      "created_at": "2024-02-22T01:11:15Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T01:11:15Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1a2f2f468f0a875b",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1894724059",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1894724059",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-22T01:55:27Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T01:55:27Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_07f38e19c8ceb6a6",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1894741153",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1894741153",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-22T02:18:04Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T02:18:04Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a603d7dd7ed36c05",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1894743966",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1894743966",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-22T02:21:43Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T02:21:43Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c4e14f94b1a1490f",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1894751684",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1894751684",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-22T02:32:04Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T02:32:04Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_479c5248487def7f",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1895756007",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1895756007",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-22T12:39:14Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T12:39:14Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_47e6409b8c7cc035",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1896264588",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1896264588",
+      "author": "nateprewitt",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-22T16:10:48Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T16:10:48Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_86a0934ab4ab37ec",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1896266764",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1896266764",
+      "author": "nateprewitt",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-22T16:11:44Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T16:11:44Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5af8ab2d21fa9970",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1896601426",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1896601426",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-22T18:22:38Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T18:22:38Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ddc43de079b7cf2e",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1896817321",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1896817321",
+      "author": "nateprewitt",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-22T19:44:36Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T19:44:36Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_df81a1bbf6b3fbbe",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review",
+      "native_id": "1897227706",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/psf/requests/pull/6644#pullrequestreview-1897227706",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "08174e6dd266b295c9dc9d20f08c5a499f1e5ec427d3db256de1efaeeb307f63",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2024-02-23T00:49:39Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-23T00:49:39Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_61b534cd871d72d4",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review_comment",
+      "native_id": "1498520667",
+      "version_key": "67a8f26ed8b101b888acca408be5bca2c40753cb90feeb06fb21e31bb70c0719",
+      "url": "https://github.com/psf/requests/pull/6644#discussion_r1498520667",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "d5838918d9669986d885e261c04aa1d4c892eefb22c0ff13eec17c0d3fde05a5",
+      "text_sha256": "67a8f26ed8b101b888acca408be5bca2c40753cb90feeb06fb21e31bb70c0719",
+      "created_at": "2024-02-22T01:55:22Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T01:55:22Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b4b0c90fd8c973a8",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review_comment",
+      "native_id": "1498532708",
+      "version_key": "6eaa3b4b81d2d7c440429c7714c8131a157f5fcdd2b2612825e7e0e43e8d0e01",
+      "url": "https://github.com/psf/requests/pull/6644#discussion_r1498532708",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "d5838918d9669986d885e261c04aa1d4c892eefb22c0ff13eec17c0d3fde05a5",
+      "text_sha256": "6eaa3b4b81d2d7c440429c7714c8131a157f5fcdd2b2612825e7e0e43e8d0e01",
+      "created_at": "2024-02-22T02:17:57Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T02:17:57Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_9bbbac94dabf7876",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review_comment",
+      "native_id": "1498534695",
+      "version_key": "174bd1cd2c34aced501ec2ed46b15860a006832e55f86f92265f4fed0780f04c",
+      "url": "https://github.com/psf/requests/pull/6644#discussion_r1498534695",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "d5838918d9669986d885e261c04aa1d4c892eefb22c0ff13eec17c0d3fde05a5",
+      "text_sha256": "174bd1cd2c34aced501ec2ed46b15860a006832e55f86f92265f4fed0780f04c",
+      "created_at": "2024-02-22T02:21:39Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T02:21:39Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_0411c239f2c800c0",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review_comment",
+      "native_id": "1498539954",
+      "version_key": "0cc54fabde92681b0f4232fcd4c629cd3d7bc8bc1ea11151af3a9a8c9ca0bb06",
+      "url": "https://github.com/psf/requests/pull/6644#discussion_r1498539954",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "d5838918d9669986d885e261c04aa1d4c892eefb22c0ff13eec17c0d3fde05a5",
+      "text_sha256": "0cc54fabde92681b0f4232fcd4c629cd3d7bc8bc1ea11151af3a9a8c9ca0bb06",
+      "created_at": "2024-02-22T02:31:51Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T02:31:51Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_795200d287998cdf",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review_comment",
+      "native_id": "1499181040",
+      "version_key": "f464add57dd0e83d37045440e775a1a50f351819d86a043bd0fa19b4a4fce96c",
+      "url": "https://github.com/psf/requests/pull/6644#discussion_r1499181040",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "d5838918d9669986d885e261c04aa1d4c892eefb22c0ff13eec17c0d3fde05a5",
+      "text_sha256": "f464add57dd0e83d37045440e775a1a50f351819d86a043bd0fa19b4a4fce96c",
+      "created_at": "2024-02-22T12:39:14Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T12:39:14Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2c5d904eb4619a07",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review_comment",
+      "native_id": "1499501563",
+      "version_key": "5963f99f33392e94481c796b429c3d4eccc5145e48cf02df537200d4b85adf85",
+      "url": "https://github.com/psf/requests/pull/6644#discussion_r1499501563",
+      "author": "nateprewitt",
+      "agent": "unknown",
+      "object_sha256": "d5838918d9669986d885e261c04aa1d4c892eefb22c0ff13eec17c0d3fde05a5",
+      "text_sha256": "5963f99f33392e94481c796b429c3d4eccc5145e48cf02df537200d4b85adf85",
+      "created_at": "2024-02-22T16:10:48Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T16:10:48Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_cad34282bcaca5f3",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review_comment",
+      "native_id": "1499711431",
+      "version_key": "a747231747bdb98ea6745a4439a473e0ebc58729f9b9456a13f062e596b21df3",
+      "url": "https://github.com/psf/requests/pull/6644#discussion_r1499711431",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "d5838918d9669986d885e261c04aa1d4c892eefb22c0ff13eec17c0d3fde05a5",
+      "text_sha256": "a747231747bdb98ea6745a4439a473e0ebc58729f9b9456a13f062e596b21df3",
+      "created_at": "2024-02-22T18:22:38Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T18:22:38Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d1833c7f3f1dbe2c",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review_comment",
+      "native_id": "1499848845",
+      "version_key": "670e1cc752ea59a0bfe59d196bf8a89dd7ea37bc8c52f2da0ac7a33eec070608",
+      "url": "https://github.com/psf/requests/pull/6644#discussion_r1499848845",
+      "author": "nateprewitt",
+      "agent": "unknown",
+      "object_sha256": "d5838918d9669986d885e261c04aa1d4c892eefb22c0ff13eec17c0d3fde05a5",
+      "text_sha256": "670e1cc752ea59a0bfe59d196bf8a89dd7ea37bc8c52f2da0ac7a33eec070608",
+      "created_at": "2024-02-22T19:44:35Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-22T19:44:35Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2c5f045d4fedc899",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "review_comment",
+      "native_id": "1500110895",
+      "version_key": "bdd77e5b45311783560c974dbf27a244b935eb112df4b600e823d817fa3461d8",
+      "url": "https://github.com/psf/requests/pull/6644#discussion_r1500110895",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "d5838918d9669986d885e261c04aa1d4c892eefb22c0ff13eec17c0d3fde05a5",
+      "text_sha256": "bdd77e5b45311783560c974dbf27a244b935eb112df4b600e823d817fa3461d8",
+      "created_at": "2024-02-23T00:49:38Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-23T00:49:38Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_59e6a5f1f1709a6e",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "issue",
+      "native_id": "6643",
+      "version_key": "edit:2024-02-21T21:48:47Z",
+      "url": "https://github.com/psf/requests/issues/6643",
+      "author": "pha6d",
+      "agent": "unknown",
+      "object_sha256": "e95a2ffbf59e808c1b7de981278d7300bcb1b87d33cf5d5dc1bf89d52e3d11b7",
+      "text_sha256": "8d4881219b4d031f66550d825f53c7915f17fbaa488779826674a33f58d6bdc9",
+      "created_at": "2024-02-21T21:47:35Z",
+      "edited_at": "2024-02-21T21:48:47Z",
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-21T21:48:47Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ff16e047190cd328",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "issue",
+      "native_id": "6784",
+      "version_key": "edit:2024-08-05T07:16:24Z",
+      "url": "https://github.com/psf/requests/issues/6784",
+      "author": "martin-pil",
+      "agent": "unknown",
+      "object_sha256": "dfc6585a3a1ae8036ac99476ac7fae0d38c581f4128e58dddf9991db397462fd",
+      "text_sha256": "f2b28524d89e2e9361185574a380a446719e8061357b1dcf58ea47cbe1bdbfd4",
+      "created_at": "2024-08-05T07:15:00Z",
+      "edited_at": "2024-08-05T07:16:24Z",
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-08-05T07:16:24Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2ac1abce4ec05caf",
+      "provider": "github",
+      "repository": "psf/requests",
+      "kind": "timeline_event",
+      "native_id": "head_ref_force_pushed:11898261472",
+      "version_key": "ab1ffee9051b522e7c8880d9c26893ae4a7c252fcb857317191e34bb58ded1dc",
+      "url": "https://api.github.com/repos/psf/requests/issues/events/11898261472",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "74d5700658f5d1ca789844073c0a7645754fc5783a92766e676411c2cd2af0bb",
+      "text_sha256": null,
+      "created_at": "2024-02-23T00:37:06Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-06T01:43:39.728872Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "metadata_only",
+      "license": "other"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b6a18b4ce606261e",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "commit",
+      "native_id": "60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "60389df6d69ce833164696dcf36cbb43336d3426",
+      "url": "https://github.com/psf/requests/commit/60389df6d69ce833164696dcf36cbb43336d3426",
+      "author": "sigmavirus24",
+      "agent": "unknown",
+      "object_sha256": "699f7ff6cd578f80e74d6c4e0005e53835d7d8f6c532e4e6e79c4d485fe803bc",
+      "text_sha256": "9c9999f2e012e70bac4cd77472a7b328d69f043130b357579c5a5f309b2cacf4",
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-06T01:43:38.849679Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_2ac1abce4ec05caf"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d0346b511b4ead03",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "commit",
+      "native_id": "cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "url": "https://github.com/psf/requests/commit/cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "author": "nateprewitt",
+      "agent": "unknown",
+      "object_sha256": "cc54ceb519239385ab8282832dac5f29c7ffaea55b1f3696082c59627fb84120",
+      "text_sha256": "ffbbf510b757a4b1f586e88b2655e5a00ecc05bdae1e351111f001edcf7f3799",
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-06T01:43:40.753338Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f5c5eabc4cbfda0"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bf569b393ac1b314",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "commit",
+      "native_id": "60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "081276cf67c586934a8f733d26531133298d7ebcef238e9e395d99262c0f6cdf",
+      "url": "https://github.com/psf/requests/commit/60389df6d69ce833164696dcf36cbb43336d3426",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "081276cf67c586934a8f733d26531133298d7ebcef238e9e395d99262c0f6cdf",
+      "text_sha256": "081276cf67c586934a8f733d26531133298d7ebcef238e9e395d99262c0f6cdf",
+      "created_at": "2024-02-23T00:36:44Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-23T00:49:42Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_bc5f088745b41104"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_532ba485d684f26e",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "commit",
+      "native_id": "fd628095d7b9ddbf3e987d8a4bf0e6062768916f",
+      "version_key": "d6358698c8d5281f1c7a8ae54e2dd66941c37601ce931853f740abf486b99531",
+      "url": "https://github.com/psf/requests/commit/fd628095d7b9ddbf3e987d8a4bf0e6062768916f",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d6358698c8d5281f1c7a8ae54e2dd66941c37601ce931853f740abf486b99531",
+      "text_sha256": "d6358698c8d5281f1c7a8ae54e2dd66941c37601ce931853f740abf486b99531",
+      "created_at": "2026-05-10T21:41:25Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2026-05-10T21:41:25Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_c67163ca3cefd3e9"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_4fbc3e14b642ec19",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "tag",
+      "native_id": "v2.34.0",
+      "version_key": "991438b5e012b0f50db9f5a7f43d7431100de2d1ad9a281a0dab916b65e1072b",
+      "url": "https://github.com/psf/requests/releases/tag/v2.34.0",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "991438b5e012b0f50db9f5a7f43d7431100de2d1ad9a281a0dab916b65e1072b",
+      "text_sha256": "991438b5e012b0f50db9f5a7f43d7431100de2d1ad9a281a0dab916b65e1072b",
+      "created_at": "2026-05-11T19:24:57Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a1ba42cf3d56ecf6",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca",
+      "version_key": "784db0ef813da245661e8e2fc78f125a82fe99d0afb03236e2d557f16a6d473a",
+      "url": "https://github.com/psf/requests/blob/0b401c76b6e80a4eecf3c690085b2553f6e261ca/HISTORY.md",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "784db0ef813da245661e8e2fc78f125a82fe99d0afb03236e2d557f16a6d473a",
+      "text_sha256": "784db0ef813da245661e8e2fc78f125a82fe99d0afb03236e2d557f16a6d473a",
+      "created_at": "2026-05-11T19:24:57Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d2c39b7ddb90f979",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "commit",
+      "native_id": "3587a5f869ea7ae2ba6b20d281d810b65aa2418e",
+      "version_key": "864a9f319eb94ba2049e9f689c6abee50f9036465ac258a072baf952829ef46a",
+      "url": "https://github.com/psf/requests/commit/3587a5f869ea7ae2ba6b20d281d810b65aa2418e",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "864a9f319eb94ba2049e9f689c6abee50f9036465ac258a072baf952829ef46a",
+      "text_sha256": "864a9f319eb94ba2049e9f689c6abee50f9036465ac258a072baf952829ef46a",
+      "created_at": "2024-02-23T00:49:42Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": "2024-02-23T00:49:42Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_bc5f088745b41104"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ece32937d73f514a",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "tag",
+      "native_id": "v2.32.0",
+      "version_key": "05f158abc0359a426d3e9b903416a7fbc526121fcac2c3c825e89692fd20fbed",
+      "url": "https://github.com/psf/requests/releases/tag/v2.32.0",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "05f158abc0359a426d3e9b903416a7fbc526121fcac2c3c825e89692fd20fbed",
+      "text_sha256": "05f158abc0359a426d3e9b903416a7fbc526121fcac2c3c825e89692fd20fbed",
+      "created_at": "2024-05-20T15:46:49Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3815d8c24cd025f6",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f",
+      "version_key": "9f8f858d8a701d0c648bbeae96f3904ec10725c117a53529492887af580dc476",
+      "url": "https://github.com/psf/requests/blob/d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f/HISTORY.md",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "9f8f858d8a701d0c648bbeae96f3904ec10725c117a53529492887af580dc476",
+      "text_sha256": "9f8f858d8a701d0c648bbeae96f3904ec10725c117a53529492887af580dc476",
+      "created_at": "2024-05-20T15:46:49Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:52:44.881150Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5d51ea5545071cb8",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/_internal_utils.py@60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "9cc4329abe21b37d93a95a3901b0ab99c24486f3d487bc57965bb2ab0b252e24",
+      "url": "https://github.com/psf/requests/blob/60389df6d69ce833164696dcf36cbb43336d3426/src/requests/_internal_utils.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "9cc4329abe21b37d93a95a3901b0ab99c24486f3d487bc57965bb2ab0b252e24",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.522545Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_7e672e7e48b9d9fa",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/_internal_utils.py@7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "version_key": "9cc4329abe21b37d93a95a3901b0ab99c24486f3d487bc57965bb2ab0b252e24",
+      "url": "https://github.com/psf/requests/blob/7a13c041dbef42f9f3feb14110f02626f6892e9a/src/requests/_internal_utils.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "9cc4329abe21b37d93a95a3901b0ab99c24486f3d487bc57965bb2ab0b252e24",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.527009Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3df1f36e807c562a",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/adapters.py@60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "6ba7a40d04b3158f65ae84db305e130b90713c1f16ed8b49e3ee72ccb127f4d3",
+      "url": "https://github.com/psf/requests/blob/60389df6d69ce833164696dcf36cbb43336d3426/src/requests/adapters.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "6ba7a40d04b3158f65ae84db305e130b90713c1f16ed8b49e3ee72ccb127f4d3",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.531141Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8923c61cc88dc459",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/adapters.py@7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "version_key": "0484cd36f9963d14f2c3688c09567a56b4c647aa4da2ab76514e6c1fb3241937",
+      "url": "https://github.com/psf/requests/blob/7a13c041dbef42f9f3feb14110f02626f6892e9a/src/requests/adapters.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "0484cd36f9963d14f2c3688c09567a56b4c647aa4da2ab76514e6c1fb3241937",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.535220Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f41753be2bb40020",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/cookies.py@60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "6cd8be8aa123e0d3d9d34fa86feac7bf392f39bccdde5129830de0ea9692dd7c",
+      "url": "https://github.com/psf/requests/blob/60389df6d69ce833164696dcf36cbb43336d3426/src/requests/cookies.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "6cd8be8aa123e0d3d9d34fa86feac7bf392f39bccdde5129830de0ea9692dd7c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.540354Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ea49bf3bff14ccf2",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/cookies.py@7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "version_key": "6cd8be8aa123e0d3d9d34fa86feac7bf392f39bccdde5129830de0ea9692dd7c",
+      "url": "https://github.com/psf/requests/blob/7a13c041dbef42f9f3feb14110f02626f6892e9a/src/requests/cookies.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "6cd8be8aa123e0d3d9d34fa86feac7bf392f39bccdde5129830de0ea9692dd7c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.546080Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bc008cc3f9e2f381",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/hooks.py@60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "0a2bb2b221c0dfd57951f702057148c7cdc8ac3a6ec1f37d45c4d482fdbc7ed4",
+      "url": "https://github.com/psf/requests/blob/60389df6d69ce833164696dcf36cbb43336d3426/src/requests/hooks.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "0a2bb2b221c0dfd57951f702057148c7cdc8ac3a6ec1f37d45c4d482fdbc7ed4",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.552487Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5c2034b157c0106e",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/hooks.py@7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "version_key": "0a2bb2b221c0dfd57951f702057148c7cdc8ac3a6ec1f37d45c4d482fdbc7ed4",
+      "url": "https://github.com/psf/requests/blob/7a13c041dbef42f9f3feb14110f02626f6892e9a/src/requests/hooks.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "0a2bb2b221c0dfd57951f702057148c7cdc8ac3a6ec1f37d45c4d482fdbc7ed4",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.558728Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c5ac37a61dbe844b",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/models.py@60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "fb48e1850db5b3a26fd4144b99f5dac91148d46b4f307a067ee6688cb5ab9a25",
+      "url": "https://github.com/psf/requests/blob/60389df6d69ce833164696dcf36cbb43336d3426/src/requests/models.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "fb48e1850db5b3a26fd4144b99f5dac91148d46b4f307a067ee6688cb5ab9a25",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.565497Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3810348e1f27fc2e",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/models.py@7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "version_key": "fb48e1850db5b3a26fd4144b99f5dac91148d46b4f307a067ee6688cb5ab9a25",
+      "url": "https://github.com/psf/requests/blob/7a13c041dbef42f9f3feb14110f02626f6892e9a/src/requests/models.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "fb48e1850db5b3a26fd4144b99f5dac91148d46b4f307a067ee6688cb5ab9a25",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.572537Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8d3d610d9d6b8ea8",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/structures.py@60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "f886e6855cf4e92fb968f499b94b6167afba0fd5ce8d1b935c739a6d8d38d573",
+      "url": "https://github.com/psf/requests/blob/60389df6d69ce833164696dcf36cbb43336d3426/src/requests/structures.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f886e6855cf4e92fb968f499b94b6167afba0fd5ce8d1b935c739a6d8d38d573",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.578647Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_4fc1eefd8e8f54da",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/structures.py@7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "version_key": "f886e6855cf4e92fb968f499b94b6167afba0fd5ce8d1b935c739a6d8d38d573",
+      "url": "https://github.com/psf/requests/blob/7a13c041dbef42f9f3feb14110f02626f6892e9a/src/requests/structures.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f886e6855cf4e92fb968f499b94b6167afba0fd5ce8d1b935c739a6d8d38d573",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.585017Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_9404c57eddb8d307",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/utils.py@60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "a54cdbf46459bee3671f0788885ae7d26055ee684a80dee5bfca62ec28edcbcf",
+      "url": "https://github.com/psf/requests/blob/60389df6d69ce833164696dcf36cbb43336d3426/src/requests/utils.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a54cdbf46459bee3671f0788885ae7d26055ee684a80dee5bfca62ec28edcbcf",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.592182Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3284b95f433d13dd",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/utils.py@7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "version_key": "a54cdbf46459bee3671f0788885ae7d26055ee684a80dee5bfca62ec28edcbcf",
+      "url": "https://github.com/psf/requests/blob/7a13c041dbef42f9f3feb14110f02626f6892e9a/src/requests/utils.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a54cdbf46459bee3671f0788885ae7d26055ee684a80dee5bfca62ec28edcbcf",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.598783Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e6ac84f548380e22",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "tests/test_adapters.py@60389df6d69ce833164696dcf36cbb43336d3426",
+      "version_key": "28f88de1601bcde6a9f178b98452d6b90c55f5d1a6c9a2c15622cd760fbd4c91",
+      "url": "https://github.com/psf/requests/blob/60389df6d69ce833164696dcf36cbb43336d3426/tests/test_adapters.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "28f88de1601bcde6a9f178b98452d6b90c55f5d1a6c9a2c15622cd760fbd4c91",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.604904Z",
+      "available_by": "2024-02-23T00:37:06Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b6a18b4ce606261e"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_65f44b08b8810a70",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "tests/test_adapters.py@fd628095d7b9ddbf3e987d8a4bf0e6062768916f",
+      "version_key": "102494aa704f8505fb22fa476452f6aa3aae756da82fe2d5b2a2a3f366b38bf4",
+      "url": "https://github.com/psf/requests/blob/fd628095d7b9ddbf3e987d8a4bf0e6062768916f/tests/test_adapters.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "102494aa704f8505fb22fa476452f6aa3aae756da82fe2d5b2a2a3f366b38bf4",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:50.616532Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ffeb5dca87a67c58",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/_internal_utils.py@6360477c52303c9445b45fa8744b02d05a2f0905",
+      "version_key": "f7fedf71d61f3050dfc8ae210f63ac4608868aaf240f0759706b91aa43f94758",
+      "url": "https://github.com/psf/requests/blob/6360477c52303c9445b45fa8744b02d05a2f0905/src/requests/_internal_utils.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f7fedf71d61f3050dfc8ae210f63ac4608868aaf240f0759706b91aa43f94758",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.909616Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2b1d4768e2e489cd",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/_internal_utils.py@cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "f7fedf71d61f3050dfc8ae210f63ac4608868aaf240f0759706b91aa43f94758",
+      "url": "https://github.com/psf/requests/blob/cead573dedd928161ca7c402ddacbd8c8e05faee/src/requests/_internal_utils.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f7fedf71d61f3050dfc8ae210f63ac4608868aaf240f0759706b91aa43f94758",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.913838Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_508cb72faefa76f0",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/adapters.py@6360477c52303c9445b45fa8744b02d05a2f0905",
+      "version_key": "f64950f522f0f5a56627b957064093c462dcbd6cf7e33116848238db01b53e61",
+      "url": "https://github.com/psf/requests/blob/6360477c52303c9445b45fa8744b02d05a2f0905/src/requests/adapters.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f64950f522f0f5a56627b957064093c462dcbd6cf7e33116848238db01b53e61",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.918496Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6c404fa4ef61a20f",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/adapters.py@cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "8048e074db53acaa0c3c9c7dc503d3d52486f8f19ea69c0028bf49efb198aff0",
+      "url": "https://github.com/psf/requests/blob/cead573dedd928161ca7c402ddacbd8c8e05faee/src/requests/adapters.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "8048e074db53acaa0c3c9c7dc503d3d52486f8f19ea69c0028bf49efb198aff0",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.923143Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_108ca21418cc2037",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/cookies.py@6360477c52303c9445b45fa8744b02d05a2f0905",
+      "version_key": "6cd8be8aa123e0d3d9d34fa86feac7bf392f39bccdde5129830de0ea9692dd7c",
+      "url": "https://github.com/psf/requests/blob/6360477c52303c9445b45fa8744b02d05a2f0905/src/requests/cookies.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "6cd8be8aa123e0d3d9d34fa86feac7bf392f39bccdde5129830de0ea9692dd7c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.928038Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d24fe8304d5bd810",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/cookies.py@cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "6cd8be8aa123e0d3d9d34fa86feac7bf392f39bccdde5129830de0ea9692dd7c",
+      "url": "https://github.com/psf/requests/blob/cead573dedd928161ca7c402ddacbd8c8e05faee/src/requests/cookies.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "6cd8be8aa123e0d3d9d34fa86feac7bf392f39bccdde5129830de0ea9692dd7c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.933903Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_333cec848fe196a4",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/hooks.py@6360477c52303c9445b45fa8744b02d05a2f0905",
+      "version_key": "f5fad88402ec2c19071fbe86f8762abc0becb1296ed42d5becbebc700b3e1398",
+      "url": "https://github.com/psf/requests/blob/6360477c52303c9445b45fa8744b02d05a2f0905/src/requests/hooks.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f5fad88402ec2c19071fbe86f8762abc0becb1296ed42d5becbebc700b3e1398",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.940391Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b3cd8ef8ecb48446",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/hooks.py@cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "f5fad88402ec2c19071fbe86f8762abc0becb1296ed42d5becbebc700b3e1398",
+      "url": "https://github.com/psf/requests/blob/cead573dedd928161ca7c402ddacbd8c8e05faee/src/requests/hooks.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f5fad88402ec2c19071fbe86f8762abc0becb1296ed42d5becbebc700b3e1398",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.946785Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d1be9a10e9299aea",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/models.py@6360477c52303c9445b45fa8744b02d05a2f0905",
+      "version_key": "24733d202d7636316123a24a838d51d5d664326798dfc840695876eb2989fadc",
+      "url": "https://github.com/psf/requests/blob/6360477c52303c9445b45fa8744b02d05a2f0905/src/requests/models.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "24733d202d7636316123a24a838d51d5d664326798dfc840695876eb2989fadc",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.954223Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6beed40a67afbd27",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/models.py@cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "24733d202d7636316123a24a838d51d5d664326798dfc840695876eb2989fadc",
+      "url": "https://github.com/psf/requests/blob/cead573dedd928161ca7c402ddacbd8c8e05faee/src/requests/models.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "24733d202d7636316123a24a838d51d5d664326798dfc840695876eb2989fadc",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.961391Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8959494358b6446d",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/structures.py@6360477c52303c9445b45fa8744b02d05a2f0905",
+      "version_key": "f886e6855cf4e92fb968f499b94b6167afba0fd5ce8d1b935c739a6d8d38d573",
+      "url": "https://github.com/psf/requests/blob/6360477c52303c9445b45fa8744b02d05a2f0905/src/requests/structures.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f886e6855cf4e92fb968f499b94b6167afba0fd5ce8d1b935c739a6d8d38d573",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.968074Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_549652821680ae96",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/structures.py@cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "f886e6855cf4e92fb968f499b94b6167afba0fd5ce8d1b935c739a6d8d38d573",
+      "url": "https://github.com/psf/requests/blob/cead573dedd928161ca7c402ddacbd8c8e05faee/src/requests/structures.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f886e6855cf4e92fb968f499b94b6167afba0fd5ce8d1b935c739a6d8d38d573",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.974567Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ea6ee6e9e77f6b45",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/utils.py@6360477c52303c9445b45fa8744b02d05a2f0905",
+      "version_key": "f67cc0678da27abc9e3f3659d40758f89cb4310be5b7755ebcb0d7d73a4cf2b5",
+      "url": "https://github.com/psf/requests/blob/6360477c52303c9445b45fa8744b02d05a2f0905/src/requests/utils.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f67cc0678da27abc9e3f3659d40758f89cb4310be5b7755ebcb0d7d73a4cf2b5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.981493Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_7e847140d2c20cd1",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "src/requests/utils.py@cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "f67cc0678da27abc9e3f3659d40758f89cb4310be5b7755ebcb0d7d73a4cf2b5",
+      "url": "https://github.com/psf/requests/blob/cead573dedd928161ca7c402ddacbd8c8e05faee/src/requests/utils.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f67cc0678da27abc9e3f3659d40758f89cb4310be5b7755ebcb0d7d73a4cf2b5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.988986Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_200373d97bd1f141",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "tests/test_adapters.py@6360477c52303c9445b45fa8744b02d05a2f0905",
+      "version_key": "28f88de1601bcde6a9f178b98452d6b90c55f5d1a6c9a2c15622cd760fbd4c91",
+      "url": "https://github.com/psf/requests/blob/6360477c52303c9445b45fa8744b02d05a2f0905/tests/test_adapters.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "28f88de1601bcde6a9f178b98452d6b90c55f5d1a6c9a2c15622cd760fbd4c91",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:53:59.995321Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_13a76cc29146df60",
+      "provider": "git",
+      "repository": "psf/requests",
+      "kind": "blob",
+      "native_id": "tests/test_adapters.py@cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "version_key": "102494aa704f8505fb22fa476452f6aa3aae756da82fe2d5b2a2a3f366b38bf4",
+      "url": "https://github.com/psf/requests/blob/cead573dedd928161ca7c402ddacbd8c8e05faee/tests/test_adapters.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "102494aa704f8505fb22fa476452f6aa3aae756da82fe2d5b2a2a3f366b38bf4",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-05T21:54:00.000906Z",
+      "available_by": "2026-05-10T21:39:54Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d0346b511b4ead03"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    }
+  ],
+  "excerpts": [
+    {
+      "schema_version": 1,
+      "id": "xc_b724c7f9d4f53c3f",
+      "kind": "change",
+      "path": "src/requests/adapters.py",
+      "name": "adapters",
+      "view": null,
+      "before": {
+        "schema_version": 1,
+        "revision": "7a13c041dbef42f9f3feb14110f02626f6892e9a",
+        "blob_version": "av_8923c61cc88dc459",
+        "kept": [
+          [
+            100,
+            100
+          ],
+          [
+            368,
+            369
+          ],
+          [
+            388,
+            396
+          ]
+        ],
+        "markers": [
+          [
+            370,
+            387
+          ]
+        ],
+        "sha256": "6939b09ed3379a50f2a3cec0f7c726bbd37f8eb09f029af1eb99fd49453ebf81"
+      },
+      "after": {
+        "schema_version": 1,
+        "revision": "60389df6d69ce833164696dcf36cbb43336d3426",
+        "blob_version": "av_3df1f36e807c562a",
+        "kept": [
+          [
+            100,
+            100
+          ],
+          [
+            368,
+            369
+          ],
+          [
+            388,
+            399
+          ]
+        ],
+        "markers": [
+          [
+            370,
+            387
+          ]
+        ],
+        "sha256": "bb006c6b7db3aec66a045da259298267ab9dd3d2ca9fe15b627cd8fc734a78d7"
+      },
+      "members": [
+        "HTTPAdapter.request_url"
+      ],
+      "left_out": [],
+      "marked": [
+        "HTTPAdapter.request_url"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_e863995f57a8b199",
+      "kind": "view",
+      "path": "tests/test_adapters.py",
+      "name": "tests",
+      "view": "tests",
+      "before": null,
+      "after": {
+        "schema_version": 1,
+        "revision": "60389df6d69ce833164696dcf36cbb43336d3426",
+        "blob_version": "av_e6ac84f548380e22",
+        "kept": [
+          [
+            4,
+            4
+          ],
+          [
+            6,
+            8
+          ]
+        ],
+        "markers": [
+          [
+            5,
+            5
+          ]
+        ],
+        "sha256": "f769cb4b4f300bdecf241e6c817041325745a00ee422b7fc172703c861d483e9"
+      },
+      "members": [
+        "test_request_url_trims_leading_path_separators"
+      ],
+      "left_out": [],
+      "marked": [
+        "test_request_url_trims_leading_path_separators"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "schema_version": 1,
+      "source": "av_c67163ca3cefd3e9",
+      "target": "av_759e63c8fa130673",
+      "kind": "closes",
+      "state": "explicit",
+      "method": "closing_keyword",
+      "basis": [
+        "av_c67163ca3cefd3e9"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_bc5f088745b41104",
+      "target": "av_59e6a5f1f1709a6e",
+      "kind": "closes",
+      "state": "explicit",
+      "method": "closing_keyword",
+      "basis": [
+        "av_bc5f088745b41104"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_bc5f088745b41104",
+      "target": "av_759e63c8fa130673",
+      "kind": "references",
+      "state": "explicit",
+      "method": "timeline",
+      "basis": [
+        "av_bc5f088745b41104"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_bc5f088745b41104",
+      "target": "av_ff16e047190cd328",
+      "kind": "references",
+      "state": "explicit",
+      "method": "timeline",
+      "basis": [
+        "av_bc5f088745b41104"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_bc5f088745b41104",
+      "target": "av_bf569b393ac1b314",
+      "kind": "contains",
+      "state": "explicit",
+      "method": "ancestry",
+      "basis": [
+        "av_bc5f088745b41104"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_bc5f088745b41104",
+      "target": "av_bf569b393ac1b314",
+      "kind": "introduces",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_09a51c62b7e53143",
+        "ob_5c13793909b297ca"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_c67163ca3cefd3e9",
+      "target": "av_bf569b393ac1b314",
+      "kind": "corrects",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_09a51c62b7e53143",
+        "ob_5c13793909b297ca"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_4fbc3e14b642ec19",
+      "target": "av_532ba485d684f26e",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_4fbc3e14b642ec19"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_4fbc3e14b642ec19",
+      "target": "av_c67163ca3cefd3e9",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_4fbc3e14b642ec19",
+        "av_532ba485d684f26e"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_a1ba42cf3d56ecf6",
+      "target": "av_c67163ca3cefd3e9",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_4fbc3e14b642ec19",
+        "av_532ba485d684f26e"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_ece32937d73f514a",
+      "target": "av_d2c39b7ddb90f979",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_ece32937d73f514a"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_ece32937d73f514a",
+      "target": "av_bc5f088745b41104",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_ece32937d73f514a",
+        "av_d2c39b7ddb90f979"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_3815d8c24cd025f6",
+      "target": "av_bc5f088745b41104",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_ece32937d73f514a",
+        "av_d2c39b7ddb90f979"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev_8b24bf7a6ed13ee5",
+      "kind": "merged",
+      "at": "2024-02-23T00:49:42Z",
+      "at_basis": "api_event",
+      "subject": "av_bc5f088745b41104",
+      "number": 6644,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_d85423d84f00ec1a",
+      "kind": "released",
+      "at": "2024-05-20T00:00:00Z",
+      "at_basis": "tag_notes",
+      "subject": "av_3815d8c24cd025f6",
+      "number": null,
+      "release": "v2.32.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_a77e153dce8ae120",
+      "kind": "reported",
+      "at": "2024-05-21T16:04:59Z",
+      "at_basis": "api_event",
+      "subject": "av_759e63c8fa130673",
+      "number": 6711,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_60ef42c938e4a318",
+      "kind": "merged",
+      "at": "2026-05-10T21:41:25Z",
+      "at_basis": "api_event",
+      "subject": "av_c67163ca3cefd3e9",
+      "number": 7315,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_d3f051cb3893aa90",
+      "kind": "released",
+      "at": "2026-05-11T00:00:00Z",
+      "at_basis": "tag_notes",
+      "subject": "av_a1ba42cf3d56ecf6",
+      "number": null,
+      "release": "v2.34.0"
+    }
+  ],
+  "probes": [
+    {
+      "schema_version": 1,
+      "id": "pt_80e05dbc2e65407a",
+      "tier": "tests",
+      "target": "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+      "args": [],
+      "self_attrs": {},
+      "read": "outcome",
+      "asserted": null,
+      "origin": "test_diff",
+      "origin_ref": {
+        "schema_version": 1,
+        "version_id": "av_65f44b08b8810a70",
+        "start": 4,
+        "end": 8,
+        "sha256": "d163bad29fed6406666486f301ab95cc03ea5e5e4eb6c6014b3edc8ad08dd204"
+      },
+      "overlay": {
+        "schema_version": 1,
+        "revision": "fd628095d7b9ddbf3e987d8a4bf0e6062768916f",
+        "paths": [
+          "tests/test_adapters.py"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "schema_version": 1,
+      "id": "ob_09a51c62b7e53143",
+      "probe_id": "pt_80e05dbc2e65407a",
+      "revision": "6360477c52303c9445b45fa8744b02d05a2f0905",
+      "outcome": "failed",
+      "value": null,
+      "exception": "AssertionError",
+      "detail": "assert '//v:h' == '/v:h'",
+      "lines": [],
+      "used": {
+        "src/requests/_internal_utils.py": [
+          [
+            31,
+            32
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            46,
+            49
+          ]
+        ],
+        "src/requests/adapters.py": [
+          [
+            118,
+            118
+          ],
+          [
+            186,
+            187
+          ],
+          [
+            190,
+            191
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            195,
+            197
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            232,
+            234
+          ],
+          [
+            236,
+            240
+          ],
+          [
+            538,
+            539
+          ],
+          [
+            541,
+            543
+          ],
+          [
+            547,
+            549
+          ],
+          [
+            551,
+            551
+          ],
+          [
+            554,
+            554
+          ]
+        ],
+        "src/requests/cookies.py": [
+          [
+            36,
+            38
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            146,
+            148
+          ],
+          [
+            530,
+            531
+          ],
+          [
+            533,
+            533
+          ],
+          [
+            539,
+            539
+          ]
+        ],
+        "src/requests/hooks.py": [
+          [
+            17,
+            17
+          ]
+        ],
+        "src/requests/models.py": [
+          [
+            91,
+            91
+          ],
+          [
+            93,
+            93
+          ],
+          [
+            95,
+            96
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            101,
+            102
+          ],
+          [
+            106,
+            106
+          ],
+          [
+            117,
+            117
+          ],
+          [
+            119,
+            119
+          ],
+          [
+            121,
+            123
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            217,
+            218
+          ],
+          [
+            274,
+            278
+          ],
+          [
+            280,
+            281
+          ],
+          [
+            284,
+            292
+          ],
+          [
+            299,
+            310
+          ],
+          [
+            312,
+            312
+          ],
+          [
+            338,
+            338
+          ],
+          [
+            340,
+            340
+          ],
+          [
+            342,
+            342
+          ],
+          [
+            345,
+            345
+          ],
+          [
+            347,
+            347
+          ],
+          [
+            349,
+            349
+          ],
+          [
+            351,
+            351
+          ],
+          [
+            368,
+            373
+          ],
+          [
+            379,
+            379
+          ],
+          [
+            382,
+            382
+          ],
+          [
+            397,
+            399
+          ],
+          [
+            418,
+            418
+          ],
+          [
+            421,
+            421
+          ],
+          [
+            424,
+            424
+          ],
+          [
+            429,
+            429
+          ],
+          [
+            434,
+            435
+          ],
+          [
+            439,
+            439
+          ],
+          [
+            445,
+            445
+          ],
+          [
+            452,
+            452
+          ],
+          [
+            457,
+            457
+          ],
+          [
+            461,
+            462
+          ],
+          [
+            464,
+            466
+          ],
+          [
+            469,
+            469
+          ],
+          [
+            472,
+            472
+          ],
+          [
+            475,
+            476
+          ],
+          [
+            482,
+            483
+          ],
+          [
+            488,
+            489
+          ],
+          [
+            503,
+            504
+          ],
+          [
+            506,
+            506
+          ],
+          [
+            519,
+            522
+          ],
+          [
+            526,
+            526
+          ],
+          [
+            556,
+            556
+          ],
+          [
+            559,
+            559
+          ],
+          [
+            566,
+            566
+          ],
+          [
+            569,
+            569
+          ],
+          [
+            572,
+            572
+          ],
+          [
+            576,
+            576
+          ],
+          [
+            583,
+            583
+          ],
+          [
+            594,
+            596
+          ],
+          [
+            598,
+            598
+          ],
+          [
+            623,
+            623
+          ],
+          [
+            626,
+            626
+          ],
+          [
+            628,
+            629
+          ],
+          [
+            637,
+            639
+          ]
+        ],
+        "src/requests/structures.py": [
+          [
+            41,
+            44
+          ]
+        ],
+        "src/requests/utils.py": [
+          [
+            352,
+            352
+          ],
+          [
+            355,
+            355
+          ],
+          [
+            358,
+            359
+          ],
+          [
+            361,
+            361
+          ],
+          [
+            629,
+            630
+          ],
+          [
+            644,
+            644
+          ],
+          [
+            655,
+            657
+          ],
+          [
+            661,
+            661
+          ],
+          [
+            831,
+            833
+          ],
+          [
+            836,
+            840
+          ],
+          [
+            842,
+            844
+          ],
+          [
+            848,
+            848
+          ],
+          [
+            1011,
+            1011
+          ],
+          [
+            1013,
+            1016
+          ],
+          [
+            1018,
+            1018
+          ]
+        ]
+      },
+      "harness_sha256": "be896116830b7fe243e74f80b3036927008aaaf09c20884702acb2bd0226cf87",
+      "image": "sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04",
+      "environment": "env_e4dc877148f80c50",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_5c13793909b297ca",
+      "probe_id": "pt_80e05dbc2e65407a",
+      "revision": "cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/requests/_internal_utils.py": [
+          [
+            31,
+            32
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            46,
+            49
+          ]
+        ],
+        "src/requests/adapters.py": [
+          [
+            118,
+            118
+          ],
+          [
+            186,
+            187
+          ],
+          [
+            190,
+            191
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            195,
+            197
+          ],
+          [
+            199,
+            199
+          ],
+          [
+            232,
+            234
+          ],
+          [
+            236,
+            240
+          ],
+          [
+            538,
+            539
+          ],
+          [
+            541,
+            543
+          ],
+          [
+            547,
+            547
+          ],
+          [
+            549,
+            549
+          ],
+          [
+            552,
+            552
+          ]
+        ],
+        "src/requests/cookies.py": [
+          [
+            36,
+            38
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            146,
+            148
+          ],
+          [
+            530,
+            531
+          ],
+          [
+            533,
+            533
+          ],
+          [
+            539,
+            539
+          ]
+        ],
+        "src/requests/hooks.py": [
+          [
+            17,
+            17
+          ]
+        ],
+        "src/requests/models.py": [
+          [
+            91,
+            91
+          ],
+          [
+            93,
+            93
+          ],
+          [
+            95,
+            96
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            101,
+            102
+          ],
+          [
+            106,
+            106
+          ],
+          [
+            117,
+            117
+          ],
+          [
+            119,
+            119
+          ],
+          [
+            121,
+            123
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            212,
+            212
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            217,
+            218
+          ],
+          [
+            274,
+            278
+          ],
+          [
+            280,
+            281
+          ],
+          [
+            284,
+            292
+          ],
+          [
+            299,
+            310
+          ],
+          [
+            312,
+            312
+          ],
+          [
+            338,
+            338
+          ],
+          [
+            340,
+            340
+          ],
+          [
+            342,
+            342
+          ],
+          [
+            345,
+            345
+          ],
+          [
+            347,
+            347
+          ],
+          [
+            349,
+            349
+          ],
+          [
+            351,
+            351
+          ],
+          [
+            368,
+            373
+          ],
+          [
+            379,
+            379
+          ],
+          [
+            397,
+            399
+          ],
+          [
+            418,
+            418
+          ],
+          [
+            421,
+            421
+          ],
+          [
+            424,
+            424
+          ],
+          [
+            429,
+            429
+          ],
+          [
+            434,
+            435
+          ],
+          [
+            439,
+            439
+          ],
+          [
+            445,
+            445
+          ],
+          [
+            452,
+            452
+          ],
+          [
+            457,
+            457
+          ],
+          [
+            461,
+            462
+          ],
+          [
+            464,
+            466
+          ],
+          [
+            469,
+            469
+          ],
+          [
+            472,
+            472
+          ],
+          [
+            475,
+            476
+          ],
+          [
+            482,
+            483
+          ],
+          [
+            488,
+            489
+          ],
+          [
+            503,
+            504
+          ],
+          [
+            506,
+            506
+          ],
+          [
+            519,
+            522
+          ],
+          [
+            526,
+            526
+          ],
+          [
+            556,
+            556
+          ],
+          [
+            559,
+            559
+          ],
+          [
+            566,
+            566
+          ],
+          [
+            569,
+            569
+          ],
+          [
+            572,
+            572
+          ],
+          [
+            576,
+            576
+          ],
+          [
+            583,
+            583
+          ],
+          [
+            594,
+            596
+          ],
+          [
+            598,
+            598
+          ],
+          [
+            623,
+            623
+          ],
+          [
+            626,
+            626
+          ],
+          [
+            628,
+            629
+          ],
+          [
+            637,
+            639
+          ]
+        ],
+        "src/requests/structures.py": [
+          [
+            41,
+            44
+          ]
+        ],
+        "src/requests/utils.py": [
+          [
+            352,
+            352
+          ],
+          [
+            355,
+            355
+          ],
+          [
+            358,
+            359
+          ],
+          [
+            361,
+            361
+          ],
+          [
+            629,
+            630
+          ],
+          [
+            644,
+            644
+          ],
+          [
+            655,
+            657
+          ],
+          [
+            661,
+            661
+          ],
+          [
+            831,
+            833
+          ],
+          [
+            836,
+            840
+          ],
+          [
+            842,
+            844
+          ],
+          [
+            848,
+            848
+          ],
+          [
+            1011,
+            1011
+          ],
+          [
+            1013,
+            1016
+          ],
+          [
+            1018,
+            1018
+          ]
+        ]
+      },
+      "harness_sha256": "be896116830b7fe243e74f80b3036927008aaaf09c20884702acb2bd0226cf87",
+      "image": "sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04",
+      "environment": "env_efa82ca1c0852d7d",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_220e7a086ef0c39a",
+      "probe_id": "pt_80e05dbc2e65407a",
+      "revision": "fd628095d7b9ddbf3e987d8a4bf0e6062768916f",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/requests/_internal_utils.py": [
+          [
+            31,
+            32
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            46,
+            49
+          ]
+        ],
+        "src/requests/_types.py": [
+          [
+            42,
+            42
+          ],
+          [
+            45,
+            45
+          ]
+        ],
+        "src/requests/adapters.py": [
+          [
+            126,
+            126
+          ],
+          [
+            208,
+            209
+          ],
+          [
+            212,
+            213
+          ],
+          [
+            215,
+            215
+          ],
+          [
+            217,
+            219
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            258,
+            260
+          ],
+          [
+            262,
+            266
+          ],
+          [
+            581,
+            581
+          ],
+          [
+            583,
+            584
+          ],
+          [
+            586,
+            588
+          ],
+          [
+            592,
+            592
+          ],
+          [
+            594,
+            594
+          ],
+          [
+            597,
+            597
+          ]
+        ],
+        "src/requests/cookies.py": [
+          [
+            46,
+            49
+          ],
+          [
+            99,
+            99
+          ],
+          [
+            159,
+            161
+          ],
+          [
+            350,
+            350
+          ],
+          [
+            592,
+            593
+          ],
+          [
+            595,
+            595
+          ],
+          [
+            601,
+            601
+          ]
+        ],
+        "src/requests/hooks.py": [
+          [
+            26,
+            26
+          ]
+        ],
+        "src/requests/models.py": [
+          [
+            116,
+            116
+          ],
+          [
+            118,
+            118
+          ],
+          [
+            120,
+            121
+          ],
+          [
+            124,
+            124
+          ],
+          [
+            126,
+            127
+          ],
+          [
+            131,
+            131
+          ],
+          [
+            162,
+            162
+          ],
+          [
+            164,
+            164
+          ],
+          [
+            166,
+            168
+          ],
+          [
+            179,
+            179
+          ],
+          [
+            263,
+            263
+          ],
+          [
+            266,
+            266
+          ],
+          [
+            268,
+            269
+          ],
+          [
+            335,
+            339
+          ],
+          [
+            341,
+            342
+          ],
+          [
+            345,
+            353
+          ],
+          [
+            360,
+            371
+          ],
+          [
+            373,
+            373
+          ],
+          [
+            407,
+            407
+          ],
+          [
+            409,
+            409
+          ],
+          [
+            411,
+            411
+          ],
+          [
+            414,
+            414
+          ],
+          [
+            416,
+            416
+          ],
+          [
+            418,
+            418
+          ],
+          [
+            420,
+            420
+          ],
+          [
+            437,
+            443
+          ],
+          [
+            449,
+            449
+          ],
+          [
+            467,
+            469
+          ],
+          [
+            492,
+            492
+          ],
+          [
+            495,
+            495
+          ],
+          [
+            498,
+            498
+          ],
+          [
+            503,
+            503
+          ],
+          [
+            508,
+            509
+          ],
+          [
+            513,
+            513
+          ],
+          [
+            519,
+            519
+          ],
+          [
+            526,
+            526
+          ],
+          [
+            531,
+            531
+          ],
+          [
+            535,
+            536
+          ],
+          [
+            538,
+            540
+          ],
+          [
+            543,
+            543
+          ],
+          [
+            546,
+            546
+          ],
+          [
+            549,
+            550
+          ],
+          [
+            554,
+            554
+          ],
+          [
+            560,
+            561
+          ],
+          [
+            566,
+            567
+          ],
+          [
+            583,
+            584
+          ],
+          [
+            586,
+            586
+          ],
+          [
+            599,
+            600
+          ],
+          [
+            631,
+            631
+          ],
+          [
+            634,
+            634
+          ],
+          [
+            637,
+            637
+          ],
+          [
+            644,
+            644
+          ],
+          [
+            647,
+            647
+          ],
+          [
+            650,
+            650
+          ],
+          [
+            654,
+            654
+          ],
+          [
+            661,
+            661
+          ],
+          [
+            676,
+            678
+          ],
+          [
+            680,
+            680
+          ],
+          [
+            710,
+            710
+          ],
+          [
+            713,
+            713
+          ],
+          [
+            715,
+            717
+          ],
+          [
+            725,
+            727
+          ]
+        ],
+        "src/requests/structures.py": [
+          [
+            54,
+            57
+          ]
+        ],
+        "src/requests/utils.py": [
+          [
+            395,
+            395
+          ],
+          [
+            398,
+            398
+          ],
+          [
+            401,
+            402
+          ],
+          [
+            686,
+            687
+          ],
+          [
+            701,
+            701
+          ],
+          [
+            712,
+            714
+          ],
+          [
+            718,
+            718
+          ],
+          [
+            889,
+            891
+          ],
+          [
+            894,
+            898
+          ],
+          [
+            900,
+            902
+          ],
+          [
+            906,
+            906
+          ],
+          [
+            1074,
+            1074
+          ],
+          [
+            1076,
+            1076
+          ],
+          [
+            1078,
+            1080
+          ],
+          [
+            1082,
+            1082
+          ]
+        ]
+      },
+      "harness_sha256": "be896116830b7fe243e74f80b3036927008aaaf09c20884702acb2bd0226cf87",
+      "image": "sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04",
+      "environment": "env_101824f3978e6ae6",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_0ba4a27d04a4c62f",
+      "probe_id": "pt_80e05dbc2e65407a",
+      "revision": "60389df6d69ce833164696dcf36cbb43336d3426",
+      "outcome": "failed",
+      "value": null,
+      "exception": "AssertionError",
+      "detail": "assert '//v:h' == '/v:h'",
+      "lines": [],
+      "used": {
+        "src/requests/_internal_utils.py": [
+          [
+            30,
+            31
+          ],
+          [
+            35,
+            35
+          ],
+          [
+            45,
+            48
+          ]
+        ],
+        "src/requests/adapters.py": [
+          [
+            74,
+            74
+          ],
+          [
+            142,
+            143
+          ],
+          [
+            146,
+            147
+          ],
+          [
+            149,
+            149
+          ],
+          [
+            151,
+            153
+          ],
+          [
+            155,
+            155
+          ],
+          [
+            188,
+            190
+          ],
+          [
+            192,
+            196
+          ],
+          [
+            383,
+            384
+          ],
+          [
+            386,
+            388
+          ],
+          [
+            392,
+            394
+          ],
+          [
+            396,
+            396
+          ],
+          [
+            399,
+            399
+          ]
+        ],
+        "src/requests/cookies.py": [
+          [
+            36,
+            38
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            146,
+            148
+          ],
+          [
+            530,
+            531
+          ],
+          [
+            533,
+            533
+          ],
+          [
+            539,
+            539
+          ]
+        ],
+        "src/requests/hooks.py": [
+          [
+            16,
+            16
+          ]
+        ],
+        "src/requests/models.py": [
+          [
+            89,
+            89
+          ],
+          [
+            91,
+            91
+          ],
+          [
+            93,
+            94
+          ],
+          [
+            97,
+            97
+          ],
+          [
+            99,
+            100
+          ],
+          [
+            104,
+            104
+          ],
+          [
+            115,
+            115
+          ],
+          [
+            117,
+            117
+          ],
+          [
+            119,
+            121
+          ],
+          [
+            132,
+            132
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            215,
+            216
+          ],
+          [
+            272,
+            276
+          ],
+          [
+            278,
+            279
+          ],
+          [
+            282,
+            290
+          ],
+          [
+            297,
+            308
+          ],
+          [
+            310,
+            310
+          ],
+          [
+            336,
+            336
+          ],
+          [
+            338,
+            338
+          ],
+          [
+            340,
+            340
+          ],
+          [
+            343,
+            343
+          ],
+          [
+            345,
+            345
+          ],
+          [
+            347,
+            347
+          ],
+          [
+            349,
+            349
+          ],
+          [
+            366,
+            371
+          ],
+          [
+            377,
+            377
+          ],
+          [
+            380,
+            380
+          ],
+          [
+            395,
+            397
+          ],
+          [
+            416,
+            416
+          ],
+          [
+            419,
+            419
+          ],
+          [
+            422,
+            422
+          ],
+          [
+            427,
+            427
+          ],
+          [
+            432,
+            433
+          ],
+          [
+            437,
+            437
+          ],
+          [
+            443,
+            443
+          ],
+          [
+            450,
+            450
+          ],
+          [
+            455,
+            455
+          ],
+          [
+            459,
+            460
+          ],
+          [
+            462,
+            464
+          ],
+          [
+            467,
+            467
+          ],
+          [
+            470,
+            470
+          ],
+          [
+            473,
+            474
+          ],
+          [
+            480,
+            481
+          ],
+          [
+            486,
+            487
+          ],
+          [
+            501,
+            502
+          ],
+          [
+            504,
+            504
+          ],
+          [
+            517,
+            520
+          ],
+          [
+            524,
+            524
+          ],
+          [
+            554,
+            554
+          ],
+          [
+            557,
+            557
+          ],
+          [
+            564,
+            564
+          ],
+          [
+            567,
+            567
+          ],
+          [
+            570,
+            570
+          ],
+          [
+            574,
+            574
+          ],
+          [
+            581,
+            581
+          ],
+          [
+            592,
+            594
+          ],
+          [
+            596,
+            596
+          ],
+          [
+            621,
+            621
+          ],
+          [
+            624,
+            624
+          ],
+          [
+            626,
+            627
+          ],
+          [
+            635,
+            637
+          ]
+        ],
+        "src/requests/structures.py": [
+          [
+            41,
+            44
+          ]
+        ],
+        "src/requests/utils.py": [
+          [
+            357,
+            357
+          ],
+          [
+            360,
+            360
+          ],
+          [
+            363,
+            364
+          ],
+          [
+            366,
+            366
+          ],
+          [
+            637,
+            638
+          ],
+          [
+            652,
+            652
+          ],
+          [
+            663,
+            665
+          ],
+          [
+            669,
+            669
+          ],
+          [
+            839,
+            841
+          ],
+          [
+            844,
+            848
+          ],
+          [
+            850,
+            852
+          ],
+          [
+            856,
+            856
+          ],
+          [
+            1019,
+            1019
+          ],
+          [
+            1021,
+            1024
+          ],
+          [
+            1026,
+            1026
+          ]
+        ]
+      },
+      "harness_sha256": "be896116830b7fe243e74f80b3036927008aaaf09c20884702acb2bd0226cf87",
+      "image": "sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04",
+      "environment": "env_a6c30f3ad4a6aa17",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_9ca5586a4507a3d7",
+      "probe_id": "pt_80e05dbc2e65407a",
+      "revision": "7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/requests/_internal_utils.py": [
+          [
+            30,
+            31
+          ],
+          [
+            35,
+            35
+          ],
+          [
+            45,
+            48
+          ]
+        ],
+        "src/requests/adapters.py": [
+          [
+            74,
+            74
+          ],
+          [
+            142,
+            143
+          ],
+          [
+            146,
+            147
+          ],
+          [
+            149,
+            149
+          ],
+          [
+            151,
+            153
+          ],
+          [
+            155,
+            155
+          ],
+          [
+            188,
+            190
+          ],
+          [
+            192,
+            196
+          ],
+          [
+            383,
+            384
+          ],
+          [
+            386,
+            388
+          ],
+          [
+            392,
+            393
+          ],
+          [
+            396,
+            396
+          ]
+        ],
+        "src/requests/cookies.py": [
+          [
+            36,
+            38
+          ],
+          [
+            88,
+            88
+          ],
+          [
+            146,
+            148
+          ],
+          [
+            530,
+            531
+          ],
+          [
+            533,
+            533
+          ],
+          [
+            539,
+            539
+          ]
+        ],
+        "src/requests/hooks.py": [
+          [
+            16,
+            16
+          ]
+        ],
+        "src/requests/models.py": [
+          [
+            89,
+            89
+          ],
+          [
+            91,
+            91
+          ],
+          [
+            93,
+            94
+          ],
+          [
+            97,
+            97
+          ],
+          [
+            99,
+            100
+          ],
+          [
+            104,
+            104
+          ],
+          [
+            115,
+            115
+          ],
+          [
+            117,
+            117
+          ],
+          [
+            119,
+            121
+          ],
+          [
+            132,
+            132
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            213,
+            213
+          ],
+          [
+            215,
+            216
+          ],
+          [
+            272,
+            276
+          ],
+          [
+            278,
+            279
+          ],
+          [
+            282,
+            290
+          ],
+          [
+            297,
+            308
+          ],
+          [
+            310,
+            310
+          ],
+          [
+            336,
+            336
+          ],
+          [
+            338,
+            338
+          ],
+          [
+            340,
+            340
+          ],
+          [
+            343,
+            343
+          ],
+          [
+            345,
+            345
+          ],
+          [
+            347,
+            347
+          ],
+          [
+            349,
+            349
+          ],
+          [
+            366,
+            371
+          ],
+          [
+            377,
+            377
+          ],
+          [
+            395,
+            397
+          ],
+          [
+            416,
+            416
+          ],
+          [
+            419,
+            419
+          ],
+          [
+            422,
+            422
+          ],
+          [
+            427,
+            427
+          ],
+          [
+            432,
+            433
+          ],
+          [
+            437,
+            437
+          ],
+          [
+            443,
+            443
+          ],
+          [
+            450,
+            450
+          ],
+          [
+            455,
+            455
+          ],
+          [
+            459,
+            460
+          ],
+          [
+            462,
+            464
+          ],
+          [
+            467,
+            467
+          ],
+          [
+            470,
+            470
+          ],
+          [
+            473,
+            474
+          ],
+          [
+            480,
+            481
+          ],
+          [
+            486,
+            487
+          ],
+          [
+            501,
+            502
+          ],
+          [
+            504,
+            504
+          ],
+          [
+            517,
+            520
+          ],
+          [
+            524,
+            524
+          ],
+          [
+            554,
+            554
+          ],
+          [
+            557,
+            557
+          ],
+          [
+            564,
+            564
+          ],
+          [
+            567,
+            567
+          ],
+          [
+            570,
+            570
+          ],
+          [
+            574,
+            574
+          ],
+          [
+            581,
+            581
+          ],
+          [
+            592,
+            594
+          ],
+          [
+            596,
+            596
+          ],
+          [
+            621,
+            621
+          ],
+          [
+            624,
+            624
+          ],
+          [
+            626,
+            627
+          ],
+          [
+            635,
+            637
+          ]
+        ],
+        "src/requests/structures.py": [
+          [
+            41,
+            44
+          ]
+        ],
+        "src/requests/utils.py": [
+          [
+            357,
+            357
+          ],
+          [
+            360,
+            360
+          ],
+          [
+            363,
+            364
+          ],
+          [
+            366,
+            366
+          ],
+          [
+            637,
+            638
+          ],
+          [
+            652,
+            652
+          ],
+          [
+            663,
+            665
+          ],
+          [
+            669,
+            669
+          ],
+          [
+            839,
+            841
+          ],
+          [
+            844,
+            848
+          ],
+          [
+            850,
+            852
+          ],
+          [
+            856,
+            856
+          ],
+          [
+            1019,
+            1019
+          ],
+          [
+            1021,
+            1024
+          ],
+          [
+            1026,
+            1026
+          ]
+        ]
+      },
+      "harness_sha256": "be896116830b7fe243e74f80b3036927008aaaf09c20884702acb2bd0226cf87",
+      "image": "sha256:2cd30c4d57948bfbdcf3111bf1f82a06e7cc9e97bc827ef4ca2d88d9f7a5ab04",
+      "environment": "env_a6c30f3ad4a6aa17",
+      "repeats": 2
+    }
+  ],
+  "attribution": {
+    "schema_version": 1,
+    "result": "regressed",
+    "commit": "60389df6d69ce833164696dcf36cbb43336d3426",
+    "pull": 6644,
+    "probes": [
+      "pt_80e05dbc2e65407a"
+    ],
+    "probed": 4,
+    "path": [
+      "7a13c041dbef42f9f3feb14110f02626f6892e9a",
+      "60389df6d69ce833164696dcf36cbb43336d3426",
+      "561e4b6889f53584c39a67f8794c53a414f68481",
+      "fd628095d7b9ddbf3e987d8a4bf0e6062768916f"
+    ]
+  },
+  "claims": [
+    {
+      "schema_version": 1,
+      "id": "claim_82622d1e7476e549",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 6644, at 2024-02-23T00:49:42+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_8b24bf7a6ed13ee5",
+      "query": null,
+      "available_by": "2024-02-23T00:49:42Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_24f492153e72f037",
+      "kind": "recorded_fact",
+      "text": "Event released: release v2.32.0, at 2024-05-20T00:00:00+00:00 (tag_notes).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_d85423d84f00ec1a",
+      "query": null,
+      "available_by": "2024-05-20T00:00:00Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_81ccce3d47f48bc0",
+      "kind": "recorded_fact",
+      "text": "Event reported: issue 6711, at 2024-05-21T16:04:59+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_a77e153dce8ae120",
+      "query": null,
+      "available_by": "2024-05-21T16:04:59Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2c5e4596265907cd",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 7315, at 2026-05-10T21:41:25+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_60ef42c938e4a318",
+      "query": null,
+      "available_by": "2026-05-10T21:41:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c9ec73d94063e61c",
+      "kind": "recorded_fact",
+      "text": "Event released: release v2.34.0, at 2026-05-11T00:00:00+00:00 (tag_notes).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_d3f051cb3893aa90",
+      "query": null,
+      "available_by": "2026-05-11T00:00:00Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_08b26968647b6d10",
+      "kind": "recorded_fact",
+      "text": "pull request 7315 closes issue 6711 (explicit, by closing_keyword).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6ab9eb746fc3d2ad",
+      "kind": "recorded_fact",
+      "text": "pull request 6644 closes issue 6643 (explicit, by closing_keyword).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_08caa1d5e811619f",
+      "kind": "recorded_fact",
+      "text": "pull request 6644 references issue 6711 (explicit, by timeline).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_dee899bdc13913c6",
+      "kind": "recorded_fact",
+      "text": "pull request 6644 references issue 6784 (explicit, by timeline).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_693d813ff15c7261",
+      "kind": "recorded_fact",
+      "text": "pull request 6644 introduces commit 60389df6 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e43016eb57243aac",
+      "kind": "recorded_fact",
+      "text": "pull request 7315 corrects commit 60389df6 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_19357016a735dcee",
+      "kind": "recorded_fact",
+      "text": "v2.34.0 releases commit fd628095 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d138e2b98c550f34",
+      "kind": "recorded_fact",
+      "text": "v2.34.0 releases pull request 7315 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_07630bf80a4e7227",
+      "kind": "recorded_fact",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca releases pull request 7315 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8acca7f0f5c3dbd7",
+      "kind": "recorded_fact",
+      "text": "v2.32.0 releases commit 3587a5f8 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_994807780e11fe78",
+      "kind": "recorded_fact",
+      "text": "v2.32.0 releases pull request 6644 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3c15f47271279a4d",
+      "kind": "recorded_fact",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f releases pull request 6644 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a391b9a7ae6cac9f",
+      "kind": "observation",
+      "text": "At the head of pull request 6644 as merged, the correction's test `test_request_url_handles_leading_path_separators` failed with AssertionError: assert '//v:h' == '/v:h'.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_65f44b08b8810a70",
+          "start": 4,
+          "end": 8,
+          "sha256": "d163bad29fed6406666486f301ab95cc03ea5e5e4eb6c6014b3edc8ad08dd204"
+        }
+      ],
+      "observations": [
+        "ob_0ba4a27d04a4c62f"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_71177b220481d175",
+      "kind": "observation",
+      "text": "At the base of pull request 7315, the correction's test `test_request_url_handles_leading_path_separators` failed with AssertionError: assert '//v:h' == '/v:h'.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_65f44b08b8810a70",
+          "start": 4,
+          "end": 8,
+          "sha256": "d163bad29fed6406666486f301ab95cc03ea5e5e4eb6c6014b3edc8ad08dd204"
+        }
+      ],
+      "observations": [
+        "ob_09a51c62b7e53143"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b8596b2cfbb2141f",
+      "kind": "observation",
+      "text": "At the base of pull request 6644, the correction's test `test_request_url_handles_leading_path_separators` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_65f44b08b8810a70",
+          "start": 4,
+          "end": 8,
+          "sha256": "d163bad29fed6406666486f301ab95cc03ea5e5e4eb6c6014b3edc8ad08dd204"
+        }
+      ],
+      "observations": [
+        "ob_9ca5586a4507a3d7"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0f4f793e9217503f",
+      "kind": "observation",
+      "text": "At the head of pull request 7315 as merged, the correction's test `test_request_url_handles_leading_path_separators` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_65f44b08b8810a70",
+          "start": 4,
+          "end": 8,
+          "sha256": "d163bad29fed6406666486f301ab95cc03ea5e5e4eb6c6014b3edc8ad08dd204"
+        }
+      ],
+      "observations": [
+        "ob_5c13793909b297ca"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_21f5930f03b8e0e6",
+      "kind": "observation",
+      "text": "At the newest change to the function, the correction's test `test_request_url_handles_leading_path_separators` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_65f44b08b8810a70",
+          "start": 4,
+          "end": 8,
+          "sha256": "d163bad29fed6406666486f301ab95cc03ea5e5e4eb6c6014b3edc8ad08dd204"
+        }
+      ],
+      "observations": [
+        "ob_220e7a086ef0c39a"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6cabd75fa14b1834",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Fixed an issue where setting `verify=False` on the first request from a\n  Session will cause subsequent requests to the _same origin_ to also ignore\n  cert verification, regardless of the value of `verify`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 146,
+          "end": 352,
+          "sha256": "9b7fb9a5cf0fdd89978063fecfc513853590289cb49388f1f30a27ebacfd57bc"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4c427b0f16ce3997",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: (https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 355,
+          "end": 428,
+          "sha256": "67a9ab174cb9ec1d7ea4baceaf512e068a3ec5624e503ab776141f59f69cbc48"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_01da741831174240",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: `verify=True` now reuses a global SSLContext which should improve\n  request time variance between first and subsequent requests.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 449,
+          "end": 577,
+          "sha256": "c8da6c2ef825fc4d2f69e3dea2943d33accce9447372da43bc74b159c07656bf"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a63632f895dc6516",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: It should\n  also minimize certificate load time on Windows systems when using a Python\n  version built with OpenSSL 3.x.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 578,
+          "end": 698,
+          "sha256": "f41f6c372e2bc9b381ad7df3ef2bfbcf7be3d2a451c5e513d77aea3a91b74c8f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6cbce77102122184",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: (#6667)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 699,
+          "end": 706,
+          "sha256": "6ca8e9b63b189149f7146aba1e3e29966bed6960ea0c4f7cb2da6db1569dd38a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d4bb8688a7ea094c",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Requests now supports optional use of character detection\n  (`chardet` or `charset_normalizer`) when repackaged or vendored.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 709,
+          "end": 833,
+          "sha256": "1625a5f0c50ccfd5d13951f2766692ce9ada3833e9397edb68d0eb63e8c7a737"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_15d5f846ffd60600",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: This enables `pip` and other projects to minimize their vendoring\n  surface area.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 836,
+          "end": 917,
+          "sha256": "7e91558a0983654bfc41edca96b8c72f55f851b768a3eea8e7b9f300bd5cf322"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_56b733c509f0addf",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: The `Response.text()` and `apparent_encoding` APIs\n  will default to `utf-8` if neither library is present.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 918,
+          "end": 1025,
+          "sha256": "a7025e2f4788dcb9b1f9b7a70882ea3722e0342b08ed4c2858b22a2d2aee218a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_effb969d331888ea",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: (#6702)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1026,
+          "end": 1033,
+          "sha256": "7d9fd1651cf7229e181574a3b4544e2bbdbba916347251ad8c46a41d6581bfa8"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7f95b003d66a2aa0",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Fixed bug in length detection where emoji length was incorrectly\n  calculated in the request content-length.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1050,
+          "end": 1158,
+          "sha256": "3e82ef7444fac5f248a1485b7bddc3eac63f83d4f21393776c86f93ed3f90d68"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_35176dd917c1d68e",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: (#6589)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1159,
+          "end": 1166,
+          "sha256": "3da38b96384570e61e91fab1f0e933e7409f02a84b068bba0c325573e2ea4ffd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_84b7b136921a1ff8",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Fixed deserialization bug in JSONDecodeError.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1169,
+          "end": 1214,
+          "sha256": "9677e02f6b0ffcd45a397bbad1070fc1a424e6c22fd9c94dd36804c85844fff1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_809aca44140fe2d6",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: (#6629)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1215,
+          "end": 1222,
+          "sha256": "11911ee12f802a73c44db44bad5c327c6cf7c123e43cbc75818101963101bbf7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f2d7626442ffc8fb",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Fixed bug where an extra leading `/` (path separator) could lead\n  urllib3 to unnecessarily reparse the request URI.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1225,
+          "end": 1341,
+          "sha256": "90e50b80267ac06a18e5611aaf73cdbd0c5d4a05ed71f3165e7eca543455e92a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2d01063b4b47cd64",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: (#6644)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1342,
+          "end": 1349,
+          "sha256": "9f90a3ec619fc5b1b8c36e11d55b488553fa7e32371614880aac49b8a19be31e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ac3920742243f72f",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Requests has officially added support for CPython 3.12 (#6503)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1371,
+          "end": 1433,
+          "sha256": "e8acdaf8e6ac2aaa58830375bb1d8bf287323d1968840d97489582663f3a0b24"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b993339891fb1486",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Requests has officially added support for PyPy 3.9 and 3.10 (#6641)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1436,
+          "end": 1503,
+          "sha256": "94160e83ce872867c9649e6fdffc19783739042f19323b273654b0bdfacd486a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_bc47f417242ce40c",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Requests has officially dropped support for CPython 3.7 (#6642)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1506,
+          "end": 1569,
+          "sha256": "e774e64f204f67d7375e9990e83c33710b47e9dbd48fe0c61dd35263abf467e4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6f17a10cd6715448",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Requests has officially dropped support for PyPy 3.7 and 3.8 (#6641)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1572,
+          "end": 1640,
+          "sha256": "b5912b80e9673e7b0891b08dfdf3f8bd03e069163abc92ee98833257fa3ff579"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fe8e171b4086a6b6",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Various typo fixes and doc improvements.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1662,
+          "end": 1702,
+          "sha256": "6071e2c5d2b35d768337080412c0be18e14178810227c281a451d395cca684c7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1be08ce84481b0d3",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Requests has started adopting some modern packaging practices.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1720,
+          "end": 1782,
+          "sha256": "cea09260920f65ac30a33df91e75eeb511d328f79078ee5e9d094dc8dc1bb5c8"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_bf6880a905374c9c",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: The source files for the projects (formerly `requests`) is now located\n  in `src/requests` in the Requests sdist.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1785,
+          "end": 1898,
+          "sha256": "64255707bbce3454df668839867e575d3d25857919286d008f129a2d3b410dc3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_36a3841776ff9207",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: (#6506)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1899,
+          "end": 1906,
+          "sha256": "d316c42a2dd7e440e5665cb443f7abf941f903f22178a8959d27d0c59b3c0020"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c0787a6c2cd51319",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: Starting in Requests 2.33.0, Requests will migrate to a PEP 517 build system\n  using `hatchling`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 1909,
+          "end": 2006,
+          "sha256": "aa1b38fe2e82beff22d891775698da51cd18186f0917521dd60e6e68b841bd65"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d57ae1b98e38775f",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@d6ebc4a2f1f68b7e355fb7e4dd5ffc0845547f9f says: This should not impact the average user, but extremely old\n  versions of packaging utilities may have issues with the new packaging format.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3815d8c24cd025f6",
+          "start": 2007,
+          "end": 2146,
+          "sha256": "032ad1cbd257b73422a42ce027eaa6777a3c9b754f7ba8407b4cd0c44c9579b3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5bb7c468add9c1f1",
+      "kind": "attributed_position",
+      "text": "issue 6711 says: requests 2.32.0 introduced a change https://github.com/psf/requests/pull/6644 that strips double /.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_759e63c8fa130673",
+          "start": 0,
+          "end": 99,
+          "sha256": "fb64c2c03c70f83ecff16b2c6b045da9f41f79ff60d9b8dcf17dfe1c2cd3f104"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-05-21T16:04:59Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_104cdeabb75dd149",
+      "kind": "attributed_position",
+      "text": "issue 6711 says: This has introduced an issue where generated presigned urls for s3 keys that start with a / can no longer be used.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_759e63c8fa130673",
+          "start": 102,
+          "end": 216,
+          "sha256": "8c9f4989334440333be260afa83f665a0532b27cd0771c88c67b44a8c4b90ed6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-05-21T16:04:59Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1b4419a6495b5a9d",
+      "kind": "attributed_position",
+      "text": "issue 6711 says: requests now strips that second / meaning that the key is modified and the signature does not match resulting in 403 errors.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_759e63c8fa130673",
+          "start": 217,
+          "end": 341,
+          "sha256": "042a80aa2c7c365f3f95583b81f84881139945e0151c806e1d167283710a3815"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-05-21T16:04:59Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_07c1e38db3c17b38",
+      "kind": "attributed_position",
+      "text": "issue 6711 says: We can adjust to remove the leading / in our keys but this may be affecting other users or use cases",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_759e63c8fa130673",
+          "start": 342,
+          "end": 442,
+          "sha256": "14f272c2f865faa236e1cea21113999aac068e03ff2231a2abe094d72325c199"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-05-21T16:04:59Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c6e15abdc548dd7e",
+      "kind": "attributed_position",
+      "text": "issue 6711 says: To be able to use presigned_urls for s3 keys with leading \"/\"",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_759e63c8fa130673",
+          "start": 464,
+          "end": 525,
+          "sha256": "b9e936c768304b65b87e14a71aec785eb5870845afb40ffb5f2b2116098459f3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-05-21T16:04:59Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_35a4f4d56ffbeced",
+      "kind": "attributed_position",
+      "text": "issue 6711 says: URL that was passed was modified resulting in a 403 error response from aws",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_759e63c8fa130673",
+          "start": 545,
+          "end": 620,
+          "sha256": "59fbb47cc43f9784165b1e78a9f3066c960d7f619c0c190c936de509b26041b3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-05-21T16:04:59Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_34c08b70bc3019a3",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Requests 2.34.0 introduces inline types, replacing those provided by\n  typeshed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 151,
+          "end": 231,
+          "sha256": "1b3e37380f196affe77e9a8d68e2ca19d6328b1ebfa312d611d0cd2dee64d683"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a110a191c0cda4fe",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Public API types should be fully compatible with mypy, pyright,\n  and ty.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 232,
+          "end": 305,
+          "sha256": "ce2c40f9715c08b79f57e9f2a3f507683b2ca2883f612defe6e53f3767f267dc"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_87c15d97ad8dc4c6",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: We believe types are comprehensive but if you find issues, please\n  report them to the pinned tracking issue.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 306,
+          "end": 415,
+          "sha256": "d408cfdb2c772e9813db9c6605b691445b97dbb1e850c8020060c679a4a695ef"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_44d687d2b2d03fdc",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Special thanks to @bastimeyer, @cthoyt, @edgarrmondragon, and @srittau for\n  helping review and test the types ahead of the release.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 419,
+          "end": 551,
+          "sha256": "cb24148c80aab5b760a0e0c55c9987743eb1ac852322ecbbd610c4be35e532f0"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e4d39b08931b495b",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: (#7272)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 552,
+          "end": 559,
+          "sha256": "e09d7b154c61f514a41e4eaa059a3552fb8951728b80a87e690a31f559da7ec0"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2813d70509722cb0",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Digest Auth hashing algorithms have added `usedforsecurity=False` to clarify\n  security considerations.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 580,
+          "end": 683,
+          "sha256": "215de65c8a3748fa7842a23ddf605d300111b63d937807ee8d866193ece52278"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5991a43e8dbe048d",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: (#7310)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 684,
+          "end": 691,
+          "sha256": "0906223c09a53e03e62e445405ef916835f3e9e0dc9ddf319e134f8c92cfb81b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_55d7d6df64a1f551",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Requests added support for Python 3.15 based on beta1.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 694,
+          "end": 748,
+          "sha256": "885b8163d820a1d3b1fe83cfd9729fbc81446a6554007907a7fe68b52ddb1254"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6fb10f3a5e799947",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Downstream projects\n  should be able to start testing prior to its release in October.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 749,
+          "end": 835,
+          "sha256": "1dfbd1169fd263d23592a5a6dfd00599ca70da0aa881a8c902acdcc77bea4858"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c2c4d025b928725b",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: (#7422)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 836,
+          "end": 843,
+          "sha256": "988996bfd78e8c49d635dff6ab426ef50807d7ba2762a39ccd0ae04448a812c6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2137812b6a92203f",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Requests added support for Python 3.14t.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 846,
+          "end": 886,
+          "sha256": "1e1315093975b5ba670b7573381ead293b90b95bd692decf97dcae305106a259"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4cc19f56cc0a1029",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: (#7419)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 887,
+          "end": 894,
+          "sha256": "709354e19f811c8e3035af466aedcf597eaac69c7cc11da276d863bece0654c5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_90b7be6504acba60",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: ``Response.history`` no longer contains a reference to itself, preventing\n  accidental looping when traversing the history list.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 911,
+          "end": 1039,
+          "sha256": "58182c9829ebd54ebae176aee1c06d017149ea44f7cf88cadbf73767f3de6249"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_cb9ef35bb6554466",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: (#7328)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 1040,
+          "end": 1047,
+          "sha256": "78bb4a395ff2eb88441c1b49c5ab6ace62ce561ad1cd67d7a770405e5438342d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d1f4c284c71dd5ad",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Requests no longer performs greedy matching on no_proxy domains.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 1050,
+          "end": 1114,
+          "sha256": "10a29c8a4210a20221e076eb899fc21be407c98cd1ba5b0821497f50bb9c3cee"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_dfd6db8249c1ae9a",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: The\n  proxy_bypass implementation has been updated with CPython's fix from\n  bpo-39057.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 1115,
+          "end": 1202,
+          "sha256": "87d21d280386b75993d9ac49f903dad77650e355796e4291f37adb29fb442670"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d4fe2d28c7aa50cd",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: (#7427)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 1203,
+          "end": 1210,
+          "sha256": "b8384cb68ad4940f2f619063b753e7fd76f7404d3df61c666249daf0e91a2f9d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_43dac07f8f6833e3",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Requests no longer incorrectly strips duplicate leading slashes in\n  URI paths.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 1213,
+          "end": 1292,
+          "sha256": "f168c9b93e624a8695d2bbe875c285044955922f0fb22fb038f24c3cf163fb6c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ced20d1f110d309e",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: This should address user issues with specific presigned\n  URLs.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 1293,
+          "end": 1356,
+          "sha256": "199060e39e1f390513e2f4df75c653c8a6ffdc28385c8646292f985f2ee6900a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9009fc913ffdf49c",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: Note the full fix requires urllib3 2.7.0+.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 1357,
+          "end": 1399,
+          "sha256": "c2234e4a1335d8baf096fb8846d9336d2a1188b2c732d0475243f15f021ce991"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7fa0184cb18274d0",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@0b401c76b6e80a4eecf3c690085b2553f6e261ca says: (#7315)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a1ba42cf3d56ecf6",
+          "start": 1400,
+          "end": 1407,
+          "sha256": "f91c1a1117928f8814aeaf642c9f8dde84ed8c75a2508e05f7101300270aee2e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a68a7775b05213c6",
+      "kind": "attributed_position",
+      "text": "issue 6643 says: Leading slash in uri followed by column fails.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_59e6a5f1f1709a6e",
+          "start": 0,
+          "end": 46,
+          "sha256": "16f7fb52c8a6eff6d616d4620392d72f5ec2a019b821f2557415132b03e38890"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-02-21T21:48:47Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9e8f811c01c973ac",
+      "kind": "attributed_position",
+      "text": "issue 6643 says: please provide some basic information about your system (Python version,\noperating system, &c).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_59e6a5f1f1709a6e",
+          "start": 2758,
+          "end": 2853,
+          "sha256": "23d320fee82ed09c293511a5b494617e88d7127f60173c88f5e03b97d02b74b7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-02-21T21:48:47Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8ed3b03c3d4ea41e",
+      "kind": "attributed_position",
+      "text": "issue 6643 says: -->",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_59e6a5f1f1709a6e",
+          "start": 2854,
+          "end": 2857,
+          "sha256": "5d5b9de6d9b95f3e0c950afe742a5bb39cb25f6e6e886c10603310b7bf3cba35"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-02-21T21:48:47Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1f57d09fadfc87e5",
+      "kind": "interpretation",
+      "text": "The lesson the journey draws from its central claim. Allowed only in the payoff.",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    }
+  ],
+  "gates": [
+    {
+      "schema_version": 1,
+      "id": "W1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "W2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C2",
+      "passed": false,
+      "detail": "The published test excerpt manually omits upstream line 5 to defer the issue link. The one-line marker is shorter than the curator’s eight-line minimum."
+    },
+    {
+      "schema_version": 1,
+      "id": "C5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P9",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P10",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P11",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "K1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "R1",
+      "passed": true,
+      "detail": "holds"
+    }
+  ],
+  "review": [
+    {
+      "schema_version": 1,
+      "rule": "B1",
+      "verdict": "yes",
+      "cites": [
+        "# Don't confuse urllib3",
+        "# [1 lines not shown]"
+      ],
+      "note": "The entry and test excerpt describe the original parsing problem and show the change without identifying what happened after it shipped."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B2",
+      "verdict": "yes",
+      "cites": [
+        "`request_url` returned `//v:h`, which urllib3 parsed as an authority and rejected before sending.",
+        "The new adapter trims path targets to one leading slash. HTTP requests through a non-SOCKS proxy use the absolute URL instead."
+      ],
+      "note": "The old adapter returns the path target; the new adapter trims it and retains the absolute-URL branch for HTTP through a non-SOCKS proxy."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B3",
+      "verdict": "yes",
+      "cites": [
+        "Trim leading `//` to `/`",
+        "Leave `request_url` unchanged"
+      ],
+      "note": "Each option is a concrete action grounded in the shown diff."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B4",
+      "verdict": "yes",
+      "cites": [
+        "Ships a check that rewrites a `//` path start to a single `/`, with a test for `//v:h`.",
+        "Keeps `url = request.path_url` as the target, with no rewriting of a `//` start."
+      ],
+      "note": "One option ships the normalization and the other keeps the existing target."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B5",
+      "verdict": "yes",
+      "cites": [
+        "`request_url` returned `//v:h`, which urllib3 parsed as an authority and rejected before sending.",
+        "The new adapter trims path targets to one leading slash. HTTP requests through a non-SOCKS proxy use the absolute URL instead."
+      ],
+      "note": "The initial parsing failure and the two forms of request target explain what the decision changes."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S1",
+      "verdict": "yes",
+      "cites": [
+        "2"
+      ],
+      "note": "Release card label."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S2",
+      "verdict": "yes",
+      "cites": [
+        "2"
+      ],
+      "note": "Claim 2 identifies the release."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S3",
+      "verdict": "yes",
+      "cites": [
+        "2",
+        "16"
+      ],
+      "note": "Claim 2 records the date and claim 16 identifies the change in it."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S4",
+      "verdict": "yes",
+      "cites": [
+        "3"
+      ],
+      "note": "Label for the issue report."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S5",
+      "verdict": "yes",
+      "cites": [
+        "49"
+      ],
+      "note": "Claim 49 attributes the failure to the report."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S6",
+      "verdict": "yes",
+      "cites": [
+        "2",
+        "16",
+        "3"
+      ],
+      "note": "Claims 2, 16 and 3 establish the release, inclusion and report."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S7",
+      "verdict": "yes",
+      "cites": [
+        "49"
+      ],
+      "note": "Claim 49 supports the attributed description."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S8",
+      "verdict": "yes",
+      "cites": [
+        "18"
+      ],
+      "note": "Claim 18 records the failure and exception."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S9",
+      "verdict": "yes",
+      "cites": [
+        "5"
+      ],
+      "note": "Release card label."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S10",
+      "verdict": "yes",
+      "cites": [
+        "5"
+      ],
+      "note": "Claim 5 identifies the release."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S11",
+      "verdict": "yes",
+      "cites": [
+        "5",
+        "13",
+        "71"
+      ],
+      "note": "Claims 13 and 71 tie the correction and slash behavior to this release."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S12",
+      "verdict": "yes",
+      "cites": [
+        "73"
+      ],
+      "note": "Claim 73 states the transport dependency."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S13",
+      "verdict": "yes",
+      "cites": [
+        "21"
+      ],
+      "note": "Claim 21 records the pass; the correction test asserts the returned target without sending a request."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S14",
+      "verdict": "yes",
+      "cites": [
+        "18",
+        "21"
+      ],
+      "note": "Claims 18 and 21 record the correction test failing on the shipped trim and passing after PR 7315."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S15",
+      "verdict": "yes",
+      "cites": [
+        "20"
+      ],
+      "note": "The existing adapter excerpt shows the path target is kept; claim 20 records the correction test passing at that revision."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S16",
+      "verdict": "yes",
+      "cites": [
+        "49",
+        "7"
+      ],
+      "note": "Claim 49 ties the reported failure to the rewrite, and claim 7 identifies the original issue addressed by the change."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S17",
+      "verdict": "yes",
+      "cites": [
+        "78"
+      ],
+      "note": "The payoff draws a general lesson from the recorded failure and issue report."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U1",
+      "verdict": "yes",
+      "cites": [
+        "The full transport fix requires urllib3 2.7.0 or later.",
+        "The correction test passed and checks only the target returned by `request_url`."
+      ],
+      "note": "The release note supports the transport requirement; the test result is limited to the adapter return value."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U2",
+      "verdict": "yes",
+      "cites": [
+        "Shipping the slash trim made `test_request_url_handles_leading_path_separators` fail with `AssertionError`; after pull request 7315, the same test passed.",
+        "It would have kept `url = request.path_url` unchanged."
+      ],
+      "note": "The accept response names the slash trim and compares the correction test’s AssertionError at PR 6644 (claim 18) with its pass at PR 7315 (claim 21). The keep response names the unchanged target and explains the tradeoff."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U3",
+      "verdict": "yes",
+      "cites": [
+        "Rewriting a request target before sending it can change what a signature covers"
+      ],
+      "note": "The lesson follows from the failing test and the issue report about a signature mismatch."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U4",
+      "verdict": "yes",
+      "cites": [
+        "check any such rewrite against signed inputs"
+      ],
+      "note": "The check can be applied wherever request targets are normalized."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U5",
+      "verdict": "yes",
+      "cites": [
+        "Shipping the slash trim made `test_request_url_handles_leading_path_separators` fail with `AssertionError`; after pull request 7315, the same test passed.",
+        "That avoids the failure issue 6711 reports, but issue 6643 would have stayed unfixed."
+      ],
+      "note": "The accept response states the regression supported by its test claims. The keep response states both sides of the tradeoff."
+    }
+  ],
+  "quality": {
+    "schema_version": 1,
+    "accepted_by_project": null,
+    "approved_by_other": null,
+    "own_tests_agree": null,
+    "input_untested": false,
+    "independent_report": true,
+    "days_to_report": 1,
+    "review_comments": 9,
+    "reviewers": 1,
+    "lines_at_entry": 16,
+    "lines_on_request": 5,
+    "changed_lines": 3,
+    "options_from_participants": 0,
+    "options_counterfactual": 0,
+    "mechanism_shown": 0.03,
+    "templated_slots": [],
+    "missing": {
+      "accepted_by_project": "The only approval (review 1896266764) covers revision 57e8c3b0, before the reviewed revision 60389df6.",
+      "approved_by_other": "The approval from nateprewitt covers revision 57e8c3b0; no approval from someone other than the author covers 60389df6.",
+      "own_tests_agree": "no probe carries what its test asserts"
+    }
+  },
+  "flags": [],
+  "usage": {
+    "schema_version": 1,
+    "requests": 82,
+    "bytes": 691159,
+    "input_tokens": 47054,
+    "output_tokens": 7527,
+    "seconds": 79.75800000000001,
+    "sandbox_seconds": 0.03797639801632613,
+    "cost_usd": 0.137118,
+    "cache_read_tokens": 22242,
+    "cache_write_tokens": 19999,
+    "provider": null
+  },
+  "model": "anthropic/claude-sonnet-5.5",
+  "horizon": "2026-12-05"
+}
