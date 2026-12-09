@@ -125,7 +125,8 @@ WITH members (journey_key, case_key) AS (
         ('django-cache-sentinel-header', 'django-cache-sentinel-header'),
         ('tenant-profile-cache', 'tenant-profile-cache'),
         ('packaging-versions', 'packaging-607-refactor-generic-api-to-use-ext-suffix'),
-        ('requests-credentials-2', 'requests-6644-trim-excess-leading-path-separators')
+        ('requests-credentials-2', 'requests-6644-trim-excess-leading-path-separators'),
+        ('requests-credentials-3', 'requests-7315-preserve-leading-slashes-in-request-path-url')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -176,7 +177,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('django-cache-sentinel-header', 1, 'django-cache-sentinel-header'),
         ('tenant-profile-cache', 1, 'tenant-profile-cache'),
         ('packaging-versions', 1, 'packaging-607-refactor-generic-api-to-use-ext-suffix'),
-        ('requests-credentials-2', 1, 'requests-6644-trim-excess-leading-path-separators')
+        ('requests-credentials-2', 1, 'requests-6644-trim-excess-leading-path-separators'),
+        ('requests-credentials-3', 1, 'requests-7315-preserve-leading-slashes-in-request-path-url')
 )
 SELECT
     p.journey_key,

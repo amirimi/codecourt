@@ -1,0 +1,51 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_3c154e7e8cf5aefe",
+      "target": "tests/test_adapters.py::test_request_url_trims_leading_path_separators"
+    },
+    {
+      "id": "pt_80e05dbc2e65407a",
+      "target": "tests/test_adapters.py::test_request_url_handles_leading_path_separators"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "6360477c52303c9445b45fa8744b02d05a2f0905",
+      "files": {
+        "adapters.before.py": "bb006c6b7db3aec66a045da259298267ab9dd3d2ca9fe15b627cd8fc734a78d7"
+      },
+      "results": {
+        "pt_3c154e7e8cf5aefe": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_80e05dbc2e65407a": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "cead573dedd928161ca7c402ddacbd8c8e05faee",
+      "files": {
+        "adapters.after.py": "7816b018809dc017635637c4db73acb087140949fb317d9131e8741404901b16"
+      },
+      "results": {
+        "pt_3c154e7e8cf5aefe": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "repeats": 2
+        },
+        "pt_80e05dbc2e65407a": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

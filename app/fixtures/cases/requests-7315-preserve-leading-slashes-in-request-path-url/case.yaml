@@ -1,0 +1,71 @@
+key: requests-7315-preserve-leading-slashes-in-request-path-url
+repository: psf/requests
+language: Python
+title: Preserve leading slashes in request path_url
+topic: Leading slash paths
+lesson: A test that pins old behaviour will fail once that behaviour is changed on purpose. Judge the change by a test of
+  the new behaviour, and retire the old test.
+area: Adapters
+situation: '`request_url` collapsed a leading `//` in `path_url` to one slash; the change sends `path_url` unchanged.'
+context: '`request_url` on the adapter picks the target string sent for a prepared request. It uses `request.path_url`, or
+  the full URL for a proxied HTTP request.'
+files:
+- path: src/requests/adapters.py
+  before: adapters.before.py
+  after: adapters.after.py
+views:
+- key: tests
+  label: Tests
+  path: tests/test_adapters.py
+  file: tests.py
+directions:
+- key: carry
+  label: Send `path_url` unchanged
+  detail: Removes the `//` rewrite so the path goes out as written; a test covers `//v:h`.
+  echo: 'It would have sent the path as written, and the `//v:h` test passed at the merged head. The trims test failed there
+    with AssertionError: assert ''/v:h'' == ''//v:h''.'
+- key: keep
+  label: Keep collapsing leading `//`
+  detail: Keeps the `//` rewrite so the path starts with a single slash.
+  echo: 'It would have kept the `//` rewrite, and the trims test passed at the base. The `//v:h` test failed at the base with
+    AssertionError: assert ''//v:h'' == ''/v:h''.'
+taken: carry
+unwind:
+- date: '2026-05-10'
+  kind: merged
+  tab: Merged
+  title: Merged on 10 May 2026
+  text: Pull request 7315 was merged on 10 May 2026.
+  sources:
+  - label: Pull request 7315
+    url: https://github.com/psf/requests/pull/7315
+    file: pull-7315.md
+    quote: 'Fixes issue #6711 where S3 presigned URLs with keys starting with ''/'' were incorrectly modified, breaking URL
+      signatures.'
+- date: '2026-05-11'
+  kind: released
+  tab: Released
+  title: Released in Requests 2.34.0
+  text: Requests 2.34.0 shipped it on 11 May 2026.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Release notes
+    url: https://github.com/psf/requests/blob/0b401c76b6e80a4eecf3c690085b2553f6e261ca/HISTORY.md
+    file: HISTORY-v2.34.0.md
+    quote: (#7315)
+provenance:
+  kind: adapted
+  source_label: psf/requests pull request 7315
+  source_url: https://github.com/psf/requests/pull/7315
+  note: 'Cut from `src/requests/adapters.py` at 6360477c and cead573d. Shown: `request_url`. Shown by its changed lines, with
+    marked gaps: `HTTPAdapter.request_url`.'
+record:
+  outcome: merged
+  base: 6360477c52303c9445b45fa8744b02d05a2f0905
+  reviewed: cead573dedd928161ca7c402ddacbd8c8e05faee
+  checked_through: '2026-12-09'
+  review_notes: []
+  later:
+  - date: '2026-05-11'
+    summary: Requests v2.34.0 is released.
+    url: https://github.com/psf/requests/blob/0b401c76b6e80a4eecf3c690085b2553f6e261ca/HISTORY.md
