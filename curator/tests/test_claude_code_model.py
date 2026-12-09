@@ -17,7 +17,7 @@ from curator.domain.contracts import Usage
 from curator.domain.drafts import BlindFinding, BlindReview
 from curator.domain.runs import ModelCall
 from curator.services.eval import stage_costs, stage_line
-from curator.services.ports import ModelOutputInvalid, ModelRefused, ModelRequest
+from curator.services.ports import ModelLimited, ModelOutputInvalid, ModelRefused, ModelRequest
 
 
 REQUEST = ModelRequest(stage="review_blind", system="the rules", content="the plan", tail="the repair", cached=True, block="review_blind", max_tokens=900, seconds=20.0)
@@ -108,10 +108,23 @@ def test_a_refusal_raises_model_refused(tmp_path, policy):
 
 
 def test_an_error_result_names_what_the_binary_said(tmp_path, policy):
-    failed = json.dumps({"type": "result", "subtype": "error_during_execution", "is_error": True, "errors": ["Claude usage limit reached"], "usage": USAGE})
+    failed = json.dumps({"type": "result", "subtype": "error_during_execution", "is_error": True, "errors": ["the tool call failed"], "usage": USAGE})
     binary = fake_claude(tmp_path, failed, exit_code=1)
-    with pytest.raises(ModelOutputInvalid, match="usage limit reached"):
+    with pytest.raises(ModelOutputInvalid, match="the tool call failed"):
         model(binary, policy).exchange(REQUEST, BlindReview)
+
+
+def test_the_usage_limit_raises_model_limited_with_its_reset_time_and_records_no_reply(tmp_path, policy):
+    limited = result(is_error=True, structured_output=None, result="You've hit your 5-hour limit · resets 4:20am (UTC)")
+    binary = fake_claude(tmp_path, limited)
+    with pytest.raises(ModelLimited) as raised:
+        model(binary, policy).exchange(REQUEST, BlindReview)
+    assert raised.value.resets == "4:20am"
+    store = FileStore(tmp_path / "store")
+    recorded = RecordedModel(store=store, live=model(binary, policy), run_id="run", model_policy_sha256="p", model_id="m", now=lambda: SENT)
+    with pytest.raises(ModelLimited):
+        recorded.ask(REQUEST, BlindReview)
+    assert store.calls("run") == ()
 
 
 def test_a_reply_that_breaks_its_schema_is_invalid(tmp_path, policy):

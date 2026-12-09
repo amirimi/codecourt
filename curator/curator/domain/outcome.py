@@ -37,6 +37,7 @@ StopReason = Literal[
     "over_capacity",
     "source_gap",
     "budget_paused",
+    "model_limited",
     "model_refused",
     "review_refused_twice",
 ]

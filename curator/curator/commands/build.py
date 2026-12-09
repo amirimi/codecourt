@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import httpx
 from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import httpx
 
 from curator.adapters.licode_contract import open_checkout
 from curator.adapters.store import FileStore, WriterLock
@@ -24,7 +27,10 @@ from curator.domain.consequence import STRENGTH, Trajectory
 from curator.domain.runs import CandidateRecord
 from curator.services.funnel import FunctionReport, funnel_lines
 from curator.services.lineage import ranked_lineages
+from curator.services.ports import ModelLimited
 from curator.services.table import RepositoryBudgetSpent
+
+MODEL_LIMITED_EXIT = 75
 
 
 def run_build(arguments: argparse.Namespace) -> int:
@@ -52,42 +58,73 @@ def exit_code(report: FunctionReport) -> int:
     return 1
 
 
+@dataclass(frozen=True)
+class Ran:
+    """What the run's loop built, the functions it paused and why, and when the model's usage limit resets if it ended
+    the run."""
+
+    reports: tuple[FunctionReport, ...]
+    paused: tuple[CandidateRecord, ...]
+    limited: str | None
+
+    def spent(self) -> float:
+        return sum(report.cost() for report in self.reports)
+
+
+def run_functions(build: Callable[[str, float], FunctionReport], keys: tuple[str, ...], spend: float) -> Ran:
+    """Each function built with the money left, the rest paused once it is spent, and the loop ended when the
+    repository's table budget is spent or the model's usage limit is reached."""
+    reports: list[FunctionReport] = []
+    paused: list[CandidateRecord] = []
+    spent = 0.0
+    for key in keys:
+        if spent >= spend:
+            paused.append(CandidateRecord(function=key, subject=key, outcome="budget_paused", reason=f"spent {spent:.2f} of {spend:.2f} US dollars"))
+            print(f"{key}\tbudget_paused\t{paused[-1].reason}")
+            continue
+        try:
+            report = build(key, spend - spent)
+        except RepositoryBudgetSpent as stopped:
+            paused.append(CandidateRecord(function=key, subject=key, outcome="budget_paused", reason=str(stopped)))
+            print(f"{key}\tbudget_paused\t{stopped}")
+            break
+        except ModelLimited as limited:
+            paused.append(CandidateRecord(function=key, subject=key, outcome="model_limited", reason=str(limited)))
+            print(f"{key}\tmodel_limited\t{limited}")
+            return Ran(reports=tuple(reports), paused=tuple(paused), limited=limited.resets)
+        reports.append(report)
+        spent += report.cost()
+        print("\n".join(function_lines(report)), flush=True)
+    return Ran(reports=tuple(reports), paused=tuple(paused), limited=None)
+
+
 def run_profile(arguments: argparse.Namespace) -> int:
-    """The development run: the top-ranked functions of one profile, each built until the run's model money is spent."""
+    """The development run: the top-ranked functions of one profile, each built until the run's model money is spent.
+    A run the model's usage limit ended exits with `MODEL_LIMITED_EXIT`, so its driver waits for the reset."""
     checkout = open_checkout(arguments.licode)
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
-    spent = 0.0
-    counted: Counter[Trajectory] = Counter()
-    reports: list[FunctionReport] = []
-    paused: list[CandidateRecord] = []
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), fetched_git(store, profile), arguments.via)
         start = start_run(store, "run", arguments.tree)
         ranked = ranked_lineages(adapters.git, profile, (), profile.window.since)[: policy.lineage.functions]
         print(f"{profile.repository}\t{len(ranked)} functions ranked for tables")
-        for lineage in ranked:
-            if spent >= arguments.spend:
-                paused.append(CandidateRecord(function=lineage.key, subject=lineage.key, outcome="budget_paused", reason=f"spent {spent:.2f} of {arguments.spend:.2f} US dollars"))
-                print(f"{lineage.key}\tbudget_paused\t{paused[-1].reason}")
-                continue
-            try:
-                report = build_function(adapters, arguments.profile, lineage.key, arguments.tree, arguments.spend - spent, start.id)
-            except RepositoryBudgetSpent as stopped:
-                paused.append(CandidateRecord(function=lineage.key, subject=lineage.key, outcome="budget_paused", reason=str(stopped)))
-                print(f"{lineage.key}\tbudget_paused\t{stopped}")
-                break
-            reports.append(report)
-            spent += report.cost()
-            counted.update(report.trajectories)
-            print("\n".join(function_lines(report)), flush=True)
-        outcome = build_outcome(arguments.profile, arguments.spend, tuple(reports), tuple(paused), None)
+
+        def build(key: str, left: float) -> FunctionReport:
+            return build_function(adapters, arguments.profile, key, arguments.tree, left, start.id)
+
+        ran = run_functions(build, tuple(lineage.key for lineage in ranked), arguments.spend)
+        outcome = build_outcome(arguments.profile, arguments.spend, ran.reports, ran.paused, None)
         manifest = run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id), adapters.closed)
         store.write_manifest(manifest)
+    counted: Counter[Trajectory] = Counter(trajectory for report in ran.reports for trajectory in report.trajectories)
     print("\n".join(funnel_lines((manifest,))))
     print(f"{profile.repository}\ttrajectories\t{trajectory_counts(counted)}")
-    print(f"{profile.repository}\tspent {spent:.2f} US dollars on the model")
+    print(f"{profile.repository}\tspent {ran.spent():.2f} US dollars on the model")
     print(f"recorded as run {start.id}")
+    if ran.limited is not None:
+        print(f"{profile.repository}\tmodel limited until {ran.limited}")
+        return MODEL_LIMITED_EXIT
     return 0
 
 
