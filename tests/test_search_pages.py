@@ -60,7 +60,7 @@ def secrets_of(case: Case) -> list[str]:
 
 def test_the_indexable_pages_are_the_six_site_pages_and_every_journey_and_case():
     cases = sum(len(journey.cases) for journey in journeys())
-    assert len(PAGES) == 6 + len(journeys()) + cases == 33
+    assert len(PAGES) == 6 + len(journeys()) + cases == 35
 
 
 @pytest.mark.parametrize("page", CASE_PAGES, ids=page_id)

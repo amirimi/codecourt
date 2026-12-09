@@ -9,3 +9,4 @@ journeys:
 - tenant-profile-cache
 - packaging-versions
 - requests-credentials-2
+- requests-credentials-3
