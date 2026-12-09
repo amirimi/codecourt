@@ -11,6 +11,7 @@ from curator.domain.contracts import SlotLimits
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, load_policy
 from curator.domain.profile import Profile, load_profile
+from tests.pinned import pinned_checkout
 
 
 HERE = Path(__file__).parent
@@ -26,11 +27,16 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 @pytest.fixture(scope="session")
-def licode(pytestconfig: pytest.Config) -> Checkout:
+def licode_main(pytestconfig: pytest.Config) -> Checkout:
     given = pytestconfig.getoption("licode")
     if given is None:
         given = pytestconfig.rootpath / str(pytestconfig.getini("licode"))
     return open_checkout(given)
+
+
+@pytest.fixture(scope="session")
+def licode(licode_main: Checkout, tmp_path_factory: pytest.TempPathFactory) -> Checkout:
+    return pinned_checkout(licode_main, tmp_path_factory.mktemp("licode") / "checkout")
 
 
 @pytest.fixture(scope="session")
