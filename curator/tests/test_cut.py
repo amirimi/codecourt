@@ -75,6 +75,18 @@ def test_a_capacity_too_small_for_the_executed_members_stops_with_over_capacity(
     tight = LICODE_CAPACITY.model_copy(update={"changed_lines": 5})
     stopped = distil(built.episode, first, tight, built.code[first.id], compared_revisions(first, built.episode.cuts))
     assert isinstance(stopped, Abstain) and stopped.reason == "over_capacity"
+    assert stopped.detail.startswith("the executed members alone pass the adapter's capacity: the excerpts change ")
+    assert stopped.detail.endswith(" lines, past 5")
+
+
+def test_an_excerpt_past_the_line_limit_is_named_with_its_length():
+    built = reference()
+    first = built.first()
+    short = LICODE_CAPACITY.model_copy(update={"excerpt_lines": 3})
+    stopped = distil(built.episode, first, short, built.code[first.id], compared_revisions(first, built.episode.cuts))
+    assert isinstance(stopped, Abstain) and stopped.reason == "over_capacity"
+    assert stopped.detail.startswith("the executed members alone pass the adapter's capacity: requests/sessions.py at ")
+    assert stopped.detail.endswith(" lines, past 3")
 
 
 def test_an_unexecuted_changed_member_is_left_out_and_named_before_the_candidate_stops():

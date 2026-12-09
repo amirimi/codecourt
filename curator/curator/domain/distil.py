@@ -5,12 +5,15 @@ ranked by executed lines. In each, every member the pull request changed is kept
 used to run the probes, so the excerpt runs by itself. For harness probes kept members stay whole. For tests a kept
 function shows its hunks, and each longer run of other lines is marked. Everything else is elided. When the excerpts
 pass the adapter's capacity, changed members the probes never executed are left out, furthest from an executed member
-first, and named. When the executed members alone do not fit the candidate stops with `over_capacity`. Views follow
-while room remains: a caller, then the tests.
+first, and named. When the executed members of harness excerpts alone do not fit, each is cut to its signature, its
+changed lines and every line a run executed, unless the cut would not parse. When that still does not fit the
+candidate stops with `over_capacity`, naming the limit and the size. Views follow while room remains: a caller, then
+the tests.
 """
 
 from __future__ import annotations
 
+import ast
 import difflib
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
@@ -263,14 +266,18 @@ def side_text(cutting: Cutting | None) -> str:
     return cutting.text
 
 
-def fits(plans: list[FilePlan], code: CodeInputs, revisions: CodeRevisions, capacity: Capacity) -> bool:
+def fit_problem(plans: list[FilePlan], code: CodeInputs, revisions: CodeRevisions, capacity: Capacity) -> str | None:
+    """Which limit of the adapter's capacity the cut excerpts pass, with the measured size, or None when they fit."""
     changed = 0
     for plan in plans:
         before, after = cuttings(plan, code, revisions)
-        if line_count(side_text(before)) > capacity.excerpt_lines or line_count(after.text) > capacity.excerpt_lines:
-            return False
+        for revision, text in ((revisions.teaching_base, side_text(before)), (revisions.reviewed, after.text)):
+            if line_count(text) > capacity.excerpt_lines:
+                return f"{plan.path} at {revision[:8]} runs {line_count(text)} lines, past {capacity.excerpt_lines}"
         changed += changed_line_count(side_text(before), after.text)
-    return changed <= capacity.changed_lines
+    if changed > capacity.changed_lines:
+        return f"the excerpts change {changed} lines, past {capacity.changed_lines}"
+    return None
 
 
 def drop_one(plans: list[FilePlan]) -> bool:
@@ -285,11 +292,45 @@ def drop_one(plans: list[FilePlan]) -> bool:
     return False
 
 
-def fitted(plans: list[FilePlan], code: CodeInputs, revisions: CodeRevisions, capacity: Capacity) -> bool:
-    while not fits(plans, code, revisions, capacity):
-        if not drop_one(plans):
-            return False
+def fitted(plans: list[FilePlan], code: CodeInputs, revisions: CodeRevisions, capacity: Capacity) -> str | None:
+    """Leave out unexecuted members until the excerpts fit, and name the limit they still pass when none is left."""
+    problem = fit_problem(plans, code, revisions, capacity)
+    while problem is not None and drop_one(plans):
+        problem = fit_problem(plans, code, revisions, capacity)
+    return problem
+
+
+def parses(text: str) -> bool:
+    try:
+        ast.parse(text)
+    except SyntaxError:
+        return False
     return True
+
+
+def ran_at(episode: Episode, path: str, revision: str) -> frozenset[int]:
+    """The lines of one file that any run the excerpt must hold executed or used at one revision."""
+    return frozenset(executed_lines(episode, all_runs_at(episode, revision)).get(path, set()))
+
+
+def runnable_lines(source: str, names: set[str], changed: frozenset[int], required: frozenset[int]) -> SideLines:
+    """Each kept member cut to its signature, its changed lines with their context, the lines a run executed and the
+    headers of the blocks around them. A member whose cut no longer parses stays whole, so the harness can run it."""
+    inside = side_lines(source, names, changed, required)
+    return {name: lines for name, lines in inside.items() if parses(cut(source, names, {name: lines}).text)}
+
+
+def trim(plans: list[FilePlan], episode: Episode, code: CodeInputs, revisions: CodeRevisions) -> None:
+    """Cut the kept members of a harness excerpt whose whole members do not fit. Every line a run executed stays, so the
+    harness runs the excerpt as it ran the file and E7 still sees each line that ran differently."""
+    for plan in plans:
+        after_source = code.blob(plan.path, revisions.reviewed)
+        assert after_source is not None, f"{plan.path} was planned without its blob at {revisions.reviewed}"
+        teaching_source = code.blob(plan.path, revisions.teaching_base)
+        old, new = changed_lines_by_side(teaching_source, after_source)
+        plan.inside_after = runnable_lines(after_source, plan.after, new, ran_at(episode, plan.path, revisions.reviewed))
+        if teaching_source is not None:
+            plan.inside_before = runnable_lines(teaching_source, plan.before, old, ran_at(episode, plan.path, revisions.teaching_base))
 
 
 def blob_version(episode: Episode, path: str, revision: str) -> str | None:
@@ -479,8 +520,12 @@ def distil(episode: Episode, cut_record: Cut, capacity: Capacity, code: CodeInpu
     if not paths:
         return Abstain(reason="unharnessable", stage="distil", detail=f"no discriminating probe executed a changed member at {revisions.reviewed}")
     plans = [file_plan(episode, code, revisions, path, discriminating, compared) for path in paths]
-    if not fitted(plans, code, revisions, capacity):
-        return Abstain(reason="over_capacity", stage="distil", detail="the executed members alone pass the adapter's capacity")
+    problem = fitted(plans, code, revisions, capacity)
+    if problem is not None and not ran_by_tests(episode):
+        trim(plans, episode, code, revisions)
+        problem = fitted(plans, code, revisions, capacity)
+    if problem is not None:
+        return Abstain(reason="over_capacity", stage="distil", detail=f"the executed members alone pass the adapter's capacity: {problem}")
     texts: dict[str, str] = {}
     names = file_names(paths)
     excerpts: list[Excerpt] = []
