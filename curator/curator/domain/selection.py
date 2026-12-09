@@ -1,20 +1,25 @@
 """Which changes that held become seeds (docs/curator.md section 4, "Trajectories").
 
-A change that held seeds a challenge only when a later change to the function ran on it without touching its behaviour,
-and its pull request carries a judgement a reader can test: a participant other than its author reviewed or commented
-before the merge, or the change's tests rewrote an existing assertion. A repository's catalogue then holds no more held
-challenges than fixed or reverted ones, so caution is never the winning strategy by construction and neither is
+A change that held seeds a challenge only when it outlived something: a later change to the function ran on it without
+touching its behaviour, or it is the newest change and 90 days have passed since it was committed. Its pull request
+must also carry a judgement a reader can test: a participant other than its author reviewed or commented before the
+merge, or the change's tests rewrote an existing assertion. The whole catalogue, every repository counted, then holds
+fewer held challenges than corrected ones, so caution is never the winning strategy by construction and neither is
 shipping."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
-from curator.domain.contracts import ArtifactVersion, FamilySpec, PullSnapshot
+from curator.domain.contracts import ArtifactVersion, PullSnapshot, RecordOutcome
 from curator.domain.lineage import FunctionChange
 
 REMARK_KINDS = ("review", "review_comment", "issue_comment")
+OUTLIVED_AFTER = timedelta(days=90)
+HELD_OUTCOMES: frozenset[RecordOutcome] = frozenset({"merged"})
+CORRECTED_OUTCOMES: frozenset[RecordOutcome] = frozenset({"merged_then_fixed", "merged_then_reverted", "closed_by_maintainer"})
 
 
 @dataclass(frozen=True)
@@ -25,10 +30,12 @@ class Remark:
     text: str
 
 
-def outlived(cut: str, revisions: tuple[str, ...]) -> bool:
-    """Whether a later change to the function came after the cut. A change at the newest column held only because
-    nothing has run on it since."""
-    return revisions.index(cut) < len(revisions) - 1
+def outlived(cut: str, revisions: tuple[str, ...], committed_at: datetime, clock: datetime) -> bool:
+    """Whether a later change to the function came after the cut, or the cut is the newest change and has stood for
+    `OUTLIVED_AFTER` by the run's clock."""
+    if revisions.index(cut) < len(revisions) - 1:
+        return True
+    return clock - committed_at >= OUTLIVED_AFTER
 
 
 def participant_remark(pull: PullSnapshot, remark: Remark) -> bool:
@@ -53,7 +60,7 @@ def judgement(pull: PullSnapshot, remarks: tuple[Remark, ...], change: FunctionC
 
 @dataclass(frozen=True)
 class Tally:
-    """A repository's curated challenges, counted by whether their family is seeded by changes that held."""
+    """The catalogue's cases, counted by whether their record ends in a correction or in a merge that held."""
 
     corrected: int
     held: int
@@ -62,6 +69,9 @@ class Tally:
         return self.held < self.corrected
 
 
-def tally(families: Iterable[FamilySpec]) -> Tally:
-    counted = [("held" in family.seeds_from) for family in families]
-    return Tally(corrected=counted.count(False), held=counted.count(True))
+def tally(outcomes: Iterable[RecordOutcome]) -> Tally:
+    counted = tuple(outcomes)
+    return Tally(
+        corrected=sum(1 for outcome in counted if outcome in CORRECTED_OUTCOMES),
+        held=sum(1 for outcome in counted if outcome in HELD_OUTCOMES),
+    )
