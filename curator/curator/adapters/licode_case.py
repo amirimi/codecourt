@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 from typing import assert_never
 
 import yaml
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 
 from curator.adapters.licode_contract import CaseContract, Checkout
 from curator.domain import code_shape
@@ -39,6 +39,7 @@ from curator.domain.contracts import (
     JourneyPlan,
     Observation,
     Probe,
+    RecordOutcome,
     Sentence,
     SlotLimit,
     SlotLimits,
@@ -82,6 +83,7 @@ CAPACITY = Capacity(
     events=frozenset({"merged", "released", "disclosed", "reverted", "reported"}),
 )
 MAX_KEY = 80
+OUTCOMES: TypeAdapter[RecordOutcome] = TypeAdapter(RecordOutcome)
 REVIEW_KINDS = frozenset({"opened", "reviewed", "objected", "revised"})
 VIEW_LABELS = {"caller": "Caller", "tests": "Tests"}
 SLUG = re.compile(r"[^a-z0-9]+")
@@ -617,16 +619,17 @@ def catalogue(tree: Path) -> tuple[CatalogueEntry, ...]:
     return tuple(entries)
 
 
-def curated_families(tree: Path, repository: str) -> tuple[str, ...]:
-    """The family of every curated case in a fixture tree from one repository, read from its evidence bundle."""
-    found = []
+def catalogue_outcomes(tree: Path) -> tuple[RecordOutcome, ...]:
+    """The record outcome of every case in a fixture tree that names one, whatever its repository."""
+    found: list[RecordOutcome] = []
     for case in sorted((tree / "cases").iterdir()):
-        bundle = case / "evidence" / "bundle.json"
-        if not bundle.is_file() or not (case / "case.yaml").is_file():
+        document = case / "case.yaml"
+        if not document.is_file():
             continue
-        if yaml.safe_load((case / "case.yaml").read_text())["repository"] != repository:
-            continue
-        found.append(json.loads(bundle.read_text())["family"])
+        record = yaml.safe_load(document.read_text()).get("record") or {}
+        outcome = record.get("outcome")
+        if outcome is not None:
+            found.append(OUTCOMES.validate_python(outcome))
     return tuple(found)
 
 

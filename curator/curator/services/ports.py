@@ -225,6 +225,15 @@ class ModelOutputInvalid(RuntimeError):
     pass
 
 
+class ModelLimited(RuntimeError):
+    """The route's usage limit is reached until `resets`, as the route gave it. The run ends there and a later run
+    tries the function again."""
+
+    def __init__(self, resets: str) -> None:
+        super().__init__(f"the model's usage limit is reached until {resets}")
+        self.resets = resets
+
+
 class ReplayMiss(RuntimeError):
     """Replay was asked for something the store never recorded."""
 

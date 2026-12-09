@@ -1,12 +1,11 @@
-"""The held seed's selection: a judgement a reader can test in its pull request, and a catalogue that holds no more held
-challenges from one repository than fixed or reverted ones."""
+"""The held seed's selection: a judgement a reader can test in its pull request, a later change or 90 days that ran on
+it, and a catalogue that holds fewer held challenges than corrected ones across every repository."""
 
 from datetime import UTC, datetime, timedelta
 
 from curator.domain.contracts import ArtifactVersion, PullSnapshot
-from curator.domain.families import HELD, LINEAGE
 from curator.domain.lineage import FunctionChange
-from curator.domain.selection import Remark, judgement, outlived, tally
+from curator.domain.selection import Remark, Tally, judgement, outlived, tally
 
 MERGED = datetime(2024, 3, 1, tzinfo=UTC)
 
@@ -49,13 +48,19 @@ def test_the_author_a_bot_an_empty_review_and_a_remark_after_the_merge_are_no_ju
     assert judgement(pull(), refused, change(False)) is None
 
 
-def test_held_challenges_wait_until_a_repository_has_more_fixed_or_reverted_ones():
+def test_held_challenges_wait_until_the_whole_catalogue_holds_more_corrected_ones():
     assert not tally(()).room_for_held()
-    assert tally((LINEAGE,)).room_for_held()
-    assert not tally((LINEAGE, HELD)).room_for_held()
-    assert tally((LINEAGE, HELD, LINEAGE)).room_for_held()
+    assert tally(("merged_then_fixed",)).room_for_held()
+    assert not tally(("merged_then_fixed", "merged")).room_for_held()
+    assert tally(("merged_then_reverted", "merged", "closed_by_maintainer")).room_for_held()
 
 
-def test_a_change_at_the_newest_column_has_not_outlived_anything():
-    assert outlived("b", ("a", "b", "c"))
-    assert not outlived("c", ("a", "b", "c"))
+def test_superseded_and_abandoned_cases_count_on_neither_side():
+    assert tally(("superseded", "abandoned", "merged_then_fixed")) == Tally(corrected=1, held=0)
+
+
+def test_a_change_at_the_newest_column_has_not_outlived_anything_until_90_days_pass():
+    clock = MERGED + timedelta(days=91)
+    assert outlived("b", ("a", "b", "c"), MERGED, MERGED)
+    assert not outlived("c", ("a", "b", "c"), MERGED, MERGED + timedelta(days=89))
+    assert outlived("c", ("a", "b", "c"), MERGED, clock)

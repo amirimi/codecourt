@@ -1,5 +1,5 @@
 """One function's build: its table, then a build for each behaviour change that was fixed or reverted, then for each that
-held while the repository's catalogue has room for one.
+held while the catalogue has room for one.
 """
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from curator.adapters.licode_case import curated_families
+from curator.adapters.licode_case import catalogue_outcomes
 from curator.adapters.model import RecordedModel
 from curator.adapters.sandbox import RecordedSandbox, harness_sha256
 from curator.commands.wiring import (
@@ -23,10 +23,9 @@ from curator.commands.wiring import (
 from curator.domain.budget import BudgetExhausted
 from curator.domain.consequence import Consequence, Finding, Held, NoConsequence, trajectories
 from curator.domain.contracts import Seed
-from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
-from curator.domain.selection import Remark, judgement, outlived, tally
+from curator.domain.selection import OUTLIVED_AFTER, Remark, judgement, outlived, tally
 from curator.domain.table import barren
 from curator.services.assemble import owning_pull
 from curator.services.build import Pipeline, SandboxPartials, build
@@ -109,7 +108,7 @@ def held_last(result: Consequence | Held | NoConsequence) -> bool:
 
 def build_function(adapters: Adapters, profile_key: str, function: str, tree: Path, remaining: float, run_id: str) -> FunctionReport:
     """One function's table, then a build for each behaviour change that was fixed or reverted, then for each that
-    held, while the repository's catalogue has room for one."""
+    held, while the catalogue has room for one."""
     policy, profile = policy_and_profile(profile_key)
     store, git = adapters.store, adapters.git
     path, _, member = function.partition("::")
@@ -182,16 +181,16 @@ def admitted_seed(pipeline: Pipeline, report: FunctionReport, finding: Finding, 
 
 
 def held_refusal(pipeline: Pipeline, seed: Seed, finding: Finding, tree: Path) -> str | None:
-    """Why a held change is not built, or None when a later change ran on it, its pull request carries a judgement, and
-    the repository's catalogue has room for another held challenge."""
-    if not outlived(finding.change.cut, finding.table.revisions):
-        return "it is the newest change to the function, so nothing later has run on it"
+    """Why a held change is not built, or None when it outlived something, its pull request carries a judgement, and
+    the whole catalogue has room for another held challenge."""
+    change = next(found for found in finding.lineage.changes if found.sha == finding.change.cut)
+    if not outlived(finding.change.cut, finding.table.revisions, change.committed_at, pipeline.clock()):
+        return f"it is the newest change to the function and stood fewer than {OUTLIVED_AFTER.days} days"
     if held_judgement(pipeline, seed, finding) is None:
         return "no review, comment or rewritten assertion carries a judgement to test"
-    families = tuple(found for key in curated_families(tree, pipeline.profile.repository) if (found := REGISTRY.get(key)) is not None)
-    counted = tally(families)
+    counted = tally(catalogue_outcomes(tree))
     if not counted.room_for_held():
-        return f"the catalogue holds {counted.held} held and {counted.corrected} fixed or reverted challenges from this repository"
+        return f"the catalogue holds {counted.held} held and {counted.corrected} corrected challenges"
     return None
 
 

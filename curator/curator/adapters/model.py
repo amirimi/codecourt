@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import tempfile
 from collections.abc import Callable
@@ -34,12 +35,13 @@ from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 from curator.domain.contracts import Frozen, ModelProvider, ModelRoute, Usage
 from curator.domain.policy import ModelPolicy, Price, RoutingPolicy
 from curator.domain.runs import ModelCall
-from curator.services.ports import Answer, ModelOutputInvalid, ModelRefused, ModelRequest, ReplayMiss, Store
+from curator.services.ports import Answer, ModelLimited, ModelOutputInvalid, ModelRefused, ModelRequest, ReplayMiss, Store
 
 
 CONNECT_SECONDS = 10.0
 SILENCE_SECONDS = 60.0
 TRANSIENT_STATUS = 500
+USAGE_LIMIT = re.compile(r"hit your .*?limit\W+resets (?P<resets>[^(\n]+)")
 PROVIDER_PREFIXES: tuple[tuple[str, ModelProvider], ...] = (("msg_vrtx_", "google-vertex"), ("msg_bdrk_", "amazon-bedrock"), ("msg_", "anthropic"))
 POSSIBLY_BILLED = Usage(requests=1, bytes=0, input_tokens=0, output_tokens=0, seconds=0.0, sandbox_seconds=0.0, cost_usd=0.0)
 
@@ -220,6 +222,9 @@ def cli_result(finished: subprocess.CompletedProcess[str]) -> CliResult:
 def structured(found: CliResult, output: type[Answer]) -> str:
     if found.stop_reason == "refusal":
         raise ModelRefused("the model declined the request")
+    limit = USAGE_LIMIT.search(found.result)
+    if found.is_error and limit is not None:
+        raise ModelLimited(limit["resets"].strip())
     if found.is_error:
         said = "; ".join(found.errors) or found.result
         raise ModelOutputInvalid(f"claude answered {found.subtype}: {said[:300]}")
