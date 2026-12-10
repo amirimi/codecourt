@@ -25,7 +25,7 @@ from pydantic import ValidationError
 
 from curator.adapters.git_objects import full_clone
 from curator.domain.contracts import Frozen, Observation, ObservationOutcome, short_id
-from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, lock_id
+from curator.domain.dependencies import PLUGIN_GROUP, EnvironmentLock, EnvironmentSpec, generated_version_files, lock_id
 from curator.domain.policy import SuiteSandboxPolicy
 from curator.services.ports import ReplayMiss, Store, SuiteRun, Trees
 
@@ -215,12 +215,31 @@ class GitTrees:
         subprocess.run(["tar", "-x", "-C", str(directory)], input=archive.stdout, capture_output=True, check=True)
 
 
-def stand_in_metadata(meta: Path, project: str | None) -> None:
+def stand_in_metadata(meta: Path, project: str | None, plugins: tuple[str, ...]) -> None:
+    """The metadata of the project, which is never installed: its name, and its own pytest plugins as entry points so
+    pytest registers them."""
     if project is None:
         return
     dist = meta / f"{project.replace('-', '_')}-0.0.0.dist-info"
     dist.mkdir(parents=True)
     (dist / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {project}\nVersion: 0.0.0\n")
+    if plugins:
+        (dist / "entry_points.txt").write_text("\n".join([f"[{PLUGIN_GROUP}]", *plugins]) + "\n")
+
+
+VERSION_STAND_IN = 'version = __version__ = "0.0.0"\nversion_tuple = __version_tuple__ = (0, 0, 0)\n'
+
+
+def lay_version_files(tree: Path) -> None:
+    """A stand-in for each version module the build backend would generate and the tree lacks."""
+    pyproject = tree / "pyproject.toml"
+    if not pyproject.is_file():
+        return
+    for path in generated_version_files(pyproject.read_text(errors="replace")):
+        target = tree / path
+        assert tree.resolve() in target.resolve().parents, f"the version file {path} leaves the tree"
+        if not target.exists() and target.parent.is_dir():
+            target.write_text(VERSION_STAND_IN)
 
 
 def lay_overlay(tree: Path, overlay: dict[str, bytes | None]) -> None:
@@ -298,7 +317,8 @@ class DockerTestRunner:
         tree.mkdir()
         self.trees.export(run.revision, tree)
         lay_overlay(tree, run.overlay)
-        stand_in_metadata(work / "meta", run.spec.project)
+        lay_version_files(tree)
+        stand_in_metadata(work / "meta", run.spec.project, run.spec.plugins)
         request = {"nodes": [probe.target for probe in run.probes], "overlay": sorted(run.overlay), "test_seconds": self.policy.test_seconds, "source_root": run.spec.source_root}
         (work / "request.json").write_text(json.dumps(request, sort_keys=True))
         world_readable(work)

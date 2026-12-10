@@ -14,14 +14,15 @@ from pathlib import Path
 
 import yaml
 
+from app.case_contract import MAX_SEARCH_DESCRIPTION, MAX_SEARCH_TITLE
 from app.practice import Case, Journey, journeys
 from app.site_pages import SITE_PAGE_KEYS, SitePageKey
 
 
 SOURCE = Path(__file__).parent / "search_copy.yaml"
 SITE_NAME = "LiCode"
-MAX_TITLE = 60
-MAX_DESCRIPTION = 155
+MAX_TITLE = MAX_SEARCH_TITLE
+MAX_DESCRIPTION = MAX_SEARCH_DESCRIPTION
 PAGES = ("home", "journeys", "about", *SITE_PAGE_KEYS)
 
 

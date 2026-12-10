@@ -4,7 +4,7 @@ pages:
     description: "Read a real change from Requests, Django or Kubernetes, decide whether you would merge it, then see what happened to it."
   journeys:
     title: Code review journeys
-    description: "Eleven code review journeys on real changes from Requests, Django, Kubernetes, gRPC-Go and more, taken one call at a time."
+    description: "Code review journeys on real changes from Requests, Django, Kubernetes, gRPC-Go and more, taken one call at a time."
   about:
     title: About LiCode, a code review practice site
     description: "LiCode is a code review practice site by Amir Karimi. It is unrelated to Licode, the open-source WebRTC project."

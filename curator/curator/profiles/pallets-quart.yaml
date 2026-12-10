@@ -6,6 +6,7 @@ default_branch: main
 package_roots: [quart, src/quart]
 test_roots: [tests]
 test_requirements: []
+test_extras: []
 history_file: CHANGES.md
 tag_pattern: "*"
 bug_labels: []

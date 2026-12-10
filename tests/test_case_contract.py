@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from app import case_contract, case_sources, practice
+from app import case_contract, case_sources, practice, search_copy
 from app.practice import PracticeError, prose
 
 
@@ -47,6 +47,18 @@ def test_the_contract_names_files_the_checkout_holds(pytestconfig: pytest.Config
         assert (root / Path(*module.split("."))).with_suffix(".py").is_file()
     assert (root / case_contract.FIXTURES / "journeys.yaml").is_file()
     assert (root / case_contract.JOURNEY_STATS).is_file()
+    assert (root / case_contract.SEARCH_COPY).is_file()
     assert (root / case_contract.FRONTEND / case_contract.CARDS_RENDERER).is_file()
     for test in case_contract.DELIVERY_TESTS:
         assert (root / test.partition("::")[0]).is_file()
+
+
+def test_search_copy_is_read_from_the_contract_s_file_and_held_to_its_limits(pytestconfig: pytest.Config):
+    assert search_copy.SOURCE == pytestconfig.rootpath / case_contract.SEARCH_COPY
+    assert search_copy.MAX_TITLE == case_contract.MAX_SEARCH_TITLE
+    assert search_copy.MAX_DESCRIPTION == case_contract.MAX_SEARCH_DESCRIPTION
+
+
+def test_a_delivery_commits_the_search_copy_and_checks_it_first():
+    assert case_contract.SEARCH_COPY in case_contract.DELIVERED_PATHS
+    assert "tests/test_search_copy.py" in case_contract.DELIVERY_TESTS

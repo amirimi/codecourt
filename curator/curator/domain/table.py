@@ -10,6 +10,7 @@ table with no flip records the first reason it gave none, so a run that seeds no
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Literal
 
@@ -85,13 +86,33 @@ def barren(table: Table) -> Barren | None:
         return "no_flip"
     return None
 
-def cell_of(observation: Observation, repeats: int) -> str | None:
+OWN_TREE = "/work/tree/"
+IMPORT_ERRORS = frozenset({"ImportError", "ModuleNotFoundError"})
+MISSING_MODULE = re.compile(r"No module named '(?P<root>[^'.]+)")
+
+
+def own_import_failure(observation: Observation, packages: frozenset[str]) -> bool:
+    """A test that cannot import a name from the revision's own tree or a module of the project's own packages, as a
+    change's test file laid over an older revision cannot import what the change added. The import failure is that
+    revision's behaviour."""
+    if observation.exception not in IMPORT_ERRORS or observation.detail is None:
+        return False
+    if OWN_TREE in observation.detail:
+        return True
+    missing = MISSING_MODULE.search(observation.detail)
+    return missing is not None and missing.group("root") in packages
+
+
+def cell_of(observation: Observation, repeats: int, packages: frozenset[str]) -> str | None:
     """What a table cell holds for one observation. An error a changed signature would give says nothing about the
     code, as the build reads it, so it is left unobserved. A method's instance skips `__init__` in the harness and
-    raises `AttributeError` there for that reason. A failing test names its exception, so a change from one failure to
-    another shows. A cell run fewer times than the policy's repeats is unobserved too."""
+    raises `AttributeError` there for that reason. A test that cannot import a name from the revision's own tree, or a
+    module of the project's own `packages`, is a failure, and one the environment cannot satisfy is unobserved. A failing test names its exception, so a change
+    from one failure to another shows. A cell run fewer times than the policy's repeats is unobserved too."""
     if observation.repeats < repeats:
         return None
+    if observation.outcome in ("failed", "errored") and own_import_failure(observation, packages):
+        return f"failed {observation.exception}"
     match observation.outcome:
         case "value":
             return json.dumps(observation.value, sort_keys=True)

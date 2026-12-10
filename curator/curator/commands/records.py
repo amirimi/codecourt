@@ -48,6 +48,11 @@ def build_outcome(profile: str, cap: float, reports: tuple[FunctionReport, ...],
     return RunOutcome(profile=profile, functions=tuple(report.function for report in reports), cap=cap, candidates=candidates, reports=reports, replays=replays)
 
 
+def calls_cost(requests: tuple[ModelCall, ...]) -> float:
+    """What a run's fresh model calls cost. A replayed reply is never a call, so nothing is counted twice."""
+    return sum(call.usage.cost_usd for call in requests)
+
+
 def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: datetime | None, policy: Policy, checkout: Checkout, tree: Path, requests: tuple[ModelCall, ...], closed: frozenset[str]) -> RunManifest:
     builds = tuple(build for report in outcome.reports for build in report.builds)
     policy_sha256, prompts_sha256 = current_hashes()

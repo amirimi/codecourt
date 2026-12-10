@@ -3,7 +3,8 @@
 bound to literals at module level, count.
 
 Runtime requirements always count. Test requirements come from the first source that has any: the files the profile
-names, then the conventional requirement files, then tox's base test environment, then the noxfile's test sessions,
+names, then the conventional requirement files, then a root `requirements.txt` that names pytest, then tox's base
+test environment, then the noxfile's test sessions,
 then `tests_require` with the extras and dependency groups named for tests, then those named `dev`. A line naming the project itself expands to its runtime requirements and the extras it
 asks for, because the project is never installed."""
 
@@ -19,6 +20,7 @@ from datetime import date, timedelta
 from pathlib import PurePosixPath
 from typing import Literal
 
+from packaging.markers import Marker
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
@@ -26,6 +28,9 @@ from packaging.utils import canonicalize_name
 from curator.domain.contracts import Frozen, short_id
 
 
+ROOT_REQUIREMENTS = "requirements.txt"
+TEST_RUNNER = "pytest"
+PLUGIN_GROUP = "pytest11"
 CONVENTIONAL_FILES = ("requirements-dev.txt", "dev-requirements.txt", "test-requirements.txt", "requirements-test.txt", "requirements-tests.txt")
 CONVENTIONAL_DIRECTORY = "requirements"
 CONVENTIONAL_PREFIX = "test"
@@ -53,7 +58,8 @@ class Interpreter(Frozen):
 
 class EnvironmentSpec(Frozen):
     """What to resolve for one revision: an interpreter, requirements, the date nothing newer may be installed from,
-    the project's distribution name for its stand-in metadata, and the directory its packages import from."""
+    the project's distribution name and pytest plugins for its stand-in metadata, and the directory its packages import
+    from."""
 
     id: str
     python: str
@@ -61,6 +67,7 @@ class EnvironmentSpec(Frozen):
     exclude_newer: date
     project: str | None
     source_root: str
+    plugins: tuple[str, ...]
 
 
 class Unresolved(Frozen):
@@ -96,6 +103,7 @@ class ProjectInputs:
     extras: dict[str, tuple[str, ...]]
     requires_python: str | None
     dropped: tuple[str, ...]
+    plugins: tuple[str, ...]
 
     @property
     def requirements(self) -> tuple[str, ...]:
@@ -110,6 +118,7 @@ class Metadata:
     extras: dict[str, list[str]] | None = None
     groups: dict[str, list[str]] | None = None
     requires_python: str | None = None
+    plugins: list[str] | None = None
 
     def merge(self, other: Metadata) -> None:
         if self.name is None:
@@ -124,6 +133,8 @@ class Metadata:
             self.groups = other.groups
         if self.requires_python is None:
             self.requires_python = other.requires_python
+        if self.plugins is None:
+            self.plugins = other.plugins
 
 
 def string_list(value: object) -> list[str] | None:
@@ -132,6 +143,48 @@ def string_list(value: object) -> list[str] | None:
     if isinstance(value, list) and all(isinstance(item, str) for item in value):
         return list(value)
     return None
+
+
+def entry_lines(value: object) -> list[str] | None:
+    """Entry points of one group as `name = value` lines, from a table, a list of lines or an ini block."""
+    if isinstance(value, dict) and all(isinstance(key, str) and isinstance(item, str) for key, item in value.items()):
+        return [f"{key} = {item}" for key, item in value.items()]
+    listed = string_list(value)
+    if listed is None:
+        return None
+    return [" = ".join(part.strip() for part in line.split("=", 1)) for line in listed if "=" in line]
+
+
+def nested(table: dict[str, object], keys: tuple[str, ...]) -> dict[str, object]:
+    """The table at a path of keys, or an empty one when any step is missing or not a table."""
+    found: object = table
+    for key in keys:
+        if not isinstance(found, dict):
+            return {}
+        found = found.get(key, {})
+    if not isinstance(found, dict):
+        return {}
+    return found
+
+
+def generated_version_files(text: str) -> tuple[str, ...]:
+    """The version modules a build backend writes into the tree, as `pyproject.toml` names them. The project is never
+    built, so a tree that imports one needs a stand-in."""
+    try:
+        document = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return ()
+    tool = document.get("tool", {})
+    if not isinstance(tool, dict):
+        return ()
+    found: list[str] = []
+    hatch_vcs = nested(tool, ("hatch", "build", "hooks", "vcs"))
+    if isinstance(hatch_vcs.get("version-file"), str):
+        found.append(hatch_vcs["version-file"])
+    scm = tool.get("setuptools_scm", {})
+    if isinstance(scm, dict):
+        found.extend(scm[key] for key in ("write_to", "version_file") if isinstance(scm.get(key), str))
+    return tuple(dict.fromkeys(found))
 
 
 def pyproject_metadata(text: str) -> Metadata:
@@ -156,6 +209,9 @@ def pyproject_metadata(text: str) -> Metadata:
     requires = project.get("requires-python")
     if isinstance(requires, str):
         found.requires_python = requires
+    entry_points = project.get("entry-points")
+    if isinstance(entry_points, dict):
+        found.plugins = entry_lines(entry_points.get(PLUGIN_GROUP))
     return found
 
 
@@ -190,6 +246,8 @@ def setup_cfg_metadata(text: str) -> Metadata:
         found.requires_python = parser.get("options", "python_requires").strip() or None
     if parser.has_section("options.extras_require"):
         found.extras = {key: string_list(value) or [] for key, value in parser.items("options.extras_require")}
+    if parser.has_option("options.entry_points", PLUGIN_GROUP):
+        found.plugins = entry_lines(parser.get("options.entry_points", PLUGIN_GROUP))
     return found
 
 
@@ -275,6 +333,9 @@ def setup_py_metadata(text: str) -> Metadata:
     requires = values.get("python_requires")
     if isinstance(requires, str):
         found.requires_python = requires
+    entry_points = values.get("entry_points")
+    if isinstance(entry_points, dict):
+        found.plugins = entry_lines(entry_points.get(PLUGIN_GROUP))
     return found
 
 
@@ -407,6 +468,18 @@ def requirement_includes(path: str, text: str) -> tuple[str, ...]:
     return ()
 
 
+def names_test_runner(text: str) -> bool:
+    """Whether a requirement file lists pytest itself, which marks a root `requirements.txt` as the test environment."""
+    for raw in text.splitlines():
+        try:
+            requirement = Requirement(requirement_line(raw))
+        except InvalidRequirement:
+            continue
+        if canonicalize_name(requirement.name) == TEST_RUNNER:
+            return True
+    return False
+
+
 def found_any(collected: Collected) -> bool:
     return bool(collected.requirements) or collected.asked_project
 
@@ -417,7 +490,9 @@ def requirements_for_tests(files: dict[str, str], named_files: tuple[str, ...], 
     paths = list(named_files)
     if not paths:
         paths = [path for path in CONVENTIONAL_FILES if path in files]
-        paths.extend(sorted(path for path in files if PurePosixPath(path).parent.name == CONVENTIONAL_DIRECTORY and PurePosixPath(path).name.startswith(CONVENTIONAL_PREFIX)))
+        paths.extend(sorted(path for path in files if PurePosixPath(path).parent == PurePosixPath(CONVENTIONAL_DIRECTORY) and PurePosixPath(path).name.startswith(CONVENTIONAL_PREFIX)))
+    if not paths and names_test_runner(files.get(ROOT_REQUIREMENTS, "")):
+        paths = [ROOT_REQUIREMENTS]
     for path in paths:
         read_file(files, path, collected, 0)
     if paths:
@@ -470,18 +545,54 @@ def included_paths(path: str, text: str) -> tuple[str, ...]:
     return tuple(found)
 
 
-def project_inputs(files: dict[str, str], named_files: tuple[str, ...], fallback_name: str) -> ProjectInputs:
+def own_extras(lines: list[str], project: str) -> list[tuple[str, Marker | None]]:
+    """The extras test requirements ask of the project itself, such as `anyio[trio]` in anyio's test group, each with
+    the marker of the line that asks for it."""
+    own = canonicalize_name(project)
+    found: list[tuple[str, Marker | None]] = []
+    for line in lines:
+        try:
+            requirement = Requirement(line)
+        except InvalidRequirement:
+            continue
+        if canonicalize_name(requirement.name) == own:
+            found.extend((extra, requirement.marker) for extra in sorted(requirement.extras))
+    return found
+
+
+def under(line: str, marker: Marker | None) -> str:
+    """A requirement line that applies only where `marker` holds too."""
+    if marker is None:
+        return line
+    try:
+        requirement = Requirement(line)
+    except InvalidRequirement:
+        return line
+    if requirement.marker is None:
+        requirement.marker = marker
+    else:
+        requirement.marker = Marker(f"({requirement.marker}) and ({marker})")
+    return str(requirement)
+
+
+def project_inputs(files: dict[str, str], named_files: tuple[str, ...], named_extras: tuple[str, ...], fallback_name: str) -> ProjectInputs:
     """The project's name, runtime and test requirements, and interpreter constraint, from its files at one revision.
-    A name that is not a literal anywhere is the profile's repository name."""
+    A name that is not a literal anywhere is the profile's repository name. The tests also get the project's extras
+    that a test requirement asks of the project itself, and those the profile names, because the project's CI installs
+    them though no test source lists them."""
     found = metadata(files)
     if found.name is None:
         found.name = fallback_name
     collected = requirements_for_tests(files, named_files, found)
     extras = {key: tuple(value) for key, value in (found.extras or {}).items()}
     tests = list(collected.requirements)
+    asked = set(named_extras)
     if collected.asked_project:
-        for extra in sorted(collected.extras_asked):
-            tests.extend(extras.get(extra, ()))
+        asked |= collected.extras_asked
+    for extra in sorted(asked):
+        tests.extend(extras.get(extra, ()))
+    for extra, marker in own_extras(tests, found.name):
+        tests.extend(under(line, marker) for line in extras.get(extra, ()))
     runtime = normalised(found.runtime or [], found.name, collected.dropped)
     return ProjectInputs(
         name=found.name,
@@ -490,6 +601,7 @@ def project_inputs(files: dict[str, str], named_files: tuple[str, ...], fallback
         extras=extras,
         requires_python=found.requires_python,
         dropped=tuple(collected.dropped),
+        plugins=tuple(found.plugins or ()),
     )
 
 
@@ -522,5 +634,5 @@ def environment_spec(inputs: ProjectInputs, committed: date, interpreters: tuple
         return Unresolved(detail=f"no interpreter the image holds satisfies {inputs.requires_python}")
     requirements = (*inputs.requirements, RUNNER)
     exclude_newer = max(committed, interpreter.released + WHEELS_SETTLE)
-    identifier = short_id("es", interpreter.version, *requirements, exclude_newer.isoformat(), inputs.name or "", source_root)
-    return EnvironmentSpec(id=identifier, python=interpreter.version, requirements=requirements, exclude_newer=exclude_newer, project=inputs.name, source_root=source_root)
+    identifier = short_id("es", interpreter.version, *requirements, exclude_newer.isoformat(), inputs.name or "", source_root, *inputs.plugins)
+    return EnvironmentSpec(id=identifier, python=interpreter.version, requirements=requirements, exclude_newer=exclude_newer, project=inputs.name, source_root=source_root, plugins=inputs.plugins)
