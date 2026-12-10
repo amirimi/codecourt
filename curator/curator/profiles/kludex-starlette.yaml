@@ -6,6 +6,7 @@ default_branch: main
 package_roots: [starlette]
 test_roots: [tests]
 test_requirements: []
+test_extras: []
 history_file: docs/release-notes.md
 tag_pattern: "*"
 bug_labels: [bug]

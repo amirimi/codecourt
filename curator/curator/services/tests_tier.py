@@ -135,7 +135,7 @@ class SecondTier:
         if revision not in self.specs:
             info = self.git.commit(revision)
             assert info is not None, f"the tests ran at {revision}, which git cannot read"
-            inputs = project_inputs(dependency_files(self.git, revision, self.profile), self.profile.test_requirements, self.profile.name)
+            inputs = project_inputs(dependency_files(self.git, revision, self.profile), self.profile.test_requirements, self.profile.test_extras, self.profile.name)
             self.specs[revision] = environment_spec(inputs, info.committed_at.date(), self.interpreters, source_root(self.git, revision, self.profile))
         return self.specs[revision]
 

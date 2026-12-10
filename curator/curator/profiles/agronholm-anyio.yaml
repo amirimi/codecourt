@@ -6,6 +6,7 @@ default_branch: master
 package_roots: [anyio, src/anyio]
 test_roots: [tests]
 test_requirements: []
+test_extras: [trio]
 history_file: docs/versionhistory.rst
 tag_pattern: "*"
 bug_labels: []

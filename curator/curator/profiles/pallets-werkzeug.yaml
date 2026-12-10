@@ -6,6 +6,7 @@ default_branch: main
 package_roots: [werkzeug, src/werkzeug]
 test_roots: [tests]
 test_requirements: []
+test_extras: []
 history_file: CHANGES.rst
 tag_pattern: "*"
 bug_labels: [bug]

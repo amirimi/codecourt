@@ -512,18 +512,36 @@ def included_paths(path: str, text: str) -> tuple[str, ...]:
     return tuple(found)
 
 
-def project_inputs(files: dict[str, str], named_files: tuple[str, ...], fallback_name: str) -> ProjectInputs:
+def own_extras(lines: list[str], project: str) -> set[str]:
+    """The extras test requirements ask of the project itself, such as `anyio[trio]` in anyio's test group."""
+    own = canonicalize_name(project)
+    found: set[str] = set()
+    for line in lines:
+        try:
+            requirement = Requirement(line)
+        except InvalidRequirement:
+            continue
+        if canonicalize_name(requirement.name) == own:
+            found |= set(requirement.extras)
+    return found
+
+
+def project_inputs(files: dict[str, str], named_files: tuple[str, ...], named_extras: tuple[str, ...], fallback_name: str) -> ProjectInputs:
     """The project's name, runtime and test requirements, and interpreter constraint, from its files at one revision.
-    A name that is not a literal anywhere is the profile's repository name."""
+    A name that is not a literal anywhere is the profile's repository name. The tests also get the project's extras
+    that a test requirement asks of the project itself, and those the profile names, because the project's CI installs
+    them though no test source lists them."""
     found = metadata(files)
     if found.name is None:
         found.name = fallback_name
     collected = requirements_for_tests(files, named_files, found)
     extras = {key: tuple(value) for key, value in (found.extras or {}).items()}
     tests = list(collected.requirements)
+    asked = set(named_extras) | own_extras(tests, found.name)
     if collected.asked_project:
-        for extra in sorted(collected.extras_asked):
-            tests.extend(extras.get(extra, ()))
+        asked |= collected.extras_asked
+    for extra in sorted(asked):
+        tests.extend(extras.get(extra, ()))
     runtime = normalised(found.runtime or [], found.name, collected.dropped)
     return ProjectInputs(
         name=found.name,

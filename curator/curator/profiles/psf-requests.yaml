@@ -6,6 +6,7 @@ default_branch: main
 package_roots: [requests, src/requests]
 test_roots: [tests]
 test_requirements: []
+test_extras: []
 history_file: HISTORY.md
 tag_pattern: "v*"
 bug_labels: [Bug, Regression]
