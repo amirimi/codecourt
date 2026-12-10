@@ -2,8 +2,9 @@
 environment at /env and writes one JSON document to stdout, nothing else.
 
 /work/request.json holds {"nodes": [...], "overlay": [...], "test_seconds": n, "source_root": ""}. The tree already
-has the overlay laid over it. The stand-in metadata of the project is at /work/meta. When pytest cannot start, every
-requested test is `errored` with the last error its output names.
+has the overlay laid over it. A `src` layout imports its packages from `src/` first and its top-level test helpers
+from the tree after it. The stand-in metadata of the project is at /work/meta. When pytest cannot start, every
+requested test is `errored` with the last error its output names, or with its last line when it names none.
 
 A pytest plugin that a dependency registers, and that cannot import in this environment, stops pytest before any test
 runs. When the first session gives no results, a second one runs with plugin autoloading off, so such a plugin costs
@@ -28,8 +29,7 @@ def import_path(request):
     paths = [os.path.join(WORK, "meta")]
     if request["source_root"]:
         paths.append(os.path.join(TREE, request["source_root"]))
-    else:
-        paths.append(TREE)
+    paths.append(TREE)
     paths.append(PLUGIN_DIRECTORY)
     return os.pathsep.join(paths)
 
@@ -43,8 +43,15 @@ def files_of(nodes):
     return found
 
 
+def last_line(output):
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if not lines:
+        return None
+    return lines[-1][:200]
+
+
 def last_error(output):
-    found = ("SessionError", None)
+    found = ("SessionError", last_line(output))
     for line in output.splitlines():
         matched = FINAL_ERROR.match(line.strip())
         if matched is not None:

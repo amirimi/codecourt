@@ -29,7 +29,7 @@ class OneFileTree:
 @pytest.mark.live
 def test_a_test_run_has_no_network(tmp_path, policy):
     environments = DockerEnvironments(image=policy.tests_sandbox.image, home=tmp_path / "home", cache_bytes=policy.tests_sandbox.cache_bytes)
-    spec = EnvironmentSpec(id="es_network", python="3.12.16", requirements=("pytest",), exclude_newer=date(2025, 1, 1), project=None, source_root="")
+    spec = EnvironmentSpec(id="es_network", python="3.12.16", requirements=("pytest",), exclude_newer=date(2025, 1, 1), project=None, source_root="", plugins=())
     lock = environments.resolve(spec)
     assert lock.status == "resolved"
     runner = DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=OneFileTree(), runner=runner_sha256())

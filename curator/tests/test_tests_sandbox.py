@@ -13,7 +13,7 @@ from curator.services.ports import ReplayMiss, SuiteRun
 
 
 NODE = "tests/test_x.py::test_y"
-SPEC = EnvironmentSpec(id="es_1", python="3.12.16", requirements=("pytest",), exclude_newer=date(2024, 1, 1), project="pkg", source_root="")
+SPEC = EnvironmentSpec(id="es_1", python="3.12.16", requirements=("pytest",), exclude_newer=date(2024, 1, 1), project="pkg", source_root="", plugins=())
 LOCK = EnvironmentLock(id="env_1", spec="es_1", python="3.12.16", status="resolved", pins=("pytest==8.0.0",), dropped=(), detail="")
 
 
@@ -49,7 +49,7 @@ def test_the_overlay_writes_and_deletes_inside_the_tree_and_refuses_to_leave_it(
 
 
 def test_the_stand_in_metadata_names_the_project(tmp_path: Path):
-    stand_in_metadata(tmp_path, "my-pkg")
+    stand_in_metadata(tmp_path, "my-pkg", ())
     assert (tmp_path / "my_pkg-0.0.0.dist-info" / "METADATA").read_text().splitlines()[1] == "Name: my-pkg"
 
 
@@ -57,3 +57,13 @@ def test_replay_refuses_a_run_it_never_recorded(tmp_path: Path):
     runner = RecordedTestRunner(inner=None, store=FileStore(tmp_path / "store"), run_id="replay", runner="runner", image="image")
     with pytest.raises(ReplayMiss):
         runner.run(run())
+
+
+def test_the_stand_in_metadata_registers_the_project_s_pytest_plugins(tmp_path: Path):
+    stand_in_metadata(tmp_path, "anyio", ("anyio = anyio.pytest_plugin",))
+    assert (tmp_path / "anyio-0.0.0.dist-info" / "entry_points.txt").read_text() == "[pytest11]\nanyio = anyio.pytest_plugin\n"
+
+
+def test_the_stand_in_metadata_writes_no_entry_points_without_plugins(tmp_path: Path):
+    stand_in_metadata(tmp_path, "my-pkg", ())
+    assert not (tmp_path / "my_pkg-0.0.0.dist-info" / "entry_points.txt").exists()

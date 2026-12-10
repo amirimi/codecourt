@@ -246,3 +246,43 @@ def test_a_conventional_file_wins_over_the_root_requirements_file():
     found = project_inputs(files, (), "requests")
     assert "nose" in found.requirements
     assert "trustme" not in found.requirements
+
+
+ANYIO_PYPROJECT = '''
+[project]
+name = "anyio"
+dependencies = ["idna>=2.8", "sniffio>=1.1"]
+
+[project.entry-points]
+pytest11 = {anyio = "anyio.pytest_plugin"}
+console_scripts = {anyio = "anyio.cli:main"}
+'''
+
+ANYIO_SETUP_CFG = '''
+[metadata]
+name = anyio
+
+[options.entry_points]
+pytest11 =
+    anyio = anyio.pytest_plugin
+'''
+
+ANYIO_SETUP_PY = """
+from setuptools import setup
+setup(name='anyio', entry_points={'pytest11': ['anyio = anyio.pytest_plugin']})
+"""
+
+
+def test_the_project_s_own_pytest_plugin_is_read_from_each_metadata_file():
+    for name, text in (("pyproject.toml", ANYIO_PYPROJECT), ("setup.cfg", ANYIO_SETUP_CFG), ("setup.py", ANYIO_SETUP_PY)):
+        assert project_inputs({name: text}, (), "anyio").plugins == ("anyio = anyio.pytest_plugin",), name
+
+
+def test_the_spec_carries_the_plugins_and_its_id_follows_them():
+    inputs = project_inputs({"pyproject.toml": ANYIO_PYPROJECT}, (), "anyio")
+    without = project_inputs({"pyproject.toml": ANYIO_PYPROJECT.split("[project.entry-points]")[0]}, (), "anyio")
+    spec = environment_spec(inputs, date(2024, 6, 1), INTERPRETERS, "src")
+    other = environment_spec(without, date(2024, 6, 1), INTERPRETERS, "src")
+    assert not isinstance(spec, Unresolved) and not isinstance(other, Unresolved)
+    assert spec.plugins == ("anyio = anyio.pytest_plugin",) and other.plugins == ()
+    assert spec.id != other.id

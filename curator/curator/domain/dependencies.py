@@ -29,6 +29,7 @@ from curator.domain.contracts import Frozen, short_id
 
 ROOT_REQUIREMENTS = "requirements.txt"
 TEST_RUNNER = "pytest"
+PLUGIN_GROUP = "pytest11"
 CONVENTIONAL_FILES = ("requirements-dev.txt", "dev-requirements.txt", "test-requirements.txt", "requirements-test.txt", "requirements-tests.txt")
 CONVENTIONAL_DIRECTORY = "requirements"
 CONVENTIONAL_PREFIX = "test"
@@ -56,7 +57,8 @@ class Interpreter(Frozen):
 
 class EnvironmentSpec(Frozen):
     """What to resolve for one revision: an interpreter, requirements, the date nothing newer may be installed from,
-    the project's distribution name for its stand-in metadata, and the directory its packages import from."""
+    the project's distribution name and pytest plugins for its stand-in metadata, and the directory its packages import
+    from."""
 
     id: str
     python: str
@@ -64,6 +66,7 @@ class EnvironmentSpec(Frozen):
     exclude_newer: date
     project: str | None
     source_root: str
+    plugins: tuple[str, ...]
 
 
 class Unresolved(Frozen):
@@ -99,6 +102,7 @@ class ProjectInputs:
     extras: dict[str, tuple[str, ...]]
     requires_python: str | None
     dropped: tuple[str, ...]
+    plugins: tuple[str, ...]
 
     @property
     def requirements(self) -> tuple[str, ...]:
@@ -113,6 +117,7 @@ class Metadata:
     extras: dict[str, list[str]] | None = None
     groups: dict[str, list[str]] | None = None
     requires_python: str | None = None
+    plugins: list[str] | None = None
 
     def merge(self, other: Metadata) -> None:
         if self.name is None:
@@ -127,6 +132,8 @@ class Metadata:
             self.groups = other.groups
         if self.requires_python is None:
             self.requires_python = other.requires_python
+        if self.plugins is None:
+            self.plugins = other.plugins
 
 
 def string_list(value: object) -> list[str] | None:
@@ -135,6 +142,16 @@ def string_list(value: object) -> list[str] | None:
     if isinstance(value, list) and all(isinstance(item, str) for item in value):
         return list(value)
     return None
+
+
+def entry_lines(value: object) -> list[str] | None:
+    """Entry points of one group as `name = value` lines, from a table, a list of lines or an ini block."""
+    if isinstance(value, dict) and all(isinstance(key, str) and isinstance(item, str) for key, item in value.items()):
+        return [f"{key} = {item}" for key, item in value.items()]
+    listed = string_list(value)
+    if listed is None:
+        return None
+    return [" = ".join(part.strip() for part in line.split("=", 1)) for line in listed if "=" in line]
 
 
 def pyproject_metadata(text: str) -> Metadata:
@@ -159,6 +176,9 @@ def pyproject_metadata(text: str) -> Metadata:
     requires = project.get("requires-python")
     if isinstance(requires, str):
         found.requires_python = requires
+    entry_points = project.get("entry-points")
+    if isinstance(entry_points, dict):
+        found.plugins = entry_lines(entry_points.get(PLUGIN_GROUP))
     return found
 
 
@@ -193,6 +213,8 @@ def setup_cfg_metadata(text: str) -> Metadata:
         found.requires_python = parser.get("options", "python_requires").strip() or None
     if parser.has_section("options.extras_require"):
         found.extras = {key: string_list(value) or [] for key, value in parser.items("options.extras_require")}
+    if parser.has_option("options.entry_points", PLUGIN_GROUP):
+        found.plugins = entry_lines(parser.get("options.entry_points", PLUGIN_GROUP))
     return found
 
 
@@ -278,6 +300,9 @@ def setup_py_metadata(text: str) -> Metadata:
     requires = values.get("python_requires")
     if isinstance(requires, str):
         found.requires_python = requires
+    entry_points = values.get("entry_points")
+    if isinstance(entry_points, dict):
+        found.plugins = entry_lines(entry_points.get(PLUGIN_GROUP))
     return found
 
 
@@ -507,6 +532,7 @@ def project_inputs(files: dict[str, str], named_files: tuple[str, ...], fallback
         extras=extras,
         requires_python=found.requires_python,
         dropped=tuple(collected.dropped),
+        plugins=tuple(found.plugins or ()),
     )
 
 
@@ -539,5 +565,5 @@ def environment_spec(inputs: ProjectInputs, committed: date, interpreters: tuple
         return Unresolved(detail=f"no interpreter the image holds satisfies {inputs.requires_python}")
     requirements = (*inputs.requirements, RUNNER)
     exclude_newer = max(committed, interpreter.released + WHEELS_SETTLE)
-    identifier = short_id("es", interpreter.version, *requirements, exclude_newer.isoformat(), inputs.name or "", source_root)
-    return EnvironmentSpec(id=identifier, python=interpreter.version, requirements=requirements, exclude_newer=exclude_newer, project=inputs.name, source_root=source_root)
+    identifier = short_id("es", interpreter.version, *requirements, exclude_newer.isoformat(), inputs.name or "", source_root, *inputs.plugins)
+    return EnvironmentSpec(id=identifier, python=interpreter.version, requirements=requirements, exclude_newer=exclude_newer, project=inputs.name, source_root=source_root, plugins=inputs.plugins)

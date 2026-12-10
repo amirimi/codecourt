@@ -42,7 +42,7 @@ def suite_probe(identifier: str, revision: str) -> Probe:
 
 
 def test_tests_rows_from_two_changes_run_in_one_batch_per_overlay_at_every_revision():
-    spec = EnvironmentSpec(id="s", python="3.12", requirements=(), exclude_newer=date(2024, 1, 1), project=None, source_root="")
+    spec = EnvironmentSpec(id="s", python="3.12", requirements=(), exclude_newer=date(2024, 1, 1), project=None, source_root="", plugins=())
     lock = EnvironmentLock(id="l", spec="s", python="3.12", status="resolved", pins=(), dropped=(), detail="")
     runner = Runner()
     tier = SecondTier(
