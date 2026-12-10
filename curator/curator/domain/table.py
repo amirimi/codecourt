@@ -85,13 +85,26 @@ def barren(table: Table) -> Barren | None:
         return "no_flip"
     return None
 
+OWN_TREE = "/work/tree/"
+IMPORT_ERRORS = frozenset({"ImportError", "ModuleNotFoundError"})
+
+
+def own_import_failure(observation: Observation) -> bool:
+    """A test that cannot import a name from the revision's own tree, as a change's test file laid over an older
+    revision cannot import the name the change added. The import failure is that revision's behaviour."""
+    return observation.exception in IMPORT_ERRORS and observation.detail is not None and OWN_TREE in observation.detail
+
+
 def cell_of(observation: Observation, repeats: int) -> str | None:
     """What a table cell holds for one observation. An error a changed signature would give says nothing about the
     code, as the build reads it, so it is left unobserved. A method's instance skips `__init__` in the harness and
-    raises `AttributeError` there for that reason. A failing test names its exception, so a change from one failure to
-    another shows. A cell run fewer times than the policy's repeats is unobserved too."""
+    raises `AttributeError` there for that reason. A test that cannot import a name from the revision's own tree is a
+    failure, and one the environment cannot satisfy is unobserved. A failing test names its exception, so a change
+    from one failure to another shows. A cell run fewer times than the policy's repeats is unobserved too."""
     if observation.repeats < repeats:
         return None
+    if observation.outcome in ("failed", "errored") and own_import_failure(observation):
+        return f"failed {observation.exception}"
     match observation.outcome:
         case "value":
             return json.dumps(observation.value, sort_keys=True)

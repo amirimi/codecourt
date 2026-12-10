@@ -146,3 +146,28 @@ def test_test_runs_stop_at_the_change_that_spends_their_budget_and_leave_the_res
     left = observed_while_budget_lasts(changes, observe)
     assert ran == ["a", "b"]
     assert [change.sha for change in left] == ["b", "c"]
+
+
+def test_an_import_the_revision_s_own_tree_cannot_satisfy_is_a_failure():
+    own = "cannot import name 'create_blocking_portal' from 'anyio' (/work/tree/src/anyio/__init__.py)"
+    assert cell_of(observation("errored", exception="ImportError", detail=own), 2) == "failed ImportError"
+    assert cell_of(observation("failed", exception="ImportError", detail=own), 2) == "failed ImportError"
+
+
+def test_an_import_the_environment_cannot_satisfy_stays_unobserved():
+    environment = "cannot import name 'HTTPScope' from 'hypercorn.typing' (/env/lib/python3.12/site-packages/hypercorn/typing.py)"
+    assert cell_of(observation("errored", exception="ImportError", detail=environment), 2) is None
+    assert cell_of(observation("errored", exception="ModuleNotFoundError", detail="No module named 'trustme'"), 2) is None
+
+
+def test_an_import_failure_flips_to_a_pass_where_the_change_adds_the_name():
+    table = Table(
+        lineage="l",
+        revisions=("c",),
+        parents={"c": "p"},
+        paths={"c": "src/anyio/_core.py"},
+        tested=("c",),
+        rows=(Row(key="t", label="t", introduced_by="c", tier="tests", args=(), test=None),),
+        cells={("t", "p"): "failed ImportError", ("t", "c"): "passed"},
+    )
+    assert table.flips_at("c") == ("t",)
