@@ -3,7 +3,8 @@
 bound to literals at module level, count.
 
 Runtime requirements always count. Test requirements come from the first source that has any: the files the profile
-names, then the conventional requirement files, then tox's base test environment, then the noxfile's test sessions,
+names, then the conventional requirement files, then a root `requirements.txt` that names pytest, then tox's base
+test environment, then the noxfile's test sessions,
 then `tests_require` with the extras and dependency groups named for tests, then those named `dev`. A line naming the project itself expands to its runtime requirements and the extras it
 asks for, because the project is never installed."""
 
@@ -26,6 +27,8 @@ from packaging.utils import canonicalize_name
 from curator.domain.contracts import Frozen, short_id
 
 
+ROOT_REQUIREMENTS = "requirements.txt"
+TEST_RUNNER = "pytest"
 CONVENTIONAL_FILES = ("requirements-dev.txt", "dev-requirements.txt", "test-requirements.txt", "requirements-test.txt", "requirements-tests.txt")
 CONVENTIONAL_DIRECTORY = "requirements"
 CONVENTIONAL_PREFIX = "test"
@@ -407,6 +410,18 @@ def requirement_includes(path: str, text: str) -> tuple[str, ...]:
     return ()
 
 
+def names_test_runner(text: str) -> bool:
+    """Whether a requirement file lists pytest itself, which marks a root `requirements.txt` as the test environment."""
+    for raw in text.splitlines():
+        try:
+            requirement = Requirement(requirement_line(raw))
+        except InvalidRequirement:
+            continue
+        if canonicalize_name(requirement.name) == TEST_RUNNER:
+            return True
+    return False
+
+
 def found_any(collected: Collected) -> bool:
     return bool(collected.requirements) or collected.asked_project
 
@@ -418,6 +433,8 @@ def requirements_for_tests(files: dict[str, str], named_files: tuple[str, ...], 
     if not paths:
         paths = [path for path in CONVENTIONAL_FILES if path in files]
         paths.extend(sorted(path for path in files if PurePosixPath(path).parent.name == CONVENTIONAL_DIRECTORY and PurePosixPath(path).name.startswith(CONVENTIONAL_PREFIX)))
+    if not paths and names_test_runner(files.get(ROOT_REQUIREMENTS, "")):
+        paths = [ROOT_REQUIREMENTS]
     for path in paths:
         read_file(files, path, collected, 0)
     if paths:

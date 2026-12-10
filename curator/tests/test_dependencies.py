@@ -213,3 +213,36 @@ def test_tox_factor_conditions_keep_only_the_test_values():
 def test_a_tox_environment_substitution_takes_its_default():
     files = {"tox.ini": "[testenv]\nextras = {env:TOX_AP_TEST_EXTRAS:tests}\n", "setup.py": "from setuptools import setup\nsetup(name='attrs', extras_require={'tests': ['hypothesis']})\n"}
     assert project_inputs(files, (), "attrs").requirements == ("hypothesis",)
+
+
+HTTPX_2019_REQUIREMENTS = """-e .
+
+# Optional
+brotlipy==0.7.*
+
+black --no-binary=regex
+pytest
+pytest-asyncio
+trustme
+uvicorn
+"""
+
+
+def test_a_root_requirements_file_that_names_pytest_gives_the_test_requirements():
+    files = {"setup.py": "from setuptools import setup\nsetup(name='httpx', install_requires=['h11'])\n", "requirements.txt": HTTPX_2019_REQUIREMENTS}
+    found = project_inputs(files, (), "httpx")
+    assert {"trustme", "uvicorn", "pytest", "pytest-asyncio", "h11"} <= set(found.requirements)
+
+
+def test_a_root_requirements_file_without_pytest_is_no_test_source():
+    files = {"setup.py": SETUP_PY_2018, "requirements.txt": "certifi\nidna\n"}
+    found = project_inputs(files, (), "requests")
+    assert "certifi" not in found.requirements
+    assert "pytest-mock" in found.requirements
+
+
+def test_a_conventional_file_wins_over_the_root_requirements_file():
+    files = {"setup.py": SETUP_PY_2018, "requirements-dev.txt": "nose\n", "requirements.txt": "pytest\ntrustme\n"}
+    found = project_inputs(files, (), "requests")
+    assert "nose" in found.requirements
+    assert "trustme" not in found.requirements

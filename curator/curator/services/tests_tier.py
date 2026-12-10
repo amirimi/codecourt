@@ -16,6 +16,7 @@ from curator.domain.dependencies import (
     CONVENTIONAL_DIRECTORY,
     CONVENTIONAL_FILES,
     METADATA_FILES,
+    ROOT_REQUIREMENTS,
     RUNNER_FILES,
     EnvironmentLock,
     EnvironmentSpec,
@@ -40,7 +41,7 @@ MOST_DEPENDENCY_FILES = 24
 
 def dependency_files(git: GitObjects, revision: str, profile: Profile) -> dict[str, str]:
     """The files a revision's environment is read from, with the requirement files they include."""
-    pending = [*METADATA_FILES, *RUNNER_FILES, *CONVENTIONAL_FILES, *profile.test_requirements]
+    pending = [*METADATA_FILES, *RUNNER_FILES, ROOT_REQUIREMENTS, *CONVENTIONAL_FILES, *profile.test_requirements]
     pending.extend(path for path in git.paths(revision, CONVENTIONAL_DIRECTORY) if path.endswith(".txt"))
     files: dict[str, str] = {}
     tried: set[str] = set()
