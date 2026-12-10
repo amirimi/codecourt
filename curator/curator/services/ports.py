@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
 from curator.domain.profile import Profile
 from curator.domain.runs import ModelCall
+from curator.domain.search_copy import CopyKind, SearchEntry
 
 from curator.domain.contracts import (
     ArtifactVersion,
@@ -215,6 +216,16 @@ class CaseAdapter(Protocol):
     def render(self, plan: JourneyPlan, evidence: Evidence) -> CaseDraft | Unrendered: ...
 
     def check(self, tree: Path) -> tuple[GateResult, ...]: ...
+
+
+class Copywriter(Protocol):
+    """The search entry of one page a delivery adds, from the page's material, or `CopyRefused` with the reason."""
+
+    def draft(self, kind: CopyKind, material: str) -> SearchEntry: ...
+
+
+class CopyRefused(RuntimeError):
+    """The model gave no search entry within the contract's limits, with the reason."""
 
 
 class ModelRefused(RuntimeError):

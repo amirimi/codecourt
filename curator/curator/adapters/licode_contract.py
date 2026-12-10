@@ -33,6 +33,7 @@ class CaseContract:
     check_module: str
     fixtures: str
     journey_stats: str
+    search_copy: str
     delivered_paths: tuple[str, ...]
     delivery_tests: tuple[str, ...]
     delivery_test_filter: str
@@ -53,6 +54,8 @@ class CaseContract:
     max_aside: int
     max_quote: int
     max_quote_sentences: int
+    max_search_title: int
+    max_search_description: int
     sentence_count: Callable[[str], int]
     quote_sentences: Callable[[str], int]
     plain: Callable[[str], str]
@@ -127,6 +130,7 @@ def read_contract(values: dict[str, Any], root: Path) -> CaseContract:
         check_module=text(values, "CHECK_MODULE"),
         fixtures=text(values, "FIXTURES"),
         journey_stats=text(values, "JOURNEY_STATS"),
+        search_copy=text(values, "SEARCH_COPY"),
         delivered_paths=texts(values, "DELIVERED_PATHS"),
         delivery_tests=texts(values, "DELIVERY_TESTS"),
         delivery_test_filter=text(values, "DELIVERY_TEST_FILTER"),
@@ -147,6 +151,8 @@ def read_contract(values: dict[str, Any], root: Path) -> CaseContract:
         max_aside=number(values, "MAX_ASIDE"),
         max_quote=number(values, "MAX_QUOTE"),
         max_quote_sentences=number(values, "MAX_QUOTE_SENTENCES"),
+        max_search_title=number(values, "MAX_SEARCH_TITLE"),
+        max_search_description=number(values, "MAX_SEARCH_DESCRIPTION"),
         sentence_count=rule(values, "sentence_count"),
         quote_sentences=rule(values, "quote_sentences"),
         plain=rule(values, "plain"),

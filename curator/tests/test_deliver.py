@@ -20,6 +20,8 @@ from curator.domain.profile import Profile
 from curator.adapters.delivery import curator_cases
 from curator.adapters.licode_contract import Checkout
 from curator.domain.review_body import review_body
+from curator.domain.search_copy import CopyKind, SearchEntry
+from curator.services.ports import CopyRefused
 from curator.services.deliver import Layout, deliver
 from curator.services.write import write_case
 from tests.acceptance.fixture_tree import HAND_WRITTEN_PAIR, scratch_tree
@@ -56,6 +58,11 @@ class Repository:
             stats = root / self.licode.contract.journey_stats
             stats.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(self.licode.root / self.licode.contract.journey_stats, stats)
+            copy = root / self.licode.contract.search_copy
+            held = yaml.safe_load((self.licode.root / self.licode.contract.search_copy).read_text())
+            journeys = {key: entry for key, entry in held["journeys"].items() if (root / "app" / "fixtures" / "journeys" / f"{key}.yaml").is_file()}
+            cases = {key: entry for key, entry in held["cases"].items() if (root / "app" / "fixtures" / "cases" / key).is_dir()}
+            copy.write_text(yaml.safe_dump({"pages": held["pages"], "journeys": journeys, "cases": cases}, sort_keys=False, allow_unicode=True))
         return root
 
     def branch(self, name: str) -> Path:
@@ -121,6 +128,21 @@ class Checks:
         return (self.result,)
 
 
+@dataclass
+class Copywriter:
+    """Drafts a numbered entry for every page, and records the material it was given."""
+
+    asked: list[tuple[str, str]] = field(default_factory=list)
+    refuse: str | None = None
+
+    def draft(self, kind: CopyKind, material: str) -> SearchEntry:
+        if self.refuse is not None:
+            raise CopyRefused(self.refuse)
+        self.asked.append((kind, material))
+        number = len(self.asked)
+        return SearchEntry(title=f"{kind} title {number}", description=f"The {kind} description {number}.")
+
+
 def built(licode: Checkout, scratch: Path, profile: Profile, count: int) -> tuple[Path, list[str]]:
     """A store's fixture tree holding `count` built challenges, the first written first."""
     tree = scratch_tree(licode, scratch / "built", HAND_WRITTEN_PAIR)
@@ -142,13 +164,13 @@ def profiles(profile: Profile) -> dict[str, Profile]:
 
 
 def layout(licode: Checkout) -> Layout:
-    return Layout(fixtures=PurePosixPath(licode.contract.fixtures), stats=PurePosixPath(licode.contract.journey_stats))
+    return Layout(fixtures=PurePosixPath(licode.contract.fixtures), stats=PurePosixPath(licode.contract.journey_stats), search_copy=PurePosixPath(licode.contract.search_copy))
 
 
 def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pull_request(tmp_path, requests_profile, licode):
     tree, keys = built(licode, tmp_path, requests_profile, 2)
     repository, pulls, checks = Repository(scratch=tmp_path, licode=licode), Pulls(), Checks(result=PASSING)
-    delivery = deliver(tree, repository, pulls, checks, POLICY, profiles(requests_profile), layout(licode), TODAY)
+    delivery = deliver(tree, repository, pulls, checks, Copywriter(), POLICY, profiles(requests_profile), layout(licode), TODAY)
     branch = f"curator/2026-11-18-{keys[0]}"
     assert repository.branches == [branch]
     assert [message for message, _ in repository.commits] == [f"Add the curated case {key}" for key in keys]
@@ -168,7 +190,7 @@ def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pu
 def test_a_second_delivery_with_nothing_new_makes_no_branch(tmp_path, requests_profile, licode):
     tree, keys = built(licode, tmp_path, requests_profile, 1)
     repository = Repository(scratch=tmp_path, licode=licode)
-    delivery = deliver(tree, repository, Pulls(carried=frozenset(keys)), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    delivery = deliver(tree, repository, Pulls(carried=frozenset(keys)), Checks(result=PASSING), Copywriter(), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.branches == []
     assert delivery.lines() == ["nothing new to deliver"]
 
@@ -177,7 +199,7 @@ def test_a_failing_check_stops_before_the_push_and_discards_the_branch(tmp_path,
     tree, _ = built(licode, tmp_path, requests_profile, 1)
     repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
     failing = Checks(result=GateResult(id="L1", passed=False, detail="case.yaml: unknown field"))
-    delivery = deliver(tree, repository, pulls, failing, POLICY, profiles(requests_profile), layout(licode), TODAY)
+    delivery = deliver(tree, repository, pulls, failing, Copywriter(), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.pushed == [] and pulls.opened == []
     assert repository.discarded == repository.branches
     assert delivery.failed
@@ -187,7 +209,7 @@ def test_a_failing_check_stops_before_the_push_and_discards_the_branch(tmp_path,
 def test_a_third_challenge_waits_for_the_next_delivery_and_is_named(tmp_path, requests_profile, licode):
     tree, keys = built(licode, tmp_path, requests_profile, 3)
     repository = Repository(scratch=tmp_path, licode=licode)
-    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), Copywriter(), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert len(repository.commits) == 2
     assert f"{keys[2]}\tleft for the next delivery" in delivery.lines()
 
@@ -219,7 +241,7 @@ def test_only_open_curator_pull_requests_carry_cases_and_a_case_is_its_folder_un
 def test_cards_that_do_not_render_stop_the_delivery_before_any_commit_or_push(tmp_path, requests_profile, licode):
     tree, _ = built(licode, tmp_path, requests_profile, 1)
     repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
-    delivery = deliver(tree, repository, pulls, Checks(result=PASSING, cards=False), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    delivery = deliver(tree, repository, pulls, Checks(result=PASSING, cards=False), Copywriter(), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.commits == [] and repository.pushed == [] and pulls.opened == []
     assert repository.discarded == repository.branches
     assert delivery.failed and "@playwright/test" in delivery.lines()[-1]
@@ -230,10 +252,10 @@ def test_a_case_the_base_holds_is_skipped_when_unchanged_and_blocked_when_rebuil
     repository = Repository(scratch=tmp_path, licode=licode)
     held = repository.base() / "app" / "fixtures" / "cases" / keys[0]
     shutil.copytree(tree / "cases" / keys[0], held)
-    unchanged = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    unchanged = deliver(tree, repository, Pulls(), Checks(result=PASSING), Copywriter(), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert unchanged.lines() == ["nothing new to deliver"]
     (held / "evidence" / "bundle.json").write_text("{}\n")
-    rebuilt = deliver(tree, repository, Pulls(), Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    rebuilt = deliver(tree, repository, Pulls(), Checks(result=PASSING), Copywriter(), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.branches == [] and repository.commits == []
     assert rebuilt.lines() == [f"{keys[0]}\tblocked: case_exists: the base already holds this case, and the curator never edits it"]
 
@@ -242,7 +264,7 @@ def test_a_branch_that_changes_an_existing_file_stops_before_the_push(tmp_path, 
     tree, keys = built(licode, tmp_path, requests_profile, 1)
     repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
     existing = "app/fixtures/journeys/requests-credentials.yaml"
-    delivery = deliver(tree, repository, pulls, Checks(result=PASSING, touches=existing), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    delivery = deliver(tree, repository, pulls, Checks(result=PASSING, touches=existing), Copywriter(), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert repository.pushed == [] and pulls.opened == []
     assert repository.discarded == repository.branches
     assert delivery.lines()[-1] == f"stopped before the push: touches_catalogue: the branch changes {existing}"
@@ -262,7 +284,7 @@ def test_flags_and_templated_slots_block_nothing_and_head_the_body(tmp_path, req
     quality = bundle.quality.model_copy(update={"templated_slots": ("accept.response",)})
     rebundled(tree, keys[0], {"quality": quality, "flags": (EditorialFlag(flag="answer_given_away", text="the port check"),)})
     repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
-    delivery = deliver(tree, repository, pulls, Checks(result=PASSING), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    delivery = deliver(tree, repository, pulls, Checks(result=PASSING), Copywriter(), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert [message for message, _ in repository.commits] == [f"Add the curated case {key}" for key in keys]
     assert delivery.url is not None
     body = pulls.opened[0][2]
@@ -270,3 +292,26 @@ def test_flags_and_templated_slots_block_nothing_and_head_the_body(tmp_path, req
     assert notes < body.index(f"## {keys[0]}")
     assert f"- `{keys[0]}`:\n  - Editorial flag `answer_given_away`: the port check\n  - Templated slot `accept.response`" in body
     assert f"- `{keys[1]}`: no editorial flag, templated slot or unsure review answer" in body
+
+
+def test_each_new_journey_and_case_gets_drafted_search_copy_dated_the_delivery_day(tmp_path, requests_profile, licode):
+    tree, keys = built(licode, tmp_path, requests_profile, 2)
+    repository, copywriter = Repository(scratch=tmp_path, licode=licode), Copywriter()
+    delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), copywriter, POLICY, profiles(requests_profile), layout(licode), TODAY)
+    assert not delivery.failed
+    assert [kind for kind, _ in copywriter.asked] == ["journey", "case", "case"]
+    assert "key: requests-credentials-2" in copywriter.asked[0][1]
+    assert f"key: {keys[0]}" in copywriter.asked[1][1] and "repository: psf/requests" in copywriter.asked[1][1]
+    held = yaml.safe_load((tmp_path / "branch-1" / licode.contract.search_copy).read_text())
+    assert held["journeys"]["requests-credentials-2"] == {"title": "journey title 1", "description": "The journey description 1."}
+    assert held["cases"][keys[1]] == {"title": "case title 3", "description": "The case description 3.", "published": TODAY}
+    base = yaml.safe_load((repository.base() / licode.contract.search_copy).read_text())
+    assert all(held["cases"][key] == entry for key, entry in base["cases"].items())
+
+
+def test_copy_the_model_cannot_draft_stops_the_delivery_before_any_commit_or_push(tmp_path, requests_profile, licode):
+    tree, _ = built(licode, tmp_path, requests_profile, 1)
+    repository, pulls = Repository(scratch=tmp_path, licode=licode), Pulls()
+    delivery = deliver(tree, repository, pulls, Checks(result=PASSING), Copywriter(refuse="the title runs 61 characters, past 60"), POLICY, profiles(requests_profile), layout(licode), TODAY)
+    assert delivery.stopped == "search_copy: the title runs 61 characters, past 60"
+    assert repository.commits == [] and repository.pushed == [] and pulls.opened == []

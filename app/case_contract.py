@@ -3,8 +3,9 @@
 The curator loads this file from a LiCode checkout by its path, so it imports nothing beyond the standard library. It
 builds the app's environment from `REQUIREMENTS` at `PYTHON`, checks a fixture tree with `CHECK_MODULE`, runs each
 case's evidence through `EVIDENCE_HARNESS`, and before a delivery runs `DELIVERY_TESTS` and renders the link-preview
-cards. The loader in `app/practice.py` and the quote check in `app/case_sources.py` take their limits and counting
-rules from here. A change that a case written at `CASE_FORMAT` would fail must raise `CASE_FORMAT`.
+cards. A delivery adds the search copy of each journey and case it brings to `SEARCH_COPY`, within its limits. The
+loader in `app/practice.py` and the quote check in `app/case_sources.py` take their limits and counting rules from
+here. A change that a case written at `CASE_FORMAT` would fail must raise `CASE_FORMAT`.
 """
 
 from __future__ import annotations
@@ -19,9 +20,11 @@ EVIDENCE_HARNESS = "app/evidence_harness.py"
 CHECK_MODULE = "app.check_fixtures"
 FIXTURES = "app/fixtures"
 JOURNEY_STATS = "docs/journey-stats.sql"
-DELIVERED_PATHS = ("app/fixtures", "docs/journey-stats.sql", "frontend/public/og")
+SEARCH_COPY = "app/search_copy.yaml"
+DELIVERED_PATHS = ("app/fixtures", "docs/journey-stats.sql", "frontend/public/og", SEARCH_COPY)
 DELIVERY_TESTS = (
     "tests/test_check_fixtures.py",
+    "tests/test_search_copy.py",
     "tests/test_journey_evidence.py",
     "tests/test_journey_stats.py::test_the_stats_file_keeps_every_journey_in_fixture_order",
     "tests/test_link_preview.py",
@@ -46,6 +49,8 @@ MAX_EVENT_TEXT = 320
 MAX_ASIDE = 240
 MAX_QUOTE = 320
 MAX_QUOTE_SENTENCES = 2
+MAX_SEARCH_TITLE = 60
+MAX_SEARCH_DESCRIPTION = 155
 
 INLINE_CODE = re.compile(r"`[^`]*`")
 PROSE_SENTENCE_END = re.compile(r"[.?!](?=\s+[A-Z`])")

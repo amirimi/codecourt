@@ -53,6 +53,7 @@ def parser() -> argparse.ArgumentParser:
     ranking.add_argument("--replay", action="store_true", help="Answer from the store alone.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
+    via_argument(delivering)
     licode_argument(delivering)
     tabling = actions.add_parser("table", help="Observe one function's behaviour table and the consequence of each change.")
     tabling.add_argument("profile")

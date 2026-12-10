@@ -14,6 +14,8 @@ removed either way. Nothing here merges."""
 from __future__ import annotations
 
 import shutil
+
+import yaml
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
@@ -23,7 +25,8 @@ from curator.domain.policy import DeliveryPolicy
 from curator.domain.profile import Profile
 from curator.domain.review_body import review_body
 from curator.domain.runs import CandidateRecord
-from curator.services.ports import AppChecks, DeliveryRepository, PullRequests
+from curator.domain.search_copy import JOURNEYS, SearchEntry, with_entries
+from curator.services.ports import AppChecks, Copywriter, CopyRefused, DeliveryRepository, PullRequests
 from curator.services.validate import first_failure
 from curator.services.write import case_folder, journey_stats, place, published_tracks
 
@@ -31,14 +34,15 @@ from curator.services.write import case_folder, journey_stats, place, published_
 
 @dataclass(frozen=True)
 class Layout:
-    """Where the checkout keeps its fixture tree and its stats file, as its case contract names them."""
+    """Where the checkout keeps its fixture tree, its stats file and its search copy, as its case contract names them."""
 
     fixtures: PurePosixPath
     stats: PurePosixPath
+    search_copy: PurePosixPath
 
     def editable(self) -> frozenset[str]:
-        """The existing files a delivery may change: the journey list and the stats file."""
-        return frozenset({str(self.fixtures / "journeys.yaml"), str(self.stats)})
+        """The existing files a delivery may change: the journey list, the stats file and the search copy."""
+        return frozenset({str(self.fixtures / "journeys.yaml"), str(self.stats), str(self.search_copy)})
 
 
 @dataclass(frozen=True)
@@ -126,16 +130,37 @@ def title(chosen: list[Candidate]) -> str:
     return f"Curated challenges for review: {chosen[0].key} and {len(chosen) - 1} more"
 
 
-def lay(root: Path, candidate: Candidate, layout: Layout, closed: frozenset[str]) -> None:
-    """Copy one challenge into the checkout's fixtures, place it in a track the base does not hold, and list it in the
-    stats file."""
+def lay(root: Path, candidate: Candidate, layout: Layout, closed: frozenset[str]) -> str:
+    """Copy one challenge into the checkout's fixtures, place it in a track the base does not hold, list it in the
+    stats file, and return the track."""
     fixtures = root / layout.fixtures
     shutil.copytree(candidate.folder, case_folder(fixtures, candidate.key))
-    place(fixtures, candidate.profile, (candidate.key,), candidate.paths(), closed)
+    track = place(fixtures, candidate.profile, (candidate.key,), candidate.paths(), closed)
     journey_stats(fixtures, root / layout.stats)
+    return track
 
 
-def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, policy: DeliveryPolicy, profiles: dict[str, Profile], layout: Layout, today: date) -> Delivery:
+def journey_material(fixtures: Path, track: str) -> str:
+    return (fixtures / "journeys" / f"{track}.yaml").read_text()
+
+
+def case_material(fixtures: Path, candidate: Candidate) -> str:
+    return f"repository: {candidate.profile.repository}\n{(case_folder(fixtures, candidate.key) / 'case.yaml').read_text()}"
+
+
+def add_copy(root: Path, layout: Layout, candidate: Candidate, track: str, copywriter: Copywriter, today: date) -> None:
+    """Draft the search copy of the case, and of its track when the copy holds none, and add both to the copy file."""
+    fixtures = root / layout.fixtures
+    path = root / layout.search_copy
+    text = path.read_text()
+    journeys: dict[str, SearchEntry] = {}
+    if track not in yaml.safe_load(text)[JOURNEYS]:
+        journeys[track] = copywriter.draft("journey", journey_material(fixtures, track))
+    cases = {candidate.key: copywriter.draft("case", case_material(fixtures, candidate))}
+    path.write_text(with_entries(text, journeys, cases, today))
+
+
+def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, copywriter: Copywriter, policy: DeliveryPolicy, profiles: dict[str, Profile], layout: Layout, today: date) -> Delivery:
     delivery = Delivery()
     waiting = candidates(tree, repository, pulls.open_cases(), profiles, layout, delivery)
     if not waiting:
@@ -146,7 +171,7 @@ def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, che
     branch = f"curator/{today.isoformat()}-{chosen[0].key}"
     root = repository.branch(branch)
     try:
-        opened(delivery, root, branch, chosen, repository, pulls, checks, layout)
+        opened(delivery, root, branch, chosen, Sending(repository=repository, pulls=pulls, checks=checks, copywriter=copywriter), layout, today)
     finally:
         repository.discard(root, branch)
     return delivery
@@ -158,26 +183,41 @@ def stop(delivery: Delivery, chosen: list[Candidate], reason: str) -> None:
         delivery.note(candidate.key, "stopped", reason)
 
 
-def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate], repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, layout: Layout) -> None:
-    """Commit each challenge with its cards, check that no existing file but the editable ones changed, check the
-    checkout, then push and open the pull request when every check passes."""
+@dataclass(frozen=True)
+class Sending:
+    """What a delivery acts through: the checkout's branches, the pull requests, LiCode's checks and the copywriter."""
+
+    repository: DeliveryRepository
+    pulls: PullRequests
+    checks: AppChecks
+    copywriter: Copywriter
+
+
+def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate], sending: Sending, layout: Layout, today: date) -> None:
+    """Commit each challenge with its cards and search copy, check that no existing file but the editable ones changed,
+    check the checkout, then push and open the pull request when every check passes."""
     closed = published_tracks(root / layout.fixtures)
     for candidate in chosen:
-        lay(root, candidate, layout, closed)
-        rendered = checks.render_cards(root)
+        track = lay(root, candidate, layout, closed)
+        try:
+            add_copy(root, layout, candidate, track, sending.copywriter, today)
+        except CopyRefused as refused:
+            stop(delivery, chosen, f"search_copy: {refused}")
+            return
+        rendered = sending.checks.render_cards(root)
         if not rendered.passed:
             stop(delivery, chosen, f"the cards did not render: {rendered.detail}")
             return
-        repository.commit(root, commit_message(candidate))
-    touched = sorted(set(repository.modified(root)) - layout.editable())
+        sending.repository.commit(root, commit_message(candidate))
+    touched = sorted(set(sending.repository.modified(root)) - layout.editable())
     if touched:
         stop(delivery, chosen, f"touches_catalogue: the branch changes {', '.join(touched)}")
         return
-    stopped = first_failure(checks.check(root, chosen[0].profile))
+    stopped = first_failure(sending.checks.check(root, chosen[0].profile))
     if stopped is not None:
         stop(delivery, chosen, f"{stopped.reason}: {stopped.detail}")
         return
-    repository.push(root, branch)
-    delivery.url = pulls.open(branch, title(chosen), review_body(tuple(candidate.bundle for candidate in chosen)))
+    sending.repository.push(root, branch)
+    delivery.url = sending.pulls.open(branch, title(chosen), review_body(tuple(candidate.bundle for candidate in chosen)))
     for candidate in chosen:
         delivery.note(candidate.key, "delivered", delivery.url)
