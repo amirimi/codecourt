@@ -7,12 +7,13 @@ from the tree after it. The stand-in metadata of the project is at /work/meta. W
 requested test is `errored` with the last error its output names, or with its last line when it names none.
 
 A mark the change's test file uses and the revision's configuration does not register is pytest's own warning, which a
-project's `filterwarnings = error` would turn into a failure, so it is ignored.
+project's `filterwarnings = error` would turn into a failure, so it is ignored from pytest 4.5, which names it.
 
 A pytest plugin that a dependency registers, and that cannot import in this environment, stops pytest before any test
 runs. When the first session gives no results, a second one runs with plugin autoloading off, so such a plugin costs
 only the tests that need its fixtures."""
 
+import importlib.metadata
 import json
 import os
 import re
@@ -26,7 +27,22 @@ OUT = "/tmp/curator-results.json"
 PLUGIN_DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 FINAL_ERROR = re.compile(r"^E\s+([A-Za-z_][\w.]*)(?::\s*(.*))?$")
 BATCH_SECONDS = 290
-PYTEST_NOISE = ("-W", "ignore::pytest.PytestUnknownMarkWarning")
+UNKNOWN_MARK = ("-W", "ignore::pytest.PytestUnknownMarkWarning")
+UNKNOWN_MARK_SINCE = (4, 5)
+VERSION_PREFIX = re.compile(r"^(\d+)\.(\d+)")
+
+
+def noise(version):
+    """The warnings pytest itself raises that the run ignores, for the pytest version installed. The unknown-mark
+    category exists from pytest 4.5, and an older pytest refuses a filter that names it."""
+    found = VERSION_PREFIX.match(version)
+    if found is None or (int(found.group(1)), int(found.group(2))) < UNKNOWN_MARK_SINCE:
+        return ()
+    return UNKNOWN_MARK
+
+
+def pytest_version():
+    return importlib.metadata.version("pytest")
 
 
 def import_path(request):
@@ -83,7 +99,7 @@ def session(request, autoload):
     )
     if not autoload:
         environment["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
-    command = [sys.executable, "-m", "pytest", "-p", "curator_trace", "-p", "no:cacheprovider", "-o", "addopts=", *PYTEST_NOISE, "-q", "--rootdir", TREE, *files_of(request["nodes"])]
+    command = [sys.executable, "-m", "pytest", "-p", "curator_trace", "-p", "no:cacheprovider", "-o", "addopts=", *noise(pytest_version()), "-q", "--rootdir", TREE, *files_of(request["nodes"])]
     try:
         finished = subprocess.run(command, cwd=TREE, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=BATCH_SECONDS // 2)
         output = finished.stdout.decode("utf-8", "replace")

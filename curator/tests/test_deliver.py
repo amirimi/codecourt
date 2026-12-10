@@ -299,12 +299,13 @@ def test_each_new_journey_and_case_gets_drafted_search_copy_dated_the_delivery_d
     repository, copywriter = Repository(scratch=tmp_path, licode=licode), Copywriter()
     delivery = deliver(tree, repository, Pulls(), Checks(result=PASSING), copywriter, POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert not delivery.failed
-    assert [kind for kind, _ in copywriter.asked] == ["journey", "case", "case"]
-    assert "key: requests-credentials-2" in copywriter.asked[0][1]
-    assert f"key: {keys[0]}" in copywriter.asked[1][1] and "repository: psf/requests" in copywriter.asked[1][1]
+    assert [kind for kind, _ in copywriter.asked] == ["case", "case", "journey"]
+    assert f"key: {keys[0]}" in copywriter.asked[0][1] and "repository: psf/requests" in copywriter.asked[0][1]
+    assert "key: requests-credentials-2" in copywriter.asked[2][1]
+    assert all(key in copywriter.asked[2][1] for key in keys)
     held = yaml.safe_load((tmp_path / "branch-1" / licode.contract.search_copy).read_text())
-    assert held["journeys"]["requests-credentials-2"] == {"title": "journey title 1", "description": "The journey description 1."}
-    assert held["cases"][keys[1]] == {"title": "case title 3", "description": "The case description 3.", "published": TODAY}
+    assert held["journeys"]["requests-credentials-2"] == {"title": "journey title 3", "description": "The journey description 3."}
+    assert held["cases"][keys[1]] == {"title": "case title 2", "description": "The case description 2.", "published": TODAY}
     base = yaml.safe_load((repository.base() / licode.contract.search_copy).read_text())
     assert all(held["cases"][key] == entry for key, entry in base["cases"].items())
 

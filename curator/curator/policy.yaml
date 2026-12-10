@@ -54,7 +54,7 @@ lineage:
   sandbox_seconds: 3600
   chain: 4
 tests_sandbox:
-  image: sha256:f49dee346542357634a1976d5cc0450e426d224be177b3bdeeffc6678dad58d6
+  image: sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db
   memory: 2g
   cpus: "1"
   test_seconds: 60

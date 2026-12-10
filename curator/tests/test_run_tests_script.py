@@ -42,5 +42,9 @@ def test_a_session_with_an_error_line_names_that_error():
     assert run_tests.last_error("collecting\nE   ModuleNotFoundError: No module named 'trustme'\n") == ("ModuleNotFoundError", "No module named 'trustme'")
 
 
-def test_pytest_ignores_a_mark_the_revision_does_not_register():
-    assert script().PYTEST_NOISE == ("-W", "ignore::pytest.PytestUnknownMarkWarning")
+def test_pytest_ignores_a_mark_the_revision_does_not_register_from_the_version_that_names_the_warning():
+    run_tests = script()
+    assert run_tests.noise("4.5.0") == ("-W", "ignore::pytest.PytestUnknownMarkWarning")
+    assert run_tests.noise("8.3.4") == ("-W", "ignore::pytest.PytestUnknownMarkWarning")
+    assert run_tests.noise("4.4.2") == ()
+    assert run_tests.noise("3.10.1") == ()

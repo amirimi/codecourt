@@ -490,7 +490,7 @@ def requirements_for_tests(files: dict[str, str], named_files: tuple[str, ...], 
     paths = list(named_files)
     if not paths:
         paths = [path for path in CONVENTIONAL_FILES if path in files]
-        paths.extend(sorted(path for path in files if PurePosixPath(path).parent.name == CONVENTIONAL_DIRECTORY and PurePosixPath(path).name.startswith(CONVENTIONAL_PREFIX)))
+        paths.extend(sorted(path for path in files if PurePosixPath(path).parent == PurePosixPath(CONVENTIONAL_DIRECTORY) and PurePosixPath(path).name.startswith(CONVENTIONAL_PREFIX)))
     if not paths and names_test_runner(files.get(ROOT_REQUIREMENTS, "")):
         paths = [ROOT_REQUIREMENTS]
     for path in paths:

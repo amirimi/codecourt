@@ -25,7 +25,7 @@ from curator.domain.policy import DeliveryPolicy
 from curator.domain.profile import Profile
 from curator.domain.review_body import review_body
 from curator.domain.runs import CandidateRecord
-from curator.domain.search_copy import JOURNEYS, SearchEntry, with_entries
+from curator.domain.search_copy import JOURNEYS, with_entries
 from curator.services.ports import AppChecks, Copywriter, CopyRefused, DeliveryRepository, PullRequests
 from curator.services.validate import first_failure
 from curator.services.write import case_folder, journey_stats, place, published_tracks
@@ -148,16 +148,20 @@ def case_material(fixtures: Path, candidate: Candidate) -> str:
     return f"repository: {candidate.profile.repository}\n{(case_folder(fixtures, candidate.key) / 'case.yaml').read_text()}"
 
 
-def add_copy(root: Path, layout: Layout, candidate: Candidate, track: str, copywriter: Copywriter, today: date) -> None:
-    """Draft the search copy of the case, and of its track when the copy holds none, and add both to the copy file."""
-    fixtures = root / layout.fixtures
+def add_case_copy(root: Path, layout: Layout, candidate: Candidate, copywriter: Copywriter, today: date) -> None:
+    """Draft the search copy of one case and add it to the copy file."""
     path = root / layout.search_copy
     text = path.read_text()
-    journeys: dict[str, SearchEntry] = {}
-    if track not in yaml.safe_load(text)[JOURNEYS]:
-        journeys[track] = copywriter.draft("journey", journey_material(fixtures, track))
-    cases = {candidate.key: copywriter.draft("case", case_material(fixtures, candidate))}
-    path.write_text(with_entries(text, journeys, cases, today))
+    path.write_text(with_entries(text, {}, {candidate.key: copywriter.draft("case", case_material(root / layout.fixtures, candidate))}, today))
+
+
+def add_journey_copy(root: Path, layout: Layout, tracks: list[str], copywriter: Copywriter, today: date) -> None:
+    """Draft the search copy of each track the copy file holds none for, from the track as every chosen case left it."""
+    path = root / layout.search_copy
+    text = path.read_text()
+    held = yaml.safe_load(text)[JOURNEYS]
+    journeys = {track: copywriter.draft("journey", journey_material(root / layout.fixtures, track)) for track in dict.fromkeys(tracks) if track not in held}
+    path.write_text(with_entries(text, journeys, {}, today))
 
 
 def deliver(tree: Path, repository: DeliveryRepository, pulls: PullRequests, checks: AppChecks, copywriter: Copywriter, policy: DeliveryPolicy, profiles: dict[str, Profile], layout: Layout, today: date) -> Delivery:
@@ -195,12 +199,16 @@ class Sending:
 
 def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate], sending: Sending, layout: Layout, today: date) -> None:
     """Commit each challenge with its cards and search copy, check that no existing file but the editable ones changed,
-    check the checkout, then push and open the pull request when every check passes."""
+    check the checkout, then push and open the pull request when every check passes. A new track's search copy is
+    drafted with the last challenge, once every chosen case has joined it, and goes into that commit."""
     closed = published_tracks(root / layout.fixtures)
+    tracks: list[str] = []
     for candidate in chosen:
-        track = lay(root, candidate, layout, closed)
+        tracks.append(lay(root, candidate, layout, closed))
         try:
-            add_copy(root, layout, candidate, track, sending.copywriter, today)
+            add_case_copy(root, layout, candidate, sending.copywriter, today)
+            if candidate is chosen[-1]:
+                add_journey_copy(root, layout, tracks, sending.copywriter, today)
         except CopyRefused as refused:
             stop(delivery, chosen, f"search_copy: {refused}")
             return

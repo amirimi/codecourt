@@ -332,3 +332,10 @@ def test_a_marked_self_reference_keeps_its_marker_on_the_extra_it_expands():
 def test_an_unrelated_hatch_value_finds_no_version_file():
     assert generated_version_files('[tool]\nhatch = "unrelated"\n') == ()
     assert generated_version_files('[tool.hatch]\nbuild = "x"\n') == ()
+
+
+def test_a_file_a_root_requirements_file_includes_from_elsewhere_is_no_conventional_test_file():
+    files = {"setup.py": SETUP_PY_COMPUTED, "tox.ini": TOX_INI, "requirements.txt": "-r other/requirements/test-data.txt\n", "other/requirements/test-data.txt": "nose\n"}
+    found = project_inputs(files, (), (), "attrs")
+    assert "nose" not in found.requirements
+    assert "pretend" in found.requirements
