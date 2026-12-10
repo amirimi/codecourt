@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from pathlib import PurePosixPath
 from importlib.resources.abc import Traversable
 
 import yaml
@@ -49,6 +50,11 @@ class Profile(Frozen):
     @property
     def key(self) -> str:
         return self.repository.replace("/", "-").lower()
+
+    @property
+    def packages(self) -> frozenset[str]:
+        """The top-level packages the project's own code imports as, one per package root."""
+        return frozenset(PurePosixPath(root).name for root in self.package_roots)
 
     @property
     def name(self) -> str:

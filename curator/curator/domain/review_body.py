@@ -69,7 +69,7 @@ def observed(bundle: Bundle, probe: Probe, revision: str) -> str:
     found = next((item for item in bundle.observations if item.probe_id == probe.id and item.revision == revision), None)
     if found is None:
         return "not observed"
-    return cell_of(found, 1) or found.outcome
+    return cell_of(found, 1, frozenset()) or found.outcome
 
 
 def table_lines(bundle: Bundle, columns: tuple[tuple[str, str], ...]) -> list[str]:

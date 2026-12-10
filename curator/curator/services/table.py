@@ -170,7 +170,7 @@ class TableBuilder:
             started = time.perf_counter()
             observed = {observation.probe_id: observation for observation in self.timed(observe(probes, (revision,), self.sandbox, self.files), started)}
             for (row, _), probe in zip(chosen.values(), probes, strict=True):
-                self.cells[(row.key, revision)] = cell_of(observed[probe.id], self.repeats)
+                self.cells[(row.key, revision)] = cell_of(observed[probe.id], self.repeats, self.profile.packages)
 
     def unobserved_changes(self, found: Columns, chosen: dict[str, tuple[Row, tuple[JsonValue, ...]]]) -> tuple[FunctionChange, ...]:
         missing: list[FunctionChange] = []
@@ -198,7 +198,7 @@ class TableBuilder:
         for probe in probes:
             self.rows.append(Row(key=probe.id, label=probe.target, introduced_by=change.sha, tier="tests", args=(), test=probe))
         for observation in observed:
-            self.cells[(observation.probe_id, observation.revision)] = cell_of(observation, self.repeats)
+            self.cells[(observation.probe_id, observation.revision)] = cell_of(observation, self.repeats, self.profile.packages)
 
     def build(self, lineage: Lineage, horizon: date) -> Table:
         found = columns(self.git, lineage, horizon, self.limits.revisions)

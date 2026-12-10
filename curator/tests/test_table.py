@@ -10,6 +10,8 @@ from curator.domain.budget import BudgetExhausted
 from curator.domain.table import Row, Table, barren, cell_of
 from curator.services.table import observed_while_budget_lasts
 
+NO_PACKAGES: frozenset[str] = frozenset()
+
 
 def observation(outcome: str, value: object = None, exception: str | None = None, repeats: int = 2, detail: str | None = None) -> Observation:
     return Observation.model_validate(
@@ -18,24 +20,24 @@ def observation(outcome: str, value: object = None, exception: str | None = None
 
 
 def test_an_error_a_changed_signature_would_give_is_unobserved_and_any_other_is_a_value():
-    assert cell_of(observation("raised", exception="AttributeError"), 2) is None
-    assert cell_of(observation("raised", exception="TypeError"), 2) is None
-    assert cell_of(observation("raised", exception="ValueError"), 2) == "raises ValueError"
+    assert cell_of(observation("raised", exception="AttributeError"), 2, NO_PACKAGES) is None
+    assert cell_of(observation("raised", exception="TypeError"), 2, NO_PACKAGES) is None
+    assert cell_of(observation("raised", exception="ValueError"), 2, NO_PACKAGES) == "raises ValueError"
 
 
 def test_a_test_failing_with_a_type_error_about_its_arguments_is_unobserved_and_one_about_its_data_is_a_failure():
     arguments = observation("failed", exception="TypeError", detail="strip() takes 1 positional argument but 2 were given")
     data = observation("failed", exception="TypeError", detail="a bytes-like object is required, not 'str'")
-    assert cell_of(arguments, 2) is None
-    assert cell_of(data, 2) == "failed TypeError"
-    assert cell_of(observation("failed", exception="Failed", detail="DID NOT RAISE <class 'SystemError'>"), 2) == "failed Failed"
+    assert cell_of(arguments, 2, NO_PACKAGES) is None
+    assert cell_of(data, 2, NO_PACKAGES) == "failed TypeError"
+    assert cell_of(observation("failed", exception="Failed", detail="DID NOT RAISE <class 'SystemError'>"), 2, NO_PACKAGES) == "failed Failed"
 
 
 def test_a_cell_run_fewer_times_than_the_policy_asks_or_that_the_harness_could_not_run_is_unobserved():
-    assert cell_of(observation("value", value=True, repeats=1), 2) is None
-    assert cell_of(observation("unharnessable"), 2) is None
-    assert cell_of(observation("value", value=True), 2) == "true"
-    assert cell_of(observation("absent"), 2) == "absent"
+    assert cell_of(observation("value", value=True, repeats=1), 2, NO_PACKAGES) is None
+    assert cell_of(observation("unharnessable"), 2, NO_PACKAGES) is None
+    assert cell_of(observation("value", value=True), 2, NO_PACKAGES) == "true"
+    assert cell_of(observation("absent"), 2, NO_PACKAGES) == "absent"
 
 
 def table(rows: dict[str, list[str | None]], revisions: tuple[str, ...], introduced: dict[str, str] | None = None) -> Table:
@@ -150,14 +152,14 @@ def test_test_runs_stop_at_the_change_that_spends_their_budget_and_leave_the_res
 
 def test_an_import_the_revision_s_own_tree_cannot_satisfy_is_a_failure():
     own = "cannot import name 'create_blocking_portal' from 'anyio' (/work/tree/src/anyio/__init__.py)"
-    assert cell_of(observation("errored", exception="ImportError", detail=own), 2) == "failed ImportError"
-    assert cell_of(observation("failed", exception="ImportError", detail=own), 2) == "failed ImportError"
+    assert cell_of(observation("errored", exception="ImportError", detail=own), 2, NO_PACKAGES) == "failed ImportError"
+    assert cell_of(observation("failed", exception="ImportError", detail=own), 2, NO_PACKAGES) == "failed ImportError"
 
 
 def test_an_import_the_environment_cannot_satisfy_stays_unobserved():
     environment = "cannot import name 'HTTPScope' from 'hypercorn.typing' (/env/lib/python3.12/site-packages/hypercorn/typing.py)"
-    assert cell_of(observation("errored", exception="ImportError", detail=environment), 2) is None
-    assert cell_of(observation("errored", exception="ModuleNotFoundError", detail="No module named 'trustme'"), 2) is None
+    assert cell_of(observation("errored", exception="ImportError", detail=environment), 2, NO_PACKAGES) is None
+    assert cell_of(observation("errored", exception="ModuleNotFoundError", detail="No module named 'trustme'"), 2, NO_PACKAGES) is None
 
 
 def test_an_import_failure_flips_to_a_pass_where_the_change_adds_the_name():
@@ -171,3 +173,9 @@ def test_an_import_failure_flips_to_a_pass_where_the_change_adds_the_name():
         cells={("t", "p"): "failed ImportError", ("t", "c"): "passed"},
     )
     assert table.flips_at("c") == ("t",)
+
+
+def test_a_missing_module_of_the_project_s_own_package_is_a_failure_and_any_other_stays_unobserved():
+    own = frozenset({"marshmallow"})
+    assert cell_of(observation("errored", exception="ModuleNotFoundError", detail="No module named 'marshmallow.experimental'"), 2, own) == "failed ModuleNotFoundError"
+    assert cell_of(observation("errored", exception="ModuleNotFoundError", detail="No module named 'trustme'"), 2, own) is None
