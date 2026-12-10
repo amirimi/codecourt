@@ -85,7 +85,7 @@ LICODE_CAPACITY = Capacity(
     files=2,
     views=3,
     changed_lines=60,
-    excerpt_lines=120,
+    excerpt_lines=240,
     view_lines=80,
     events=frozenset({"merged", "released", "disclosed", "reverted", "reported"}),
 )

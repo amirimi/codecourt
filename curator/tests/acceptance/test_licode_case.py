@@ -43,7 +43,7 @@ def test_capacity_and_limits_are_those_section_9_declares(case):
     assert case.capacity() == CAPACITY
     assert (CAPACITY.decisions, CAPACITY.options_per_decision, CAPACITY.files, CAPACITY.views) == ((1,), (2, 3, 4), 2, 3)
     assert CAPACITY.required_roles == ("accept", "keep_existing")
-    assert (CAPACITY.changed_lines, CAPACITY.excerpt_lines, CAPACITY.view_lines) == (60, 120, 80)
+    assert (CAPACITY.changed_lines, CAPACITY.excerpt_lines, CAPACITY.view_lines) == (60, 240, 80)
     assert CAPACITY.events == {"merged", "released", "disclosed", "reverted", "reported"}
     characters = {slot: limit.characters for slot, limit in case.limits().slots.items()}
     assert characters == {
