@@ -218,6 +218,6 @@ def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate],
         stop(delivery, chosen, f"{stopped.reason}: {stopped.detail}")
         return
     sending.repository.push(root, branch)
-    delivery.url = sending.pulls.open(branch, title(chosen), review_body(tuple(candidate.bundle for candidate in chosen)))
+    delivery.url = sending.pulls.open(branch, title(chosen), review_body(tuple((candidate.bundle, candidate.profile.packages) for candidate in chosen)))
     for candidate in chosen:
         delivery.note(candidate.key, "delivered", delivery.url)

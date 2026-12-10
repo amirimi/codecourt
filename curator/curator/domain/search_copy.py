@@ -2,7 +2,9 @@
 the limits the case contract names.
 
 The copy file is written by hand, so entries are added as text at the end of their section and every existing line
-stays as it was. Values are written as double-quoted scalars, which YAML reads with JSON's escapes."""
+stays as it was. Values are written as double-quoted scalars, which YAML reads with JSON's escapes, all in ASCII so a
+Unicode line break in a value cannot fold to a space. Lines split only at line feeds, so an existing value holding
+such a character is kept."""
 
 from __future__ import annotations
 
@@ -45,7 +47,7 @@ def overrun(entry: SearchEntry, limits: SearchLimits) -> str | None:
 
 
 def quoted(value: str) -> str:
-    return json.dumps(value, ensure_ascii=False)
+    return json.dumps(value, ensure_ascii=True)
 
 
 def entry_lines(key: str, entry: SearchEntry, published: date | None) -> list[str]:
@@ -80,7 +82,9 @@ def with_entries(text: str, journeys: dict[str, SearchEntry], cases: dict[str, S
         assert not repeated, f"the search copy already holds the {section[:-1]} {repeated[0]}"
     if not journeys and not cases:
         return text
-    lines = text.splitlines()
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
     lines = inserted(lines, JOURNEYS, [line for key, entry in journeys.items() for line in entry_lines(key, entry, None)])
     lines = inserted(lines, CASES, [line for key, entry in cases.items() for line in entry_lines(key, entry, published)])
     written = "\n".join(lines) + "\n"

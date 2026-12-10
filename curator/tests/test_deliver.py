@@ -216,7 +216,7 @@ def test_a_third_challenge_waits_for_the_next_delivery_and_is_named(tmp_path, re
 
 def test_the_body_holds_each_challenge_s_evidence_for_the_owner(requests_profile, licode):
     _, bundle = episode_cases(licode, requests_profile)[0]
-    body = review_body((bundle,))
+    body = review_body(((bundle, requests_profile.packages),))
     assert f"## {bundle.case}" in body
     assert f"- Function: `{bundle.function}`" in body
     assert "- Change: pull request 4718" in body
@@ -315,3 +315,11 @@ def test_copy_the_model_cannot_draft_stops_the_delivery_before_any_commit_or_pus
     delivery = deliver(tree, repository, pulls, Checks(result=PASSING), Copywriter(refuse="the title runs 61 characters, past 60"), POLICY, profiles(requests_profile), layout(licode), TODAY)
     assert delivery.stopped == "search_copy: the title runs 61 characters, past 60"
     assert repository.commits == [] and repository.pushed == [] and pulls.opened == []
+
+
+def test_the_body_reads_a_missing_module_of_the_project_s_package_as_a_failure(requests_profile, licode):
+    _, bundle = episode_cases(licode, requests_profile)[0]
+    first = bundle.observations[0]
+    missing = first.model_copy(update={"outcome": "errored", "exception": "ModuleNotFoundError", "detail": "No module named 'requests.compat'"})
+    rebuilt = bundle.model_copy(update={"observations": (missing, *bundle.observations[1:])})
+    assert "failed ModuleNotFoundError" in review_body(((rebuilt, requests_profile.packages),))

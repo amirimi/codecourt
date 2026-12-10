@@ -320,3 +320,15 @@ def test_the_version_files_a_build_backend_generates_are_read_from_pyproject():
     assert generated_version_files('[tool.setuptools_scm]\nversion_file = "pkg/_v.py"\n') == ("pkg/_v.py",)
     assert generated_version_files("[project]\nname = 'x'\n") == ()
     assert generated_version_files("not toml [") == ()
+
+
+def test_a_marked_self_reference_keeps_its_marker_on_the_extra_it_expands():
+    files = {"pyproject.toml": ANYIO_WITH_SELF_EXTRA.replace('"anyio[trio]"', "\"anyio[trio]; python_version < '3'\"")}
+    tests = project_inputs(files, (), (), "anyio").tests
+    assert 'trio>=0.32.0; python_version < "3"' in tests
+    assert "trio>=0.32.0" not in tests
+
+
+def test_an_unrelated_hatch_value_finds_no_version_file():
+    assert generated_version_files('[tool]\nhatch = "unrelated"\n') == ()
+    assert generated_version_files('[tool.hatch]\nbuild = "x"\n') == ()

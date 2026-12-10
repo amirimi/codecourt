@@ -20,6 +20,7 @@ from datetime import date, timedelta
 from pathlib import PurePosixPath
 from typing import Literal
 
+from packaging.markers import Marker
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
@@ -154,6 +155,18 @@ def entry_lines(value: object) -> list[str] | None:
     return [" = ".join(part.strip() for part in line.split("=", 1)) for line in listed if "=" in line]
 
 
+def nested(table: dict[str, object], keys: tuple[str, ...]) -> dict[str, object]:
+    """The table at a path of keys, or an empty one when any step is missing or not a table."""
+    found: object = table
+    for key in keys:
+        if not isinstance(found, dict):
+            return {}
+        found = found.get(key, {})
+    if not isinstance(found, dict):
+        return {}
+    return found
+
+
 def generated_version_files(text: str) -> tuple[str, ...]:
     """The version modules a build backend writes into the tree, as `pyproject.toml` names them. The project is never
     built, so a tree that imports one needs a stand-in."""
@@ -165,8 +178,8 @@ def generated_version_files(text: str) -> tuple[str, ...]:
     if not isinstance(tool, dict):
         return ()
     found: list[str] = []
-    hatch_vcs = tool.get("hatch", {}).get("build", {}).get("hooks", {}).get("vcs", {})
-    if isinstance(hatch_vcs, dict) and isinstance(hatch_vcs.get("version-file"), str):
+    hatch_vcs = nested(tool, ("hatch", "build", "hooks", "vcs"))
+    if isinstance(hatch_vcs.get("version-file"), str):
         found.append(hatch_vcs["version-file"])
     scm = tool.get("setuptools_scm", {})
     if isinstance(scm, dict):
@@ -532,18 +545,34 @@ def included_paths(path: str, text: str) -> tuple[str, ...]:
     return tuple(found)
 
 
-def own_extras(lines: list[str], project: str) -> set[str]:
-    """The extras test requirements ask of the project itself, such as `anyio[trio]` in anyio's test group."""
+def own_extras(lines: list[str], project: str) -> list[tuple[str, Marker | None]]:
+    """The extras test requirements ask of the project itself, such as `anyio[trio]` in anyio's test group, each with
+    the marker of the line that asks for it."""
     own = canonicalize_name(project)
-    found: set[str] = set()
+    found: list[tuple[str, Marker | None]] = []
     for line in lines:
         try:
             requirement = Requirement(line)
         except InvalidRequirement:
             continue
         if canonicalize_name(requirement.name) == own:
-            found |= set(requirement.extras)
+            found.extend((extra, requirement.marker) for extra in sorted(requirement.extras))
     return found
+
+
+def under(line: str, marker: Marker | None) -> str:
+    """A requirement line that applies only where `marker` holds too."""
+    if marker is None:
+        return line
+    try:
+        requirement = Requirement(line)
+    except InvalidRequirement:
+        return line
+    if requirement.marker is None:
+        requirement.marker = marker
+    else:
+        requirement.marker = Marker(f"({requirement.marker}) and ({marker})")
+    return str(requirement)
 
 
 def project_inputs(files: dict[str, str], named_files: tuple[str, ...], named_extras: tuple[str, ...], fallback_name: str) -> ProjectInputs:
@@ -557,11 +586,13 @@ def project_inputs(files: dict[str, str], named_files: tuple[str, ...], named_ex
     collected = requirements_for_tests(files, named_files, found)
     extras = {key: tuple(value) for key, value in (found.extras or {}).items()}
     tests = list(collected.requirements)
-    asked = set(named_extras) | own_extras(tests, found.name)
+    asked = set(named_extras)
     if collected.asked_project:
         asked |= collected.extras_asked
     for extra in sorted(asked):
         tests.extend(extras.get(extra, ()))
+    for extra, marker in own_extras(tests, found.name):
+        tests.extend(under(line, marker) for line in extras.get(extra, ()))
     runtime = normalised(found.runtime or [], found.name, collected.dropped)
     return ProjectInputs(
         name=found.name,

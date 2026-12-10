@@ -65,17 +65,17 @@ def probe_label(probe: Probe) -> str:
             assert_never(other)
 
 
-def observed(bundle: Bundle, probe: Probe, revision: str) -> str:
+def observed(bundle: Bundle, probe: Probe, revision: str, packages: frozenset[str]) -> str:
     found = next((item for item in bundle.observations if item.probe_id == probe.id and item.revision == revision), None)
     if found is None:
         return "not observed"
-    return cell_of(found, 1, frozenset()) or found.outcome
+    return cell_of(found, 1, packages) or found.outcome
 
 
-def table_lines(bundle: Bundle, columns: tuple[tuple[str, str], ...]) -> list[str]:
+def table_lines(bundle: Bundle, columns: tuple[tuple[str, str], ...], packages: frozenset[str]) -> list[str]:
     lines = ["| Row | " + " | ".join(label for label, _ in columns) + " |", "|---" * (len(columns) + 1) + "|"]
     for probe in bundle.probes:
-        values = " | ".join(cell(observed(bundle, probe, revision)) for _, revision in columns)
+        values = " | ".join(cell(observed(bundle, probe, revision, packages)) for _, revision in columns)
         lines.append(f"| {cell(probe_label(probe))} | {values} |")
     return lines
 
@@ -102,7 +102,7 @@ def signal_lines(bundle: Bundle) -> list[str]:
     return [f"- Quality signals: {', '.join(f'{name} {json.dumps(value)}' for name, value in signals.items())}"]
 
 
-def challenge_section(bundle: Bundle) -> list[str]:
+def challenge_section(bundle: Bundle, packages: frozenset[str]) -> list[str]:
     journey = journey_cut(bundle)
     consequence = consequence_cut(bundle, journey)
     columns = (("Change base", revisions(journey)[0]), ("Change head", revisions(journey)[1]))
@@ -116,7 +116,7 @@ def challenge_section(bundle: Bundle) -> list[str]:
         [
             f"- Model cost: {usage.cost_usd:.4f} US dollars over {usage.input_tokens} input and {usage.output_tokens} output tokens, with {bundle.model}",
             "",
-            *table_lines(bundle, columns),
+            *table_lines(bundle, columns, packages),
             "",
             *gate_lines(bundle),
             "",
@@ -135,10 +135,12 @@ def note_lines(bundle: Bundle) -> list[str]:
     return [f"- `{bundle.case}`:", *notes]
 
 
-def review_body(bundles: tuple[Bundle, ...]) -> str:
+def review_body(challenges: tuple[tuple[Bundle, frozenset[str]], ...]) -> str:
+    """The pull request body for each challenge's bundle, its table read with the packages of the project it came
+    from."""
     lines = [HEADER, "", "## Review notes", ""]
-    for bundle in bundles:
+    for bundle, _ in challenges:
         lines.extend(note_lines(bundle))
-    for bundle in bundles:
-        lines.extend(["", *challenge_section(bundle)])
+    for bundle, packages in challenges:
+        lines.extend(["", *challenge_section(bundle, packages)])
     return "\n".join(lines) + "\n"

@@ -59,3 +59,16 @@ def test_a_key_the_copy_already_holds_is_refused():
 )
 def test_overrun_names_the_field_past_the_contract_s_limit(entry, found):
     assert overrun(entry, LIMITS) == found
+
+
+def test_a_unicode_line_break_in_a_drafted_value_reads_back_as_written():
+    entry = SearchEntry(title="a\u0085b", description="c\u2028d")
+    written = with_entries(COPY, {}, {"odd": entry}, date(2026, 12, 10))
+    assert yaml.safe_load(written)["cases"]["odd"]["title"] == "a\u0085b"
+
+
+def test_an_existing_value_holding_a_unicode_separator_is_kept_byte_for_byte():
+    held = COPY.replace('"Practice."', '"Prac\u2028tice."')
+    written = with_entries(held, {}, {"requests-7315": CASE}, date(2026, 12, 10))
+    assert written.startswith(held.split("cases:")[0])
+    assert yaml.safe_load(written)["pages"]["home"]["description"] == yaml.safe_load(held)["pages"]["home"]["description"]
