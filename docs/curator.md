@@ -578,7 +578,7 @@ The consequence's cut is recorded so that gates E2 and E7 compare the change's r
 
 1. The changed files of the pull request that contain a member the discriminating probe executed at `reviewed`, at most two, ranked by executed lines.
 2. In each, the kept members: every member the pull request changed, plus every member a kept member needs to parse and to run the probes. Everything else at module or class level is removed, and so is a module docstring. When the journey's evidence is harness probes, kept members stay whole unless step 4 cuts them, because the case reruns them on its own files. When it is tests, a kept member is cut to its hunks by the rule below.
-3. The excerpts must fit the adapter's capacity. For `licode_case` the diff, which the loader builds from the two excerpts, may hold at most 60 changed lines, and each excerpt at most 120 lines.
+3. The excerpts must fit the adapter's capacity. For `licode_case` the diff, which the loader builds from the two excerpts, may hold at most 60 changed lines, and each excerpt at most 240 lines.
 4. When the changed members do not fit, those the probes never executed are removed, furthest from an executed member in the file first, and each is named in the provenance note. When the executed members alone do not fit and the evidence is harness probes, each kept member is cut to its signature, its changed lines with their context, every line a run executed or the harness used, and the headers of the blocks around them, and each longer run of other lines is marked as tests excerpts are. A member whose cut would not parse stays whole, because the case reruns it. When that still does not fit, the candidate stops with `over_capacity`, and the note names the limit and the measured size. That is a limit of the adapter and no judgement of the episode, which stays in the store.
 5. Views, at most three, in this order while room remains: `caller`, the nearest member in the same package that calls a changed member and is not itself shown, cut from `reviewed`; `tests`, the test functions in the pull request's changed test files that name a changed member, cut from `reviewed`; `library`, a member of another package that the discriminating probe's path crosses, when the profile lists that package. Each view is at most 80 lines and elision-only.
 
@@ -595,7 +595,7 @@ A case whose evidence is tests cannot rerun them on its own files, so nothing re
 
 A run of eight or more other lines is replaced by one marker line, `# [N lines not shown]`, at the indentation of the next shown line, where N is the run's length. A shorter run stays. Every changed hunk of a kept member is shown, including hunks the tests ran the same on both sides, so the excerpt does not single out the lines that later mattered. The provenance note names each member that holds a marker.
 
-The capacity is unchanged: 60 changed lines and 120 lines an excerpt. A change that still does not fit stops with `over_capacity`.
+The capacity is the one every excerpt meets: 60 changed lines and 240 lines an excerpt. A change that still does not fit stops with `over_capacity`.
 
 ### Lineage and tables
 
@@ -745,7 +745,7 @@ The `licode_case` adapter renders a validated plan as the case folder of [sectio
 
 | The adapter declares | Value |
 | --- | --- |
-| Capacity | Exactly one decision, with two to four options whose roles map onto the directions, `accept` and `keep_existing` always among them. At most two files and three views, a quote disclosed at entry counting as a view. A diff of at most 60 changed lines, 120 lines an excerpt, 80 a view |
+| Capacity | Exactly one decision, with two to four options whose roles map onto the directions, `accept` and `keep_existing` always among them. At most two files and three views, a quote disclosed at entry counting as a view. A diff of at most 60 changed lines, 240 lines an excerpt, 80 a view |
 | Events it can show | `merged`, `released`, `disclosed`, `reverted`, and `reported`, which it writes as `broke` |
 | Slot limits | Situation 120 characters. Option label 40, detail 90, response 200. Beat tab 32, title 60, text 320, aside 240. Quote 320. Payoff 200. Two sentences at most in each. A quote disclosed at entry may run to 1,500 characters, as a saved source does |
 
