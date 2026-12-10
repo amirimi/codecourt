@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from curator.adapters.store import FileStore
-from curator.adapters.tests_sandbox import RecordedTestRunner, SuiteReport, SuiteResult, lay_overlay, observations_of, stand_in_metadata
+from curator.adapters.tests_sandbox import RecordedTestRunner, SuiteReport, SuiteResult, lay_overlay, lay_version_files, observations_of, stand_in_metadata
 from curator.domain.contracts import Probe, ProbeOverlay
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
 from curator.services.ports import ReplayMiss, SuiteRun
@@ -67,3 +67,27 @@ def test_the_stand_in_metadata_registers_the_project_s_pytest_plugins(tmp_path: 
 def test_the_stand_in_metadata_writes_no_entry_points_without_plugins(tmp_path: Path):
     stand_in_metadata(tmp_path, "my-pkg", ())
     assert not (tmp_path / "my_pkg-0.0.0.dist-info" / "entry_points.txt").exists()
+
+
+URLLIB3_PYPROJECT = """
+[project]
+name = "urllib3"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/urllib3/_version.py"
+"""
+
+
+def test_a_version_file_the_build_would_generate_gets_a_stand_in(tmp_path: Path):
+    (tmp_path / "src" / "urllib3").mkdir(parents=True)
+    (tmp_path / "pyproject.toml").write_text(URLLIB3_PYPROJECT)
+    lay_version_files(tmp_path)
+    assert (tmp_path / "src" / "urllib3" / "_version.py").read_text() == 'version = __version__ = "0.0.0"\nversion_tuple = __version_tuple__ = (0, 0, 0)\n'
+
+
+def test_a_version_file_the_tree_holds_is_left_alone(tmp_path: Path):
+    (tmp_path / "src" / "urllib3").mkdir(parents=True)
+    (tmp_path / "src" / "urllib3" / "_version.py").write_text('__version__ = "2.0.0"\n')
+    (tmp_path / "pyproject.toml").write_text(URLLIB3_PYPROJECT)
+    lay_version_files(tmp_path)
+    assert (tmp_path / "src" / "urllib3" / "_version.py").read_text() == '__version__ = "2.0.0"\n'

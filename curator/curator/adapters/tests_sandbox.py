@@ -25,7 +25,7 @@ from pydantic import ValidationError
 
 from curator.adapters.git_objects import full_clone
 from curator.domain.contracts import Frozen, Observation, ObservationOutcome, short_id
-from curator.domain.dependencies import PLUGIN_GROUP, EnvironmentLock, EnvironmentSpec, lock_id
+from curator.domain.dependencies import PLUGIN_GROUP, EnvironmentLock, EnvironmentSpec, generated_version_files, lock_id
 from curator.domain.policy import SuiteSandboxPolicy
 from curator.services.ports import ReplayMiss, Store, SuiteRun, Trees
 
@@ -227,6 +227,21 @@ def stand_in_metadata(meta: Path, project: str | None, plugins: tuple[str, ...])
         (dist / "entry_points.txt").write_text("\n".join([f"[{PLUGIN_GROUP}]", *plugins]) + "\n")
 
 
+VERSION_STAND_IN = 'version = __version__ = "0.0.0"\nversion_tuple = __version_tuple__ = (0, 0, 0)\n'
+
+
+def lay_version_files(tree: Path) -> None:
+    """A stand-in for each version module the build backend would generate and the tree lacks."""
+    pyproject = tree / "pyproject.toml"
+    if not pyproject.is_file():
+        return
+    for path in generated_version_files(pyproject.read_text(errors="replace")):
+        target = tree / path
+        assert tree.resolve() in target.resolve().parents, f"the version file {path} leaves the tree"
+        if not target.exists() and target.parent.is_dir():
+            target.write_text(VERSION_STAND_IN)
+
+
 def lay_overlay(tree: Path, overlay: dict[str, bytes | None]) -> None:
     for path, data in sorted(overlay.items()):
         target = tree / path
@@ -302,6 +317,7 @@ class DockerTestRunner:
         tree.mkdir()
         self.trees.export(run.revision, tree)
         lay_overlay(tree, run.overlay)
+        lay_version_files(tree)
         stand_in_metadata(work / "meta", run.spec.project, run.spec.plugins)
         request = {"nodes": [probe.target for probe in run.probes], "overlay": sorted(run.overlay), "test_seconds": self.policy.test_seconds, "source_root": run.spec.source_root}
         (work / "request.json").write_text(json.dumps(request, sort_keys=True))

@@ -3,7 +3,7 @@ code: setup.py is read by AST."""
 
 from datetime import date
 
-from curator.domain.dependencies import Interpreter, Unresolved, environment_spec, included_paths, project_inputs, requirement_includes
+from curator.domain.dependencies import Interpreter, Unresolved, environment_spec, generated_version_files, included_paths, project_inputs, requirement_includes
 
 
 INTERPRETERS = (
@@ -312,3 +312,11 @@ def test_the_extras_a_profile_names_join_the_test_requirements():
     files = {"pyproject.toml": ANYIO_WITH_SELF_EXTRA.replace('"anyio[trio]", ', "")}
     assert "trio>=0.32.0" not in project_inputs(files, (), (), "anyio").requirements
     assert "trio>=0.32.0" in project_inputs(files, (), ("trio",), "anyio").requirements
+
+
+def test_the_version_files_a_build_backend_generates_are_read_from_pyproject():
+    assert generated_version_files('[tool.hatch.build.hooks.vcs]\nversion-file = "src/urllib3/_version.py"\n') == ("src/urllib3/_version.py",)
+    assert generated_version_files('[tool.setuptools_scm]\nwrite_to = "src/attr/_version.py"\n') == ("src/attr/_version.py",)
+    assert generated_version_files('[tool.setuptools_scm]\nversion_file = "pkg/_v.py"\n') == ("pkg/_v.py",)
+    assert generated_version_files("[project]\nname = 'x'\n") == ()
+    assert generated_version_files("not toml [") == ()

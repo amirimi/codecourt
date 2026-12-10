@@ -154,6 +154,26 @@ def entry_lines(value: object) -> list[str] | None:
     return [" = ".join(part.strip() for part in line.split("=", 1)) for line in listed if "=" in line]
 
 
+def generated_version_files(text: str) -> tuple[str, ...]:
+    """The version modules a build backend writes into the tree, as `pyproject.toml` names them. The project is never
+    built, so a tree that imports one needs a stand-in."""
+    try:
+        document = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return ()
+    tool = document.get("tool", {})
+    if not isinstance(tool, dict):
+        return ()
+    found: list[str] = []
+    hatch_vcs = tool.get("hatch", {}).get("build", {}).get("hooks", {}).get("vcs", {})
+    if isinstance(hatch_vcs, dict) and isinstance(hatch_vcs.get("version-file"), str):
+        found.append(hatch_vcs["version-file"])
+    scm = tool.get("setuptools_scm", {})
+    if isinstance(scm, dict):
+        found.extend(scm[key] for key in ("write_to", "version_file") if isinstance(scm.get(key), str))
+    return tuple(dict.fromkeys(found))
+
+
 def pyproject_metadata(text: str) -> Metadata:
     try:
         document = tomllib.loads(text)
