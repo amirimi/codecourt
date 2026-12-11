@@ -6,21 +6,23 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
+from curator.domain.code_shape import changed_line_count
 from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, SuiteEdit, function_change, function_trees, ranked, suite_edit
-from curator.domain.profile import Profile
+from curator.domain.profile import Source
+from curator.domain.screen import small_pairs
 from curator.services.observe import under
 from curator.services.ports import CommitInfo, FileCommit, GitObjects
 
 
-def is_test_path(path: str, profile: Profile) -> bool:
+def is_test_path(path: str, source: Source) -> bool:
     name = path.rsplit("/", 1)[-1]
-    return path.endswith(".py") and (under(path, profile.test_roots) or name.startswith("test_") or name.endswith("_test.py"))
+    return path.endswith(".py") and (under(path, source.test_roots) or name.startswith("test_") or name.endswith("_test.py"))
 
 
-def package_files(git: GitObjects, head: str, profile: Profile) -> tuple[str, ...]:
+def package_files(git: GitObjects, head: str, source: Source) -> tuple[str, ...]:
     found: list[str] = []
-    for root in profile.package_roots:
-        found.extend(path for path in git.paths(head, root) if path.endswith(".py") and not is_test_path(path, profile))
+    for root in source.package_roots:
+        found.extend(path for path in git.paths(head, root) if path.endswith(".py") and not is_test_path(path, source))
     return tuple(sorted(set(found)))
 
 
@@ -35,7 +37,7 @@ class History:
     """Commit facts and test edits read once per commit, since many functions share a commit."""
 
     git: GitObjects
-    profile: Profile
+    source: Source
     commits: dict[str, CommitInfo] = field(default_factory=dict)
     edits: dict[str, SuiteEdit] = field(default_factory=dict)
 
@@ -53,7 +55,7 @@ class History:
             pairs: list[tuple[str | None, str | None]] = []
             if parent is not None:
                 for path in self.git.changed_paths(sha, parent):
-                    if is_test_path(path, self.profile):
+                    if is_test_path(path, self.source):
                         pairs.append((decoded(self.git.blob(parent, path)), decoded(self.git.blob(sha, path))))
             self.edits[sha] = suite_edit(tuple(pairs))
         return self.edits[sha]
@@ -94,10 +96,10 @@ def lineage_of(path: str, member: str, items: list[Touch], history: History) -> 
     return Lineage(path=path, member=member, changes=tuple(changes))
 
 
-def lineages(git: GitObjects, profile: Profile, head: str, paths: tuple[str, ...]) -> tuple[Lineage, ...]:
+def lineages(git: GitObjects, source: Source, head: str, paths: tuple[str, ...]) -> tuple[Lineage, ...]:
     """The lineage of every function under the given files at `head`, or under the whole package when none is given."""
-    history = History(git=git, profile=profile)
-    files = paths or package_files(git, head, profile)
+    history = History(git=git, source=source)
+    files = paths or package_files(git, head, source)
     found: list[Lineage] = []
     for path in files:
         standing = function_trees(decoded(git.blob(head, path)) or "")
@@ -107,6 +109,27 @@ def lineages(git: GitObjects, profile: Profile, head: str, paths: tuple[str, ...
     return tuple(found)
 
 
-def ranked_lineages(git: GitObjects, profile: Profile, paths: tuple[str, ...], horizon: date) -> tuple[Lineage, ...]:
-    head = git.head(profile.default_branch)
-    return ranked(lineages(git, profile, head, paths), horizon)
+def file_change(git: GitObjects, sha: str, path: str) -> int:
+    """The lines a commit changes in one file, measured against its first parent."""
+    info = git.commit(sha)
+    assert info is not None, f"the lineage names {sha}, which git cannot read"
+    before = ""
+    if info.parents:
+        before = decoded(git.blob(info.parents[0], path)) or ""
+    return changed_line_count(before, decoded(git.blob(sha, path)) or "")
+
+
+def lineage_sizes(git: GitObjects, lineage: Lineage) -> dict[str, int]:
+    return {change.sha: file_change(git, change.sha, change.path) for change in lineage.changes}
+
+
+def pair_counts(git: GitObjects, found: tuple[Lineage, ...], horizon: date) -> dict[str, int]:
+    """Each lineage's count of small corrected pairs since the horizon, by its key."""
+    return {lineage.key: len(small_pairs(lineage, lineage_sizes(git, lineage), horizon)) for lineage in found}
+
+
+def ranked_lineages(git: GitObjects, source: Source, paths: tuple[str, ...], horizon: date) -> tuple[tuple[Lineage, ...], dict[str, int]]:
+    """The ranked lineages, with the pair counts that ranked them."""
+    found = lineages(git, source, git.head(source.default_branch), paths)
+    pairs = pair_counts(git, found, horizon)
+    return ranked(found, horizon, pairs), pairs

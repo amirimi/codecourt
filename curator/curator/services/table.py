@@ -97,7 +97,7 @@ def test_files(git: GitObjects, profile: Profile, sha: str) -> tuple[tuple[str, 
     found: list[tuple[str, str | None, str]] = []
     for path in git.changed_paths(sha, parent):
         after = decoded(git.blob(sha, path))
-        if is_test_path(path, profile) and after is not None:
+        if is_test_path(path, profile.source) and after is not None:
             found.append((path, decoded(git.blob(parent, path)), after))
     return tuple(found)
 

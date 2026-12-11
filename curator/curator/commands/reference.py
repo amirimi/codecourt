@@ -22,7 +22,7 @@ def run_record_reference(arguments: argparse.Namespace) -> int:
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         tree = reference_tree(checkout.fixtures(), store.root / "reference" / "fixtures")
-        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), pinned_git(store, profile), arguments.via)
+        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), pinned_git(store, profile.source), arguments.via)
         start = start_run(store, "record reference", tree)
         report = build_function(adapters, REFERENCE.profile, REFERENCE.function, tree, arguments.spend, start.id)
         outcome = build_outcome(REFERENCE.profile, arguments.spend, (report,), (), None)

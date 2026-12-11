@@ -67,14 +67,22 @@ def test_ranking_puts_a_revert_first_then_a_changed_assertion_then_a_quick_follo
     quick = lineage("quick", change("c1", 0, True), change("c2", 100, True))
     many = lineage("many", change("d1", 0, True), change("d2", 500, True), change("d3", 1000, True))
     untested = lineage("untested", change("e1", 0, False))
-    order = [found.member for found in ranked((many, untested, quick, asserted, reverted), HORIZON)]
+    order = [found.member for found in ranked((many, untested, quick, asserted, reverted), HORIZON, {})]
     assert order == ["reverted", "asserted", "quick", "many"]
+
+
+def test_ranking_puts_the_most_small_corrected_pairs_first_and_the_interest_keys_break_ties():
+    reverted = lineage("reverted", change("a1", 0, True), change("a2", 900, False, reverts="a1"))
+    paired = lineage("paired", change("b1", 0, True), change("b2", 30, True))
+    plain = lineage("plain", change("c1", 0, True))
+    pairs = {paired.key: 2, reverted.key: 1}
+    assert [found.member for found in ranked((plain, reverted, paired), HORIZON, pairs)] == ["paired", "reverted", "plain"]
 
 
 def test_only_changes_since_the_horizon_count():
     old = lineage("old", FunctionChange(sha="x", path="pkg/mod.py", kind="changed", committed_at=datetime(2015, 1, 1, tzinfo=UTC), subject="Old", tested=True, assertion_changed=True, reverts=None, is_revert=False))
     assert interest(old, HORIZON).tested == 0
-    assert ranked((old,), HORIZON) == ()
+    assert ranked((old,), HORIZON, {}) == ()
 
 
 @dataclass
@@ -142,7 +150,7 @@ def test_a_lineage_records_creation_then_each_tree_change_with_its_tests():
         order=("c1", "c2", "c3", "c4"),
     )
     profile = load_profile(profile_file("psf-requests")).model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
-    found = {item.member: item for item in lineages(git, profile, "c4", ())}
+    found = {item.member: item for item in lineages(git, profile.source, "c4", ())}
     assert [(item.sha, item.kind, item.tested) for item in found["strip"].changes] == [("c2", "created", False), ("c4", "changed", True)]
     assert [item.sha for item in found["keep"].changes] == ["c1"]
 
@@ -150,5 +158,5 @@ def test_a_lineage_records_creation_then_each_tree_change_with_its_tests():
 def test_ranking_the_same_lineages_in_any_order_gives_the_same_list():
     first = lineage("b", change("b1", 0, True))
     second = lineage("a", change("a1", 0, True))
-    assert ranked((first, second), HORIZON) == ranked((second, first), HORIZON)
-    assert [found.member for found in ranked((first, second), HORIZON)] == ["a", "b"]
+    assert ranked((first, second), HORIZON, {}) == ranked((second, first), HORIZON, {})
+    assert [found.member for found in ranked((first, second), HORIZON, {})] == ["a", "b"]

@@ -3,9 +3,9 @@
 A change that held seeds a challenge only when it outlived something: a later change to the function ran on it without
 touching its behaviour, or it is the newest change and 90 days have passed since it was committed. Its pull request
 must also carry a judgement a reader can test: a participant other than its author reviewed or commented before the
-merge, or the change's tests rewrote an existing assertion. The whole catalogue, every repository counted, then holds
-fewer held challenges than corrected ones, so caution is never the winning strategy by construction and neither is
-shipping."""
+merge, or the change's tests rewrote an existing assertion. The whole catalogue, every repository counted, must also
+hold fewer than seven held challenges. A held challenge ends with the change merged and nothing after it, which gives
+the reader little to learn, so the catalogue keeps only a few."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from curator.domain.lineage import FunctionChange
 REMARK_KINDS = ("review", "review_comment", "issue_comment")
 OUTLIVED_AFTER = timedelta(days=90)
 HELD_OUTCOMES: frozenset[RecordOutcome] = frozenset({"merged"})
-CORRECTED_OUTCOMES: frozenset[RecordOutcome] = frozenset({"merged_then_fixed", "merged_then_reverted", "closed_by_maintainer"})
+HELD_CEILING = 7
 
 
 @dataclass(frozen=True)
@@ -58,20 +58,6 @@ def judgement(pull: PullSnapshot, remarks: tuple[Remark, ...], change: FunctionC
     return f"a participant's {found.version.kind.replace('_', ' ')} before the merge"
 
 
-@dataclass(frozen=True)
-class Tally:
-    """The catalogue's cases, counted by whether their record ends in a correction or in a merge that held."""
-
-    corrected: int
-    held: int
-
-    def room_for_held(self) -> bool:
-        return self.held < self.corrected
-
-
-def tally(outcomes: Iterable[RecordOutcome]) -> Tally:
-    counted = tuple(outcomes)
-    return Tally(
-        corrected=sum(1 for outcome in counted if outcome in CORRECTED_OUTCOMES),
-        held=sum(1 for outcome in counted if outcome in HELD_OUTCOMES),
-    )
+def room_for_held(outcomes: Iterable[RecordOutcome]) -> bool:
+    """Whether the catalogue, read as its cases' record outcomes, has room for another held challenge."""
+    return sum(1 for outcome in outcomes if outcome in HELD_OUTCOMES) < HELD_CEILING

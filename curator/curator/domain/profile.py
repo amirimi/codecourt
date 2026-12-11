@@ -28,6 +28,19 @@ class Window(Frozen):
     since: date
 
 
+class Source(Frozen):
+    """Where a repository keeps its code and its tests, which is all that reading its function histories needs."""
+
+    repository: str
+    default_branch: str
+    package_roots: tuple[str, ...]
+    test_roots: tuple[str, ...]
+
+    @property
+    def key(self) -> str:
+        return self.repository.replace("/", "-").lower()
+
+
 class Profile(Frozen):
     repository: str
     project: str
@@ -48,8 +61,12 @@ class Profile(Frozen):
     default_track: str
 
     @property
+    def source(self) -> Source:
+        return Source(repository=self.repository, default_branch=self.default_branch, package_roots=self.package_roots, test_roots=self.test_roots)
+
+    @property
     def key(self) -> str:
-        return self.repository.replace("/", "-").lower()
+        return self.source.key
 
     @property
     def packages(self) -> frozenset[str]:

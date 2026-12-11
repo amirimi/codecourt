@@ -38,7 +38,7 @@ from curator.domain.budget import Meter, no_time
 from curator.domain.contracts import ModelRoute
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, load_policy, model_policy_sha256
-from curator.domain.profile import Profile, load_profile
+from curator.domain.profile import Profile, Source, load_profile
 from curator.domain.runs import RunCommand, RunMode
 from curator.services.build import Pipeline
 from curator.services.fetch import GitHubSources
@@ -131,7 +131,7 @@ def suite_tools(store: Store, run_id: str, policy: Policy, live: DockerTestRunne
 
 def live_runner(store: FileStore, policy: Policy, profile: Profile) -> DockerTestRunner:
     environments = DockerEnvironments(image=policy.tests_sandbox.image, home=store.root, cache_bytes=policy.tests_sandbox.cache_bytes)
-    trees = GitTrees(clone=full_clone_path(store, profile), repository=profile.repository)
+    trees = GitTrees(clone=full_clone_path(store, profile.source), repository=profile.repository)
     return DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=trees, runner=runner_sha256())
 
 
@@ -228,18 +228,18 @@ def stored_world_adapters(store: FileStore, profile: Profile, target: LicodeCase
     return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=model, target=target, closed=closed, replayed_at=at)
 
 
-def fetched_git(store: FileStore, profile: Profile) -> RecordingGit:
+def fetched_git(store: FileStore, source: Source) -> RecordingGit:
     """Git over the full clone, brought up to date first."""
-    return RecordingGit(live=LiveGit(full_clone(full_clone_path(store, profile), profile.repository)), store=store, repository=profile.repository)
+    return RecordingGit(live=LiveGit(full_clone(full_clone_path(store, source), source.repository)), store=store, repository=source.repository)
 
 
-def pinned_git(store: FileStore, profile: Profile) -> RecordingGit:
+def pinned_git(store: FileStore, source: Source) -> RecordingGit:
     """Git over the full clone as it stands, cloned only when missing, so a re-recording reads the history the frozen
     store was recorded from."""
-    clone = full_clone_path(store, profile)
+    clone = full_clone_path(store, source)
     if not (clone / "HEAD").is_file():
-        full_clone(clone, profile.repository)
-    return RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository)
+        full_clone(clone, source.repository)
+    return RecordingGit(live=LiveGit(clone), store=store, repository=source.repository)
 
 
 def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: LicodeCase, git: RecordingGit, via: ModelRoute) -> Adapters:
@@ -260,15 +260,15 @@ def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profil
 REPLAYABLE: frozenset[RunCommand] = frozenset({"build", "run", "replay", "record reference"})
 
 
-def full_clone_path(store: FileStore, profile: Profile) -> Path:
-    return store.root / "clones" / f"{profile.key}.full.git"
+def full_clone_path(store: FileStore, source: Source) -> Path:
+    return store.root / "clones" / f"{source.key}.full.git"
 
 
-def git_over(store: FileStore, profile: Profile, replay: bool) -> ReplayGit | RecordingGit:
+def git_over(store: FileStore, source: Source, replay: bool) -> ReplayGit | RecordingGit:
     """Git for lineages and tables, over the full clone, since they read one blob per commit."""
     if replay:
-        return ReplayGit(store, profile.repository)
-    return fetched_git(store, profile)
+        return ReplayGit(store, source.repository)
+    return fetched_git(store, source)
 
 
 def table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, run_id: str, stopwatch: Callable[[], float]) -> TableBuilder:
