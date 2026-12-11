@@ -109,23 +109,32 @@ def lineages(git: GitObjects, source: Source, head: str, paths: tuple[str, ...])
     return tuple(found)
 
 
-def file_change(git: GitObjects, sha: str, path: str) -> int:
-    """The lines a commit changes in one file, measured against its first parent."""
-    info = git.commit(sha)
-    assert info is not None, f"the lineage names {sha}, which git cannot read"
-    before = ""
-    if info.parents:
-        before = decoded(git.blob(info.parents[0], path)) or ""
-    return changed_line_count(before, decoded(git.blob(sha, path)) or "")
+@dataclass
+class FileChanges:
+    """The lines each commit changes in one file, measured against its first parent, once per commit and file however
+    many functions share the edit."""
 
+    git: GitObjects
+    measured: dict[tuple[str, str], int] = field(default_factory=dict)
 
-def lineage_sizes(git: GitObjects, lineage: Lineage) -> dict[str, int]:
-    return {change.sha: file_change(git, change.sha, change.path) for change in lineage.changes}
+    def size(self, sha: str, path: str) -> int:
+        if (sha, path) not in self.measured:
+            info = self.git.commit(sha)
+            assert info is not None, f"the lineage names {sha}, which git cannot read"
+            before = ""
+            if info.parents:
+                before = decoded(self.git.blob(info.parents[0], path)) or ""
+            self.measured[(sha, path)] = changed_line_count(before, decoded(self.git.blob(sha, path)) or "")
+        return self.measured[(sha, path)]
+
+    def sizes(self, lineage: Lineage) -> dict[str, int]:
+        return {change.sha: self.size(change.sha, change.path) for change in lineage.changes}
 
 
 def pair_counts(git: GitObjects, found: tuple[Lineage, ...], horizon: date) -> dict[str, int]:
     """Each lineage's count of small corrected pairs since the horizon, by its key."""
-    return {lineage.key: len(small_pairs(lineage, lineage_sizes(git, lineage), horizon)) for lineage in found}
+    changes = FileChanges(git=git)
+    return {lineage.key: len(small_pairs(lineage, changes.sizes(lineage), horizon)) for lineage in found}
 
 
 def ranked_lineages(git: GitObjects, source: Source, paths: tuple[str, ...], horizon: date) -> tuple[tuple[Lineage, ...], dict[str, int]]:

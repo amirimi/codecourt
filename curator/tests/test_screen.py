@@ -1,10 +1,12 @@
 """`curator screen`: a repository's small corrected pairs, counted from git alone to rank repositories worth adding."""
 
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 from curator.domain.profile import Source
 from curator.domain.screen import Pair, small_pairs
 from curator.commands.screen import screen_lines
+from curator.services.lineage import FileChanges, lineages
 from curator.services.screen import Screen, screen
 from tests.test_lineage import START, HistoryGit, change, lineage
 
@@ -67,3 +69,26 @@ def test_the_report_heads_with_the_count_then_lists_each_pair():
         "example/pkg\t1 small corrected pairs over 9 functions",
         f"pkg/mod.py::f\t{'a' * 8}\t{'b' * 8}\tfixed\t3 and 4 lines",
     ]
+
+
+@dataclass
+class CountingGit(HistoryGit):
+    reads: int = 0
+
+    def blob(self, commit: str, path: str) -> bytes | None:
+        self.reads += 1
+        return super().blob(commit, path)
+
+
+def test_functions_sharing_a_commit_measure_its_file_once():
+    texts = {
+        "c1": "def a(x):\n    return x\n\ndef b(x):\n    return x\n",
+        "c2": "def a(x):\n    return x + 1\n\ndef b(x):\n    return x + 1\n",
+    }
+    git = CountingGit(texts=texts, tests={}, order=("c1", "c2"))
+    found = lineages(git, SOURCE, "c2", ())
+    git.reads = 0
+    changes = FileChanges(git=git)
+    for lineage in found:
+        changes.sizes(lineage)
+    assert git.reads == 3
