@@ -57,7 +57,7 @@ def test_unobserved_inputs_fall_to_the_change_s_own_test_whose_outcome_flips_at_
         order=order,
     )
     profile = load_profile(profile_file("psf-requests")).model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
-    found = next(item for item in lineages(git, profile, "c3", ()) if item.member == "strip")
+    found = next(item for item in lineages(git, profile.source, "c3", ()) if item.member == "strip")
     tier = SuiteStandIn(passing_from="c2", order=order)
     builder = TableBuilder(
         git=git,
@@ -96,7 +96,7 @@ def test_cells_follow_each_observation_s_probe_whatever_order_a_batch_returns():
         order=order,
     )
     profile = load_profile(profile_file("psf-requests")).model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
-    found = next(item for item in lineages(git, profile, "c2", ()) if item.member == "strip")
+    found = next(item for item in lineages(git, profile.source, "c2", ()) if item.member == "strip")
     builder = TableBuilder(git=git, profile=profile, sandbox=ReversingSandbox(), files=PackageFiles(git=git, roots=("pkg",)), tier=None, limits=LineagePolicy(revisions=12, inputs=24, functions=10, sandbox_seconds=60, chain=4), repeats=2, budget=RepositoryBudget(seconds=60))
     table = builder.build(found, date(2019, 1, 1))
     assert {row.label: table.cell(row.key, "c2") for row in table.rows} == {'"a"': '"a"', '"b"': '"b"'}
@@ -130,7 +130,7 @@ def test_a_commit_that_leaves_the_function_alone_but_changes_its_result_makes_no
         order=order,
     )
     profile = load_profile(profile_file("psf-requests")).model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
-    found = next(item for item in lineages(git, profile, "c3", ()) if item.member == "strip")
+    found = next(item for item in lineages(git, profile.source, "c3", ()) if item.member == "strip")
     sandbox = ByRevisionSandbox(values={"c1": "a", "c2": "b", "c3": "b"})
     builder = TableBuilder(git=git, profile=profile, sandbox=sandbox, files=PackageFiles(git=git, roots=("pkg",)), tier=None, limits=LineagePolicy(revisions=12, inputs=24, functions=10, sandbox_seconds=60, chain=4), repeats=2, budget=RepositoryBudget(seconds=60))
     table = builder.build(found, date(2019, 1, 1))

@@ -17,7 +17,7 @@ def run_lineage(arguments: argparse.Namespace) -> int:
     _, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     with WriterLock(store.root):
-        found = ranked_lineages(git_over(store, profile, arguments.replay), profile, tuple(arguments.path), profile.window.since)
+        found = ranked_lineages(git_over(store, profile.source, arguments.replay), profile.source, tuple(arguments.path), profile.window.since)
     for index, lineage in enumerate(found[: arguments.limit], start=1):
         print(lineage_line(index, lineage, profile.window.since))
     return 0
@@ -36,9 +36,9 @@ def run_table(arguments: argparse.Namespace) -> int:
     path, _, member = arguments.function.partition("::")
     run_id = f"table-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
     with WriterLock(store.root):
-        git = git_over(store, profile, arguments.replay)
+        git = git_over(store, profile.source, arguments.replay)
         head = git.head(profile.default_branch)
-        found = next((lineage for lineage in lineages(git, profile, head, (path,)) if lineage.member == member), None)
+        found = next((lineage for lineage in lineages(git, profile.source, head, (path,)) if lineage.member == member), None)
         if found is None:
             raise CommandStopped(f"{arguments.function} has no lineage at the head of {profile.default_branch}")
         table = standalone_table_builder(store, policy, profile, git, arguments.replay, run_id, checkout.harness()).build(found, profile.window.since)

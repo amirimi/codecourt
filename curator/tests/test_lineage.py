@@ -142,7 +142,7 @@ def test_a_lineage_records_creation_then_each_tree_change_with_its_tests():
         order=("c1", "c2", "c3", "c4"),
     )
     profile = load_profile(profile_file("psf-requests")).model_copy(update={"package_roots": ("pkg",), "test_roots": ("tests",)})
-    found = {item.member: item for item in lineages(git, profile, "c4", ())}
+    found = {item.member: item for item in lineages(git, profile.source, "c4", ())}
     assert [(item.sha, item.kind, item.tested) for item in found["strip"].changes] == [("c2", "created", False), ("c4", "changed", True)]
     assert [item.sha for item in found["keep"].changes] == ["c1"]
 

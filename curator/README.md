@@ -55,6 +55,7 @@ Run from `curator/`, where `--licode ..` names the checkout around it. `--store`
 | --- | --- |
 | `uv run python -m curator lineage <profile>` | Ranks every function of the profile's package by the interest of its history, from git alone. `--path` reads one file |
 | `uv run python -m curator table <profile> <path>::<function> --licode ..` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its trajectory, and for a fix or a revert its chain to today |
+| `uv run python -m curator screen pallets/flask --branch main --package-root src/flask --test-root tests --since 2019-01-01` | Counts a repository's small corrected pairs from git alone, to rank repositories worth adding |
 | `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --licode ..` | Tables one function, then builds each behaviour change with a consequence from the store alone, and writes the cases that pass every gate into a fixture tree |
 | `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --licode .. --live` | The same build reading GitHub, running Docker and calling the model. `--spend` caps the model's cost, 3 US dollars by default |
 | `uv run python -m curator run <profile> --tree <fixtures> --licode ..` | The development run: ranks the profile's functions, then tables and builds the top ten live until `--spend` is used up |

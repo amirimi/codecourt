@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import date
 from pathlib import Path
 from typing import get_args
 
@@ -15,6 +16,7 @@ from curator.commands.evals import run_eval_command
 from curator.commands.lineage import run_lineage, run_table
 from curator.commands.reference import run_record_reference
 from curator.commands.replay import run_replay
+from curator.commands.screen import run_screen
 from curator.commands.status import run_status
 from curator.commands.wiring import HOME_VARIABLE, CommandStopped
 from curator.domain.contracts import ModelRoute
@@ -51,6 +53,13 @@ def parser() -> argparse.ArgumentParser:
     ranking.add_argument("--path", action="append", default=[], help="Read only this file. Repeat for more.")
     ranking.add_argument("--limit", type=int, default=25)
     ranking.add_argument("--replay", action="store_true", help="Answer from the store alone.")
+    screening = actions.add_parser("screen", help="Count a repository's small corrected pairs from git alone, to rank repositories worth adding.")
+    screening.add_argument("repository", help="The repository as owner/name.")
+    screening.add_argument("--branch", required=True, help="The default branch.")
+    screening.add_argument("--package-root", action="append", required=True, help="A directory holding the package's code. Repeat for more.")
+    screening.add_argument("--test-root", action="append", required=True, help="A directory holding the tests. Repeat for more.")
+    screening.add_argument("--since", type=date.fromisoformat, required=True, help="The first day a pair may start, as YYYY-MM-DD.")
+    screening.add_argument("--replay", action="store_true", help="Answer from the store alone.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
     via_argument(delivering)
@@ -96,6 +105,8 @@ def main(argv: list[str]) -> int:
                 return run_lineage(arguments)
             case "table":
                 return run_table(arguments)
+            case "screen":
+                return run_screen(arguments)
             case "deliver":
                 return run_deliver(arguments)
             case "replay":

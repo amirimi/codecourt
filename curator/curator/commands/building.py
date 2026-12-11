@@ -112,7 +112,7 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
     policy, profile = policy_and_profile(profile_key)
     store, git = adapters.store, adapters.git
     path, _, member = function.partition("::")
-    found = next((item for item in lineages(git, profile, git.head(profile.default_branch), (path,)) if item.member == member), None)
+    found = next((item for item in lineages(git, profile.source, git.head(profile.default_branch), (path,)) if item.member == member), None)
     if found is None:
         raise CommandStopped(f"{function} has no lineage at the head of {profile.default_branch}")
     sandbox = RecordedSandbox(inner=adapters.inner, store=store, run_id=run_id, harness=harness_sha256(adapters.target.checkout.harness()))
