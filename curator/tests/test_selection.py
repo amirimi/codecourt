@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from curator.domain.contracts import ArtifactVersion, PullSnapshot
 from curator.domain.lineage import FunctionChange
-from curator.domain.selection import Remark, Tally, judgement, outlived, tally
+from curator.domain.selection import Remark, judgement, outlived, room_for_held
 
 MERGED = datetime(2024, 3, 1, tzinfo=UTC)
 
@@ -48,15 +48,15 @@ def test_the_author_a_bot_an_empty_review_and_a_remark_after_the_merge_are_no_ju
     assert judgement(pull(), refused, change(False)) is None
 
 
-def test_held_challenges_wait_until_the_whole_catalogue_holds_more_corrected_ones():
-    assert not tally(()).room_for_held()
-    assert tally(("merged_then_fixed",)).room_for_held()
-    assert not tally(("merged_then_fixed", "merged")).room_for_held()
-    assert tally(("merged_then_reverted", "merged", "closed_by_maintainer")).room_for_held()
+def test_held_challenges_stop_once_the_catalogue_holds_seven():
+    six = ("merged",) * 6
+    assert room_for_held(())
+    assert room_for_held(six)
+    assert not room_for_held((*six, "merged"))
 
 
-def test_superseded_and_abandoned_cases_count_on_neither_side():
-    assert tally(("superseded", "abandoned", "merged_then_fixed")) == Tally(corrected=1, held=0)
+def test_only_merged_cases_count_toward_the_held_ceiling():
+    assert room_for_held(("merged",) * 6 + ("merged_then_fixed", "merged_then_reverted", "closed_by_maintainer", "superseded", "abandoned"))
 
 
 def test_a_change_at_the_newest_column_has_not_outlived_anything_until_90_days_pass():

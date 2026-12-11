@@ -25,7 +25,7 @@ from curator.domain.consequence import Consequence, Finding, Held, NoConsequence
 from curator.domain.contracts import Seed
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
-from curator.domain.selection import OUTLIVED_AFTER, Remark, judgement, outlived, tally
+from curator.domain.selection import HELD_CEILING, OUTLIVED_AFTER, Remark, judgement, outlived, room_for_held
 from curator.domain.table import barren
 from curator.services.assemble import owning_pull
 from curator.services.build import Pipeline, SandboxPartials, build
@@ -188,9 +188,8 @@ def held_refusal(pipeline: Pipeline, seed: Seed, finding: Finding, tree: Path) -
         return f"it is the newest change to the function and stood fewer than {OUTLIVED_AFTER.days} days"
     if held_judgement(pipeline, seed, finding) is None:
         return "no review, comment or rewritten assertion carries a judgement to test"
-    counted = tally(catalogue_outcomes(tree))
-    if not counted.room_for_held():
-        return f"the catalogue holds {counted.held} held and {counted.corrected} corrected challenges"
+    if not room_for_held(catalogue_outcomes(tree)):
+        return f"the catalogue already holds {HELD_CEILING} held challenges"
     return None
 
 

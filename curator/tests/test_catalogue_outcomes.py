@@ -1,5 +1,5 @@
-"""The catalogue's record outcomes, read from every case of a fixture tree whatever its repository, for the balance of
-held and corrected challenges."""
+"""The catalogue's record outcomes, read from every case of a fixture tree whatever its repository, for the ceiling on
+held challenges."""
 
 from pathlib import Path
 
