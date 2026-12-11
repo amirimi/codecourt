@@ -6,8 +6,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
+from curator.domain.code_shape import changed_line_count
 from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, SuiteEdit, function_change, function_trees, ranked, suite_edit
 from curator.domain.profile import Source
+from curator.domain.screen import small_pairs
 from curator.services.observe import under
 from curator.services.ports import CommitInfo, FileCommit, GitObjects
 
@@ -107,6 +109,27 @@ def lineages(git: GitObjects, source: Source, head: str, paths: tuple[str, ...])
     return tuple(found)
 
 
-def ranked_lineages(git: GitObjects, source: Source, paths: tuple[str, ...], horizon: date) -> tuple[Lineage, ...]:
-    head = git.head(source.default_branch)
-    return ranked(lineages(git, source, head, paths), horizon)
+def file_change(git: GitObjects, sha: str, path: str) -> int:
+    """The lines a commit changes in one file, measured against its first parent."""
+    info = git.commit(sha)
+    assert info is not None, f"the lineage names {sha}, which git cannot read"
+    before = ""
+    if info.parents:
+        before = decoded(git.blob(info.parents[0], path)) or ""
+    return changed_line_count(before, decoded(git.blob(sha, path)) or "")
+
+
+def lineage_sizes(git: GitObjects, lineage: Lineage) -> dict[str, int]:
+    return {change.sha: file_change(git, change.sha, change.path) for change in lineage.changes}
+
+
+def pair_counts(git: GitObjects, found: tuple[Lineage, ...], horizon: date) -> dict[str, int]:
+    """Each lineage's count of small corrected pairs since the horizon, by its key."""
+    return {lineage.key: len(small_pairs(lineage, lineage_sizes(git, lineage), horizon)) for lineage in found}
+
+
+def ranked_lineages(git: GitObjects, source: Source, paths: tuple[str, ...], horizon: date) -> tuple[tuple[Lineage, ...], dict[str, int]]:
+    """The ranked lineages, with the pair counts that ranked them."""
+    found = lineages(git, source, git.head(source.default_branch), paths)
+    pairs = pair_counts(git, found, horizon)
+    return ranked(found, horizon, pairs), pairs

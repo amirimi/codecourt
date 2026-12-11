@@ -107,7 +107,7 @@ def run_profile(arguments: argparse.Namespace) -> int:
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), fetched_git(store, profile.source), arguments.via)
         start = start_run(store, "run", arguments.tree)
-        ranked = ranked_lineages(adapters.git, profile.source, (), profile.window.since)[: policy.lineage.functions]
+        ranked = ranked_lineages(adapters.git, profile.source, (), profile.window.since)[0][: policy.lineage.functions]
         print(f"{profile.repository}\t{len(ranked)} functions ranked for tables")
 
         def build(key: str, left: float) -> FunctionReport:

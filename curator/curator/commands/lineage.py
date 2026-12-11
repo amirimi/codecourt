@@ -17,16 +17,16 @@ def run_lineage(arguments: argparse.Namespace) -> int:
     _, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     with WriterLock(store.root):
-        found = ranked_lineages(git_over(store, profile.source, arguments.replay), profile.source, tuple(arguments.path), profile.window.since)
+        found, pairs = ranked_lineages(git_over(store, profile.source, arguments.replay), profile.source, tuple(arguments.path), profile.window.since)
     for index, lineage in enumerate(found[: arguments.limit], start=1):
-        print(lineage_line(index, lineage, profile.window.since))
+        print(lineage_line(index, lineage, profile.window.since, pairs.get(lineage.key, 0)))
     return 0
 
 
-def lineage_line(index: int, lineage: Lineage, horizon: date) -> str:
+def lineage_line(index: int, lineage: Lineage, horizon: date, pairs: int) -> str:
     found = interest(lineage, horizon)
     keys = [name for name, held in (("revert", found.revert), ("assertion", found.assertion_changed), ("quick", found.quick_follow_up)) if held]
-    return f"{index}\t{lineage.key}\t{','.join(keys) or '-'}\t{found.tested} tested\t{found.changed} changed"
+    return f"{index}\t{lineage.key}\t{pairs} small pairs\t{','.join(keys) or '-'}\t{found.tested} tested\t{found.changed} changed"
 
 
 def run_table(arguments: argparse.Namespace) -> int:
