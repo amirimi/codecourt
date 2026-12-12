@@ -1,0 +1,167 @@
+"""`curator search`: pairs of merged pull requests where the later one corrects the earlier, kept when git shows both
+are small and the later one is tested."""
+
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+
+from curator.commands.building import function_lineage
+from curator.commands.search import search_lines
+from curator.commands.wiring import CommandStopped
+from curator.domain.corrections import Link, MergedPull, pair_key
+from curator.domain.profile import Source
+from curator.services.lineage import FileChanges, lineages
+from curator.services.search import Searched, pair_lineage, search
+from tests.test_lineage import HistoryGit
+
+HORIZON = date(2019, 1, 1)
+SOURCE = Source(repository="example/pkg", default_branch="main", package_roots=("pkg",), test_roots=("tests",))
+MERGED = datetime(2024, 1, 1, tzinfo=UTC)
+BASE = "def strip(url):\n    return url\n"
+BROKEN = "def strip(url):\n    return url.strip('/')\n"
+FIXED = "def strip(url):\n    return url.lstrip('/')\n"
+FIX_TEST = ("", "def test_strip():\n    assert strip('/a/') == 'a/'\n")
+
+
+@dataclass
+class BranchGit(HistoryGit):
+    """A history whose commits all sit on the default branch, except those named off it."""
+
+    off_branch: frozenset[str] = frozenset()
+
+    def is_ancestor(self, ancestor: str, descendant: str) -> bool:
+        return ancestor in self.order and ancestor not in self.off_branch
+
+
+@dataclass
+class Texts:
+    pulls: tuple[MergedPull, ...]
+    issues: dict[int, str] = field(default_factory=dict)
+    read: list[int] = field(default_factory=list)
+
+    def merged_pulls(self) -> tuple[MergedPull, ...]:
+        return self.pulls
+
+    def issue_text(self, number: int) -> str | None:
+        self.read.append(number)
+        return self.issues.get(number)
+
+
+def merged(number: int, sha: str, days: int, title: str = "Change", body: str = "") -> MergedPull:
+    return MergedPull(number=number, title=title, body=body, merged_at=MERGED + timedelta(days=days), merge_commit=sha, head=sha)
+
+
+def history(broken: str = BROKEN, tests: dict[str, tuple[str, str]] | None = None, off_branch: frozenset[str] = frozenset()) -> BranchGit:
+    found = tests
+    if found is None:
+        found = {"mb": FIX_TEST}
+    return BranchGit(texts={"base": BASE, "ma": broken, "mb": FIXED}, tests=found, order=("base", "ma", "mb"), off_branch=off_branch)
+
+
+EARLIER = merged(12, "ma", 0, "Strip slashes")
+LATER = merged(40, "mb", 30, "Keep the trailing slash", "This fixes a regression from #12.")
+
+
+def test_a_named_correction_of_a_small_change_by_a_small_tested_fix_is_a_pair():
+    found = search(history(), Texts(pulls=(EARLIER, LATER)), SOURCE, HORIZON)
+    assert [(pair.link.kind, pair.key, pair.earlier_lines, pair.later_lines) for pair in found.pairs] == [("named", pair_key("pkg/mod.py", "strip", "ma", "mb"), 2, 2)]
+    assert (found.pulls, found.on_branch, found.fixes) == (2, 2, 1)
+
+
+def test_an_untested_fix_is_no_candidate_and_its_issues_are_never_read():
+    texts = Texts(pulls=(EARLIER, merged(40, "mb", 30, "Keep the slash", "Fixes #99")))
+    found = search(history(tests={}), texts, SOURCE, HORIZON)
+    assert found.pairs == ()
+    assert found.fixes == 0
+    assert texts.read == []
+
+
+def test_an_earlier_change_past_sixty_changed_lines_makes_no_pair():
+    large = "def strip(url):\n" + "".join(f"    url = url  # {index}\n" for index in range(70)) + "    return url.strip('/')\n"
+    found = search(history(broken=large), Texts(pulls=(EARLIER, LATER)), SOURCE, HORIZON)
+    assert found.pairs == ()
+
+
+def test_an_earlier_change_before_the_horizon_makes_no_pair():
+    found = search(history(), Texts(pulls=(EARLIER, LATER)), SOURCE, date(2024, 1, 2))
+    assert found.pairs == ()
+
+
+def test_a_pull_merged_off_the_default_branch_makes_no_pair():
+    found = search(history(off_branch=frozenset({"ma"})), Texts(pulls=(EARLIER, LATER)), SOURCE, HORIZON)
+    assert found.on_branch == 1
+    assert found.pairs == ()
+
+
+def test_an_issue_the_fix_names_links_it_to_the_pull_the_issue_blames():
+    later = merged(40, "mb", 30, "Keep the trailing slash", "Fixes issue #6711.")
+    texts = Texts(pulls=(EARLIER, later), issues={6711: "Stripping broke URLs\nThe change in #12 introduced it."})
+    found = search(history(), texts, SOURCE, HORIZON)
+    assert [(pair.link.kind, pair.link.issue) for pair in found.pairs] == [("issue", 6711)]
+    assert texts.read == [6711]
+    assert found.issues == 1
+
+
+def test_the_pair_s_lineage_holds_the_two_merge_commits_with_the_fix_tested():
+    found = pair_lineage(history(), SOURCE, "pkg/mod.py", "strip", ("ma", "mb"))
+    assert found is not None
+    assert [(change.sha, change.tested) for change in found.changes] == [("ma", False), ("mb", True)]
+
+
+def test_a_pair_whose_function_is_gone_at_either_commit_has_no_lineage():
+    assert pair_lineage(history(), SOURCE, "pkg/mod.py", "missing", ("ma", "mb")) is None
+
+
+def test_a_pair_key_names_the_pair_s_lineage_and_a_function_key_the_whole_history():
+    paired, is_pair = function_lineage(history(), SOURCE, pair_key("pkg/mod.py", "strip", "ma", "mb"))
+    assert is_pair
+    assert [change.sha for change in paired.changes] == ["ma", "mb"]
+    whole, is_pair = function_lineage(history(), SOURCE, "pkg/mod.py::strip")
+    assert not is_pair
+    assert [change.sha for change in whole.changes] == ["base", "ma", "mb"]
+
+
+def test_a_pair_key_whose_commits_leave_the_function_alone_stops_the_command():
+    with pytest.raises(CommandStopped):
+        function_lineage(history(), SOURCE, pair_key("pkg/mod.py", "strip", "base", "mb"))
+
+
+def test_the_report_lists_links_then_pairs_then_the_counts():
+    found = search(history(), Texts(pulls=(EARLIER, LATER)), SOURCE, HORIZON)
+    link = Link(kind="named", earlier=12, later=40, evidence="This fixes a regression from #12.", issue=None)
+    assert found.links == (link,)
+    assert search_lines(SOURCE, found) == [
+        "example/pkg\tlink\tnamed\t#12\t#40\t-\tThis fixes a regression from #12.",
+        f"example/pkg\tpair\tnamed\t#12\t#40\t{pair_key('pkg/mod.py', 'strip', 'ma', 'mb')}\t2 and 2 lines",
+        "example/pkg\t2 merged pull requests, 2 on main since 2019-01-01, 1 candidate fixes, 0 issues read, 1 links, 1 pairs",
+    ]
+
+
+def test_an_empty_search_reports_only_its_counts():
+    assert search_lines(SOURCE, Searched(horizon=HORIZON, pulls=0, on_branch=0, fixes=0, issues=0, links=(), pairs=())) == [
+        "example/pkg\t0 merged pull requests, 0 on main since 2019-01-01, 0 candidate fixes, 0 issues read, 0 links, 0 pairs",
+    ]
+
+
+@dataclass
+class CountingGit(HistoryGit):
+    reads: int = 0
+
+    def blob(self, commit: str, path: str) -> bytes | None:
+        self.reads += 1
+        return super().blob(commit, path)
+
+
+def test_functions_sharing_a_commit_measure_its_file_once():
+    texts = {
+        "c1": "def a(x):\n    return x\n\ndef b(x):\n    return x\n",
+        "c2": "def a(x):\n    return x + 1\n\ndef b(x):\n    return x + 1\n",
+    }
+    git = CountingGit(texts=texts, tests={}, order=("c1", "c2"))
+    found = lineages(git, SOURCE, "c2", ())
+    git.reads = 0
+    changes = FileChanges(git=git)
+    for lineage in found:
+        changes.sizes(lineage)
+    assert git.reads == 3

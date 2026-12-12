@@ -50,9 +50,11 @@ sandbox:
 lineage:
   revisions: 12
   inputs: 24
-  functions: 10
   sandbox_seconds: 3600
   chain: 4
+search:
+  http_requests: 4000
+  source_bytes: 1073741824
 tests_sandbox:
   image: sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db
   memory: 2g

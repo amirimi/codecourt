@@ -1,5 +1,6 @@
 """One function's build: its table, then a build for each behaviour change that was fixed or reverted, then for each that
-held while the catalogue has room for one.
+held while the catalogue has room for one. A function key that names a pair tables only the pair's two merge commits
+and builds only the correction.
 """
 
 from __future__ import annotations
@@ -23,8 +24,10 @@ from curator.commands.wiring import (
 from curator.domain.budget import BudgetExhausted
 from curator.domain.consequence import Consequence, Finding, Held, NoConsequence, trajectories
 from curator.domain.contracts import Seed
+from curator.domain.corrections import parsed_key
+from curator.domain.lineage import Lineage
 from curator.domain.policy import Policy
-from curator.domain.profile import Profile
+from curator.domain.profile import Profile, Source
 from curator.domain.selection import HELD_CEILING, OUTLIVED_AFTER, Remark, judgement, outlived, room_for_held
 from curator.domain.table import barren
 from curator.services.assemble import owning_pull
@@ -34,7 +37,9 @@ from curator.services.fetch import SourceDeferred
 from curator.services.funnel import FunctionReport
 from curator.services.lineage import lineages
 from curator.services.observe import PackageFiles
+from curator.services.ports import GitObjects
 from curator.services.report import report_lines
+from curator.services.search import pair_lineage
 from curator.services.table import chain_text
 from curator.services.tests_tier import SuiteTools, second_tier
 
@@ -108,13 +113,10 @@ def held_last(result: Consequence | Held | NoConsequence) -> bool:
 
 def build_function(adapters: Adapters, profile_key: str, function: str, tree: Path, remaining: float, run_id: str) -> FunctionReport:
     """One function's table, then a build for each behaviour change that was fixed or reverted, then for each that
-    held, while the catalogue has room for one."""
+    held, while the catalogue has room for one. A pair's held changes build nothing."""
     policy, profile = policy_and_profile(profile_key)
     store, git = adapters.store, adapters.git
-    path, _, member = function.partition("::")
-    found = next((item for item in lineages(git, profile.source, git.head(profile.default_branch), (path,)) if item.member == member), None)
-    if found is None:
-        raise CommandStopped(f"{function} has no lineage at the head of {profile.default_branch}")
+    found, pair = function_lineage(git, profile.source, function)
     sandbox = RecordedSandbox(inner=adapters.inner, store=store, run_id=run_id, harness=harness_sha256(adapters.target.checkout.harness()))
     suite = suite_tools(store, run_id, policy, adapters.tests)
     building = Building(adapters=adapters, policy=policy, profile=profile, model=recorded_model(store, policy, run_id, adapters.live), sandbox=sandbox, suite=suite, tree=tree, remaining=remaining)
@@ -131,9 +133,27 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
                 build_change(building, report, Finding(lineage=found, table=table, change=result))
             case Held():
                 report.trajectories.append(result.kind)
+                if pair:
+                    report.note(result.cut, "held", f"{len(result.flipped_at_cut)} rows flipped, and a pair builds only its correction")
+                    continue
                 report.note(result.cut, "held", f"{len(result.flipped_at_cut)} rows flipped")
                 build_change(building, report, Finding(lineage=found, table=table, change=result))
     return report
+
+
+def function_lineage(git: GitObjects, source: Source, function: str) -> tuple[Lineage, bool]:
+    """The lineage the key names, and whether it is a pair's: the pair's two merge commits, or every change of the
+    function at the head of the default branch."""
+    path, member, span = parsed_key(function)
+    if span is not None:
+        paired = pair_lineage(git, source, path, member, span)
+        if paired is None:
+            raise CommandStopped(f"{function} names a pair whose commits do not both change the function")
+        return paired, True
+    found = next((item for item in lineages(git, source, git.head(source.default_branch), (path,)) if item.member == member), None)
+    if found is None:
+        raise CommandStopped(f"{function} has no lineage at the head of {source.default_branch}")
+    return found, False
 
 
 def build_change(building: Building, report: FunctionReport, finding: Finding) -> None:

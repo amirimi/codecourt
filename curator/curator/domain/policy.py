@@ -95,14 +95,20 @@ class SuiteSandboxPolicy(Frozen):
 
 
 class LineagePolicy(Frozen):
-    """Rulebook 4's caps on a repository's tables: revisions and inputs a table, tables a run, the sandbox time every
-    table of one repository may spend together, and the links a trajectory's chain follows before it ends unknown."""
+    """Rulebook 4's caps on a repository's tables: revisions and inputs a table, the sandbox time every table of one
+    repository may spend together, and the links a trajectory's chain follows before it ends unknown."""
 
     revisions: int
     inputs: int
-    functions: int
     sandbox_seconds: int
     chain: int
+
+
+class SearchPolicy(Frozen):
+    """What one `curator search` may read from GitHub: its requests and the bytes it stores."""
+
+    http_requests: int
+    source_bytes: int
 
 
 class DeliveryPolicy(Frozen):
@@ -128,6 +134,7 @@ class Policy(Frozen):
     sandbox: SandboxPolicy
     tests_sandbox: SuiteSandboxPolicy
     lineage: LineagePolicy
+    search: SearchPolicy
     delivery: DeliveryPolicy
 
     def enabled(self, family: str) -> bool:
