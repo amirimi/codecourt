@@ -37,7 +37,7 @@ def run_table(arguments: argparse.Namespace) -> int:
     run_id = f"table-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
     with WriterLock(store.root):
         git = git_over(store, profile.source, arguments.replay)
-        found, _ = function_lineage(git, profile.source, arguments.function)
+        found, pair = function_lineage(git, profile.source, arguments.function)
         table = standalone_table_builder(store, policy, profile, git, arguments.replay, run_id, checkout.harness()).build(found, profile.window.since)
-    print("\n".join(table_lines(table, found, policy.lineage.chain)))
+    print("\n".join(table_lines(table, found, policy.lineage.chain, pair)))
     return 0

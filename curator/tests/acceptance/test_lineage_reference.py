@@ -54,7 +54,7 @@ def test_the_trusted_domains_cell_that_raised_in_the_harness_is_unobserved_and_m
 def test_4718_is_fixed_by_4851_and_the_chain_ends_held(licode):
     policy, _ = policy_and_profile("psf-requests")
     table = reference_table(licode)
-    found = trajectories(table, reference_lineage(), policy.lineage.chain)
+    found = trajectories(table, reference_lineage(), policy.lineage.chain, None)
     first = next(item for item in found if item.cut.startswith(CREATED))
     assert isinstance(first, Consequence)
     assert first.consequence.startswith(CORRECTED) and first.kind == "fixed"

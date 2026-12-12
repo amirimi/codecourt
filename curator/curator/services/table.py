@@ -16,7 +16,7 @@ from datetime import date
 from pydantic import JsonValue
 
 from curator.domain.budget import BudgetExhausted
-from curator.domain.consequence import Consequence, Held, NoConsequence, trajectories
+from curator.domain.consequence import Consequence, Held, NoConsequence, PairSpan, trajectories
 from curator.domain.contracts import Observation, Probe, ProbeOverlay, short_id
 from curator.domain.lineage import FunctionChange, Lineage
 from curator.domain.policy import LineagePolicy
@@ -227,7 +227,7 @@ def chain_text(found: Consequence) -> str:
     return f"{links}, ends {found.end}"
 
 
-def table_lines(table: Table, lineage: Lineage, limit: int) -> list[str]:
+def table_lines(table: Table, lineage: Lineage, limit: int, pair: PairSpan) -> list[str]:
     """The table as text: the revisions, each row's cells and flips, then each behaviour change's trajectory and, for
     a fix or a revert, its chain to today."""
     lines = [f"{table.lineage}: {len(table.rows)} rows over {len(table.revisions)} revisions"]
@@ -236,7 +236,7 @@ def table_lines(table: Table, lineage: Lineage, limit: int) -> list[str]:
         cells = " | ".join(table.cell(row.key, revision) or "unobserved" for revision in table.revisions)
         flips = [revision[:8] for revision in table.revisions if row.key in table.flips_at(revision)]
         lines.append(f"{row.label}: {cells}  flips at {flips}")
-    for found in trajectories(table, lineage, limit):
+    for found in trajectories(table, lineage, limit, pair):
         match found:
             case Consequence():
                 lines.append(f"{found.cut[:8]}: {chain_text(found)}, {len(found.rows)} of {len(found.flipped_at_cut)} rows")
