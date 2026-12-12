@@ -7,6 +7,10 @@ comes from L's own test diff, and changes it again otherwise. C takes the strong
 its consequence is the L that gave it. A row no later change touches holds when it keeps its value from C at the
 newest column, and is unknown when it is unobserved there.
 
+In a pair's table, which holds two merge commits that a pull request or issue links as a correction, the later commit
+fixes the earlier one whenever it touches a row that began there, whichever change's tests brought the row. The link
+already says the later change corrects the earlier, so the row's origin need not say it again.
+
 A fix or a revert is a change of its own, so its trajectory is read the same way, and the chain runs on until a link
 holds, is changed again, is unknown, or the policy's limit stops it. A change that was fixed or reverted, or that
 held to the newest column, can become a build's seed. Every other change stops before any model request with its
@@ -87,8 +91,12 @@ def reverts(lineage: Lineage, later: str, cut: str) -> bool:
     return change is not None and change.reverts is not None and cut.startswith(change.reverts) and later != cut
 
 
-def followed(table: Table, lineage: Lineage, cut: str, row: str) -> Touch:
-    """Where one row whose behaviour began at `cut` goes next."""
+PairSpan = tuple[str, str] | None
+
+
+def followed(table: Table, lineage: Lineage, cut: str, row: str, pair: PairSpan) -> Touch:
+    """Where one row whose behaviour began at `cut` goes next. `pair` names the earlier and later commit of a pair's
+    table, or is None for a function's own table."""
     began = table.cell(row, cut)
     for later in table.revisions[table.revisions.index(cut) + 1:]:
         parent = table.parents.get(later)
@@ -96,7 +104,7 @@ def followed(table: Table, lineage: Lineage, cut: str, row: str) -> Touch:
             continue
         if reverts(lineage, later, cut):
             return Touch(trajectory="reverted", by=later, row=row)
-        if table.row(row).introduced_by == later:
+        if table.row(row).introduced_by == later or pair == (cut, later):
             return Touch(trajectory="fixed", by=later, row=row)
         return Touch(trajectory="changed_again", by=later, row=row)
     if table.cell(row, table.revisions[-1]) == began:
@@ -109,8 +117,8 @@ def revert_of(table: Table, lineage: Lineage, cut: str) -> str | None:
     return next((later for later in table.revisions[table.revisions.index(cut) + 1:] if reverts(lineage, later, cut)), None)
 
 
-def touches_of(table: Table, lineage: Lineage, cut: str) -> list[Touch]:
-    found = [followed(table, lineage, cut, row) for row in table.flips_at(cut)]
+def touches_of(table: Table, lineage: Lineage, cut: str, pair: PairSpan) -> list[Touch]:
+    found = [followed(table, lineage, cut, row, pair) for row in table.flips_at(cut)]
     revert = revert_of(table, lineage, cut)
     if revert is not None:
         found.append(Touch(trajectory="reverted", by=revert, row=""))
@@ -123,9 +131,9 @@ def ordered(table: Table, touches: list[Touch]) -> list[Touch]:
     return sorted(touches, key=lambda touch: (STRENGTH.index(touch.trajectory), position.get(touch.by or "", len(position))))
 
 
-def trajectory_of(table: Table, lineage: Lineage, cut: str) -> tuple[Trajectory, str | None, tuple[str, ...]]:
+def trajectory_of(table: Table, lineage: Lineage, cut: str, pair: PairSpan) -> tuple[Trajectory, str | None, tuple[str, ...]]:
     """The change's trajectory, the later change that gave it, and the rows that later change touched."""
-    touches = touches_of(table, lineage, cut)
+    touches = touches_of(table, lineage, cut, pair)
     if not touches:
         return "unknown", None, ()
     untouched = [touch for touch in touches if touch.by is None]
@@ -139,13 +147,13 @@ def trajectory_of(table: Table, lineage: Lineage, cut: str) -> tuple[Trajectory,
     return "held", None, ()
 
 
-def chain_from(table: Table, lineage: Lineage, first: str, kind: Handoff, limit: int) -> tuple[tuple[Link, ...], Trajectory, str | None]:
+def chain_from(table: Table, lineage: Lineage, first: str, kind: Handoff, limit: int, pair: PairSpan) -> tuple[tuple[Link, ...], Trajectory, str | None]:
     """The links from the first handoff to today, the chain's end, and the change that ended it when it ends
     `changed_again`."""
     links = [Link(sha=first, trajectory=kind)]
     current = first
     while True:
-        trajectory, by, _ = trajectory_of(table, lineage, current)
+        trajectory, by, _ = trajectory_of(table, lineage, current, pair)
         match trajectory:
             case "reverted" | "fixed":
                 assert by is not None, "a handoff names the later change that made it"
@@ -161,13 +169,13 @@ def chain_from(table: Table, lineage: Lineage, first: str, kind: Handoff, limit:
                 assert_never(other)
 
 
-def classified(table: Table, lineage: Lineage, cut: str, limit: int) -> Consequence | Held | NoConsequence:
+def classified(table: Table, lineage: Lineage, cut: str, limit: int, pair: PairSpan) -> Consequence | Held | NoConsequence:
     flipped = table.flips_at(cut)
-    trajectory, by, rows = trajectory_of(table, lineage, cut)
+    trajectory, by, rows = trajectory_of(table, lineage, cut, pair)
     match trajectory:
         case "reverted" | "fixed":
             assert by is not None, "a handoff names the later change that made it"
-            chain, end, ended_by = chain_from(table, lineage, by, trajectory, limit)
+            chain, end, ended_by = chain_from(table, lineage, by, trajectory, limit, pair)
             return Consequence(cut=cut, consequence=by, kind=trajectory, rows=rows, flipped_at_cut=flipped, chain=chain, end=end, ended_by=ended_by)
         case "held":
             return Held(cut=cut, flipped_at_cut=flipped)
@@ -181,7 +189,7 @@ def behaviour_changes(table: Table) -> tuple[str, ...]:
     return tuple(revision for revision in table.revisions if table.flips_at(revision))
 
 
-def trajectories(table: Table, lineage: Lineage, limit: int) -> tuple[Consequence | Held | NoConsequence, ...]:
+def trajectories(table: Table, lineage: Lineage, limit: int, pair: PairSpan) -> tuple[Consequence | Held | NoConsequence, ...]:
     """Every behaviour change in the table, oldest first, with its trajectory, its consequence and chain when it was
-    fixed or reverted."""
-    return tuple(classified(table, lineage, cut, limit) for cut in behaviour_changes(table))
+    fixed or reverted. `pair` names a pair's two commits when the table is a pair's."""
+    return tuple(classified(table, lineage, cut, limit, pair) for cut in behaviour_changes(table))

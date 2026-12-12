@@ -77,13 +77,25 @@ HISTORY = history(("r1", None), ("r2", None), ("r3", None))
 
 def test_a_later_change_whose_own_test_row_flips_on_the_behaviour_the_change_began_fixes_it():
     found = table({"own": ["failed Failed", "failed IndexError", "passed"]}, ("r0", "r1", "r2"), {"own": "r2"})
-    first = trajectories(found, history(("r1", None), ("r2", None)), 4)[0]
+    first = trajectories(found, history(("r1", None), ("r2", None)), 4, None)[0]
     assert first == Consequence(cut="r1", consequence="r2", kind="fixed", rows=("own",), flipped_at_cut=("own",), chain=(Link(sha="r2", trajectory="fixed"),), end="held", ended_by=None)
 
 
 def test_a_later_flip_of_a_row_the_later_change_did_not_bring_changes_it_again():
     found = table({"a": ["false", "true", "false"]}, ("r0", "r1", "r2"), {"a": "r1"})
-    assert trajectories(found, history(("r1", None), ("r2", None)), 4)[0] == NoConsequence(cut="r1", trajectory="changed_again", flipped_at_cut=("a",))
+    assert trajectories(found, history(("r1", None), ("r2", None)), 4, None)[0] == NoConsequence(cut="r1", trajectory="changed_again", flipped_at_cut=("a",))
+
+
+def test_in_a_pair_the_later_change_fixes_the_earlier_whichever_change_brought_the_row():
+    found = table({"a": ["false", "true", "false"]}, ("r0", "r1", "r2"), {"a": "r1"})
+    first = trajectories(found, history(("r1", None), ("r2", None)), 4, ("r1", "r2"))[0]
+    assert first == Consequence(cut="r1", consequence="r2", kind="fixed", rows=("a",), flipped_at_cut=("a",), chain=(Link(sha="r2", trajectory="fixed"),), end="held", ended_by=None)
+
+
+def test_in_a_pair_a_revert_still_reads_reverted():
+    found = table({"a": ["false", "true", "false"]}, ("r0", "r1aaaaaa", "r2bbbbbb"), {"a": "r1aaaaaa"})
+    first = trajectories(found, history(("r1aaaaaa", None), ("r2bbbbbb", "r1aaaaaa")), 4, ("r1aaaaaa", "r2bbbbbb"))[0]
+    assert isinstance(first, Consequence) and (first.kind, first.consequence) == ("reverted", "r2bbbbbb")
 
 
 def test_a_refactor_that_touched_one_row_earlier_never_hides_a_fix_that_touched_another_later():
@@ -92,21 +104,21 @@ def test_a_refactor_that_touched_one_row_earlier_never_hides_a_fix_that_touched_
         ("r0", "r1", "r2", "r3"),
         {"mine": "r1", "theirs": "r3"},
     )
-    first = trajectories(found, HISTORY, 4)[0]
+    first = trajectories(found, HISTORY, 4, None)[0]
     assert isinstance(first, Consequence) and (first.kind, first.consequence, first.rows) == ("fixed", "r3", ("theirs",))
 
 
 def test_an_untouched_change_holds_when_its_rows_keep_their_value_and_is_unknown_when_one_goes_unobserved():
     held = table({"a": ["false", "true", "true"]}, ("r0", "r1", "r2"), {"a": "r1"})
-    assert trajectories(held, history(("r1", None), ("r2", None)), 4)[0] == Held(cut="r1", flipped_at_cut=("a",))
+    assert trajectories(held, history(("r1", None), ("r2", None)), 4, None)[0] == Held(cut="r1", flipped_at_cut=("a",))
     unseen = table({"a": ["false", "true", None]}, ("r0", "r1", "r2"), {"a": "r1"})
-    assert trajectories(unseen, history(("r1", None), ("r2", None)), 4)[0] == NoConsequence(cut="r1", trajectory="unknown", flipped_at_cut=("a",))
+    assert trajectories(unseen, history(("r1", None), ("r2", None)), 4, None)[0] == NoConsequence(cut="r1", trajectory="unknown", flipped_at_cut=("a",))
 
 
 def test_a_reverted_change_has_its_revert_as_its_consequence_and_a_revert_reverted_in_turn_is_followed_to_today():
     found = table({"a": ["false", "true", "false", "true", "true"]}, ("r0", "r1aaaaaa", "r2bbbbbb", "r3cccccc", "r4"), {"a": "r1aaaaaa"})
     lineage = history(("r1aaaaaa", None), ("r2bbbbbb", "r1aaaaaa"), ("r3cccccc", "r2bbbbbb"), ("r4", None))
-    first = trajectories(found, lineage, 4)[0]
+    first = trajectories(found, lineage, 4, None)[0]
     assert isinstance(first, Consequence)
     assert (first.kind, first.consequence) == ("reverted", "r2bbbbbb")
     assert first.chain == (Link(sha="r2bbbbbb", trajectory="reverted"), Link(sha="r3cccccc", trajectory="reverted"))
@@ -116,13 +128,13 @@ def test_a_reverted_change_has_its_revert_as_its_consequence_and_a_revert_revert
 def test_a_chain_longer_than_the_policy_allows_ends_unknown():
     found = table({"a": ["false", "true", "false", "true", "true"]}, ("r0", "r1aaaaaa", "r2bbbbbb", "r3cccccc", "r4"), {"a": "r1aaaaaa"})
     lineage = history(("r1aaaaaa", None), ("r2bbbbbb", "r1aaaaaa"), ("r3cccccc", "r2bbbbbb"), ("r4", None))
-    first = trajectories(found, lineage, 1)[0]
+    first = trajectories(found, lineage, 1, None)[0]
     assert isinstance(first, Consequence) and first.chain == (Link(sha="r2bbbbbb", trajectory="reverted"),) and first.end == "unknown"
 
 
 def test_a_chain_whose_fix_was_later_altered_without_a_fix_ends_changed_again_and_names_that_change():
     found = table({"own": ["failed Failed", "failed IndexError", "passed", "failed KeyError"]}, ("r0", "r1", "r2", "r3"), {"own": "r2"})
-    first = trajectories(found, HISTORY, 4)[0]
+    first = trajectories(found, HISTORY, 4, None)[0]
     assert isinstance(first, Consequence)
     assert (first.consequence, first.end, first.ended_by) == ("r2", "changed_again", "r3")
 
