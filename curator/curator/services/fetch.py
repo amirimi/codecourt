@@ -12,12 +12,13 @@ from datetime import datetime
 from typing import assert_never
 
 from curator.adapters.github_graphql import GitHubGraphql
-from curator.adapters.github_payloads import ApiAdvisory, ApiNumbered
+from curator.adapters.github_payloads import ApiAdvisory, ApiIssue, ApiNumbered, ApiPull
 from curator.adapters.github_rest import API, UNCAPPED, GitHubRest, Item
 from curator.adapters.http import DocumentAnswer, fetch_document
 from curator.domain.availability import normalise_text
 from curator.domain.budget import Meter
 from curator.domain.contracts import ArtifactVersion, AvailabilityBasis, SourceRequest, SourceResult, SourceStatus, sha256_text
+from curator.domain.corrections import MergedPull
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.services.ports import GitObjects, Store
@@ -31,6 +32,10 @@ class SourceDeferred(RuntimeError):
     def __init__(self, message: str, retry_at: datetime | None) -> None:
         super().__init__(message)
         self.retry_at = retry_at
+
+
+class PullsUnread(RuntimeError):
+    """GitHub answered a repository's pull request list with something other than the list."""
 
 
 def document_status(answer: DocumentAnswer) -> SourceStatus:
@@ -205,3 +210,38 @@ def fetch(request: SourceRequest, sources: GitHubSources) -> SourceResult:
             return sources.document(request.ref)
         case _:
             assert_never(request.kind)
+
+
+def merged_pull(pull: ApiPull) -> MergedPull | None:
+    if pull.merged_at is None or pull.merge_commit_sha is None:
+        return None
+    return MergedPull(number=pull.number, title=pull.title, body=pull.body or "", merged_at=pull.merged_at, merge_commit=pull.merge_commit_sha, head=pull.head.sha)
+
+
+@dataclass
+class GitHubPullTexts:
+    """A repository's merged pull requests and its issues' text, as `curator search` reads them. The list is paged
+    oldest first, so a page's contents stay put and a later search revalidates it by its ETag."""
+
+    rest: GitHubRest
+    repository: str
+    meter: Meter
+
+    def merged_pulls(self) -> tuple[MergedPull, ...]:
+        found = self.rest.collection(f"{API}/repos/{self.repository}/pulls?state=closed&sort=created&direction=asc", UNCAPPED, self.meter)
+        if found.status == "retry_at":
+            raise SourceDeferred(found.detail, found.retry_at)
+        if found.status != "ok":
+            raise PullsUnread(found.detail)
+        pulls = (merged_pull(parse(ApiPull, item)) for item in found.items)
+        return tuple(pull for pull in pulls if pull is not None)
+
+    def issue_text(self, number: int) -> str | None:
+        """The issue's title and body, or None when GitHub has no such issue."""
+        found = self.rest.get(f"{API}/repos/{self.repository}/issues/{number}", self.meter)
+        if found.status == "retry_at":
+            raise SourceDeferred(found.detail, found.retry_at)
+        if found.status != "ok" or found.item is None:
+            return None
+        issue = parse(ApiIssue, found.item)
+        return f"{issue.title}\n{issue.body or ''}"

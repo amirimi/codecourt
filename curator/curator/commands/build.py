@@ -1,4 +1,4 @@
-"""`curator build` for one function, and `curator run`, the development run over a profile's top-ranked functions."""
+"""`curator build` for one function or pair, and `curator run`, the development run over a profile's searched pairs."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from curator.adapters.licode_contract import open_checkout
 from curator.adapters.store import FileStore, WriterLock
 from curator.commands.building import build_function, function_lines
 from curator.commands.records import build_outcome, run_manifest, start_run
+from curator.commands.search import searched
 from curator.commands.wiring import (
     fetched_git,
     home,
@@ -26,7 +27,6 @@ from curator.commands.wiring import (
 from curator.domain.consequence import STRENGTH, Trajectory
 from curator.domain.runs import CandidateRecord
 from curator.services.funnel import FunctionReport, funnel_lines
-from curator.services.lineage import ranked_lineages
 from curator.services.ports import ModelLimited
 from curator.services.table import RepositoryBudgetSpent
 
@@ -99,21 +99,22 @@ def run_functions(build: Callable[[str, float], FunctionReport], keys: tuple[str
 
 
 def run_profile(arguments: argparse.Namespace) -> int:
-    """The development run: the top-ranked functions of one profile, each built until the run's model money is spent.
-    A run the model's usage limit ended exits with `MODEL_LIMITED_EXIT`, so its driver waits for the reset."""
+    """The development run: the searched pairs of one profile, most direct link first, each built until the run's
+    model money is spent. A run the model's usage limit ended exits with `MODEL_LIMITED_EXIT`, so its driver waits for
+    the reset."""
     checkout = open_checkout(arguments.licode)
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), fetched_git(store, profile.source), arguments.via)
         start = start_run(store, "run", arguments.tree)
-        ranked = ranked_lineages(adapters.git, profile.source, (), profile.window.since)[0][: policy.lineage.functions]
-        print(f"{profile.repository}\t{len(ranked)} functions ranked for tables")
+        found = searched(store, adapters.http, adapters.token, adapters.git, policy, profile.source, profile.window.since)
+        print(f"{profile.repository}\t{len(found.pairs)} pairs to table")
 
         def build(key: str, left: float) -> FunctionReport:
             return build_function(adapters, arguments.profile, key, arguments.tree, left, start.id)
 
-        ran = run_functions(build, tuple(lineage.key for lineage in ranked), arguments.spend)
+        ran = run_functions(build, tuple(pair.key for pair in found.pairs), arguments.spend)
         outcome = build_outcome(arguments.profile, arguments.spend, ran.reports, ran.paused, None)
         manifest = run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id), adapters.closed)
         store.write_manifest(manifest)

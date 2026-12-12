@@ -16,7 +16,7 @@ from curator.commands.evals import run_eval_command
 from curator.commands.lineage import run_lineage, run_table
 from curator.commands.reference import run_record_reference
 from curator.commands.replay import run_replay
-from curator.commands.screen import run_screen
+from curator.commands.search import run_search
 from curator.commands.status import run_status
 from curator.commands.wiring import HOME_VARIABLE, CommandStopped
 from curator.domain.contracts import ModelRoute
@@ -36,13 +36,13 @@ def parser() -> argparse.ArgumentParser:
     actions = commands.add_subparsers(dest="command", required=True)
     building = actions.add_parser("build", help="Build every behaviour change of one function that has a consequence, and write the cases that pass into a fixture tree.")
     building.add_argument("profile")
-    building.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it.")
+    building.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it, or a pair as `curator search` prints it.")
     building.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
     building.add_argument("--live", action="store_true", help="Read GitHub, run Docker and call the model. Without it the build is answered from the store alone.")
     building.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost.")
     via_argument(building)
     licode_argument(building)
-    running = actions.add_parser("run", help="The development run: rank a profile's functions, then table and build the top ones until the model money is spent.")
+    running = actions.add_parser("run", help="The development run: search a profile's corrected pairs, then table and build them until the model money is spent.")
     running.add_argument("profile")
     running.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
     running.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost across the run.")
@@ -53,20 +53,21 @@ def parser() -> argparse.ArgumentParser:
     ranking.add_argument("--path", action="append", default=[], help="Read only this file. Repeat for more.")
     ranking.add_argument("--limit", type=int, default=25)
     ranking.add_argument("--replay", action="store_true", help="Answer from the store alone.")
-    screening = actions.add_parser("screen", help="Count a repository's small corrected pairs from git alone, to rank repositories worth adding.")
-    screening.add_argument("repository", help="The repository as owner/name.")
-    screening.add_argument("--branch", required=True, help="The default branch.")
-    screening.add_argument("--package-root", action="append", required=True, help="A directory holding the package's code. Repeat for more.")
-    screening.add_argument("--test-root", action="append", required=True, help="A directory holding the tests. Repeat for more.")
-    screening.add_argument("--since", type=date.fromisoformat, required=True, help="The first day a pair may start, as YYYY-MM-DD.")
-    screening.add_argument("--replay", action="store_true", help="Answer from the store alone.")
+    searching = actions.add_parser("search", help="Find a profile's pairs of merged pull requests where the later one fixes or reverts the earlier, kept when both are small and the fix is tested.")
+    searching.add_argument("profile", nargs="?", default=None, help="The profile to search. Leave it out to search a repository with no profile, named by the flags below.")
+    searching.add_argument("--repository", default=None, help="A repository with no profile, as owner/name.")
+    searching.add_argument("--branch", default=None, help="That repository's default branch.")
+    searching.add_argument("--package-root", action="append", default=[], help="A directory holding its package's code. Repeat for more.")
+    searching.add_argument("--test-root", action="append", default=[], help="A directory holding its tests. Repeat for more.")
+    searching.add_argument("--since", type=date.fromisoformat, default=None, help="The first day an earlier pull request may be merged, as YYYY-MM-DD.")
+    searching.add_argument("--replay", action="store_true", help="Answer from the store alone: no network.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
     via_argument(delivering)
     licode_argument(delivering)
     tabling = actions.add_parser("table", help="Observe one function's behaviour table and the consequence of each change.")
     tabling.add_argument("profile")
-    tabling.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it.")
+    tabling.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it, or a pair as `curator search` prints it.")
     tabling.add_argument("--replay", action="store_true", help="Answer from the store alone: no network and no Docker.")
     licode_argument(tabling)
     replaying = actions.add_parser("replay", help="Rebuild a recorded build from the store alone and check that it writes the same cases byte for byte.")
@@ -105,8 +106,8 @@ def main(argv: list[str]) -> int:
                 return run_lineage(arguments)
             case "table":
                 return run_table(arguments)
-            case "screen":
-                return run_screen(arguments)
+            case "search":
+                return run_search(arguments)
             case "deliver":
                 return run_deliver(arguments)
             case "replay":

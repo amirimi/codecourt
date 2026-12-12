@@ -1,0 +1,167 @@
+"""Correction links between two merged pull requests, read from their text (`curator search`).
+
+A later pull request corrects an earlier one when it reverts it, when its own text names it beside a correction word,
+or when an issue it names blames it the same way. Git then decides which links become pairs: both changes small, the
+same function, and the later change tested."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal
+
+from curator.domain.lineage import FunctionChange, Lineage, reverted_commit
+
+SMALL_CHANGE = 60
+EVIDENCE_CHARACTERS = 200
+
+LinkKind = Literal["revert", "named", "issue"]
+LINK_ORDER: tuple[LinkKind, ...] = ("revert", "named", "issue")
+
+CORRECTION_WORD = re.compile(r"\b(regress\w*|revert\w*|broke|broken|breaking|introduced|caused by)\b", re.IGNORECASE)
+NUMBER = re.compile(r"(?<![\w/#])(?:(?P<repository>[\w.-]+/[\w.-]+))?#(?P<number>\d+)\b")
+URL = re.compile(r"github\.com/(?P<repository>[\w.-]+/[\w.-]+)/(?:pull|issues)/(?P<number>\d+)")
+SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
+GITHUB_REVERT = re.compile(r"^Reverts (?P<repository>[\w.-]+/[\w.-]+)#(?P<number>\d+)", re.MULTILINE)
+
+
+@dataclass(frozen=True)
+class MergedPull:
+    number: int
+    title: str
+    body: str
+    merged_at: datetime
+    merge_commit: str
+    head: str
+
+    def text(self, message: str) -> str:
+        """The pull request's title and body with its merge commit's message, which a squash merge fills."""
+        return "\n".join((self.title, self.body, message))
+
+
+@dataclass(frozen=True)
+class PullIndex:
+    pulls: tuple[MergedPull, ...]
+
+    def has(self, number: int) -> bool:
+        return any(pull.number == number for pull in self.pulls)
+
+    def by_sha(self, sha: str) -> int | None:
+        return next((pull.number for pull in self.pulls if pull.merge_commit.startswith(sha) or pull.head.startswith(sha)), None)
+
+
+@dataclass(frozen=True)
+class Cited:
+    numbers: frozenset[int]
+    shas: frozenset[str]
+
+    def pulls(self, index: PullIndex) -> tuple[int, ...]:
+        """The merged pull requests the references name, by number or by sha, in ascending order."""
+        found = {number for number in self.numbers if index.has(number)}
+        for sha in self.shas:
+            number = index.by_sha(sha)
+            if number is not None:
+                found.add(number)
+        return tuple(sorted(found))
+
+
+@dataclass(frozen=True)
+class Link:
+    kind: LinkKind
+    earlier: int
+    later: int
+    evidence: str
+    issue: int | None
+
+
+def same_repository(named: str | None, repository: str) -> bool:
+    return named is None or named.lower() == repository.lower()
+
+
+def cited(text: str, repository: str) -> Cited:
+    """The pull requests or issues of this repository a text names, and the commit shas it names."""
+    numbers = {int(found.group("number")) for found in NUMBER.finditer(text) if same_repository(found.group("repository"), repository)}
+    numbers.update(int(found.group("number")) for found in URL.finditer(text) if same_repository(found.group("repository"), repository))
+    return Cited(numbers=frozenset(numbers), shas=frozenset(SHA.findall(text)))
+
+
+def evidence(line: str) -> str:
+    return line.strip()[:EVIDENCE_CHARACTERS]
+
+
+def correction_lines(text: str) -> tuple[str, ...]:
+    return tuple(line for line in text.splitlines() if CORRECTION_WORD.search(line))
+
+
+def blamed(text: str, index: PullIndex, repository: str, excluded: frozenset[int]) -> tuple[tuple[int, str], ...]:
+    """Each merged pull request a line of the text names beside a correction word, with that line, first line first."""
+    found: dict[int, str] = {}
+    for line in correction_lines(text):
+        for number in cited(line, repository).pulls(index):
+            if number not in excluded and number not in found:
+                found[number] = evidence(line)
+    return tuple(found.items())
+
+
+def revert_links(later: MergedPull, message: str, index: PullIndex, repository: str) -> tuple[Link, ...]:
+    """The pull request the later one reverts, named by git's revert message or by the body GitHub writes for one."""
+    found: dict[int, str] = {}
+    sha = reverted_commit(message)
+    if sha is not None:
+        number = index.by_sha(sha)
+        if number is not None:
+            found[number] = evidence(next(line for line in message.splitlines() if sha in line))
+    for match in GITHUB_REVERT.finditer(later.body):
+        number = int(match.group("number"))
+        if same_repository(match.group("repository"), repository) and index.has(number):
+            found.setdefault(number, evidence(match.group(0)))
+    return tuple(Link(kind="revert", earlier=number, later=later.number, evidence=line, issue=None) for number, line in found.items() if number != later.number)
+
+
+def named_links(later: MergedPull, message: str, index: PullIndex, repository: str) -> tuple[Link, ...]:
+    return tuple(Link(kind="named", earlier=number, later=later.number, evidence=line, issue=None) for number, line in blamed(later.text(message), index, repository, frozenset({later.number})))
+
+
+def mentioned_issues(later: MergedPull, message: str, index: PullIndex, repository: str) -> tuple[int, ...]:
+    """The numbers the later pull request names that are neither itself nor a merged pull request: issues, mostly."""
+    numbers = cited(later.text(message), repository).numbers
+    return tuple(sorted(number for number in numbers if number != later.number and not index.has(number)))
+
+
+def issue_links(later: MergedPull, issue: int, text: str, index: PullIndex, repository: str) -> tuple[Link, ...]:
+    return tuple(Link(kind="issue", earlier=number, later=later.number, evidence=line, issue=issue) for number, line in blamed(text, index, repository, frozenset({later.number, issue})))
+
+
+@dataclass(frozen=True)
+class Pair:
+    """A function both pull requests of a link changed, with each merge commit's change and its changed lines."""
+
+    link: Link
+    path: str
+    member: str
+    earlier: FunctionChange
+    later: FunctionChange
+    earlier_lines: int
+    later_lines: int
+
+    @property
+    def key(self) -> str:
+        return pair_key(self.path, self.member, self.earlier.sha, self.later.sha)
+
+    def lineage(self) -> Lineage:
+        return Lineage(path=self.path, member=self.member, changes=(self.earlier, self.later))
+
+
+def pair_key(path: str, member: str, earlier: str, later: str) -> str:
+    return f"{path}::{member}@{earlier}..{later}"
+
+
+def parsed_key(key: str) -> tuple[str, str, tuple[str, str] | None]:
+    """A function's path and member, with the pair's two commits when the key names a pair."""
+    path, _, rest = key.partition("::")
+    member, marker, span = rest.partition("@")
+    if not marker:
+        return path, member, None
+    earlier, _, later = span.partition("..")
+    return path, member, (earlier, later)

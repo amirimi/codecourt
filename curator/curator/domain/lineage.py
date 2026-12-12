@@ -177,13 +177,12 @@ def interest(lineage: Lineage, horizon: date) -> Interest:
     )
 
 
-def ranking_key(lineage: Lineage, horizon: date, pairs: dict[str, int]) -> tuple[int, int, int, int, int, str]:
+def ranking_key(lineage: Lineage, horizon: date) -> tuple[int, int, int, int, str]:
     found = interest(lineage, horizon)
-    return (-pairs.get(lineage.key, 0), -int(found.revert), -int(found.assertion_changed), -int(found.quick_follow_up), -found.tested, lineage.key)
+    return (-int(found.revert), -int(found.assertion_changed), -int(found.quick_follow_up), -found.tested, lineage.key)
 
 
-def ranked(lineages: tuple[Lineage, ...], horizon: date, pairs: dict[str, int]) -> tuple[Lineage, ...]:
-    """Lineages with at least one tested change since the horizon, the most small corrected pairs first, then the most
-    interesting, ties by key. `pairs` counts each lineage's pairs by its key."""
+def ranked(lineages: tuple[Lineage, ...], horizon: date) -> tuple[Lineage, ...]:
+    """Lineages with at least one tested change since the horizon, the most interesting first, ties by key."""
     candidates = tuple(lineage for lineage in lineages if interest(lineage, horizon).tested > 0)
-    return tuple(sorted(candidates, key=lambda lineage: ranking_key(lineage, horizon, pairs)))
+    return tuple(sorted(candidates, key=lambda lineage: ranking_key(lineage, horizon)))

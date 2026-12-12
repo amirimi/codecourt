@@ -1,4 +1,4 @@
-"""The development run's loop over ranked functions: it builds each until the money is spent, pauses the rest, and
+"""The development run's loop over searched pairs: it builds each until the money is spent, pauses the rest, and
 ends at the model's usage limit with the function recorded as `model_limited` and the time the limit resets."""
 
 from curator.commands.build import run_functions
