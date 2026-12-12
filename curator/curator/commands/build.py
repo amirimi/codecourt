@@ -108,7 +108,7 @@ def run_profile(arguments: argparse.Namespace) -> int:
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), fetched_git(store, profile.source), arguments.via)
         start = start_run(store, "run", arguments.tree)
-        found = searched(store, adapters.http, adapters.token, adapters.git, policy, profile)
+        found = searched(store, adapters.http, adapters.token, adapters.git, policy, profile.source, profile.window.since)
         print(f"{profile.repository}\t{len(found.pairs)} pairs to table")
 
         def build(key: str, left: float) -> FunctionReport:

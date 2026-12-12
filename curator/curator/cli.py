@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import date
 from pathlib import Path
 from typing import get_args
 
@@ -53,7 +54,12 @@ def parser() -> argparse.ArgumentParser:
     ranking.add_argument("--limit", type=int, default=25)
     ranking.add_argument("--replay", action="store_true", help="Answer from the store alone.")
     searching = actions.add_parser("search", help="Find a profile's pairs of merged pull requests where the later one fixes or reverts the earlier, kept when both are small and the fix is tested.")
-    searching.add_argument("profile")
+    searching.add_argument("profile", nargs="?", default=None, help="The profile to search. Leave it out to search a repository with no profile, named by the flags below.")
+    searching.add_argument("--repository", default=None, help="A repository with no profile, as owner/name.")
+    searching.add_argument("--branch", default=None, help="That repository's default branch.")
+    searching.add_argument("--package-root", action="append", default=[], help="A directory holding its package's code. Repeat for more.")
+    searching.add_argument("--test-root", action="append", default=[], help="A directory holding its tests. Repeat for more.")
+    searching.add_argument("--since", type=date.fromisoformat, default=None, help="The first day an earlier pull request may be merged, as YYYY-MM-DD.")
     searching.add_argument("--replay", action="store_true", help="Answer from the store alone: no network.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")

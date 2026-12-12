@@ -1,16 +1,18 @@
 """`curator search`: pairs of merged pull requests where the later one corrects the earlier, kept when git shows both
 are small and the later one is tested."""
 
+import argparse
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
 from curator.commands.building import function_lineage
-from curator.commands.search import search_lines
+from curator.adapters.package_data import profile_file
+from curator.commands.search import search_lines, searched_source
 from curator.commands.wiring import CommandStopped
 from curator.domain.corrections import Link, MergedPull, pair_key
-from curator.domain.profile import Source
+from curator.domain.profile import Source, load_profile
 from curator.services.lineage import FileChanges, lineages
 from curator.services.search import Searched, pair_lineage, search
 from tests.test_lineage import HistoryGit
@@ -165,3 +167,24 @@ def test_functions_sharing_a_commit_measure_its_file_once():
     for lineage in found:
         changes.sizes(lineage)
     assert git.reads == 3
+
+
+def flags(repository: str | None = None, branch: str | None = None, roots: tuple[str, ...] = (), since: date | None = None) -> argparse.Namespace:
+    return argparse.Namespace(repository=repository, branch=branch, package_root=list(roots), test_root=["tests"], since=since)
+
+
+def test_a_profile_is_searched_over_its_own_window():
+    profile = load_profile(profile_file("psf-requests"))
+    assert searched_source(flags(), profile) == (profile.source, profile.window.since)
+
+
+def test_a_repository_with_no_profile_is_searched_by_its_flags():
+    found = searched_source(flags("pallets/flask", "main", ("src/flask", "flask"), HORIZON), None)
+    assert found == (Source(repository="pallets/flask", default_branch="main", package_roots=("src/flask", "flask"), test_roots=("tests",)), HORIZON)
+
+
+def test_a_search_names_a_profile_or_a_complete_repository_but_not_both():
+    with pytest.raises(CommandStopped):
+        searched_source(flags("pallets/flask", "main", ("flask",), HORIZON), load_profile(profile_file("psf-requests")))
+    with pytest.raises(CommandStopped):
+        searched_source(flags("pallets/flask", None, ("flask",), HORIZON), None)
