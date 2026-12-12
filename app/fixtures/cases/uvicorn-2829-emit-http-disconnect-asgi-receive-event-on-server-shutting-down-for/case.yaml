@@ -1,0 +1,106 @@
+key: uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for
+repository: encode/uvicorn
+language: Python
+title: 🐛 Emit `http.disconnect` ASGI `receive()` event on server shutting down for streaming responses
+topic: Disconnect on shutdown
+lesson: When shutdown reaches an app through the same signal as a client disconnect, the app cannot tell a graceful stop from
+  a dropped connection. Weigh that before sharing the signal.
+area: HTTP protocols
+situation: Shutdown only cleared `keep_alive`. Now it sets `shutting_down`, so `receive()` returns `http.disconnect`.
+context: The server calls `shutdown()` to begin a graceful shutdown. Apps read events through `receive()` on `RequestResponseCycle`.
+files:
+- path: uvicorn/protocols/http/httptools_impl.py
+  before: httptools-impl.before.py
+  after: httptools-impl.after.py
+- path: uvicorn/protocols/http/h11_impl.py
+  before: h11-impl.before.py
+  after: h11-impl.after.py
+views:
+- key: caller
+  label: Caller
+  path: uvicorn/protocols/http/httptools_impl.py
+  file: caller.py
+- key: tests
+  label: Tests
+  path: tests/protocols/test_http.py
+  file: tests.py
+directions:
+- key: carry
+  label: Ship the shutdown disconnect
+  detail: Sets `shutting_down` in `shutdown()`; `receive()` then returns `http.disconnect`.
+  echo: It would have shipped the shutdown disconnect, and the streaming test passed at the head of pull request 2829. Pull
+    request 2913 then reverted it, and that test failed at the newest change.
+- key: keep
+  label: Keep shutdown as it is
+  detail: Only `keep_alive` is cleared; `receive()` waits for disconnect or completion.
+  echo: It would have kept only `keep_alive` cleared; the streaming test failed at the base of pull request 2829. The source
+    says a disconnect should not cut the graceful window short.
+taken: carry
+unwind:
+- date: '2026-04-03'
+  kind: released
+  tab: Released
+  title: Released in Uvicorn 0.43.0
+  text: Uvicorn 0.43.0 shipped it on 3 April 2026.
+  sources:
+  - label: Release notes
+    url: https://github.com/encode/uvicorn/blob/8d397c73191b49c6d5280098d7c09dbe474e00bf/CHANGELOG.md
+    file: CHANGELOG-0.43.0.md
+    quote: docs/release-notes.md
+- date: '2026-04-21'
+  kind: broke
+  tab: Revert opened
+  title: The disconnect on shutdown was reverted
+  text: 'Pull request 2913 was opened on 21 April 2026, and its description says it reverts the earlier change. At its head,
+    the test for disconnect during streaming failed with AssertionError: assert False.'
+  sources:
+  - label: Pull request 2913
+    url: https://github.com/Kludex/uvicorn/pull/2913
+    file: pull-2913.md
+    quote: Apps that use the graceful window to flush in-flight work should not have that window cut short by a cascading
+      `http.disconnect` on the first signal.
+  cites:
+  - path: uvicorn/protocols/http/httptools_impl.py
+    side: new
+    text: self.cycle.shutting_down = True
+  - path: uvicorn/protocols/http/httptools_impl.py
+    side: new
+    text: 'if not self.disconnected and not self.response_complete and not self.shutting_down:'
+- date: '2026-04-21'
+  kind: released
+  tab: Released
+  title: Released in Uvicorn 0.45.0
+  text: Uvicorn 0.45.0 shipped it on 21 April 2026.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Release notes
+    url: https://github.com/encode/uvicorn/blob/8d397c73191b49c6d5280098d7c09dbe474e00bf/CHANGELOG.md
+    file: CHANGELOG-0.45.0.md
+    quote: docs/release-notes.md
+provenance:
+  kind: adapted
+  source_label: encode/uvicorn pull request 2829
+  source_url: https://github.com/encode/uvicorn/pull/2829
+  note: 'Cut from `uvicorn/protocols/http/httptools_impl.py`, `uvicorn/protocols/http/h11_impl.py` at c9a75fb6 and 76200e86.
+    Shown: `on_headers_complete`, `shutdown`, `__init__`, `receive`, `run_asgi`, `handle_events`, `shutdown`, `__init__`,
+    `receive`, `run_asgi`. Shown by its changed lines, with marked gaps: `HttpToolsProtocol.on_headers_complete`, `RequestResponseCycle.__init__`,
+    `RequestResponseCycle.run_asgi`, `H11Protocol.handle_events`, `RequestResponseCycle.__init__`, `RequestResponseCycle.run_asgi`.'
+record:
+  outcome: merged_then_reverted
+  base: c9a75fb67b2e969253a41ef4ad447e013eee879e
+  reviewed: 76200e8610030a1847973157d68657384e2b2bf9
+  checked_through: '2026-12-12'
+  review_notes: []
+  later:
+  - date: '2026-04-03'
+    summary: Uvicorn 0.43.0 is released.
+    url: https://github.com/encode/uvicorn/blob/8d397c73191b49c6d5280098d7c09dbe474e00bf/CHANGELOG.md
+  - date: '2026-04-21'
+    summary: Pull request 2913 is reported.
+    url: https://github.com/Kludex/uvicorn/pull/2913
+  - date: '2026-04-21'
+    summary: Pull request 2913 is merged.
+    url: https://github.com/Kludex/uvicorn/pull/2913
+  - date: '2026-04-21'
+    summary: Uvicorn 0.45.0 is released.
+    url: https://github.com/encode/uvicorn/blob/2c423bd82be169459ea254a61476de34767e0326/CHANGELOG.md
