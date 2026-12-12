@@ -1,0 +1,8070 @@
+{
+  "schema_version": 1,
+  "rulebook": 4,
+  "family": "lineage",
+  "case": "attrs-759-recursively-evolve-nested-attrs-classes",
+  "function": "src/attr/_funcs.py::evolve",
+  "revision": 1,
+  "plan": {
+    "schema_version": 1,
+    "id": "plan_9c84e376332a906a",
+    "family": "lineage",
+    "episode": "ep_4c080c120a062cda",
+    "cuts": [
+      "cut_314bb3c1ae6a0c68"
+    ],
+    "exhibits": [
+      {
+        "schema_version": 1,
+        "id": "exhibit_d42b7aad772e2b85",
+        "kind": "code",
+        "ref": "xc_496e96ef99197892",
+        "disclose": "entry",
+        "available_by": "2021-02-19T06:01:10Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_64556e2bdd70d481",
+        "kind": "view",
+        "ref": "xc_0b8ff0c38480d2e5",
+        "disclose": "on_request",
+        "available_by": "2021-02-19T06:01:10Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_75b8fc6a6ebe1f5d",
+        "kind": "event",
+        "ref": "ev_df77ca6409224330",
+        "disclose": "after_decision",
+        "available_by": "2021-05-06T00:00:00Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_f58bab6a7896a1f0",
+        "kind": "event",
+        "ref": "ev_ec91cc017f861b0f",
+        "disclose": "after_decision",
+        "available_by": "2021-05-06T10:37:42Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_2b48c12eaa5370b1",
+        "kind": "event",
+        "ref": "ev_7a2140e827ed034e",
+        "disclose": "after_decision",
+        "available_by": "2021-05-07T00:00:00Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_e3e4b1a67c37c87e",
+        "kind": "quote",
+        "ref": "87766597711e35996add328ec9cc007dec98ad7ab7e33168302c741c1f1034ef",
+        "disclose": "after_decision",
+        "available_by": null
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_8c9c57ecf101e6f3",
+        "kind": "quote",
+        "ref": "46d2b61f82a53c97a0c8137771b7d315ad0df6dbcc12af63694d7ace34b99951",
+        "disclose": "after_decision",
+        "available_by": "2021-05-06T10:38:12Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_a2ceb2239738e968",
+        "kind": "quote",
+        "ref": "226a48baf15dbbd3d26786b0d79c9a1f283e47f0af3d1851160b3a364802f6d1",
+        "disclose": "after_decision",
+        "available_by": null
+      }
+    ],
+    "quotes": [
+      {
+        "schema_version": 1,
+        "version_id": "av_904ffd7e1a5b502e",
+        "start": 3721,
+        "end": 3779,
+        "sha256": "87766597711e35996add328ec9cc007dec98ad7ab7e33168302c741c1f1034ef"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_76015bf4b008e9b9",
+        "start": 5,
+        "end": 168,
+        "sha256": "46d2b61f82a53c97a0c8137771b7d315ad0df6dbcc12af63694d7ace34b99951"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_802450757b44780a",
+        "start": 231,
+        "end": 290,
+        "sha256": "226a48baf15dbbd3d26786b0d79c9a1f283e47f0af3d1851160b3a364802f6d1"
+      }
+    ],
+    "beats": [
+      {
+        "schema_version": 1,
+        "id": "cut_314bb3c1ae6a0c68:entry",
+        "phase": "entry",
+        "exhibits": [
+          "exhibit_d42b7aad772e2b85"
+        ],
+        "prose": {
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Recursively evolve nested attrs classes",
+              "rendered": "Recursively evolve nested attrs classes",
+              "claims": []
+            }
+          ],
+          "topic": [
+            {
+              "schema_version": 1,
+              "template": "Nested evolve",
+              "rendered": "Nested evolve",
+              "claims": []
+            }
+          ],
+          "area": [
+            {
+              "schema_version": 1,
+              "template": "Evolve",
+              "rendered": "Evolve",
+              "claims": []
+            }
+          ],
+          "situation": [
+            {
+              "schema_version": 1,
+              "template": "`evolve` copied nested values as given; now a dict change for a nested attrs value is evolved recursively.",
+              "rendered": "`evolve` copied nested values as given; now a dict change for a nested attrs value is evolved recursively.",
+              "claims": []
+            }
+          ],
+          "context": [
+            {
+              "schema_version": 1,
+              "template": "`evolve` builds a copy of an attrs instance, taking each init field from `changes` or from the old instance. Callers pass keyword changes, and the new code treats a dict for a field holding an attrs instance as changes to that instance.",
+              "rendered": "`evolve` builds a copy of an attrs instance, taking each init field from `changes` or from the old instance. Callers pass keyword changes, and the new code treats a dict for a field holding an attrs instance as changes to that instance.",
+              "claims": []
+            }
+          ]
+        },
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_314bb3c1ae6a0c68:explore",
+        "phase": "explore",
+        "exhibits": [
+          "exhibit_64556e2bdd70d481"
+        ],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_314bb3c1ae6a0c68:decide",
+        "phase": "decide",
+        "exhibits": [],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": "decision_59a5a41b3d6b29f5"
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_314bb3c1ae6a0c68:reveal:ev_df77ca6409224330",
+        "phase": "reveal",
+        "exhibits": [
+          "exhibit_75b8fc6a6ebe1f5d",
+          "exhibit_e3e4b1a67c37c87e"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Released",
+              "rendered": "Released",
+              "claims": [
+                "claim_c46a09f17106b250"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Released in {release:21.1.0}",
+              "rendered": "Released in attrs 21.1.0",
+              "claims": [
+                "claim_c46a09f17106b250"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:21.1.0} shipped it on {date:E2}.",
+              "rendered": "Attrs 21.1.0 shipped it on 6 May 2021.",
+              "claims": [
+                "claim_c46a09f17106b250"
+              ]
+            }
+          ]
+        },
+        "event": "ev_df77ca6409224330",
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_314bb3c1ae6a0c68:after:ev_ec91cc017f861b0f",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_f58bab6a7896a1f0",
+          "exhibit_8c9c57ecf101e6f3"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Regression reported",
+              "rendered": "Regression reported",
+              "claims": [
+                "claim_213cb170cdc0afdb"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "A nested attrs value broke plain evolve",
+              "rendered": "A nested attrs value broke plain evolve",
+              "claims": [
+                "claim_213cb170cdc0afdb"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "On {date:E3}, {issue:804} reported that `attr.evolve` no longer worked in the non-recursive case when the argument was an attrs class.",
+              "rendered": "On 6 May 2021, issue 804 reported that `attr.evolve` no longer worked in the non-recursive case when the argument was an attrs class.",
+              "claims": [
+                "claim_213cb170cdc0afdb",
+                "claim_9fd2a6e3ef6f7a81"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "At the head of {pr:759} as merged, the test `test_regression_attrs_classes` failed with a TypeError saying the argument after ** must be a mapping.",
+              "rendered": "At the head of pull request 759 as merged, the test `test_regression_attrs_classes` failed with a TypeError saying the argument after ** must be a mapping.",
+              "claims": [
+                "claim_c2c5d86ef861f4b6"
+              ]
+            }
+          ]
+        },
+        "event": "ev_ec91cc017f861b0f",
+        "cites": [
+          {
+            "schema_version": 1,
+            "version_id": "av_d27df1f7546ec3ce",
+            "start": 347,
+            "end": 347,
+            "sha256": "de5603c339e93462890b4ab88f99d2b364975827043bb35cff894ad04eee3eff"
+          }
+        ],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_314bb3c1ae6a0c68:after:ev_7a2140e827ed034e",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_2b48c12eaa5370b1",
+          "exhibit_a2ceb2239738e968"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Released",
+              "rendered": "Released",
+              "claims": [
+                "claim_be4006d6bf96e24d"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Released in {release:21.2.0}",
+              "rendered": "Released in attrs 21.2.0",
+              "claims": [
+                "claim_be4006d6bf96e24d"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:21.2.0} shipped it on {date:E5}.",
+              "rendered": "Attrs 21.2.0 shipped it on 7 May 2021.",
+              "claims": [
+                "claim_be4006d6bf96e24d"
+              ]
+            }
+          ],
+          "aside": [
+            {
+              "schema_version": 1,
+              "template": "At the newest change to the function, the same test passed.",
+              "rendered": "At the newest change to the function, the same test passed.",
+              "claims": [
+                "claim_3f0a62ae035f02a5"
+              ]
+            }
+          ]
+        },
+        "event": "ev_7a2140e827ed034e",
+        "cites": [],
+        "decision": null
+      }
+    ],
+    "decisions": [
+      {
+        "schema_version": 1,
+        "id": "decision_59a5a41b3d6b29f5",
+        "cut": "cut_314bb3c1ae6a0c68",
+        "question": null,
+        "options": [
+          {
+            "schema_version": 1,
+            "role": "accept",
+            "label": "Evolve nested attrs from dicts",
+            "detail": "A dict for a field holding an attrs instance is passed to `evolve` on that value.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_d27df1f7546ec3ce",
+                "start": 345,
+                "end": 345,
+                "sha256": "1cac82e9c97dd71d4daedcbaf497c4ed1bc522db5b7051d9621e83f844383131"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_d27df1f7546ec3ce",
+                "start": 347,
+                "end": 347,
+                "sha256": "de5603c339e93462890b4ab88f99d2b364975827043bb35cff894ad04eee3eff"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_825b37d0468efbdd",
+                "start": 622,
+                "end": 622,
+                "sha256": "1093e895d063aad7d3adcc731ab94d639e3de83092caf3be718d1786289ddcd5"
+              }
+            ],
+            "grounding": "proposed_change",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "Accepting {pr:759} would have shipped the change that closed {issue:634}.",
+                "rendered": "Accepting pull request 759 would have shipped the change that closed issue 634.",
+                "claims": [
+                  "claim_7017c7187ac6e99d"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "Its head failed `test_regression_attrs_classes` with a TypeError; the head of {pr:806} passed.",
+                "rendered": "Its head failed `test_regression_attrs_classes` with a TypeError; the head of pull request 806 passed.",
+                "claims": [
+                  "claim_c2c5d86ef861f4b6",
+                  "claim_d09109aae3002c99"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          },
+          {
+            "schema_version": 1,
+            "role": "keep_existing",
+            "label": "Keep flat evolve",
+            "detail": "Each change replaces the field value; nested attrs values are not evolved from dicts.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_bfb7b1b64dbd74a8",
+                "start": 340,
+                "end": 340,
+                "sha256": "5fb732e599f6209aa56d2122e3d17316b7193eb232d488b3cdaeaf3f78656315"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_bfb7b1b64dbd74a8",
+                "start": 341,
+                "end": 341,
+                "sha256": "fa97ae2b23909cb5f497e62ff72d776c0535bd06de0821aabf1b84a3b259e03b"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_bfb7b1b64dbd74a8",
+                "start": 343,
+                "end": 343,
+                "sha256": "d2bc15eb52be26404667e4cea19801a5d18106c7c0be602719d4dea2b6a26b14"
+              }
+            ],
+            "grounding": "existing_code",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "Keeping the old code would have left the test `test_regression_attrs_classes` passing, as it did at the base of {pr:759}.",
+                "rendered": "Keeping the old code would have left the test `test_regression_attrs_classes` passing, as it did at the base of pull request 759.",
+                "claims": [
+                  "claim_eff81be7ac130440"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "It would also have left {issue:634} open, which {pr:759} closed.",
+                "rendered": "It would also have left issue 634 open, which pull request 759 closed.",
+                "claims": [
+                  "claim_7017c7187ac6e99d"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          }
+        ]
+      }
+    ],
+    "central_claim": "claim_c2c5d86ef861f4b6",
+    "payoff": [
+      {
+        "schema_version": 1,
+        "template": "When a function begins treating a value as a mapping of changes, run the old case where callers pass an already built object.",
+        "rendered": "When a function begins treating a value as a mapping of changes, run the old case where callers pass an already built object.",
+        "claims": [
+          "claim_c23c6a3de82fecba"
+        ]
+      },
+      {
+        "schema_version": 1,
+        "template": "That input can fail with a TypeError.",
+        "rendered": "That input can fail with a TypeError.",
+        "claims": [
+          "claim_c23c6a3de82fecba"
+        ]
+      }
+    ],
+    "target": "licode_case",
+    "templated": []
+  },
+  "adapter": "licode_case@1",
+  "cuts": [
+    {
+      "schema_version": 1,
+      "id": "cut_314bb3c1ae6a0c68",
+      "family": "lineage",
+      "subject": "av_566a6fa41cbd2526",
+      "subject_title": "Recursively evolve nested attrs classes",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "75495debc5ef946ac95ecb334e911338c2ffe58c",
+        "base": "1499c77e79315ef8c5c98c088dc3ef99bdba72b4",
+        "teaching_base": "1499c77e79315ef8c5c98c088dc3ef99bdba72b4"
+      },
+      "boundary": "2021-02-19T06:01:10Z",
+      "boundary_basis": "ev_044ba72f662bcdb4",
+      "admitted": [
+        "av_1810ad0dcd0508b6",
+        "av_1d93b3be63804090",
+        "av_566a6fa41cbd2526",
+        "av_6f02824c8dfd92ce",
+        "av_825b37d0468efbdd",
+        "av_8cba9da6c8cf8d3d",
+        "av_a7ce342e209ca397",
+        "av_b7a63308d8cc0226",
+        "av_bfb7b1b64dbd74a8",
+        "av_d27df1f7546ec3ce",
+        "av_dbd3c718c4159a23",
+        "av_e32d27592a0c0713"
+      ],
+      "excluded": [],
+      "prerequisite": null
+    },
+    {
+      "schema_version": 1,
+      "id": "cut_07a350347f36ba05",
+      "family": "lineage",
+      "subject": "av_52eef4c83e750070",
+      "subject_title": "Revert recursive evolve",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "a312fd0d88334700cd08ffb8f844da66b01ad103",
+        "base": "24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1",
+        "teaching_base": "24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1"
+      },
+      "boundary": "2021-05-06T13:26:27Z",
+      "boundary_basis": "ev_f8557a538bdbc9b9",
+      "admitted": [
+        "av_1159f689924c7daf",
+        "av_1c2150caae6e32fd",
+        "av_52eef4c83e750070",
+        "av_566a6fa41cbd2526",
+        "av_76015bf4b008e9b9",
+        "av_89fabec39793a555",
+        "av_a41ccfe845f66ed7",
+        "av_c00eba5c8237dc49",
+        "av_c623ea45274de888",
+        "av_db000c08b7aa6316",
+        "av_f34649dbb7efde87"
+      ],
+      "excluded": [
+        [
+          "av_904ffd7e1a5b502e",
+          "availability unknown"
+        ]
+      ],
+      "prerequisite": "cut_314bb3c1ae6a0c68"
+    }
+  ],
+  "versions": [
+    {
+      "schema_version": 1,
+      "id": "av_52eef4c83e750070",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "pull",
+      "native_id": "806",
+      "version_key": "dc589192ba32977a8b0848e6dc6b939dca369811a4f7219474e157a4fc914d9a",
+      "url": "https://github.com/python-attrs/attrs/pull/806",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "966674f1b0a2fb9f10e22b5553c8906e6b5b964f35178a0e67b72ed7780d05f1",
+      "text_sha256": "dc589192ba32977a8b0848e6dc6b939dca369811a4f7219474e157a4fc914d9a",
+      "created_at": "2021-05-06T12:26:12Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-05-06T12:26:12Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_76015bf4b008e9b9",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "issue",
+      "native_id": "804",
+      "version_key": "edit:2021-05-06T10:38:12Z",
+      "url": "https://github.com/python-attrs/attrs/issues/804",
+      "author": "progval",
+      "agent": "unknown",
+      "object_sha256": "7a29971c8c5ae90e24346f61d9d90fbb7c532921dab3eb6ea31e97389423be67",
+      "text_sha256": "ae5ed763ee6090cd13fc212a891bd90a7d7d3711259f0dca54ba00090567398b",
+      "created_at": "2021-05-06T10:37:42Z",
+      "edited_at": "2021-05-06T10:38:12Z",
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-05-06T10:38:12Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1159f689924c7daf",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "issue_comment",
+      "native_id": "833499809",
+      "version_key": "a21c3089f4d07142244a6f791a67028cbdc1a477c4f535e337b0f5b2daf02bee",
+      "url": "https://github.com/python-attrs/attrs/pull/806#issuecomment-833499809",
+      "author": "progval",
+      "agent": "unknown",
+      "object_sha256": "c50b5d4e3ed95893c73b02431b68d9c4148cb34eddf8420034b02a3920f9809e",
+      "text_sha256": "a21c3089f4d07142244a6f791a67028cbdc1a477c4f535e337b0f5b2daf02bee",
+      "created_at": "2021-05-06T12:56:07Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-05-06T12:56:07Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_89fabec39793a555",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "issue_comment",
+      "native_id": "833500677",
+      "version_key": "b3b9c3a4b6407d38ee2070e67f60cca6c7fadf1dd249ee7f97e84af91c5f2481",
+      "url": "https://github.com/python-attrs/attrs/pull/806#issuecomment-833500677",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "c50b5d4e3ed95893c73b02431b68d9c4148cb34eddf8420034b02a3920f9809e",
+      "text_sha256": "b3b9c3a4b6407d38ee2070e67f60cca6c7fadf1dd249ee7f97e84af91c5f2481",
+      "created_at": "2021-05-06T12:57:26Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-05-06T12:57:26Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_db000c08b7aa6316",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "issue_comment",
+      "native_id": "833504370",
+      "version_key": "31f137d528f8252036802cf6392d88bfd09d727787a280265be48986a59b7f70",
+      "url": "https://github.com/python-attrs/attrs/pull/806#issuecomment-833504370",
+      "author": "progval",
+      "agent": "unknown",
+      "object_sha256": "c50b5d4e3ed95893c73b02431b68d9c4148cb34eddf8420034b02a3920f9809e",
+      "text_sha256": "31f137d528f8252036802cf6392d88bfd09d727787a280265be48986a59b7f70",
+      "created_at": "2021-05-06T13:02:54Z",
+      "edited_at": "2021-05-06T13:03:08Z",
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-05-06T13:03:08Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f34649dbb7efde87",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "issue_comment",
+      "native_id": "833509615",
+      "version_key": "1aa7b1c1d5fb1fd6d299eae251a665c7898baeb43d48fb6b8a5b76da6c6ef739",
+      "url": "https://github.com/python-attrs/attrs/pull/806#issuecomment-833509615",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "c50b5d4e3ed95893c73b02431b68d9c4148cb34eddf8420034b02a3920f9809e",
+      "text_sha256": "1aa7b1c1d5fb1fd6d299eae251a665c7898baeb43d48fb6b8a5b76da6c6ef739",
+      "created_at": "2021-05-06T13:09:32Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-05-06T13:09:32Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1c2150caae6e32fd",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "issue_comment",
+      "native_id": "833519675",
+      "version_key": "c2a690b2a525d97891c3686eef9b95970c1aea188e7d8c3f5c667e952915e047",
+      "url": "https://github.com/python-attrs/attrs/pull/806#issuecomment-833519675",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "c50b5d4e3ed95893c73b02431b68d9c4148cb34eddf8420034b02a3920f9809e",
+      "text_sha256": "c2a690b2a525d97891c3686eef9b95970c1aea188e7d8c3f5c667e952915e047",
+      "created_at": "2021-05-06T13:23:44Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-05-06T13:23:44Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_566a6fa41cbd2526",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "pull",
+      "native_id": "759",
+      "version_key": "edit:2021-02-14T21:31:10Z",
+      "url": "https://github.com/python-attrs/attrs/pull/759",
+      "author": "sscherfke",
+      "agent": "unknown",
+      "object_sha256": "6237a6ed40ecbcd36a3f0044c52a40a53ab470e8173007f39f0d0f209969ea2f",
+      "text_sha256": "f9ed2a39f15ae997b3e870a29446a7da585f00877d721fc79435ebf3535a4408",
+      "created_at": "2021-02-14T21:06:15Z",
+      "edited_at": "2021-02-14T21:31:10Z",
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-02-14T21:31:10Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b7a63308d8cc0226",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "review",
+      "native_id": "593417057",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/python-attrs/attrs/pull/759#pullrequestreview-593417057",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "b2d96bcc9e64e28fae9d46e7675b4e7d1682fd905baea0fc8c57fb92b6515f1e",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2021-02-18T16:43:01Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-02-18T16:43:01Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1d93b3be63804090",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "review_comment",
+      "native_id": "578569662",
+      "version_key": "25ae80113f9dcac5adfe3ab7970c6e8c2bb41f00561f0b783b36b655901ea211",
+      "url": "https://github.com/python-attrs/attrs/pull/759#discussion_r578569662",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "37d9b6e94abf339694c363966d3a6be109e7c8630d759d2585bfcdeca5190fb9",
+      "text_sha256": "25ae80113f9dcac5adfe3ab7970c6e8c2bb41f00561f0b783b36b655901ea211",
+      "created_at": "2021-02-18T16:38:03Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-02-18T16:38:03Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8cba9da6c8cf8d3d",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "review_comment",
+      "native_id": "578570879",
+      "version_key": "366cbe6a2c08b24b3370ab337aabad9362b64697bc7f2a1d386fa0057904dd7d",
+      "url": "https://github.com/python-attrs/attrs/pull/759#discussion_r578570879",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "37d9b6e94abf339694c363966d3a6be109e7c8630d759d2585bfcdeca5190fb9",
+      "text_sha256": "366cbe6a2c08b24b3370ab337aabad9362b64697bc7f2a1d386fa0057904dd7d",
+      "created_at": "2021-02-18T16:39:32Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-02-18T16:39:32Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6f02824c8dfd92ce",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "review_comment",
+      "native_id": "578572286",
+      "version_key": "c2acbf682868b432d1f4fff7a257ae739eaa92f15c24c75935c2d16f005732d1",
+      "url": "https://github.com/python-attrs/attrs/pull/759#discussion_r578572286",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "37d9b6e94abf339694c363966d3a6be109e7c8630d759d2585bfcdeca5190fb9",
+      "text_sha256": "c2acbf682868b432d1f4fff7a257ae739eaa92f15c24c75935c2d16f005732d1",
+      "created_at": "2021-02-18T16:41:11Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-02-18T16:41:11Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e32d27592a0c0713",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "review_comment",
+      "native_id": "578573155",
+      "version_key": "e0a66c3b97ba2e8af1b9e30d255c9c9a395f58108b6f2c623b8fb13c0ee6e076",
+      "url": "https://github.com/python-attrs/attrs/pull/759#discussion_r578573155",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "37d9b6e94abf339694c363966d3a6be109e7c8630d759d2585bfcdeca5190fb9",
+      "text_sha256": "e0a66c3b97ba2e8af1b9e30d255c9c9a395f58108b6f2c623b8fb13c0ee6e076",
+      "created_at": "2021-02-18T16:42:15Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-02-18T16:42:15Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a7ce342e209ca397",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "review_comment",
+      "native_id": "578573347",
+      "version_key": "e66e38bcdc29021d3644a70153c6d320d8622ab5c17642ad867661d92e34bc08",
+      "url": "https://github.com/python-attrs/attrs/pull/759#discussion_r578573347",
+      "author": "hynek",
+      "agent": "unknown",
+      "object_sha256": "37d9b6e94abf339694c363966d3a6be109e7c8630d759d2585bfcdeca5190fb9",
+      "text_sha256": "e66e38bcdc29021d3644a70153c6d320d8622ab5c17642ad867661d92e34bc08",
+      "created_at": "2021-02-18T16:42:31Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-02-18T16:42:31Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_dbd3c718c4159a23",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "issue_comment",
+      "native_id": "781587227",
+      "version_key": "705df8a903506ba48ff76c561028389bd0c5c4d0203bf3dcdf20139bf4903652",
+      "url": "https://github.com/python-attrs/attrs/pull/759#issuecomment-781587227",
+      "author": "sscherfke",
+      "agent": "unknown",
+      "object_sha256": "624499b6dabb8d053c5def55d8fc202d2c09b13474442e0eb1da2864c8c9da7e",
+      "text_sha256": "705df8a903506ba48ff76c561028389bd0c5c4d0203bf3dcdf20139bf4903652",
+      "created_at": "2021-02-18T19:38:02Z",
+      "edited_at": "2021-02-18T19:38:15Z",
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-02-18T19:38:15Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1810ad0dcd0508b6",
+      "provider": "github",
+      "repository": "python-attrs/attrs",
+      "kind": "issue",
+      "native_id": "634",
+      "version_key": "99795764049f11b00385ee725eab4da597d378bc927fbc242165a566504228c4",
+      "url": "https://github.com/python-attrs/attrs/issues/634",
+      "author": "sveinse",
+      "agent": "unknown",
+      "object_sha256": "33beec92487042fe0e1e7b3b8c84a9d677043f4ae08a377c15575194d669958e",
+      "text_sha256": "99795764049f11b00385ee725eab4da597d378bc927fbc242165a566504228c4",
+      "created_at": "2020-03-25T21:09:53Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2020-03-25T21:09:53Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_50ff230c28663863",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "commit",
+      "native_id": "fe6eb3120013833d1927374eb5e826b72815a775",
+      "version_key": "f8982190515051345243a7e8eba83e6cc54b70d2d32b73ddfe796144a392711a",
+      "url": "https://github.com/python-attrs/attrs/commit/fe6eb3120013833d1927374eb5e826b72815a775",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f8982190515051345243a7e8eba83e6cc54b70d2d32b73ddfe796144a392711a",
+      "text_sha256": "f8982190515051345243a7e8eba83e6cc54b70d2d32b73ddfe796144a392711a",
+      "created_at": "2021-02-19T06:01:09Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-02-19T06:01:10Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_566a6fa41cbd2526"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ad650be3190ce7b6",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "commit",
+      "native_id": "f10d05086417b2e2c3f88ae61384ca4c282c0acc",
+      "version_key": "150eb1ee5ffedd01662dfc784889368c14ffbac93039e33ff691fb0c955cdf99",
+      "url": "https://github.com/python-attrs/attrs/commit/f10d05086417b2e2c3f88ae61384ca4c282c0acc",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "150eb1ee5ffedd01662dfc784889368c14ffbac93039e33ff691fb0c955cdf99",
+      "text_sha256": "150eb1ee5ffedd01662dfc784889368c14ffbac93039e33ff691fb0c955cdf99",
+      "created_at": "2021-05-06T13:26:27Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": "2021-05-06T13:26:27Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_52eef4c83e750070"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_9ab0727c83ba24ae",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "tag",
+      "native_id": "21.2.0",
+      "version_key": "f3dce373ad33f0e952e2bd01a803a297e56eea04d0dd66dd4d24b48b9cf1d993",
+      "url": "https://github.com/python-attrs/attrs/releases/tag/21.2.0",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f3dce373ad33f0e952e2bd01a803a297e56eea04d0dd66dd4d24b48b9cf1d993",
+      "text_sha256": "f3dce373ad33f0e952e2bd01a803a297e56eea04d0dd66dd4d24b48b9cf1d993",
+      "created_at": "2021-05-07T09:22:31Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_802450757b44780a",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "CHANGELOG.rst@83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad",
+      "version_key": "b6a294c05cfa3efaaa4a36d8527108a938ff4c9db18350fd3a82a9901bac2ea7",
+      "url": "https://github.com/python-attrs/attrs/blob/83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad/CHANGELOG.rst",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b6a294c05cfa3efaaa4a36d8527108a938ff4c9db18350fd3a82a9901bac2ea7",
+      "text_sha256": "b6a294c05cfa3efaaa4a36d8527108a938ff4c9db18350fd3a82a9901bac2ea7",
+      "created_at": "2021-05-07T09:22:31Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f52c22ded5df5df6",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "tag",
+      "native_id": "21.1.0",
+      "version_key": "b554dd1fa588eb74cce4c8edf0089c06384fbdcdc6bf0633ff1816192b4403d5",
+      "url": "https://github.com/python-attrs/attrs/releases/tag/21.1.0",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b554dd1fa588eb74cce4c8edf0089c06384fbdcdc6bf0633ff1816192b4403d5",
+      "text_sha256": "b554dd1fa588eb74cce4c8edf0089c06384fbdcdc6bf0633ff1816192b4403d5",
+      "created_at": "2021-05-06T08:20:53Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_904ffd7e1a5b502e",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c",
+      "version_key": "221c443729303901dee992743efa5068bfe623748af0b87eb102bce4d24c7ee5",
+      "url": "https://github.com/python-attrs/attrs/blob/b22195ee65d5b0ee7694ebd9da7dcd27abafd88c/CHANGELOG.rst",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "221c443729303901dee992743efa5068bfe623748af0b87eb102bce4d24c7ee5",
+      "text_sha256": "221c443729303901dee992743efa5068bfe623748af0b87eb102bce4d24c7ee5",
+      "created_at": "2021-05-06T08:20:53Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:57:13.582928Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8b0d07467cfb25bf",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_compat.py@1499c77e79315ef8c5c98c088dc3ef99bdba72b4",
+      "version_key": "ad98693f4f716f2592cccbfbf7a5d06ebc88af6d6845e245bc0ef41b796b1f18",
+      "url": "https://github.com/python-attrs/attrs/blob/1499c77e79315ef8c5c98c088dc3ef99bdba72b4/src/attr/_compat.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "ad98693f4f716f2592cccbfbf7a5d06ebc88af6d6845e245bc0ef41b796b1f18",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:48.982714Z",
+      "available_by": "2021-02-19T06:01:10Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_8d0c0bfeb3e9b53b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1a3e4d5f480d96a1",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_compat.py@75495debc5ef946ac95ecb334e911338c2ffe58c",
+      "version_key": "ad98693f4f716f2592cccbfbf7a5d06ebc88af6d6845e245bc0ef41b796b1f18",
+      "url": "https://github.com/python-attrs/attrs/blob/75495debc5ef946ac95ecb334e911338c2ffe58c/src/attr/_compat.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "ad98693f4f716f2592cccbfbf7a5d06ebc88af6d6845e245bc0ef41b796b1f18",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:48.986432Z",
+      "available_by": "2021-02-19T06:01:10Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_8d0c0bfeb3e9b53b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bfb7b1b64dbd74a8",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_funcs.py@1499c77e79315ef8c5c98c088dc3ef99bdba72b4",
+      "version_key": "3ef15095f944b303bfa88476b14af86b8c7c8204291280ca7b760a336acb26ee",
+      "url": "https://github.com/python-attrs/attrs/blob/1499c77e79315ef8c5c98c088dc3ef99bdba72b4/src/attr/_funcs.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "3ef15095f944b303bfa88476b14af86b8c7c8204291280ca7b760a336acb26ee",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:48.990282Z",
+      "available_by": "2021-02-19T06:01:10Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_8d0c0bfeb3e9b53b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d27df1f7546ec3ce",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_funcs.py@75495debc5ef946ac95ecb334e911338c2ffe58c",
+      "version_key": "8d714a2659ee1e64fd95d604b351902332a5b66a4ac9c42a8bf9c6f94a95bfc5",
+      "url": "https://github.com/python-attrs/attrs/blob/75495debc5ef946ac95ecb334e911338c2ffe58c/src/attr/_funcs.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "8d714a2659ee1e64fd95d604b351902332a5b66a4ac9c42a8bf9c6f94a95bfc5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:48.994007Z",
+      "available_by": "2021-02-19T06:01:10Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_8d0c0bfeb3e9b53b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_0634201a1fd858db",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_make.py@1499c77e79315ef8c5c98c088dc3ef99bdba72b4",
+      "version_key": "0766493945bba4fa64155f1ca9c5f10cc9aa89979425747729016a2a1ad24055",
+      "url": "https://github.com/python-attrs/attrs/blob/1499c77e79315ef8c5c98c088dc3ef99bdba72b4/src/attr/_make.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "0766493945bba4fa64155f1ca9c5f10cc9aa89979425747729016a2a1ad24055",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:48.998892Z",
+      "available_by": "2021-02-19T06:01:10Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_8d0c0bfeb3e9b53b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6d168aaf584f0b18",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_make.py@75495debc5ef946ac95ecb334e911338c2ffe58c",
+      "version_key": "0766493945bba4fa64155f1ca9c5f10cc9aa89979425747729016a2a1ad24055",
+      "url": "https://github.com/python-attrs/attrs/blob/75495debc5ef946ac95ecb334e911338c2ffe58c/src/attr/_make.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "0766493945bba4fa64155f1ca9c5f10cc9aa89979425747729016a2a1ad24055",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:49.005625Z",
+      "available_by": "2021-02-19T06:01:10Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_8d0c0bfeb3e9b53b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e964a784b78a12de",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "tests/test_funcs.py@1499c77e79315ef8c5c98c088dc3ef99bdba72b4",
+      "version_key": "b874c1fdc69ecf76c0dd6ed1684d51f0f0f3b139c65b22fcc8a2cbe1b722b49c",
+      "url": "https://github.com/python-attrs/attrs/blob/1499c77e79315ef8c5c98c088dc3ef99bdba72b4/tests/test_funcs.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b874c1fdc69ecf76c0dd6ed1684d51f0f0f3b139c65b22fcc8a2cbe1b722b49c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:49.011192Z",
+      "available_by": "2021-02-19T06:01:10Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_8d0c0bfeb3e9b53b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_825b37d0468efbdd",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "tests/test_funcs.py@75495debc5ef946ac95ecb334e911338c2ffe58c",
+      "version_key": "b6c883f6a4b42157135107ce47e62c88310bb47ae44decd84b1b03e582c18d1d",
+      "url": "https://github.com/python-attrs/attrs/blob/75495debc5ef946ac95ecb334e911338c2ffe58c/tests/test_funcs.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b6c883f6a4b42157135107ce47e62c88310bb47ae44decd84b1b03e582c18d1d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:49.017199Z",
+      "available_by": "2021-02-19T06:01:10Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_8d0c0bfeb3e9b53b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_4336d4a36229235f",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "tests/test_funcs.py@f10d05086417b2e2c3f88ae61384ca4c282c0acc",
+      "version_key": "acb73a166369ebdc01b29125c45f6a2d5d538c88c6d10f5376f41220cbddac76",
+      "url": "https://github.com/python-attrs/attrs/blob/f10d05086417b2e2c3f88ae61384ca4c282c0acc/tests/test_funcs.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "acb73a166369ebdc01b29125c45f6a2d5d538c88c6d10f5376f41220cbddac76",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:49.022770Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_0e2032750178be04",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_compat.py@24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1",
+      "version_key": "85866c5d038a27300800f3c4ce8f98e1a1740cc8e1097129fa7af5812c55546e",
+      "url": "https://github.com/python-attrs/attrs/blob/24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1/src/attr/_compat.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "85866c5d038a27300800f3c4ce8f98e1a1740cc8e1097129fa7af5812c55546e",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:58.145665Z",
+      "available_by": "2021-05-06T13:26:27Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_a60d179ad3e037d7"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3205506ad2bc0d66",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_compat.py@a312fd0d88334700cd08ffb8f844da66b01ad103",
+      "version_key": "85866c5d038a27300800f3c4ce8f98e1a1740cc8e1097129fa7af5812c55546e",
+      "url": "https://github.com/python-attrs/attrs/blob/a312fd0d88334700cd08ffb8f844da66b01ad103/src/attr/_compat.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "85866c5d038a27300800f3c4ce8f98e1a1740cc8e1097129fa7af5812c55546e",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:58.149223Z",
+      "available_by": "2021-05-06T13:26:27Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_a60d179ad3e037d7"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c623ea45274de888",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_funcs.py@24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1",
+      "version_key": "1ae1eb6ff14772a451727b3832d1aaf79458b8a4c882607c5d4a29f437b7b3ea",
+      "url": "https://github.com/python-attrs/attrs/blob/24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1/src/attr/_funcs.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "1ae1eb6ff14772a451727b3832d1aaf79458b8a4c882607c5d4a29f437b7b3ea",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:58.152898Z",
+      "available_by": "2021-05-06T13:26:27Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_a60d179ad3e037d7"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a41ccfe845f66ed7",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_funcs.py@a312fd0d88334700cd08ffb8f844da66b01ad103",
+      "version_key": "6b325e17d608320de53f6a9e432b8686badc2647d38e6ece2e6daee0c84f4eab",
+      "url": "https://github.com/python-attrs/attrs/blob/a312fd0d88334700cd08ffb8f844da66b01ad103/src/attr/_funcs.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "6b325e17d608320de53f6a9e432b8686badc2647d38e6ece2e6daee0c84f4eab",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:58.156543Z",
+      "available_by": "2021-05-06T13:26:27Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_a60d179ad3e037d7"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b2ad6e6f55d91527",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_make.py@24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1",
+      "version_key": "c6b2b4ad20180c834917ec8681bfd06f60c7b8468a466aecd74da690ed0b2397",
+      "url": "https://github.com/python-attrs/attrs/blob/24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1/src/attr/_make.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "c6b2b4ad20180c834917ec8681bfd06f60c7b8468a466aecd74da690ed0b2397",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:58.161218Z",
+      "available_by": "2021-05-06T13:26:27Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_a60d179ad3e037d7"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a099030af8aa0901",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "src/attr/_make.py@a312fd0d88334700cd08ffb8f844da66b01ad103",
+      "version_key": "c6b2b4ad20180c834917ec8681bfd06f60c7b8468a466aecd74da690ed0b2397",
+      "url": "https://github.com/python-attrs/attrs/blob/a312fd0d88334700cd08ffb8f844da66b01ad103/src/attr/_make.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "c6b2b4ad20180c834917ec8681bfd06f60c7b8468a466aecd74da690ed0b2397",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:58.166313Z",
+      "available_by": "2021-05-06T13:26:27Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_a60d179ad3e037d7"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a7de994f5b664c58",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "tests/test_funcs.py@24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1",
+      "version_key": "d993847f27f226f2ba87afea063801070da658355b1f63c8953166bc98af46a0",
+      "url": "https://github.com/python-attrs/attrs/blob/24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1/tests/test_funcs.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d993847f27f226f2ba87afea063801070da658355b1f63c8953166bc98af46a0",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:58.171416Z",
+      "available_by": "2021-05-06T13:26:27Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_a60d179ad3e037d7"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c00eba5c8237dc49",
+      "provider": "git",
+      "repository": "python-attrs/attrs",
+      "kind": "blob",
+      "native_id": "tests/test_funcs.py@a312fd0d88334700cd08ffb8f844da66b01ad103",
+      "version_key": "acb73a166369ebdc01b29125c45f6a2d5d538c88c6d10f5376f41220cbddac76",
+      "url": "https://github.com/python-attrs/attrs/blob/a312fd0d88334700cd08ffb8f844da66b01ad103/tests/test_funcs.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "acb73a166369ebdc01b29125c45f6a2d5d538c88c6d10f5376f41220cbddac76",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T12:58:58.177266Z",
+      "available_by": "2021-05-06T13:26:27Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_a60d179ad3e037d7"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    }
+  ],
+  "excerpts": [
+    {
+      "schema_version": 1,
+      "id": "xc_496e96ef99197892",
+      "kind": "change",
+      "path": "src/attr/_funcs.py",
+      "name": "_funcs",
+      "view": null,
+      "before": {
+        "schema_version": 1,
+        "revision": "1499c77e79315ef8c5c98c088dc3ef99bdba72b4",
+        "blob_version": "av_bfb7b1b64dbd74a8",
+        "kept": [
+          [
+            317,
+            325
+          ],
+          [
+            335,
+            343
+          ]
+        ],
+        "markers": [
+          [
+            326,
+            334
+          ]
+        ],
+        "sha256": "0c318c6856d5ae7016fd13b7205e0323bc864a2f34c52e1b9506e3ab1c9b2394"
+      },
+      "after": {
+        "schema_version": 1,
+        "revision": "75495debc5ef946ac95ecb334e911338c2ffe58c",
+        "blob_version": "av_d27df1f7546ec3ce",
+        "kept": [
+          [
+            267,
+            267
+          ],
+          [
+            276,
+            276
+          ],
+          [
+            315,
+            326
+          ],
+          [
+            336,
+            349
+          ]
+        ],
+        "markers": [
+          [
+            268,
+            275
+          ],
+          [
+            327,
+            335
+          ]
+        ],
+        "sha256": "880a90f6868bb39095983bc118cc507cdaea866d769bf239e2d8c4c16574b99a"
+      },
+      "members": [
+        "evolve",
+        "has"
+      ],
+      "left_out": [],
+      "marked": [
+        "evolve",
+        "has"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_0b8ff0c38480d2e5",
+      "kind": "view",
+      "path": "tests/test_funcs.py",
+      "name": "tests",
+      "view": "tests",
+      "before": null,
+      "after": {
+        "schema_version": 1,
+        "revision": "75495debc5ef946ac95ecb334e911338c2ffe58c",
+        "blob_version": "av_825b37d0468efbdd",
+        "kept": [
+          [
+            486,
+            486
+          ],
+          [
+            490,
+            536
+          ],
+          [
+            600,
+            624
+          ]
+        ],
+        "markers": [],
+        "sha256": "c03bb38862bb6e4396721a348857fdc5aa4094e4c70ff869e0db2db994b39d08"
+      },
+      "members": [
+        "TestEvolve.test_empty",
+        "TestEvolve.test_no_changes",
+        "TestEvolve.test_change",
+        "TestEvolve.test_recursive"
+      ],
+      "left_out": [],
+      "marked": []
+    }
+  ],
+  "relationships": [
+    {
+      "schema_version": 1,
+      "source": "av_52eef4c83e750070",
+      "target": "av_76015bf4b008e9b9",
+      "kind": "closes",
+      "state": "explicit",
+      "method": "closing_keyword",
+      "basis": [
+        "av_52eef4c83e750070"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_566a6fa41cbd2526",
+      "target": "av_1810ad0dcd0508b6",
+      "kind": "closes",
+      "state": "explicit",
+      "method": "closing_keyword",
+      "basis": [
+        "av_566a6fa41cbd2526"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_566a6fa41cbd2526",
+      "target": "av_76015bf4b008e9b9",
+      "kind": "references",
+      "state": "explicit",
+      "method": "timeline",
+      "basis": [
+        "av_566a6fa41cbd2526"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_566a6fa41cbd2526",
+      "target": "av_50ff230c28663863",
+      "kind": "contains",
+      "state": "explicit",
+      "method": "ancestry",
+      "basis": [
+        "av_566a6fa41cbd2526"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_566a6fa41cbd2526",
+      "target": "av_50ff230c28663863",
+      "kind": "introduces",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_7e6f8d99b4d691c3",
+        "ob_4974ddbe1c5186ca"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_52eef4c83e750070",
+      "target": "av_50ff230c28663863",
+      "kind": "corrects",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_7e6f8d99b4d691c3",
+        "ob_4974ddbe1c5186ca"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_52eef4c83e750070",
+      "target": "av_50ff230c28663863",
+      "kind": "reverts",
+      "state": "corroborated",
+      "method": "commit_message",
+      "basis": [
+        "av_52eef4c83e750070"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_52eef4c83e750070",
+      "target": "av_566a6fa41cbd2526",
+      "kind": "references",
+      "state": "explicit",
+      "method": "commit_message",
+      "basis": [
+        "av_52eef4c83e750070"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_9ab0727c83ba24ae",
+      "target": "av_ad650be3190ce7b6",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_9ab0727c83ba24ae"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_9ab0727c83ba24ae",
+      "target": "av_52eef4c83e750070",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_9ab0727c83ba24ae",
+        "av_ad650be3190ce7b6"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_802450757b44780a",
+      "target": "av_52eef4c83e750070",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_9ab0727c83ba24ae",
+        "av_ad650be3190ce7b6"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_f52c22ded5df5df6",
+      "target": "av_50ff230c28663863",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_f52c22ded5df5df6"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_f52c22ded5df5df6",
+      "target": "av_566a6fa41cbd2526",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_f52c22ded5df5df6",
+        "av_50ff230c28663863"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_904ffd7e1a5b502e",
+      "target": "av_566a6fa41cbd2526",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_f52c22ded5df5df6",
+        "av_50ff230c28663863"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev_044ba72f662bcdb4",
+      "kind": "merged",
+      "at": "2021-02-19T06:01:10Z",
+      "at_basis": "api_event",
+      "subject": "av_566a6fa41cbd2526",
+      "number": 759,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_df77ca6409224330",
+      "kind": "released",
+      "at": "2021-05-06T00:00:00Z",
+      "at_basis": "tag_notes",
+      "subject": "av_904ffd7e1a5b502e",
+      "number": null,
+      "release": "21.1.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_ec91cc017f861b0f",
+      "kind": "reported",
+      "at": "2021-05-06T10:37:42Z",
+      "at_basis": "api_event",
+      "subject": "av_76015bf4b008e9b9",
+      "number": 804,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_f8557a538bdbc9b9",
+      "kind": "merged",
+      "at": "2021-05-06T13:26:27Z",
+      "at_basis": "api_event",
+      "subject": "av_52eef4c83e750070",
+      "number": 806,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_7a2140e827ed034e",
+      "kind": "released",
+      "at": "2021-05-07T00:00:00Z",
+      "at_basis": "tag_notes",
+      "subject": "av_802450757b44780a",
+      "number": null,
+      "release": "21.2.0"
+    }
+  ],
+  "probes": [
+    {
+      "schema_version": 1,
+      "id": "pt_c4484af88f42050a",
+      "tier": "tests",
+      "target": "tests/test_funcs.py::TestEvolve::test_regression_attrs_classes",
+      "args": [],
+      "self_attrs": {},
+      "read": "outcome",
+      "asserted": null,
+      "origin": "test_diff",
+      "origin_ref": {
+        "schema_version": 1,
+        "version_id": "av_4336d4a36229235f",
+        "start": 601,
+        "end": 623,
+        "sha256": "1ea85e94ef57d2e98b914d81b69a8f8382d80e07f933a10d76bd2d7567e6dbaf"
+      },
+      "overlay": {
+        "schema_version": 1,
+        "revision": "f10d05086417b2e2c3f88ae61384ca4c282c0acc",
+        "paths": [
+          "tests/test_funcs.py"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "schema_version": 1,
+      "id": "ob_7e6f8d99b4d691c3",
+      "probe_id": "pt_c4484af88f42050a",
+      "revision": "24a2c1e7a5b1b1b979a647de2ef36a35ff4c39a1",
+      "outcome": "failed",
+      "value": null,
+      "exception": "TypeError",
+      "detail": "attr._funcs.evolve() argument after ** must be a mapping, not Cls2",
+      "lines": [],
+      "used": {
+        "src/attr/_compat.py": [
+          [
+            127,
+            127
+          ]
+        ],
+        "src/attr/_funcs.py": [
+          [
+            276,
+            276
+          ],
+          [
+            334,
+            337
+          ],
+          [
+            339,
+            342
+          ],
+          [
+            345,
+            345
+          ],
+          [
+            347,
+            347
+          ]
+        ],
+        "src/attr/_make.py": [
+          [
+            78,
+            78
+          ],
+          [
+            263,
+            264
+          ],
+          [
+            267,
+            267
+          ],
+          [
+            272,
+            272
+          ],
+          [
+            282,
+            283
+          ],
+          [
+            286,
+            286
+          ],
+          [
+            289,
+            289
+          ],
+          [
+            292,
+            292
+          ],
+          [
+            295,
+            310
+          ],
+          [
+            318,
+            319
+          ],
+          [
+            326,
+            327
+          ],
+          [
+            330,
+            330
+          ],
+          [
+            334,
+            338
+          ],
+          [
+            341,
+            341
+          ],
+          [
+            354,
+            357
+          ],
+          [
+            359,
+            362
+          ],
+          [
+            366,
+            368
+          ],
+          [
+            409,
+            411
+          ],
+          [
+            425,
+            425
+          ],
+          [
+            428,
+            428
+          ],
+          [
+            480,
+            481
+          ],
+          [
+            484,
+            484
+          ],
+          [
+            494,
+            494
+          ],
+          [
+            510,
+            511
+          ],
+          [
+            513,
+            513
+          ],
+          [
+            518,
+            518
+          ],
+          [
+            549,
+            553
+          ],
+          [
+            555,
+            555
+          ],
+          [
+            558,
+            560
+          ],
+          [
+            562,
+            562
+          ],
+          [
+            565,
+            565
+          ],
+          [
+            570,
+            571
+          ],
+          [
+            574,
+            574
+          ],
+          [
+            576,
+            576
+          ],
+          [
+            578,
+            578
+          ],
+          [
+            582,
+            582
+          ],
+          [
+            588,
+            590
+          ],
+          [
+            596,
+            596
+          ],
+          [
+            599,
+            599
+          ],
+          [
+            601,
+            601
+          ],
+          [
+            678,
+            684
+          ],
+          [
+            687,
+            701
+          ],
+          [
+            703,
+            704
+          ],
+          [
+            706,
+            706
+          ],
+          [
+            708,
+            708
+          ],
+          [
+            714,
+            715
+          ],
+          [
+            729,
+            729
+          ],
+          [
+            732,
+            732
+          ],
+          [
+            738,
+            739
+          ],
+          [
+            742,
+            746
+          ],
+          [
+            748,
+            749
+          ],
+          [
+            757,
+            758
+          ],
+          [
+            762,
+            763
+          ],
+          [
+            770,
+            770
+          ],
+          [
+            881,
+            882
+          ],
+          [
+            884,
+            884
+          ],
+          [
+            934,
+            935
+          ],
+          [
+            950,
+            961
+          ],
+          [
+            963,
+            963
+          ],
+          [
+            967,
+            967
+          ],
+          [
+            990,
+            990
+          ],
+          [
+            992,
+            993
+          ],
+          [
+            995,
+            995
+          ],
+          [
+            997,
+            997
+          ],
+          [
+            1000,
+            1000
+          ],
+          [
+            1002,
+            1004
+          ],
+          [
+            1007,
+            1007
+          ],
+          [
+            1010,
+            1010
+          ],
+          [
+            1013,
+            1016
+          ],
+          [
+            1019,
+            1020
+          ],
+          [
+            1049,
+            1050
+          ],
+          [
+            1054,
+            1056
+          ],
+          [
+            1061,
+            1063
+          ],
+          [
+            1068,
+            1068
+          ],
+          [
+            1082,
+            1082
+          ],
+          [
+            1086,
+            1086
+          ],
+          [
+            1091,
+            1092
+          ],
+          [
+            1094,
+            1095
+          ],
+          [
+            1097,
+            1097
+          ],
+          [
+            1100,
+            1100
+          ],
+          [
+            1108,
+            1108
+          ],
+          [
+            1111,
+            1111
+          ],
+          [
+            1115,
+            1115
+          ],
+          [
+            1118,
+            1119
+          ],
+          [
+            1122,
+            1122
+          ],
+          [
+            1128,
+            1129
+          ],
+          [
+            1131,
+            1131
+          ],
+          [
+            1133,
+            1134
+          ],
+          [
+            1136,
+            1136
+          ],
+          [
+            1138,
+            1138
+          ],
+          [
+            1141,
+            1141
+          ],
+          [
+            1158,
+            1158
+          ],
+          [
+            1161,
+            1162
+          ],
+          [
+            1444,
+            1444
+          ],
+          [
+            1449,
+            1450
+          ],
+          [
+            1452,
+            1452
+          ],
+          [
+            1455,
+            1455
+          ],
+          [
+            1457,
+            1457
+          ],
+          [
+            1460,
+            1462
+          ],
+          [
+            1466,
+            1466
+          ],
+          [
+            1469,
+            1480
+          ],
+          [
+            1482,
+            1489
+          ],
+          [
+            1491,
+            1492
+          ],
+          [
+            1494,
+            1495
+          ],
+          [
+            1498,
+            1499
+          ],
+          [
+            1501,
+            1504
+          ],
+          [
+            1506,
+            1506
+          ],
+          [
+            1508,
+            1508
+          ],
+          [
+            1510,
+            1512
+          ],
+          [
+            1517,
+            1518
+          ],
+          [
+            1523,
+            1523
+          ],
+          [
+            1532,
+            1533
+          ],
+          [
+            1539,
+            1539
+          ],
+          [
+            1545,
+            1545
+          ],
+          [
+            1547,
+            1548
+          ],
+          [
+            1550,
+            1550
+          ],
+          [
+            1559,
+            1559
+          ],
+          [
+            1563,
+            1563
+          ],
+          [
+            1566,
+            1566
+          ],
+          [
+            1597,
+            1597
+          ],
+          [
+            1604,
+            1606
+          ],
+          [
+            1609,
+            1613
+          ],
+          [
+            1618,
+            1621
+          ],
+          [
+            1623,
+            1623
+          ],
+          [
+            1709,
+            1709
+          ],
+          [
+            1720,
+            1720
+          ],
+          [
+            1727,
+            1727
+          ],
+          [
+            1729,
+            1730
+          ],
+          [
+            1738,
+            1743
+          ],
+          [
+            1763,
+            1764
+          ],
+          [
+            1766,
+            1766
+          ],
+          [
+            1770,
+            1770
+          ],
+          [
+            1772,
+            1772
+          ],
+          [
+            1779,
+            1779
+          ],
+          [
+            1781,
+            1781
+          ],
+          [
+            1792,
+            1792
+          ],
+          [
+            1801,
+            1801
+          ],
+          [
+            1810,
+            1810
+          ],
+          [
+            1819,
+            1819
+          ],
+          [
+            1828,
+            1828
+          ],
+          [
+            1855,
+            1858
+          ],
+          [
+            1861,
+            1861
+          ],
+          [
+            1865,
+            1869
+          ],
+          [
+            1871,
+            1871
+          ],
+          [
+            1873,
+            1877
+          ],
+          [
+            1887,
+            1893
+          ],
+          [
+            1895,
+            1897
+          ],
+          [
+            1899,
+            1899
+          ],
+          [
+            1901,
+            1901
+          ],
+          [
+            1903,
+            1903
+          ],
+          [
+            1935,
+            1935
+          ],
+          [
+            1937,
+            1938
+          ],
+          [
+            1942,
+            1942
+          ],
+          [
+            1998,
+            1998
+          ],
+          [
+            2014,
+            2014
+          ],
+          [
+            2017,
+            2021
+          ],
+          [
+            2024,
+            2025
+          ],
+          [
+            2027,
+            2027
+          ],
+          [
+            2032,
+            2034
+          ],
+          [
+            2037,
+            2037
+          ],
+          [
+            2039,
+            2050
+          ],
+          [
+            2052,
+            2052
+          ],
+          [
+            2054,
+            2054
+          ],
+          [
+            2056,
+            2056
+          ],
+          [
+            2058,
+            2058
+          ],
+          [
+            2063,
+            2067
+          ],
+          [
+            2069,
+            2069
+          ],
+          [
+            2071,
+            2071
+          ],
+          [
+            2098,
+            2098
+          ],
+          [
+            2101,
+            2101
+          ],
+          [
+            2197,
+            2198
+          ],
+          [
+            2201,
+            2201
+          ],
+          [
+            2209,
+            2209
+          ],
+          [
+            2242,
+            2243
+          ],
+          [
+            2245,
+            2247
+          ],
+          [
+            2251,
+            2252
+          ],
+          [
+            2254,
+            2255
+          ],
+          [
+            2258,
+            2260
+          ],
+          [
+            2262,
+            2262
+          ],
+          [
+            2264,
+            2265
+          ],
+          [
+            2268,
+            2268
+          ],
+          [
+            2270,
+            2270
+          ],
+          [
+            2311,
+            2311
+          ],
+          [
+            2330,
+            2330
+          ],
+          [
+            2373,
+            2373
+          ],
+          [
+            2376,
+            2376
+          ],
+          [
+            2378,
+            2378
+          ],
+          [
+            2388,
+            2388
+          ],
+          [
+            2390,
+            2391
+          ],
+          [
+            2393,
+            2393
+          ],
+          [
+            2409,
+            2409
+          ],
+          [
+            2421,
+            2421
+          ],
+          [
+            2429,
+            2429
+          ],
+          [
+            2443,
+            2443
+          ],
+          [
+            2448,
+            2449
+          ],
+          [
+            2459,
+            2460
+          ],
+          [
+            2464,
+            2466
+          ],
+          [
+            2468,
+            2469
+          ],
+          [
+            2539,
+            2540
+          ],
+          [
+            2544,
+            2544
+          ],
+          [
+            2548,
+            2560
+          ],
+          [
+            2562,
+            2564
+          ],
+          [
+            2567,
+            2570
+          ],
+          [
+            2578,
+            2579
+          ],
+          [
+            2584,
+            2588
+          ],
+          [
+            2596,
+            2603
+          ],
+          [
+            2779,
+            2794
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_75c0f015b3268eb6",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_4974ddbe1c5186ca",
+      "probe_id": "pt_c4484af88f42050a",
+      "revision": "a312fd0d88334700cd08ffb8f844da66b01ad103",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/attr/_compat.py": [
+          [
+            127,
+            127
+          ]
+        ],
+        "src/attr/_funcs.py": [
+          [
+            333,
+            336
+          ],
+          [
+            338,
+            340
+          ],
+          [
+            343,
+            343
+          ]
+        ],
+        "src/attr/_make.py": [
+          [
+            263,
+            264
+          ],
+          [
+            267,
+            267
+          ],
+          [
+            272,
+            272
+          ],
+          [
+            282,
+            283
+          ],
+          [
+            286,
+            286
+          ],
+          [
+            289,
+            289
+          ],
+          [
+            292,
+            292
+          ],
+          [
+            295,
+            310
+          ],
+          [
+            318,
+            319
+          ],
+          [
+            326,
+            327
+          ],
+          [
+            330,
+            330
+          ],
+          [
+            334,
+            338
+          ],
+          [
+            341,
+            341
+          ],
+          [
+            354,
+            357
+          ],
+          [
+            359,
+            362
+          ],
+          [
+            366,
+            368
+          ],
+          [
+            409,
+            411
+          ],
+          [
+            425,
+            425
+          ],
+          [
+            428,
+            428
+          ],
+          [
+            480,
+            481
+          ],
+          [
+            484,
+            484
+          ],
+          [
+            494,
+            494
+          ],
+          [
+            510,
+            511
+          ],
+          [
+            513,
+            513
+          ],
+          [
+            518,
+            518
+          ],
+          [
+            549,
+            553
+          ],
+          [
+            555,
+            555
+          ],
+          [
+            558,
+            560
+          ],
+          [
+            562,
+            562
+          ],
+          [
+            565,
+            565
+          ],
+          [
+            570,
+            571
+          ],
+          [
+            574,
+            574
+          ],
+          [
+            576,
+            576
+          ],
+          [
+            578,
+            578
+          ],
+          [
+            582,
+            582
+          ],
+          [
+            588,
+            590
+          ],
+          [
+            596,
+            596
+          ],
+          [
+            599,
+            599
+          ],
+          [
+            601,
+            601
+          ],
+          [
+            678,
+            684
+          ],
+          [
+            687,
+            701
+          ],
+          [
+            703,
+            704
+          ],
+          [
+            706,
+            706
+          ],
+          [
+            708,
+            708
+          ],
+          [
+            714,
+            715
+          ],
+          [
+            729,
+            729
+          ],
+          [
+            732,
+            732
+          ],
+          [
+            738,
+            739
+          ],
+          [
+            742,
+            746
+          ],
+          [
+            748,
+            749
+          ],
+          [
+            757,
+            758
+          ],
+          [
+            762,
+            763
+          ],
+          [
+            770,
+            770
+          ],
+          [
+            881,
+            882
+          ],
+          [
+            884,
+            884
+          ],
+          [
+            934,
+            935
+          ],
+          [
+            950,
+            961
+          ],
+          [
+            963,
+            963
+          ],
+          [
+            967,
+            967
+          ],
+          [
+            990,
+            990
+          ],
+          [
+            992,
+            993
+          ],
+          [
+            995,
+            995
+          ],
+          [
+            997,
+            997
+          ],
+          [
+            1000,
+            1000
+          ],
+          [
+            1002,
+            1004
+          ],
+          [
+            1007,
+            1007
+          ],
+          [
+            1010,
+            1010
+          ],
+          [
+            1013,
+            1016
+          ],
+          [
+            1019,
+            1020
+          ],
+          [
+            1049,
+            1050
+          ],
+          [
+            1054,
+            1056
+          ],
+          [
+            1061,
+            1063
+          ],
+          [
+            1068,
+            1068
+          ],
+          [
+            1082,
+            1082
+          ],
+          [
+            1086,
+            1086
+          ],
+          [
+            1091,
+            1092
+          ],
+          [
+            1094,
+            1095
+          ],
+          [
+            1097,
+            1097
+          ],
+          [
+            1100,
+            1100
+          ],
+          [
+            1108,
+            1108
+          ],
+          [
+            1111,
+            1111
+          ],
+          [
+            1115,
+            1115
+          ],
+          [
+            1118,
+            1119
+          ],
+          [
+            1122,
+            1122
+          ],
+          [
+            1128,
+            1129
+          ],
+          [
+            1131,
+            1131
+          ],
+          [
+            1133,
+            1134
+          ],
+          [
+            1136,
+            1136
+          ],
+          [
+            1138,
+            1138
+          ],
+          [
+            1141,
+            1141
+          ],
+          [
+            1158,
+            1158
+          ],
+          [
+            1161,
+            1162
+          ],
+          [
+            1444,
+            1444
+          ],
+          [
+            1449,
+            1450
+          ],
+          [
+            1452,
+            1452
+          ],
+          [
+            1455,
+            1455
+          ],
+          [
+            1457,
+            1457
+          ],
+          [
+            1460,
+            1462
+          ],
+          [
+            1466,
+            1466
+          ],
+          [
+            1469,
+            1480
+          ],
+          [
+            1482,
+            1489
+          ],
+          [
+            1491,
+            1492
+          ],
+          [
+            1494,
+            1495
+          ],
+          [
+            1498,
+            1499
+          ],
+          [
+            1501,
+            1504
+          ],
+          [
+            1506,
+            1506
+          ],
+          [
+            1508,
+            1508
+          ],
+          [
+            1510,
+            1512
+          ],
+          [
+            1517,
+            1518
+          ],
+          [
+            1523,
+            1523
+          ],
+          [
+            1532,
+            1533
+          ],
+          [
+            1539,
+            1539
+          ],
+          [
+            1545,
+            1545
+          ],
+          [
+            1547,
+            1548
+          ],
+          [
+            1550,
+            1550
+          ],
+          [
+            1559,
+            1559
+          ],
+          [
+            1563,
+            1563
+          ],
+          [
+            1566,
+            1566
+          ],
+          [
+            1597,
+            1597
+          ],
+          [
+            1604,
+            1606
+          ],
+          [
+            1609,
+            1613
+          ],
+          [
+            1618,
+            1621
+          ],
+          [
+            1623,
+            1623
+          ],
+          [
+            1709,
+            1709
+          ],
+          [
+            1720,
+            1720
+          ],
+          [
+            1727,
+            1727
+          ],
+          [
+            1729,
+            1730
+          ],
+          [
+            1738,
+            1743
+          ],
+          [
+            1763,
+            1764
+          ],
+          [
+            1766,
+            1766
+          ],
+          [
+            1770,
+            1770
+          ],
+          [
+            1772,
+            1772
+          ],
+          [
+            1779,
+            1779
+          ],
+          [
+            1781,
+            1781
+          ],
+          [
+            1792,
+            1792
+          ],
+          [
+            1801,
+            1801
+          ],
+          [
+            1810,
+            1810
+          ],
+          [
+            1819,
+            1819
+          ],
+          [
+            1828,
+            1828
+          ],
+          [
+            1855,
+            1858
+          ],
+          [
+            1861,
+            1861
+          ],
+          [
+            1903,
+            1903
+          ],
+          [
+            1935,
+            1935
+          ],
+          [
+            1937,
+            1938
+          ],
+          [
+            1942,
+            1942
+          ],
+          [
+            1998,
+            1998
+          ],
+          [
+            2014,
+            2014
+          ],
+          [
+            2017,
+            2021
+          ],
+          [
+            2024,
+            2025
+          ],
+          [
+            2027,
+            2027
+          ],
+          [
+            2032,
+            2034
+          ],
+          [
+            2037,
+            2037
+          ],
+          [
+            2039,
+            2050
+          ],
+          [
+            2052,
+            2052
+          ],
+          [
+            2054,
+            2054
+          ],
+          [
+            2056,
+            2056
+          ],
+          [
+            2058,
+            2058
+          ],
+          [
+            2063,
+            2067
+          ],
+          [
+            2069,
+            2069
+          ],
+          [
+            2071,
+            2071
+          ],
+          [
+            2098,
+            2098
+          ],
+          [
+            2101,
+            2101
+          ],
+          [
+            2197,
+            2198
+          ],
+          [
+            2201,
+            2201
+          ],
+          [
+            2209,
+            2209
+          ],
+          [
+            2242,
+            2243
+          ],
+          [
+            2245,
+            2247
+          ],
+          [
+            2251,
+            2252
+          ],
+          [
+            2254,
+            2255
+          ],
+          [
+            2258,
+            2260
+          ],
+          [
+            2262,
+            2262
+          ],
+          [
+            2264,
+            2265
+          ],
+          [
+            2268,
+            2268
+          ],
+          [
+            2270,
+            2270
+          ],
+          [
+            2311,
+            2311
+          ],
+          [
+            2330,
+            2330
+          ],
+          [
+            2373,
+            2373
+          ],
+          [
+            2376,
+            2376
+          ],
+          [
+            2378,
+            2378
+          ],
+          [
+            2388,
+            2388
+          ],
+          [
+            2390,
+            2391
+          ],
+          [
+            2393,
+            2393
+          ],
+          [
+            2409,
+            2409
+          ],
+          [
+            2421,
+            2421
+          ],
+          [
+            2429,
+            2429
+          ],
+          [
+            2443,
+            2443
+          ],
+          [
+            2448,
+            2449
+          ],
+          [
+            2459,
+            2460
+          ],
+          [
+            2464,
+            2466
+          ],
+          [
+            2468,
+            2469
+          ],
+          [
+            2539,
+            2540
+          ],
+          [
+            2544,
+            2544
+          ],
+          [
+            2548,
+            2560
+          ],
+          [
+            2562,
+            2564
+          ],
+          [
+            2567,
+            2570
+          ],
+          [
+            2578,
+            2579
+          ],
+          [
+            2584,
+            2588
+          ],
+          [
+            2596,
+            2603
+          ],
+          [
+            2779,
+            2794
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_75c0f015b3268eb6",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_26eb78be0c612db6",
+      "probe_id": "pt_c4484af88f42050a",
+      "revision": "f10d05086417b2e2c3f88ae61384ca4c282c0acc",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/attr/_compat.py": [
+          [
+            127,
+            127
+          ]
+        ],
+        "src/attr/_funcs.py": [
+          [
+            333,
+            336
+          ],
+          [
+            338,
+            340
+          ],
+          [
+            343,
+            343
+          ]
+        ],
+        "src/attr/_make.py": [
+          [
+            263,
+            264
+          ],
+          [
+            267,
+            267
+          ],
+          [
+            272,
+            272
+          ],
+          [
+            282,
+            283
+          ],
+          [
+            286,
+            286
+          ],
+          [
+            289,
+            289
+          ],
+          [
+            292,
+            292
+          ],
+          [
+            295,
+            310
+          ],
+          [
+            318,
+            319
+          ],
+          [
+            326,
+            327
+          ],
+          [
+            330,
+            330
+          ],
+          [
+            334,
+            338
+          ],
+          [
+            341,
+            341
+          ],
+          [
+            354,
+            357
+          ],
+          [
+            359,
+            362
+          ],
+          [
+            366,
+            368
+          ],
+          [
+            409,
+            411
+          ],
+          [
+            425,
+            425
+          ],
+          [
+            428,
+            428
+          ],
+          [
+            480,
+            481
+          ],
+          [
+            484,
+            484
+          ],
+          [
+            494,
+            494
+          ],
+          [
+            510,
+            511
+          ],
+          [
+            513,
+            513
+          ],
+          [
+            518,
+            518
+          ],
+          [
+            549,
+            553
+          ],
+          [
+            555,
+            555
+          ],
+          [
+            558,
+            560
+          ],
+          [
+            562,
+            562
+          ],
+          [
+            565,
+            565
+          ],
+          [
+            570,
+            571
+          ],
+          [
+            574,
+            574
+          ],
+          [
+            576,
+            576
+          ],
+          [
+            578,
+            578
+          ],
+          [
+            582,
+            582
+          ],
+          [
+            588,
+            590
+          ],
+          [
+            596,
+            596
+          ],
+          [
+            599,
+            599
+          ],
+          [
+            601,
+            601
+          ],
+          [
+            678,
+            684
+          ],
+          [
+            687,
+            701
+          ],
+          [
+            703,
+            704
+          ],
+          [
+            706,
+            706
+          ],
+          [
+            708,
+            708
+          ],
+          [
+            714,
+            715
+          ],
+          [
+            729,
+            729
+          ],
+          [
+            732,
+            732
+          ],
+          [
+            738,
+            739
+          ],
+          [
+            742,
+            746
+          ],
+          [
+            748,
+            749
+          ],
+          [
+            757,
+            758
+          ],
+          [
+            762,
+            763
+          ],
+          [
+            770,
+            770
+          ],
+          [
+            881,
+            882
+          ],
+          [
+            884,
+            884
+          ],
+          [
+            934,
+            935
+          ],
+          [
+            950,
+            961
+          ],
+          [
+            963,
+            963
+          ],
+          [
+            967,
+            967
+          ],
+          [
+            990,
+            990
+          ],
+          [
+            992,
+            993
+          ],
+          [
+            995,
+            995
+          ],
+          [
+            997,
+            997
+          ],
+          [
+            1000,
+            1000
+          ],
+          [
+            1002,
+            1004
+          ],
+          [
+            1007,
+            1007
+          ],
+          [
+            1010,
+            1010
+          ],
+          [
+            1013,
+            1016
+          ],
+          [
+            1019,
+            1020
+          ],
+          [
+            1049,
+            1050
+          ],
+          [
+            1054,
+            1056
+          ],
+          [
+            1061,
+            1063
+          ],
+          [
+            1068,
+            1068
+          ],
+          [
+            1082,
+            1082
+          ],
+          [
+            1086,
+            1086
+          ],
+          [
+            1091,
+            1092
+          ],
+          [
+            1094,
+            1095
+          ],
+          [
+            1097,
+            1097
+          ],
+          [
+            1100,
+            1100
+          ],
+          [
+            1108,
+            1108
+          ],
+          [
+            1111,
+            1111
+          ],
+          [
+            1115,
+            1115
+          ],
+          [
+            1118,
+            1119
+          ],
+          [
+            1122,
+            1122
+          ],
+          [
+            1128,
+            1129
+          ],
+          [
+            1131,
+            1131
+          ],
+          [
+            1133,
+            1134
+          ],
+          [
+            1136,
+            1136
+          ],
+          [
+            1138,
+            1138
+          ],
+          [
+            1141,
+            1141
+          ],
+          [
+            1158,
+            1158
+          ],
+          [
+            1161,
+            1162
+          ],
+          [
+            1444,
+            1444
+          ],
+          [
+            1449,
+            1450
+          ],
+          [
+            1452,
+            1452
+          ],
+          [
+            1455,
+            1455
+          ],
+          [
+            1457,
+            1457
+          ],
+          [
+            1460,
+            1462
+          ],
+          [
+            1466,
+            1466
+          ],
+          [
+            1469,
+            1480
+          ],
+          [
+            1482,
+            1489
+          ],
+          [
+            1491,
+            1492
+          ],
+          [
+            1494,
+            1495
+          ],
+          [
+            1498,
+            1499
+          ],
+          [
+            1501,
+            1504
+          ],
+          [
+            1506,
+            1506
+          ],
+          [
+            1508,
+            1508
+          ],
+          [
+            1510,
+            1512
+          ],
+          [
+            1517,
+            1518
+          ],
+          [
+            1523,
+            1523
+          ],
+          [
+            1532,
+            1533
+          ],
+          [
+            1539,
+            1539
+          ],
+          [
+            1545,
+            1545
+          ],
+          [
+            1547,
+            1548
+          ],
+          [
+            1550,
+            1550
+          ],
+          [
+            1559,
+            1559
+          ],
+          [
+            1563,
+            1563
+          ],
+          [
+            1566,
+            1566
+          ],
+          [
+            1597,
+            1597
+          ],
+          [
+            1604,
+            1606
+          ],
+          [
+            1609,
+            1613
+          ],
+          [
+            1618,
+            1621
+          ],
+          [
+            1623,
+            1623
+          ],
+          [
+            1709,
+            1709
+          ],
+          [
+            1720,
+            1720
+          ],
+          [
+            1727,
+            1727
+          ],
+          [
+            1729,
+            1730
+          ],
+          [
+            1738,
+            1743
+          ],
+          [
+            1763,
+            1764
+          ],
+          [
+            1766,
+            1766
+          ],
+          [
+            1770,
+            1770
+          ],
+          [
+            1772,
+            1772
+          ],
+          [
+            1779,
+            1779
+          ],
+          [
+            1781,
+            1781
+          ],
+          [
+            1792,
+            1792
+          ],
+          [
+            1801,
+            1801
+          ],
+          [
+            1810,
+            1810
+          ],
+          [
+            1819,
+            1819
+          ],
+          [
+            1828,
+            1828
+          ],
+          [
+            1855,
+            1858
+          ],
+          [
+            1861,
+            1861
+          ],
+          [
+            1903,
+            1903
+          ],
+          [
+            1935,
+            1935
+          ],
+          [
+            1937,
+            1938
+          ],
+          [
+            1942,
+            1942
+          ],
+          [
+            1998,
+            1998
+          ],
+          [
+            2014,
+            2014
+          ],
+          [
+            2017,
+            2021
+          ],
+          [
+            2024,
+            2025
+          ],
+          [
+            2027,
+            2027
+          ],
+          [
+            2032,
+            2034
+          ],
+          [
+            2037,
+            2037
+          ],
+          [
+            2039,
+            2050
+          ],
+          [
+            2052,
+            2052
+          ],
+          [
+            2054,
+            2054
+          ],
+          [
+            2056,
+            2056
+          ],
+          [
+            2058,
+            2058
+          ],
+          [
+            2063,
+            2067
+          ],
+          [
+            2069,
+            2069
+          ],
+          [
+            2071,
+            2071
+          ],
+          [
+            2098,
+            2098
+          ],
+          [
+            2101,
+            2101
+          ],
+          [
+            2197,
+            2198
+          ],
+          [
+            2201,
+            2201
+          ],
+          [
+            2209,
+            2209
+          ],
+          [
+            2242,
+            2243
+          ],
+          [
+            2245,
+            2247
+          ],
+          [
+            2251,
+            2252
+          ],
+          [
+            2254,
+            2255
+          ],
+          [
+            2258,
+            2260
+          ],
+          [
+            2262,
+            2262
+          ],
+          [
+            2264,
+            2265
+          ],
+          [
+            2268,
+            2268
+          ],
+          [
+            2270,
+            2270
+          ],
+          [
+            2311,
+            2311
+          ],
+          [
+            2330,
+            2330
+          ],
+          [
+            2373,
+            2373
+          ],
+          [
+            2376,
+            2376
+          ],
+          [
+            2378,
+            2378
+          ],
+          [
+            2388,
+            2388
+          ],
+          [
+            2390,
+            2391
+          ],
+          [
+            2393,
+            2393
+          ],
+          [
+            2409,
+            2409
+          ],
+          [
+            2421,
+            2421
+          ],
+          [
+            2429,
+            2429
+          ],
+          [
+            2443,
+            2443
+          ],
+          [
+            2448,
+            2449
+          ],
+          [
+            2459,
+            2460
+          ],
+          [
+            2464,
+            2466
+          ],
+          [
+            2468,
+            2469
+          ],
+          [
+            2539,
+            2540
+          ],
+          [
+            2544,
+            2544
+          ],
+          [
+            2548,
+            2560
+          ],
+          [
+            2562,
+            2564
+          ],
+          [
+            2567,
+            2570
+          ],
+          [
+            2578,
+            2579
+          ],
+          [
+            2584,
+            2588
+          ],
+          [
+            2596,
+            2603
+          ],
+          [
+            2779,
+            2794
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_75c0f015b3268eb6",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_1f2cc845bc84317e",
+      "probe_id": "pt_c4484af88f42050a",
+      "revision": "1499c77e79315ef8c5c98c088dc3ef99bdba72b4",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "src/attr/_compat.py": [
+          [
+            118,
+            118
+          ]
+        ],
+        "src/attr/_funcs.py": [
+          [
+            333,
+            336
+          ],
+          [
+            338,
+            340
+          ],
+          [
+            343,
+            343
+          ]
+        ],
+        "src/attr/_make.py": [
+          [
+            242,
+            242
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            259,
+            260
+          ],
+          [
+            263,
+            263
+          ],
+          [
+            266,
+            266
+          ],
+          [
+            269,
+            269
+          ],
+          [
+            272,
+            285
+          ],
+          [
+            293,
+            294
+          ],
+          [
+            301,
+            303
+          ],
+          [
+            305,
+            305
+          ],
+          [
+            309,
+            313
+          ],
+          [
+            316,
+            316
+          ],
+          [
+            329,
+            332
+          ],
+          [
+            334,
+            337
+          ],
+          [
+            341,
+            343
+          ],
+          [
+            378,
+            380
+          ],
+          [
+            394,
+            394
+          ],
+          [
+            397,
+            397
+          ],
+          [
+            449,
+            450
+          ],
+          [
+            453,
+            453
+          ],
+          [
+            463,
+            463
+          ],
+          [
+            479,
+            480
+          ],
+          [
+            482,
+            482
+          ],
+          [
+            487,
+            487
+          ],
+          [
+            518,
+            522
+          ],
+          [
+            524,
+            524
+          ],
+          [
+            527,
+            529
+          ],
+          [
+            531,
+            531
+          ],
+          [
+            534,
+            534
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            543,
+            543
+          ],
+          [
+            545,
+            545
+          ],
+          [
+            547,
+            547
+          ],
+          [
+            551,
+            551
+          ],
+          [
+            557,
+            559
+          ],
+          [
+            565,
+            565
+          ],
+          [
+            568,
+            568
+          ],
+          [
+            570,
+            570
+          ],
+          [
+            647,
+            653
+          ],
+          [
+            656,
+            670
+          ],
+          [
+            672,
+            673
+          ],
+          [
+            675,
+            675
+          ],
+          [
+            677,
+            677
+          ],
+          [
+            683,
+            684
+          ],
+          [
+            698,
+            698
+          ],
+          [
+            701,
+            701
+          ],
+          [
+            707,
+            708
+          ],
+          [
+            711,
+            715
+          ],
+          [
+            717,
+            718
+          ],
+          [
+            726,
+            727
+          ],
+          [
+            731,
+            732
+          ],
+          [
+            739,
+            739
+          ],
+          [
+            850,
+            851
+          ],
+          [
+            853,
+            853
+          ],
+          [
+            903,
+            904
+          ],
+          [
+            919,
+            930
+          ],
+          [
+            932,
+            932
+          ],
+          [
+            936,
+            936
+          ],
+          [
+            959,
+            959
+          ],
+          [
+            961,
+            962
+          ],
+          [
+            964,
+            964
+          ],
+          [
+            966,
+            966
+          ],
+          [
+            969,
+            969
+          ],
+          [
+            971,
+            973
+          ],
+          [
+            976,
+            976
+          ],
+          [
+            979,
+            979
+          ],
+          [
+            982,
+            985
+          ],
+          [
+            988,
+            989
+          ],
+          [
+            1018,
+            1019
+          ],
+          [
+            1023,
+            1025
+          ],
+          [
+            1030,
+            1032
+          ],
+          [
+            1037,
+            1037
+          ],
+          [
+            1051,
+            1051
+          ],
+          [
+            1055,
+            1055
+          ],
+          [
+            1062,
+            1063
+          ],
+          [
+            1065,
+            1066
+          ],
+          [
+            1068,
+            1068
+          ],
+          [
+            1071,
+            1071
+          ],
+          [
+            1088,
+            1088
+          ],
+          [
+            1091,
+            1092
+          ],
+          [
+            1367,
+            1367
+          ],
+          [
+            1372,
+            1373
+          ],
+          [
+            1375,
+            1375
+          ],
+          [
+            1378,
+            1378
+          ],
+          [
+            1380,
+            1380
+          ],
+          [
+            1383,
+            1385
+          ],
+          [
+            1389,
+            1389
+          ],
+          [
+            1392,
+            1403
+          ],
+          [
+            1405,
+            1412
+          ],
+          [
+            1414,
+            1415
+          ],
+          [
+            1417,
+            1418
+          ],
+          [
+            1421,
+            1422
+          ],
+          [
+            1424,
+            1427
+          ],
+          [
+            1429,
+            1429
+          ],
+          [
+            1431,
+            1431
+          ],
+          [
+            1433,
+            1435
+          ],
+          [
+            1440,
+            1441
+          ],
+          [
+            1446,
+            1446
+          ],
+          [
+            1455,
+            1456
+          ],
+          [
+            1462,
+            1462
+          ],
+          [
+            1468,
+            1468
+          ],
+          [
+            1470,
+            1471
+          ],
+          [
+            1473,
+            1473
+          ],
+          [
+            1482,
+            1482
+          ],
+          [
+            1486,
+            1486
+          ],
+          [
+            1489,
+            1489
+          ],
+          [
+            1520,
+            1520
+          ],
+          [
+            1534,
+            1536
+          ],
+          [
+            1539,
+            1543
+          ],
+          [
+            1548,
+            1551
+          ],
+          [
+            1553,
+            1553
+          ],
+          [
+            1639,
+            1639
+          ],
+          [
+            1650,
+            1650
+          ],
+          [
+            1657,
+            1657
+          ],
+          [
+            1659,
+            1660
+          ],
+          [
+            1667,
+            1672
+          ],
+          [
+            1674,
+            1674
+          ],
+          [
+            1678,
+            1679
+          ],
+          [
+            1686,
+            1686
+          ],
+          [
+            1688,
+            1688
+          ],
+          [
+            1694,
+            1694
+          ],
+          [
+            1703,
+            1703
+          ],
+          [
+            1712,
+            1712
+          ],
+          [
+            1721,
+            1721
+          ],
+          [
+            1730,
+            1730
+          ],
+          [
+            1757,
+            1760
+          ],
+          [
+            1763,
+            1763
+          ],
+          [
+            1805,
+            1805
+          ],
+          [
+            1837,
+            1837
+          ],
+          [
+            1839,
+            1840
+          ],
+          [
+            1844,
+            1844
+          ],
+          [
+            1900,
+            1900
+          ],
+          [
+            1916,
+            1916
+          ],
+          [
+            1919,
+            1923
+          ],
+          [
+            1926,
+            1927
+          ],
+          [
+            1929,
+            1929
+          ],
+          [
+            1934,
+            1936
+          ],
+          [
+            1939,
+            1939
+          ],
+          [
+            1941,
+            1952
+          ],
+          [
+            1954,
+            1954
+          ],
+          [
+            1956,
+            1956
+          ],
+          [
+            1958,
+            1958
+          ],
+          [
+            1960,
+            1960
+          ],
+          [
+            1965,
+            1969
+          ],
+          [
+            1971,
+            1971
+          ],
+          [
+            1973,
+            1973
+          ],
+          [
+            2000,
+            2000
+          ],
+          [
+            2003,
+            2003
+          ],
+          [
+            2099,
+            2100
+          ],
+          [
+            2103,
+            2103
+          ],
+          [
+            2111,
+            2111
+          ],
+          [
+            2144,
+            2145
+          ],
+          [
+            2147,
+            2149
+          ],
+          [
+            2153,
+            2154
+          ],
+          [
+            2156,
+            2157
+          ],
+          [
+            2160,
+            2162
+          ],
+          [
+            2164,
+            2164
+          ],
+          [
+            2166,
+            2167
+          ],
+          [
+            2170,
+            2170
+          ],
+          [
+            2172,
+            2172
+          ],
+          [
+            2213,
+            2213
+          ],
+          [
+            2232,
+            2232
+          ],
+          [
+            2275,
+            2275
+          ],
+          [
+            2278,
+            2278
+          ],
+          [
+            2280,
+            2280
+          ],
+          [
+            2290,
+            2290
+          ],
+          [
+            2292,
+            2293
+          ],
+          [
+            2295,
+            2295
+          ],
+          [
+            2311,
+            2311
+          ],
+          [
+            2323,
+            2323
+          ],
+          [
+            2331,
+            2331
+          ],
+          [
+            2345,
+            2345
+          ],
+          [
+            2350,
+            2351
+          ],
+          [
+            2361,
+            2362
+          ],
+          [
+            2366,
+            2368
+          ],
+          [
+            2370,
+            2371
+          ],
+          [
+            2436,
+            2436
+          ],
+          [
+            2439,
+            2439
+          ],
+          [
+            2443,
+            2453
+          ],
+          [
+            2455,
+            2457
+          ],
+          [
+            2460,
+            2463
+          ],
+          [
+            2471,
+            2472
+          ],
+          [
+            2477,
+            2481
+          ],
+          [
+            2489,
+            2496
+          ],
+          [
+            2664,
+            2677
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_a645e4b52b2c2a22",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_346ea749b698bcbe",
+      "probe_id": "pt_c4484af88f42050a",
+      "revision": "75495debc5ef946ac95ecb334e911338c2ffe58c",
+      "outcome": "failed",
+      "value": null,
+      "exception": "TypeError",
+      "detail": "attr._funcs.evolve() argument after ** must be a mapping, not Cls2",
+      "lines": [],
+      "used": {
+        "src/attr/_compat.py": [
+          [
+            118,
+            118
+          ]
+        ],
+        "src/attr/_funcs.py": [
+          [
+            276,
+            276
+          ],
+          [
+            334,
+            337
+          ],
+          [
+            339,
+            342
+          ],
+          [
+            345,
+            345
+          ],
+          [
+            347,
+            347
+          ]
+        ],
+        "src/attr/_make.py": [
+          [
+            72,
+            72
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            249,
+            249
+          ],
+          [
+            259,
+            260
+          ],
+          [
+            263,
+            263
+          ],
+          [
+            266,
+            266
+          ],
+          [
+            269,
+            269
+          ],
+          [
+            272,
+            285
+          ],
+          [
+            293,
+            294
+          ],
+          [
+            301,
+            303
+          ],
+          [
+            305,
+            305
+          ],
+          [
+            309,
+            313
+          ],
+          [
+            316,
+            316
+          ],
+          [
+            329,
+            332
+          ],
+          [
+            334,
+            337
+          ],
+          [
+            341,
+            343
+          ],
+          [
+            378,
+            380
+          ],
+          [
+            394,
+            394
+          ],
+          [
+            397,
+            397
+          ],
+          [
+            449,
+            450
+          ],
+          [
+            453,
+            453
+          ],
+          [
+            463,
+            463
+          ],
+          [
+            479,
+            480
+          ],
+          [
+            482,
+            482
+          ],
+          [
+            487,
+            487
+          ],
+          [
+            518,
+            522
+          ],
+          [
+            524,
+            524
+          ],
+          [
+            527,
+            529
+          ],
+          [
+            531,
+            531
+          ],
+          [
+            534,
+            534
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            543,
+            543
+          ],
+          [
+            545,
+            545
+          ],
+          [
+            547,
+            547
+          ],
+          [
+            551,
+            551
+          ],
+          [
+            557,
+            559
+          ],
+          [
+            565,
+            565
+          ],
+          [
+            568,
+            568
+          ],
+          [
+            570,
+            570
+          ],
+          [
+            647,
+            653
+          ],
+          [
+            656,
+            670
+          ],
+          [
+            672,
+            673
+          ],
+          [
+            675,
+            675
+          ],
+          [
+            677,
+            677
+          ],
+          [
+            683,
+            684
+          ],
+          [
+            698,
+            698
+          ],
+          [
+            701,
+            701
+          ],
+          [
+            707,
+            708
+          ],
+          [
+            711,
+            715
+          ],
+          [
+            717,
+            718
+          ],
+          [
+            726,
+            727
+          ],
+          [
+            731,
+            732
+          ],
+          [
+            739,
+            739
+          ],
+          [
+            850,
+            851
+          ],
+          [
+            853,
+            853
+          ],
+          [
+            903,
+            904
+          ],
+          [
+            919,
+            930
+          ],
+          [
+            932,
+            932
+          ],
+          [
+            936,
+            936
+          ],
+          [
+            959,
+            959
+          ],
+          [
+            961,
+            962
+          ],
+          [
+            964,
+            964
+          ],
+          [
+            966,
+            966
+          ],
+          [
+            969,
+            969
+          ],
+          [
+            971,
+            973
+          ],
+          [
+            976,
+            976
+          ],
+          [
+            979,
+            979
+          ],
+          [
+            982,
+            985
+          ],
+          [
+            988,
+            989
+          ],
+          [
+            1018,
+            1019
+          ],
+          [
+            1023,
+            1025
+          ],
+          [
+            1030,
+            1032
+          ],
+          [
+            1037,
+            1037
+          ],
+          [
+            1051,
+            1051
+          ],
+          [
+            1055,
+            1055
+          ],
+          [
+            1062,
+            1063
+          ],
+          [
+            1065,
+            1066
+          ],
+          [
+            1068,
+            1068
+          ],
+          [
+            1071,
+            1071
+          ],
+          [
+            1088,
+            1088
+          ],
+          [
+            1091,
+            1092
+          ],
+          [
+            1367,
+            1367
+          ],
+          [
+            1372,
+            1373
+          ],
+          [
+            1375,
+            1375
+          ],
+          [
+            1378,
+            1378
+          ],
+          [
+            1380,
+            1380
+          ],
+          [
+            1383,
+            1385
+          ],
+          [
+            1389,
+            1389
+          ],
+          [
+            1392,
+            1403
+          ],
+          [
+            1405,
+            1412
+          ],
+          [
+            1414,
+            1415
+          ],
+          [
+            1417,
+            1418
+          ],
+          [
+            1421,
+            1422
+          ],
+          [
+            1424,
+            1427
+          ],
+          [
+            1429,
+            1429
+          ],
+          [
+            1431,
+            1431
+          ],
+          [
+            1433,
+            1435
+          ],
+          [
+            1440,
+            1441
+          ],
+          [
+            1446,
+            1446
+          ],
+          [
+            1455,
+            1456
+          ],
+          [
+            1462,
+            1462
+          ],
+          [
+            1468,
+            1468
+          ],
+          [
+            1470,
+            1471
+          ],
+          [
+            1473,
+            1473
+          ],
+          [
+            1482,
+            1482
+          ],
+          [
+            1486,
+            1486
+          ],
+          [
+            1489,
+            1489
+          ],
+          [
+            1520,
+            1520
+          ],
+          [
+            1534,
+            1536
+          ],
+          [
+            1539,
+            1543
+          ],
+          [
+            1548,
+            1551
+          ],
+          [
+            1553,
+            1553
+          ],
+          [
+            1639,
+            1639
+          ],
+          [
+            1650,
+            1650
+          ],
+          [
+            1657,
+            1657
+          ],
+          [
+            1659,
+            1660
+          ],
+          [
+            1667,
+            1672
+          ],
+          [
+            1674,
+            1674
+          ],
+          [
+            1678,
+            1679
+          ],
+          [
+            1686,
+            1686
+          ],
+          [
+            1688,
+            1688
+          ],
+          [
+            1694,
+            1694
+          ],
+          [
+            1703,
+            1703
+          ],
+          [
+            1712,
+            1712
+          ],
+          [
+            1721,
+            1721
+          ],
+          [
+            1730,
+            1730
+          ],
+          [
+            1757,
+            1760
+          ],
+          [
+            1763,
+            1763
+          ],
+          [
+            1767,
+            1771
+          ],
+          [
+            1773,
+            1773
+          ],
+          [
+            1775,
+            1779
+          ],
+          [
+            1789,
+            1795
+          ],
+          [
+            1797,
+            1799
+          ],
+          [
+            1801,
+            1801
+          ],
+          [
+            1803,
+            1803
+          ],
+          [
+            1805,
+            1805
+          ],
+          [
+            1837,
+            1837
+          ],
+          [
+            1839,
+            1840
+          ],
+          [
+            1844,
+            1844
+          ],
+          [
+            1900,
+            1900
+          ],
+          [
+            1916,
+            1916
+          ],
+          [
+            1919,
+            1923
+          ],
+          [
+            1926,
+            1927
+          ],
+          [
+            1929,
+            1929
+          ],
+          [
+            1934,
+            1936
+          ],
+          [
+            1939,
+            1939
+          ],
+          [
+            1941,
+            1952
+          ],
+          [
+            1954,
+            1954
+          ],
+          [
+            1956,
+            1956
+          ],
+          [
+            1958,
+            1958
+          ],
+          [
+            1960,
+            1960
+          ],
+          [
+            1965,
+            1969
+          ],
+          [
+            1971,
+            1971
+          ],
+          [
+            1973,
+            1973
+          ],
+          [
+            2000,
+            2000
+          ],
+          [
+            2003,
+            2003
+          ],
+          [
+            2099,
+            2100
+          ],
+          [
+            2103,
+            2103
+          ],
+          [
+            2111,
+            2111
+          ],
+          [
+            2144,
+            2145
+          ],
+          [
+            2147,
+            2149
+          ],
+          [
+            2153,
+            2154
+          ],
+          [
+            2156,
+            2157
+          ],
+          [
+            2160,
+            2162
+          ],
+          [
+            2164,
+            2164
+          ],
+          [
+            2166,
+            2167
+          ],
+          [
+            2170,
+            2170
+          ],
+          [
+            2172,
+            2172
+          ],
+          [
+            2213,
+            2213
+          ],
+          [
+            2232,
+            2232
+          ],
+          [
+            2275,
+            2275
+          ],
+          [
+            2278,
+            2278
+          ],
+          [
+            2280,
+            2280
+          ],
+          [
+            2290,
+            2290
+          ],
+          [
+            2292,
+            2293
+          ],
+          [
+            2295,
+            2295
+          ],
+          [
+            2311,
+            2311
+          ],
+          [
+            2323,
+            2323
+          ],
+          [
+            2331,
+            2331
+          ],
+          [
+            2345,
+            2345
+          ],
+          [
+            2350,
+            2351
+          ],
+          [
+            2361,
+            2362
+          ],
+          [
+            2366,
+            2368
+          ],
+          [
+            2370,
+            2371
+          ],
+          [
+            2436,
+            2436
+          ],
+          [
+            2439,
+            2439
+          ],
+          [
+            2443,
+            2453
+          ],
+          [
+            2455,
+            2457
+          ],
+          [
+            2460,
+            2463
+          ],
+          [
+            2471,
+            2472
+          ],
+          [
+            2477,
+            2481
+          ],
+          [
+            2489,
+            2496
+          ],
+          [
+            2664,
+            2677
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_a645e4b52b2c2a22",
+      "repeats": 2
+    }
+  ],
+  "attribution": {
+    "schema_version": 1,
+    "result": "regressed",
+    "commit": "fe6eb3120013833d1927374eb5e826b72815a775",
+    "pull": 759,
+    "probes": [
+      "pt_c4484af88f42050a"
+    ],
+    "probed": 3,
+    "path": [
+      "1499c77e79315ef8c5c98c088dc3ef99bdba72b4",
+      "fe6eb3120013833d1927374eb5e826b72815a775",
+      "f10d05086417b2e2c3f88ae61384ca4c282c0acc"
+    ]
+  },
+  "claims": [
+    {
+      "schema_version": 1,
+      "id": "claim_02e02675af7ee16e",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 759, at 2021-02-19T06:01:10+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_044ba72f662bcdb4",
+      "query": null,
+      "available_by": "2021-02-19T06:01:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c46a09f17106b250",
+      "kind": "recorded_fact",
+      "text": "Event released: release 21.1.0, at 2021-05-06T00:00:00+00:00 (tag_notes).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_df77ca6409224330",
+      "query": null,
+      "available_by": "2021-05-06T00:00:00Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_213cb170cdc0afdb",
+      "kind": "recorded_fact",
+      "text": "Event reported: issue 804, at 2021-05-06T10:37:42+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_ec91cc017f861b0f",
+      "query": null,
+      "available_by": "2021-05-06T10:37:42Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_19bf805d8c6d63cf",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 806, at 2021-05-06T13:26:27+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_f8557a538bdbc9b9",
+      "query": null,
+      "available_by": "2021-05-06T13:26:27Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_be4006d6bf96e24d",
+      "kind": "recorded_fact",
+      "text": "Event released: release 21.2.0, at 2021-05-07T00:00:00+00:00 (tag_notes).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_7a2140e827ed034e",
+      "query": null,
+      "available_by": "2021-05-07T00:00:00Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9493f2508f198cdc",
+      "kind": "recorded_fact",
+      "text": "pull request 806 closes issue 804 (explicit, by closing_keyword).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7017c7187ac6e99d",
+      "kind": "recorded_fact",
+      "text": "pull request 759 closes issue 634 (explicit, by closing_keyword).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_93bdc6eb6b31abc4",
+      "kind": "recorded_fact",
+      "text": "pull request 759 references issue 804 (explicit, by timeline).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6b591b53b1444fd7",
+      "kind": "recorded_fact",
+      "text": "pull request 759 introduces commit fe6eb312 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8c219355f6e47105",
+      "kind": "recorded_fact",
+      "text": "pull request 806 corrects commit fe6eb312 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4707e66d4eb3607c",
+      "kind": "recorded_fact",
+      "text": "pull request 806 reverts commit fe6eb312 (corroborated, by commit_message).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2f1389fb10a8578b",
+      "kind": "recorded_fact",
+      "text": "pull request 806 references pull request 759 (explicit, by commit_message).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9f77ee6d2ddf8acc",
+      "kind": "recorded_fact",
+      "text": "21.2.0 releases commit f10d0508 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_97a90fbd16ff758c",
+      "kind": "recorded_fact",
+      "text": "21.2.0 releases pull request 806 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_06430edbc197a7f1",
+      "kind": "recorded_fact",
+      "text": "CHANGELOG.rst@83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad releases pull request 806 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_902f596120d4db6f",
+      "kind": "recorded_fact",
+      "text": "21.1.0 releases commit fe6eb312 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d0f4d8c2fc32b026",
+      "kind": "recorded_fact",
+      "text": "21.1.0 releases pull request 759 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_216b3595d3161910",
+      "kind": "recorded_fact",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c releases pull request 759 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_eff81be7ac130440",
+      "kind": "observation",
+      "text": "At the base of pull request 759, the correction's test `test_regression_attrs_classes` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_4336d4a36229235f",
+          "start": 601,
+          "end": 623,
+          "sha256": "1ea85e94ef57d2e98b914d81b69a8f8382d80e07f933a10d76bd2d7567e6dbaf"
+        }
+      ],
+      "observations": [
+        "ob_1f2cc845bc84317e"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_45089a2bee0e89a8",
+      "kind": "observation",
+      "text": "At the base of pull request 806, the correction's test `test_regression_attrs_classes` failed with TypeError: attr._funcs.evolve() argument after ** must be a mapping, not Cls2.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_4336d4a36229235f",
+          "start": 601,
+          "end": 623,
+          "sha256": "1ea85e94ef57d2e98b914d81b69a8f8382d80e07f933a10d76bd2d7567e6dbaf"
+        }
+      ],
+      "observations": [
+        "ob_7e6f8d99b4d691c3"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c2c5d86ef861f4b6",
+      "kind": "observation",
+      "text": "At the head of pull request 759 as merged, the correction's test `test_regression_attrs_classes` failed with TypeError: attr._funcs.evolve() argument after ** must be a mapping, not Cls2.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_4336d4a36229235f",
+          "start": 601,
+          "end": 623,
+          "sha256": "1ea85e94ef57d2e98b914d81b69a8f8382d80e07f933a10d76bd2d7567e6dbaf"
+        }
+      ],
+      "observations": [
+        "ob_346ea749b698bcbe"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d09109aae3002c99",
+      "kind": "observation",
+      "text": "At the head of pull request 806 as merged, the correction's test `test_regression_attrs_classes` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_4336d4a36229235f",
+          "start": 601,
+          "end": 623,
+          "sha256": "1ea85e94ef57d2e98b914d81b69a8f8382d80e07f933a10d76bd2d7567e6dbaf"
+        }
+      ],
+      "observations": [
+        "ob_4974ddbe1c5186ca"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3f0a62ae035f02a5",
+      "kind": "observation",
+      "text": "At the newest change to the function, the correction's test `test_regression_attrs_classes` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_4336d4a36229235f",
+          "start": 601,
+          "end": 623,
+          "sha256": "1ea85e94ef57d2e98b914d81b69a8f8382d80e07f933a10d76bd2d7567e6dbaf"
+        }
+      ],
+      "observations": [
+        "ob_26eb78be0c612db6"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8931485f7c440158",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Deprecations\n^^^^^^^^^^^^",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 231,
+          "end": 256,
+          "sha256": "6807b00f79843bfac8584c113a354a102b98c1bd7f4e0f5e2380cdc09b840198"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c5fc7a2d3f35f44d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: The long-awaited, much-talked-about, little-delivered ``import attrs`` is finally upon us!",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 260,
+          "end": 350,
+          "sha256": "cbdd0c996c082e300024f0f985e4ff1c4969526285e48d664cf4a5351438b17b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2ef7f23bd826a1f1",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Since the NG APIs have now been proclaimed stable, the **next** release of ``attrs`` will allow you to actually ``import attrs``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 354,
+          "end": 483,
+          "sha256": "fa6117e3545e559655de7e38706a57986127f64181c5a40cfb8159e2ab35740c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_75b20eed65c0885e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: We're taking this opportunity to replace some defaults in our APIs that made sense in 2015, but don't in 2021.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 486,
+          "end": 596,
+          "sha256": "62d4400271ad03881adc0edebe7efe564159a9d61f829c043af6052c1c117a2f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7adf7b582ec18bcb",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: So please, if you have any pet peeves about defaults in ``attrs``'s APIs, *now* is the time to air your grievances in #487!",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 600,
+          "end": 723,
+          "sha256": "d364df033e897e92c4597d44106fc9a2b8119e328de0713b35d30af658836a28"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1da969592007fd96",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: We're not gonna get such a chance for a second time, without breaking our backward-compatibility guarantees, or long deprecation cycles.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 726,
+          "end": 862,
+          "sha256": "c684c896a3e54e178151714d8a045637e79860b017ee84fa25132e261955b4a4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a3717f0c698225d0",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Therefore, speak now or forever hold you peace!",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 865,
+          "end": 912,
+          "sha256": "cbe805452ea4bbe67bec345c04da4adced79cdf1f7020eba93054e9e48308e6d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_72f4b3b75020884b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#487 <https://github.com/python-attrs/attrs/issues/487>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 915,
+          "end": 973,
+          "sha256": "a09d90d0366e54ffb297f6d10521af9e622ca1d6a7bae57820318321675261e7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fd9809652ce3807d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: The *cmp* argument to ``attr.s()`` and `attr.ib()` has been **undeprecated**\n  It will continue to be supported as syntactic sugar to set *eq* and *order* in one go.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 976,
+          "end": 1141,
+          "sha256": "1978013dbf5879f9da28fd8a28425f83102ea7561ac22d2a0bc70a93ab6114c0"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e2009fb846742752",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: I'm terribly sorry for the hassle around this argument!",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1145,
+          "end": 1200,
+          "sha256": "31ba44dc3fba5ac1193d5e24db63bfe7ded9da8530a1bed65abb8cbf21f4744a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1c5e75f410759653",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: The reason we're bringing it back is it's usefulness regarding customization of equality/ordering.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1203,
+          "end": 1301,
+          "sha256": "51cf7927835ba1ed3a73599d448bc15257f861035b747c3c5e9c0075faa2a4f4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_df672c6fb2b4ba18",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: The ``cmp`` attribute and argument on ``attr.Attribute`` remains deprecated and will be removed later this year.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1305,
+          "end": 1417,
+          "sha256": "c0ffa7bc96d513c824ab7434712900f05b3b8b14f785c4e2ba976e69d378c610"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0d1412ab19525177",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#773 <https://github.com/python-attrs/attrs/issues/773>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1420,
+          "end": 1478,
+          "sha256": "335b17e20a2ed7c897ea09db972ece1a92752d09b03c6650656244fba8663a05"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ae838141ac91ef48",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Changes\n^^^^^^^",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1481,
+          "end": 1496,
+          "sha256": "15ccb8b50afeb96a0de69bed308e7ac261f8d27e60c64c3e87887883264a9710"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6c54d0c0f9455f9d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: It's now possible to customize the behavior of ``eq`` and ``order`` by passing in a callable.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1500,
+          "end": 1593,
+          "sha256": "f9159ac073b5fd27d0d7b2d6e461ab173d03e087a149d876643126229054be50"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_03c9f13024efbff6",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#435 <https://github.com/python-attrs/attrs/issues/435>`_,\n  `#627 <https://github.com/python-attrs/attrs/issues/627>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1596,
+          "end": 1716,
+          "sha256": "28ef1fea5111ff18bfe84ee94cc1a3ccddcc62eb43d0fff057e3e31956d33b4a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_632ea0a813f453ee",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: The instant favorite `next-generation APIs <https://www.attrs.org/en/stable/api.html#next-gen>`_ are not provisional anymore!",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1719,
+          "end": 1844,
+          "sha256": "0354060c6fe77b3cbf60c9727a02c46b5b40b4a99d21c495a4b95a58c4161540"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d0537d64da634e85",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: They are also officially supported by Mypy as of their `0.800 release <https://mypy-lang.blogspot.com/2021/01/mypy-0800-released.html>`_.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1848,
+          "end": 1985,
+          "sha256": "935886ed7d289969901738c52efde478cfe5871b185b99b0925f89fb69f304ed"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d1ea148e5fe72a33",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: We hope the next release will already contain an (additional) importable package called ``attrs``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 1989,
+          "end": 2087,
+          "sha256": "595934289cbdad08703d4bb648f0154230e11deebaebdfac1d43a7868b06d211"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_42c5bb53f6c37486",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#668 <https://github.com/python-attrs/attrs/issues/668>`_,\n  `#786 <https://github.com/python-attrs/attrs/issues/786>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 2090,
+          "end": 2210,
+          "sha256": "608118c8163965cf73a365600b3e484cc8e5a4ddd0d4f1eec0afccae64bfb7ff"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d8ebeda63168c21b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: If an attribute defines a converter, the type of its parameter is used as type annotation for its corresponding ``__init__`` parameter.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 2213,
+          "end": 2348,
+          "sha256": "7cd798eac978202449fca013fd180af491de53c0bfe2f172976d8cde6bd7c897"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0932def2757e7e71",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: If an ``attr.converters.pipe`` is used, the first one's is used.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 2352,
+          "end": 2416,
+          "sha256": "7343d9ca43609012701341f89a588b90c1e453510b55e4a5ec3fcf45d8948462"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4a0cf59213bac9f2",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#710 <https://github.com/python-attrs/attrs/issues/710>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 2419,
+          "end": 2477,
+          "sha256": "be744cae54d09ab4297cc066e80fad78e9f0189692594974b9dabd6c43567ada"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_90c3be86e11b4c7f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Fixed the creation of an extra slot for an ``attr.ib`` when the parent class already has a slot with the same name.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 2480,
+          "end": 2595,
+          "sha256": "1db62cbae991333a207b435861e53c5bda2fa510b7ebdd020064df5958dc1f35"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_87d01875990a4a52",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#718 <https://github.com/python-attrs/attrs/issues/718>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 2598,
+          "end": 2656,
+          "sha256": "71a56e9feefb1a9fa23591ae28a4979d6f816040f17b5b25dd93d697e26bd993"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6a9b7d2fb9d69243",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: ``__attrs__init__()`` will now be injected if ``init=False``, or if ``auto_detect=True`` and a user-defined ``__init__()`` exists.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 2659,
+          "end": 2789,
+          "sha256": "b3de1f443dc219d57a84ac6dd489f2fc4ab01d0fcc668327361449745f9b56fe"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8d3b0135ed804675",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: This enables users to do \"pre-init\" work in their ``__init__()`` (such as ``super().__init__()``).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 2793,
+          "end": 2891,
+          "sha256": "e91100a99b501dfbf1991e6eb521e8c10ad1ce21564ce8c6694ec578f9ccf611"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fe844ee0f50d384d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: ``__init__()`` can then delegate constructor argument processing to ``self.__attrs_init__(*args, **kwargs)``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 2895,
+          "end": 3004,
+          "sha256": "b8468feec20f702249f7e32b24bbcaab80312df14a70f1f34bd404a62897b3bd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d033c3736c138f1f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#731 <https://github.com/python-attrs/attrs/issues/731>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3007,
+          "end": 3065,
+          "sha256": "78f4684d23eac9c2216a67e77389d8026822be3e12f0741bba89ab5f08298c94"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_35f985eb6b20aed6",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: ``bool(attr.NOTHING)`` is now ``False``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3068,
+          "end": 3108,
+          "sha256": "68c6bc68d20e9030409b5577b6127888e6289c0a99258290369a44e7e8865e17"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6fe3c581fd174447",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#732 <https://github.com/python-attrs/attrs/issues/732>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3111,
+          "end": 3169,
+          "sha256": "bace2706291cbe160e30ee48113dfc2e3bfa9c10ffc754de26334eb82a012093"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2deb646a2b16928f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: It's now possible to use ``super()`` inside of properties of slotted classes.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3172,
+          "end": 3249,
+          "sha256": "202a5fab36fde81304f0718a525c53db1f96f48aa89c01e003b742de5fff794e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_480cb805e44688fc",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#747 <https://github.com/python-attrs/attrs/issues/747>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3252,
+          "end": 3310,
+          "sha256": "2f9f8074148b03abca4f9eb27ca5f48c63b5fb96456d08c738d5afc0267b39e6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9b08c238d9d8388e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Allow for a ``__attrs_pre_init__()`` method that -- if defined -- will get called at the beginning of the ``attrs``-generated ``__init__()`` method.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3313,
+          "end": 3461,
+          "sha256": "220743e37e8af8049c39a301024fd96e51202c264c1af692a81d507f8f6ace74"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fbec38e5abe1aa0f",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#750 <https://github.com/python-attrs/attrs/issues/750>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3464,
+          "end": 3522,
+          "sha256": "74cf59185c05f108c81dcda54a14d664045d03f272d0a51fed4499b58221bdc6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a1fb6db1cc58121e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Added forgotten ``attr.Attribute.evolve()`` to type stubs.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3525,
+          "end": 3583,
+          "sha256": "d67ac2a48af9942759f302d8b4f8cd0beb57d100a6ec3afbf2367aa8628f8deb"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1fae8f5faa63d1bb",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#752 <https://github.com/python-attrs/attrs/issues/752>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3586,
+          "end": 3644,
+          "sha256": "87772bf92d3ed29e86fbeb8e5239ef7aa75bd7138ce403d8a97651e7e8b5e82d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8bf654be88928983",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: ``attrs.evolve()`` now works recursively with nested ``attrs`` classes.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3647,
+          "end": 3718,
+          "sha256": "13fee0e798fba55d75505314436f14ef262dd3e6a9ab532d776353acd26767fe"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b0f260505cb82f37",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#759 <https://github.com/python-attrs/attrs/issues/759>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3721,
+          "end": 3779,
+          "sha256": "87766597711e35996add328ec9cc007dec98ad7ab7e33168302c741c1f1034ef"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fc8887875502b047",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Python 3.10 is now officially supported.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3782,
+          "end": 3822,
+          "sha256": "1f7ea3e000421bc08c92e6179647fc03bbfb4783c5da20f905c9cd2fe0192a70"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_47612a7a52225309",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#763 <https://github.com/python-attrs/attrs/issues/763>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3825,
+          "end": 3883,
+          "sha256": "6585d6ebb8e21735e5e3ed2a891db8cee7580fb3e7165f6d8303146d292d9204"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fbd99a46bba1a64d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: ``attr.resolve_types()`` now takes an optional *attrib* argument to work inside a ``field_transformer``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3886,
+          "end": 3990,
+          "sha256": "c3aeaaef8b26b6cd92a836ddf2bbd35864c67fb861956fd931c6123bff79a687"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_bb1b13d4a80a1cea",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#774 <https://github.com/python-attrs/attrs/issues/774>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 3993,
+          "end": 4051,
+          "sha256": "980d3200b064147686b2a603c0fa5b92d8b6dde992a4338ba0966a332c446515"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1d7f37970785c528",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: ``ClassVar``\\ s are now also detected if they come from `typing-extensions <https://pypi.org/project/typing-extensions/>`_.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 4054,
+          "end": 4177,
+          "sha256": "f234e5bd86fba8b819178dde911570c8d92191e7280d71049b8d76782ae0c72b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ce6d7d32b015391a",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#782 <https://github.com/python-attrs/attrs/issues/782>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 4180,
+          "end": 4238,
+          "sha256": "8c92c72efe074fb07764a229860ad641155820800b5f13f37d7ecfce73bfe3f2"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ba7d41382e598e98",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: To make it easier to customize attribute comparison (#435), we have added the ``attr.cmp_with()`` helper.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 4241,
+          "end": 4346,
+          "sha256": "019b210b99c6c9894c3f4d3a1c7010793dfe3960a224c1ef62f556a81e43e6de"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_07993d5730136a42",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: See the `new docs on comparison <https://www.attrs.org/en/stable/comparison.html>`_ for more details.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 4350,
+          "end": 4451,
+          "sha256": "f9d02cd66a09e2d14405124e2d03eaf3a2f2898dbc49437c1c4a7d23b0ef1c9b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_83145ef65b00e7f9",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#787 <https://github.com/python-attrs/attrs/issues/787>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 4454,
+          "end": 4512,
+          "sha256": "59fd4db2d6c0732df654544150c554170b98dd7f38e9a143ffa31dca81ad8d25"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_43eb0d895fe4c37d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Added **provisional** support for static typing in ``pyright`` via the `dataclass_transforms specification <https://github.com/microsoft/pyright/blob/master/specs/dataclass_transforms.md>`_.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 4515,
+          "end": 4705,
+          "sha256": "89ef56c5364c9d20b3aafe9e198d7c14116b99f5549c54159b0fff9213f77ce4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3ccffb30b4f80553",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Both the ``pyright`` specification and ``attrs`` implementation may change in future versions of both projects.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 4708,
+          "end": 4819,
+          "sha256": "1725ad8ea419291ada7fc84fd894c9951fbf0c39c144ecf1737c9ef8c41df333"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_88c85ca58f209225",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: Your constructive feedback is welcome in both `attrs#795 <https://github.com/python-attrs/attrs/issues/795>`_ and `pyright#1782 <https://github.com/microsoft/pyright/discussions/1782>`_.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 4823,
+          "end": 5009,
+          "sha256": "f40d33979297a9d080bb00778d61200d4571039ec388df7c745c47ca4a04e009"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ee36c743fedbed22",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@b22195ee65d5b0ee7694ebd9da7dcd27abafd88c says: `#796 <https://github.com/python-attrs/attrs/issues/796>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_904ffd7e1a5b502e",
+          "start": 5012,
+          "end": 5070,
+          "sha256": "451f0a9db5fe51e8f458c4b7665332c28207a2344dd10f456abc2c96367941e6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7fd65f4b60339e0b",
+      "kind": "attributed_position",
+      "text": "issue 804 says: Hi,",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_76015bf4b008e9b9",
+          "start": 0,
+          "end": 3,
+          "sha256": "bc50944723f014607ad612b6983944a7b9b77661663491a3991121c3d2885144"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2021-05-06T10:38:12Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9fd2a6e3ef6f7a81",
+      "kind": "attributed_position",
+      "text": "issue 804 says: I don't know if this is an intentional side-effect of #759, but `attr.evolve` no longer works in the non-recursive recursive case if the argument is an attr class.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_76015bf4b008e9b9",
+          "start": 5,
+          "end": 168,
+          "sha256": "46d2b61f82a53c97a0c8137771b7d315ad0df6dbcc12af63694d7ace34b99951"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2021-05-06T10:38:12Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1f8349f7cb2573a4",
+      "kind": "attributed_position",
+      "text": "issue 804 says: Here is a snippet to reproduce it:",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_76015bf4b008e9b9",
+          "start": 170,
+          "end": 204,
+          "sha256": "7ce26abae1405e4992bc1000ad36b16408a26a21dd5c1c747fe0dfc55a323097"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2021-05-06T10:38:12Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e8d4ed1a7d00e444",
+      "kind": "attributed_position",
+      "text": "issue 804 says: Before fe6eb3120013833d1927374eb5e826b72815a775, it printed this: `Cls1(param1=Cls2(param2='b'))`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_76015bf4b008e9b9",
+          "start": 453,
+          "end": 550,
+          "sha256": "6819459c1c1a40b3c0350e550c6ba498af044c7b49b6971014c2cd7dc49d6a4e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2021-05-06T10:38:12Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2443f56d70cb71a0",
+      "kind": "attributed_position",
+      "text": "issue 804 says: But after this commit, it raises this error:",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_76015bf4b008e9b9",
+          "start": 552,
+          "end": 596,
+          "sha256": "334be17c0d5eeba25a89ad524a3d79977ffae1af80e73d660f216a6126886b67"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2021-05-06T10:38:12Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_51441b2614769b5a",
+      "kind": "attributed_position",
+      "text": "issue 804 says: Thanks!",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_76015bf4b008e9b9",
+          "start": 971,
+          "end": 978,
+          "sha256": "1aa7b1c1d5fb1fd6d299eae251a665c7898baeb43d48fb6b8a5b76da6c6ef739"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2021-05-06T10:38:12Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_06b80aa37c9a1bb5",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad says: Backward-incompatible Changes\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_802450757b44780a",
+          "start": 231,
+          "end": 290,
+          "sha256": "226a48baf15dbbd3d26786b0d79c9a1f283e47f0af3d1851160b3a364802f6d1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_30034d1f3cdfeb66",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad says: We had to revert the recursive feature for ``attr.evolve()`` because it broke some use-cases -- sorry!",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_802450757b44780a",
+          "start": 294,
+          "end": 396,
+          "sha256": "53b983aa7c05b2740d169da1d6f7a3989bf94b93fb3ed581168afcabcd116420"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_00553b5ae94cc25b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad says: `#806 <https://github.com/python-attrs/attrs/issues/806>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_802450757b44780a",
+          "start": 399,
+          "end": 457,
+          "sha256": "de40264003709b76a8deaeb99cfe470139ebd915ee8cc9bb5fa3c7b6e30a6bc9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9c7e7faee235edc6",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad says: Python 3.4 is now blocked using packaging metadata because ``attrs`` can't be imported on it anymore.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_802450757b44780a",
+          "start": 460,
+          "end": 561,
+          "sha256": "32f1b35a8ae530e990c3c49fd881e9a59aa6ce15e1b207e28df420f0e36f0baa"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d73e317856cf83ce",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad says: To ensure that 3.4 users can keep installing  ``attrs`` easily, we will `yank <https://pypi.org/help/#yanked>`_ 21.1.0 from PyPI.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_802450757b44780a",
+          "start": 564,
+          "end": 693,
+          "sha256": "3838c4d504d69c8c8fca153da4b326d8467fdf809701ddb8c92bcc4f7332712a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9882e4e85d589783",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad says: This has **no** consequences if you pin ``attrs`` to 21.1.0.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_802450757b44780a",
+          "start": 696,
+          "end": 756,
+          "sha256": "bc835ac47e9cc9a420e9989f02f9b19e47381404ae35a2e48a5eb3de297d2dfe"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_cc31ca2e0c3924f3",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.rst@83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad says: `#807 <https://github.com/python-attrs/attrs/issues/807>`_",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_802450757b44780a",
+          "start": 759,
+          "end": 817,
+          "sha256": "375dda163d93a68fbf788ade66a0c2b7e227ba90a1518ead4e64e634142c9140"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6f1612cef2a4817e",
+      "kind": "attributed_position",
+      "text": "issue 634 says: In the same manner as `attr.asdict(..., recursive=True)` exists, I have a use case for a similar option to `attr.evolve()`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_1810ad0dcd0508b6",
+          "start": 0,
+          "end": 123,
+          "sha256": "2d9b61e441cbeab6610ed0cee1e60c5cbeba38fe142e57ba4217cb672a6a8b98"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-03-25T21:09:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d8c4b24ff3a74f48",
+      "kind": "attributed_position",
+      "text": "issue 634 says: I want all attr instances evolved, but with no need to deepcopy any non-attr attributes.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_1810ad0dcd0508b6",
+          "start": 124,
+          "end": 212,
+          "sha256": "cc3544f0970e41b21a16e7ab43815a9d01374b7da890379c604c4d25ec3c956a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-03-25T21:09:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_56b93f771aadaae0",
+      "kind": "attributed_position",
+      "text": "issue 634 says: I ended up implementing the code below.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_1810ad0dcd0508b6",
+          "start": 213,
+          "end": 252,
+          "sha256": "d884922ecf68708a8fd04ba9cb9f0147c014a4ccd1e3704af7c104bb8fa3de5f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-03-25T21:09:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c5c9aec9e77ca92b",
+      "kind": "attributed_position",
+      "text": "issue 634 says: Could this be a consideration for addition into `python-attrs`?",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_1810ad0dcd0508b6",
+          "start": 253,
+          "end": 316,
+          "sha256": "f0cefc228acab4a1718e4b834874ac25f8c627fb11c8810f0709879fd3886049"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-03-25T21:09:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c23c6a3de82fecba",
+      "kind": "interpretation",
+      "text": "The lesson the journey draws from its central claim. Allowed only in the payoff.",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    }
+  ],
+  "gates": [
+    {
+      "schema_version": 1,
+      "id": "W1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "W2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P9",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P10",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P11",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "K1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "R1",
+      "passed": true,
+      "detail": "holds"
+    }
+  ],
+  "review": [
+    {
+      "schema_version": 1,
+      "rule": "B1",
+      "verdict": "yes",
+      "cites": [],
+      "note": "Nothing in the text names a failure, a later correction, or grades an option."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B2",
+      "verdict": "yes",
+      "cites": [
+        "`evolve` copied nested values as given; now a dict change for a nested attrs value is evolved recursively."
+      ],
+      "note": "The old code put the given change straight into the new instance. The new code calls evolve on the nested value when the field holds an attrs instance (`elif has(value)`)."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B3",
+      "verdict": "yes",
+      "cites": [
+        "A dict for a field holding an attrs instance is passed to `evolve` on that value.",
+        "Each change replaces the field value; nested attrs values are not evolved from dicts."
+      ],
+      "note": "Both options are things a reviewer could choose: ship the change or keep the old code. Each detail matches the code at its revision."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B4",
+      "verdict": "yes",
+      "cites": [
+        "Evolve nested attrs from dicts",
+        "Keep flat evolve"
+      ],
+      "note": "The two options are shipping the change and keeping the earlier code. Each is a firm position and they ship different behaviour."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B5",
+      "verdict": "yes",
+      "cites": [
+        "`evolve` builds a copy of an attrs instance, taking each init field from `changes` or from the old instance."
+      ],
+      "note": "The context says what evolve does and how callers use it. The decision, whether a dict for a nested attrs field is evolved recursively, is clear from that."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S1",
+      "verdict": "yes",
+      "cites": [
+        "3"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S2",
+      "verdict": "yes",
+      "cites": [
+        "3"
+      ],
+      "note": "Matches the reported regression."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S3",
+      "verdict": "yes",
+      "cites": [
+        "3",
+        "77"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S4",
+      "verdict": "yes",
+      "cites": [
+        "21"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S5",
+      "verdict": "yes",
+      "cites": [
+        "7"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S6",
+      "verdict": "yes",
+      "cites": [
+        "21",
+        "22"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S7",
+      "verdict": "yes",
+      "cites": [
+        "19"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S8",
+      "verdict": "yes",
+      "cites": [
+        "7"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S9",
+      "verdict": "yes",
+      "cites": [
+        "93"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S10",
+      "verdict": "yes",
+      "cites": [
+        "93"
+      ],
+      "note": "Consistent with the central claim."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U1",
+      "verdict": "yes",
+      "cites": [
+        "At the head of pull request 759 as merged, the test `test_regression_attrs_classes` failed"
+      ],
+      "note": "Each non-payoff sentence stays within its claims."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U2",
+      "verdict": "yes",
+      "cites": [
+        "Accepting pull request 759 would have shipped the change that closed issue 634.",
+        "Keeping the old code would have left the test `test_regression_attrs_classes` passing"
+      ],
+      "note": "Each response states what its option would have shipped or kept, compares that with what happened, and grades nothing."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U3",
+      "verdict": "yes",
+      "cites": [
+        "run the old case where callers pass an already built object"
+      ],
+      "note": "Follows from the failing regression test."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U4",
+      "verdict": "yes",
+      "cites": [
+        "When a function begins treating a value as a mapping of changes"
+      ],
+      "note": "General and actionable elsewhere."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U5",
+      "verdict": "yes",
+      "cites": [
+        "Its head failed `test_regression_attrs_classes` with a TypeError",
+        "It would also have left issue 634 open"
+      ],
+      "note": "Accept names both the gain (closing 634) and the loss (test failure). Keep names both the passing test and the open issue."
+    }
+  ],
+  "quality": {
+    "schema_version": 1,
+    "accepted_by_project": null,
+    "approved_by_other": null,
+    "own_tests_agree": null,
+    "input_untested": false,
+    "independent_report": true,
+    "days_to_report": 0,
+    "review_comments": 5,
+    "reviewers": 1,
+    "lines_at_entry": 30,
+    "lines_on_request": 73,
+    "changed_lines": 15,
+    "options_from_participants": 0,
+    "options_counterfactual": 0,
+    "mechanism_shown": 0.019,
+    "templated_slots": [],
+    "missing": {
+      "accepted_by_project": "no stored review record names the pull request",
+      "approved_by_other": "no stored review record names the pull request",
+      "own_tests_agree": "no probe carries what its test asserts"
+    }
+  },
+  "flags": [],
+  "usage": {
+    "schema_version": 1,
+    "requests": 82,
+    "bytes": 684580,
+    "input_tokens": 45609,
+    "output_tokens": 5824,
+    "seconds": 55.338,
+    "sandbox_seconds": 9.080304615003115,
+    "cost_usd": 0.142126,
+    "cache_read_tokens": 12555,
+    "cache_write_tokens": 33044,
+    "provider": null
+  },
+  "model": "anthropic/claude-sonnet-5.5",
+  "horizon": "2026-12-12"
+}

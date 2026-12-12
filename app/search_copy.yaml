@@ -124,3 +124,7 @@ cases:
     title: "packaging PR 607: ABI tags from EXT_SUFFIX"
     description: "packaging 23.0 read ABI tags from EXT_SUFFIX. A malformed suffix leaked an IndexError until 26.3 raised SystemError."
     published: 2026-11-18
+  attrs-759-recursively-evolve-nested-attrs-classes:
+    title: "Attrs PR 759: evolve nested attrs classes recursively"
+    description: "This change makes evolve treat a dict for a nested attrs field as changes to that value. You decide whether to accept it or keep flat evolve."
+    published: 2026-12-12
