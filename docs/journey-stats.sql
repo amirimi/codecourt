@@ -127,7 +127,8 @@ WITH members (journey_key, case_key) AS (
         ('packaging-versions', 'packaging-607-refactor-generic-api-to-use-ext-suffix'),
         ('requests-credentials-2', 'requests-6644-trim-excess-leading-path-separators'),
         ('requests-credentials-3', 'requests-7315-preserve-leading-slashes-in-request-path-url'),
-        ('attrs-classes', 'attrs-759-recursively-evolve-nested-attrs-classes')
+        ('attrs-classes', 'attrs-759-recursively-evolve-nested-attrs-classes'),
+        ('httpx-requests', 'httpx-866-add-content-length-header-for-empty-bytestream')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -180,7 +181,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('packaging-versions', 1, 'packaging-607-refactor-generic-api-to-use-ext-suffix'),
         ('requests-credentials-2', 1, 'requests-6644-trim-excess-leading-path-separators'),
         ('requests-credentials-3', 1, 'requests-7315-preserve-leading-slashes-in-request-path-url'),
-        ('attrs-classes', 1, 'attrs-759-recursively-evolve-nested-attrs-classes')
+        ('attrs-classes', 1, 'attrs-759-recursively-evolve-nested-attrs-classes'),
+        ('httpx-requests', 1, 'httpx-866-add-content-length-header-for-empty-bytestream')
 )
 SELECT
     p.journey_key,

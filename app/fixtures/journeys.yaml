@@ -11,3 +11,4 @@ journeys:
 - requests-credentials-2
 - requests-credentials-3
 - attrs-classes
+- httpx-requests
