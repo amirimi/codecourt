@@ -1,0 +1,23 @@
+repository: jpadilla/pyjwt
+project: PyJWT
+previous_names: []
+language: python
+default_branch: master
+package_roots: [jwt]
+test_roots: [tests]
+test_requirements: []
+test_extras: [crypto]
+history_file: CHANGELOG.rst
+tag_pattern: "*"
+bug_labels: [bug]
+license: MIT
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, datetime, math, warnings, io, operator, os.path, textwrap, inspect, decimal, numbers, uuid, abc, types, json, hmac, hashlib, time, calendar]
+tracks:
+  - key: pyjwt-tokens
+    paths: [jwt/api_jwt.py, jwt/api_jws.py, jwt/api_jwk.py, jwt/algorithms.py, jwt/utils.py]
+    title: How PyJWT checks a token
+    destination: Review PyJWT changes and say which tokens each one accepts or rejects.
+    introduction: Changes to the parts of PyJWT that sign tokens and verify them. Each shows the real code with the plumbing cut away.
+    topics: [python, pyjwt, jwt, authentication]
+default_track: pyjwt-tokens

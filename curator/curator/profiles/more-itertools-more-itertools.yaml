@@ -1,0 +1,23 @@
+repository: more-itertools/more-itertools
+project: more-itertools
+previous_names: []
+language: python
+default_branch: master
+package_roots: [more_itertools]
+test_roots: [tests]
+test_requirements: []
+test_extras: []
+history_file: docs/versions.rst
+tag_pattern: "v*"
+bug_labels: [bug]
+license: MIT
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, datetime, math, warnings, io, operator, os.path, textwrap, inspect, decimal, numbers, uuid, abc, types, heapq, random, sys, bisect, queue]
+tracks:
+  - key: more-itertools-iterators
+    paths: [more_itertools/recipes.py, more_itertools/more.py]
+    title: What more-itertools yields
+    destination: Review more-itertools changes and say what each iterator yields.
+    introduction: Changes to the functions more-itertools adds beside the standard library's itertools. Each shows the real code with the plumbing cut away.
+    topics: [python, itertools, iterators]
+default_track: more-itertools-iterators
