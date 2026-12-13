@@ -126,7 +126,8 @@ WITH members (journey_key, case_key) AS (
         ('tenant-profile-cache', 'tenant-profile-cache'),
         ('packaging-versions', 'packaging-607-refactor-generic-api-to-use-ext-suffix'),
         ('requests-credentials-2', 'requests-6644-trim-excess-leading-path-separators'),
-        ('requests-credentials-3', 'requests-7315-preserve-leading-slashes-in-request-path-url')
+        ('requests-credentials-3', 'requests-7315-preserve-leading-slashes-in-request-path-url'),
+        ('requests-credentials-4', 'requests-4976-fix-for-response-with-utf-8-bom')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -178,7 +179,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('tenant-profile-cache', 1, 'tenant-profile-cache'),
         ('packaging-versions', 1, 'packaging-607-refactor-generic-api-to-use-ext-suffix'),
         ('requests-credentials-2', 1, 'requests-6644-trim-excess-leading-path-separators'),
-        ('requests-credentials-3', 1, 'requests-7315-preserve-leading-slashes-in-request-path-url')
+        ('requests-credentials-3', 1, 'requests-7315-preserve-leading-slashes-in-request-path-url'),
+        ('requests-credentials-4', 1, 'requests-4976-fix-for-response-with-utf-8-bom')
 )
 SELECT
     p.journey_key,

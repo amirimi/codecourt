@@ -1,0 +1,93 @@
+key: requests-4976-fix-for-response-with-utf-8-bom
+repository: psf/requests
+language: Python
+title: Fix for response with UTF-8 BOM
+topic: UTF-8 BOM decoding
+lesson: Decide deliberately how input with a leading byte-order mark is decoded, and check the returned text, since a decoder's
+  default can keep the mark in the result.
+area: Response text
+situation: '`text` kept a leading BOM; now `utf-8` is decoded as `utf-8-sig`.'
+context: '`text` turns the response bytes into a string for callers. It picks an encoding from the response, or from detection
+  when none is set.'
+files:
+- path: requests/models.py
+  before: models.before.py
+  after: models.after.py
+views:
+- key: tests
+  label: Tests
+  path: tests/test_testserver.py
+  file: tests.py
+directions:
+- key: carry
+  label: Decode declared UTF-8 as utf-8-sig
+  detail: Ships `utf-8-sig` for declared UTF-8, and a test that checks BOM text decodes.
+  echo: It would have shipped `utf-8-sig` for declared UTF-8, and the BOM text test passed at its head. Pull request 5353
+    then reverted it, and the same test failed at the merged head.
+- key: keep
+  label: Keep decoding with the declared encoding
+  detail: '`text` keeps decoding with the encoding as declared or detected, with no BOM step.'
+  echo: It would have kept the declared encoding, so the BOM stayed in the text, as the test failed at the base of pull request
+    4976.
+taken: carry
+unwind:
+- date: '2019-08-20'
+  kind: merged
+  tab: Merged
+  title: Merged on 20 August 2019
+  text: Pull request 4976 was merged on 20 August 2019.
+  sources:
+  - label: Pull request 4976
+    url: https://github.com/psf/requests/pull/4976
+    file: pull-4976.md
+    quote: As per discussion in the PR [Azure/msrest-for-python/#145](https://github.com/Azure/msrest-for-python/pull/145),
+      there some issues with server responses (specially from Microsoft) that have BOM in it.
+- date: '2020-02-18'
+  kind: broke
+  tab: The revert opened
+  title: The revert brought the BOM back into text
+  text: Pull request 5353 was opened on 18 February 2020, and its author said they would revert for now. At its merged head,
+    the BOM text test failed with an AssertionError.
+  sources:
+  - label: Pull request 5353
+    url: https://github.com/psf/requests/pull/5353
+    file: pull-5353.md
+    quote: There are some outstanding issues with the ones included in this PR that will need to be redone before we can put
+      them in an official release.
+  cites:
+  - path: requests/models.py
+    side: new
+    text: 'elif self.encoding.lower() == ''utf-8'':'
+- date: '2020-02-19'
+  kind: released
+  tab: Released
+  title: Released in Requests 2.23.0
+  text: Requests 2.23.0 shipped it on 19 February 2020.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Release notes
+    url: https://github.com/psf/requests/blob/c7e0fc087ceeadb8b4c84a0953a422c474093d6d/HISTORY.md
+    file: HISTORY-v2.23.0.md
+    quote: Remove defunct reference to `prefetch` in Session `__attrs__` (#5110)
+provenance:
+  kind: adapted
+  source_label: psf/requests pull request 4976
+  source_url: https://github.com/psf/requests/pull/4976
+  note: 'Cut from `requests/models.py` at 3e7d0a87 and 4bce5a0b. Shown: `__init__`, `content`, `iter_content`, `text`. Shown
+    by its changed lines, with marked gaps: `Response.__init__`, `Response.content`, `Response.iter_content`, `Response.text`.'
+record:
+  outcome: merged_then_reverted
+  base: 3e7d0a873f838e0001f7ac69b1987147128a7b5f
+  reviewed: 4bce5a0bc5d5fe33518daaed05c2f39add1bd9f4
+  checked_through: '2026-12-13'
+  review_notes: []
+  later:
+  - date: '2020-02-18'
+    summary: Pull request 5353 is reported.
+    url: https://github.com/psf/requests/pull/5353
+  - date: '2020-02-19'
+    summary: Requests v2.23.0 is released.
+    url: https://github.com/psf/requests/blob/c7e0fc087ceeadb8b4c84a0953a422c474093d6d/HISTORY.md
+  - date: '2020-02-19'
+    summary: Pull request 5353 is merged.
+    url: https://github.com/psf/requests/pull/5353

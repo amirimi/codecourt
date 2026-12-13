@@ -51,6 +51,9 @@ journeys:
   packaging-versions:
     title: "How packaging compares versions: reviewing pypa/packaging"
     description: "Review changes to how pypa/packaging parses versions, markers and tags, and say what each one accepts."
+  requests-credentials-4:
+    title: "Where credentials go IV: reviewing Requests changes"
+    description: "Review one change from the Requests project in psf/requests, about which server receives which credentials, and say what you decide at the end."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -124,3 +127,7 @@ cases:
     title: "packaging PR 607: ABI tags from EXT_SUFFIX"
     description: "packaging 23.0 read ABI tags from EXT_SUFFIX. A malformed suffix leaked an IndexError until 26.3 raised SystemError."
     published: 2026-11-18
+  requests-4976-fix-for-response-with-utf-8-bom:
+    title: "Requests PR 4976: decode UTF-8 text as utf-8-sig"
+    description: "This change makes Response.text decode declared UTF-8 as utf-8-sig, so a leading byte-order mark is dropped. You decide if that decoding is right."
+    published: 2026-12-13
