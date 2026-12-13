@@ -56,7 +56,7 @@ search:
   http_requests: 4000
   source_bytes: 1073741824
 tests_sandbox:
-  image: sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db
+  image: sha256:dc70dd2ff1ad321d46e443ca6099acf0493b4f0d3a0cca6091bfa69f0d167aeb
   memory: 2g
   cpus: "1"
   test_seconds: 60
