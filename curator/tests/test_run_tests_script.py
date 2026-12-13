@@ -48,3 +48,10 @@ def test_pytest_ignores_a_mark_the_revision_does_not_register_from_the_version_t
     assert run_tests.noise("8.3.4") == ("-W", "ignore::pytest.PytestUnknownMarkWarning")
     assert run_tests.noise("4.4.2") == ()
     assert run_tests.noise("3.10.1") == ()
+
+
+def test_a_file_that_cannot_be_collected_leaves_the_other_files_to_run():
+    run_tests = script()
+    command = run_tests.pytest_command(["tests/test_a.py::test_one", "tests/test_b.py::test_two", "tests/test_a.py::test_three"], "8.3.4")
+    assert "--continue-on-collection-errors" in command
+    assert command[-2:] == ["tests/test_a.py", "tests/test_b.py"]

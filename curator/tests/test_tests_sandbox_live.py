@@ -1,5 +1,6 @@
-"""The second tier in Docker: a test that tries to reach the network from inside a run is refused. Live, because it
-resolves and installs pytest from PyPI and runs the tier-2 image."""
+"""The second tier in Docker: a test that tries to reach the network from inside a run is refused, and a file that
+cannot be collected leaves the batch's other files to run. Live, because it resolves and installs pytest from PyPI and
+runs the tier-2 image."""
 
 from datetime import date
 from pathlib import Path
@@ -8,7 +9,8 @@ import pytest
 
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, runner_sha256
 from curator.domain.contracts import Probe, ProbeOverlay
-from curator.domain.dependencies import EnvironmentSpec
+from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
+from curator.domain.policy import Policy
 from curator.services.ports import SuiteRun
 
 
@@ -21,20 +23,52 @@ def test_reaches_the_network():
 """
 
 
+BROKEN = b"""from os import no_such_name
+
+
+def test_never_collected():
+    assert no_such_name
+"""
+SOUND = b"""def test_runs_beside_a_broken_file():
+    assert True
+"""
+
+
 class OneFileTree:
     def export(self, revision: str, directory: Path) -> None:
         (directory / "tests").mkdir()
 
 
-@pytest.mark.live
-def test_a_test_run_has_no_network(tmp_path, policy):
+def pytest_environment(tmp_path: Path, policy: Policy) -> tuple[DockerEnvironments, EnvironmentSpec, EnvironmentLock]:
     environments = DockerEnvironments(image=policy.tests_sandbox.image, home=tmp_path / "home", cache_bytes=policy.tests_sandbox.cache_bytes)
     spec = EnvironmentSpec(id="es_network", python="3.12.16", requirements=("pytest",), exclude_newer=date(2025, 1, 1), project=None, source_root="", plugins=())
     lock = environments.resolve(spec)
     assert lock.status == "resolved"
+    return environments, spec, lock
+
+
+def suite_probe(identifier: str, node: str, overlay: ProbeOverlay) -> Probe:
+    return Probe(id=identifier, tier="tests", target=node, args=(), self_attrs={}, read="outcome", asserted=None, origin="test_diff", origin_ref=None, overlay=overlay)
+
+
+@pytest.mark.live
+def test_a_test_run_has_no_network(tmp_path, policy):
+    environments, spec, lock = pytest_environment(tmp_path, policy)
     runner = DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=OneFileTree(), runner=runner_sha256())
     overlay = ProbeOverlay(revision="head", paths=("tests/test_network.py",))
-    probe = Probe(id="pt_network", tier="tests", target=NODE, args=(), self_attrs={}, read="outcome", asserted=None, origin="test_diff", origin_ref=None, overlay=overlay)
+    probe = suite_probe("pt_network", NODE, overlay)
     found = runner.run(SuiteRun(revision="head", overlay={"tests/test_network.py": TEST}, probes=(probe,), spec=spec, environment=lock))
     assert (found[0].outcome, found[0].repeats) == ("failed", 2)
     assert found[0].exception in ("OSError", "ConnectionRefusedError", "TimeoutError", "gaierror")
+
+
+@pytest.mark.live
+def test_a_file_that_cannot_be_collected_leaves_the_other_files_to_run(tmp_path, policy):
+    environments, spec, lock = pytest_environment(tmp_path, policy)
+    runner = DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=OneFileTree(), runner=runner_sha256())
+    overlay = ProbeOverlay(revision="head", paths=("tests/test_broken.py", "tests/test_sound.py"))
+    broken = suite_probe("pt_broken", "tests/test_broken.py::test_never_collected", overlay)
+    sound = suite_probe("pt_sound", "tests/test_sound.py::test_runs_beside_a_broken_file", overlay)
+    found = runner.run(SuiteRun(revision="head", overlay={"tests/test_broken.py": BROKEN, "tests/test_sound.py": SOUND}, probes=(broken, sound), spec=spec, environment=lock))
+    outcomes = {observation.probe_id: (observation.outcome, observation.exception) for observation in found}
+    assert outcomes == {"pt_broken": ("errored", "ImportError"), "pt_sound": ("passed", None)}
