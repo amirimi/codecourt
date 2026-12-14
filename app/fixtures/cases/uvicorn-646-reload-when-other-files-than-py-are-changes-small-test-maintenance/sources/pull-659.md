@@ -1,0 +1,1 @@
+I think that just reverting this and issuing a release is probably the best first step. We can then follow up later with a different tack. (Eg. perhaps allow a filename pattern to be passed as config).

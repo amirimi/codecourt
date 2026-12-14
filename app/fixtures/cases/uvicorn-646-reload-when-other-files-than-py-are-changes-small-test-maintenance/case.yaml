@@ -1,0 +1,95 @@
+key: uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance
+repository: encode/uvicorn
+language: Python
+title: Reload when other files than py are changes, small test maintenance
+topic: Reload on any file
+lesson: Widening what a watcher reacts to can pass its own tests and still cause side effects, so check the new inputs it
+  will see before release.
+area: Reloader
+situation: Only `.py` files were watched for changes. Now every file not starting with a dot is watched.
+context: '`StatReload` polls file modification times in the reload directories. `should_restart` asks a file iterator for
+  paths and returns True when one has a newer time, which triggers a restart.'
+files:
+- path: uvicorn/supervisors/statreload.py
+  before: statreload.before.py
+  after: statreload.after.py
+views:
+- key: tests
+  label: Tests
+  path: tests/supervisors/test_statreload.py
+  file: tests.py
+directions:
+- key: carry
+  label: Watch all non-dotted files
+  detail: '`iter_files` yields every file not starting with a dot, and tests cover both cases.'
+  echo: This option watched every non-dotted file, and the test passed at the merged head of pull request 646. But `should_restart()`
+    raised AttributeError there, and pull request 659 reverted it.
+- key: keep
+  label: Keep watching only `.py` files
+  detail: '`iter_py_files` keeps yielding only files ending in `.py`.'
+  echo: This option kept watching only `.py` files, avoiding the AttributeError `should_restart()` raised at the head of pull
+    request 646. The test failed at the base of pull request 646.
+taken: carry
+unwind:
+- date: '2020-04-28'
+  kind: released
+  tab: Released
+  title: Released in Uvicorn 0.11.4
+  text: Uvicorn 0.11.4 shipped it on 28 April 2020.
+  sources:
+  - label: Release notes
+    url: https://github.com/encode/uvicorn/blob/70f023e78415b45214f8cfe4de8a11acb710e51f/CHANGELOG.md
+    file: CHANGELOG-0.11.4.md
+    quote: Use `watchgod`, if installed, for watching code changes.
+- date: '2020-04-29'
+  kind: broke
+  tab: The revert opened
+  title: The change was reverted
+  text: Pull request 659 was opened on 29 April 2020, and its description says it reverts pull request 646. At the head of
+    pull request 646 as merged, `should_restart()` raised AttributeError after the file loop and directory walk ran.
+  sources:
+  - label: Pull request 659
+    url: https://github.com/Kludex/uvicorn/pull/659
+    file: pull-659.md
+    quote: I think that just reverting this and issuing a release is probably the best first step. We can then follow up later
+      with a different tack.
+  cites:
+  - path: uvicorn/supervisors/statreload.py
+    side: new
+    text: 'for filename in self.iter_files():'
+- date: '2020-04-29'
+  kind: released
+  tab: Released
+  title: Released in Uvicorn 0.11.5
+  text: Uvicorn 0.11.5 shipped it on 29 April 2020.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Release notes
+    url: https://github.com/encode/uvicorn/blob/b2b756e13d17bccf95c3bc61d4b23207d11260a2/CHANGELOG.md
+    file: CHANGELOG-0.11.5.md
+    quote: Revert "Watch all files, not just .py" due to unexpected side effects.
+provenance:
+  kind: adapted
+  source_label: encode/uvicorn pull request 646
+  source_url: https://github.com/encode/uvicorn/pull/646
+  note: 'Cut from `uvicorn/supervisors/statreload.py` at 7e55554a and b5330210. Shown: `__init__`, `iter_files`, `iter_py_files`,
+    `should_restart`, `import logging`, `logger`.'
+record:
+  outcome: merged_then_reverted
+  base: 7e55554a9f32a127ea3511fa2f55d1b47b66029d
+  reviewed: b5330210f7f8d9d61ca74a0b3465ab186761bfe1
+  checked_through: '2026-12-12'
+  review_notes: []
+  later:
+  - date: '2020-04-28'
+    summary: Uvicorn 0.11.4 is released.
+    url: https://github.com/encode/uvicorn/blob/70f023e78415b45214f8cfe4de8a11acb710e51f/CHANGELOG.md
+  - date: '2020-04-29'
+    summary: Pull request 659 is reported.
+    url: https://github.com/Kludex/uvicorn/pull/659
+  - date: '2020-04-29'
+    summary: Pull request 659 is merged.
+    url: https://github.com/Kludex/uvicorn/pull/659
+  - date: '2020-04-29'
+    summary: Uvicorn 0.11.5 is released.
+    url: https://github.com/encode/uvicorn/blob/b2b756e13d17bccf95c3bc61d4b23207d11260a2/CHANGELOG.md

@@ -70,7 +70,7 @@ tests_sandbox:
     - {version: 3.11.18, released: 2022-10-24}
     - {version: 3.12.16, released: 2023-10-02}
 delivery:
-  repository: amirimi/licode-prototype
+  repository: amirimi/licode
   base: main
   remote: origin
   challenges: 2

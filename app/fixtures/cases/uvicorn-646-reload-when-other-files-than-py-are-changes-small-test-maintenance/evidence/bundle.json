@@ -1,0 +1,5885 @@
+{
+  "schema_version": 1,
+  "rulebook": 4,
+  "family": "lineage",
+  "case": "uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance",
+  "function": "uvicorn/supervisors/statreload.py::StatReload.should_restart",
+  "revision": 1,
+  "plan": {
+    "schema_version": 1,
+    "id": "plan_1cd5138cf91c8884",
+    "family": "lineage",
+    "episode": "ep_f9efd385bbdd264c",
+    "cuts": [
+      "cut_8cfd8342c6fcc6d9"
+    ],
+    "exhibits": [
+      {
+        "schema_version": 1,
+        "id": "exhibit_d59c4169c9b19904",
+        "kind": "code",
+        "ref": "xc_57f211939b272a48",
+        "disclose": "entry",
+        "available_by": "2020-04-22T09:18:43Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_1ca624d11fd42404",
+        "kind": "view",
+        "ref": "xc_779ea7a76ce39b20",
+        "disclose": "on_request",
+        "available_by": "2020-04-22T09:18:43Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_0c781dcc8a2eecb6",
+        "kind": "event",
+        "ref": "ev_2ddefa299930b4ae",
+        "disclose": "after_decision",
+        "available_by": "2020-04-28T15:21:07Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_43af2aab492b87a1",
+        "kind": "event",
+        "ref": "ev_5c400f31728aa41a",
+        "disclose": "after_decision",
+        "available_by": "2020-04-29T09:07:01Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_f2f8de3e70ec4aea",
+        "kind": "event",
+        "ref": "ev_014265b8386b5a65",
+        "disclose": "after_decision",
+        "available_by": "2020-04-29T10:43:10Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_cc4f9e399e5e5b8e",
+        "kind": "quote",
+        "ref": "8e0fef2d9b3f5ea931933d92f03bac84c87e8ab0190a4542e207af24f3328183",
+        "disclose": "after_decision",
+        "available_by": null
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_4bdeb791ffa42696",
+        "kind": "quote",
+        "ref": "237b51fdc7026da1871ae25a8948d61af99fce5960aedf04c32b29478fd8ea82",
+        "disclose": "after_decision",
+        "available_by": "2020-04-29T09:07:01Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_7980d4d373a8cf86",
+        "kind": "quote",
+        "ref": "adaad5262716a40f8000f026e0dea94b4d59538e80b9ce7604de7a95e2eb9797",
+        "disclose": "after_decision",
+        "available_by": null
+      }
+    ],
+    "quotes": [
+      {
+        "schema_version": 1,
+        "version_id": "av_737ade4a88c8d049",
+        "start": 27,
+        "end": 83,
+        "sha256": "8e0fef2d9b3f5ea931933d92f03bac84c87e8ab0190a4542e207af24f3328183"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_c6fea2a706c38cbe",
+        "start": 28,
+        "end": 166,
+        "sha256": "237b51fdc7026da1871ae25a8948d61af99fce5960aedf04c32b29478fd8ea82"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_43f925b4a537e871",
+        "start": 27,
+        "end": 97,
+        "sha256": "adaad5262716a40f8000f026e0dea94b4d59538e80b9ce7604de7a95e2eb9797"
+      }
+    ],
+    "beats": [
+      {
+        "schema_version": 1,
+        "id": "cut_8cfd8342c6fcc6d9:entry",
+        "phase": "entry",
+        "exhibits": [
+          "exhibit_d59c4169c9b19904"
+        ],
+        "prose": {
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Reload when other files than py are changes, small test maintenance",
+              "rendered": "Reload when other files than py are changes, small test maintenance",
+              "claims": []
+            }
+          ],
+          "topic": [
+            {
+              "schema_version": 1,
+              "template": "Reload on any file",
+              "rendered": "Reload on any file",
+              "claims": []
+            }
+          ],
+          "area": [
+            {
+              "schema_version": 1,
+              "template": "Reloader",
+              "rendered": "Reloader",
+              "claims": []
+            }
+          ],
+          "situation": [
+            {
+              "schema_version": 1,
+              "template": "Only `.py` files were watched for changes. Now every file not starting with a dot is watched.",
+              "rendered": "Only `.py` files were watched for changes. Now every file not starting with a dot is watched.",
+              "claims": []
+            }
+          ],
+          "context": [
+            {
+              "schema_version": 1,
+              "template": "`StatReload` polls file modification times in the reload directories. `should_restart` asks a file iterator for paths and returns True when one has a newer time, which triggers a restart.",
+              "rendered": "`StatReload` polls file modification times in the reload directories. `should_restart` asks a file iterator for paths and returns True when one has a newer time, which triggers a restart.",
+              "claims": []
+            }
+          ]
+        },
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_8cfd8342c6fcc6d9:explore",
+        "phase": "explore",
+        "exhibits": [
+          "exhibit_1ca624d11fd42404"
+        ],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_8cfd8342c6fcc6d9:decide",
+        "phase": "decide",
+        "exhibits": [],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": "decision_54edb519127209e4"
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_8cfd8342c6fcc6d9:reveal:ev_2ddefa299930b4ae",
+        "phase": "reveal",
+        "exhibits": [
+          "exhibit_0c781dcc8a2eecb6",
+          "exhibit_cc4f9e399e5e5b8e"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Released",
+              "rendered": "Released",
+              "claims": [
+                "claim_be46fe537962a9c1"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Released in {release:0.11.4}",
+              "rendered": "Released in Uvicorn 0.11.4",
+              "claims": [
+                "claim_be46fe537962a9c1"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:0.11.4} shipped it on {date:E2}.",
+              "rendered": "Uvicorn 0.11.4 shipped it on 28 April 2020.",
+              "claims": [
+                "claim_be46fe537962a9c1"
+              ]
+            }
+          ]
+        },
+        "event": "ev_2ddefa299930b4ae",
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_8cfd8342c6fcc6d9:after:ev_5c400f31728aa41a",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_43af2aab492b87a1",
+          "exhibit_4bdeb791ffa42696"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "The revert opened",
+              "rendered": "The revert opened",
+              "claims": [
+                "claim_e821b51e96547c0a"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "The change was reverted",
+              "rendered": "The change was reverted",
+              "claims": [
+                "claim_aeae4c61b172258d"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{pr:659} was opened on {date:E3}, and its description says it reverts {pr:646}.",
+              "rendered": "Pull request 659 was opened on 29 April 2020, and its description says it reverts pull request 646.",
+              "claims": [
+                "claim_e821b51e96547c0a",
+                "claim_4a3299a4edbd0342"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "At the head of {pr:646} as merged, `should_restart()` raised AttributeError after the file loop and directory walk ran.",
+              "rendered": "At the head of pull request 646 as merged, `should_restart()` raised AttributeError after the file loop and directory walk ran.",
+              "claims": [
+                "claim_da7b951f1e358239"
+              ]
+            }
+          ]
+        },
+        "event": "ev_5c400f31728aa41a",
+        "cites": [
+          {
+            "schema_version": 1,
+            "version_id": "av_05f28b77da2ae104",
+            "start": 17,
+            "end": 17,
+            "sha256": "deba6b6632dd6fee5eaf5f8c97b41fc5f97dfcb6b11d427aeb54de2f040aef9f"
+          }
+        ],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_8cfd8342c6fcc6d9:after:ev_014265b8386b5a65",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_f2f8de3e70ec4aea",
+          "exhibit_7980d4d373a8cf86"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Released",
+              "rendered": "Released",
+              "claims": [
+                "claim_8065bbf41eb9f67f"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Released in {release:0.11.5}",
+              "rendered": "Released in Uvicorn 0.11.5",
+              "claims": [
+                "claim_8065bbf41eb9f67f"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:0.11.5} shipped it on {date:E5}.",
+              "rendered": "Uvicorn 0.11.5 shipped it on 29 April 2020.",
+              "claims": [
+                "claim_8065bbf41eb9f67f"
+              ]
+            }
+          ],
+          "aside": [
+            {
+              "schema_version": 1,
+              "template": "At the newest change to the function, the same test failed.",
+              "rendered": "At the newest change to the function, the same test failed.",
+              "claims": [
+                "claim_74a338d1a9e28ea2"
+              ]
+            }
+          ]
+        },
+        "event": "ev_014265b8386b5a65",
+        "cites": [],
+        "decision": null
+      }
+    ],
+    "decisions": [
+      {
+        "schema_version": 1,
+        "id": "decision_54edb519127209e4",
+        "cut": "cut_8cfd8342c6fcc6d9",
+        "question": null,
+        "options": [
+          {
+            "schema_version": 1,
+            "role": "accept",
+            "label": "Watch all non-dotted files",
+            "detail": "`iter_files` yields every file not starting with a dot, and tests cover both cases.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_05f28b77da2ae104",
+                "start": 40,
+                "end": 40,
+                "sha256": "5353541c04eabbf57667854a61b76d4d961442732a8a343780e32d9812bf2b02"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_05f28b77da2ae104",
+                "start": 36,
+                "end": 36,
+                "sha256": "a95a4c59aa31b233b7610f15ba267e9fb7fe0d8a161dfaf08f4434373964bd85"
+              }
+            ],
+            "grounding": "proposed_change",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "This option watched every non-dotted file, and the test passed at the merged head of {pr:646}.",
+                "rendered": "This option watched every non-dotted file, and the test passed at the merged head of pull request 646.",
+                "claims": [
+                  "claim_4f649653e8c7ea0d"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "But `should_restart()` raised AttributeError there, and {pr:659} reverted it.",
+                "rendered": "But `should_restart()` raised AttributeError there, and pull request 659 reverted it.",
+                "claims": [
+                  "claim_da7b951f1e358239",
+                  "claim_aeae4c61b172258d"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          },
+          {
+            "schema_version": 1,
+            "role": "keep_existing",
+            "label": "Keep watching only `.py` files",
+            "detail": "`iter_py_files` keeps yielding only files ending in `.py`.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_fbc723afafea9307",
+                "start": 40,
+                "end": 40,
+                "sha256": "191e21fb7ff97db499239c4741d6fc8a34925701509fb2ae97461ce880fe23d3"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_fbc723afafea9307",
+                "start": 36,
+                "end": 36,
+                "sha256": "86c3fdb7a824fd2b37769a3445cc13d56670fb2a784d86d9b3f6ab16035bb2b1"
+              }
+            ],
+            "grounding": "existing_code",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "This option kept watching only `.py` files, avoiding the AttributeError `should_restart()` raised at the head of {pr:646}.",
+                "rendered": "This option kept watching only `.py` files, avoiding the AttributeError `should_restart()` raised at the head of pull request 646.",
+                "claims": [
+                  "claim_da7b951f1e358239"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "The test failed at the base of {pr:646}.",
+                "rendered": "The test failed at the base of pull request 646.",
+                "claims": [
+                  "claim_caa73e03c47fa75c"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          }
+        ]
+      }
+    ],
+    "central_claim": "claim_4f649653e8c7ea0d",
+    "payoff": [
+      {
+        "schema_version": 1,
+        "template": "Widening what a watcher reacts to can pass its own tests and still cause side effects, so check the new inputs it will see before release.",
+        "rendered": "Widening what a watcher reacts to can pass its own tests and still cause side effects, so check the new inputs it will see before release.",
+        "claims": [
+          "claim_20cce08f1db0eeae"
+        ]
+      }
+    ],
+    "target": "licode_case",
+    "templated": []
+  },
+  "adapter": "licode_case@1",
+  "cuts": [
+    {
+      "schema_version": 1,
+      "id": "cut_8cfd8342c6fcc6d9",
+      "family": "lineage",
+      "subject": "av_b4ca2a0be8ca0c5c",
+      "subject_title": "Reload when other files than py are changes, small test maintenance",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+        "base": "7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+        "teaching_base": "7e55554a9f32a127ea3511fa2f55d1b47b66029d"
+      },
+      "boundary": "2020-04-22T09:23:57Z",
+      "boundary_basis": "ev_6af097fa81816015",
+      "admitted": [
+        "av_05f28b77da2ae104",
+        "av_261726a0a6e4a490",
+        "av_5e8fe88980bd9a16",
+        "av_75de6ce485b80f4a",
+        "av_77d7b9b6bd45ad16",
+        "av_7f40b375f6a8f247",
+        "av_804bd03377ed6421",
+        "av_83b5f092109d2c34",
+        "av_96a2195b505143a8",
+        "av_9b9ca76a45fdc098",
+        "av_9fc4ae2f5f061f2f",
+        "av_b4ca2a0be8ca0c5c",
+        "av_bfb12ea96d114b1d",
+        "av_d211cb7ddcca5e2c",
+        "av_e9e7c9ae5efbe05b",
+        "av_fbc723afafea9307"
+      ],
+      "excluded": [
+        [
+          "av_79856a0aaa7bd02b",
+          "available only from 2024-04-11T08:46:49+00:00"
+        ]
+      ],
+      "prerequisite": null
+    },
+    {
+      "schema_version": 1,
+      "id": "cut_be57ebb0fd2e9b05",
+      "family": "lineage",
+      "subject": "av_c6fea2a706c38cbe",
+      "subject_title": "Revert \"Reload when other files than py are changes, small test maintenance\"",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+        "base": "434d52de61dc440341dbb5b3b8986df4d079f982",
+        "teaching_base": "434d52de61dc440341dbb5b3b8986df4d079f982"
+      },
+      "boundary": "2020-04-29T10:00:05Z",
+      "boundary_basis": "ev_c3ff8df13e8c5722",
+      "admitted": [
+        "av_483a46bd69200948",
+        "av_61ba7594e90c3e5c",
+        "av_81a3a31cb2586e88",
+        "av_88f7336b1d3f3eb7",
+        "av_b4ca2a0be8ca0c5c",
+        "av_c6fea2a706c38cbe",
+        "av_db614e059c33b8cd",
+        "av_f67f5d5bbdcc3778"
+      ],
+      "excluded": [
+        [
+          "av_737ade4a88c8d049",
+          "availability unknown"
+        ]
+      ],
+      "prerequisite": "cut_8cfd8342c6fcc6d9"
+    }
+  ],
+  "versions": [
+    {
+      "schema_version": 1,
+      "id": "av_c6fea2a706c38cbe",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "pull",
+      "native_id": "659",
+      "version_key": "5541bde21c2f769c6dee1529ee4252aae1f51ca4be1e30be2ec9b0a5f66ffced",
+      "url": "https://github.com/Kludex/uvicorn/pull/659",
+      "author": "lovelydinosaur",
+      "agent": "unknown",
+      "object_sha256": "eafaeb7539182e5ff21b6cff0bede6a67e96b07dd21bbe00490bdab3949c27a0",
+      "text_sha256": "5541bde21c2f769c6dee1529ee4252aae1f51ca4be1e30be2ec9b0a5f66ffced",
+      "created_at": "2020-04-29T09:07:01Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-29T09:07:01Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_61ba7594e90c3e5c",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review",
+      "native_id": "402492019",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/Kludex/uvicorn/pull/659#pullrequestreview-402492019",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "9874181139ec41151afca839c4dc77a14a7dff52fc10de20519f1d484c82066c",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2020-04-29T09:14:04Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-29T09:14:04Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_db614e059c33b8cd",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "issue_comment",
+      "native_id": "621084234",
+      "version_key": "0b9d5d8e9394f7789c55f0166c49abbff94256c21c6b599c6d6884f4e61883fd",
+      "url": "https://github.com/Kludex/uvicorn/pull/659#issuecomment-621084234",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "f0597022adaab8483f9d8cc2026983eaa578cf4fab8877bdfd7dc3505f9d3451",
+      "text_sha256": "0b9d5d8e9394f7789c55f0166c49abbff94256c21c6b599c6d6884f4e61883fd",
+      "created_at": "2020-04-29T09:14:41Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-29T09:14:41Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b4ca2a0be8ca0c5c",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "pull",
+      "native_id": "646",
+      "version_key": "b0153b76c880227d9294a91993fcedb6cce7c6892413f11045bc24f2aeb1605e",
+      "url": "https://github.com/Kludex/uvicorn/pull/646",
+      "author": "rafalp",
+      "agent": "unknown",
+      "object_sha256": "e24179cd83ee04c5f2669e46b878ba9972a089ea65b67edf701a74ebd2c5d43f",
+      "text_sha256": "b0153b76c880227d9294a91993fcedb6cce7c6892413f11045bc24f2aeb1605e",
+      "created_at": "2020-04-21T19:40:50Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-21T19:40:50Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_9b9ca76a45fdc098",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review",
+      "native_id": "397820236",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#pullrequestreview-397820236",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "2ce4f9966274d9d96996f36527dcfea21ac7adbe2455f44aba2fa96e2f142ccb",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2020-04-22T03:40:39Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T03:40:39Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_9fc4ae2f5f061f2f",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review",
+      "native_id": "397979934",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#pullrequestreview-397979934",
+      "author": "rafalp",
+      "agent": "unknown",
+      "object_sha256": "2ce4f9966274d9d96996f36527dcfea21ac7adbe2455f44aba2fa96e2f142ccb",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2020-04-22T08:53:00Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T08:53:00Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_75de6ce485b80f4a",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review",
+      "native_id": "397991933",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#pullrequestreview-397991933",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "2ce4f9966274d9d96996f36527dcfea21ac7adbe2455f44aba2fa96e2f142ccb",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2020-04-22T09:10:18Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T09:10:18Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bfb12ea96d114b1d",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review",
+      "native_id": "398001005",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#pullrequestreview-398001005",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "2ce4f9966274d9d96996f36527dcfea21ac7adbe2455f44aba2fa96e2f142ccb",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2020-04-22T09:18:43Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d211cb7ddcca5e2c",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review_comment",
+      "native_id": "412644561",
+      "version_key": "0c9cf2459095f1b1777cb57a677f01e4b63158e879431489f9a46b9735a7b7e7",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#discussion_r412644561",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "f3bd24b6fed8cf780bd1f99f6ddd3fd4c4a7dced64f457ca8a62792294ba7592",
+      "text_sha256": "0c9cf2459095f1b1777cb57a677f01e4b63158e879431489f9a46b9735a7b7e7",
+      "created_at": "2020-04-22T03:37:33Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T03:37:33Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e9e7c9ae5efbe05b",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review_comment",
+      "native_id": "412797791",
+      "version_key": "1a990c891bd65763772a5574072b4f3576679643c384bce96d8246f44b1609da",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#discussion_r412797791",
+      "author": "rafalp",
+      "agent": "unknown",
+      "object_sha256": "f3bd24b6fed8cf780bd1f99f6ddd3fd4c4a7dced64f457ca8a62792294ba7592",
+      "text_sha256": "1a990c891bd65763772a5574072b4f3576679643c384bce96d8246f44b1609da",
+      "created_at": "2020-04-22T08:53:00Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T08:53:00Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_77d7b9b6bd45ad16",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review_comment",
+      "native_id": "412808250",
+      "version_key": "9baf0139f8bfa868fa85ff0f37861ac4bdc816e98886baab5fb78ea1ac3c87ea",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#discussion_r412808250",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "f3bd24b6fed8cf780bd1f99f6ddd3fd4c4a7dced64f457ca8a62792294ba7592",
+      "text_sha256": "9baf0139f8bfa868fa85ff0f37861ac4bdc816e98886baab5fb78ea1ac3c87ea",
+      "created_at": "2020-04-22T09:07:31Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T09:07:31Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_261726a0a6e4a490",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review_comment",
+      "native_id": "412808822",
+      "version_key": "5d381ee640c5f7a62d8f9069094155cae19fff29c1c43e1ba4dbe09a6c68129b",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#discussion_r412808822",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "f3bd24b6fed8cf780bd1f99f6ddd3fd4c4a7dced64f457ca8a62792294ba7592",
+      "text_sha256": "5d381ee640c5f7a62d8f9069094155cae19fff29c1c43e1ba4dbe09a6c68129b",
+      "created_at": "2020-04-22T09:08:14Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T09:08:14Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5e8fe88980bd9a16",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review_comment",
+      "native_id": "412809898",
+      "version_key": "9baf0139f8bfa868fa85ff0f37861ac4bdc816e98886baab5fb78ea1ac3c87ea",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#discussion_r412809898",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "f3bd24b6fed8cf780bd1f99f6ddd3fd4c4a7dced64f457ca8a62792294ba7592",
+      "text_sha256": "9baf0139f8bfa868fa85ff0f37861ac4bdc816e98886baab5fb78ea1ac3c87ea",
+      "created_at": "2020-04-22T09:09:50Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T09:09:50Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_83b5f092109d2c34",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "review_comment",
+      "native_id": "412810111",
+      "version_key": "5d381ee640c5f7a62d8f9069094155cae19fff29c1c43e1ba4dbe09a6c68129b",
+      "url": "https://github.com/Kludex/uvicorn/pull/646#discussion_r412810111",
+      "author": "euri10",
+      "agent": "unknown",
+      "object_sha256": "f3bd24b6fed8cf780bd1f99f6ddd3fd4c4a7dced64f457ca8a62792294ba7592",
+      "text_sha256": "5d381ee640c5f7a62d8f9069094155cae19fff29c1c43e1ba4dbe09a6c68129b",
+      "created_at": "2020-04-22T09:10:08Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T09:10:08Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_79856a0aaa7bd02b",
+      "provider": "github",
+      "repository": "encode/uvicorn",
+      "kind": "issue",
+      "native_id": "528",
+      "version_key": "edit:2024-04-11T08:46:49Z",
+      "url": "https://github.com/Kludex/uvicorn/issues/528",
+      "author": "steven-sprouse-sndk",
+      "agent": "unknown",
+      "object_sha256": "dc7162b7581a2ad538000875bf7e4fc45ef7cd21eec9be5b1c7377ac4910db47",
+      "text_sha256": "779669fec6c2aae96d2b433d11f76fa03a4c7713595cd288094f35d3042f8c18",
+      "created_at": "2019-12-18T00:03:19Z",
+      "edited_at": "2024-04-11T08:46:49Z",
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2024-04-11T08:46:49Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c3a08aac73ed0adf",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "commit",
+      "native_id": "37e6ff95ea439edf0d504089507aafba5564324c",
+      "version_key": "c27d29fe10f2d3d96a4702afdcb9289b9f5e1e29e29c2de2e35fd8119ecbe970",
+      "url": "https://github.com/encode/uvicorn/commit/37e6ff95ea439edf0d504089507aafba5564324c",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "c27d29fe10f2d3d96a4702afdcb9289b9f5e1e29e29c2de2e35fd8119ecbe970",
+      "text_sha256": "c27d29fe10f2d3d96a4702afdcb9289b9f5e1e29e29c2de2e35fd8119ecbe970",
+      "created_at": "2020-04-22T09:23:56Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-22T09:23:57Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_b4ca2a0be8ca0c5c"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_cd2e4c9b4467e377",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "commit",
+      "native_id": "2a9bb72cb9b1b72a660d7628fbda3550a423ebb1",
+      "version_key": "e0a36c7377a33e3236cf1fd853c7607eb9b7468b100795481e443c8f0e90bfe0",
+      "url": "https://github.com/encode/uvicorn/commit/2a9bb72cb9b1b72a660d7628fbda3550a423ebb1",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "e0a36c7377a33e3236cf1fd853c7607eb9b7468b100795481e443c8f0e90bfe0",
+      "text_sha256": "e0a36c7377a33e3236cf1fd853c7607eb9b7468b100795481e443c8f0e90bfe0",
+      "created_at": "2020-04-29T10:00:04Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_c6fea2a706c38cbe"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_63c7b8a784bf3d50",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "tag",
+      "native_id": "0.11.5",
+      "version_key": "66874ddda5ac7a2e0b147b6bf26048199c2f4cad98ff544fd818806ecf329bba",
+      "url": "https://github.com/encode/uvicorn/releases/tag/0.11.5",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "66874ddda5ac7a2e0b147b6bf26048199c2f4cad98ff544fd818806ecf329bba",
+      "text_sha256": "66874ddda5ac7a2e0b147b6bf26048199c2f4cad98ff544fd818806ecf329bba",
+      "created_at": "2020-04-29T10:43:10Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_43f925b4a537e871",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2",
+      "version_key": "4fee0794792f2d22ec3188a3085a48ce608d9979e7f99e1544a633a1408ef442",
+      "url": "https://github.com/encode/uvicorn/blob/b2b756e13d17bccf95c3bc61d4b23207d11260a2/CHANGELOG.md",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "4fee0794792f2d22ec3188a3085a48ce608d9979e7f99e1544a633a1408ef442",
+      "text_sha256": "4fee0794792f2d22ec3188a3085a48ce608d9979e7f99e1544a633a1408ef442",
+      "created_at": "2020-04-29T10:43:10Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_eb129a4c47fe7fb7",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "tag",
+      "native_id": "0.11.4",
+      "version_key": "3d38d6402fb7cc1ae131c8d97e8129c871c6bdba05f3cab8a7faadff72e9ef32",
+      "url": "https://github.com/encode/uvicorn/releases/tag/0.11.4",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "3d38d6402fb7cc1ae131c8d97e8129c871c6bdba05f3cab8a7faadff72e9ef32",
+      "text_sha256": "3d38d6402fb7cc1ae131c8d97e8129c871c6bdba05f3cab8a7faadff72e9ef32",
+      "created_at": "2020-04-28T15:21:07Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_737ade4a88c8d049",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f",
+      "version_key": "067011e62e5018f9b2eb9aee6b9f7175d5eee2db4834b7e6303c1948c38201d5",
+      "url": "https://github.com/encode/uvicorn/blob/70f023e78415b45214f8cfe4de8a11acb710e51f/CHANGELOG.md",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "067011e62e5018f9b2eb9aee6b9f7175d5eee2db4834b7e6303c1948c38201d5",
+      "text_sha256": "067011e62e5018f9b2eb9aee6b9f7175d5eee2db4834b7e6303c1948c38201d5",
+      "created_at": "2020-04-28T15:21:07Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:22:50.108537Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_804bd03377ed6421",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/__init__.py@b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "version_key": "a1b3c7a070f79a4a584771eb81c8f2046a16315f43b22d2d9766349060542ee9",
+      "url": "https://github.com/encode/uvicorn/blob/b5330210f7f8d9d61ca74a0b3465ab186761bfe1/tests/supervisors/__init__.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a1b3c7a070f79a4a584771eb81c8f2046a16315f43b22d2d9766349060542ee9",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.695894Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ab05dc066e6a515f",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/test_statreload.py@7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "version_key": "72a0612b3d0dd1ba5ee84f6c0c23f29549dbe860648999fed528d2dc550e1325",
+      "url": "https://github.com/encode/uvicorn/blob/7e55554a9f32a127ea3511fa2f55d1b47b66029d/tests/supervisors/test_statreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "72a0612b3d0dd1ba5ee84f6c0c23f29549dbe860648999fed528d2dc550e1325",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.699064Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_96a2195b505143a8",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/test_statreload.py@b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "version_key": "b49a38537c1f4885a25ed3ff4e6feb8a2c6e8b7d8e3f2e0c7e300f2143a0407b",
+      "url": "https://github.com/encode/uvicorn/blob/b5330210f7f8d9d61ca74a0b3465ab186761bfe1/tests/supervisors/test_statreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b49a38537c1f4885a25ed3ff4e6feb8a2c6e8b7d8e3f2e0c7e300f2143a0407b",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.702242Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_25799ced9e9d2dfa",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/test_watchgodreload.py@7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "version_key": "42d1c03e1cf321c71424a9d92e3b8ad3fab2a11067110950ae4e6f31d1664bf8",
+      "url": "https://github.com/encode/uvicorn/blob/7e55554a9f32a127ea3511fa2f55d1b47b66029d/tests/supervisors/test_watchgodreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "42d1c03e1cf321c71424a9d92e3b8ad3fab2a11067110950ae4e6f31d1664bf8",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.705618Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_7f40b375f6a8f247",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/test_watchgodreload.py@b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "version_key": "d92903c674f7ae7d4f8f9f9c2693fa340be0c840a8e21ce41d73c7fcf8c59b66",
+      "url": "https://github.com/encode/uvicorn/blob/b5330210f7f8d9d61ca74a0b3465ab186761bfe1/tests/supervisors/test_watchgodreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d92903c674f7ae7d4f8f9f9c2693fa340be0c840a8e21ce41d73c7fcf8c59b66",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.709386Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a74e08f27cec9782",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/config.py@7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "version_key": "b6f3f114e70bb449d853f5226c66063f308f596e53302e66e5d8d026e8d19c59",
+      "url": "https://github.com/encode/uvicorn/blob/7e55554a9f32a127ea3511fa2f55d1b47b66029d/uvicorn/config.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b6f3f114e70bb449d853f5226c66063f308f596e53302e66e5d8d026e8d19c59",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.714854Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_addf7b79d2af1d96",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/config.py@b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "version_key": "b6f3f114e70bb449d853f5226c66063f308f596e53302e66e5d8d026e8d19c59",
+      "url": "https://github.com/encode/uvicorn/blob/b5330210f7f8d9d61ca74a0b3465ab186761bfe1/uvicorn/config.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b6f3f114e70bb449d853f5226c66063f308f596e53302e66e5d8d026e8d19c59",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.720542Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c119224e2a930016",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/logging.py@7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "version_key": "25aa782c0800fe7132921003e8557d620f688a00dc65d244083ab9f3288acf8c",
+      "url": "https://github.com/encode/uvicorn/blob/7e55554a9f32a127ea3511fa2f55d1b47b66029d/uvicorn/logging.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "25aa782c0800fe7132921003e8557d620f688a00dc65d244083ab9f3288acf8c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.726087Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f3f49e3a9e7c141b",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/logging.py@b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "version_key": "25aa782c0800fe7132921003e8557d620f688a00dc65d244083ab9f3288acf8c",
+      "url": "https://github.com/encode/uvicorn/blob/b5330210f7f8d9d61ca74a0b3465ab186761bfe1/uvicorn/logging.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "25aa782c0800fe7132921003e8557d620f688a00dc65d244083ab9f3288acf8c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.731896Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5915ca49f5c5061a",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/subprocess.py@7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "version_key": "44716136c662dee112ab3698797d4fd6d055501d2025f4f029c1318dabad4ba5",
+      "url": "https://github.com/encode/uvicorn/blob/7e55554a9f32a127ea3511fa2f55d1b47b66029d/uvicorn/subprocess.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "44716136c662dee112ab3698797d4fd6d055501d2025f4f029c1318dabad4ba5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.737400Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_df4ece6aff774757",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/subprocess.py@b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "version_key": "44716136c662dee112ab3698797d4fd6d055501d2025f4f029c1318dabad4ba5",
+      "url": "https://github.com/encode/uvicorn/blob/b5330210f7f8d9d61ca74a0b3465ab186761bfe1/uvicorn/subprocess.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "44716136c662dee112ab3698797d4fd6d055501d2025f4f029c1318dabad4ba5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.742704Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_9b53e15ea60705f5",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/supervisors/basereload.py@7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "version_key": "bff18953fb966d948966fe121ed7eab1479cde18424c65267eab27b820e4ae55",
+      "url": "https://github.com/encode/uvicorn/blob/7e55554a9f32a127ea3511fa2f55d1b47b66029d/uvicorn/supervisors/basereload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "bff18953fb966d948966fe121ed7eab1479cde18424c65267eab27b820e4ae55",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.748360Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bd5d33b222f1fd60",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/supervisors/basereload.py@b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "version_key": "bff18953fb966d948966fe121ed7eab1479cde18424c65267eab27b820e4ae55",
+      "url": "https://github.com/encode/uvicorn/blob/b5330210f7f8d9d61ca74a0b3465ab186761bfe1/uvicorn/supervisors/basereload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "bff18953fb966d948966fe121ed7eab1479cde18424c65267eab27b820e4ae55",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.754009Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_fbc723afafea9307",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/supervisors/statreload.py@7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "version_key": "42c725cab9d6540c4ed0a6dd7d6b0a2922b1cd8a31df330a10ef58e7f2c61d41",
+      "url": "https://github.com/encode/uvicorn/blob/7e55554a9f32a127ea3511fa2f55d1b47b66029d/uvicorn/supervisors/statreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "42c725cab9d6540c4ed0a6dd7d6b0a2922b1cd8a31df330a10ef58e7f2c61d41",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.759376Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_05f28b77da2ae104",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/supervisors/statreload.py@b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "version_key": "a8269939e031ca643297e661c8c90e3392547aa91be71b4ae3b345639f783059",
+      "url": "https://github.com/encode/uvicorn/blob/b5330210f7f8d9d61ca74a0b3465ab186761bfe1/uvicorn/supervisors/statreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a8269939e031ca643297e661c8c90e3392547aa91be71b4ae3b345639f783059",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.764776Z",
+      "available_by": "2020-04-22T09:18:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_31f20aacccfec823"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ec205d6fea6156a9",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/test_statreload.py@37e6ff95ea439edf0d504089507aafba5564324c",
+      "version_key": "b49a38537c1f4885a25ed3ff4e6feb8a2c6e8b7d8e3f2e0c7e300f2143a0407b",
+      "url": "https://github.com/encode/uvicorn/blob/37e6ff95ea439edf0d504089507aafba5564324c/tests/supervisors/test_statreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b49a38537c1f4885a25ed3ff4e6feb8a2c6e8b7d8e3f2e0c7e300f2143a0407b",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:32.770778Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_32bbde5e0c697e18",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/__init__.py@434d52de61dc440341dbb5b3b8986df4d079f982",
+      "version_key": "a1b3c7a070f79a4a584771eb81c8f2046a16315f43b22d2d9766349060542ee9",
+      "url": "https://github.com/encode/uvicorn/blob/434d52de61dc440341dbb5b3b8986df4d079f982/tests/supervisors/__init__.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a1b3c7a070f79a4a584771eb81c8f2046a16315f43b22d2d9766349060542ee9",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.557632Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_7229ade8e33bcc60",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/test_statreload.py@434d52de61dc440341dbb5b3b8986df4d079f982",
+      "version_key": "b49a38537c1f4885a25ed3ff4e6feb8a2c6e8b7d8e3f2e0c7e300f2143a0407b",
+      "url": "https://github.com/encode/uvicorn/blob/434d52de61dc440341dbb5b3b8986df4d079f982/tests/supervisors/test_statreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b49a38537c1f4885a25ed3ff4e6feb8a2c6e8b7d8e3f2e0c7e300f2143a0407b",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.564783Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_483a46bd69200948",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/test_statreload.py@eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+      "version_key": "72a0612b3d0dd1ba5ee84f6c0c23f29549dbe860648999fed528d2dc550e1325",
+      "url": "https://github.com/encode/uvicorn/blob/eea856d30edb822091e6a5c74618d66e2e9ea5ec/tests/supervisors/test_statreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "72a0612b3d0dd1ba5ee84f6c0c23f29549dbe860648999fed528d2dc550e1325",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.568188Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_868f0e776be3a7a6",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/test_watchgodreload.py@434d52de61dc440341dbb5b3b8986df4d079f982",
+      "version_key": "d92903c674f7ae7d4f8f9f9c2693fa340be0c840a8e21ce41d73c7fcf8c59b66",
+      "url": "https://github.com/encode/uvicorn/blob/434d52de61dc440341dbb5b3b8986df4d079f982/tests/supervisors/test_watchgodreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d92903c674f7ae7d4f8f9f9c2693fa340be0c840a8e21ce41d73c7fcf8c59b66",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.571725Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f67f5d5bbdcc3778",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "tests/supervisors/test_watchgodreload.py@eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+      "version_key": "42d1c03e1cf321c71424a9d92e3b8ad3fab2a11067110950ae4e6f31d1664bf8",
+      "url": "https://github.com/encode/uvicorn/blob/eea856d30edb822091e6a5c74618d66e2e9ea5ec/tests/supervisors/test_watchgodreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "42d1c03e1cf321c71424a9d92e3b8ad3fab2a11067110950ae4e6f31d1664bf8",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.576178Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_94e62abd7e7743bc",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/config.py@434d52de61dc440341dbb5b3b8986df4d079f982",
+      "version_key": "b6f3f114e70bb449d853f5226c66063f308f596e53302e66e5d8d026e8d19c59",
+      "url": "https://github.com/encode/uvicorn/blob/434d52de61dc440341dbb5b3b8986df4d079f982/uvicorn/config.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b6f3f114e70bb449d853f5226c66063f308f596e53302e66e5d8d026e8d19c59",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.581670Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f0f28233cb49c386",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/config.py@eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+      "version_key": "b6f3f114e70bb449d853f5226c66063f308f596e53302e66e5d8d026e8d19c59",
+      "url": "https://github.com/encode/uvicorn/blob/eea856d30edb822091e6a5c74618d66e2e9ea5ec/uvicorn/config.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b6f3f114e70bb449d853f5226c66063f308f596e53302e66e5d8d026e8d19c59",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.587243Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_78718bd702fcfcfd",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/logging.py@434d52de61dc440341dbb5b3b8986df4d079f982",
+      "version_key": "25aa782c0800fe7132921003e8557d620f688a00dc65d244083ab9f3288acf8c",
+      "url": "https://github.com/encode/uvicorn/blob/434d52de61dc440341dbb5b3b8986df4d079f982/uvicorn/logging.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "25aa782c0800fe7132921003e8557d620f688a00dc65d244083ab9f3288acf8c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.592642Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_9e77551beb333fe1",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/logging.py@eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+      "version_key": "25aa782c0800fe7132921003e8557d620f688a00dc65d244083ab9f3288acf8c",
+      "url": "https://github.com/encode/uvicorn/blob/eea856d30edb822091e6a5c74618d66e2e9ea5ec/uvicorn/logging.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "25aa782c0800fe7132921003e8557d620f688a00dc65d244083ab9f3288acf8c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.598327Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5553a207b16e24b8",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/subprocess.py@434d52de61dc440341dbb5b3b8986df4d079f982",
+      "version_key": "44716136c662dee112ab3698797d4fd6d055501d2025f4f029c1318dabad4ba5",
+      "url": "https://github.com/encode/uvicorn/blob/434d52de61dc440341dbb5b3b8986df4d079f982/uvicorn/subprocess.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "44716136c662dee112ab3698797d4fd6d055501d2025f4f029c1318dabad4ba5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.604480Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d64324e15e293cec",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/subprocess.py@eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+      "version_key": "44716136c662dee112ab3698797d4fd6d055501d2025f4f029c1318dabad4ba5",
+      "url": "https://github.com/encode/uvicorn/blob/eea856d30edb822091e6a5c74618d66e2e9ea5ec/uvicorn/subprocess.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "44716136c662dee112ab3698797d4fd6d055501d2025f4f029c1318dabad4ba5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.609832Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_03338beb9e9b19b7",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/supervisors/basereload.py@434d52de61dc440341dbb5b3b8986df4d079f982",
+      "version_key": "bff18953fb966d948966fe121ed7eab1479cde18424c65267eab27b820e4ae55",
+      "url": "https://github.com/encode/uvicorn/blob/434d52de61dc440341dbb5b3b8986df4d079f982/uvicorn/supervisors/basereload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "bff18953fb966d948966fe121ed7eab1479cde18424c65267eab27b820e4ae55",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.616210Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_402436ae08fece40",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/supervisors/basereload.py@eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+      "version_key": "bff18953fb966d948966fe121ed7eab1479cde18424c65267eab27b820e4ae55",
+      "url": "https://github.com/encode/uvicorn/blob/eea856d30edb822091e6a5c74618d66e2e9ea5ec/uvicorn/supervisors/basereload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "bff18953fb966d948966fe121ed7eab1479cde18424c65267eab27b820e4ae55",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.622428Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_88f7336b1d3f3eb7",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/supervisors/statreload.py@434d52de61dc440341dbb5b3b8986df4d079f982",
+      "version_key": "a8269939e031ca643297e661c8c90e3392547aa91be71b4ae3b345639f783059",
+      "url": "https://github.com/encode/uvicorn/blob/434d52de61dc440341dbb5b3b8986df4d079f982/uvicorn/supervisors/statreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a8269939e031ca643297e661c8c90e3392547aa91be71b4ae3b345639f783059",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.627992Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_81a3a31cb2586e88",
+      "provider": "git",
+      "repository": "encode/uvicorn",
+      "kind": "blob",
+      "native_id": "uvicorn/supervisors/statreload.py@eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+      "version_key": "42c725cab9d6540c4ed0a6dd7d6b0a2922b1cd8a31df330a10ef58e7f2c61d41",
+      "url": "https://github.com/encode/uvicorn/blob/eea856d30edb822091e6a5c74618d66e2e9ea5ec/uvicorn/supervisors/statreload.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "42c725cab9d6540c4ed0a6dd7d6b0a2922b1cd8a31df330a10ef58e7f2c61d41",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-12T13:24:42.634620Z",
+      "available_by": "2020-04-29T10:00:05Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_08bc671d1b926128"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    }
+  ],
+  "excerpts": [
+    {
+      "schema_version": 1,
+      "id": "xc_57f211939b272a48",
+      "kind": "change",
+      "path": "uvicorn/supervisors/statreload.py",
+      "name": "statreload",
+      "view": null,
+      "before": {
+        "schema_version": 1,
+        "revision": "7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+        "blob_version": "av_fbc723afafea9307",
+        "kept": [
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            41
+          ]
+        ],
+        "markers": [],
+        "sha256": "ad9b55710154099794e6ef1cc2733c520826cce2b5b391a48cb2c0dcf0cd836b"
+      },
+      "after": {
+        "schema_version": 1,
+        "revision": "b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+        "blob_version": "av_05f28b77da2ae104",
+        "kept": [
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            41
+          ]
+        ],
+        "markers": [],
+        "sha256": "5ac4b82108e27d5c4e6d8156819557595123a3f2a64829dad31756b8de8db504"
+      },
+      "members": [
+        "StatReload.__init__",
+        "StatReload.iter_files",
+        "StatReload.iter_py_files",
+        "StatReload.should_restart",
+        "import logging",
+        "logger"
+      ],
+      "left_out": [],
+      "marked": []
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_779ea7a76ce39b20",
+      "kind": "view",
+      "path": "tests/supervisors/test_statreload.py",
+      "name": "tests",
+      "view": "tests",
+      "before": null,
+      "after": {
+        "schema_version": 1,
+        "revision": "b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+        "blob_version": "av_96a2195b505143a8",
+        "kept": [
+          [
+            31,
+            75
+          ]
+        ],
+        "markers": [],
+        "sha256": "ce03b86944d534abee9b4848a1a20ca2973e08e0ea66cd726c840b42961a93f2"
+      },
+      "members": [
+        "test_should_reload_when_watched_file_is_changed",
+        "test_should_not_reload_when_dot_file_is_changed"
+      ],
+      "left_out": [],
+      "marked": []
+    }
+  ],
+  "relationships": [
+    {
+      "schema_version": 1,
+      "source": "av_b4ca2a0be8ca0c5c",
+      "target": "av_79856a0aaa7bd02b",
+      "kind": "closes",
+      "state": "explicit",
+      "method": "closing_keyword",
+      "basis": [
+        "av_b4ca2a0be8ca0c5c"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_b4ca2a0be8ca0c5c",
+      "target": "av_c3a08aac73ed0adf",
+      "kind": "contains",
+      "state": "explicit",
+      "method": "ancestry",
+      "basis": [
+        "av_b4ca2a0be8ca0c5c"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_b4ca2a0be8ca0c5c",
+      "target": "av_c3a08aac73ed0adf",
+      "kind": "introduces",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_4d316b9625117d7d",
+        "ob_f0709c9e6b2924a9"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_c6fea2a706c38cbe",
+      "target": "av_c3a08aac73ed0adf",
+      "kind": "corrects",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_4d316b9625117d7d",
+        "ob_f0709c9e6b2924a9"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_c6fea2a706c38cbe",
+      "target": "av_c3a08aac73ed0adf",
+      "kind": "reverts",
+      "state": "corroborated",
+      "method": "commit_message",
+      "basis": [
+        "av_c6fea2a706c38cbe"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_c6fea2a706c38cbe",
+      "target": "av_b4ca2a0be8ca0c5c",
+      "kind": "references",
+      "state": "explicit",
+      "method": "commit_message",
+      "basis": [
+        "av_c6fea2a706c38cbe"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_63c7b8a784bf3d50",
+      "target": "av_cd2e4c9b4467e377",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_63c7b8a784bf3d50"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_63c7b8a784bf3d50",
+      "target": "av_c6fea2a706c38cbe",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_63c7b8a784bf3d50",
+        "av_cd2e4c9b4467e377"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_43f925b4a537e871",
+      "target": "av_c6fea2a706c38cbe",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_63c7b8a784bf3d50",
+        "av_cd2e4c9b4467e377"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_eb129a4c47fe7fb7",
+      "target": "av_c3a08aac73ed0adf",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_eb129a4c47fe7fb7"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_eb129a4c47fe7fb7",
+      "target": "av_b4ca2a0be8ca0c5c",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_eb129a4c47fe7fb7",
+        "av_c3a08aac73ed0adf"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_737ade4a88c8d049",
+      "target": "av_b4ca2a0be8ca0c5c",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_eb129a4c47fe7fb7",
+        "av_c3a08aac73ed0adf"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev_6af097fa81816015",
+      "kind": "merged",
+      "at": "2020-04-22T09:23:57Z",
+      "at_basis": "api_event",
+      "subject": "av_b4ca2a0be8ca0c5c",
+      "number": 646,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_2ddefa299930b4ae",
+      "kind": "released",
+      "at": "2020-04-28T15:21:07Z",
+      "at_basis": "git_committer",
+      "subject": "av_737ade4a88c8d049",
+      "number": null,
+      "release": "0.11.4"
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_5c400f31728aa41a",
+      "kind": "reported",
+      "at": "2020-04-29T09:07:01Z",
+      "at_basis": "api_event",
+      "subject": "av_c6fea2a706c38cbe",
+      "number": 659,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_c3ff8df13e8c5722",
+      "kind": "merged",
+      "at": "2020-04-29T10:00:05Z",
+      "at_basis": "api_event",
+      "subject": "av_c6fea2a706c38cbe",
+      "number": 659,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_014265b8386b5a65",
+      "kind": "released",
+      "at": "2020-04-29T10:43:10Z",
+      "at_basis": "git_committer",
+      "subject": "av_43f925b4a537e871",
+      "number": null,
+      "release": "0.11.5"
+    }
+  ],
+  "probes": [
+    {
+      "schema_version": 1,
+      "id": "pr_ee141d755212fb39",
+      "tier": "harness",
+      "target": "uvicorn/supervisors/statreload.py::StatReload.should_restart",
+      "args": [],
+      "self_attrs": {},
+      "read": "return",
+      "asserted": null,
+      "origin": "test_diff",
+      "origin_ref": null,
+      "overlay": null
+    },
+    {
+      "schema_version": 1,
+      "id": "pt_d0f3fec09f41bed7",
+      "tier": "tests",
+      "target": "tests/supervisors/test_statreload.py::test_should_reload_when_watched_file_is_changed",
+      "args": [],
+      "self_attrs": {},
+      "read": "outcome",
+      "asserted": null,
+      "origin": "test_diff",
+      "origin_ref": {
+        "schema_version": 1,
+        "version_id": "av_ec205d6fea6156a9",
+        "start": 31,
+        "end": 52,
+        "sha256": "3d73d1b7c95387bef428e5d5cf9e8fbb3f6fbe1ecc7edf5943039523ba652dcd"
+      },
+      "overlay": {
+        "schema_version": 1,
+        "revision": "37e6ff95ea439edf0d504089507aafba5564324c",
+        "paths": [
+          "tests/supervisors/__init__.py",
+          "tests/supervisors/test_statreload.py",
+          "tests/supervisors/test_watchgodreload.py"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "schema_version": 1,
+      "id": "ob_85f5118566cb7b6b",
+      "probe_id": "pr_ee141d755212fb39",
+      "revision": "434d52de61dc440341dbb5b3b8986df4d079f982",
+      "outcome": "raised",
+      "value": null,
+      "exception": "AttributeError",
+      "detail": null,
+      "lines": [
+        17,
+        37
+      ],
+      "used": {
+        "uvicorn/supervisors/statreload.py": [
+          [
+            1,
+            1
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            16,
+            34
+          ],
+          [
+            36,
+            41
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_81f1fd87eb9057c5",
+      "probe_id": "pr_ee141d755212fb39",
+      "revision": "eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+      "outcome": "raised",
+      "value": null,
+      "exception": "AttributeError",
+      "detail": null,
+      "lines": [
+        17,
+        37
+      ],
+      "used": {
+        "uvicorn/supervisors/statreload.py": [
+          [
+            1,
+            1
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            16,
+            34
+          ],
+          [
+            36,
+            41
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_4d316b9625117d7d",
+      "probe_id": "pt_d0f3fec09f41bed7",
+      "revision": "434d52de61dc440341dbb5b3b8986df4d079f982",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "uvicorn/config.py": [
+          [
+            145,
+            177
+          ],
+          [
+            179,
+            180
+          ],
+          [
+            182,
+            183
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            196,
+            198
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            224,
+            226
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            246,
+            246
+          ]
+        ],
+        "uvicorn/logging.py": [
+          [
+            1,
+            4
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            20,
+            26
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            46,
+            50
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            59,
+            60
+          ],
+          [
+            64,
+            70
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            103,
+            103
+          ]
+        ],
+        "uvicorn/subprocess.py": [
+          [
+            27,
+            30
+          ],
+          [
+            32,
+            36
+          ],
+          [
+            39,
+            39
+          ]
+        ],
+        "uvicorn/supervisors/basereload.py": [
+          [
+            20,
+            26
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            48,
+            51
+          ],
+          [
+            53,
+            53
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            58,
+            59
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            64,
+            66
+          ],
+          [
+            68,
+            69
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            74,
+            77
+          ],
+          [
+            79,
+            79
+          ]
+        ],
+        "uvicorn/supervisors/statreload.py": [
+          [
+            12,
+            14
+          ],
+          [
+            17,
+            19
+          ],
+          [
+            23,
+            34
+          ],
+          [
+            37,
+            41
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_fc0e1bf029734165",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_f0709c9e6b2924a9",
+      "probe_id": "pt_d0f3fec09f41bed7",
+      "revision": "eea856d30edb822091e6a5c74618d66e2e9ea5ec",
+      "outcome": "failed",
+      "value": null,
+      "exception": "AssertionError",
+      "detail": "assert False",
+      "lines": [],
+      "used": {
+        "uvicorn/config.py": [
+          [
+            145,
+            177
+          ],
+          [
+            179,
+            180
+          ],
+          [
+            182,
+            183
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            196,
+            198
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            224,
+            226
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            246,
+            246
+          ]
+        ],
+        "uvicorn/logging.py": [
+          [
+            1,
+            4
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            20,
+            26
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            46,
+            50
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            59,
+            60
+          ],
+          [
+            64,
+            70
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            103,
+            103
+          ]
+        ],
+        "uvicorn/subprocess.py": [
+          [
+            27,
+            30
+          ],
+          [
+            32,
+            36
+          ],
+          [
+            39,
+            39
+          ]
+        ],
+        "uvicorn/supervisors/basereload.py": [
+          [
+            20,
+            26
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            48,
+            51
+          ],
+          [
+            53,
+            53
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            58,
+            59
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            64,
+            66
+          ],
+          [
+            68,
+            69
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            74,
+            77
+          ],
+          [
+            79,
+            79
+          ]
+        ],
+        "uvicorn/supervisors/statreload.py": [
+          [
+            12,
+            14
+          ],
+          [
+            17,
+            19
+          ],
+          [
+            23,
+            34
+          ],
+          [
+            37,
+            41
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_fc0e1bf029734165",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_b4d2ff82214cbf59",
+      "probe_id": "pt_d0f3fec09f41bed7",
+      "revision": "2a9bb72cb9b1b72a660d7628fbda3550a423ebb1",
+      "outcome": "failed",
+      "value": null,
+      "exception": "AssertionError",
+      "detail": "assert False",
+      "lines": [],
+      "used": {
+        "uvicorn/config.py": [
+          [
+            145,
+            177
+          ],
+          [
+            179,
+            180
+          ],
+          [
+            182,
+            183
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            196,
+            198
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            224,
+            226
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            246,
+            246
+          ]
+        ],
+        "uvicorn/logging.py": [
+          [
+            1,
+            4
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            20,
+            26
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            46,
+            50
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            59,
+            60
+          ],
+          [
+            64,
+            70
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            103,
+            103
+          ]
+        ],
+        "uvicorn/subprocess.py": [
+          [
+            27,
+            30
+          ],
+          [
+            32,
+            36
+          ],
+          [
+            39,
+            39
+          ]
+        ],
+        "uvicorn/supervisors/basereload.py": [
+          [
+            20,
+            26
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            48,
+            51
+          ],
+          [
+            53,
+            53
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            58,
+            59
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            64,
+            66
+          ],
+          [
+            68,
+            69
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            74,
+            77
+          ],
+          [
+            79,
+            79
+          ]
+        ],
+        "uvicorn/supervisors/statreload.py": [
+          [
+            12,
+            14
+          ],
+          [
+            17,
+            19
+          ],
+          [
+            23,
+            34
+          ],
+          [
+            37,
+            41
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_fc0e1bf029734165",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_4080f81aebf5ef10",
+      "probe_id": "pr_ee141d755212fb39",
+      "revision": "7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "outcome": "raised",
+      "value": null,
+      "exception": "AttributeError",
+      "detail": null,
+      "lines": [
+        17,
+        37
+      ],
+      "used": {
+        "uvicorn/supervisors/statreload.py": [
+          [
+            1,
+            1
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            16,
+            34
+          ],
+          [
+            36,
+            41
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_421232476844f0fa",
+      "probe_id": "pr_ee141d755212fb39",
+      "revision": "b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "outcome": "raised",
+      "value": null,
+      "exception": "AttributeError",
+      "detail": null,
+      "lines": [
+        17,
+        37
+      ],
+      "used": {
+        "uvicorn/supervisors/statreload.py": [
+          [
+            1,
+            1
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            16,
+            34
+          ],
+          [
+            36,
+            41
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_fc17f5f39ec3dafb",
+      "probe_id": "pt_d0f3fec09f41bed7",
+      "revision": "7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "outcome": "failed",
+      "value": null,
+      "exception": "AssertionError",
+      "detail": "assert False",
+      "lines": [],
+      "used": {
+        "uvicorn/config.py": [
+          [
+            145,
+            177
+          ],
+          [
+            179,
+            180
+          ],
+          [
+            182,
+            183
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            196,
+            198
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            224,
+            226
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            246,
+            246
+          ]
+        ],
+        "uvicorn/logging.py": [
+          [
+            1,
+            4
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            20,
+            26
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            46,
+            50
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            59,
+            60
+          ],
+          [
+            64,
+            70
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            103,
+            103
+          ]
+        ],
+        "uvicorn/subprocess.py": [
+          [
+            27,
+            30
+          ],
+          [
+            32,
+            36
+          ],
+          [
+            39,
+            39
+          ]
+        ],
+        "uvicorn/supervisors/basereload.py": [
+          [
+            20,
+            26
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            48,
+            51
+          ],
+          [
+            53,
+            53
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            58,
+            59
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            64,
+            66
+          ],
+          [
+            68,
+            69
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            74,
+            77
+          ],
+          [
+            79,
+            79
+          ]
+        ],
+        "uvicorn/supervisors/statreload.py": [
+          [
+            12,
+            14
+          ],
+          [
+            17,
+            19
+          ],
+          [
+            23,
+            34
+          ],
+          [
+            37,
+            41
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_4166228533581a58",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_907d445d52f2cc6e",
+      "probe_id": "pt_d0f3fec09f41bed7",
+      "revision": "b5330210f7f8d9d61ca74a0b3465ab186761bfe1",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "uvicorn/config.py": [
+          [
+            145,
+            177
+          ],
+          [
+            179,
+            180
+          ],
+          [
+            182,
+            183
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            196,
+            198
+          ],
+          [
+            208,
+            208
+          ],
+          [
+            210,
+            210
+          ],
+          [
+            224,
+            226
+          ],
+          [
+            233,
+            233
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            246,
+            246
+          ]
+        ],
+        "uvicorn/logging.py": [
+          [
+            1,
+            4
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            20,
+            26
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            46,
+            50
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            59,
+            60
+          ],
+          [
+            64,
+            70
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            79,
+            79
+          ],
+          [
+            82,
+            82
+          ],
+          [
+            89,
+            89
+          ],
+          [
+            103,
+            103
+          ]
+        ],
+        "uvicorn/subprocess.py": [
+          [
+            27,
+            30
+          ],
+          [
+            32,
+            36
+          ],
+          [
+            39,
+            39
+          ]
+        ],
+        "uvicorn/supervisors/basereload.py": [
+          [
+            20,
+            26
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            48,
+            51
+          ],
+          [
+            53,
+            53
+          ],
+          [
+            55,
+            56
+          ],
+          [
+            58,
+            59
+          ],
+          [
+            61,
+            61
+          ],
+          [
+            64,
+            66
+          ],
+          [
+            68,
+            69
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            74,
+            77
+          ],
+          [
+            79,
+            79
+          ]
+        ],
+        "uvicorn/supervisors/statreload.py": [
+          [
+            12,
+            14
+          ],
+          [
+            17,
+            19
+          ],
+          [
+            23,
+            34
+          ],
+          [
+            37,
+            41
+          ]
+        ]
+      },
+      "harness_sha256": "9ec129340dc58a996a4fba6ed4562f4cd48e448e38cbff6b4684748b0895e61b",
+      "image": "sha256:d5ff3bc26ec4abfc10b5817da9964bc9b61cfc2e11cbcc05989e1fb189fc51db",
+      "environment": "env_4166228533581a58",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_d52003eef8e5eb50",
+      "probe_id": "pr_ee141d755212fb39",
+      "revision": "excerpt:ad9b55710154099794e6ef1cc2733c520826cce2b5b391a48cb2c0dcf0cd836b",
+      "outcome": "raised",
+      "value": null,
+      "exception": "AttributeError",
+      "detail": null,
+      "lines": [
+        13,
+        33
+      ],
+      "used": {
+        "uvicorn/supervisors/statreload.py": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            12,
+            30
+          ],
+          [
+            32,
+            37
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_36cc69cc997db8d8",
+      "probe_id": "pr_ee141d755212fb39",
+      "revision": "excerpt:5ac4b82108e27d5c4e6d8156819557595123a3f2a64829dad31756b8de8db504",
+      "outcome": "raised",
+      "value": null,
+      "exception": "AttributeError",
+      "detail": null,
+      "lines": [
+        13,
+        33
+      ],
+      "used": {
+        "uvicorn/supervisors/statreload.py": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            12,
+            30
+          ],
+          [
+            32,
+            37
+          ]
+        ]
+      },
+      "harness_sha256": "d11096887410963e8695df9cca7aacfb21ef3fb7ea5ba69db16e1eae7c7c2e16",
+      "image": "sha256:4de28065d2f4290d18ab801ada880d7cb402dbce656f0e4e0c698c1f8c565a50",
+      "environment": null,
+      "repeats": 2
+    }
+  ],
+  "attribution": {
+    "schema_version": 1,
+    "result": "regressed",
+    "commit": "37e6ff95ea439edf0d504089507aafba5564324c",
+    "pull": 646,
+    "probes": [
+      "pt_d0f3fec09f41bed7"
+    ],
+    "probed": 3,
+    "path": [
+      "7e55554a9f32a127ea3511fa2f55d1b47b66029d",
+      "37e6ff95ea439edf0d504089507aafba5564324c",
+      "2a9bb72cb9b1b72a660d7628fbda3550a423ebb1"
+    ]
+  },
+  "claims": [
+    {
+      "schema_version": 1,
+      "id": "claim_ede7adf8ebb1b756",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 646, at 2020-04-22T09:23:57+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_6af097fa81816015",
+      "query": null,
+      "available_by": "2020-04-22T09:23:57Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_be46fe537962a9c1",
+      "kind": "recorded_fact",
+      "text": "Event released: release 0.11.4, at 2020-04-28T15:21:07+00:00 (git_committer).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_2ddefa299930b4ae",
+      "query": null,
+      "available_by": "2020-04-28T15:21:07Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e821b51e96547c0a",
+      "kind": "recorded_fact",
+      "text": "Event opened: pull request 659, at 2020-04-29T09:07:01+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_5c400f31728aa41a",
+      "query": null,
+      "available_by": "2020-04-29T09:07:01Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0f669a79be265f5a",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 659, at 2020-04-29T10:00:05+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_c3ff8df13e8c5722",
+      "query": null,
+      "available_by": "2020-04-29T10:00:05Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8065bbf41eb9f67f",
+      "kind": "recorded_fact",
+      "text": "Event released: release 0.11.5, at 2020-04-29T10:43:10+00:00 (git_committer).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_014265b8386b5a65",
+      "query": null,
+      "available_by": "2020-04-29T10:43:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a5286b925470780d",
+      "kind": "recorded_fact",
+      "text": "pull request 646 closes issue 528 (explicit, by closing_keyword).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_cbb2d36c7400c366",
+      "kind": "recorded_fact",
+      "text": "pull request 646 introduces commit 37e6ff95 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a2fbc05b82ea2968",
+      "kind": "recorded_fact",
+      "text": "pull request 659 corrects commit 37e6ff95 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_aeae4c61b172258d",
+      "kind": "recorded_fact",
+      "text": "pull request 659 reverts commit 37e6ff95 (corroborated, by commit_message).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ad589282028cb5d7",
+      "kind": "recorded_fact",
+      "text": "pull request 659 references pull request 646 (explicit, by commit_message).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5dacdae9e2f78558",
+      "kind": "recorded_fact",
+      "text": "0.11.5 releases commit 2a9bb72c (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e7246edf268079bc",
+      "kind": "recorded_fact",
+      "text": "0.11.5 releases pull request 659 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ae47a986a4289128",
+      "kind": "recorded_fact",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 releases pull request 659 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8ad7947cd2fd829e",
+      "kind": "recorded_fact",
+      "text": "0.11.4 releases commit 37e6ff95 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2eaf597f98cf061f",
+      "kind": "recorded_fact",
+      "text": "0.11.4 releases pull request 646 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_640f4a495be4ba3e",
+      "kind": "recorded_fact",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f releases pull request 646 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_74a338d1a9e28ea2",
+      "kind": "observation",
+      "text": "At the newest change to the function, the correction's test `test_should_reload_when_watched_file_is_changed` failed with AssertionError: assert False.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ec205d6fea6156a9",
+          "start": 31,
+          "end": 52,
+          "sha256": "3d73d1b7c95387bef428e5d5cf9e8fbb3f6fbe1ecc7edf5943039523ba652dcd"
+        }
+      ],
+      "observations": [
+        "ob_b4d2ff82214cbf59"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1cbfe36ec5af6141",
+      "kind": "observation",
+      "text": "At the base of pull request 659, the correction's test `test_should_reload_when_watched_file_is_changed` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ec205d6fea6156a9",
+          "start": 31,
+          "end": 52,
+          "sha256": "3d73d1b7c95387bef428e5d5cf9e8fbb3f6fbe1ecc7edf5943039523ba652dcd"
+        }
+      ],
+      "observations": [
+        "ob_4d316b9625117d7d"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_caa73e03c47fa75c",
+      "kind": "observation",
+      "text": "At the base of pull request 646, the correction's test `test_should_reload_when_watched_file_is_changed` failed with AssertionError: assert False.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ec205d6fea6156a9",
+          "start": 31,
+          "end": 52,
+          "sha256": "3d73d1b7c95387bef428e5d5cf9e8fbb3f6fbe1ecc7edf5943039523ba652dcd"
+        }
+      ],
+      "observations": [
+        "ob_fc17f5f39ec3dafb"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4f649653e8c7ea0d",
+      "kind": "observation",
+      "text": "At the head of pull request 646 as merged, the correction's test `test_should_reload_when_watched_file_is_changed` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ec205d6fea6156a9",
+          "start": 31,
+          "end": 52,
+          "sha256": "3d73d1b7c95387bef428e5d5cf9e8fbb3f6fbe1ecc7edf5943039523ba652dcd"
+        }
+      ],
+      "observations": [
+        "ob_907d445d52f2cc6e"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1d7534846ae14730",
+      "kind": "observation",
+      "text": "At the head of pull request 659 as merged, the correction's test `test_should_reload_when_watched_file_is_changed` failed with AssertionError: assert False.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ec205d6fea6156a9",
+          "start": 31,
+          "end": 52,
+          "sha256": "3d73d1b7c95387bef428e5d5cf9e8fbb3f6fbe1ecc7edf5943039523ba652dcd"
+        }
+      ],
+      "observations": [
+        "ob_f0709c9e6b2924a9"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_da7b951f1e358239",
+      "kind": "observation",
+      "text": "At the head of pull request 646 as merged, should_restart() raised AttributeError; lines 17, 37 of uvicorn/supervisors/statreload.py ran.",
+      "refs": [],
+      "observations": [
+        "ob_421232476844f0fa"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8926f7bd56742dff",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Use `watchgod`, if installed, for watching code changes.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 27,
+          "end": 83,
+          "sha256": "8e0fef2d9b3f5ea931933d92f03bac84c87e8ab0190a4542e207af24f3328183"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0714fb4d328aa7ac",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Reload application when any files in watched directories change, not just `.py` files.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 86,
+          "end": 172,
+          "sha256": "978830f1bc2e76a933adad3a9bfbade2094ab2921da2b4587876da1e80c0ea41"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_014a9602e4a02281",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Update dependencies.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 187,
+          "end": 207,
+          "sha256": "25bfa50c841fcace6a36eacd24c0abb40b8a23d2f3c988a945e4d5ab89f15e70"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8eea7084a381a73e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Don't open socket until after application startup.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 222,
+          "end": 272,
+          "sha256": "2b943a161474c5939610ed2341a4906b00da1a412e51af03371453b6618a7087"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ff3f09a1147ace11",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Support `--backlog`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 275,
+          "end": 295,
+          "sha256": "fc9c4e571085ecf448b4c80a062230f61c4ab67acb14f3e0d6e7494f214c6f67"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5277cf2293066052",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Use a more liberal `h11` dependency.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 310,
+          "end": 346,
+          "sha256": "6d10e629c2bf35502194e7344f2550981e48abe5cdefc4e142addbe696bf4b86"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a851835fd3b24d84",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Either `0.8.*` or `0.9.*``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 347,
+          "end": 374,
+          "sha256": "80b5e8b0268200fad9d270155ced6aa54bc3d56c41e1beaf19c712f28d5f547b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5383b6ef462daa99",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Fix reload/multiprocessing on Windows with Python 3.8.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 389,
+          "end": 443,
+          "sha256": "3f2c545f61d4377fbcef183bc0d1c14608aa705ccd2f0a0c1b4a09bae2f631d1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d65ab58fd1d2d0d6",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Drop IOCP support.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 446,
+          "end": 464,
+          "sha256": "11625f674674aabeb876f3931b9c809c0c65e07a73c4453d336ec2139b43a711"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c1ce5ebf63de23b6",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: (Required for fix above.)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 465,
+          "end": 490,
+          "sha256": "8c26eaf452927994258a96ca59a4e45b2272790181f20cfcc51fb6040c82401c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_afa8bb914501d1be",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Add `uvicorn --version` flag.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 493,
+          "end": 522,
+          "sha256": "59ba1264ce4dddcc9b63abfd335694b1b5af47a3fdfeb69666adc5785e344aef"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f4a6d3dfae8e1882",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Add `--use-colors` and `--no-use-colors` flags.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 525,
+          "end": 572,
+          "sha256": "d2aa03e486e2aa8ea40bbb6d79e67d2b756e47e816ffadb5447ed80a5d05cd31"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_72b42571c957a7ac",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Display port correctly, when auto port selection isused with `--port=0`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 575,
+          "end": 647,
+          "sha256": "29b1b69da40b771f9738bbe937e75799735aa543b9cf23abe6ed12f94c1db07e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c052a00b703b5ca9",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Fix reload/multiprocessing error.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 662,
+          "end": 695,
+          "sha256": "76fb19647122cb0eaae69b9771fbbf4a07e6a17ef54883dfe0c177aa4d064a86"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_706c0e72d781a8a7",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Use resource_sharer.DupSocket to resolve socket sharing on Windows.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 710,
+          "end": 777,
+          "sha256": "c43db3c5f7a6ab910db4a7b4592fb8da290f6b4d798d071fd7f81cc8b327d121"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2af666a913c22f01",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Exit if `workers` or `reload` are use without an app import string style.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 792,
+          "end": 865,
+          "sha256": "c4e0236a451a1b103e82b6d78af736065c3d7d633796f97dd0ce6634b1ad7f17"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_55f26f3fd7acbfe4",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Reorganise supervisor processes to properly hand over sockets on windows.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 868,
+          "end": 941,
+          "sha256": "213001fc86ec0714c4238490230dd9a00f01088ec259fde9a80ef2d4420ba0a5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_36bfb647853de1e6",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Update uvloop dependency to 0.14+",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 956,
+          "end": 989,
+          "sha256": "366165448de1d8a355b0630d2192eb95fd391e7ecb0132c32087cc9e2af38330"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b5a94dc1395ffe03",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Error clearly when `workers=<NUM>` is used with app instance, instead of an app import string.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1004,
+          "end": 1098,
+          "sha256": "d21a437f9e866100c99c918c96d50004ccdae2731e72716f3c99e3c3e42b088d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_95afe77bcbabdffa",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Switch `--reload-dir` to current working directory by default.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1101,
+          "end": 1163,
+          "sha256": "fa246c9e906a919e524b00b3f53ff6cac5add2052d0530f4315098d81785f90f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9aad05bd127cc985",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Add ``--log-level trace`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1178,
+          "end": 1202,
+          "sha256": "2ebe764176eda338a95c93eefac84b904ab56d478583529bd05c4c89f7f0a815"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_61a310a442ec673b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Enable --proxy-headers by default.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1217,
+          "end": 1251,
+          "sha256": "a96afb2185bf383d0ce8a771eb633e8d342bdef42568d6f7673ac2b0eebad83a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c1cbf8c36d4339d2",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Resolve issues with logging when using `--reload` or `--workers`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1266,
+          "end": 1331,
+          "sha256": "6bb545524560a8156b50ab8c33a843d8d22c062b21d5aa07ae3c78954ec681fc"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_301b20a5973fba23",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Setup up root logger to capture output for all logger instances, not just `uvicorn.error` and `uvicorn.access`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1334,
+          "end": 1445,
+          "sha256": "211bb36ae50120c8811be3a9ba45367c85b9b5e2c667eaabfdf6f1c23671d38f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_04acaea9b71b4d0a",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Support for Python 3.8",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1460,
+          "end": 1482,
+          "sha256": "dacb31dee40a10c06f0dc4748879c5c4042b4eaf97e8abc84bbd4686c0082a08"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_060185331bd5128a",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Separated out `uvicorn.error` and `uvicorn.access` logs.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1485,
+          "end": 1541,
+          "sha256": "8e97cc554885be36f1a2fbb11059f3b17609ebcdecaac60257e5deb463ed3a86"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_dcaa1d9575863105",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Coloured log output when connected to a terminal.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1544,
+          "end": 1593,
+          "sha256": "00848600633a5d42afa03202f161304736de865e026f47055ccb1bf6a08be774"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d94f04c807b12eff",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Dropped `logger=` config setting.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1596,
+          "end": 1629,
+          "sha256": "1ca3a307ab5eeddf6bd11c900d954b1e0a7e586a02c8b0fb741d07da8705ea60"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_829454e3f3074e13",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Added `--log-config [FILE]` and `log_config=[str|dict]`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1632,
+          "end": 1688,
+          "sha256": "d9927dcf1a3dc6e9304da84f98193fbb49f3f699450806fa489b47698005b02f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f6d1c1a2f16fe092",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: May either be a Python logging config dictionary or the file name of a logging configuration.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1689,
+          "end": 1782,
+          "sha256": "221d9e448855d009e59311a31f4bbab30514818e5ad1e72ce98863f511bf6119"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_22055899d4daa46c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Added `--forwarded_allow_ips` and `forwarded_allow_ips`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1785,
+          "end": 1841,
+          "sha256": "a15f44880194a4ed6211e8d05282fa92de65213f4166f004aa411f85d6aa9b79"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d17585c2cfcec79d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Defaults to the value of the `$FORWARDED_ALLOW_IPS` environment variable or \"127.0.0.1\".",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1842,
+          "end": 1930,
+          "sha256": "8459d412081b8da7e3bac04b6a5f29bdbae9d5ceec66c899c031d7d3e0aa779e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_411bcbb207f1feda",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: The `--proxy-headers` flag now defaults to `True`, but only trusted IPs are used to populate forwarding info.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 1931,
+          "end": 2040,
+          "sha256": "e8453c0e7f95b0aa65aebd73faacde89ea78e6ae73e4ce67709ce300d7b6ca1c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4b975d3be978cf93",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: The `--workers` setting now defaults to the value of the `$WEB_CONCURRENCY` environment variable.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 2043,
+          "end": 2140,
+          "sha256": "dd8b5b3a99a684adfcb383f2bb14fe3c31184c06c3662a1be5d765abeb1c6b0e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c1ef771cffa6a35b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Added support for `--env-file`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 2143,
+          "end": 2174,
+          "sha256": "2a46016bbc58c5f3b0d2d3459a77ab56234e2229154bfd7e4f252b333235d143"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ba7c29e2306cef42",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@70f023e78415b45214f8cfe4de8a11acb710e51f says: Requires `python-dotenv`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_737ade4a88c8d049",
+          "start": 2175,
+          "end": 2200,
+          "sha256": "a56fd40f23879116bd9050272f87e7140e7d0c519549ac3723ceb6b4051807e2"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4a3299a4edbd0342",
+      "kind": "attributed_position",
+      "text": "pull request 659 says: Reverts encode/uvicorn#646",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_c6fea2a706c38cbe",
+          "start": 0,
+          "end": 26,
+          "sha256": "567b0ac5f4deafeb7f9b48779a20097a2744a917c0cc41296cdba19ea0c95b81"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-04-29T09:07:01Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a8a07f5df9ae80ec",
+      "kind": "attributed_position",
+      "text": "pull request 659 says: I think that just reverting this and issuing a release is probably the best first step.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_c6fea2a706c38cbe",
+          "start": 28,
+          "end": 115,
+          "sha256": "6b9060fc8d60ab9e88dc077e6c421130b1ff46fbf6a232742bd6e2419da52712"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-04-29T09:07:01Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7a31b4ecdb626ecc",
+      "kind": "attributed_position",
+      "text": "pull request 659 says: We can then follow up later with a different tack.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_c6fea2a706c38cbe",
+          "start": 116,
+          "end": 166,
+          "sha256": "4a74f2b55979eb379d5db946219cfa72f1eca5ff4b03ab7285ceccd241703dfd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-04-29T09:07:01Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a7d8462a4ba5837a",
+      "kind": "attributed_position",
+      "text": "pull request 659 says: (Eg.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_c6fea2a706c38cbe",
+          "start": 167,
+          "end": 171,
+          "sha256": "2c0b9c4bf4e692023901302db166279a8f14586a3b603f6b86a644c841d636af"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-04-29T09:07:01Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_78c2f9d7f9022460",
+      "kind": "attributed_position",
+      "text": "pull request 659 says: perhaps allow a filename pattern to be passed as config).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_c6fea2a706c38cbe",
+          "start": 172,
+          "end": 229,
+          "sha256": "19074fdc0ba22cf5e5e6b93edc38138e6aca3b26b8ce8e855de1c30eb2ae8bd4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-04-29T09:07:01Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3e836f53d40b74cd",
+      "kind": "attributed_position",
+      "text": "pull request 659 says: I think we want to get this and #658 in, and then issue a re-release right?",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_c6fea2a706c38cbe",
+          "start": 231,
+          "end": 306,
+          "sha256": "92ffa9e6501b81b2bb879394570f5034d8cf9fcf0a61f0c1598bad9dfdf53fb3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2020-04-29T09:07:01Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4964122e7dec5b24",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Revert \"Watch all files, not just .py\" due to unexpected side effects.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 27,
+          "end": 97,
+          "sha256": "adaad5262716a40f8000f026e0dea94b4d59538e80b9ce7604de7a95e2eb9797"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c17da26020dd4357",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Revert \"Pass through gunicorn timeout config.\" due to unexpected side effects.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 100,
+          "end": 178,
+          "sha256": "f87217193efe6e019550545acd80a39e27a2ebf818f006bd23a251b27fe5b88d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fb23008a0d1e83a0",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Use `watchgod`, if installed, for watching code changes.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 193,
+          "end": 249,
+          "sha256": "8e0fef2d9b3f5ea931933d92f03bac84c87e8ab0190a4542e207af24f3328183"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e1be1f504c212c63",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Watch all files, not just .py.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 252,
+          "end": 282,
+          "sha256": "017286b8bf785e6fb91059ac01645bcf53cfc2d0ff6a948a1e1209a0a48a9626"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8754df3e40c0d955",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Pass through gunicorn timeout config.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 285,
+          "end": 322,
+          "sha256": "0dbd27b513610afd8f5498dc7fe72ea7643da85b0fc1727fc739925931e4162c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d49c172e7afa5c53",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Update dependencies.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 337,
+          "end": 357,
+          "sha256": "25bfa50c841fcace6a36eacd24c0abb40b8a23d2f3c988a945e4d5ab89f15e70"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b8f1823a0bfafe90",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Don't open socket until after application startup.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 372,
+          "end": 422,
+          "sha256": "2b943a161474c5939610ed2341a4906b00da1a412e51af03371453b6618a7087"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c9ce109a0eda1841",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Support `--backlog`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 425,
+          "end": 445,
+          "sha256": "fc9c4e571085ecf448b4c80a062230f61c4ab67acb14f3e0d6e7494f214c6f67"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_43f7edba4e835994",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Use a more liberal `h11` dependency.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 460,
+          "end": 496,
+          "sha256": "6d10e629c2bf35502194e7344f2550981e48abe5cdefc4e142addbe696bf4b86"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e853a958476fa19b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Either `0.8.*` or `0.9.*``.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 497,
+          "end": 524,
+          "sha256": "80b5e8b0268200fad9d270155ced6aa54bc3d56c41e1beaf19c712f28d5f547b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7b07298dcae0d5b8",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Fix reload/multiprocessing on Windows with Python 3.8.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 539,
+          "end": 593,
+          "sha256": "3f2c545f61d4377fbcef183bc0d1c14608aa705ccd2f0a0c1b4a09bae2f631d1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_da44cd30a6943765",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Drop IOCP support.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 596,
+          "end": 614,
+          "sha256": "11625f674674aabeb876f3931b9c809c0c65e07a73c4453d336ec2139b43a711"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d1108c0106fd89cd",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: (Required for fix above.)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 615,
+          "end": 640,
+          "sha256": "8c26eaf452927994258a96ca59a4e45b2272790181f20cfcc51fb6040c82401c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_86407e870a01f4e8",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Add `uvicorn --version` flag.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 643,
+          "end": 672,
+          "sha256": "59ba1264ce4dddcc9b63abfd335694b1b5af47a3fdfeb69666adc5785e344aef"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3b10e5cfc80c82d8",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Add `--use-colors` and `--no-use-colors` flags.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 675,
+          "end": 722,
+          "sha256": "d2aa03e486e2aa8ea40bbb6d79e67d2b756e47e816ffadb5447ed80a5d05cd31"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fb053db24c866ecb",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Display port correctly, when auto port selection isused with `--port=0`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 725,
+          "end": 797,
+          "sha256": "29b1b69da40b771f9738bbe937e75799735aa543b9cf23abe6ed12f94c1db07e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_dc8e9c02c18d011c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Fix reload/multiprocessing error.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 812,
+          "end": 845,
+          "sha256": "76fb19647122cb0eaae69b9771fbbf4a07e6a17ef54883dfe0c177aa4d064a86"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7c7b11624aa05e68",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Use resource_sharer.DupSocket to resolve socket sharing on Windows.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 860,
+          "end": 927,
+          "sha256": "c43db3c5f7a6ab910db4a7b4592fb8da290f6b4d798d071fd7f81cc8b327d121"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ae3b0d8a978decc5",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Exit if `workers` or `reload` are use without an app import string style.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 942,
+          "end": 1015,
+          "sha256": "c4e0236a451a1b103e82b6d78af736065c3d7d633796f97dd0ce6634b1ad7f17"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e325cd43cc4d3fda",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Reorganise supervisor processes to properly hand over sockets on windows.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1018,
+          "end": 1091,
+          "sha256": "213001fc86ec0714c4238490230dd9a00f01088ec259fde9a80ef2d4420ba0a5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6d302ef37ae20a71",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Update uvloop dependency to 0.14+",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1106,
+          "end": 1139,
+          "sha256": "366165448de1d8a355b0630d2192eb95fd391e7ecb0132c32087cc9e2af38330"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d3a4c6c4744bb403",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Error clearly when `workers=<NUM>` is used with app instance, instead of an app import string.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1154,
+          "end": 1248,
+          "sha256": "d21a437f9e866100c99c918c96d50004ccdae2731e72716f3c99e3c3e42b088d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_906fbebdd2788ea7",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Switch `--reload-dir` to current working directory by default.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1251,
+          "end": 1313,
+          "sha256": "fa246c9e906a919e524b00b3f53ff6cac5add2052d0530f4315098d81785f90f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8320454654969b92",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Add ``--log-level trace`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1328,
+          "end": 1352,
+          "sha256": "2ebe764176eda338a95c93eefac84b904ab56d478583529bd05c4c89f7f0a815"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ea769970c829f27b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Enable --proxy-headers by default.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1367,
+          "end": 1401,
+          "sha256": "a96afb2185bf383d0ce8a771eb633e8d342bdef42568d6f7673ac2b0eebad83a"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_da688c426d8fe75a",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Resolve issues with logging when using `--reload` or `--workers`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1416,
+          "end": 1481,
+          "sha256": "6bb545524560a8156b50ab8c33a843d8d22c062b21d5aa07ae3c78954ec681fc"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_84684933772c8f54",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Setup up root logger to capture output for all logger instances, not just `uvicorn.error` and `uvicorn.access`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1484,
+          "end": 1595,
+          "sha256": "211bb36ae50120c8811be3a9ba45367c85b9b5e2c667eaabfdf6f1c23671d38f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_434ab0c081607995",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Support for Python 3.8",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1610,
+          "end": 1632,
+          "sha256": "dacb31dee40a10c06f0dc4748879c5c4042b4eaf97e8abc84bbd4686c0082a08"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_93f2a2b91b8e672a",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Separated out `uvicorn.error` and `uvicorn.access` logs.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1635,
+          "end": 1691,
+          "sha256": "8e97cc554885be36f1a2fbb11059f3b17609ebcdecaac60257e5deb463ed3a86"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a4a2fafd24502527",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Coloured log output when connected to a terminal.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1694,
+          "end": 1743,
+          "sha256": "00848600633a5d42afa03202f161304736de865e026f47055ccb1bf6a08be774"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e0efbf20bfc92080",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Dropped `logger=` config setting.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1746,
+          "end": 1779,
+          "sha256": "1ca3a307ab5eeddf6bd11c900d954b1e0a7e586a02c8b0fb741d07da8705ea60"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8ac128fa69dad530",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Added `--log-config [FILE]` and `log_config=[str|dict]`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1782,
+          "end": 1838,
+          "sha256": "d9927dcf1a3dc6e9304da84f98193fbb49f3f699450806fa489b47698005b02f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_36e08111142bc53b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: May either be a Python logging config dictionary or the file name of a logging configuration.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1839,
+          "end": 1932,
+          "sha256": "221d9e448855d009e59311a31f4bbab30514818e5ad1e72ce98863f511bf6119"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ab637732fa08db77",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Added `--forwarded_allow_ips` and `forwarded_allow_ips`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1935,
+          "end": 1991,
+          "sha256": "a15f44880194a4ed6211e8d05282fa92de65213f4166f004aa411f85d6aa9b79"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f3498dc931ffbb6d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Defaults to the value of the `$FORWARDED_ALLOW_IPS` environment variable or \"127.0.0.1\".",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 1992,
+          "end": 2080,
+          "sha256": "8459d412081b8da7e3bac04b6a5f29bdbae9d5ceec66c899c031d7d3e0aa779e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d3a807b666b07543",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: The `--proxy-headers` flag now defaults to `True`, but only trusted IPs are used to populate forwarding info.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 2081,
+          "end": 2190,
+          "sha256": "e8453c0e7f95b0aa65aebd73faacde89ea78e6ae73e4ce67709ce300d7b6ca1c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_67bc13ac4c7bc645",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: The `--workers` setting now defaults to the value of the `$WEB_CONCURRENCY` environment variable.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 2193,
+          "end": 2290,
+          "sha256": "dd8b5b3a99a684adfcb383f2bb14fe3c31184c06c3662a1be5d765abeb1c6b0e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_488bad8addc07851",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Added support for `--env-file`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 2293,
+          "end": 2324,
+          "sha256": "2a46016bbc58c5f3b0d2d3459a77ab56234e2229154bfd7e4f252b333235d143"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ba9a97b0f946e9cd",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@b2b756e13d17bccf95c3bc61d4b23207d11260a2 says: Requires `python-dotenv`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_43f925b4a537e871",
+          "start": 2325,
+          "end": 2350,
+          "sha256": "a56fd40f23879116bd9050272f87e7140e7d0c519549ac3723ceb6b4051807e2"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_62f81114a7d45489",
+      "kind": "attributed_position",
+      "text": "issue 528 says: The \"reload\" process currently only monitors \".py\" files in various directories.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_79856a0aaa7bd02b",
+          "start": 0,
+          "end": 80,
+          "sha256": "c93d7f378f1a3b2e470e5fc0c4f6362122574f8c724839fe48912b8888a7bbe6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-04-11T08:46:49Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ea7515b532074c8a",
+      "kind": "attributed_position",
+      "text": "issue 528 says: I have a changes that will pass in a list of additional \"reload_suffixes\" that the process will monitor.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_79856a0aaa7bd02b",
+          "start": 81,
+          "end": 185,
+          "sha256": "f2e68f85b259a06cc0e6b2e2e02572feee101087ec81e9f50e2963412d63d020"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-04-11T08:46:49Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7b09d7549aed2281",
+      "kind": "attributed_position",
+      "text": "issue 528 says: This allows the service to monitor data files in addition to code files.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_79856a0aaa7bd02b",
+          "start": 186,
+          "end": 258,
+          "sha256": "064ee6d0b49f34536c1d8564fc4627b53458a3a46a5ff6225fa6fd2637fe5e67"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-04-11T08:46:49Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ab5f17b136d24dcc",
+      "kind": "attributed_position",
+      "text": "issue 528 says: Any feedback on whether this is useful to others?",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_79856a0aaa7bd02b",
+          "start": 260,
+          "end": 309,
+          "sha256": "eab852ee2f120a4f18c31393c3680813d0a34c4c803cc17242525410fd712eb6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-04-11T08:46:49Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_47a79531c9494e1d",
+      "kind": "attributed_position",
+      "text": "issue 528 says: <a href=\"https://polar.sh/encode/uvicorn/issues/528\">\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://polar.sh/api/github/encode/uvicorn/issues/528/pledge.svg?darkmode=1\">\n  <img alt=\"Fund with Polar\" src=\"https://polar.sh/api/github/encode/uvicorn/issues/528/pledge.svg\">\n</picture>\n</a>",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_79856a0aaa7bd02b",
+          "start": 600,
+          "end": 913,
+          "sha256": "93896242f63148b74955fd892107cd3c44ddd8be659ee27a276fb2c553d442a6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2024-04-11T08:46:49Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_20cce08f1db0eeae",
+      "kind": "interpretation",
+      "text": "The lesson the journey draws from its central claim. Allowed only in the payoff.",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    }
+  ],
+  "gates": [
+    {
+      "schema_version": 1,
+      "id": "W1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "W2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P9",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P10",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P11",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "K1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "R1",
+      "passed": true,
+      "detail": "holds"
+    }
+  ],
+  "review": [
+    {
+      "schema_version": 1,
+      "rule": "B1",
+      "verdict": "yes",
+      "cites": [],
+      "note": "No text names a failure, correction, or grades an option; statements describe behavior only."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B2",
+      "verdict": "yes",
+      "cites": [
+        "Only `.py` files were watched for changes. Now every file not starting with a dot is watched."
+      ],
+      "note": "Before: iter_py_files yields only .py files. After: iter_files yields files not starting with a dot. Both true."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B3",
+      "verdict": "yes",
+      "cites": [
+        "`iter_files` yields every file not starting with a dot, and tests cover both cases.",
+        "`iter_py_files` keeps yielding only files ending in `.py`."
+      ],
+      "note": "Both are actions a reviewer could take (approve or keep old code) and details match the code and tests shown."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B4",
+      "verdict": "yes",
+      "cites": [
+        "Watch all non-dotted files",
+        "Keep watching only `.py` files"
+      ],
+      "note": "Two committed positions: ship the change or keep the prior code; they ship different things."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B5",
+      "verdict": "yes",
+      "cites": [
+        "`StatReload` polls file modification times in the reload directories."
+      ],
+      "note": "Context explains the reloader polls mtimes and restarts on change; the decision of which files trigger it is clear."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S1",
+      "verdict": "yes",
+      "cites": [
+        "3"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S2",
+      "verdict": "yes",
+      "cites": [
+        "9"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S3",
+      "verdict": "yes",
+      "cites": [
+        "3",
+        "59"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S4",
+      "verdict": "unsure",
+      "cites": [
+        "22"
+      ],
+      "note": "Claim 22 gives only line numbers (17, 37) that ran; 'after the file loop and directory walk ran' is not stated in the claim."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S5",
+      "verdict": "yes",
+      "cites": [
+        "20"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S6",
+      "verdict": "yes",
+      "cites": [
+        "22",
+        "9"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S7",
+      "verdict": "yes",
+      "cites": [
+        "22"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S8",
+      "verdict": "yes",
+      "cites": [
+        "19"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S9",
+      "verdict": "yes",
+      "cites": [
+        "109"
+      ],
+      "note": "General lesson; no episode fact beyond claims."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U1",
+      "verdict": "unsure",
+      "cites": [
+        "raised AttributeError after the file loop and directory walk ran"
+      ],
+      "note": "S4 adds detail about the file loop and directory walk that claim 22 does not state."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U2",
+      "verdict": "yes",
+      "cites": [
+        "This option watched every non-dotted file, and the test passed",
+        "This option kept watching only `.py` files"
+      ],
+      "note": "Each response says what its option would have shipped or kept and compares it with the outcome."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U3",
+      "verdict": "yes",
+      "cites": [
+        "Widening what a watcher reacts to can pass its own tests and still cause side effects"
+      ],
+      "note": "Follows from the test passing while should_restart raised and the change was reverted."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U4",
+      "verdict": "yes",
+      "cites": [
+        "check the new inputs it will see before release"
+      ],
+      "note": "Actionable in other codebases."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U5",
+      "verdict": "yes",
+      "cites": [
+        "the test passed at the merged head",
+        "But `should_restart()` raised AttributeError there",
+        "The test failed at the base of pull request 646"
+      ],
+      "note": "Both responses give a gain and a loss."
+    }
+  ],
+  "quality": {
+    "schema_version": 1,
+    "accepted_by_project": null,
+    "approved_by_other": null,
+    "own_tests_agree": null,
+    "input_untested": false,
+    "independent_report": false,
+    "days_to_report": 0,
+    "review_comments": 6,
+    "reviewers": 1,
+    "lines_at_entry": 37,
+    "lines_on_request": 45,
+    "changed_lines": 6,
+    "options_from_participants": 0,
+    "options_counterfactual": 0,
+    "mechanism_shown": 0.1299,
+    "templated_slots": [],
+    "missing": {
+      "accepted_by_project": "no stored review record names the pull request",
+      "approved_by_other": "no stored review record names the pull request",
+      "own_tests_agree": "no probe carries what its test asserts"
+    }
+  },
+  "flags": [],
+  "usage": {
+    "schema_version": 1,
+    "requests": 139,
+    "bytes": 363234,
+    "input_tokens": 80405,
+    "output_tokens": 8869,
+    "seconds": 75.37600000000002,
+    "sandbox_seconds": 21.245991172996582,
+    "cost_usd": 0.230844,
+    "cache_read_tokens": 24521,
+    "cache_write_tokens": 55868,
+    "provider": null
+  },
+  "model": "anthropic/claude-sonnet-5.5",
+  "horizon": "2026-12-12"
+}

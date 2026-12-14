@@ -1,0 +1,25 @@
+key: uvicorn-server
+title: How Uvicorn serves a request
+destination: Review Uvicorn changes and say what the server reads, sends or restarts.
+introduction: Changes to the parts of Uvicorn that read requests, send responses and keep the server running. Each shows the
+  real code with the plumbing cut away.
+service:
+- name: should_restart
+  signature: 'def should_restart(self):'
+- name: iter_py_files
+  signature: 'def iter_py_files(self):'
+- name: iter_files
+  signature: 'def iter_files(self):'
+- name: test_should_reload_when_watched_file_is_changed
+  signature: 'def test_should_reload_when_watched_file_is_changed(tmpdir, filename):'
+topics:
+- python
+- uvicorn
+- asgi
+- http
+next_step:
+  label: Review historical changes
+  url: /journeys
+  note: Real changes from other projects, with their recorded outcomes.
+cases:
+- uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance
