@@ -51,6 +51,12 @@ journeys:
   packaging-versions:
     title: "How packaging compares versions: reviewing pypa/packaging"
     description: "Review changes to how pypa/packaging parses versions, markers and tags, and say what each one accepts."
+  attrs-classes:
+    title: "What attrs writes into a class: reviewing attrs changes"
+    description: "Review 1 change from attrs about recursively evolving nested classes, then say what each generated method does and write down your verdict at the end."
+  httpx-requests:
+    title: "What HTTPX sends: reviewing HTTPX requests and responses"
+    description: "You review 1 change from HTTPX to the code that builds requests and reads responses, then say what each request sends and what each response returns."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -124,3 +130,11 @@ cases:
     title: "packaging PR 607: ABI tags from EXT_SUFFIX"
     description: "packaging 23.0 read ABI tags from EXT_SUFFIX. A malformed suffix leaked an IndexError until 26.3 raised SystemError."
     published: 2026-11-18
+  attrs-759-recursively-evolve-nested-attrs-classes:
+    title: "Attrs PR 759: evolve nested attrs classes recursively"
+    description: "This change makes evolve treat a dict for a nested attrs field as changes to that value. You decide whether to accept it or keep flat evolve."
+    published: 2026-12-12
+  httpx-866-add-content-length-header-for-empty-bytestream:
+    title: "HTTPX PR 866: Content-Length header for empty bytestream"
+    description: "Changes ByteStream so an empty request body always gets a Content-Length header. You decide whether to drop the early return or keep empty headers."
+    published: 2026-12-12

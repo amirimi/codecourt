@@ -1,0 +1,96 @@
+key: attrs-759-recursively-evolve-nested-attrs-classes
+repository: python-attrs/attrs
+language: Python
+title: Recursively evolve nested attrs classes
+topic: Nested evolve
+lesson: When a function begins treating a value as a mapping of changes, run the old case where callers pass an already built
+  object. That input can fail with a TypeError.
+area: Evolve
+situation: '`evolve` copied nested values as given; now a dict change for a nested attrs value is evolved recursively.'
+context: '`evolve` builds a copy of an attrs instance, taking each init field from `changes` or from the old instance. Callers
+  pass keyword changes, and the new code treats a dict for a field holding an attrs instance as changes to that instance.'
+files:
+- path: src/attr/_funcs.py
+  before: funcs.before.py
+  after: funcs.after.py
+views:
+- key: tests
+  label: Tests
+  path: tests/test_funcs.py
+  file: tests.py
+directions:
+- key: carry
+  label: Evolve nested attrs from dicts
+  detail: A dict for a field holding an attrs instance is passed to `evolve` on that value.
+  echo: Accepting pull request 759 would have shipped the change that closed issue 634. Its head failed `test_regression_attrs_classes`
+    with a TypeError; the head of pull request 806 passed.
+- key: keep
+  label: Keep flat evolve
+  detail: Each change replaces the field value; nested attrs values are not evolved from dicts.
+  echo: Keeping the old code would have left the test `test_regression_attrs_classes` passing, as it did at the base of pull
+    request 759. It would also have left issue 634 open, which pull request 759 closed.
+taken: carry
+unwind:
+- date: '2021-05-06'
+  kind: released
+  tab: Released
+  title: Released in attrs 21.1.0
+  text: Attrs 21.1.0 shipped it on 6 May 2021.
+  sources:
+  - label: Release notes
+    url: https://github.com/python-attrs/attrs/blob/b22195ee65d5b0ee7694ebd9da7dcd27abafd88c/CHANGELOG.rst
+    file: CHANGELOG-21.1.0.md
+    quote: '`#759 <https://github.com/python-attrs/attrs/issues/759>`_'
+- date: '2021-05-06'
+  kind: broke
+  tab: Regression reported
+  title: A nested attrs value broke plain evolve
+  text: On 6 May 2021, issue 804 reported that `attr.evolve` no longer worked in the non-recursive case when the argument
+    was an attrs class. At the head of pull request 759 as merged, the test `test_regression_attrs_classes` failed with a
+    TypeError saying the argument after ** must be a mapping.
+  sources:
+  - label: Issue 804
+    url: https://github.com/python-attrs/attrs/issues/804
+    file: issue-804.md
+    quote: 'I don''t know if this is an intentional side-effect of #759, but `attr.evolve` no longer works in the non-recursive
+      recursive case if the argument is an attr class.'
+  cites:
+  - path: src/attr/_funcs.py
+    side: new
+    text: changes[init_name] = evolve(value, **changes[init_name])
+- date: '2021-05-07'
+  kind: released
+  tab: Released
+  title: Released in attrs 21.2.0
+  text: Attrs 21.2.0 shipped it on 7 May 2021.
+  aside: At the newest change to the function, the same test passed.
+  sources:
+  - label: Release notes
+    url: https://github.com/python-attrs/attrs/blob/83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad/CHANGELOG.rst
+    file: CHANGELOG-21.2.0.md
+    quote: Backward-incompatible Changes ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+provenance:
+  kind: adapted
+  source_label: python-attrs/attrs pull request 759
+  source_url: https://github.com/python-attrs/attrs/pull/759
+  note: 'Cut from `src/attr/_funcs.py` at 1499c77e and 75495deb. Shown: `evolve`, `has`. Shown by its changed lines, with
+    marked gaps: `evolve`, `has`.'
+record:
+  outcome: merged_then_reverted
+  base: 1499c77e79315ef8c5c98c088dc3ef99bdba72b4
+  reviewed: 75495debc5ef946ac95ecb334e911338c2ffe58c
+  checked_through: '2026-12-12'
+  review_notes: []
+  later:
+  - date: '2021-05-06'
+    summary: attrs 21.1.0 is released.
+    url: https://github.com/python-attrs/attrs/blob/b22195ee65d5b0ee7694ebd9da7dcd27abafd88c/CHANGELOG.rst
+  - date: '2021-05-06'
+    summary: Issue 804 is reported.
+    url: https://github.com/python-attrs/attrs/issues/804
+  - date: '2021-05-06'
+    summary: Pull request 806 is merged.
+    url: https://github.com/python-attrs/attrs/pull/806
+  - date: '2021-05-07'
+    summary: attrs 21.2.0 is released.
+    url: https://github.com/python-attrs/attrs/blob/83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad/CHANGELOG.rst
