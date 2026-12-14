@@ -128,7 +128,8 @@ WITH members (journey_key, case_key) AS (
         ('requests-credentials-2', 'requests-6644-trim-excess-leading-path-separators'),
         ('requests-credentials-3', 'requests-7315-preserve-leading-slashes-in-request-path-url'),
         ('attrs-classes', 'attrs-759-recursively-evolve-nested-attrs-classes'),
-        ('httpx-requests', 'httpx-866-add-content-length-header-for-empty-bytestream')
+        ('httpx-requests', 'httpx-866-add-content-length-header-for-empty-bytestream'),
+        ('uvicorn-server', 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -182,7 +183,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('requests-credentials-2', 1, 'requests-6644-trim-excess-leading-path-separators'),
         ('requests-credentials-3', 1, 'requests-7315-preserve-leading-slashes-in-request-path-url'),
         ('attrs-classes', 1, 'attrs-759-recursively-evolve-nested-attrs-classes'),
-        ('httpx-requests', 1, 'httpx-866-add-content-length-header-for-empty-bytestream')
+        ('httpx-requests', 1, 'httpx-866-add-content-length-header-for-empty-bytestream'),
+        ('uvicorn-server', 1, 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance')
 )
 SELECT
     p.journey_key,

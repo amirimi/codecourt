@@ -57,6 +57,9 @@ journeys:
   httpx-requests:
     title: "What HTTPX sends: reviewing HTTPX requests and responses"
     description: "You review 1 change from HTTPX to the code that builds requests and reads responses, then say what each request sends and what each response returns."
+  uvicorn-server:
+    title: "How Uvicorn serves a request: reviewing Uvicorn changes"
+    description: "Review one Uvicorn change about reloading when watched files other than py files change, then say what the server reads, sends or restarts."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -137,4 +140,8 @@ cases:
   httpx-866-add-content-length-header-for-empty-bytestream:
     title: "HTTPX PR 866: Content-Length header for empty bytestream"
     description: "Changes ByteStream so an empty request body always gets a Content-Length header. You decide whether to drop the early return or keep empty headers."
+    published: 2026-12-12
+  uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance:
+    title: "Uvicorn PR 646: watch all non-dotted files for reload"
+    description: "This change makes the StatReload watcher react to every file not starting with a dot, not just .py files. You decide whether to approve widening it."
     published: 2026-12-12
