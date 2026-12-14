@@ -1,4 +1,4 @@
-"""The bar of `specs/curator-llm-concreteness.md`, checked from the run records and eval reports alone.
+"""The bar the curator must clear before it delivers unattended, checked from the run records and eval reports alone.
 
 Repeatable reads the latest live eval on the current policy and prompts: every build complete on its first attempt,
 and no difference in what code decides, which is each journey's outcome, its decisions' option roles and kept hunks,
@@ -6,7 +6,7 @@ and its beats. Differences in claims, cited versions, templated slots, gate resu
 the report. The other lines read what `curator deliver` delivered and the build that wrote each challenge: three from
 two repositories under one policy and one prompts hash, a replay of the build that wrote the same files, its cost, and
 no cache miss whose prefix changed or that nothing explains. Templated responses and editorial flags are review notes
-for the owner's reading (`specs/curator-refactor.md`), so no line of the bar counts them.
+for the owner's reading, so no line of the bar counts them.
 """
 
 from __future__ import annotations

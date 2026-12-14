@@ -29,18 +29,18 @@ def test_open_pulls_name_only_illustrator_branches_and_their_cases():
         pull(1, "illustrator/2026-11-07", ["app/fixtures/cases/netrc-hostname-lookup/illustration.svg", "app/fixtures/cases/netrc-hostname-lookup/case.yaml"]),
         pull(2, "topics", ["app/fixtures/cases/taskgroup-batch/case.yaml"]),
     ])
-    runner = Runner({"gh repo view": "amirimi/licode-prototype\n", "gh pr list": listed})
+    runner = Runner({"gh repo view": "amirimi/licode\n", "gh pr list": listed})
     forge = Forge(Path("."), runner)
     assert forge.cases_in_open_pulls() == frozenset({"netrc-hostname-lookup"})
-    assert runner.calls[1][0][:5] == ["gh", "pr", "list", "--repo", "amirimi/licode-prototype"]
+    assert runner.calls[1][0][:5] == ["gh", "pr", "list", "--repo", "amirimi/licode"]
 
 
 def test_a_pull_is_opened_on_the_canonical_repository_with_the_body_on_stdin():
-    runner = Runner({"gh repo view": "amirimi/licode-prototype\n", "gh pr create": "https://github.com/amirimi/licode-prototype/pull/7\n"})
+    runner = Runner({"gh repo view": "amirimi/licode\n", "gh pr create": "https://github.com/amirimi/licode/pull/7\n"})
     url = Forge(Path("."), runner).open_pull("illustrator/2026-11-07", "Illustrations", "body text")
     arguments, stdin = runner.calls[-1]
     assert url.endswith("/pull/7")
-    assert arguments[arguments.index("--repo") + 1] == "amirimi/licode-prototype"
+    assert arguments[arguments.index("--repo") + 1] == "amirimi/licode"
     assert arguments[arguments.index("--head") + 1] == "illustrator/2026-11-07"
     assert stdin == "body text"
 
