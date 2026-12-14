@@ -16,10 +16,10 @@ from curator.commands.wiring import (
     CREDENTIALS,
     REPLAYABLE,
     CommandStopped,
+    building_profile,
     home,
     licode_target,
     live_model,
-    policy_and_profile,
     recorded_time,
     replay_adapters,
     stored_world_adapters,
@@ -39,7 +39,7 @@ def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, mode
     replayed otherwise, and everything else answered from the copy."""
     assert original.profile is not None, f"the build {original.id} names its profile"
     profile_key = original.profile
-    _, profile = policy_and_profile(profile_key)
+    _, profile = building_profile(profile_key)
 
     def build(number: int, store: FileStore, tree: Path, cap: float) -> BuildRun:
         target = licode_target(store, checkout, profile)

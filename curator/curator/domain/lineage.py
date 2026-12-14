@@ -7,10 +7,8 @@ tested changes, each counted only from the profile's horizon on."""
 
 from __future__ import annotations
 
-import ast
 import difflib
 import re
-import warnings
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Literal
@@ -22,38 +20,6 @@ REVERTED_COMMIT = re.compile(r"This reverts commit ([0-9a-f]{7,40})")
 ASSERTION = re.compile(r"\bassert")
 
 ChangeKind = Literal["created", "changed"]
-
-
-def without_docstring(node: ast.FunctionDef | ast.AsyncFunctionDef) -> ast.FunctionDef | ast.AsyncFunctionDef:
-    body = node.body
-    first = body[0]
-    if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
-        rest: list[ast.stmt] = body[1:]
-        if not rest:
-            rest = [ast.Pass()]
-        node.body = rest
-    return node
-
-
-def function_trees(source: str) -> dict[str, str]:
-    """Each function and method of a module by qualified name, as its syntax tree with the docstring removed."""
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", SyntaxWarning)
-            tree = ast.parse(source)
-    except SyntaxError:
-        return {}
-    found: dict[str, str] = {}
-
-    def visit(body: list[ast.stmt], prefix: str) -> None:
-        for node in body:
-            if isinstance(node, ast.ClassDef):
-                visit(node.body, f"{prefix}{node.name}.")
-            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                found[f"{prefix}{node.name}"] = ast.dump(without_docstring(node), annotate_fields=False, include_attributes=False)
-
-    visit(tree.body, "")
-    return found
 
 
 @dataclass(frozen=True)

@@ -59,6 +59,7 @@ def parser() -> argparse.ArgumentParser:
     searching.add_argument("--branch", default=None, help="That repository's default branch.")
     searching.add_argument("--package-root", action="append", default=[], help="A directory holding its package's code. Repeat for more.")
     searching.add_argument("--test-root", action="append", default=[], help="A directory holding its tests. Repeat for more.")
+    searching.add_argument("--language", choices=("python", "go"), default="python", help="That repository's language.")
     searching.add_argument("--since", type=date.fromisoformat, default=None, help="The first day an earlier pull request may be merged, as YYYY-MM-DD.")
     searching.add_argument("--replay", action="store_true", help="Answer from the store alone: no network.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")

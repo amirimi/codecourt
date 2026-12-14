@@ -25,7 +25,8 @@ def decoded(data: bytes | None) -> str | None:
 
 
 def under(path: str, roots: tuple[str, ...]) -> bool:
-    return any(path == root or path.startswith(f"{root.rstrip('/')}/") for root in roots)
+    """Whether the path sits in one of the roots, where the root `.` holds the whole repository."""
+    return any(root == "." or path == root or path.startswith(f"{root.rstrip('/')}/") for root in roots)
 
 
 @dataclass(frozen=True)

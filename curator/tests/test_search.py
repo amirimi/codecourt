@@ -18,7 +18,7 @@ from curator.services.search import Searched, pair_lineage, search
 from tests.test_lineage import HistoryGit
 
 HORIZON = date(2019, 1, 1)
-SOURCE = Source(repository="example/pkg", default_branch="main", package_roots=("pkg",), test_roots=("tests",))
+SOURCE = Source(repository="example/pkg", default_branch="main", package_roots=("pkg",), test_roots=("tests",), language="python")
 MERGED = datetime(2024, 1, 1, tzinfo=UTC)
 BASE = "def strip(url):\n    return url\n"
 BROKEN = "def strip(url):\n    return url.strip('/')\n"
@@ -170,7 +170,7 @@ def test_functions_sharing_a_commit_measure_its_file_once():
 
 
 def flags(repository: str | None = None, branch: str | None = None, roots: tuple[str, ...] = (), since: date | None = None) -> argparse.Namespace:
-    return argparse.Namespace(repository=repository, branch=branch, package_root=list(roots), test_root=["tests"], since=since)
+    return argparse.Namespace(repository=repository, branch=branch, package_root=list(roots), test_root=["tests"], language="python", since=since)
 
 
 def test_a_profile_is_searched_over_its_own_window():
@@ -180,7 +180,7 @@ def test_a_profile_is_searched_over_its_own_window():
 
 def test_a_repository_with_no_profile_is_searched_by_its_flags():
     found = searched_source(flags("pallets/flask", "main", ("src/flask", "flask"), HORIZON), None)
-    assert found == (Source(repository="pallets/flask", default_branch="main", package_roots=("src/flask", "flask"), test_roots=("tests",)), HORIZON)
+    assert found == (Source(repository="pallets/flask", default_branch="main", package_roots=("src/flask", "flask"), test_roots=("tests",), language="python"), HORIZON)
 
 
 def test_a_search_names_a_profile_or_a_complete_repository_but_not_both():

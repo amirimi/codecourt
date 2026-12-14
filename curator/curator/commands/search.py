@@ -67,7 +67,7 @@ def searched_source(arguments: argparse.Namespace, profile: Profile | None) -> t
         return profile.source, profile.window.since
     if arguments.repository is None or arguments.branch is None or not arguments.package_root or arguments.since is None:
         raise CommandStopped("Name a profile, or a repository with --branch, --package-root and --since.")
-    source = Source(repository=arguments.repository, default_branch=arguments.branch, package_roots=tuple(arguments.package_root), test_roots=tuple(arguments.test_root))
+    source = Source(repository=arguments.repository, default_branch=arguments.branch, package_roots=tuple(arguments.package_root), test_roots=tuple(arguments.test_root), language=arguments.language)
     return source, arguments.since
 
 

@@ -80,6 +80,19 @@ def policy_and_profile(profile_key: str) -> tuple[Policy, Profile]:
     return load_policy(policy_file(), REGISTRY), load_profile(profile_file(profile_key))
 
 
+def buildable(profile: Profile) -> Profile:
+    """The profile when the curator can build its repository. Only Python has a test tier and a harness yet, so a Go
+    profile is searched and its lineage read, and nothing is built from it."""
+    if profile.language != "python":
+        raise CommandStopped(f"{profile.repository} is written in {profile.language}, and only Python repositories can be built yet.")
+    return profile
+
+
+def building_profile(profile_key: str) -> tuple[Policy, Profile]:
+    policy, profile = policy_and_profile(profile_key)
+    return policy, buildable(profile)
+
+
 def meter_for(policy: Policy, stopwatch: Callable[[], float]) -> Meter:
     return Meter(limits=policy.budget, price=policy.price(), stopwatch=stopwatch)
 
