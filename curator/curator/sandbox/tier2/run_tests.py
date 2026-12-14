@@ -85,6 +85,12 @@ def failed_session(request, output):
     return {"results": results}
 
 
+def pytest_command(nodes, version):
+    """The pytest session over the files that hold the nodes. A file that cannot be collected marks only its own nodes,
+    and the other files still run."""
+    return [sys.executable, "-m", "pytest", "-p", "curator_trace", "-p", "no:cacheprovider", "-o", "addopts=", *noise(version), "-q", "--continue-on-collection-errors", "--rootdir", TREE, *files_of(nodes)]
+
+
 def session(request, autoload):
     environment = dict(os.environ)
     environment.update(
@@ -99,9 +105,8 @@ def session(request, autoload):
     )
     if not autoload:
         environment["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
-    command = [sys.executable, "-m", "pytest", "-p", "curator_trace", "-p", "no:cacheprovider", "-o", "addopts=", *noise(pytest_version()), "-q", "--rootdir", TREE, *files_of(request["nodes"])]
     try:
-        finished = subprocess.run(command, cwd=TREE, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=BATCH_SECONDS // 2)
+        finished = subprocess.run(pytest_command(request["nodes"], pytest_version()), cwd=TREE, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=BATCH_SECONDS // 2)
         output = finished.stdout.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
         output = "E   CuratorTimeout: the batch ran past its time limit"

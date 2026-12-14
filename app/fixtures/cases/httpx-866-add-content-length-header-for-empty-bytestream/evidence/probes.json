@@ -1,0 +1,62 @@
+{
+  "tier": "harness",
+  "stdlib_allow": [
+    "urllib.parse",
+    "re",
+    "collections",
+    "functools",
+    "itertools",
+    "posixpath",
+    "ipaddress",
+    "base64",
+    "binascii",
+    "codecs",
+    "string",
+    "typing",
+    "enum",
+    "dataclasses",
+    "email.utils",
+    "email.message",
+    "datetime",
+    "math",
+    "warnings",
+    "io",
+    "http.cookiejar",
+    "idna"
+  ],
+  "probes": [
+    {
+      "id": "pr_b05151bbca940ea7",
+      "target": "httpx/_content_streams.py::ByteStream.get_headers",
+      "args": [],
+      "self_attrs": {},
+      "read": "return"
+    }
+  ],
+  "sides": {
+    "before": {
+      "files": {
+        "httpx/_content_streams.py": "content-streams.before.py"
+      },
+      "results": {
+        "pr_b05151bbca940ea7": {
+          "outcome": "raised",
+          "value": null,
+          "exception": "AttributeError"
+        }
+      }
+    },
+    "after": {
+      "files": {
+        "httpx/_content_streams.py": "content-streams.after.py"
+      },
+      "results": {
+        "pr_b05151bbca940ea7": {
+          "outcome": "raised",
+          "value": null,
+          "exception": "AttributeError"
+        }
+      }
+    }
+  }
+}

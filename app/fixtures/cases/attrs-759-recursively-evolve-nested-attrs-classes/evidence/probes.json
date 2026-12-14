@@ -1,0 +1,37 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_c4484af88f42050a",
+      "target": "tests/test_funcs.py::TestEvolve::test_regression_attrs_classes"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "1499c77e79315ef8c5c98c088dc3ef99bdba72b4",
+      "files": {
+        "funcs.before.py": "0c318c6856d5ae7016fd13b7205e0323bc864a2f34c52e1b9506e3ab1c9b2394"
+      },
+      "results": {
+        "pt_c4484af88f42050a": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "75495debc5ef946ac95ecb334e911338c2ffe58c",
+      "files": {
+        "funcs.after.py": "880a90f6868bb39095983bc118cc507cdaea866d769bf239e2d8c4c16574b99a"
+      },
+      "results": {
+        "pt_c4484af88f42050a": {
+          "outcome": "failed",
+          "exception": "TypeError",
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

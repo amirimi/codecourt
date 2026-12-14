@@ -1,0 +1,51 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_ef08040294159723",
+      "target": "tests/test_testserver.py::TestTestServer::test_text_bom_response"
+    },
+    {
+      "id": "pt_a2e4ef52ce1a58a3",
+      "target": "tests/test_testserver.py::TestTestServer::test_json_bom_response"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "3e7d0a873f838e0001f7ac69b1987147128a7b5f",
+      "files": {
+        "models.before.py": "71fb8cd704f3ead95c48b9599b077ea38757564fb6229ca2203a59efb80b624a"
+      },
+      "results": {
+        "pt_ef08040294159723": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "repeats": 2
+        },
+        "pt_a2e4ef52ce1a58a3": {
+          "outcome": "failed",
+          "exception": "JSONDecodeError",
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "4bce5a0bc5d5fe33518daaed05c2f39add1bd9f4",
+      "files": {
+        "models.after.py": "647179401c87f5216cb190610fbfd85638b274325ddfa481ee190c6827aee9b5"
+      },
+      "results": {
+        "pt_ef08040294159723": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_a2e4ef52ce1a58a3": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

@@ -10,4 +10,8 @@ journeys:
 - packaging-versions
 - requests-credentials-2
 - requests-credentials-3
+- attrs-classes
+- httpx-requests
 - uvicorn-server
+- requests-credentials-4
+- uvicorn-server-2
