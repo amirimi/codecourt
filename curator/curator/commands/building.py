@@ -22,7 +22,7 @@ from curator.commands.wiring import (
     table_builder,
 )
 from curator.domain.budget import BudgetExhausted
-from curator.domain.consequence import Consequence, Finding, Held, NoConsequence, trajectories
+from curator.domain.consequence import Consequence, Finding, Held, NoConsequence, PairSpan, trajectories
 from curator.domain.contracts import Seed
 from curator.domain.corrections import parsed_key
 from curator.domain.lineage import Lineage
@@ -122,7 +122,7 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
     building = Building(adapters=adapters, policy=policy, profile=profile, model=recorded_model(store, policy, run_id, adapters.live), sandbox=sandbox, suite=suite, tree=tree, remaining=remaining)
     table = table_builder(store, policy, profile, git, sandbox, suite, run_id, adapters.stopwatch).build(found, profile.window.since)
     report = FunctionReport(function=function, barren=barren(table))
-    for result in sorted(trajectories(table, found, policy.lineage.chain), key=held_last):
+    for result in sorted(trajectories(table, found, policy.lineage.chain, pair), key=held_last):
         match result:
             case NoConsequence():
                 report.trajectories.append(result.trajectory)
@@ -133,7 +133,7 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
                 build_change(building, report, Finding(lineage=found, table=table, change=result))
             case Held():
                 report.trajectories.append(result.kind)
-                if pair:
+                if pair is not None:
                     report.note(result.cut, "held", f"{len(result.flipped_at_cut)} rows flipped, and a pair builds only its correction")
                     continue
                 report.note(result.cut, "held", f"{len(result.flipped_at_cut)} rows flipped")
@@ -141,19 +141,19 @@ def build_function(adapters: Adapters, profile_key: str, function: str, tree: Pa
     return report
 
 
-def function_lineage(git: GitObjects, source: Source, function: str) -> tuple[Lineage, bool]:
-    """The lineage the key names, and whether it is a pair's: the pair's two merge commits, or every change of the
-    function at the head of the default branch."""
+def function_lineage(git: GitObjects, source: Source, function: str) -> tuple[Lineage, PairSpan]:
+    """The lineage the key names, with the pair's two commits when it names one: the pair's two merge commits, or
+    every change of the function at the head of the default branch."""
     path, member, span = parsed_key(function)
     if span is not None:
         paired = pair_lineage(git, source, path, member, span)
         if paired is None:
             raise CommandStopped(f"{function} names a pair whose commits do not both change the function")
-        return paired, True
+        return paired, span
     found = next((item for item in lineages(git, source, git.head(source.default_branch), (path,)) if item.member == member), None)
     if found is None:
         raise CommandStopped(f"{function} has no lineage at the head of {source.default_branch}")
-    return found, False
+    return found, None
 
 
 def build_change(building: Building, report: FunctionReport, finding: Finding) -> None:

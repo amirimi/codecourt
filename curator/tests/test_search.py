@@ -116,11 +116,11 @@ def test_a_pair_whose_function_is_gone_at_either_commit_has_no_lineage():
 
 
 def test_a_pair_key_names_the_pair_s_lineage_and_a_function_key_the_whole_history():
-    paired, is_pair = function_lineage(history(), SOURCE, pair_key("pkg/mod.py", "strip", "ma", "mb"))
-    assert is_pair
+    paired, pair = function_lineage(history(), SOURCE, pair_key("pkg/mod.py", "strip", "ma", "mb"))
+    assert pair == ("ma", "mb")
     assert [change.sha for change in paired.changes] == ["ma", "mb"]
-    whole, is_pair = function_lineage(history(), SOURCE, "pkg/mod.py::strip")
-    assert not is_pair
+    whole, pair = function_lineage(history(), SOURCE, "pkg/mod.py::strip")
+    assert pair is None
     assert [change.sha for change in whole.changes] == ["base", "ma", "mb"]
 
 

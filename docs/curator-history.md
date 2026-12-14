@@ -40,7 +40,7 @@ Rulebook version 3 changed six rules after the first 37 development builds gave 
 - The attribution window is 48 months.
 - The unseen run waits for three passing journeys on the development profiles, and counts journeys of any enabled family ([section 15](curator.md#15-acceptance)).
 
-Rulebook version 4 changed seven rules after the owner read a standalone repair, attrs 675, that passed every gate. It took 15 minutes, never said what it asked, hid its enclosing signature, and revealed only merge dates. The plan is `specs/curator-rulebook-4.md`.
+Rulebook version 4 changed seven rules after the owner read a standalone repair, attrs 675, that passed every gate. It took 15 minutes, never said what it asked, hid its enclosing signature, and revealed only merge dates.
 
 - Candidates start from one function's history, ranked from git alone, and never from a fix ([Lineage and tables](curator.md#lineage-and-tables)).
 - One family, `lineage`, replaces F1, F2 and F3, with the fallback chain, gates C3, E9 and E10, the walk, the 48-month window and the `alternative_voiced` signal ([section 3](curator.md#3-families)).
@@ -87,7 +87,7 @@ The same rules show a leak in the hand-written `redirect-auth-root-uri`. Its `re
 
 ## 3. What the refactor removed
 
-On 5 December 2026 the owner set LiCode in maintenance mode, and `specs/curator-refactor.md` turned the curator into a pipeline that adds new challenges and never edits the catalogue on `main`. Five things went with that.
+On 5 December 2026 the owner set LiCode in maintenance mode, and a refactor turned the curator into a pipeline that adds new challenges and never edits the catalogue on `main`. Five things went with that.
 
 - **Auto mode.** It would have merged a delivery once CI passed, after a family qualified on ten audited shadow journeys and a profile on three of its own. Nothing ever qualified, and every delivery is now a pull request the owner merges or closes. `modes`, `auto_qualified` and `auto_episodes_per_week` left `policy.yaml`, and an `unsure` second review passes P8 and heads the pull request.
 - **Delivery blocks on editorial flags and templated responses.** Every challenge written on 22 November carried a flag, and three rebuilds of the reference from the same inputs raised flags twice and none once. Both now head the pull request as review notes.

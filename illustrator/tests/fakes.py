@@ -68,7 +68,7 @@ class FakeForge:
 
     def open_pull(self, branch: str, title: str, body: str) -> str:
         self.pulls.append((title, body))
-        return "https://github.com/amirimi/licode-prototype/pull/99"
+        return "https://github.com/amirimi/licode/pull/99"
 
     def cases_in_open_pulls(self) -> frozenset[str]:
         return self.open_cases

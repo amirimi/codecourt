@@ -1,0 +1,90 @@
+key: httpx-866-add-content-length-header-for-empty-bytestream
+repository: encode/httpx
+language: Python
+title: Add `Content-Length` header for empty bytestream
+topic: Empty body Content-Length
+lesson: When a default header changes for an empty input, check every consumer of that input, because a fix for one empty
+  case can break another.
+area: Content streams
+situation: Empty `ByteStream` gave no headers; the change always returns `Content-Length`.
+context: '`ByteStream` holds a request body already in memory, and `encode` returns it when no data, files or JSON are given.
+  Its `get_headers` supplies the headers that describe the body to the request.'
+files:
+- path: httpx/_content_streams.py
+  before: content-streams.before.py
+  after: content-streams.after.py
+views:
+- key: tests
+  label: Tests
+  path: tests/test_content_streams.py
+  file: tests.py
+directions:
+- key: carry
+  label: Always send Content-Length
+  detail: Drops the empty-body early return, so `get_headers` always gives the length.
+  echo: It would have always sent Content-Length, and `test_empty_content` passed. Another `test_empty_content` failed there,
+    and pull request 898 reverted it.
+- key: keep
+  label: Keep empty headers
+  detail: Keeps the `if not self.body` early return, with no header for empty content.
+  echo: It would have kept empty headers, avoiding the extra length that failed `test_no_content`. It left `test_empty_content`
+    failing with an empty dict at the newest change.
+taken: carry
+unwind:
+- date: '2020-03-28'
+  kind: merged
+  tab: Merged
+  title: Merged on 28 March 2020
+  text: Pull request 866 was merged on 28 March 2020.
+  sources:
+  - label: Pull request 866
+    url: https://github.com/encode/httpx/pull/866
+    file: pull-866.md
+    quote: 'Reference: https://github.com/encode/httpx/pull/861#discussion_r392840494'
+- date: '2020-04-08'
+  kind: broke
+  tab: The revert opens
+  title: A revert was opened for the change
+  text: Pull request 898 was opened on 8 April 2020, and its description said it reverts pull request 866.
+  sources:
+  - label: Pull request 898
+    url: https://github.com/encode/httpx/pull/898
+    file: pull-898.md
+    quote: Reverts encode/httpx#866
+  cites:
+  - path: httpx/_content_streams.py
+    side: new
+    text: content_length = str(len(self.body))
+- date: '2020-04-30'
+  kind: released
+  tab: Released
+  title: Released in HTTPX 0.13.0.dev0
+  text: HTTPX 0.13.0.dev0 shipped it on 30 April 2020.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Release notes
+    url: https://github.com/encode/httpx/blob/bed3d8bd38e0271607013510c216cb94979918b9/CHANGELOG.md
+    file: CHANGELOG-0.13.0.dev0.md
+    quote: All notable changes to this project will be documented in this file.
+provenance:
+  kind: adapted
+  source_label: encode/httpx pull request 866
+  source_url: https://github.com/encode/httpx/pull/866
+  note: 'Cut from `httpx/_content_streams.py` at 430285f5 and 2f146a3f. Shown: `__aiter__`, `__init__`, `__iter__`, `get_headers`,
+    `can_replay`, `close`, `encode`.'
+record:
+  outcome: merged_then_reverted
+  base: 430285f55be7dda017e6b9d710c5e93f26efc67b
+  reviewed: 2f146a3f0d896638797304b78f7a16eaa764549b
+  checked_through: '2026-12-12'
+  review_notes: []
+  later:
+  - date: '2020-04-08'
+    summary: Pull request 898 is reported.
+    url: https://github.com/encode/httpx/pull/898
+  - date: '2020-04-08'
+    summary: Pull request 898 is merged.
+    url: https://github.com/encode/httpx/pull/898
+  - date: '2020-04-30'
+    summary: HTTPX 0.13.0.dev0 is released.
+    url: https://github.com/encode/httpx/blob/bed3d8bd38e0271607013510c216cb94979918b9/CHANGELOG.md

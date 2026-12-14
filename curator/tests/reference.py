@@ -100,7 +100,7 @@ def reference_finding(policy: Policy, profile: Profile, licode: Checkout) -> Fin
     builder = standalone_table_builder(from_store, policy, profile, ReplayGit(from_store, profile.repository), True, "replay", licode.harness())
     lineage = reference_lineage()
     table = builder.build(lineage, profile.window.since)
-    found = next(item for item in trajectories(table, lineage, policy.lineage.chain) if isinstance(item, Consequence))
+    found = next(item for item in trajectories(table, lineage, policy.lineage.chain, None) if isinstance(item, Consequence))
     return Finding(lineage=lineage, table=table, change=found)
 
 

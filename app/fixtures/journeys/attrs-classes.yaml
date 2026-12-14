@@ -1,0 +1,24 @@
+key: attrs-classes
+title: What attrs writes into a class
+destination: Review attrs changes and say what each generated method does.
+introduction: Changes to the parts of attrs that generate methods, validate and convert fields. Each shows the real code with
+  the plumbing cut away.
+service:
+- name: has
+  signature: 'def has(cls):'
+- name: evolve
+  signature: 'def evolve(inst, **changes):'
+- name: test_empty
+  signature: 'def test_empty(self, slots, frozen):'
+- name: test_no_changes
+  signature: 'def test_no_changes(self, C):'
+topics:
+- python
+- attrs
+- dataclasses
+next_step:
+  label: Review historical changes
+  url: /journeys
+  note: Real changes from other projects, with their recorded outcomes.
+cases:
+- attrs-759-recursively-evolve-nested-attrs-classes

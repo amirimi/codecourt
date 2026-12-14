@@ -67,7 +67,7 @@ def held(tmp_path_factory, licode) -> HeldRun:
     sandbox = RecordedSandbox(inner=None, store=store, run_id="held", harness=harness_sha256(licode.harness()))
     suite = suite_tools(store, "held", policy, None)
     table = table_builder(store, policy, profile, adapters.git, sandbox, suite, "held", no_time).build(lineage, profile.window.since)
-    change = next(item for item in trajectories(table, lineage, policy.lineage.chain) if isinstance(item, Held))
+    change = next(item for item in trajectories(table, lineage, policy.lineage.chain, None) if isinstance(item, Held))
     finding = Finding(lineage=lineage, table=table, change=change)
     meter = Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time)
     pipeline = pipeline_over(store, adapters.http, adapters.token, adapters.git, sandbox, suite, recorded_model(store, policy, "held", None), policy, profile, meter, Path("unused"), target, adapters.closed, adapters.now)
