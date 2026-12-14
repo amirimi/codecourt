@@ -1,0 +1,53 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_7c566739b05f25d6",
+      "target": "tests/protocols/test_http.py::test_shutdown_during_streaming_sends_disconnect"
+    },
+    {
+      "id": "pt_84c1ec4e32c64e73",
+      "target": "tests/protocols/test_http.py::test_shutdown_during_streaming_allows_send_before_exit"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "c9a75fb67b2e969253a41ef4ad447e013eee879e",
+      "files": {
+        "httptools-impl.before.py": "9ed9363addb27df3ec906095c7fa0b6321e8eb80076830358fcded7bd3b2b94c",
+        "h11-impl.before.py": "f4c9d01eccdfc5f62a767bd45975a3d11164f9c3a2d49a9c87cb1071d9d9cd24"
+      },
+      "results": {
+        "pt_7c566739b05f25d6": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "repeats": 2
+        },
+        "pt_84c1ec4e32c64e73": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "76200e8610030a1847973157d68657384e2b2bf9",
+      "files": {
+        "httptools-impl.after.py": "218fb1f3291cf68b4740cfd052ee1faed0cbed8736f70ea94e1e6a70e1c25c69",
+        "h11-impl.after.py": "1be0015486276258951517e4cd8fcf024d0a23d3af0786bb452fa012fe186e22"
+      },
+      "results": {
+        "pt_7c566739b05f25d6": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_84c1ec4e32c64e73": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

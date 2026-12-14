@@ -130,7 +130,8 @@ WITH members (journey_key, case_key) AS (
         ('attrs-classes', 'attrs-759-recursively-evolve-nested-attrs-classes'),
         ('httpx-requests', 'httpx-866-add-content-length-header-for-empty-bytestream'),
         ('uvicorn-server', 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance'),
-        ('requests-credentials-4', 'requests-4976-fix-for-response-with-utf-8-bom')
+        ('requests-credentials-4', 'requests-4976-fix-for-response-with-utf-8-bom'),
+        ('uvicorn-server-2', 'uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -186,7 +187,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('attrs-classes', 1, 'attrs-759-recursively-evolve-nested-attrs-classes'),
         ('httpx-requests', 1, 'httpx-866-add-content-length-header-for-empty-bytestream'),
         ('uvicorn-server', 1, 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance'),
-        ('requests-credentials-4', 1, 'requests-4976-fix-for-response-with-utf-8-bom')
+        ('requests-credentials-4', 1, 'requests-4976-fix-for-response-with-utf-8-bom'),
+        ('uvicorn-server-2', 1, 'uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for')
 )
 SELECT
     p.journey_key,

@@ -63,6 +63,9 @@ journeys:
   requests-credentials-4:
     title: "Where credentials go IV: reviewing Requests changes"
     description: "Review one change from the Requests project in psf/requests, about which server receives which credentials, and say what you decide at the end."
+  uvicorn-server-2:
+    title: "How Uvicorn serves a request II: reviewing Uvicorn changes"
+    description: "Review 1 change from Uvicorn on how the server reads requests, sends responses and restarts, then say what the server reads, sends or restarts."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -152,3 +155,7 @@ cases:
     title: "Requests PR 4976: decode UTF-8 text as utf-8-sig"
     description: "This change makes Response.text decode declared UTF-8 as utf-8-sig, so a leading byte-order mark is dropped. You decide if that decoding is right."
     published: 2026-12-13
+  uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for:
+    title: "Uvicorn PR 2829: send http.disconnect on server shutdown"
+    description: "Shutdown now sets shutting_down, so receive() returns http.disconnect for streaming responses. Would you share the disconnect signal for a graceful stop?"
+    published: 2026-12-12
