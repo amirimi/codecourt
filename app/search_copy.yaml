@@ -60,6 +60,9 @@ journeys:
   uvicorn-server:
     title: "How Uvicorn serves a request: reviewing Uvicorn changes"
     description: "Review one Uvicorn change about reloading when watched files other than py files change, then say what the server reads, sends or restarts."
+  requests-credentials-4:
+    title: "Where credentials go IV: reviewing Requests changes"
+    description: "Review one change from the Requests project in psf/requests, about which server receives which credentials, and say what you decide at the end."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -145,3 +148,7 @@ cases:
     title: "Uvicorn PR 646: watch all non-dotted files for reload"
     description: "This change makes the StatReload watcher react to every file not starting with a dot, not just .py files. You decide whether to approve widening it."
     published: 2026-12-12
+  requests-4976-fix-for-response-with-utf-8-bom:
+    title: "Requests PR 4976: decode UTF-8 text as utf-8-sig"
+    description: "This change makes Response.text decode declared UTF-8 as utf-8-sig, so a leading byte-order mark is dropped. You decide if that decoding is right."
+    published: 2026-12-13

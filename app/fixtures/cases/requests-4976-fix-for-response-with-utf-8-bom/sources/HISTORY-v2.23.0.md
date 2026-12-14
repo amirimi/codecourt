@@ -1,0 +1,1 @@
+- Remove defunct reference to `prefetch` in Session `__attrs__` (#5110)

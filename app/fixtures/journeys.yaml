@@ -13,3 +13,4 @@ journeys:
 - attrs-classes
 - httpx-requests
 - uvicorn-server
+- requests-credentials-4

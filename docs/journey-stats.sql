@@ -129,7 +129,8 @@ WITH members (journey_key, case_key) AS (
         ('requests-credentials-3', 'requests-7315-preserve-leading-slashes-in-request-path-url'),
         ('attrs-classes', 'attrs-759-recursively-evolve-nested-attrs-classes'),
         ('httpx-requests', 'httpx-866-add-content-length-header-for-empty-bytestream'),
-        ('uvicorn-server', 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance')
+        ('uvicorn-server', 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance'),
+        ('requests-credentials-4', 'requests-4976-fix-for-response-with-utf-8-bom')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -184,7 +185,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('requests-credentials-3', 1, 'requests-7315-preserve-leading-slashes-in-request-path-url'),
         ('attrs-classes', 1, 'attrs-759-recursively-evolve-nested-attrs-classes'),
         ('httpx-requests', 1, 'httpx-866-add-content-length-header-for-empty-bytestream'),
-        ('uvicorn-server', 1, 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance')
+        ('uvicorn-server', 1, 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance'),
+        ('requests-credentials-4', 1, 'requests-4976-fix-for-response-with-utf-8-bom')
 )
 SELECT
     p.journey_key,
