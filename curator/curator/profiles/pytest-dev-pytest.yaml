@@ -1,0 +1,23 @@
+repository: pytest-dev/pytest
+project: pytest
+previous_names: []
+language: python
+default_branch: main
+package_roots: [src/_pytest, src/pytest]
+test_roots: [testing]
+test_requirements: []
+test_extras: []
+history_file: doc/en/changelog.rst
+tag_pattern: "*"
+bug_labels: ["type: bug", "type: regression"]
+license: MIT
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, datetime, math, warnings, io, operator, os.path, textwrap, inspect, decimal, numbers, uuid, abc, types, pathlib, logging, contextlib, fnmatch, shlex]
+tracks:
+  - key: pytest-collection
+    paths: [src/_pytest/main.py, src/_pytest/python.py, src/_pytest/fixtures.py, src/_pytest/nodes.py, src/_pytest/hookspec.py, src/_pytest/config/__init__.py, src/_pytest/logging.py, src/_pytest/debugging.py, src/_pytest/_code/code.py]
+    title: How pytest finds and runs a test
+    destination: Review pytest changes and say which tests it collects, how it runs them and what it reports.
+    introduction: Changes to the parts of pytest that collect tests, set up fixtures and report failures. Each shows the real code with the plumbing cut away.
+    topics: [python, pytest, testing]
+default_track: pytest-collection

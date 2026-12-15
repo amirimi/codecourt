@@ -1,0 +1,23 @@
+repository: sphinx-doc/sphinx
+project: Sphinx
+previous_names: []
+language: python
+default_branch: master
+package_roots: [sphinx]
+test_roots: [tests]
+test_requirements: []
+test_extras: []
+history_file: CHANGES.rst
+tag_pattern: "v*"
+bug_labels: ["type:bug", "type:regression"]
+license: BSD-2-Clause
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, datetime, math, warnings, io, operator, os.path, textwrap, inspect, decimal, numbers, uuid, abc, types, pathlib, logging, shutil, html, time]
+tracks:
+  - key: sphinx-builds
+    paths: [sphinx/builders/__init__.py, sphinx/builders/linkcheck.py, sphinx/util/fileutil.py, sphinx/ext/intersphinx/_load.py]
+    title: What a Sphinx build writes
+    destination: Review Sphinx changes and say which files a build writes and which links it checks.
+    introduction: Changes to the parts of Sphinx that copy files, load other projects' inventories and check links during a build. Each shows the real code with the plumbing cut away.
+    topics: [python, sphinx, documentation]
+default_track: sphinx-builds

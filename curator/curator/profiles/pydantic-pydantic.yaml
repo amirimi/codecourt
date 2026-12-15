@@ -1,0 +1,23 @@
+repository: pydantic/pydantic
+project: Pydantic
+previous_names: [samuelcolvin/pydantic]
+language: python
+default_branch: main
+package_roots: [pydantic]
+test_roots: [tests]
+test_requirements: []
+test_extras: [email]
+history_file: HISTORY.md
+tag_pattern: "v*"
+bug_labels: ["bug V1", "bug V2"]
+license: MIT
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, datetime, math, warnings, io, operator, os.path, textwrap, inspect, decimal, numbers, uuid, abc, types, json, pathlib, copy]
+tracks:
+  - key: pydantic-models
+    paths: [pydantic/main.py, pydantic/networks.py, pydantic/types.py, pydantic/type_adapter.py, pydantic/functional_validators.py]
+    title: What a Pydantic model accepts and returns
+    destination: Review Pydantic changes and say which values a model accepts and what it writes back out.
+    introduction: Changes to the parts of Pydantic that build models, check values and write JSON and its schema. Each shows the real code with the plumbing cut away.
+    topics: [python, pydantic, data-validation, json]
+default_track: pydantic-models
