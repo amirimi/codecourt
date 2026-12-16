@@ -159,3 +159,7 @@ cases:
     title: "Uvicorn PR 2829: send http.disconnect on server shutdown"
     description: "Shutdown now sets shutting_down, so receive() returns http.disconnect for streaming responses. Would you share the disconnect signal for a graceful stop?"
     published: 2026-12-12
+  grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver:
+    title: "gRPC-Go PR 6923: canonical string from ClientConn.Target()"
+    description: "This change makes ClientConn.Target() and resolver.Address.String() return the parsed canonical target, not the raw dial string. Do you accept it?"
+    published: 2026-12-16
