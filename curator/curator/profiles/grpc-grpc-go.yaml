@@ -1,0 +1,23 @@
+repository: grpc/grpc-go
+project: grpc-go
+previous_names: []
+language: go
+default_branch: master
+package_roots: [.]
+test_roots: []
+test_requirements: []
+test_extras: []
+history_file: CHANGELOG.md
+tag_pattern: "v*"
+bug_labels: ["Type: Bug"]
+license: Apache-2.0
+window: {since: 2020-01-01}
+stdlib_allow: []
+tracks:
+  - key: grpc-go-connections
+    paths: [stream.go, clientconn.go, dialoptions.go, credentials/tls.go, credentials/alts/internal/conn/record.go, credentials/alts/internal/handshaker/handshaker.go, internal/transport/transport.go, internal/transport/http2_client.go]
+    title: What a grpc-go call promises
+    destination: Review grpc-go changes and say what each call, stream or handshake does when its peer misbehaves.
+    introduction: Changes to the parts of grpc-go that open connections, authenticate peers and move messages. Each shows the real code with the plumbing cut away.
+    topics: [go, grpc, http, tls, network]
+default_track: grpc-go-connections

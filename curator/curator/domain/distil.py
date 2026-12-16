@@ -13,17 +13,18 @@ the tests.
 
 from __future__ import annotations
 
-import ast
 import difflib
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from curator.domain.contracts import Capacity, CodeRevisions, Cut, Episode, Excerpt, ExcerptSide, Frozen, Observation, ViewRole, sha256_text, short_id
-from curator.domain.elision import Cutting, Unit, by_name, changed_names, cut, identifiers, line_count, names_in_lines, names_in_ranges, units
+from curator.domain.elision import Cutting, by_name, changed_names, cut, line_count, names_in_lines, names_in_ranges
 from curator.domain import observed
 from curator.domain.hunks import member_lines
 from curator.domain.observed import DECIDING, executed, executed_texts, ran_differently
 from curator.domain.outcome import Abstain
+from curator.domain.readers import reader_at
+from curator.domain.source_shape import SourceReader, Unit
 
 
 class CodeInputs(Frozen):
@@ -131,7 +132,7 @@ def executed_lines(episode: Episode, observations: tuple[Observation, ...]) -> d
 
 def needed_names(episode: Episode, observations: tuple[Observation, ...], path: str, source: str) -> set[str]:
     """The statements and members a run used in this file: those it executed and those the harness read."""
-    found = units(source)
+    found = reader_at(path).units(source)
     needed: set[str] = set()
     for observation in observations:
         if target_path(episode, observation.probe_id) == path:
@@ -147,7 +148,7 @@ def ranked_files(code: CodeInputs, revisions: CodeRevisions, executed: dict[str,
         if path in code.tests or source is None:
             continue
         hits = executed.get(path, set())
-        if names_in_lines(units(source), hits):
+        if names_in_lines(reader_at(path).units(source), hits):
             scored.append((-len(hits), path))
     return tuple(path for _, path in sorted(scored)[:limit])
 
@@ -204,33 +205,34 @@ def differing_lines(episode: Episode, discriminating: tuple[str, ...], code: Cod
     return frozenset(found)
 
 
-def side_lines(source: str, names: set[str], changed: frozenset[int], required: frozenset[int]) -> SideLines:
-    present = by_name(units(source))
-    return {name: member_lines(source, present[name], changed, required) for name in names if name in present}
+def side_lines(reader: SourceReader, source: str, names: set[str], changed: frozenset[int], required: frozenset[int]) -> SideLines:
+    present = by_name(reader.units(source))
+    return {name: member_lines(reader, source, present[name], changed, required) for name in names if name in present}
 
 
 def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path: str, discriminating: tuple[str, ...], compared: tuple[str, str] | None) -> FilePlan:
+    reader = reader_at(path)
     after_source = code.blob(path, revisions.reviewed)
     assert after_source is not None, f"{path} was ranked without its blob at {revisions.reviewed}"
-    altered, removed = changed_names(code.blob(path, revisions.base), after_source)
-    after_units = by_name(units(after_source))
+    altered, removed = changed_names(reader, code.blob(path, revisions.base), after_source)
+    after_units = by_name(reader.units(after_source))
     needed_after = needed_names(episode, all_runs_at(episode, revisions.reviewed), path, after_source)
     executed = needed_names(episode, runs_at(episode, discriminating, revisions.reviewed), path, after_source)
     teaching_source = code.blob(path, revisions.teaching_base)
     before: set[str] = set()
     if teaching_source is not None:
-        teaching_names = set(by_name(units(teaching_source)))
+        teaching_names = set(by_name(reader.units(teaching_source)))
         needed_before = needed_names(episode, all_runs_at(episode, revisions.teaching_base), path, teaching_source)
         before = ((altered | removed) & teaching_names) | needed_before
     differing_after: frozenset[int] = frozenset()
     differing_before: frozenset[int] = frozenset()
     if ran_by_tests(episode):
         differing_after = differing_lines(episode, discriminating, code, compared, path, revisions.reviewed)
-        needed_after = (needed_after & altered) | names_in_lines(units(after_source), set(differing_after))
+        needed_after = (needed_after & altered) | names_in_lines(reader.units(after_source), set(differing_after))
         before &= altered | removed
         if teaching_source is not None:
             differing_before = differing_lines(episode, discriminating, code, compared, path, revisions.teaching_base)
-            before |= names_in_lines(units(teaching_source), set(differing_before))
+            before |= names_in_lines(reader.units(teaching_source), set(differing_before))
     executed_units = [after_units[name] for name in executed if name in after_units]
     removable = sorted(
         (name for name in altered if name in after_units and name not in needed_after | executed),
@@ -239,9 +241,9 @@ def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path
     plan = FilePlan(path=path, after=(altered & set(after_units)) | needed_after, before=before, altered=altered, removable=removable)
     if ran_by_tests(episode):
         old, new = changed_lines_by_side(teaching_source, after_source)
-        plan.inside_after = side_lines(after_source, plan.after, new, differing_after)
+        plan.inside_after = side_lines(reader, after_source, plan.after, new, differing_after)
         if teaching_source is not None:
-            plan.inside_before = side_lines(teaching_source, plan.before, old, differing_before)
+            plan.inside_before = side_lines(reader, teaching_source, plan.before, old, differing_before)
     return plan
 
 
@@ -251,13 +253,14 @@ def changed_line_count(before: str, after: str) -> int:
 
 
 def cuttings(plan: FilePlan, code: CodeInputs, revisions: CodeRevisions) -> tuple[Cutting | None, Cutting]:
+    reader = reader_at(plan.path)
     after_source = code.blob(plan.path, revisions.reviewed)
     assert after_source is not None
     teaching_source = code.blob(plan.path, revisions.teaching_base)
     before = None
     if teaching_source is not None:
-        before = cut(teaching_source, plan.before, plan.inside_before)
-    return before, cut(after_source, plan.after, plan.inside_after)
+        before = cut(reader, teaching_source, plan.before, plan.inside_before)
+    return before, cut(reader, after_source, plan.after, plan.inside_after)
 
 
 def side_text(cutting: Cutting | None) -> str:
@@ -300,37 +303,30 @@ def fitted(plans: list[FilePlan], code: CodeInputs, revisions: CodeRevisions, ca
     return problem
 
 
-def parses(text: str) -> bool:
-    try:
-        ast.parse(text)
-    except SyntaxError:
-        return False
-    return True
-
-
 def ran_at(episode: Episode, path: str, revision: str) -> frozenset[int]:
     """The lines of one file that any run the excerpt must hold executed or used at one revision."""
     return frozenset(executed_lines(episode, all_runs_at(episode, revision)).get(path, set()))
 
 
-def runnable_lines(source: str, names: set[str], changed: frozenset[int], required: frozenset[int]) -> SideLines:
+def runnable_lines(reader: SourceReader, source: str, names: set[str], changed: frozenset[int], required: frozenset[int]) -> SideLines:
     """Each kept member cut to its signature, its changed lines with their context, the lines a run executed and the
     headers of the blocks around them. A member whose cut no longer parses stays whole, so the harness can run it."""
-    inside = side_lines(source, names, changed, required)
-    return {name: lines for name, lines in inside.items() if parses(cut(source, names, {name: lines}).text)}
+    inside = side_lines(reader, source, names, changed, required)
+    return {name: lines for name, lines in inside.items() if reader.parses(cut(reader, source, names, {name: lines}).text)}
 
 
 def trim(plans: list[FilePlan], episode: Episode, code: CodeInputs, revisions: CodeRevisions) -> None:
     """Cut the kept members of a harness excerpt whose whole members do not fit. Every line a run executed stays, so the
     harness runs the excerpt as it ran the file and E7 still sees each line that ran differently."""
     for plan in plans:
+        reader = reader_at(plan.path)
         after_source = code.blob(plan.path, revisions.reviewed)
         assert after_source is not None, f"{plan.path} was planned without its blob at {revisions.reviewed}"
         teaching_source = code.blob(plan.path, revisions.teaching_base)
         old, new = changed_lines_by_side(teaching_source, after_source)
-        plan.inside_after = runnable_lines(after_source, plan.after, new, ran_at(episode, plan.path, revisions.reviewed))
+        plan.inside_after = runnable_lines(reader, after_source, plan.after, new, ran_at(episode, plan.path, revisions.reviewed))
         if teaching_source is not None:
-            plan.inside_before = runnable_lines(teaching_source, plan.before, old, ran_at(episode, plan.path, revisions.teaching_base))
+            plan.inside_before = runnable_lines(reader, teaching_source, plan.before, old, ran_at(episode, plan.path, revisions.teaching_base))
 
 
 def blob_version(episode: Episode, path: str, revision: str) -> str | None:
@@ -355,7 +351,7 @@ def file_names(paths: tuple[str, ...]) -> dict[str, str]:
     names = {}
     for path, stem in zip(paths, stems, strict=True):
         if stems.count(stem) > 1:
-            names[path] = path.removesuffix(".py").replace("/", "-")
+            names[path] = str(PurePosixPath(path).with_suffix("")).replace("/", "-")
         else:
             names[path] = stem
     return names
@@ -364,6 +360,7 @@ def file_names(paths: tuple[str, ...]) -> dict[str, str]:
 def change_excerpt(episode: Episode, cut_record: Cut, code: CodeInputs, plan: FilePlan, name: str, texts: dict[str, str]) -> Excerpt | Gap:
     revisions = cut_record.code
     assert revisions is not None
+    reader = reader_at(plan.path)
     before_cut, after_cut = cuttings(plan, code, revisions)
     after_side = side(episode, plan.path, revisions.reviewed, after_cut, texts)
     if isinstance(after_side, Gap):
@@ -372,7 +369,7 @@ def change_excerpt(episode: Episode, cut_record: Cut, code: CodeInputs, plan: Fi
     members = set(after_cut.names)
     after_source = code.blob(plan.path, revisions.reviewed)
     assert after_source is not None
-    marked = set(after_cut.marked(after_source))
+    marked = set(after_cut.marked(reader, after_source))
     if before_cut is not None:
         found = side(episode, plan.path, revisions.teaching_base, before_cut, texts)
         if isinstance(found, Gap):
@@ -381,7 +378,7 @@ def change_excerpt(episode: Episode, cut_record: Cut, code: CodeInputs, plan: Fi
         members |= set(before_cut.names)
         teaching_source = code.blob(plan.path, revisions.teaching_base)
         assert teaching_source is not None
-        marked |= set(before_cut.marked(teaching_source))
+        marked |= set(before_cut.marked(reader, teaching_source))
     return Excerpt(
         id=short_id("xc", cut_record.id, "change", plan.path),
         kind="change",
@@ -420,9 +417,10 @@ def caller_candidates(code: CodeInputs, revisions: CodeRevisions, plans: list[Fi
         source = code.blob(path, revisions.reviewed)
         if source is None:
             continue
-        present = by_name(units(source))
+        reader = reader_at(path)
+        present = by_name(reader.units(source))
         anchors = [present[name].start for name in shown.get(path, set()) if name in present]
-        hits = [name for name, names in identifiers(source, calls_only=True).items() if names & called and name not in shown.get(path, set())]
+        hits = [name for name, names in reader.identifiers(source, calls_only=True).items() if names & called and name not in shown.get(path, set())]
         hits.sort(key=lambda name: min([abs(present[name].start - anchor) for anchor in anchors] or [0]))
         found.extend((path, name) for name in hits)
     return found
@@ -432,7 +430,7 @@ def caller_view(code: CodeInputs, revisions: CodeRevisions, plans: list[FilePlan
     for path, name in caller_candidates(code, revisions, plans):
         source = code.blob(path, revisions.reviewed)
         assert source is not None
-        cutting = cut(source, {name})
+        cutting = cut(reader_at(path), source, {name})
         if line_count(cutting.text) <= limit:
             return path, cutting
     return None
@@ -448,15 +446,16 @@ def tests_view(code: CodeInputs, revisions: CodeRevisions, plans: list[FilePlan]
         source = code.blob(path, revisions.reviewed)
         if source is None:
             continue
-        altered, _ = changed_names(code.blob(path, revisions.base), source)
-        hits = [name for name, names in identifiers(source, calls_only=False).items() if names & named]
-        hits.sort(key=lambda name: (name not in altered, by_name(units(source))[name].start))
+        reader = reader_at(path)
+        altered, _ = changed_names(reader, code.blob(path, revisions.base), source)
+        hits = [name for name, names in reader.identifiers(source, calls_only=False).items() if names & named]
+        hits.sort(key=lambda name: (name not in altered, by_name(reader.units(source))[name].start))
         chosen: set[str] = set()
         for name in hits:
-            if line_count(cut(source, chosen | {name}).text) <= limit:
+            if line_count(cut(reader, source, chosen | {name}).text) <= limit:
                 chosen.add(name)
         if chosen:
-            return path, cut(source, chosen)
+            return path, cut(reader, source, chosen)
     return None
 
 

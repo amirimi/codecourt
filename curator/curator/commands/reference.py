@@ -10,7 +10,7 @@ from curator.adapters.store import FileStore, WriterLock
 from curator.commands.build import exit_code
 from curator.commands.building import build_function, function_lines
 from curator.commands.records import build_outcome, run_manifest, start_run
-from curator.commands.wiring import building_profile, home, licode_target, live_adapters, pinned_git
+from curator.commands.wiring import home, licode_target, live_adapters, pinned_git, policy_and_profile
 from curator.services.reference import REFERENCE, reference_tree
 
 
@@ -18,7 +18,7 @@ def run_record_reference(arguments: argparse.Namespace) -> int:
     """The reference build, live, into the store: replies already recorded answer from it, and git reads the store's
     full clone as it stands. Freeze the store into `tests/golden/reference-build` afterwards."""
     checkout = open_checkout(arguments.licode)
-    policy, profile = building_profile(REFERENCE.profile)
+    policy, profile = policy_and_profile(REFERENCE.profile)
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         tree = reference_tree(checkout.fixtures(), store.root / "reference" / "fixtures")

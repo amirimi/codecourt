@@ -13,7 +13,8 @@ from typing import Protocol, TypeVar
 
 from pydantic import BaseModel
 
-from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
+from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, Unresolved
+from curator.domain.go_modules import GoModules, ModuleLock
 from curator.domain.profile import Profile
 from curator.domain.runs import ModelCall
 from curator.domain.search_copy import CopyKind, SearchEntry
@@ -139,22 +140,39 @@ class Sandbox(Protocol):
 
 
 @dataclass(frozen=True)
-class SuiteRun:
-    """Tier-2 probes run at one revision with the overlay laid over its tree, in a resolved environment."""
+class PythonSetting:
+    """What a Python revision's tests run in: what its dependency files ask for and the pins that resolved to."""
 
-    revision: str
-    overlay: dict[str, bytes | None]
-    probes: tuple[Probe, ...]
     spec: EnvironmentSpec
     environment: EnvironmentLock
 
 
-class SuiteRunner(Protocol):
-    def run(self, run: SuiteRun) -> tuple[Observation, ...]: ...
+@dataclass(frozen=True)
+class SuiteRun[Setting]:
+    """Tier-2 probes run at one revision with the overlay laid over its tree, in the setting its language needs."""
+
+    revision: str
+    overlay: dict[str, bytes | None]
+    probes: tuple[Probe, ...]
+    setting: Setting
+
+
+class SuiteRunner[Setting](Protocol):
+    def run(self, run: SuiteRun[Setting]) -> tuple[Observation, ...]: ...
+
+
+class Settings[Setting](Protocol):
+    """The setting each revision's tests run in, or why it has none."""
+
+    def at(self, revision: str, probes: tuple[Probe, ...]) -> Setting | Unresolved: ...
 
 
 class Environments(Protocol):
     def resolve(self, spec: EnvironmentSpec) -> EnvironmentLock: ...
+
+
+class ModuleDownloads(Protocol):
+    def resolve(self, modules: GoModules) -> ModuleLock: ...
 
 
 class Trees(Protocol):

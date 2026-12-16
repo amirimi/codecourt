@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 from curator.adapters.licode_contract import open_checkout
 from curator.adapters.store import FileStore, WriterLock
 from curator.commands.building import function_lineage
-from curator.commands.wiring import building_profile, git_over, home, policy_and_profile, standalone_table_builder
+from curator.commands.wiring import git_over, home, policy_and_profile, standalone_table_builder
 from curator.domain.lineage import Lineage, interest
 from curator.services.lineage import ranked_lineages
 from curator.services.table import table_lines
@@ -32,7 +32,7 @@ def lineage_line(index: int, lineage: Lineage, horizon: date) -> str:
 
 def run_table(arguments: argparse.Namespace) -> int:
     checkout = open_checkout(arguments.licode)
-    policy, profile = building_profile(arguments.profile)
+    policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     run_id = f"table-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
     with WriterLock(store.root):

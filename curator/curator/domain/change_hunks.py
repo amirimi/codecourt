@@ -6,11 +6,11 @@ only the chosen hunks applied, so it holds exactly the part of the change a narr
 
 from __future__ import annotations
 
-import ast
 import difflib
 
 from curator.domain.contracts import CodeRevisions, Frozen
 from curator.domain.distil import CodeInputs, Excerpts
+from curator.domain.readers import reader_at
 
 
 class ChangeHunk(Frozen):
@@ -48,14 +48,8 @@ def partial_texts(bases: dict[str, str], hunks: tuple[ChangeHunk, ...], kept: tu
 
 
 def parses(path: str, text: str) -> bool:
-    """Whether a partial Python file is still a program. A file in any other language is taken as it is."""
-    if not path.endswith(".py"):
-        return True
-    try:
-        ast.parse(text)
-    except SyntaxError:
-        return False
-    return True
+    """Whether a partial version of a file is still a program in its language."""
+    return reader_at(path).parses(text)
 
 
 def hunk_lines(hunks: tuple[ChangeHunk, ...]) -> list[str]:

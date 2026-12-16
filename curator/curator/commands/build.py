@@ -15,7 +15,7 @@ from curator.commands.building import build_function, function_lines
 from curator.commands.records import build_outcome, run_manifest, start_run
 from curator.commands.search import searched
 from curator.commands.wiring import (
-    building_profile,
+    policy_and_profile,
     fetched_git,
     home,
     licode_target,
@@ -35,7 +35,7 @@ MODEL_LIMITED_EXIT = 75
 
 def run_build(arguments: argparse.Namespace) -> int:
     checkout = open_checkout(arguments.licode)
-    policy, profile = building_profile(arguments.profile)
+    policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         target = licode_target(store, checkout, profile)
@@ -103,7 +103,7 @@ def run_profile(arguments: argparse.Namespace) -> int:
     model money is spent. A run the model's usage limit ended exits with `MODEL_LIMITED_EXIT`, so its driver waits for
     the reset."""
     checkout = open_checkout(arguments.licode)
-    policy, profile = building_profile(arguments.profile)
+    policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
         adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), fetched_git(store, profile.source), arguments.via)

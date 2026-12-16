@@ -24,8 +24,10 @@ from curator.domain.plan_reading import (
     served_texts,
     shown_before_any_decision,
     shown_code,
+    shown_sources,
     shown_excerpts,
 )
+from curator.domain.readers import reader_at
 from curator.domain.prose_check import (
     backticked,
     follows_template,
@@ -278,10 +280,10 @@ def gate_p8(context: GateContext) -> GateResult:
     return verdict("P8", problems)
 
 
-def code_identifiers(code: tuple[str, ...]) -> set[str]:
+def code_identifiers(code: tuple[tuple[str, str], ...]) -> set[str]:
     found: set[str] = set()
-    for text in code:
-        sources = code_shape.member_sources(text)
+    for path, text in code:
+        sources = code_shape.member_sources(reader_at(path), text)
         if sources is not None:
             found |= {key.rsplit(".", 1)[-1] for key in sources if key.isidentifier()}
         found |= {token for token in tokens(text) if is_identifier_like(token) and token.isidentifier()}
@@ -315,7 +317,7 @@ def gate_p9(context: GateContext) -> GateResult:
     for excerpt in shown_excerpts(plan, evidence):
         forbidden |= {excerpt.path, PurePosixPath(excerpt.path).name}
     problems = [f"the payoff names {name!r}" for name in sorted(forbidden) if whole_word(name, payoff)]
-    problems += [f"the payoff names the identifier {name!r}" for name in sorted(code_identifiers(shown_code(plan, evidence))) if names_identifier(name, payoff)]
+    problems += [f"the payoff names the identifier {name!r}" for name in sorted(code_identifiers(shown_sources(plan, evidence))) if names_identifier(name, payoff)]
     problems += [f"the payoff names the project {name!r}" for name in sorted(bare_names) if names_project(name, payoff)]
     return verdict("P9", problems)
 

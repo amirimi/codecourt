@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 
 from curator.adapters.store import FileStore
-from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, lay_overlay, lay_version_files, observations_of, spec_key, stand_in_metadata
+from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, lay_overlay, lay_version_files, observations_of, python_run_key, spec_key, stand_in_metadata
 from curator.domain.contracts import Probe, ProbeOverlay
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
 from curator.domain.policy import Policy
-from curator.services.ports import ReplayMiss, SuiteRun
+from curator.services.ports import PythonSetting, ReplayMiss, SuiteRun
 
 
 NODE = "tests/test_x.py::test_y"
@@ -26,7 +26,7 @@ def probe() -> Probe:
 
 
 def run() -> SuiteRun:
-    return SuiteRun(revision="base", overlay={"tests/test_x.py": b"def test_y():\n    assert False\n"}, probes=(probe(),), spec=SPEC, environment=LOCK)
+    return SuiteRun(revision="base", overlay={"tests/test_x.py": b"def test_y():\n    assert False\n"}, probes=(probe(),), setting=PythonSetting(spec=SPEC, environment=LOCK))
 
 
 def report(outcome: str, detail: str | None) -> SuiteReport:
@@ -57,7 +57,7 @@ def test_the_stand_in_metadata_names_the_project(tmp_path: Path):
 
 
 def test_replay_refuses_a_run_it_never_recorded(tmp_path: Path):
-    runner = RecordedTestRunner(inner=None, store=FileStore(tmp_path / "store"), run_id="replay", runner="runner", image="image")
+    runner = RecordedTestRunner(inner=None, store=FileStore(tmp_path / "store"), run_id="replay", runner="runner", image="image", key_of=python_run_key)
     with pytest.raises(ReplayMiss):
         runner.run(run())
 
@@ -118,7 +118,7 @@ def prepared(tmp_path: Path, policy: Policy, pins: tuple[str, ...]) -> Path:
     lock = LOCK.model_copy(update={"pins": pins})
     work = tmp_path / "work"
     work.mkdir()
-    runner.prepare(SuiteRun(revision="base", overlay={}, probes=(probe(),), spec=spec, environment=lock), work)
+    runner.prepare(SuiteRun(revision="base", overlay={}, probes=(probe(),), setting=PythonSetting(spec=spec, environment=lock)), work)
     return work
 
 

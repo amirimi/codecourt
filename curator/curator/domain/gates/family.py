@@ -20,7 +20,7 @@ from curator.domain.contracts import (
     Sentence,
 )
 from curator.domain.distil import changed_lines_by_side, compared_revisions
-from curator.domain.elision import changed_names, units
+from curator.domain.elision import changed_names
 from curator.domain.evidence_text import blob_version, excerpt_sides, version_text
 from curator.domain.gates.context import (
     MIN_REPEATS,
@@ -42,6 +42,8 @@ from curator.domain.plan_reading import (
     observation,
     plan_cut,
 )
+from curator.domain.readers import reader_at
+from curator.domain.source_shape import SourceReader
 
 
 ATTRIBUTED = frozenset({"regressed", "introduced_with_target"})
@@ -172,11 +174,11 @@ def gate_e5(context: GateContext) -> GateResult:
     return verdict("E5", excerpt_run_problems(context))
 
 
-def unshown_changes(blob: str, side: ExcerptSide, changed: frozenset[int]) -> list[str]:
+def unshown_changes(reader: SourceReader, blob: str, side: ExcerptSide, changed: frozenset[int]) -> list[str]:
     """The kept members of one side with a changed line that is not shown."""
     kept = lines_in(side.kept)
     covered = kept | lines_in(side.markers)
-    return [unit.name for unit in units(blob) if set(unit.lines()) & covered and (changed & set(unit.lines())) - kept]
+    return [unit.name for unit in reader.units(blob) if set(unit.lines()) & covered and (changed & set(unit.lines())) - kept]
 
 
 def hunk_problems(context: GateContext, probes: tuple[Probe, ...]) -> list[str]:
@@ -199,21 +201,22 @@ def hunk_problems(context: GateContext, probes: tuple[Probe, ...]) -> list[str]:
         if after_text is None:
             problems.append(f"{excerpt.path} has no stored blob at {reviewed[:8]}")
             continue
-        altered, _ = changed_names(before_text, after_text)
+        reader = reader_at(excerpt.path)
+        altered, _ = changed_names(reader, before_text, after_text)
         ran: set[int] = set()
         for probe in probes:
             observed = upstream_observation(evidence, probe.id, reviewed)
             if observed is not None:
                 ran |= executed(probe, observed).get(excerpt.path, frozenset())
         covered = lines_in(excerpt.after.kept) | lines_in(excerpt.after.markers)
-        for unit in units(after_text):
+        for unit in reader.units(after_text):
             span = set(unit.lines())
             if unit.name in altered and span & ran and not span & covered:
                 problems.append(f"{unit.name} of {excerpt.path} changed, ran at {reviewed[:8]} and is not kept")
         old, new = changed_lines_by_side(before_text, after_text)
-        problems.extend(f"{name} of {excerpt.path} at {reviewed[:8]} hides a changed line" for name in unshown_changes(after_text, excerpt.after, new))
+        problems.extend(f"{name} of {excerpt.path} at {reviewed[:8]} hides a changed line" for name in unshown_changes(reader, after_text, excerpt.after, new))
         if excerpt.before is not None and before_text is not None:
-            problems.extend(f"{name} of {excerpt.path} at {before_revision[:8]} hides a changed line" for name in unshown_changes(before_text, excerpt.before, old))
+            problems.extend(f"{name} of {excerpt.path} at {before_revision[:8]} hides a changed line" for name in unshown_changes(reader, before_text, excerpt.before, old))
     return problems
 
 

@@ -21,7 +21,8 @@ from curator.domain.contracts import Observation, Probe, ProbeOverlay, short_id
 from curator.domain.lineage import FunctionChange, Lineage
 from curator.domain.policy import LineagePolicy
 from curator.domain.profile import Profile
-from curator.domain.proposal import added_lines, changed_tests, proposed_calls
+from curator.domain.proposal import added_lines
+from curator.domain.readers import reader_for
 from curator.domain.table import Row, Table, cell_of
 from curator.services.lineage import decoded, is_test_path
 from curator.services.observe import PackageFiles, observe, probe_id
@@ -107,7 +108,7 @@ def change_inputs(git: GitObjects, profile: Profile, lineage: Lineage, change: F
     name = lineage.member.rsplit(".", 1)[-1]
     found: list[tuple[JsonValue, ...]] = []
     for _, before, after in test_files(git, profile, change.sha):
-        for call in proposed_calls(after, {name: name}, added_lines(before, after), limit):
+        for call in reader_for(profile.language).test_calls(after, name, added_lines(before, after), limit):
             if call.added and call.args not in found:
                 found.append(call.args)
     return tuple(found)
@@ -189,7 +190,7 @@ class TableBuilder:
         probes: list[Probe] = []
         for path, before, after in edited:
             data = after.encode()
-            probes.extend(probe_for_test(test, self.profile.repository, change.sha, data, overlay) for test in changed_tests(path, before, after))
+            probes.extend(probe_for_test(test, self.profile.repository, change.sha, data, overlay) for test in reader_for(self.profile.language).changed_tests(path, before, after))
         probes = probes[: self.limits.inputs]
         if not probes:
             return

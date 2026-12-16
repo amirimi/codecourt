@@ -14,7 +14,7 @@ from curator.adapters.sandbox import RecordedSandbox, harness_sha256
 from curator.commands.wiring import (
     Adapters,
     CommandStopped,
-    building_profile,
+    policy_and_profile,
     meter_within,
     pipeline_over,
     recorded_model,
@@ -114,11 +114,11 @@ def held_last(result: Consequence | Held | NoConsequence) -> bool:
 def build_function(adapters: Adapters, profile_key: str, function: str, tree: Path, remaining: float, run_id: str) -> FunctionReport:
     """One function's table, then a build for each behaviour change that was fixed or reverted, then for each that
     held, while the catalogue has room for one. A pair's held changes build nothing."""
-    policy, profile = building_profile(profile_key)
+    policy, profile = policy_and_profile(profile_key)
     store, git = adapters.store, adapters.git
     found, pair = function_lineage(git, profile.source, function)
     sandbox = RecordedSandbox(inner=adapters.inner, store=store, run_id=run_id, harness=harness_sha256(adapters.target.checkout.harness()))
-    suite = suite_tools(store, run_id, policy, adapters.tests)
+    suite = suite_tools(store, run_id, policy, profile, adapters.tests)
     building = Building(adapters=adapters, policy=policy, profile=profile, model=recorded_model(store, policy, run_id, adapters.live), sandbox=sandbox, suite=suite, tree=tree, remaining=remaining)
     table = table_builder(store, policy, profile, git, sandbox, suite, run_id, adapters.stopwatch).build(found, profile.window.since)
     report = FunctionReport(function=function, barren=barren(table))

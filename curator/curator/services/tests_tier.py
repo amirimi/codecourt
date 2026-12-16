@@ -1,14 +1,14 @@
 """The evidence builders of F1 and F2 on the second sandbox tier (docs/curator.md section 7, "The second tier").
 
-Probes are the test functions the fix added or changed. Each revision gets an environment from its own dependency
-inputs and date, resolved to exact pins, and its tests run with the fix's test files laid over its tree. The walk runs
-the same tests further back, and when a commit's parents differ only where their environments differ, it runs the
-parent's code in the commit's environment before it believes the code."""
+Probes are the test functions the fix added or changed, run with the fix's test files laid over each revision's tree.
+A Python revision runs in an environment resolved to exact pins from its own dependency files and date, and a Go
+revision in the modules its own `go.mod` and `go.sum` name."""
 
 from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, field
+from typing import assert_never
 
 from curator.domain.budget import Meter
 from curator.domain.contracts import EvidenceRef, Observation, Probe, ProbeOverlay, short_id, version_id
@@ -18,7 +18,6 @@ from curator.domain.dependencies import (
     METADATA_FILES,
     ROOT_REQUIREMENTS,
     RUNNER_FILES,
-    EnvironmentLock,
     EnvironmentSpec,
     Interpreter,
     Unresolved,
@@ -27,16 +26,19 @@ from curator.domain.dependencies import (
     project_inputs,
 )
 from curator.domain.evidence_text import lines_of, sha256_of
+from curator.domain.go_modules import GoModules, ModuleLock, go_modules, is_module_file
+from curator.domain.observed import target_path
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.domain.proposal import ChangedTest
 from curator.services.observe import PackageFiles, decoded, observe
-from curator.services.ports import Environments, GitObjects, Sandbox, SuiteRun, SuiteRunner
+from curator.services.ports import Environments, GitObjects, ModuleDownloads, PythonSetting, Sandbox, Settings, SuiteRun, SuiteRunner
 
 
 READ = "outcome"
 SOURCE_LAYOUT = "src"
 MOST_DEPENDENCY_FILES = 24
+WHOLE_REPOSITORY = "."
 
 
 def dependency_files(git: GitObjects, revision: str, profile: Profile) -> dict[str, str]:
@@ -110,49 +112,103 @@ def unresolved_observations(probes: tuple[Probe, ...], revision: str, detail: st
 
 
 @dataclass(frozen=True)
-class SuiteTools:
-    """The adapters the second tier runs on, live or replayed."""
+class PythonSuite:
+    """The adapters a Python project's tests run on, live or replayed."""
 
-    runner: SuiteRunner
+    runner: SuiteRunner[PythonSetting]
     environments: Environments
 
 
-@dataclass
-class SecondTier:
-    """The second tier for one episode: environments by revision, and test runs charged to the episode's meter."""
+@dataclass(frozen=True)
+class GoSuite:
+    """The adapters a Go project's tests run on, live or replayed."""
 
-    runner: SuiteRunner
+    runner: SuiteRunner[GoModules]
+    modules: ModuleDownloads
+
+
+SuiteTools = PythonSuite | GoSuite
+
+
+@dataclass
+class PythonSettings:
+    """Each revision's environment, from its own dependency files and date, its resolution charged to the meter."""
+
     environments: Environments
     git: GitObjects
     profile: Profile
     interpreters: tuple[Interpreter, ...]
-    image: str
     meter: Meter
-    specs: dict[str, EnvironmentSpec | Unresolved] = field(default_factory=dict)
-    locks: dict[str, EnvironmentLock | Unresolved] = field(default_factory=dict)
+    found: dict[str, PythonSetting | Unresolved] = field(default_factory=dict)
 
     def spec_at(self, revision: str) -> EnvironmentSpec | Unresolved:
-        if revision not in self.specs:
-            info = self.git.commit(revision)
-            assert info is not None, f"the tests ran at {revision}, which git cannot read"
-            inputs = project_inputs(dependency_files(self.git, revision, self.profile), self.profile.test_requirements, self.profile.test_extras, self.profile.name)
-            self.specs[revision] = environment_spec(inputs, info.committed_at.date(), self.interpreters, source_root(self.git, revision, self.profile))
-        return self.specs[revision]
+        info = self.git.commit(revision)
+        assert info is not None, f"the tests ran at {revision}, which git cannot read"
+        inputs = project_inputs(dependency_files(self.git, revision, self.profile), self.profile.test_requirements, self.profile.test_extras, self.profile.name)
+        return environment_spec(inputs, info.committed_at.date(), self.interpreters, source_root(self.git, revision, self.profile))
 
-    def lock_at(self, revision: str) -> EnvironmentLock | Unresolved:
-        if revision not in self.locks:
-            spec = self.spec_at(revision)
-            if isinstance(spec, Unresolved):
-                self.locks[revision] = spec
-            else:
-                started = self.meter.stopwatch()
-                lock = self.environments.resolve(spec)
-                self.meter.charge_tests(self.meter.stopwatch() - started)
-                if lock.status == "unresolved":
-                    self.locks[revision] = Unresolved(detail=lock.detail)
-                else:
-                    self.locks[revision] = lock
-        return self.locks[revision]
+    def resolved(self, revision: str) -> PythonSetting | Unresolved:
+        spec = self.spec_at(revision)
+        if isinstance(spec, Unresolved):
+            return spec
+        started = self.meter.stopwatch()
+        lock = self.environments.resolve(spec)
+        self.meter.charge_tests(self.meter.stopwatch() - started)
+        if lock.status == "unresolved":
+            return Unresolved(detail=lock.detail)
+        return PythonSetting(spec=spec, environment=lock)
+
+    def at(self, revision: str, probes: tuple[Probe, ...]) -> PythonSetting | Unresolved:
+        if revision not in self.found:
+            self.found[revision] = self.resolved(revision)
+        return self.found[revision]
+
+
+@dataclass
+class GoSettings:
+    """The Go modules that hold a batch's tests at each revision, their download charged to the meter."""
+
+    downloads: ModuleDownloads
+    git: GitObjects
+    go: str
+    meter: Meter
+    files: dict[str, dict[str, str]] = field(default_factory=dict)
+    locks: dict[str, ModuleLock] = field(default_factory=dict)
+
+    def module_files(self, revision: str) -> dict[str, str]:
+        if revision not in self.files:
+            found: dict[str, str] = {}
+            for path in self.git.paths(revision, WHOLE_REPOSITORY):
+                if is_module_file(path):
+                    text = decoded(self.git.blob(revision, path))
+                    assert text is not None, f"git lists {path} at {revision} and cannot read it"
+                    found[path] = text
+            self.files[revision] = found
+        return self.files[revision]
+
+    def at(self, revision: str, probes: tuple[Probe, ...]) -> GoModules | Unresolved:
+        modules = go_modules(self.module_files(revision), tuple(sorted({target_path(probe) for probe in probes})), self.go)
+        if isinstance(modules, Unresolved):
+            return modules
+        if modules.id not in self.locks:
+            started = self.meter.stopwatch()
+            self.locks[modules.id] = self.downloads.resolve(modules)
+            self.meter.charge_tests(self.meter.stopwatch() - started)
+        lock = self.locks[modules.id]
+        if lock.status == "unresolved":
+            return Unresolved(detail=lock.detail)
+        return modules
+
+
+@dataclass
+class SecondTier[Setting]:
+    """The second tier for one episode: each revision's tests run in their own setting, charged to the meter."""
+
+    runner: SuiteRunner[Setting]
+    settings: Settings[Setting]
+    git: GitObjects
+    image: str
+    meter: Meter
 
     def overlay(self, probes: tuple[Probe, ...]) -> dict[str, bytes | None]:
         overlays = {probe.overlay for probe in probes if probe.overlay is not None}
@@ -160,11 +216,12 @@ class SecondTier:
         overlay = overlays.pop()
         return {path: self.git.blob(overlay.revision, path) for path in overlay.paths}
 
-    def run_in(self, probes: tuple[Probe, ...], revision: str, lock: EnvironmentLock) -> tuple[Observation, ...]:
-        spec = self.spec_at(revision)
-        assert not isinstance(spec, Unresolved), "a revision runs only once its own spec resolved"
+    def run_batch(self, batch: tuple[Probe, ...], revision: str, extra: dict[str, bytes]) -> tuple[Observation, ...]:
+        setting = self.settings.at(revision, batch)
+        if isinstance(setting, Unresolved):
+            return unresolved_observations(batch, revision, setting.detail, self.image)
         started = self.meter.stopwatch()
-        found = self.runner.run(SuiteRun(revision=revision, overlay=self.overlay(probes), probes=probes, spec=spec, environment=lock))
+        found = self.runner.run(SuiteRun(revision=revision, overlay={**self.overlay(batch), **extra}, probes=batch, setting=setting))
         self.meter.charge_tests(self.meter.stopwatch() - started)
         return found
 
@@ -172,17 +229,8 @@ class SecondTier:
         """Every probe at one revision with more files laid over it, such as a partial version of the change, each
         observation named by `label` in place of the revision so it never stands for the revision itself."""
         found: list[Observation] = []
-        lock = self.lock_at(revision)
-        for overlay in dict.fromkeys(probe.overlay for probe in probes):
-            batch = tuple(probe for probe in probes if probe.overlay == overlay)
-            if isinstance(lock, Unresolved):
-                ran = unresolved_observations(batch, revision, lock.detail, self.image)
-            else:
-                spec = self.spec_at(revision)
-                assert not isinstance(spec, Unresolved), "a revision runs only once its own spec resolved"
-                started = self.meter.stopwatch()
-                ran = self.runner.run(SuiteRun(revision=revision, overlay={**self.overlay(batch), **extra}, probes=batch, spec=spec, environment=lock))
-                self.meter.charge_tests(self.meter.stopwatch() - started)
+        for batch in by_overlay(probes):
+            ran = self.run_batch(batch, revision, extra)
             found.extend(observation.model_copy(update={"revision": label, "id": short_id("ob", observation.id, label)}) for observation in ran)
         return tuple(found)
 
@@ -190,22 +238,28 @@ class SecondTier:
         """Every probe at every revision, one run per overlay, since each change lays its own test files over the
         revision."""
         found: list[Observation] = []
-        for overlay in dict.fromkeys(probe.overlay for probe in probes):
-            batch = tuple(probe for probe in probes if probe.overlay == overlay)
+        for batch in by_overlay(probes):
             for revision in revisions:
-                lock = self.lock_at(revision)
-                if isinstance(lock, Unresolved):
-                    found.extend(unresolved_observations(batch, revision, lock.detail, self.image))
-                else:
-                    found.extend(self.run_in(batch, revision, lock))
+                found.extend(self.run_batch(batch, revision, {}))
         return tuple(found)
 
 
+def by_overlay(probes: tuple[Probe, ...]) -> tuple[tuple[Probe, ...], ...]:
+    return tuple(tuple(probe for probe in probes if probe.overlay == overlay) for overlay in dict.fromkeys(probe.overlay for probe in probes))
+
 
 def second_tier(tools: SuiteTools | None, git: GitObjects, profile: Profile, policy: Policy, meter: Meter) -> SecondTier | None:
-    if tools is None:
-        return None
-    return SecondTier(runner=tools.runner, environments=tools.environments, git=git, profile=profile, interpreters=policy.tests_sandbox.interpreters, image=policy.tests_sandbox.image, meter=meter)
+    match tools:
+        case None:
+            return None
+        case PythonSuite():
+            python = PythonSettings(environments=tools.environments, git=git, profile=profile, interpreters=policy.tests_sandbox.interpreters, meter=meter)
+            return SecondTier(runner=tools.runner, settings=python, git=git, image=policy.tests_sandbox.image, meter=meter)
+        case GoSuite():
+            go = GoSettings(downloads=tools.modules, git=git, go=policy.go_sandbox.go, meter=meter)
+            return SecondTier(runner=tools.runner, settings=go, git=git, image=policy.go_sandbox.image, meter=meter)
+        case _:
+            assert_never(tools)
 
 
 def observe_probes(probes: tuple[Probe, ...], revisions: tuple[str, ...], sandbox: Sandbox, files: PackageFiles, tier: SecondTier | None) -> tuple[Observation, ...]:

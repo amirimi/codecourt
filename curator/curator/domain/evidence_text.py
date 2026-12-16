@@ -25,6 +25,8 @@ from curator.domain.contracts import (
     SlotLimits,
 )
 from curator.domain.elision import rendered
+from curator.domain.readers import reader_at
+from curator.domain.source_shape import SourceReader
 
 MAX_SAVED_SOURCE = 1500
 LIST_MARKER = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
@@ -109,8 +111,8 @@ def ref_resolves(evidence: Evidence, ref: EvidenceRef) -> bool:
     return version is not None and span is not None and version_intact(evidence, version) and sha256_of(span) == ref.sha256
 
 
-def kept_text(blob: str, kept: tuple[tuple[int, int], ...], markers: tuple[tuple[int, int], ...]) -> str:
-    return rendered(lines_of(blob), kept, markers)
+def kept_text(reader: SourceReader, blob: str, kept: tuple[tuple[int, int], ...], markers: tuple[tuple[int, int], ...]) -> str:
+    return rendered(reader, lines_of(blob), kept, markers)
 
 
 def side_blob(evidence: Evidence, side: ExcerptSide) -> str | None:
@@ -124,10 +126,13 @@ def excerpt_text(evidence: Evidence, side: ExcerptSide) -> str | None:
     stored = evidence.texts.get(side.sha256)
     if stored is not None:
         return stored
-    blob = side_blob(evidence, side)
+    version = evidence.episode.version(side.blob_version)
+    if version is None:
+        return None
+    blob = version_text(evidence, version)
     if blob is None:
         return None
-    return kept_text(blob, side.kept, side.markers)
+    return kept_text(reader_at(blob_path(version)), blob, side.kept, side.markers)
 
 
 def excerpt_sides(excerpt: Excerpt) -> tuple[ExcerptSide, ...]:

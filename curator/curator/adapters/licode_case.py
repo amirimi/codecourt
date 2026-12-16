@@ -65,7 +65,8 @@ from curator.domain.plan_reading import (
     quote_for,
     view_exhibits,
 )
-from curator.domain.profile import Profile
+from curator.domain.profile import Language, Profile
+from curator.domain.readers import reader_at
 
 ADAPTER = "licode_case@1"
 DIRECTIONS: dict[str, str] = {"accept": "carry", "accept_narrower": "narrow", "keep_existing": "keep", "request": "hold"}
@@ -134,12 +135,14 @@ def file_slug(text: str) -> str:
     return cleaned
 
 
-def loader_language(language: str) -> str:
+def loader_language(language: Language) -> str:
     match language:
         case "python":
             return "Python"
+        case "go":
+            return "Go"
         case other:
-            raise ValueError(f"The licode_case adapter has no language name for {other}.")
+            assert_never(other)
 
 
 def loader_event(kind: EventKind) -> str:
@@ -498,9 +501,9 @@ def evidence_side(rendering: Rendering, side_name: str, sides: list[tuple[Excerp
         blob = version_text(evidence, version)
         assert blob is not None
         local = evidence_file(path, side_name, set(files.values()))
-        kept = code_shape.whole_statements(blob, tuple(ranges))
+        kept = reader_at(path).whole_statements(blob, tuple(ranges))
         assert kept is not None, f"{path} at {revision[:8]} does not parse"
-        rendering.add(local, kept_text(blob, kept, ()))
+        rendering.add(local, kept_text(reader_at(path), blob, kept, ()))
         files[path] = local
     results = {found.probe_id: result_of(found) for found in observed}
     return {"files": files, "results": results}

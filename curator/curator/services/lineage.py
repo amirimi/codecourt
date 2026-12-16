@@ -9,7 +9,8 @@ from datetime import date
 from curator.domain.code_shape import changed_line_count
 from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, SuiteEdit, function_change, ranked, suite_edit
 from curator.domain.profile import Source
-from curator.domain.readers import SourceReader, reader_for
+from curator.domain.readers import reader_for
+from curator.domain.source_shape import SourceReader
 from curator.services.observe import under
 from curator.services.ports import CommitInfo, FileCommit, GitObjects
 

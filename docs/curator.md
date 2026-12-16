@@ -56,7 +56,7 @@ Two limits apply to those rows today. The `licode_case` adapter shows a plan wit
 
 ### Limits of the first build
 
-The first language is Python. Other languages wait for a second harness, and a profile for one is refused until then.
+A profile's `language` is Python or Go. The harness runs Python alone, so every row of a Go table is one of a change's own tests, run on the second tier.
 
 Out of scope: cases written for LiCode without a real change; drawing, which stays with the illustrator; and the model-subject experiment Phase 2 describes, which can read a journey's files and bundle without anything further from the curator.
 
@@ -98,14 +98,14 @@ curator/
     domain/     contracts.py families.py rules.py runs.py plan.py placeholders.py elision.py cut.py budget.py outcome.py ...
       gates/    context.py central_claim.py sources.py code_excerpts.py timeline.py prose.py catalogue.py family.py
                 adapter.py registry.py, one module per rule group
-    adapters/   store.py github_rest.py github_graphql.py git_objects.py model.py sandbox.py tests_sandbox.py licode_contract.py
+    adapters/   store.py github_rest.py github_graphql.py git_objects.py model.py sandbox.py tests_sandbox.py go_sandbox.py licode_contract.py
                 licode_environment.py licode_case.py delivery.py package_data.py
     services/   fetch.py assemble.py lineage.py table.py build.py validate.py evaluate.py write.py deliver.py
                 rulebook.py runs.py funnel.py reference.py ...
       compose/  session.py options.py frame.py reveal.py reviews.py repair.py assembly.py plan.py, one module per stage
     commands/   wiring.py building.py records.py and one module per command
     prompts/    frame.md reveal.md review_blind.md review_reveal.md editorial.md, templates rendered by rulebook.py
-    sandbox/    Dockerfile run_probes.py tier2/
+    sandbox/    Dockerfile run_probes.py tier2/ go/
     cli.py      arguments and dispatch
   tests/        unit tests, golden/ captured responses, acceptance/
 app/case_contract.py           the case contract, standard library only, loaded by path
@@ -524,7 +524,7 @@ Each probe runs under a line trace limited to the synthetic module, with a 10 se
 
 ### The second tier
 
-The second tier runs a fix's own tests when the harness ends with `no_discriminating_probe` or `unharnessable`. It runs in this order. Probe proposal takes the test functions the fix added, then those whose code it changed, at most 16, as pytest node ids. Each revision the tests run at gets an environment read from its own files. A provisioning container resolves that environment to exact pins, from wheels and the one source build the policy names, and installs it. A test container then lays the fix's test files over the revision's tree and runs the tests under a line trace.
+The second tier runs a fix's own tests when the harness ends with `no_discriminating_probe` or `unharnessable`, and always for Go, as [Go tests](#go-tests) describes. For Python it runs in this order. Probe proposal takes the test functions the fix added, then those whose code it changed, at most 16, as pytest node ids. Each revision the tests run at gets an environment read from its own files. A provisioning container resolves that environment to exact pins, from wheels and the one source build the policy names, and installs it. A test container then lays the fix's test files over the revision's tree and runs the tests under a line trace.
 
 - **Environment.** Runtime requirements come from `pyproject.toml`, `setup.cfg` and the literal values of `setup.py`, which is read by AST and never run. Test requirements come from the first source that has any: the profile's `test_requirements`, the conventional requirement files, a root `requirements.txt` that names pytest, then tox's base test environment, then the noxfile's test sessions, then `tests_require` with the extras and dependency groups named `test`, `tests` or `testing`, then those named `dev`. A requirement line naming the project expands to its own requirements and the extras it asks for, because the project is never installed. The extras the profile's `test_extras` names join them too, for a project whose CI installs an extra that no test source lists, such as anyio's `trio` backend. It is imported from its source root, with stand-in metadata so `importlib.metadata` finds it. A version module the build backend would generate, which `pyproject.toml` names under hatch's `vcs` hook or `setuptools_scm` and older projects name in `setup.py`'s `use_scm_version`, gets a stand-in when the tree lacks it, so urllib3 imports. The stand-in module and metadata carry the version the environment pins the project itself at, as pytest's does, because pytest's own configuration asks for at least 2.0. Every other project stands in at 0.0.0. The stand-in carries the project's own `pytest11` entry points, read from the same three files, so pytest registers a plugin the project ships, such as anyio's. A `src` layout also has the tree root on its import path after `src/`, so top-level test helpers such as urllib3's `dummyserver` import. `pytest` is always added.
 - **Interpreter and date.** The image holds CPython 3.8 to 3.12. A revision gets the newest one released at least 90 days before its committer date that its `python_requires` admits, or the oldest it admits when none is that old. Nothing is installed that was published after the end of the revision's date in UTC, so a release of that same day counts, or after six months past the interpreter's release when that is later, because packages ship wheels for an interpreter after it comes out. uv offers nothing older than 3.8.
@@ -533,6 +533,18 @@ The second tier runs a fix's own tests when the harness ends with `no_discrimina
 - **Discriminating.** A test discriminates when it fails at the fix's base with an exception other than `TypeError`, `AttributeError`, `NameError`, `ImportError` or `ModuleNotFoundError`, and passes at its head. A `TypeError` whose message is not about the call's arguments counts, since a test can fail on wrong data with one.
 
 A tier-2 case cannot rerun its tests on its own files, so its `evidence/check.py` holds it to what the curator proved upstream, as [section 12](#12-what-the-adapter-writes) says.
+
+### Go tests
+
+A Go batch runs in this order. Each test belongs to the nearest `go.mod` above it. A provisioning container downloads that module's dependencies into a cache. A test container then lays the fix's test files over the revision's tree, compiles each package's tests once, and runs each test alone, twice.
+
+- **Tests.** A test is a function named `Test…` that takes one `*testing.T`, or a method of that shape. A method runs as a subtest of the function in its own package that names a value of its type, as grpc-go's `RunSubTests(t, s{})` and testify's `suite.Run` do. Its probe's target is `<path>::<Type>.<Method>`. Subtests count as one result, failed when any failed.
+- **Modules.** `go mod download` runs with network, compiles nothing and runs no downloaded code. Every revision adds to one cache under `$CURATOR_HOME/go-modules`, because a published version never changes, and the cache is emptied before a download once it passes 30 GiB. All of a repository's module files are laid down, since one module may replace another by its directory. Go workspaces are off.
+- **Toolchain.** `policy.yaml`'s `go_sandbox.go` names the one toolchain every revision runs on, with `GOTOOLCHAIN=local` and vet off. A revision with no `go.mod` above the test, or whose `go` directive names a newer Go, is unobserved.
+- **Runs.** A container has no network, a read-only root, 4 GiB of memory, 4 processors and 300 seconds a batch, with 60 seconds a test. The source tree and the build cache sit in a volume that goes with the container. A package that does not compile in time reads `timeout`.
+- **Failed builds.** Go compiles all of a package's test files together, so one that names a symbol the revision lacks stops them all. The compiler names the file of each error. A test in that file is `errored` with `build`, and its table cell reads `failed build`. A test in any other file of the package is unobserved. So is one whose file lacks only a package from outside the repository, or is declared twice.
+- **Results.** A failure carries `panic` or `fatal error` as its exception when the test crashed, and none otherwise. Its detail is the last message the test logged from a test file. `used` holds the covered lines of every module of the repository. Concurrent code rarely covers the same lines twice, so runs agree when their outcome and exception do, and `used` keeps the lines every agreeing run covered. A crashed test writes no coverage.
+- **Excerpts.** A Go file's units are its declarations, each without the comment above it. A function cut to its hunks keeps both brackets of every block around a shown line, and its markers read `// [12 lines not shown]`. A marker before a closing bracket takes the indentation of the lines it stands for, and a shown function keeps the blank line above its comment.
 
 ### Probes from the table
 
@@ -625,7 +637,7 @@ Rulebook 4 draws challenges from one function's history. `curator lineage` reads
 
 A pair's key is `<path>::<function>@<earlier merge commit>..<later merge commit>`. `curator table` and `curator build` take it in place of a function, and table only the two merge commits after the earlier one's parent. A change that held in a pair's table builds nothing, since the pair exists for its correction. In a pair's table the later commit fixes the earlier one whenever it flips back a row that began there, even a row the earlier change's own tests brought, because the link already names the correction. A function's own table keeps the rule in item 6 of [Lineage and tables](#lineage-and-tables). The reference pair is #6644 then #7315 in Requests, linked through issue #6711, whose body names #6644 as the change that introduced the break.
 
-The search reads Python and Go, as the profile's `language` names. Python files are read with Python's `ast`, and Go files with tree-sitter's Go grammar. A Go function is named by itself and a method as `Receiver.Method`. Two versions of a Go function are the same when their tokens match with comments dropped, and a Go file with a syntax error has no functions. A Go test file ends in `_test.go`, and a file under `vendor` or `testdata` is not the project's source. A package root of `.` holds the whole repository, which suits Go's layout. Only Python repositories are built, so `curator build`, `run` and `table` stop on a Go profile.
+The search reads Python and Go, as the profile's `language` names. Python files are read with Python's `ast`, and Go files with tree-sitter's Go grammar. A Go function is named by itself and a method as `Receiver.Method`. Two versions of a Go function are the same when their tokens match with comments dropped, and a Go file with a syntax error has no functions. A Go test file ends in `_test.go`, and a file under `vendor` or `testdata` is not the project's source. A package root of `.` holds the whole repository, which suits Go's layout.
 
 `policy.yaml`'s `search` section caps one search at 4,000 GitHub requests and 1 GiB of stored responses. GitHub allows 5,000 requests an hour, so a search that GitHub asks to wait past five minutes stops and says when to rerun. The list is paged oldest first, so a rerun revalidates every stored page by its ETag and pays only for new ones.
 
@@ -1240,6 +1252,10 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 13 | `curator deliver` delivers a curated case the base holds as an update when its rebuilt bundle differs, replacing the folder whole | Packaging 607 was rebuilt under the trajectory rules and had to replace its live case |
 | 3, 9, 12 | A decision offers two to four committed options. `accept` and `keep_existing` always appear. `accept_narrower` appears only as hunks the frame names, which code builds and runs, and `request` only in a participant's own words. `defer` is gone. Every response states its option's cost, U5 refuses a one-sided one, and LiCode accepts two to four directions | The owner read packaging 607 and found that a narrower version and a hold let a reader avoid committing, while the outcome always vindicated them and their own costs were never shown |
 | 15 | The reference build is `should_strip_auth`'s table: 4718 `fixed` by 4851 gives one journey, and 4851 stops as `held` | The reference stays the Requests episode, reached from the function's history |
+| 7 | A Go package's tests are compiled once with `go test -c`, and each test then runs from that binary. The Go spec said `go test -run` with `-json` for each test | One compile serves every test of the package and both runs of each, within the batch limit |
+| 7 | Go revisions share one module cache. The Go spec said one cache for each `go.sum` | A published module version never changes, so a shared cache holds the same files once |
+| 7 | A method that a Go suite runs as a subtest counts as a test | grpc-go's tests are mostly methods, and it holds 82 of the 187 pairs the Go search found |
+| 7 | Runs of a Go test agree on their outcome and exception, and `used` keeps the lines every agreeing run covered | Concurrent code covers different lines in each run |
 
 ### Feasibility answers
 

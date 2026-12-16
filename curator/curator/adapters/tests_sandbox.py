@@ -1,4 +1,4 @@
-"""The second sandbox tier: environments resolved and installed with network, from wheels and the source builds the
+"""The second sandbox tier for Python: environments resolved and installed with network, from wheels and the source builds the
 policy names, test runs with none, and the recording twins whose results replay from the store with no Docker.
 
 Provisioning runs `provision.py` in the tier-2 image as the owner's user, with the uv cache and the environment
@@ -17,7 +17,7 @@ import stat
 import subprocess
 import tempfile
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
@@ -30,7 +30,7 @@ from curator.domain.contracts import Frozen, Observation, ObservationOutcome, sh
 from curator.domain.dependencies import METADATA_FILES, PLUGIN_GROUP, EnvironmentLock, EnvironmentSpec, generated_version_files, lock_id, pinned_version
 from curator.domain.policy import SuiteSandboxPolicy
 from curator.domain.pytest_options import OPTION_READERS, plugin_options
-from curator.services.ports import ReplayMiss, Store, SuiteRun, Trees
+from curator.services.ports import PythonSetting, ReplayMiss, Store, SuiteRun, SuiteRunner, Trees
 
 
 TIER2 = resources.files("curator").joinpath("sandbox", "tier2")
@@ -40,7 +40,7 @@ PROVISION_SECONDS = 900
 READY = ".ready"
 
 
-def runner_sha256() -> str:
+def python_runner_sha256() -> str:
     digest = hashlib.sha256()
     for name in RUNNER_FILES:
         digest.update((TIER2 / name).read_bytes())
@@ -265,11 +265,11 @@ def comparable(result: SuiteResult) -> tuple[object, ...]:
     return (result.outcome, result.exception, result.detail, result.used)
 
 
-def failed_results(run: SuiteRun, outcome: ObservationOutcome, detail: str) -> SuiteReport:
+def failed_results[Setting](run: SuiteRun[Setting], outcome: ObservationOutcome, detail: str) -> SuiteReport:
     return SuiteReport(results=tuple(SuiteResult(node=probe.target, outcome=outcome, exception=None, detail=detail[:200], used={}) for probe in run.probes))
 
 
-def observations_of(reports: list[SuiteReport], run: SuiteRun, image: str, runner: str) -> tuple[Observation, ...]:
+def observations_of(reports: list[SuiteReport], run: SuiteRun[PythonSetting], image: str, runner: str) -> tuple[Observation, ...]:
     assert reports, "a batch runs at least once"
     first = {result.node: result for result in reports[0].results}
     found = []
@@ -278,7 +278,7 @@ def observations_of(reports: list[SuiteReport], run: SuiteRun, image: str, runne
         agreeing = sum(1 for report in reports if any(other.node == probe.target and comparable(other) == comparable(result) for other in report.results))
         found.append(
             Observation(
-                id=short_id("ob", probe.id, run.revision, run.environment.id, runner),
+                id=short_id("ob", probe.id, run.revision, run.setting.environment.id, runner),
                 probe_id=probe.id,
                 revision=run.revision,
                 outcome=result.outcome,
@@ -289,7 +289,7 @@ def observations_of(reports: list[SuiteReport], run: SuiteRun, image: str, runne
                 used=result.used,
                 harness_sha256=runner,
                 image=image,
-                environment=run.environment.id,
+                environment=run.setting.environment.id,
                 repeats=agreeing,
             )
         )
@@ -320,25 +320,25 @@ class DockerTestRunner:
             self.policy.image, "/env/bin/python", "/opt/curator/run_tests.py",
         ]
 
-    def prepare(self, run: SuiteRun, work: Path) -> None:
+    def prepare(self, run: SuiteRun[PythonSetting], work: Path) -> None:
         tree = work / "tree"
         tree.mkdir()
         self.trees.export(run.revision, tree)
         lay_overlay(tree, run.overlay)
-        version = pinned_version(run.spec.project, run.environment.pins)
+        version = pinned_version(run.setting.spec.project, run.setting.environment.pins)
         lay_version_files(tree, version)
-        stand_in_metadata(work / "meta", run.spec.project, version, run.spec.plugins)
+        stand_in_metadata(work / "meta", run.setting.spec.project, version, run.setting.spec.plugins)
         request = {
             "nodes": [probe.target for probe in run.probes],
             "overlay": sorted(run.overlay),
             "test_seconds": self.policy.test_seconds,
-            "source_root": run.spec.source_root,
+            "source_root": run.setting.spec.source_root,
             "plugins": list(plugin_options(texts_in(tree, OPTION_READERS))),
         }
         (work / "request.json").write_text(json.dumps(request, sort_keys=True))
         world_readable(work)
 
-    def run_once(self, run: SuiteRun, work: Path, environment: Path) -> SuiteReport:
+    def run_once(self, run: SuiteRun[PythonSetting], work: Path, environment: Path) -> SuiteReport:
         name = f"curator-tests-{uuid.uuid4().hex[:12]}"
         output = docker_output(self.command(work, environment, name), self.policy.batch_seconds + STARTUP_SECONDS)
         subprocess.run(["docker", "rm", "--force", name], capture_output=True, check=False)
@@ -352,8 +352,8 @@ class DockerTestRunner:
             return failed_results(run, "harness_error", "the runner answered other tests than were asked")
         return report
 
-    def run(self, run: SuiteRun) -> tuple[Observation, ...]:
-        environment = self.environments.installed(run.environment)
+    def run(self, run: SuiteRun[PythonSetting]) -> tuple[Observation, ...]:
+        environment = self.environments.installed(run.setting.environment)
         if isinstance(environment, str):
             return observations_of([failed_results(run, "harness_error", f"the environment did not install: {environment}")], run, self.policy.image, self.runner)
         with tempfile.TemporaryDirectory(prefix="curator-tests-") as temporary:
@@ -364,25 +364,36 @@ class DockerTestRunner:
         return observations_of(reports, run, self.policy.image, self.runner)
 
 
-def run_key(run: SuiteRun, runner: str, image: str) -> str:
-    overlay = sorted((path, hashlib.sha256(data).hexdigest() if data is not None else None) for path, data in run.overlay.items())
-    material = json.dumps(["tests", sorted(probe.target for probe in run.probes), run.revision, overlay, run.environment.id, run.spec.project, run.spec.source_root, runner, image])
+def overlay_hashes(overlay: dict[str, bytes | None]) -> list[tuple[str, str | None]]:
+    found: list[tuple[str, str | None]] = []
+    for path, data in sorted(overlay.items()):
+        digest = None
+        if data is not None:
+            digest = hashlib.sha256(data).hexdigest()
+        found.append((path, digest))
+    return found
+
+
+def python_run_key(run: SuiteRun[PythonSetting], runner: str, image: str) -> str:
+    overlay = overlay_hashes(run.overlay)
+    material = json.dumps(["tests", sorted(probe.target for probe in run.probes), run.revision, overlay, run.setting.environment.id, run.setting.spec.project, run.setting.spec.source_root, runner, image])
     return hashlib.sha256(material.encode()).hexdigest()
 
 
 @dataclass(frozen=True)
-class RecordedTestRunner:
+class RecordedTestRunner[Setting]:
     """Answers a test batch from the store's jobs when its key was recorded, else runs it and records the answer.
     With no inner runner it is pure replay."""
 
-    inner: DockerTestRunner | None
+    inner: SuiteRunner[Setting] | None
     store: Store
     run_id: str
     runner: str
     image: str
+    key_of: Callable[[SuiteRun[Setting], str, str], str]
 
-    def run(self, run: SuiteRun) -> tuple[Observation, ...]:
-        key = run_key(run, self.runner, self.image)
+    def run(self, run: SuiteRun[Setting]) -> tuple[Observation, ...]:
+        key = self.key_of(run, self.runner, self.image)
         stored = self.store.find_job(key)
         if stored is None:
             if self.inner is None:

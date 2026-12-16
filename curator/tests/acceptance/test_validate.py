@@ -18,10 +18,11 @@ from curator.domain.contracts import (
     Finding,
     Sentence,
 )
-from curator.domain.evidence_text import kept_text, sha256_of
+from curator.domain.evidence_text import excerpt_text, kept_text, sha256_of
 from curator.domain.families import LINEAGE
 from curator.domain.gates.registry import GATES
 from curator.domain.outcome import UNIVERSAL_GATES
+from curator.domain.python_reader import PythonReader
 from curator.services.validate import first_failure
 from tests.acceptance import edits
 from tests.acceptance.edits import Run
@@ -85,7 +86,7 @@ def one_excerpt_line_altered() -> Run:
 def members_reordered() -> Run:
     found = edits.excerpt(PAIR.first, "ex_4718_sessions")
     blob = PAIR.first.evidence.texts[edits.version(PAIR.first, found.after.blob_version).object_sha256]
-    text = kept_text(blob, ((16, 16), (93, 96), (247, 265), (133, 133), (118, 132)), ())
+    text = kept_text(PythonReader(), blob, ((16, 16), (93, 96), (247, 265), (133, 133), (118, 132)), ())
     return first(excerpt_text_swapped(PAIR.first, "ex_4718_sessions", text))
 
 
@@ -93,7 +94,7 @@ def statement_inside_function_removed() -> Run:
     found = edits.excerpt(PAIR.first, "ex_4718_sessions")
     blob = PAIR.first.evidence.texts[edits.version(PAIR.first, found.after.blob_version).object_sha256]
     kept = ((16, 16), (93, 96), (118, 133), (247, 259), (262, 265))
-    text = kept_text(blob, kept, ())
+    text = kept_text(PythonReader(), blob, kept, ())
     side = found.after.model_copy(update={"kept": kept, "sha256": sha256_of(text)})
     return first(edits.edit_excerpt(PAIR.first, found.model_copy(update={"after": side}), {side.sha256: text}))
 
@@ -109,7 +110,7 @@ def rebuild_auth_marked(journey: Journey, marked: tuple[str, ...]) -> Journey:
     blob = journey.evidence.texts[edits.version(journey, found.after.blob_version).object_sha256]
     kept = ((16, 16), (93, 96), (118, 133), (247, 257))
     markers = ((258, 265),)
-    text = kept_text(blob, kept, markers)
+    text = kept_text(PythonReader(), blob, kept, markers)
     side = found.after.model_copy(update={"kept": kept, "markers": markers, "sha256": sha256_of(text)})
     return edits.edit_excerpt(journey, found.model_copy(update={"after": side, "marked": marked}), {side.sha256: text})
 
@@ -299,7 +300,7 @@ def kept_sides(kept_before: tuple[tuple[int, int], ...], kept_after: tuple[tuple
     for name, made, kept in (("before", found.before, kept_before), ("after", found.after, kept_after)):
         assert made is not None
         blob = journey.evidence.texts[edits.version(journey, made.blob_version).object_sha256]
-        text = kept_text(blob, kept, ())
+        text = kept_text(PythonReader(), blob, kept, ())
         sides[name] = made.model_copy(update={"kept": kept, "sha256": sha256_of(text)})
         texts[sides[name].sha256] = text
     return first(edits.edit_excerpt(journey, found.model_copy(update=sides), texts))
@@ -428,3 +429,10 @@ def test_a_report_beat_with_no_claim_into_the_report_is_refused_in_its_text_slot
     found = edits.gate(edits.results(first(edits.edit_beat(PAIR.first, "b_report", {"prose": prose})), policy, limits), "E6")
     assert not found.passed
     assert "b_report.text says what the report describes" in found.detail
+
+
+def test_an_excerpt_without_stored_text_is_cut_from_its_blob_again():
+    found = edits.excerpt(PAIR.first, "ex_4718_sessions")
+    evidence = PAIR.first.evidence
+    texts = {key: text for key, text in evidence.texts.items() if key != found.after.sha256}
+    assert excerpt_text(evidence.model_copy(update={"texts": texts}), found.after) == evidence.texts[found.after.sha256]
