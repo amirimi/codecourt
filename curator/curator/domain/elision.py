@@ -187,6 +187,13 @@ def changed_names(reader: SourceReader, before: str | None, after: str) -> tuple
     return altered, removed
 
 
+def shared_units(reader: SourceReader, before: str, after: str) -> tuple[tuple[str, Unit, Unit], ...]:
+    """The statements and members both revisions hold with the same text, each by name with its unit at either one."""
+    before_texts, after_texts = statement_texts(reader, before), statement_texts(reader, after)
+    before_units, after_units = by_name(reader.units(before)), by_name(reader.units(after))
+    return tuple((name, before_units[name], after_units[name]) for name, text in after_texts.items() if before_texts.get(name) == text)
+
+
 def is_elided_from(excerpt: str, source: str) -> bool:
     """Every line of the excerpt appears in the source, in order."""
     remaining = iter(source.splitlines())

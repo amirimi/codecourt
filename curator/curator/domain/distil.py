@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from curator.domain.contracts import Capacity, CodeRevisions, Cut, Episode, Excerpt, ExcerptSide, Frozen, Observation, ViewRole, sha256_text, short_id
-from curator.domain.elision import Cutting, by_name, changed_names, cut, line_count, names_in_lines, names_in_ranges
+from curator.domain.elision import Cutting, by_name, changed_names, cut, line_count, names_in_lines, names_in_ranges, shared_units
 from curator.domain import observed
 from curator.domain.hunks import member_lines
 from curator.domain.observed import DECIDING, executed, executed_texts, ran_differently
@@ -210,6 +210,27 @@ def side_lines(reader: SourceReader, source: str, names: set[str], changed: froz
     return {name: member_lines(reader, source, present[name], changed, required) for name in names if name in present}
 
 
+def shown_inside(unit: Unit, names: set[str], inside: SideLines) -> frozenset[int]:
+    """The lines of one unit a side shows, counted from the unit's first line."""
+    if unit.name not in names:
+        return frozenset()
+    return frozenset(line - unit.start for line in inside.get(unit.name, frozenset(unit.lines())))
+
+
+def show_on_both_sides(plan: FilePlan, reader: SourceReader, before: str, after: str) -> None:
+    """Show each kept member that has the same text on both sides with the same lines on both, those either side
+    needs. A member shown on one side alone would read as code the change added or removed."""
+    for name, old, new in shared_units(reader, before, after):
+        if name not in plan.before | plan.after:
+            continue
+        needed = shown_inside(old, plan.before, plan.inside_before) | shown_inside(new, plan.after, plan.inside_after)
+        shown = member_lines(reader, after, new, frozenset(), frozenset(line + new.start for line in needed))
+        plan.before.add(name)
+        plan.after.add(name)
+        plan.inside_after[name] = shown
+        plan.inside_before[name] = frozenset(line - new.start + old.start for line in shown)
+
+
 def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path: str, discriminating: tuple[str, ...], compared: tuple[str, str] | None) -> FilePlan:
     reader = reader_at(path)
     after_source = code.blob(path, revisions.reviewed)
@@ -244,6 +265,8 @@ def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path
         plan.inside_after = side_lines(reader, after_source, plan.after, new, differing_after)
         if teaching_source is not None:
             plan.inside_before = side_lines(reader, teaching_source, plan.before, old, differing_before)
+    if teaching_source is not None:
+        show_on_both_sides(plan, reader, teaching_source, after_source)
     return plan
 
 
@@ -327,6 +350,7 @@ def trim(plans: list[FilePlan], episode: Episode, code: CodeInputs, revisions: C
         plan.inside_after = runnable_lines(reader, after_source, plan.after, new, ran_at(episode, plan.path, revisions.reviewed))
         if teaching_source is not None:
             plan.inside_before = runnable_lines(reader, teaching_source, plan.before, old, ran_at(episode, plan.path, revisions.teaching_base))
+            show_on_both_sides(plan, reader, teaching_source, after_source)
 
 
 def blob_version(episode: Episode, path: str, revision: str) -> str | None:

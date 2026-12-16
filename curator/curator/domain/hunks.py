@@ -5,7 +5,7 @@ marker line. A member that is no function is kept whole."""
 
 from __future__ import annotations
 
-from curator.domain.elision import unshown_runs
+from curator.domain.elision import shared_units, unshown_runs
 from curator.domain.source_shape import Ranges, SourceReader, Unit, span
 
 CONTEXT_LINES = 3
@@ -43,6 +43,18 @@ def member_lines(reader: SourceReader, source: str, unit: Unit, changed: frozens
         if grown == shown:
             return frozenset(shown)
         shown = grown
+
+
+def uneven_members(reader: SourceReader, before: str, after: str, kept_before: frozenset[int], kept_after: frozenset[int]) -> tuple[str, ...]:
+    """The members with the same text at both revisions that the two sides show with different lines, which a diff of
+    the sides would mark as the change's own."""
+    uneven: list[str] = []
+    for name, old, new in shared_units(reader, before, after):
+        shown_before = {line - old.start for line in kept_before & frozenset(old.lines())}
+        shown_after = {line - new.start for line in kept_after & frozenset(new.lines())}
+        if shown_before != shown_after:
+            uneven.append(name)
+    return tuple(uneven)
 
 
 def marker_problem(reader: SourceReader, source: str, kept: Ranges, markers: Ranges) -> str | None:
