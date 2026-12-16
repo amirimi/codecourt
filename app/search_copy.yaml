@@ -66,6 +66,12 @@ journeys:
   uvicorn-server-2:
     title: "How Uvicorn serves a request II: reviewing Uvicorn changes"
     description: "Review 1 change from Uvicorn on how the server reads requests, sends responses and restarts, then say what the server reads, sends or restarts."
+  aiohttp-connections:
+    title: "What aiohttp sends and reads: connection changes"
+    description: "You review one aiohttp change about how WebSocket control frames treat the RSV1 bit, then say what each side of the connection sends, reads or routes."
+  sphinx-builds:
+    title: "What a Sphinx build writes: reviewing Sphinx link checks"
+    description: "Review one change from Sphinx to link checking and redirects, then say which files a build writes and which links it checks."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -162,4 +168,8 @@ cases:
   aiohttp-14007-ignore-rsv1-on-websocket-control-frames:
     title: "aiohttp PR 14007: ignore RSV1 on websocket control frames"
     description: "This change makes the WebSocket reader ignore RSV1 on control frames instead of raising a protocol error. You decide whether to tolerate or reject them."
+    published: 2026-12-16
+  sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di:
+    title: "Sphinx PR 13452: warn on all redirects with empty allowlist"
+    description: "A sentinel default makes an empty linkcheck_allowed_redirects warn on every redirect. You decide whether to adopt it or keep the truthiness check."
     published: 2026-12-16

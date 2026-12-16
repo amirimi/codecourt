@@ -16,3 +16,4 @@ journeys:
 - requests-credentials-4
 - uvicorn-server-2
 - aiohttp-connections
+- sphinx-builds
