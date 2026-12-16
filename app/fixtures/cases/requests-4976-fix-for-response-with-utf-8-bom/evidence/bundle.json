@@ -2255,7 +2255,31 @@
             587
           ],
           [
-            852,
+            596,
+            597
+          ],
+          [
+            646,
+            646
+          ],
+          [
+            733,
+            734
+          ],
+          [
+            751,
+            753
+          ],
+          [
+            767,
+            769
+          ],
+          [
+            828,
+            830
+          ],
+          [
+            845,
             854
           ],
           [
@@ -2265,6 +2289,26 @@
         ],
         "markers": [
           [
+            598,
+            645
+          ],
+          [
+            735,
+            750
+          ],
+          [
+            754,
+            766
+          ],
+          [
+            770,
+            796
+          ],
+          [
+            831,
+            844
+          ],
+          [
             855,
             871
           ],
@@ -2273,7 +2317,7 @@
             889
           ]
         ],
-        "sha256": "71fb8cd704f3ead95c48b9599b077ea38757564fb6229ca2203a59efb80b624a"
+        "sha256": "45238f5d2a99245fa532e899afed33af216fee38f26e78ef08949923d1489289"
       },
       "after": {
         "schema_version": 1,
@@ -2313,8 +2357,8 @@
             854
           ],
           [
-            873,
-            881
+            872,
+            882
           ]
         ],
         "markers": [
@@ -2340,14 +2384,14 @@
           ],
           [
             855,
-            872
+            871
           ],
           [
-            882,
+            883,
             892
           ]
         ],
-        "sha256": "647179401c87f5216cb190610fbfd85638b274325ddfa481ee190c6827aee9b5"
+        "sha256": "d5905c46053e5393c07181e8031414ae8b41a04e6ca676f992a2c91821baea2c"
       },
       "members": [
         "Response.__init__",
@@ -16134,7 +16178,7 @@
       "cites": [
         "`text` kept a leading BOM; now `utf-8` is decoded as `utf-8-sig`."
       ],
-      "note": "Before, the declared encoding was used directly so a BOM decoded to ﻿; after, an encoding of utf-8 maps to utf-8-sig. Both are true of the shown lines."
+      "note": "Before, the declared encoding was used directly so a BOM decoded to \ufeff; after, an encoding of utf-8 maps to utf-8-sig. Both are true of the shown lines."
     },
     {
       "schema_version": 1,
@@ -16181,7 +16225,7 @@
       "cites": [
         "24"
       ],
-      "note": "At the merged head of 5353 the BOM test failed with the ﻿ assertion, so the BOM is back in the text."
+      "note": "At the merged head of 5353 the BOM test failed with the \ufeff assertion, so the BOM is back in the text."
     },
     {
       "schema_version": 1,

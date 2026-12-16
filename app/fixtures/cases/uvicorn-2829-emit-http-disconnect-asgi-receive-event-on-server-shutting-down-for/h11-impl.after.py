@@ -37,7 +37,8 @@ class RequestResponseCycle:
         message_event: asyncio.Event,
         on_response: Callable[..., None],
     ) -> None:
-        # [12 lines not shown]
+        # [11 lines not shown]
+        # Connection state
         self.disconnected = False
         self.keep_alive = True
         self.waiting_for_100_continue = conn.they_are_waiting_for_100_continue

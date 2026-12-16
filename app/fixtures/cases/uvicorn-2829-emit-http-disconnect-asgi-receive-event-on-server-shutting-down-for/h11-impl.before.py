@@ -1,5 +1,14 @@
 class H11Protocol(asyncio.Protocol):
 
+    def handle_events(self) -> None:
+        while True:
+            # [19 lines not shown]
+            elif isinstance(event, h11.Request):
+                # [57 lines not shown]
+                if sys.version_info >= (3, 11):  # pragma: py-lt-311
+                    task = self.loop.create_task(self.cycle.run_asgi(app), context=contextvars.Context())
+                    # [22 lines not shown]
+
     def shutdown(self) -> None:
         """
         Called by the server to commence a graceful shutdown.

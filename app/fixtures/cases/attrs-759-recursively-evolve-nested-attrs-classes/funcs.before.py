@@ -1,3 +1,8 @@
+def has(cls):
+    # [8 lines not shown]
+    return getattr(cls, "__attrs_attrs__", None) is not None
+
+
 def evolve(inst, **changes):
     """
     Create a new instance, based on *inst* with *changes* applied.

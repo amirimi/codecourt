@@ -28,7 +28,8 @@ class Response(object):
 
     @property
     def text(self):
-        # [18 lines not shown]
+        # [17 lines not shown]
+
         # Fallback to auto-detected encoding.
         if self.encoding is None:
             encoding = self.apparent_encoding
@@ -38,4 +39,5 @@ class Response(object):
 
         # Decode unicode from given encoding.
         try:
-        # [11 lines not shown]
+            content = str(self.content, encoding, errors='replace')
+            # [10 lines not shown]

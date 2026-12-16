@@ -45,7 +45,8 @@ class RequestResponseCycle:
         keep_alive: bool,
         on_response: Callable[..., None],
     ):
-        # [11 lines not shown]
+        # [10 lines not shown]
+        # Connection state
         self.disconnected = False
         self.keep_alive = keep_alive
         self.waiting_for_100_continue = expect_100_continue
