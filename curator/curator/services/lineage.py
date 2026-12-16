@@ -7,21 +7,23 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from curator.domain.code_shape import changed_line_count
-from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, SuiteEdit, function_change, function_trees, ranked, suite_edit
+from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, SuiteEdit, function_change, ranked, suite_edit
 from curator.domain.profile import Source
+from curator.domain.readers import SourceReader, reader_for
 from curator.services.observe import under
 from curator.services.ports import CommitInfo, FileCommit, GitObjects
 
 
 def is_test_path(path: str, source: Source) -> bool:
-    name = path.rsplit("/", 1)[-1]
-    return path.endswith(".py") and (under(path, source.test_roots) or name.startswith("test_") or name.endswith("_test.py"))
+    reader = reader_for(source.language)
+    return reader.is_source(path) and (under(path, source.test_roots) or reader.is_test_file(path))
 
 
 def package_files(git: GitObjects, head: str, source: Source) -> tuple[str, ...]:
+    reader = reader_for(source.language)
     found: list[str] = []
     for root in source.package_roots:
-        found.extend(path for path in git.paths(head, root) if path.endswith(".py") and not is_test_path(path, source))
+        found.extend(path for path in git.paths(head, root) if reader.is_source(path) and not is_test_path(path, source))
     return tuple(sorted(set(found)))
 
 
@@ -67,7 +69,7 @@ class Touch:
     kind: ChangeKind
 
 
-def touches(git: GitObjects, log: tuple[FileCommit, ...]) -> dict[str, list[Touch]]:
+def touches(git: GitObjects, reader: SourceReader, log: tuple[FileCommit, ...]) -> dict[str, list[Touch]]:
     """For each function in a file's history, the commits that created or changed its syntax tree, oldest first."""
     found: dict[str, list[Touch]] = {}
     previous: dict[str, str] = {}
@@ -76,7 +78,7 @@ def touches(git: GitObjects, log: tuple[FileCommit, ...]) -> dict[str, list[Touc
         if source is None:
             previous = {}
             continue
-        current = function_trees(source)
+        current = reader.function_trees(source)
         for name, tree in current.items():
             if name not in previous:
                 if name not in found:
@@ -98,11 +100,12 @@ def lineage_of(path: str, member: str, items: list[Touch], history: History) -> 
 def lineages(git: GitObjects, source: Source, head: str, paths: tuple[str, ...]) -> tuple[Lineage, ...]:
     """The lineage of every function under the given files at `head`, or under the whole package when none is given."""
     history = History(git=git, source=source)
+    reader = reader_for(source.language)
     files = paths or package_files(git, head, source)
     found: list[Lineage] = []
     for path in files:
-        standing = function_trees(decoded(git.blob(head, path)) or "")
-        for member, items in touches(git, git.file_log(head, path)).items():
+        standing = reader.function_trees(decoded(git.blob(head, path)) or "")
+        for member, items in touches(git, reader, git.file_log(head, path)).items():
             if member in standing:
                 found.append(lineage_of(path, member, items, history))
     return tuple(found)

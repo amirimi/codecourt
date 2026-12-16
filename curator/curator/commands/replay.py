@@ -11,9 +11,9 @@ from curator.commands.records import build_outcome, run_manifest, start_run_from
 from curator.commands.wiring import (
     REPLAYABLE,
     CommandStopped,
+    building_profile,
     home,
     licode_target,
-    policy_and_profile,
     recorded_time,
     replay_adapters,
 )
@@ -25,7 +25,7 @@ def replay_run(store: FileStore, original: RunManifest, checkout: Checkout) -> R
     """The original's functions built again from the store alone, into its starting tree restored under the store, at
     the time the original read or else the store's last recorded response."""
     assert original.profile is not None, f"the build {original.id} names its profile"
-    policy, profile = policy_and_profile(original.profile)
+    policy, profile = building_profile(original.profile)
     at = original.clock or recorded_time(store)
     start = start_run_from(store, "replay", original.tree)
     tree = restore_tree(store, original.tree, store.root / "replays" / start.id / "fixtures")

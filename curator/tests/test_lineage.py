@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from curator.domain.lineage import FunctionChange, Lineage, function_change, function_trees, interest, ranked, suite_edit
+from curator.domain.lineage import FunctionChange, Lineage, function_change, interest, ranked, suite_edit
+from curator.domain.python_reader import function_trees
 from curator.adapters.package_data import profile_file
 from curator.domain.profile import load_profile
 from curator.services.lineage import lineages

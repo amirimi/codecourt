@@ -23,8 +23,9 @@ from curator.domain.corrections import (
     named_links,
     revert_links,
 )
-from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, function_change, function_trees
+from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, function_change
 from curator.domain.profile import Source
+from curator.domain.readers import SourceReader, reader_for
 from curator.services.lineage import FileChanges, History, decoded, is_test_path
 from curator.services.observe import under
 from curator.services.ports import GitObjects
@@ -63,10 +64,10 @@ class Searched:
     pairs: tuple[Pair, ...]
 
 
-def changed_members(git: GitObjects, sha: str, parent: str, path: str) -> dict[str, ChangeKind]:
+def changed_members(git: GitObjects, reader: SourceReader, sha: str, parent: str, path: str) -> dict[str, ChangeKind]:
     """Each function of the file the commit created or whose syntax tree it changed."""
-    after = function_trees(decoded(git.blob(sha, path)) or "")
-    before = function_trees(decoded(git.blob(parent, path)) or "")
+    after = reader.function_trees(decoded(git.blob(sha, path)) or "")
+    before = reader.function_trees(decoded(git.blob(parent, path)) or "")
     found: dict[str, ChangeKind] = {}
     for member, tree in after.items():
         if member not in before:
@@ -77,7 +78,7 @@ def changed_members(git: GitObjects, sha: str, parent: str, path: str) -> dict[s
 
 
 def package_path(path: str, source: Source) -> bool:
-    return path.endswith(".py") and under(path, source.package_roots) and not is_test_path(path, source)
+    return reader_for(source.language).is_source(path) and under(path, source.package_roots) and not is_test_path(path, source)
 
 
 @dataclass
@@ -104,7 +105,7 @@ class Edits:
         for path in self.git.changed_paths(sha, parent):
             if not package_path(path, self.source):
                 continue
-            for member, kind in changed_members(self.git, sha, parent, path).items():
+            for member, kind in changed_members(self.git, reader_for(self.source.language), sha, parent, path).items():
                 change = function_change(sha, path, kind, info.committed_at, info.message, member, self.history.suite_edit(sha))
                 edit = Edit(change=change, member=member, lines=self.sizes.size(sha, path))
                 found[edit.function] = edit
@@ -192,7 +193,7 @@ def pair_lineage(git: GitObjects, source: Source, path: str, member: str, span: 
         info = history.commit(sha)
         if not info.parents:
             return None
-        kind = changed_members(git, sha, info.parents[0], path).get(member)
+        kind = changed_members(git, reader_for(source.language), sha, info.parents[0], path).get(member)
         if kind is None:
             return None
         changes.append(function_change(sha, path, kind, info.committed_at, info.message, member, history.suite_edit(sha)))

@@ -6,6 +6,7 @@ import re
 from datetime import date
 from pathlib import PurePosixPath
 from importlib.resources.abc import Traversable
+from typing import Literal
 
 import yaml
 
@@ -13,6 +14,8 @@ from curator.domain.contracts import Frozen
 
 
 TRACK_KEY = re.compile(r"^[a-z0-9-]+$")
+
+Language = Literal["python", "go"]
 
 
 class TrackProfile(Frozen):
@@ -35,6 +38,7 @@ class Source(Frozen):
     default_branch: str
     package_roots: tuple[str, ...]
     test_roots: tuple[str, ...]
+    language: Language
 
     @property
     def key(self) -> str:
@@ -45,7 +49,7 @@ class Profile(Frozen):
     repository: str
     project: str
     previous_names: tuple[str, ...]
-    language: str
+    language: Language
     default_branch: str
     package_roots: tuple[str, ...]
     test_roots: tuple[str, ...]
@@ -62,7 +66,7 @@ class Profile(Frozen):
 
     @property
     def source(self) -> Source:
-        return Source(repository=self.repository, default_branch=self.default_branch, package_roots=self.package_roots, test_roots=self.test_roots)
+        return Source(repository=self.repository, default_branch=self.default_branch, package_roots=self.package_roots, test_roots=self.test_roots, language=self.language)
 
     @property
     def key(self) -> str:
@@ -100,8 +104,6 @@ class ProfileError(ValueError):
 
 def load_profile(path: Traversable) -> Profile:
     profile = Profile.model_validate(yaml.safe_load(path.read_text()))
-    if profile.language != "python":
-        raise ProfileError(f"{path.name} names {profile.language}, and only Python has a harness.")
     if profile.track(profile.default_track) is None:
         raise ProfileError(f"{path.name} names the default track {profile.default_track}, which it does not define.")
     for track in profile.tracks:

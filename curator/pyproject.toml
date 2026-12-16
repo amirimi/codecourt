@@ -9,6 +9,8 @@ dependencies = [
     "packaging>=25.0",
     "pydantic>=2.14",
     "pyyaml>=6.0",
+    "tree-sitter>=0.27.0",
+    "tree-sitter-go>=0.25.0",
 ]
 
 [project.scripts]
