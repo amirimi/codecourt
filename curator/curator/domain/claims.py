@@ -238,6 +238,8 @@ def test_result_text(observation: Observation) -> str:
     match observation.outcome:
         case "passed":
             return "passed"
+        case "failed" if observation.exception is None:
+            return ": ".join(part for part in ("failed", observation.detail) if part)
         case "failed" if observation.detail is not None:
             return f"failed with {observation.exception}: {observation.detail}"
         case _:

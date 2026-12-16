@@ -8,13 +8,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from curator.domain import go_shape, go_tests
-from curator.domain.go_syntax import functions, parse, tokens
+from curator.domain.go_syntax import NOT_SOURCE, functions, parse, tokens
 from curator.domain.proposal import ChangedTest, ProposedCall
 from curator.domain.source_shape import FunctionShape, Member, Ranges, Unit
 
 SUFFIX = ".go"
 TEST_SUFFIX = "_test.go"
-NOT_SOURCE = frozenset({"vendor", "testdata"})
 
 
 @dataclass(frozen=True)

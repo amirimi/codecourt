@@ -129,6 +129,14 @@ def test_a_shown_line_brings_the_brackets_of_every_block_around_it(occurrence, h
     assert marker_problem(READER, source, cutting.kept, cutting.markers) is None
 
 
+def test_a_type_switch_keeps_its_own_braces():
+    filler = "".join(f"\t\tstep{index}()\n" for index in range(12))
+    source = "package p\n\nfunc Kind(v any) {\n\tswitch t := v.(type) {\n\tcase error:\n" + filler + "\tcase string:\n" + filler + "\t}\n}\n"
+    kind = by_name(READER.units(source))["Kind"]
+    shown = member_lines(READER, source, kind, frozenset({line_of(source, "step6()", 2)}), frozenset())
+    assert {line_of(source, "switch t := v.(type) {"), line_of(source, "case string:"), len(source.splitlines()) - 1} <= shown
+
+
 def test_a_marker_in_go_is_a_go_comment():
     source = long_function()
     close = by_name(READER.units(source))["Conn.Close"]

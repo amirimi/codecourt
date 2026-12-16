@@ -83,7 +83,7 @@ class SandboxPolicy(Frozen):
 
 
 class SuiteSandboxPolicy(Frozen):
-    """The second tier: the image, its interpreters with their release dates, the packages provisioning may build from
+    """The second tier for Python: the image, its interpreters with their release dates, the packages provisioning may build from
     source, each at one exact version, and the limits of a test run."""
 
     image: str
@@ -103,6 +103,20 @@ class SuiteSandboxPolicy(Frozen):
             if not is_exact_pin(build):
                 raise ValueError(f"the source build {build!r} is not one package at one exact version")
         return builds
+
+
+class GoSandboxPolicy(Frozen):
+    """The second tier for Go: the image, the one Go toolchain it runs every revision with, and the limits of a run. A
+    batch compiles its packages before it runs a test, so it gets more processors and memory than a Python batch."""
+
+    image: str
+    go: str
+    memory: str
+    cpus: str
+    test_seconds: int
+    batch_seconds: int
+    repeats: int
+    cache_bytes: int
 
 
 class LineagePolicy(Frozen):
@@ -144,6 +158,7 @@ class Policy(Frozen):
     osi_licenses: tuple[str, ...]
     sandbox: SandboxPolicy
     tests_sandbox: SuiteSandboxPolicy
+    go_sandbox: GoSandboxPolicy
     lineage: LineagePolicy
     search: SearchPolicy
     delivery: DeliveryPolicy

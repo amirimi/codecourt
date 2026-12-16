@@ -9,7 +9,7 @@ from tree_sitter import Node
 from curator.domain.go_syntax import DECLARATIONS, descendants, first_line, functions, last_line, member_name, parse, text_of
 from curator.domain.source_shape import Block, FunctionShape, Member, Ranges, Unit, merged, numbered, owning_unit, span
 
-PAIRS = {"{": "}", "(": ")"}
+PAIRS = (("{", "}"), ("(", ")"))
 CASES = frozenset({"expression_case", "type_case", "communication_case", "default_case"})
 BODY_OWNERS = frozenset({"for_statement", "func_literal", "composite_literal"})
 SPECS = frozenset({"const_spec", "var_spec", "type_spec", "type_alias"})
@@ -122,15 +122,16 @@ def opening_owner(node: Node) -> Node:
 
 
 def bracketed(node: Node) -> Block | None:
-    for child in node.children:
-        closing = PAIRS.get(child.type)
-        if closing is None:
+    """The block a node's own braces make, or its parentheses when it has none."""
+    for opening, closing in PAIRS:
+        opened = next((child for child in node.children if child.type == opening), None)
+        closed = next((child for child in reversed(node.children) if child.type == closing), None)
+        if opened is None or closed is None:
             continue
-        close = next((other for other in reversed(node.children) if other.type == closing), None)
-        if close is None or last_line(close) == first_line(child):
+        if last_line(closed) == first_line(opened):
             return None
         start = first_line(opening_owner(node))
-        return Block(header=span(start, first_line(child)) | {last_line(close)}, enclosed=span(start, last_line(close)))
+        return Block(header=span(start, first_line(opened)) | {last_line(closed)}, enclosed=span(start, last_line(closed)))
     return None
 
 

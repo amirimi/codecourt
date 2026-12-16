@@ -126,10 +126,13 @@ def excerpt_text(evidence: Evidence, side: ExcerptSide) -> str | None:
     stored = evidence.texts.get(side.sha256)
     if stored is not None:
         return stored
-    blob = side_blob(evidence, side)
+    version = evidence.episode.version(side.blob_version)
+    if version is None:
+        return None
+    blob = version_text(evidence, version)
     if blob is None:
         return None
-    return kept_text(blob, side.kept, side.markers)
+    return kept_text(reader_at(blob_path(version)), blob, side.kept, side.markers)
 
 
 def excerpt_sides(excerpt: Excerpt) -> tuple[ExcerptSide, ...]:

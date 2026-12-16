@@ -18,7 +18,7 @@ from curator.domain.contracts import (
     Finding,
     Sentence,
 )
-from curator.domain.evidence_text import kept_text, sha256_of
+from curator.domain.evidence_text import excerpt_text, kept_text, sha256_of
 from curator.domain.families import LINEAGE
 from curator.domain.gates.registry import GATES
 from curator.domain.outcome import UNIVERSAL_GATES
@@ -429,3 +429,10 @@ def test_a_report_beat_with_no_claim_into_the_report_is_refused_in_its_text_slot
     found = edits.gate(edits.results(first(edits.edit_beat(PAIR.first, "b_report", {"prose": prose})), policy, limits), "E6")
     assert not found.passed
     assert "b_report.text says what the report describes" in found.detail
+
+
+def test_an_excerpt_without_stored_text_is_cut_from_its_blob_again():
+    found = edits.excerpt(PAIR.first, "ex_4718_sessions")
+    evidence = PAIR.first.evidence
+    texts = {key: text for key, text in evidence.texts.items() if key != found.after.sha256}
+    assert excerpt_text(evidence.model_copy(update={"texts": texts}), found.after) == evidence.texts[found.after.sha256]

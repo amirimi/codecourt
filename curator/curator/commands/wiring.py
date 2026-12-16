@@ -18,6 +18,7 @@ from typing import assert_never
 from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, full_clone
 from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
+from curator.adapters.go_sandbox import DockerGoRunner, DockerModules, RecordedModules, go_run_key, go_runner_sha256
 from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
 from curator.adapters.licode_case import LicodeCase, catalogue
 from curator.adapters.licode_contract import Checkout
@@ -32,12 +33,13 @@ from curator.adapters.tests_sandbox import (
     GitTrees,
     RecordedEnvironments,
     RecordedTestRunner,
-    runner_sha256,
+    python_run_key,
+    python_runner_sha256,
 )
 from curator.domain.budget import Meter, no_time
 from curator.domain.contracts import ModelRoute
 from curator.domain.families import REGISTRY
-from curator.domain.policy import Policy, load_policy, model_policy_sha256
+from curator.domain.policy import GoSandboxPolicy, Policy, SuiteSandboxPolicy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, Source, load_profile
 from curator.domain.runs import RunCommand, RunMode
 from curator.services.build import Pipeline
@@ -45,7 +47,7 @@ from curator.services.fetch import GitHubSources
 from curator.services.observe import PackageFiles
 from curator.services.ports import Http, Store
 from curator.services.table import RepositoryBudget, TableBuilder
-from curator.services.tests_tier import SuiteTools, second_tier
+from curator.services.tests_tier import GoSuite, PythonSuite, SuiteTools, second_tier
 from curator.services.write import published_tracks
 
 
@@ -78,19 +80,6 @@ def home() -> Path:
 
 def policy_and_profile(profile_key: str) -> tuple[Policy, Profile]:
     return load_policy(policy_file(), REGISTRY), load_profile(profile_file(profile_key))
-
-
-def buildable(profile: Profile) -> Profile:
-    """The profile when the curator can build its repository. Only Python has a test tier and a harness yet, so a Go
-    profile is searched and its lineage read, and nothing is built from it."""
-    if profile.language != "python":
-        raise CommandStopped(f"{profile.repository} is written in {profile.language}, and only Python repositories can be built yet.")
-    return profile
-
-
-def building_profile(profile_key: str) -> tuple[Policy, Profile]:
-    policy, profile = policy_and_profile(profile_key)
-    return policy, buildable(profile)
 
 
 def meter_for(policy: Policy, stopwatch: Callable[[], float]) -> Meter:
@@ -130,22 +119,41 @@ def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | 
     return RecordedModel(store=store, live=live, run_id=run_id, model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id, now=utc_now)
 
 
-def suite_tools(store: Store, run_id: str, policy: Policy, live: DockerTestRunner | None) -> SuiteTools:
-    """The second tier over the store: answered from it alone when nothing live is given."""
-    image = policy.tests_sandbox.image
-    environments = None
-    if live is not None:
-        environments = live.environments
-    return SuiteTools(
-        runner=RecordedTestRunner(inner=live, store=store, run_id=run_id, runner=runner_sha256(), image=image),
-        environments=RecordedEnvironments(inner=environments, store=store, run_id=run_id, image=image, source_builds=policy.tests_sandbox.source_builds),
+def python_suite(store: FileStore, run_id: str, policy: SuiteSandboxPolicy, profile: Profile, live: bool) -> PythonSuite:
+    environments, runner = None, None
+    if live:
+        environments = DockerEnvironments(image=policy.image, home=store.root, cache_bytes=policy.cache_bytes, source_builds=policy.source_builds)
+        runner = DockerTestRunner(policy=policy, environments=environments, trees=suite_trees(store, profile), runner=python_runner_sha256())
+    return PythonSuite(
+        runner=RecordedTestRunner(inner=runner, store=store, run_id=run_id, runner=python_runner_sha256(), image=policy.image, key_of=python_run_key),
+        environments=RecordedEnvironments(inner=environments, store=store, run_id=run_id, image=policy.image, source_builds=policy.source_builds),
     )
 
 
-def live_runner(store: FileStore, policy: Policy, profile: Profile) -> DockerTestRunner:
-    environments = DockerEnvironments(image=policy.tests_sandbox.image, home=store.root, cache_bytes=policy.tests_sandbox.cache_bytes, source_builds=policy.tests_sandbox.source_builds)
-    trees = GitTrees(clone=full_clone_path(store, profile.source), repository=profile.repository)
-    return DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=trees, runner=runner_sha256())
+def go_suite(store: FileStore, run_id: str, policy: GoSandboxPolicy, profile: Profile, live: bool) -> GoSuite:
+    modules, runner = None, None
+    if live:
+        modules = DockerModules(image=policy.image, home=store.root, cache_bytes=policy.cache_bytes)
+        runner = DockerGoRunner(policy=policy, modules=modules, trees=suite_trees(store, profile), runner=go_runner_sha256())
+    return GoSuite(
+        runner=RecordedTestRunner(inner=runner, store=store, run_id=run_id, runner=go_runner_sha256(), image=policy.image, key_of=go_run_key),
+        modules=RecordedModules(inner=modules, store=store, run_id=run_id, image=policy.image),
+    )
+
+
+def suite_trees(store: FileStore, profile: Profile) -> GitTrees:
+    return GitTrees(clone=full_clone_path(store, profile.source), repository=profile.repository)
+
+
+def suite_tools(store: FileStore, run_id: str, policy: Policy, profile: Profile, live: bool) -> SuiteTools:
+    """The second tier of the profile's language over the store: answered from it alone unless it is live."""
+    match profile.language:
+        case "python":
+            return python_suite(store, run_id, policy.tests_sandbox, profile, live)
+        case "go":
+            return go_suite(store, run_id, policy.go_sandbox, profile, live)
+        case other:
+            assert_never(other)
 
 
 def licode_target(store: FileStore, checkout: Checkout, profile: Profile) -> LicodeCase:
@@ -183,7 +191,7 @@ class Adapters:
     token: str
     git: ReplayGit | RecordingGit
     inner: DockerSandbox | None
-    tests: DockerTestRunner | None
+    tests: bool
     live: Exchanger | None
     target: LicodeCase
     closed: frozenset[str]
@@ -231,14 +239,14 @@ def published_by(target: LicodeCase) -> frozenset[str]:
 def replay_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime, closed: frozenset[str]) -> Adapters:
     """Adapters answered from the store alone: no network, no Docker, no model, the clock stopped at `at`, and the tracks
     in `closed` treated as published."""
-    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=None, target=target, closed=closed, replayed_at=at)
+    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=False, live=None, target=target, closed=closed, replayed_at=at)
 
 
 def stored_world_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime, model: Exchanger, closed: frozenset[str]) -> Adapters:
     """GitHub, git and the sandbox answered from the store alone, with the clock stopped at `at`, and the model live.
     A build on these never reaches the network for anything but the model and never starts Docker. A question the
     store cannot answer stops the build with `ReplayMiss`."""
-    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=None, live=model, target=target, closed=closed, replayed_at=at)
+    return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=False, live=model, target=target, closed=closed, replayed_at=at)
 
 
 def fetched_git(store: FileStore, source: Source) -> RecordingGit:
@@ -262,7 +270,7 @@ def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profil
         token=github_token(),
         git=git,
         inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow),
-        tests=live_runner(store, policy, profile),
+        tests=True,
         live=live_model(policy, via),
         target=target,
         closed=published_by(target),
@@ -299,11 +307,9 @@ def table_builder(store: FileStore, policy: Policy, profile: Profile, git: Repla
 
 def standalone_table_builder(store: FileStore, policy: Policy, profile: Profile, git: ReplayGit | RecordingGit, replay: bool, run_id: str, harness: Path) -> TableBuilder:
     inner = None
-    tests = None
     stopwatch: Callable[[], float] = no_time
     if not replay:
         inner = DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow)
-        tests = live_runner(store, policy, profile)
         stopwatch = time.perf_counter
     sandbox = RecordedSandbox(inner=inner, store=store, run_id=run_id, harness=harness_sha256(harness))
-    return table_builder(store, policy, profile, git, sandbox, suite_tools(store, run_id, policy, tests), run_id, stopwatch)
+    return table_builder(store, policy, profile, git, sandbox, suite_tools(store, run_id, policy, profile, not replay), run_id, stopwatch)

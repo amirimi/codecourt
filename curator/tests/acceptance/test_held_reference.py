@@ -65,7 +65,7 @@ def held(tmp_path_factory, licode) -> HeldRun:
     path, _, member = REFERENCE.function.partition("::")
     lineage = next(item for item in lineages(adapters.git, profile.source, adapters.git.head(profile.default_branch), (path,)) if item.member == member)
     sandbox = RecordedSandbox(inner=None, store=store, run_id="held", harness=harness_sha256(licode.harness()))
-    suite = suite_tools(store, "held", policy, None)
+    suite = suite_tools(store, "held", policy, profile, False)
     table = table_builder(store, policy, profile, adapters.git, sandbox, suite, "held", no_time).build(lineage, profile.window.since)
     change = next(item for item in trajectories(table, lineage, policy.lineage.chain, None) if isinstance(item, Held))
     finding = Finding(lineage=lineage, table=table, change=change)

@@ -50,7 +50,7 @@ def world(tmp_path_factory, licode, licode_python) -> World:
     target = LicodeCase(profile=profile, checkout=licode, python=licode_python)
     adapters = stored_world_adapters(copy, profile, target, recorded_time(copy), stub, published_by(target))
     assert isinstance(adapters.http, ReplayHttp) and isinstance(adapters.git, ReplayGit)
-    assert adapters.inner is None and adapters.tests is None and adapters.mode() == "live_model"
+    assert adapters.inner is None and not adapters.tests and adapters.mode() == "live_model"
     tree = reference_tree(licode.fixtures(), root / "fixtures")
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(socket.socket, "connect", refuse_connection)

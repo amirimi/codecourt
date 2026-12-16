@@ -70,6 +70,15 @@ tests_sandbox:
     - {version: 3.10.22, released: 2021-10-04}
     - {version: 3.11.18, released: 2022-10-24}
     - {version: 3.12.16, released: 2023-10-02}
+go_sandbox:
+  image: sha256:dde7414a7ca4aa0d6fb8374857cf4212cf8426d5ffedfa681156a8cbcb19e420
+  go: 1.27.5
+  memory: 4g
+  cpus: "4"
+  test_seconds: 60
+  batch_seconds: 300
+  repeats: 2
+  cache_bytes: 32212254720
 delivery:
   repository: amirimi/licode
   base: main

@@ -7,7 +7,6 @@ import pytest
 from pydantic import ValidationError
 
 from curator.adapters.package_data import profile_file
-from curator.commands.wiring import CommandStopped, buildable
 from curator.domain.corrections import pair_key
 from curator.domain.go_reader import GoReader
 from curator.domain.profile import Profile, Source, load_profile
@@ -102,13 +101,6 @@ def test_a_profile_names_python_or_go_and_nothing_else():
     assert Profile.model_validate({**document, "language": "go"}).source.language == "go"
     with pytest.raises(ValidationError):
         Profile.model_validate({**document, "language": "rust"})
-
-
-def test_a_go_profile_cannot_be_built_until_go_has_a_test_tier():
-    document = load_profile_document()
-    assert buildable(Profile.model_validate(document)).language == "python"
-    with pytest.raises(CommandStopped):
-        buildable(Profile.model_validate({**document, "language": "go"}))
 
 
 def load_profile_document() -> dict:

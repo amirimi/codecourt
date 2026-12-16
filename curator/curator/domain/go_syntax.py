@@ -10,6 +10,7 @@ import tree_sitter_go
 from tree_sitter import Language, Node, Parser
 
 DECLARATIONS = frozenset({"function_declaration", "method_declaration"})
+NOT_SOURCE = frozenset({"vendor", "testdata"})
 KEPT_TREES = 64
 
 

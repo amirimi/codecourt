@@ -65,7 +65,7 @@ from curator.domain.plan_reading import (
     quote_for,
     view_exhibits,
 )
-from curator.domain.profile import Profile
+from curator.domain.profile import Language, Profile
 from curator.domain.readers import reader_at
 
 ADAPTER = "licode_case@1"
@@ -135,12 +135,14 @@ def file_slug(text: str) -> str:
     return cleaned
 
 
-def loader_language(language: str) -> str:
+def loader_language(language: Language) -> str:
     match language:
         case "python":
             return "Python"
+        case "go":
+            return "Go"
         case other:
-            raise ValueError(f"The licode_case adapter has no language name for {other}.")
+            assert_never(other)
 
 
 def loader_event(kind: EventKind) -> str:

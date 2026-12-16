@@ -6,8 +6,8 @@ from datetime import date
 
 from curator.domain.contracts import Observation, Probe, ProbeOverlay
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
-from curator.services.ports import SuiteRun
-from curator.services.tests_tier import SecondTier
+from curator.services.ports import PythonSetting, SuiteRun
+from curator.services.tests_tier import PythonSettings, SecondTier
 
 
 @dataclass
@@ -44,10 +44,11 @@ def suite_probe(identifier: str, revision: str) -> Probe:
 def test_tests_rows_from_two_changes_run_in_one_batch_per_overlay_at_every_revision():
     spec = EnvironmentSpec(id="s", python="3.12", requirements=(), exclude_newer=date(2024, 1, 1), project=None, source_root="", plugins=())
     lock = EnvironmentLock(id="l", spec="s", python="3.12", status="resolved", pins=(), dropped=(), detail="")
+    setting = PythonSetting(spec=spec, environment=lock)
     runner = Runner()
     tier = SecondTier(
-        runner=runner, environments=None, git=Blobs(), profile=None, interpreters=(), image="i",
-        meter=Clock(), specs={"b": spec, "h": spec}, locks={"b": lock, "h": lock},
+        runner=runner, git=Blobs(), image="i", meter=Clock(),
+        settings=PythonSettings(environments=None, git=Blobs(), profile=None, interpreters=(), meter=Clock(), found={"b": setting, "h": setting}),
     )
     tier.observe((suite_probe("a", "c1"), suite_probe("b", "c2"), suite_probe("c", "c1")), ("b", "h"))
     assert runner.runs == [
