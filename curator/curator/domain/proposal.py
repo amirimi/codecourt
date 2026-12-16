@@ -330,13 +330,15 @@ class ChangedTest:
 
 
 def collected_tests(tree: ast.Module) -> dict[str, ast.FunctionDef | ast.AsyncFunctionDef]:
-    """pytest's default collection: module functions named `test*`, and `test*` methods of classes named `Test*`."""
+    """pytest's default collection: module functions named `test*`, and `test*` methods of classes whose name starts
+    with `test` in either case, because Kombu names its classes `test_*`. A class the project's pytest does not collect
+    reads `absent` at every revision."""
     found: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
     for statement in tree.body:
         match statement:
             case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name) if name.startswith("test"):
                 found[name] = statement
-            case ast.ClassDef(name=class_name, body=body) if class_name.startswith("Test"):
+            case ast.ClassDef(name=class_name, body=body) if class_name.lower().startswith("test"):
                 for member in body:
                     if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef)) and member.name.startswith("test"):
                         found[f"{class_name}::{member.name}"] = member

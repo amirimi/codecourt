@@ -112,3 +112,8 @@ def test_changed_tests_of_a_new_file_are_all_added():
 
 def test_changed_tests_of_a_file_that_does_not_parse_are_none():
     assert changed_tests("tests/test_x.py", None, "def test_(:\n") == ()
+
+
+def test_changed_tests_reads_classes_whose_name_starts_with_test_in_either_case():
+    source = "class test_Channel:\n    def test_close(self):\n        assert True\n\n\nclass Helper:\n    def test_never(self):\n        assert True\n"
+    assert [test.node for test in changed_tests("t/unit/test_x.py", None, source)] == ["t/unit/test_x.py::test_Channel::test_close"]

@@ -125,12 +125,12 @@ def suite_tools(store: Store, run_id: str, policy: Policy, live: DockerTestRunne
         environments = live.environments
     return SuiteTools(
         runner=RecordedTestRunner(inner=live, store=store, run_id=run_id, runner=runner_sha256(), image=image),
-        environments=RecordedEnvironments(inner=environments, store=store, run_id=run_id, image=image),
+        environments=RecordedEnvironments(inner=environments, store=store, run_id=run_id, image=image, source_builds=policy.tests_sandbox.source_builds),
     )
 
 
 def live_runner(store: FileStore, policy: Policy, profile: Profile) -> DockerTestRunner:
-    environments = DockerEnvironments(image=policy.tests_sandbox.image, home=store.root, cache_bytes=policy.tests_sandbox.cache_bytes)
+    environments = DockerEnvironments(image=policy.tests_sandbox.image, home=store.root, cache_bytes=policy.tests_sandbox.cache_bytes, source_builds=policy.tests_sandbox.source_builds)
     trees = GitTrees(clone=full_clone_path(store, profile.source), repository=profile.repository)
     return DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=trees, runner=runner_sha256())
 

@@ -1,14 +1,17 @@
 """The second tier's adapter without Docker: agreement across runs, the overlay, the stand-in metadata, and replay."""
 
+import hashlib
+import json
 from datetime import date
 from pathlib import Path
 
 import pytest
 
 from curator.adapters.store import FileStore
-from curator.adapters.tests_sandbox import RecordedTestRunner, SuiteReport, SuiteResult, lay_overlay, lay_version_files, observations_of, stand_in_metadata
+from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, lay_overlay, lay_version_files, observations_of, spec_key, stand_in_metadata
 from curator.domain.contracts import Probe, ProbeOverlay
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
+from curator.domain.policy import Policy
 from curator.services.ports import ReplayMiss, SuiteRun
 
 
@@ -49,7 +52,7 @@ def test_the_overlay_writes_and_deletes_inside_the_tree_and_refuses_to_leave_it(
 
 
 def test_the_stand_in_metadata_names_the_project(tmp_path: Path):
-    stand_in_metadata(tmp_path, "my-pkg", ())
+    stand_in_metadata(tmp_path, "my-pkg", "0.0.0", ())
     assert (tmp_path / "my_pkg-0.0.0.dist-info" / "METADATA").read_text().splitlines()[1] == "Name: my-pkg"
 
 
@@ -60,12 +63,12 @@ def test_replay_refuses_a_run_it_never_recorded(tmp_path: Path):
 
 
 def test_the_stand_in_metadata_registers_the_project_s_pytest_plugins(tmp_path: Path):
-    stand_in_metadata(tmp_path, "anyio", ("anyio = anyio.pytest_plugin",))
+    stand_in_metadata(tmp_path, "anyio", "0.0.0", ("anyio = anyio.pytest_plugin",))
     assert (tmp_path / "anyio-0.0.0.dist-info" / "entry_points.txt").read_text() == "[pytest11]\nanyio = anyio.pytest_plugin\n"
 
 
 def test_the_stand_in_metadata_writes_no_entry_points_without_plugins(tmp_path: Path):
-    stand_in_metadata(tmp_path, "my-pkg", ())
+    stand_in_metadata(tmp_path, "my-pkg", "0.0.0", ())
     assert not (tmp_path / "my_pkg-0.0.0.dist-info" / "entry_points.txt").exists()
 
 
@@ -81,7 +84,7 @@ version-file = "src/urllib3/_version.py"
 def test_a_version_file_the_build_would_generate_gets_a_stand_in(tmp_path: Path):
     (tmp_path / "src" / "urllib3").mkdir(parents=True)
     (tmp_path / "pyproject.toml").write_text(URLLIB3_PYPROJECT)
-    lay_version_files(tmp_path)
+    lay_version_files(tmp_path, "0.0.0")
     assert (tmp_path / "src" / "urllib3" / "_version.py").read_text() == 'version = __version__ = "0.0.0"\nversion_tuple = __version_tuple__ = (0, 0, 0)\n'
 
 
@@ -89,5 +92,48 @@ def test_a_version_file_the_tree_holds_is_left_alone(tmp_path: Path):
     (tmp_path / "src" / "urllib3").mkdir(parents=True)
     (tmp_path / "src" / "urllib3" / "_version.py").write_text('__version__ = "2.0.0"\n')
     (tmp_path / "pyproject.toml").write_text(URLLIB3_PYPROJECT)
-    lay_version_files(tmp_path)
+    lay_version_files(tmp_path, "0.0.0")
     assert (tmp_path / "src" / "urllib3" / "_version.py").read_text() == '__version__ = "2.0.0"\n'
+
+
+PYTEST_PYPROJECT = """
+[tool.setuptools_scm]
+write_to = "src/_pytest/_version.py"
+
+[tool.pytest.ini_options]
+addopts = "-rfEX -p pytester"
+"""
+
+
+class PytestTree:
+    def export(self, revision: str, directory: Path) -> None:
+        (directory / "src" / "_pytest").mkdir(parents=True)
+        (directory / "pyproject.toml").write_text(PYTEST_PYPROJECT)
+
+
+def prepared(tmp_path: Path, policy: Policy, pins: tuple[str, ...]) -> Path:
+    environments = DockerEnvironments(image="image", home=tmp_path / "home", cache_bytes=1, source_builds=())
+    runner = DockerTestRunner(policy=policy.tests_sandbox, environments=environments, trees=PytestTree(), runner="runner")
+    spec = SPEC.model_copy(update={"project": "pytest"})
+    lock = LOCK.model_copy(update={"pins": pins})
+    work = tmp_path / "work"
+    work.mkdir()
+    runner.prepare(SuiteRun(revision="base", overlay={}, probes=(probe(),), spec=spec, environment=lock), work)
+    return work
+
+
+def test_a_project_pinned_in_its_own_environment_stands_in_at_that_version(tmp_path: Path, policy: Policy):
+    work = prepared(tmp_path, policy, ("pluggy==1.4.0", "pytest==8.0.0"))
+    assert (work / "tree" / "src" / "_pytest" / "_version.py").read_text() == 'version = __version__ = "8.0.0"\nversion_tuple = __version_tuple__ = (8, 0, 0)\n'
+    assert (work / "meta" / "pytest-8.0.0.dist-info" / "METADATA").read_text().splitlines()[2] == "Version: 8.0.0"
+
+
+def test_a_run_asks_for_the_plugins_the_revision_s_own_options_name(tmp_path: Path, policy: Policy):
+    work = prepared(tmp_path, policy, ("pytest==8.0.0",))
+    assert json.loads((work / "request.json").read_text())["plugins"] == ["pytester"]
+
+
+def test_a_recorded_resolution_answers_only_for_the_source_builds_it_was_made_with():
+    old = hashlib.sha256(json.dumps(["resolve", SPEC.model_dump(mode="json"), "image"], sort_keys=True).encode()).hexdigest()
+    assert spec_key(SPEC, "image", ()) == old
+    assert spec_key(SPEC, "image", ("forbiddenfruit==0.1.4",)) != old

@@ -3,7 +3,7 @@ code: setup.py is read by AST."""
 
 from datetime import date
 
-from curator.domain.dependencies import Interpreter, Unresolved, environment_spec, generated_version_files, included_paths, project_inputs, requirement_includes
+from curator.domain.dependencies import Interpreter, Unresolved, environment_spec, generated_version_files, included_paths, pinned_version, project_inputs, requirement_includes
 
 
 INTERPRETERS = (
@@ -315,11 +315,11 @@ def test_the_extras_a_profile_names_join_the_test_requirements():
 
 
 def test_the_version_files_a_build_backend_generates_are_read_from_pyproject():
-    assert generated_version_files('[tool.hatch.build.hooks.vcs]\nversion-file = "src/urllib3/_version.py"\n') == ("src/urllib3/_version.py",)
-    assert generated_version_files('[tool.setuptools_scm]\nwrite_to = "src/attr/_version.py"\n') == ("src/attr/_version.py",)
-    assert generated_version_files('[tool.setuptools_scm]\nversion_file = "pkg/_v.py"\n') == ("pkg/_v.py",)
-    assert generated_version_files("[project]\nname = 'x'\n") == ()
-    assert generated_version_files("not toml [") == ()
+    assert generated_version_files({"pyproject.toml": '[tool.hatch.build.hooks.vcs]\nversion-file = "src/urllib3/_version.py"\n'}) == ("src/urllib3/_version.py",)
+    assert generated_version_files({"pyproject.toml": '[tool.setuptools_scm]\nwrite_to = "src/attr/_version.py"\n'}) == ("src/attr/_version.py",)
+    assert generated_version_files({"pyproject.toml": '[tool.setuptools_scm]\nversion_file = "pkg/_v.py"\n'}) == ("pkg/_v.py",)
+    assert generated_version_files({"pyproject.toml": "[project]\nname = 'x'\n"}) == ()
+    assert generated_version_files({"pyproject.toml": "not toml ["}) == ()
 
 
 def test_a_marked_self_reference_keeps_its_marker_on_the_extra_it_expands():
@@ -330,8 +330,8 @@ def test_a_marked_self_reference_keeps_its_marker_on_the_extra_it_expands():
 
 
 def test_an_unrelated_hatch_value_finds_no_version_file():
-    assert generated_version_files('[tool]\nhatch = "unrelated"\n') == ()
-    assert generated_version_files('[tool.hatch]\nbuild = "x"\n') == ()
+    assert generated_version_files({"pyproject.toml": '[tool]\nhatch = "unrelated"\n'}) == ()
+    assert generated_version_files({"pyproject.toml": '[tool.hatch]\nbuild = "x"\n'}) == ()
 
 
 def test_a_file_a_root_requirements_file_includes_from_elsewhere_is_no_conventional_test_file():
@@ -339,3 +339,30 @@ def test_a_file_a_root_requirements_file_includes_from_elsewhere_is_no_conventio
     found = project_inputs(files, (), (), "attrs")
     assert "nose" not in found.requirements
     assert "pretend" in found.requirements
+
+
+PYTEST_SETUP_PY = """from setuptools import setup
+
+
+def main():
+    setup(use_scm_version={"write_to": "src/_pytest/_version.py"}, package_dir={"": "src"})
+
+
+if __name__ == "__main__":
+    main()
+"""
+
+
+def test_the_version_file_a_setup_script_names_for_setuptools_scm_is_read_by_its_syntax():
+    assert generated_version_files({"setup.py": PYTEST_SETUP_PY}) == ("src/_pytest/_version.py",)
+    assert generated_version_files({"setup.py": "from setuptools import setup\nsetup(use_scm_version=True)\n"}) == ()
+    assert generated_version_files({"setup.py": "def (:\n"}) == ()
+    assert generated_version_files({"setup.py": PYTEST_SETUP_PY, "pyproject.toml": '[tool.setuptools_scm]\nwrite_to = "src/_pytest/_version.py"\n'}) == ("src/_pytest/_version.py",)
+    assert generated_version_files({}) == ()
+
+
+def test_a_project_s_version_is_its_own_pin_and_0_0_0_without_one():
+    assert pinned_version("pytest", ("pluggy==1.5.0", "pytest==8.3.4")) == "8.3.4"
+    assert pinned_version("My_Pkg", ("my-pkg==2.0 ; python_version >= '3'",)) == "2.0"
+    assert pinned_version("aiohttp", ("pytest==8.3.4", "pytest-aiohttp==1.0.5")) == "0.0.0"
+    assert pinned_version(None, ("pytest==8.3.4",)) == "0.0.0"
