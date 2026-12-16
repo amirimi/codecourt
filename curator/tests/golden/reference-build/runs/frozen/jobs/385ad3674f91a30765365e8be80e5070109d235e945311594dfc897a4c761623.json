@@ -1,0 +1,1 @@
+{"schema_version":1,"stage":"editorial","model":"anthropic/claude-sonnet-5.5","schema_name":"EditorialAnswer","raw":"{\"flags\": []}","usage":{"schema_version":1,"requests":1,"bytes":13,"input_tokens":4482,"output_tokens":416,"seconds":5.702,"sandbox_seconds":0.0,"cost_usd":0.015364,"cache_read_tokens":0,"cache_write_tokens":4480,"provider":"anthropic"}}

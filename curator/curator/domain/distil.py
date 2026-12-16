@@ -18,9 +18,9 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from curator.domain.contracts import Capacity, CodeRevisions, Cut, Episode, Excerpt, ExcerptSide, Frozen, Observation, ViewRole, sha256_text, short_id
-from curator.domain.elision import Cutting, by_name, changed_names, cut, line_count, names_in_lines, names_in_ranges
+from curator.domain.elision import Cutting, by_name, changed_names, common_units, cut, line_count, names_in_lines, names_in_ranges
 from curator.domain import observed
-from curator.domain.hunks import member_lines
+from curator.domain.hunks import evened, member_lines
 from curator.domain.observed import DECIDING, executed, executed_texts, ran_differently
 from curator.domain.outcome import Abstain
 from curator.domain.readers import reader_at
@@ -210,6 +210,24 @@ def side_lines(reader: SourceReader, source: str, names: set[str], changed: froz
     return {name: member_lines(reader, source, present[name], changed, required) for name in names if name in present}
 
 
+def shown_inside(unit: Unit, names: set[str], inside: SideLines) -> frozenset[int]:
+    if unit.name not in names:
+        return frozenset()
+    return inside.get(unit.name, frozenset(unit.lines()))
+
+
+def show_on_both_sides(plan: FilePlan, reader: SourceReader, before: str, after: str) -> None:
+    """Show each line both revisions hold, inside a kept member, on both sides or on neither. A line shown on one side
+    alone would read as code the change added or removed."""
+    for old, new in common_units(reader, before, after):
+        if new.name not in plan.before | plan.after:
+            continue
+        shown_before, shown_after = shown_inside(old, plan.before, plan.inside_before), shown_inside(new, plan.after, plan.inside_after)
+        plan.before.add(new.name)
+        plan.after.add(new.name)
+        plan.inside_before[new.name], plan.inside_after[new.name] = evened(reader, before, after, old, new, shown_before, shown_after)
+
+
 def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path: str, discriminating: tuple[str, ...], compared: tuple[str, str] | None) -> FilePlan:
     reader = reader_at(path)
     after_source = code.blob(path, revisions.reviewed)
@@ -244,6 +262,8 @@ def file_plan(episode: Episode, code: CodeInputs, revisions: CodeRevisions, path
         plan.inside_after = side_lines(reader, after_source, plan.after, new, differing_after)
         if teaching_source is not None:
             plan.inside_before = side_lines(reader, teaching_source, plan.before, old, differing_before)
+    if teaching_source is not None:
+        show_on_both_sides(plan, reader, teaching_source, after_source)
     return plan
 
 
@@ -315,6 +335,14 @@ def runnable_lines(reader: SourceReader, source: str, names: set[str], changed: 
     return {name: lines for name, lines in inside.items() if reader.parses(cut(reader, source, names, {name: lines}).text)}
 
 
+def keep_runnable(plan: FilePlan, reader: SourceReader, before: str, after: str) -> None:
+    """Show a member whole on both sides when its cut parses on only one of them or on neither."""
+    for name in [name for name in plan.inside_after if name in plan.inside_before]:
+        cuts = ((before, plan.inside_before[name]), (after, plan.inside_after[name]))
+        if not all(reader.parses(cut(reader, source, {name}, {name: lines}).text) for source, lines in cuts):
+            del plan.inside_before[name], plan.inside_after[name]
+
+
 def trim(plans: list[FilePlan], episode: Episode, code: CodeInputs, revisions: CodeRevisions) -> None:
     """Cut the kept members of a harness excerpt whose whole members do not fit. Every line a run executed stays, so the
     harness runs the excerpt as it ran the file and E7 still sees each line that ran differently."""
@@ -327,6 +355,8 @@ def trim(plans: list[FilePlan], episode: Episode, code: CodeInputs, revisions: C
         plan.inside_after = runnable_lines(reader, after_source, plan.after, new, ran_at(episode, plan.path, revisions.reviewed))
         if teaching_source is not None:
             plan.inside_before = runnable_lines(reader, teaching_source, plan.before, old, ran_at(episode, plan.path, revisions.teaching_base))
+            show_on_both_sides(plan, reader, teaching_source, after_source)
+            keep_runnable(plan, reader, teaching_source, after_source)
 
 
 def blob_version(episode: Episode, path: str, revision: str) -> str | None:

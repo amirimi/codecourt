@@ -11,18 +11,20 @@ import pytest
 from curator.domain.code_shape import changed_lines
 from curator.domain.contracts import (
     CatalogueEntry,
-    Verdict,
     Claim,
     EvidenceRef,
+    ExcerptSide,
     Exhibit,
     Finding,
     Sentence,
+    Verdict,
 )
 from curator.domain.evidence_text import excerpt_text, kept_text, sha256_of
 from curator.domain.families import LINEAGE
 from curator.domain.gates.registry import GATES
 from curator.domain.outcome import UNIVERSAL_GATES
 from curator.domain.python_reader import PythonReader
+from curator.domain.source_shape import Ranges
 from curator.services.validate import first_failure
 from tests.acceptance import edits
 from tests.acceptance.edits import Run
@@ -104,15 +106,20 @@ def as_tests(journey: Journey) -> Journey:
     return edits.with_episode(journey, episode.model_copy(update={"probes": tuple(probe.model_copy(update={"tier": "tests"}) for probe in episode.probes)}))
 
 
-def rebuild_auth_marked(journey: Journey, marked: tuple[str, ...]) -> Journey:
-    """rebuild_auth shown down to its `if` block's comment, its last eight lines marked."""
-    found = edits.excerpt(journey, "ex_4718_sessions")
-    blob = journey.evidence.texts[edits.version(journey, found.after.blob_version).object_sha256]
-    kept = ((16, 16), (93, 96), (118, 133), (247, 257))
-    markers = ((258, 265),)
+def side_marked(journey: Journey, side: ExcerptSide, kept: Ranges, markers: Ranges) -> tuple[ExcerptSide, str]:
+    blob = journey.evidence.texts[edits.version(journey, side.blob_version).object_sha256]
     text = kept_text(PythonReader(), blob, kept, markers)
-    side = found.after.model_copy(update={"kept": kept, "markers": markers, "sha256": sha256_of(text)})
-    return edits.edit_excerpt(journey, found.model_copy(update={"after": side, "marked": marked}), {side.sha256: text})
+    return side.model_copy(update={"kept": kept, "markers": markers, "sha256": sha256_of(text)}), text
+
+
+def rebuild_auth_marked(journey: Journey, marked: tuple[str, ...]) -> Journey:
+    """rebuild_auth shown down to its `if` block's comment, its last eight lines marked on both sides."""
+    found = edits.excerpt(journey, "ex_4718_sessions")
+    assert found.before is not None
+    before, before_text = side_marked(journey, found.before, ((16, 16), (93, 96), (231, 245)), ((246, 253),))
+    after, after_text = side_marked(journey, found.after, ((16, 16), (93, 96), (118, 133), (247, 257)), ((258, 265),))
+    edited = found.model_copy(update={"before": before, "after": after, "marked": marked})
+    return edits.edit_excerpt(journey, edited, {before.sha256: before_text, after.sha256: after_text})
 
 
 def marked_member_unnamed() -> Run:
@@ -311,7 +318,7 @@ def excerpt_that_does_not_parse() -> Run:
 
 
 def changed_member_left_out_unnamed() -> Run:
-    return kept_sides(((16, 16), (93, 96), (231, 253)), ((16, 16), (93, 96), (118, 133)))
+    return kept_sides(((16, 16),), ((16, 16), (93, 96), (118, 133)))
 
 
 def report_that_nothing_closes() -> Run:

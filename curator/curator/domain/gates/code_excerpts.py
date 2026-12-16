@@ -7,7 +7,7 @@ from curator.domain.contracts import Cut, Excerpt, ExcerptSide, GateResult
 from curator.domain.elision import holds_marker
 from curator.domain.evidence_text import blob_version, excerpt_sides, excerpt_text, kept_text, side_blob, version_text
 from curator.domain.gates.context import GateContext, lines_in, tests_journey, verdict
-from curator.domain.hunks import marker_problem
+from curator.domain.hunks import marker_problem, uneven_members
 from curator.domain.plan_reading import code_exhibits, shown_excerpts
 from curator.domain.readers import reader_at
 from curator.domain.source_shape import SourceReader, merged
@@ -48,6 +48,18 @@ def side_elision_problem(reader: SourceReader, blob: str, side: ExcerptSide, tes
     return marker_problem(reader, blob, side.kept, side.markers)
 
 
+def uneven_problems(context: GateContext, excerpt: Excerpt) -> list[str]:
+    """The members with a line both revisions hold and one side alone shows."""
+    if excerpt.before is None:
+        return []
+    before, after = side_blob(context.evidence, excerpt.before), side_blob(context.evidence, excerpt.after)
+    if before is None or after is None:
+        return []
+    kept_before, kept_after = frozenset(lines_in(excerpt.before.kept)), frozenset(lines_in(excerpt.after.kept))
+    uneven = uneven_members(reader_at(excerpt.path), before, after, kept_before, kept_after)
+    return [f"{name} in {excerpt.path} shows a line both revisions hold on one side alone" for name in uneven]
+
+
 def gate_c2(context: GateContext) -> GateResult:
     problems = []
     tests = tests_journey(context)
@@ -65,6 +77,7 @@ def gate_c2(context: GateContext) -> GateResult:
                 problems.append(f"{where}: {problem}")
             elif kept_text(reader, blob, side.kept, side.markers) != text:
                 problems.append(f"{where} is not exactly its kept upstream lines")
+        problems.extend(uneven_problems(context, excerpt))
     return verdict("C2", problems)
 
 

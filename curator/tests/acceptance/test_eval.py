@@ -112,7 +112,7 @@ def with_claim_swapped(role: str, old: int, new: int) -> Edit:
 
 def test_a_stub_model_that_differs_by_build_makes_the_report_name_each_difference_and_its_build(source, tmp_path):
     policy = load_policy(policy_file(), REGISTRY)
-    edits: dict[int, Edit] = {1: unchanged, 2: without_option(DROPPED), 3: with_claim_swapped("accept", 36, 35)}
+    edits: dict[int, Edit] = {1: unchanged, 2: without_option(DROPPED), 3: with_claim_swapped("accept", 40, 39)}
 
     def builder(number: int, store: FileStore, tree: Path, cap: float) -> BuildRun:
         stub = FrozenReplies(source=FileStore(FROZEN), model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id, edit=edits[number])

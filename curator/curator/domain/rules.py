@@ -86,8 +86,8 @@ RULES: tuple[Rule, ...] = (
         requires=(
             "What was removed is whole module-level statements and whole class members, and, in a journey whose "
             "evidence is tests, the runs inside a kept member that [section 8](#8-from-episode-to-cut) allows. "
-            "Every shown line is byte-identical to upstream. A journey whose evidence is harness probes holds no "
-            "marker"
+            "Every shown line is byte-identical to upstream. A line of a member that both revisions hold is shown on "
+            "both sides or on neither. A journey whose evidence is harness probes holds no marker"
         ),
         by=("check",),
         prompts={},

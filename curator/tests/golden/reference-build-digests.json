@@ -1,13 +1,13 @@
 {
     "key": "requests-4718-strip-authorization-header-whenever-root-url-changes",
     "files": {
-        "case.yaml": "d5290ec25ec88d5c0ae20bc567d704bc93599f5a6c2f6c435effca31bb121f38",
-        "evidence/bundle.json": "8eb17854abfc7fda19998a00c838a7bf52232fecf08c0453aae30d79b6c9859b",
+        "case.yaml": "c2e26d9bdca551f31fad9a7cc958121580945eabcb9ffdabb591c9ecf22b2b2d",
+        "evidence/bundle.json": "fec91b24997b971eed0a3dca9854cc40fdae81524410012320bf4c7455ae35ec",
         "evidence/check.py": "375bfcd0825e927c3effce10ba3dc57581bf8fd34e35ed1b60a025f3784b629f",
         "evidence/compat.after.py": "e138b3da162c07d39b0717c16b378390eb2ba19bc5a7f1298b1c7304e407b301",
         "evidence/probes.json": "05d3197ed0682ec9b0eb33a892710e98e224fe4d0867870c95ea46c3e53fa9f4",
         "sessions.after.py": "1f07ea0268ba55df0b33c9c3c175358adabfb1d0a20c3567acd0f4734a34abb4",
-        "sessions.before.py": "73c1befc70c87c861016ca9d26a580042c910e169aedd896bf19aea1f7b8f930",
+        "sessions.before.py": "c3bc337c153fcd73d66d634a334b8274f702f04aea73473612e35bf0cecedd1c",
         "sources/HISTORY-v2.20.0.md": "3bbbf0eacbddcd63e8491e488b1390f4c6b819547adad1b20f0c3c81aeaccdf0",
         "sources/HISTORY-v2.20.1.md": "fa27f52e199b47108f9896c034f1a01f3eccd9111ca5557466ded6a57af13eb5",
         "sources/issue-4850.md": "1320adc6d47477bc137382ca4f2d0e1094507540959a42afd08bc821b7224b32",
