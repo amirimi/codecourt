@@ -1,5 +1,5 @@
-"""The second sandbox tier: environments resolved and installed from wheels with network, test runs with none, and
-the recording twins whose results replay from the store with no Docker.
+"""The second sandbox tier: environments resolved and installed with network, from wheels and the source builds the
+policy names, test runs with none, and the recording twins whose results replay from the store with no Docker.
 
 Provisioning runs `provision.py` in the tier-2 image as the owner's user, with the uv cache and the environment
 directory mounted. A test run exports the revision's tree, lays the overlay over it, adds stand-in metadata for the
@@ -17,16 +17,19 @@ import stat
 import subprocess
 import tempfile
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
+from packaging.version import Version
 from pydantic import ValidationError
 
 from curator.adapters.git_objects import full_clone
 from curator.domain.contracts import Frozen, Observation, ObservationOutcome, short_id
-from curator.domain.dependencies import PLUGIN_GROUP, EnvironmentLock, EnvironmentSpec, generated_version_files, lock_id
+from curator.domain.dependencies import METADATA_FILES, PLUGIN_GROUP, EnvironmentLock, EnvironmentSpec, generated_version_files, lock_id, pinned_version
 from curator.domain.policy import SuiteSandboxPolicy
+from curator.domain.pytest_options import OPTION_READERS, plugin_options
 from curator.services.ports import ReplayMiss, Store, SuiteRun, Trees
 
 
@@ -100,6 +103,7 @@ class DockerEnvironments:
     image: str
     home: Path
     cache_bytes: int
+    source_builds: tuple[str, ...]
     used: set[str] = field(default_factory=set)
 
     def provision(self, action: str, document_name: str, document: dict[str, object], mounts: list[str]) -> bytes | None:
@@ -122,7 +126,7 @@ class DockerEnvironments:
             return docker_output(command, PROVISION_SECONDS)
 
     def resolve(self, spec: EnvironmentSpec) -> EnvironmentLock:
-        document = {"python": spec.python, "requirements": list(spec.requirements), "exclude_newer": spec.exclude_newer.isoformat()}
+        document = {"python": spec.python, "requirements": list(spec.requirements), "exclude_newer": spec.exclude_newer.isoformat(), "source_builds": list(self.source_builds)}
         output = self.provision("resolve", "spec.json", document, [])
         try:
             report = ResolveReport.model_validate_json(output or b"")
@@ -146,7 +150,7 @@ class DockerEnvironments:
         if target.exists():
             shutil.rmtree(target)
         target.mkdir(parents=True)
-        output = self.provision("install", "lock.json", {"python": lock.python, "pins": list(lock.pins)}, ["--volume", f"{target}:/env"])
+        output = self.provision("install", "lock.json", {"python": lock.python, "pins": list(lock.pins), "source_builds": list(self.source_builds)}, ["--volume", f"{target}:/env"])
         try:
             report = InstallReport.model_validate_json(output or b"")
         except ValidationError:
@@ -172,8 +176,8 @@ class DockerEnvironments:
             shutil.rmtree(path)
 
 
-def spec_key(spec: EnvironmentSpec, image: str) -> str:
-    return hashlib.sha256(json.dumps(["resolve", spec.model_dump(mode="json"), image], sort_keys=True).encode()).hexdigest()
+def spec_key(spec: EnvironmentSpec, image: str, source_builds: tuple[str, ...]) -> str:
+    return hashlib.sha256(json.dumps(["resolve", spec.model_dump(mode="json"), image, *source_builds], sort_keys=True).encode()).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -182,9 +186,10 @@ class RecordedEnvironments:
     store: Store
     run_id: str
     image: str
+    source_builds: tuple[str, ...]
 
     def resolve(self, spec: EnvironmentSpec) -> EnvironmentLock:
-        key = spec_key(spec, self.image)
+        key = spec_key(spec, self.image, self.source_builds)
         stored = self.store.find_job(key)
         if stored is not None:
             return EnvironmentLock.model_validate_json(stored)
@@ -215,31 +220,34 @@ class GitTrees:
         subprocess.run(["tar", "-x", "-C", str(directory)], input=archive.stdout, capture_output=True, check=True)
 
 
-def stand_in_metadata(meta: Path, project: str | None, plugins: tuple[str, ...]) -> None:
-    """The metadata of the project, which is never installed: its name, and its own pytest plugins as entry points so
+def stand_in_metadata(meta: Path, project: str | None, version: str, plugins: tuple[str, ...]) -> None:
+    """The metadata of the project, which is never installed: its name, its version, and its own pytest plugins as entry points so
     pytest registers them."""
     if project is None:
         return
-    dist = meta / f"{project.replace('-', '_')}-0.0.0.dist-info"
+    dist = meta / f"{project.replace('-', '_')}-{version}.dist-info"
     dist.mkdir(parents=True)
-    (dist / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {project}\nVersion: 0.0.0\n")
+    (dist / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {project}\nVersion: {version}\n")
     if plugins:
         (dist / "entry_points.txt").write_text("\n".join([f"[{PLUGIN_GROUP}]", *plugins]) + "\n")
 
 
-VERSION_STAND_IN = 'version = __version__ = "0.0.0"\nversion_tuple = __version_tuple__ = (0, 0, 0)\n'
+def version_module(version: str) -> str:
+    return f'version = __version__ = "{version}"\nversion_tuple = __version_tuple__ = {Version(version).release}\n'
 
 
-def lay_version_files(tree: Path) -> None:
+def texts_in(tree: Path, names: Iterable[str]) -> dict[str, str]:
+    """The named files the tree holds, by name."""
+    return {name: (tree / name).read_text(errors="replace") for name in names if (tree / name).is_file()}
+
+
+def lay_version_files(tree: Path, version: str) -> None:
     """A stand-in for each version module the build backend would generate and the tree lacks."""
-    pyproject = tree / "pyproject.toml"
-    if not pyproject.is_file():
-        return
-    for path in generated_version_files(pyproject.read_text(errors="replace")):
+    for path in generated_version_files(texts_in(tree, METADATA_FILES)):
         target = tree / path
         assert tree.resolve() in target.resolve().parents, f"the version file {path} leaves the tree"
         if not target.exists() and target.parent.is_dir():
-            target.write_text(VERSION_STAND_IN)
+            target.write_text(version_module(version))
 
 
 def lay_overlay(tree: Path, overlay: dict[str, bytes | None]) -> None:
@@ -317,9 +325,16 @@ class DockerTestRunner:
         tree.mkdir()
         self.trees.export(run.revision, tree)
         lay_overlay(tree, run.overlay)
-        lay_version_files(tree)
-        stand_in_metadata(work / "meta", run.spec.project, run.spec.plugins)
-        request = {"nodes": [probe.target for probe in run.probes], "overlay": sorted(run.overlay), "test_seconds": self.policy.test_seconds, "source_root": run.spec.source_root}
+        version = pinned_version(run.spec.project, run.environment.pins)
+        lay_version_files(tree, version)
+        stand_in_metadata(work / "meta", run.spec.project, version, run.spec.plugins)
+        request = {
+            "nodes": [probe.target for probe in run.probes],
+            "overlay": sorted(run.overlay),
+            "test_seconds": self.policy.test_seconds,
+            "source_root": run.spec.source_root,
+            "plugins": list(plugin_options(texts_in(tree, OPTION_READERS))),
+        }
         (work / "request.json").write_text(json.dumps(request, sort_keys=True))
         world_readable(work)
 

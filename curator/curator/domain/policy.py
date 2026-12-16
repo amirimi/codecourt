@@ -8,9 +8,10 @@ from importlib.resources.abc import Traversable
 from typing import Literal
 
 import yaml
+from pydantic import field_validator
 
 from curator.domain.contracts import Frozen, Use
-from curator.domain.dependencies import Interpreter
+from curator.domain.dependencies import Interpreter, is_exact_pin
 from curator.domain.families import FamilyRegistry
 from curator.domain.outcome import Abstain
 
@@ -82,7 +83,8 @@ class SandboxPolicy(Frozen):
 
 
 class SuiteSandboxPolicy(Frozen):
-    """The second tier: the image, its interpreters with their release dates, and the limits of a test run."""
+    """The second tier: the image, its interpreters with their release dates, the packages provisioning may build from
+    source, each at one exact version, and the limits of a test run."""
 
     image: str
     memory: str
@@ -91,7 +93,16 @@ class SuiteSandboxPolicy(Frozen):
     batch_seconds: int
     repeats: int
     cache_bytes: int
+    source_builds: tuple[str, ...]
     interpreters: tuple[Interpreter, ...]
+
+    @field_validator("source_builds")
+    @classmethod
+    def names_exact_versions(cls, builds: tuple[str, ...]) -> tuple[str, ...]:
+        for build in builds:
+            if not is_exact_pin(build):
+                raise ValueError(f"the source build {build!r} is not one package at one exact version")
+        return builds
 
 
 class LineagePolicy(Frozen):

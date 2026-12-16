@@ -44,6 +44,7 @@ TOX_FACTOR = re.compile(r"^(?P<factors>[\w.{},-]+):\s+(?P<value>.+)$")
 TEST_NAMES = ("test", "tests", "testing")
 DEV_NAMES = ("dev",)
 RUNNER = "pytest"
+UNKNOWN_VERSION = "0.0.0"
 INTERPRETER_SETTLES = timedelta(days=90)
 WHEELS_SETTLE = timedelta(days=180)
 FOLLOW_DEPTH = 2
@@ -167,9 +168,7 @@ def nested(table: dict[str, object], keys: tuple[str, ...]) -> dict[str, object]
     return found
 
 
-def generated_version_files(text: str) -> tuple[str, ...]:
-    """The version modules a build backend writes into the tree, as `pyproject.toml` names them. The project is never
-    built, so a tree that imports one needs a stand-in."""
+def pyproject_version_files(text: str) -> tuple[str, ...]:
     try:
         document = tomllib.loads(text)
     except tomllib.TOMLDecodeError:
@@ -184,7 +183,61 @@ def generated_version_files(text: str) -> tuple[str, ...]:
     scm = tool.get("setuptools_scm", {})
     if isinstance(scm, dict):
         found.extend(scm[key] for key in ("write_to", "version_file") if isinstance(scm.get(key), str))
+    return tuple(found)
+
+
+def setup_py_version_files(text: str) -> tuple[str, ...]:
+    """The file `setup.py` asks setuptools_scm to write, from a literal `use_scm_version`."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return ()
+    call = setup_call(tree)
+    if call is None:
+        return ()
+    bound = module_values(tree)
+    for keyword in call.keywords:
+        if keyword.arg == "use_scm_version":
+            options = evaluated(keyword.value, bound)
+            if isinstance(options, dict) and isinstance(options.get("write_to"), str):
+                return (options["write_to"],)
+    return ()
+
+
+def generated_version_files(files: dict[str, str]) -> tuple[str, ...]:
+    """The version modules a build backend writes into the tree, as `pyproject.toml` and `setup.py` name them. The
+    project is never built, so a tree that imports one needs a stand-in."""
+    found = (*pyproject_version_files(files.get("pyproject.toml", "")), *setup_py_version_files(files.get("setup.py", "")))
     return tuple(dict.fromkeys(found))
+
+
+def pinned_version(project: str | None, pins: tuple[str, ...]) -> str:
+    """The version the project's environment pins the project itself at, as pytest's does, or 0.0.0 for one that is no
+    dependency of its own tests."""
+    if project is None:
+        return UNKNOWN_VERSION
+    for pin in pins:
+        requirement = Requirement(pin)
+        if canonicalize_name(requirement.name) == canonicalize_name(project):
+            return exact_version(requirement) or UNKNOWN_VERSION
+    return UNKNOWN_VERSION
+
+
+def exact_version(requirement: Requirement) -> str | None:
+    """The one version a requirement admits, or None when it admits several."""
+    specifiers = list(requirement.specifier)
+    if len(specifiers) != 1 or specifiers[0].operator != "==" or specifiers[0].version.endswith(".*"):
+        return None
+    return specifiers[0].version
+
+
+def is_exact_pin(line: str) -> bool:
+    """Whether a line is `name==version` and nothing more."""
+    try:
+        requirement = Requirement(line)
+    except InvalidRequirement:
+        return False
+    return line == f"{requirement.name}=={exact_version(requirement)}"
 
 
 def pyproject_metadata(text: str) -> Metadata:

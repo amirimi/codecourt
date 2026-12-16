@@ -1,8 +1,8 @@
 """The tier-2 test entry point. Runs the requested test functions of the tree mounted at /work/tree with the project's
 environment at /env and writes one JSON document to stdout, nothing else.
 
-/work/request.json holds {"nodes": [...], "overlay": [...], "test_seconds": n, "source_root": ""}. The tree already
-has the overlay laid over it. A `src` layout imports its packages from `src/` first and its top-level test helpers
+/work/request.json holds {"nodes": [...], "overlay": [...], "test_seconds": n, "source_root": "", "plugins": [...]}.
+The tree already has the overlay laid over it. A `src` layout imports its packages from `src/` first and its top-level test helpers
 from the tree after it. The stand-in metadata of the project is at /work/meta. When pytest cannot start, every
 requested test is `errored` with the last error its output names, or with its last line when it names none.
 
@@ -11,7 +11,8 @@ project's `filterwarnings = error` would turn into a failure, so it is ignored f
 
 A pytest plugin that a dependency registers, and that cannot import in this environment, stops pytest before any test
 runs. When the first session gives no results, a second one runs with plugin autoloading off, so such a plugin costs
-only the tests that need its fixtures."""
+only the tests that need its fixtures. The plugins that the project's own `addopts` loads or turns off join the first
+session alone."""
 
 import importlib.metadata
 import json
@@ -85,13 +86,14 @@ def failed_session(request, output):
     return {"results": results}
 
 
-def pytest_command(nodes, version):
+def pytest_command(nodes, version, plugins):
     """The pytest session over the files that hold the nodes. A file that cannot be collected marks only its own nodes,
     and the other files still run."""
-    return [sys.executable, "-m", "pytest", "-p", "curator_trace", "-p", "no:cacheprovider", "-o", "addopts=", *noise(version), "-q", "--continue-on-collection-errors", "--rootdir", TREE, *files_of(nodes)]
+    chosen = [part for plugin in plugins for part in ("-p", plugin)]
+    return [sys.executable, "-m", "pytest", "-p", "curator_trace", "-p", "no:cacheprovider", *chosen, "-o", "addopts=", *noise(version), "-q", "--continue-on-collection-errors", "--rootdir", TREE, *files_of(nodes)]
 
 
-def session(request, autoload):
+def session(request, autoload, plugins):
     environment = dict(os.environ)
     environment.update(
         {
@@ -106,7 +108,7 @@ def session(request, autoload):
     if not autoload:
         environment["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     try:
-        finished = subprocess.run(pytest_command(request["nodes"], pytest_version()), cwd=TREE, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=BATCH_SECONDS // 2)
+        finished = subprocess.run(pytest_command(request["nodes"], pytest_version(), plugins), cwd=TREE, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=BATCH_SECONDS // 2)
         output = finished.stdout.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
         output = "E   CuratorTimeout: the batch ran past its time limit"
@@ -119,9 +121,9 @@ def session(request, autoload):
 def main():
     with open(REQUEST) as handle:
         request = json.load(handle)
-    document, output = session(request, True)
+    document, output = session(request, True, request["plugins"])
     if document is None:
-        document, output = session(request, False)
+        document, output = session(request, False, [])
     if document is None:
         document = failed_session(request, output)
     sys.stderr.write(output[-4000:])

@@ -4,6 +4,7 @@ root after them, and a session that stops before any test names the last line py
 from __future__ import annotations
 
 import importlib.util
+import json
 from types import ModuleType
 
 from tests.conftest import PACKAGE
@@ -52,6 +53,32 @@ def test_pytest_ignores_a_mark_the_revision_does_not_register_from_the_version_t
 
 def test_a_file_that_cannot_be_collected_leaves_the_other_files_to_run():
     run_tests = script()
-    command = run_tests.pytest_command(["tests/test_a.py::test_one", "tests/test_b.py::test_two", "tests/test_a.py::test_three"], "8.3.4")
+    command = run_tests.pytest_command(["tests/test_a.py::test_one", "tests/test_b.py::test_two", "tests/test_a.py::test_three"], "8.3.4", [])
     assert "--continue-on-collection-errors" in command
     assert command[-2:] == ["tests/test_a.py", "tests/test_b.py"]
+
+
+def test_the_project_s_own_plugin_options_join_the_session_and_its_other_options_stay_cleared():
+    run_tests = script()
+    command = run_tests.pytest_command(["tests/test_a.py::test_one"], "8.3.4", ["pytester", "no:aiohttp"])
+    loaded = [command[index + 1] for index, part in enumerate(command) if part == "-p"]
+    assert loaded == ["curator_trace", "no:cacheprovider", "pytester", "no:aiohttp"]
+    assert command[command.index("-o") + 1] == "addopts="
+
+
+def test_only_the_first_session_carries_the_project_s_plugin_options(monkeypatch, capsys, tmp_path):
+    run_tests = script()
+    request = {"nodes": ["tests/test_a.py::test_one"], "overlay": [], "test_seconds": 60, "source_root": "", "plugins": ["pytester"]}
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps(request))
+    sessions = []
+
+    def session(request, autoload, plugins):
+        sessions.append((autoload, plugins))
+        return None, "E   ImportError: no pytester"
+
+    monkeypatch.setattr(run_tests, "REQUEST", str(path))
+    monkeypatch.setattr(run_tests, "session", session)
+    run_tests.main()
+    assert sessions == [(True, ["pytester"]), (False, [])]
+    assert json.loads(capsys.readouterr().out)["results"][0]["exception"] == "ImportError"

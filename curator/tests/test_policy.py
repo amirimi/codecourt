@@ -1,5 +1,6 @@
 import pytest
 import yaml
+from pydantic import ValidationError
 
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, PolicyError, check_policy, model_policy_sha256
@@ -36,3 +37,15 @@ def test_editing_a_budget_or_a_family_keeps_the_job_keys_and_changing_the_model_
     assert model_policy_sha256(Policy.model_validate(document)) == before
     document["model"]["id"] = "another/model"
     assert model_policy_sha256(Policy.model_validate(document)) != before
+
+
+def test_the_policy_builds_only_one_package_from_source_at_one_version():
+    assert Policy.model_validate(raw_policy()).tests_sandbox.source_builds == ("forbiddenfruit==0.1.4",)
+
+
+@pytest.mark.parametrize("build", ["forbiddenfruit", "forbiddenfruit>=0.1.4", "forbiddenfruit==0.1.*", ":all:", "forbiddenfruit==0.1.4,!=0.1.5", "forbiddenfruit[x]==0.1.4", "forbiddenfruit @ https://example.org/f.tar.gz"])
+def test_a_source_build_without_an_exact_version_is_refused(build):
+    document = raw_policy()
+    document["tests_sandbox"]["source_builds"] = [build]
+    with pytest.raises(ValidationError, match="source build"):
+        Policy.model_validate(document)

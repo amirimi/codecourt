@@ -57,12 +57,14 @@ class Tracer:
         self.lines = {}
 
     def relative(self, filename):
+        """The revision's own file a code object comes from. It runs inside the test, so it reads the path as text: a
+        project's tests may refuse any call that touches the file system."""
         if filename in self.decided:
             return self.decided[filename]
         found = None
-        real = os.path.realpath(filename)
-        if not filename.startswith("<") and real.startswith(self.root):
-            relative = real[len(self.root):].replace(os.sep, "/")
+        path = os.path.normpath(os.path.join(self.root, filename))
+        if not filename.startswith("<") and path.startswith(self.root):
+            relative = path[len(self.root):].replace(os.sep, "/")
             if relative not in self.overlay:
                 found = relative
         self.decided[filename] = found
