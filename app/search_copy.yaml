@@ -66,6 +66,9 @@ journeys:
   uvicorn-server-2:
     title: "How Uvicorn serves a request II: reviewing Uvicorn changes"
     description: "Review 1 change from Uvicorn on how the server reads requests, sends responses and restarts, then say what the server reads, sends or restarts."
+  grpc-go-connections:
+    title: "What a grpc-go call promises: reviewing grpc-go changes"
+    description: "Review two grpc-go changes to connection targets and streaming calls, then say what each call or stream does when its peer misbehaves."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -162,4 +165,8 @@ cases:
   grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver:
     title: "gRPC-Go PR 6923: canonical string from ClientConn.Target()"
     description: "This change makes ClientConn.Target() and resolver.Address.String() return the parsed canonical target, not the raw dial string. Do you accept it?"
+    published: 2026-12-16
+  grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs:
+    title: "gRPC-Go PR 8278: fix cardinality in non-server streams"
+    description: "This change makes a client stream return Internal, not io.EOF, when a one-response RPC ends with OK status and no message. Decide if it should ship."
     published: 2026-12-16

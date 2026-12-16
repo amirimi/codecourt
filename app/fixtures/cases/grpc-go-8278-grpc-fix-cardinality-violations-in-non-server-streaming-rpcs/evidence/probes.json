@@ -1,0 +1,79 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_03eb083a9f8df4e2",
+      "target": "test/end2end_test.go::s.TestUnaryRPC_ServerSendsOnlyTrailersWithOK"
+    },
+    {
+      "id": "pt_548f6d8a7a8009a2",
+      "target": "test/end2end_test.go::s.TestUnaryRPC_ClientCallRecvMsgTwice"
+    },
+    {
+      "id": "pt_1bb8a0bbe58994b1",
+      "target": "test/end2end_test.go::s.TestClientStreaming_ClientCallRecvMsgTwice"
+    },
+    {
+      "id": "pt_fa569a5fb8c91cf6",
+      "target": "test/end2end_test.go::s.TestClientStreamingCardinalityViolation_ServerHandlerMissingSendAndClose"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "6dfe07c8c3e44c50dd7821626de1d73ed44bc455",
+      "files": {
+        "stream.before.go": "70cfcb6983bbdcd540a4ee3d7d8b6580e30514e5409e5ed8d4e15769fb14990a"
+      },
+      "results": {
+        "pt_03eb083a9f8df4e2": {
+          "outcome": "failed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_548f6d8a7a8009a2": {
+          "outcome": "failed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_1bb8a0bbe58994b1": {
+          "outcome": "failed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_fa569a5fb8c91cf6": {
+          "outcome": "failed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "85ab6ed437798156ff30076e23f33f7672a2b050",
+      "files": {
+        "stream.after.go": "6073525804fb5b4048b54c5e781c8c8e00883ea4f510d5d87bbd3c400c05400f"
+      },
+      "results": {
+        "pt_03eb083a9f8df4e2": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_548f6d8a7a8009a2": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_1bb8a0bbe58994b1": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_fa569a5fb8c91cf6": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    }
+  }
+}
