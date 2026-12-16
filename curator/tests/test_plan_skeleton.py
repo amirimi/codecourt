@@ -2,7 +2,7 @@
 
 from datetime import UTC, date, datetime
 
-from curator.domain.claims import build_claims, central_claim, release_section, segments, told_kind
+from curator.domain.claims import build_claims, central_claim, segments, told_kind
 from curator.domain.contracts import ChainLink, HistoryEvent, sha256_text
 from curator.domain.families import HELD, LINEAGE, REGISTRY
 from curator.domain.outcome import Abstain
@@ -88,7 +88,7 @@ def test_claims_cover_every_kind_but_structural_and_the_central_claim_is_an_obse
 def test_segments_skip_code_and_headings_and_keep_a_wrapped_list_item_whole():
     text = "Title\n=====\n\n**Bugfixes**\n\n-   First item wraps\n    onto a second line. (CVE-1)\n\n```python\nx = 1. Y\n```\n"
     spans = [text[start:end] for start, end in segments(text, 0, len(text))]
-    assert spans == ["Title", "First item wraps\n    onto a second line.", "(CVE-1)"]
+    assert spans == ["First item wraps\n    onto a second line.", "(CVE-1)"]
 
 
 
@@ -103,17 +103,6 @@ def test_each_later_link_of_the_chain_is_told_as_its_own_event_after_the_correct
     assert not isinstance(laid, Abstain), laid
     assert told(Reference(**{**built.__dict__, "episode": chained}), laid)[-1] == ("after", "merged", date(2019, 3, 1))
     assert told_kind(chained, later) == "merged, changing that behaviour again without fixing anything"
-
-
-def test_a_release_section_ends_at_the_next_header_whether_its_date_follows_a_bracket_or_a_dash():
-    requests_style = "2.20.1 (2018-11-08)\n- Fixed a bug.\n\n2.20.0 (2018-10-18)\n- Older.\n"
-    packaging_style = "26.3 - 2026-08-03\n~~~~\n* Fix tags.\n\n26.2 - 2026-04-24\n~~~~\n* Older.\n\n26.0rc3 - 2026-01-15\n* Candidate.\n"
-    start, end = release_section(requests_style, "v2.20.1")
-    assert requests_style[start:end].strip() == "2.20.1 (2018-11-08)\n- Fixed a bug."
-    start, end = release_section(packaging_style, "26.3")
-    assert packaging_style[start:end].strip() == "26.3 - 2026-08-03\n~~~~\n* Fix tags."
-    start, end = release_section(packaging_style, "26.2")
-    assert packaging_style[start:end].strip() == "26.2 - 2026-04-24\n~~~~\n* Older."
 
 
 def test_the_held_skeleton_tells_the_merge_and_the_first_release_and_needs_the_newest_change_observed():

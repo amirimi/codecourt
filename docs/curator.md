@@ -473,7 +473,7 @@ A path in `paths` matches with and without each package root's `src/` prefix. An
 | An issue | REST: the issue, its comments and timeline | |
 | Edit state | GraphQL: `lastEditedAt`, `includesCreatedEdit` and `userContentEdits` for each body and comment the journey uses | Fetched only for text that will be shown or quoted |
 | Advisories | REST: the repository's published security advisories | |
-| Release notes | The history file at each tag's commit | Never the default branch's copy |
+| Release notes | The release's own section of the history file at each tag's commit | Never the default branch's copy, and never another release's section |
 | External documents | Only a URL that an admitted or quoted source links, on a host in `policy.yaml` | Fetched once, at most 256 KB of text, redirects to private addresses refused. Always after-call evidence |
 
 Requests to GitHub are serial. A response with an `ETag` is revalidated, `Retry-After` and the rate-limit reset are obeyed and the next attempt time is stored, and a search that reports incomplete results or reaches 1,000 is split by date.
@@ -563,7 +563,7 @@ The table names the commit where the behaviour began: the cut, where its rows fl
 3. Attribute the behaviour to the cut commit, and read its pull request in full, with the issues it closes.
 4. Record `introduces` from that pull request to the behaviour and `corrects` from the fix to it, state `corroborated`, method `behaviour`. When the fix's text also names the pull request, a second `references` relationship is `explicit`.
 5. Find the report: an issue the fix closes, an advisory that names the fix, or failing both the fix's own description. The episode records whether someone other than the fix's author wrote it. A fix with no quotable statement of what was wrong drops the candidate with `no_report`.
-6. Map releases. For each merge, the first tag by creation date that contains it, and the history file at that tag. A `released` event's date is the date the notes state for that version, or the tag's commit date in UTC when they state none.
+6. Map releases. For each merge, the first tag by creation date that contains it, and that version's section of the history file at the tag. The section starts at the heading that names exactly that version, in Markdown, underlined, bold or followed by a date, and ends at the next heading that names a version. A history file with no such heading says nothing of the release, which is then known only by its tag and told by no beat. A `released` event's date is the date the section's heading states, or the tag's commit date in UTC when it states none.
 7. Derive the outcome for each cut's record.
 
 | Record outcome | Condition |
@@ -1185,7 +1185,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 9, B1 and B2 | The blind review judges B2 by truth, not completeness, and B1 treats a true statement of behaviour as no verdict | The reviewer refused true situations for leaving out a branch, and true descriptions of the old behaviour as hints |
 | 9, U1 | U1 covers every sentence but the payoff, which U3 and U4 judge | The second review refused a general rule in the payoff for covering more than the one observed case, which is what a payoff states |
 | 5 | A reference into code selects lines. A reference into quotable text, release notes included, selects characters | Section 5 said lines for any blob, and release notes are blobs that are quoted |
-| 8, step 6 | A `released` event's subject is the release notes version at the tag when the history file exists there, else the tag | A release beat quotes the history file, and a tag is not quotable under S3 |
+| 8, step 6 | A `released` event's subject is the release notes version at the tag when the history file has a section for it there, else the tag | A release beat quotes the history file, and a tag is not quotable under S3. Without a section, the whole file reached the model, and eight function pairs of Kombu and Pydantic stopped at the token limit |
 | 7, 18 | The second sandbox tier was built ahead of M3 instead of in M7, as P4 required | P4 reached 1 of 100 unseen fixes with the harness |
 | 5 | `Probe` gains `tier` and `overlay`, the fix's test files at its head. A test probe's `target` is its pytest node id. `Observation` gains `detail` and `environment`, and its outcomes gain `passed`, `failed` and `errored`. For a test, `used` holds the lines it ran in each file. New records `EnvironmentSpec` and `EnvironmentLock` | A test has no arguments or value, and its answer depends on its environment |
 | 7 | An environment is shared by the revisions whose specs resolve to the same pins. The tier-2 spec said revisions would share one while their dependency inputs were unchanged | Sharing by pins does not depend on the order the walk meets revisions, so a replay gives the same environments |
