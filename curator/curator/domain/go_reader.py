@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from curator.domain import go_shape, go_tests
 from curator.domain.go_syntax import NOT_SOURCE, functions, parse, tokens
 from curator.domain.proposal import ChangedTest, ProposedCall
-from curator.domain.source_shape import FunctionShape, Member, Ranges, Unit
+from curator.domain.source_shape import FunctionShape, Member, Ranges, Unit, blanks_above
 
 SUFFIX = ".go"
 TEST_SUFFIX = "_test.go"
@@ -48,6 +48,13 @@ class GoReader:
 
     def whole_statements(self, source: str, ranges: Ranges) -> Ranges | None:
         return go_shape.whole_statements(source, ranges)
+
+    def spacing(self, lines: list[str], start: int, floor: int) -> Ranges:
+        """The blank lines above the declaration's own comment, which is no part of the unit."""
+        line = start
+        while line - 1 > floor and lines[line - 2].startswith("//"):
+            line -= 1
+        return blanks_above(lines, line, floor)
 
     def elision_problem(self, source: str, kept: frozenset[int]) -> str | None:
         return go_shape.elision_problem(source, kept)

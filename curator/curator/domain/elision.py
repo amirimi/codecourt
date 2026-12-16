@@ -15,8 +15,8 @@ from types import MappingProxyType
 from curator.domain.contracts import Frozen
 from curator.domain.source_shape import Ranges, SourceReader, Unit
 
-
 MARKER = re.compile(r"^(?P<indent>\s*)(?:#|//) \[(?P<count>\d+) lines not shown\]$")
+CLOSERS = ("}", ")", "]")
 NOTHING_INSIDE: Mapping[str, frozenset[int]] = MappingProxyType({})
 
 
@@ -54,12 +54,19 @@ def indentation(line: str) -> str:
     return line[: len(line) - len(line.lstrip())]
 
 
-def marker_indent(lines: list[str], kept: Ranges, marked_end: int) -> str:
+def closes_a_block(line: str) -> bool:
+    return line.lstrip()[:1] in CLOSERS
+
+
+def marker_indent(lines: list[str], kept: Ranges, marked_start: int, marked_end: int) -> str:
     """A marker sits at the indentation of the shown line right after its run, or, when its run ends its member,
-    of the last shown line before it."""
+    of the last shown line before it. A bracket that closes the run's block sits one level out, so a run before one
+    takes the indentation of its own outermost line."""
     following = next((start for start, _ in kept if start == marked_end + 1), None)
     if following is not None:
         for line in lines[following - 1:]:
+            if line.strip() and closes_a_block(line):
+                return min((indentation(hidden) for hidden in lines[marked_start - 1:marked_end] if hidden.strip()), key=len, default=indentation(line))
             if line.strip():
                 return indentation(line)
     before = [line for start, end in kept if end < marked_end for line in lines[start - 1:end] if line.strip()]
@@ -75,10 +82,10 @@ def rendered(reader: SourceReader, lines: list[str], kept: Ranges, markers: Rang
     for start, end in kept:
         while pending and pending[0][1] < start:
             marked_start, marked_end = pending.pop(0)
-            out.append(marker_line(reader.comment, marker_indent(lines, kept, marked_end), marked_end - marked_start + 1))
+            out.append(marker_line(reader.comment, marker_indent(lines, kept, marked_start, marked_end), marked_end - marked_start + 1))
         out.append("".join(lines[start - 1:end]))
     for marked_start, marked_end in pending:
-        out.append(marker_line(reader.comment, marker_indent(lines, kept, marked_end), marked_end - marked_start + 1))
+        out.append(marker_line(reader.comment, marker_indent(lines, kept, marked_start, marked_end), marked_end - marked_start + 1))
     return "".join(out)
 
 
@@ -125,14 +132,6 @@ def with_headers(found: tuple[Unit, ...], names: Iterable[str]) -> set[str]:
     return kept
 
 
-def leading_blanks(lines: list[str], start: int, floor: int) -> int:
-    """The first line of the run of blank lines directly above `start`, never above `floor`."""
-    line = start
-    while line - 1 > floor and not lines[line - 2].strip():
-        line -= 1
-    return line
-
-
 def cut(reader: SourceReader, source: str, names: Iterable[str], inside: Mapping[str, frozenset[int]] = NOTHING_INSIDE) -> Cutting:
     """The excerpt that keeps exactly the named units, with each class header a kept member needs. A unit named in
     `inside` shows only those of its lines, and each run of its other lines is marked."""
@@ -144,15 +143,15 @@ def cut(reader: SourceReader, source: str, names: Iterable[str], inside: Mapping
     markers: list[tuple[int, int]] = []
     previous_end = 0
     for unit in chosen:
-        start = unit.start
+        spacing: Ranges = ()
         if ranges:
-            start = leading_blanks(lines, unit.start, previous_end)
+            spacing = reader.spacing(lines, unit.start, previous_end)
         runs: list[tuple[int, int]] = []
         if unit.name in inside:
             runs = unshown_runs(inside[unit.name], unit.start, unit.end)
         markers.extend(runs)
-        pieces = unshown_runs({line for run_start, run_end in runs for line in range(run_start, run_end + 1)}, start, unit.end)
-        for piece_start, piece_end in pieces:
+        pieces = unshown_runs({line for run_start, run_end in runs for line in range(run_start, run_end + 1)}, unit.start, unit.end)
+        for piece_start, piece_end in (*spacing, *pieces):
             if ranges and piece_start <= ranges[-1][1] + 1:
                 ranges[-1] = (ranges[-1][0], piece_end)
             else:

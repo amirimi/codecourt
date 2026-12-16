@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from curator.domain import proposal, python_shape
 from curator.domain.proposal import ChangedTest, ProposedCall
-from curator.domain.source_shape import FunctionShape, Member, Ranges, Unit
+from curator.domain.source_shape import FunctionShape, Member, Ranges, Unit, blanks_above
 
 SUFFIX = ".py"
 
@@ -77,6 +77,9 @@ class PythonReader:
 
     def whole_statements(self, source: str, ranges: Ranges) -> Ranges | None:
         return python_shape.whole_statements(source, ranges)
+
+    def spacing(self, lines: list[str], start: int, floor: int) -> Ranges:
+        return blanks_above(lines, start, floor)
 
     def elision_problem(self, source: str, kept: frozenset[int]) -> str | None:
         return python_shape.elision_problem(source, kept)

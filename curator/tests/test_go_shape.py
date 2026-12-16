@@ -207,3 +207,40 @@ def test_a_test_file_with_a_syntax_error_changes_no_test():
 
 def test_go_gives_the_harness_no_calls():
     assert READER.test_calls(TESTS_AFTER, "check", frozenset(range(1, 30)), 16) == ()
+
+
+SPACED = """package p
+
+// Target names the peer.
+func Target() string {
+	return "a"
+}
+
+// hidden says nothing.
+func hidden() {}
+
+// Parse reads a target.
+// It may fail.
+func Parse(raw string) error {
+	for _, part := range split(raw) {
+		check(part)
+		if part == "" {
+			return errEmpty
+		}
+		note(part)
+	}
+	return nil
+}
+"""
+
+
+def test_a_shown_function_keeps_the_blank_line_above_its_comment():
+    assert cut(READER, SPACED, {"Target", "Parse"}).text.startswith('func Target() string {\n\treturn "a"\n}\n\nfunc Parse(raw string) error {\n')
+
+
+def test_a_run_before_a_closing_bracket_is_marked_inside_its_block():
+    parse = by_name(READER.units(SPACED))["Parse"]
+    shown = frozenset({parse.start, parse.start + 1, parse.start + 7, parse.end - 1, parse.end})
+    assert cut(READER, SPACED, {"Parse"}, {"Parse": shown}).text == (
+        "func Parse(raw string) error {\n\tfor _, part := range split(raw) {\n\t\t// [5 lines not shown]\n\t}\n\treturn nil\n}\n"
+    )

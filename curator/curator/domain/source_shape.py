@@ -78,6 +78,9 @@ class SourceReader(Protocol):
     def whole_statements(self, source: str, ranges: Ranges) -> Ranges | None:
         """The smallest elision that keeps the given lines, or None when the source does not parse."""
 
+    def spacing(self, lines: list[str], start: int, floor: int) -> Ranges:
+        """The blank lines an excerpt keeps above the unit at `start`, none of them at or above `floor`."""
+
     def elision_problem(self, source: str, kept: frozenset[int]) -> str | None:
         """Why the kept lines are not whole units, or None."""
 
@@ -89,6 +92,16 @@ class SourceReader(Protocol):
 
     def changed_tests(self, path: str, before: str | None, after: str) -> tuple[ChangedTest, ...]:
         """The tests one file's change added, in file order, then those whose code it changed."""
+
+
+def blanks_above(lines: list[str], start: int, floor: int) -> Ranges:
+    """The run of blank lines directly above `start` and below `floor`."""
+    line = start
+    while line - 1 > floor and not lines[line - 2].strip():
+        line -= 1
+    if line == start:
+        return ()
+    return ((line, start - 1),)
 
 
 def numbered(labels: list[str]) -> list[str]:
