@@ -1,0 +1,23 @@
+repository: celery/kombu
+project: Kombu
+previous_names: []
+language: python
+default_branch: main
+package_roots: [kombu]
+test_roots: [t/unit]
+test_requirements: [requirements/default.txt, requirements/test.txt, requirements/test-ci.txt, requirements/extras/redis.txt, requirements/extras/sqs.txt, requirements/extras/msgpack.txt, requirements/extras/yaml.txt]
+test_extras: []
+history_file: Changelog.rst
+tag_pattern: "*"
+bug_labels: ["Issue Type: Bug Report", "PR Type: Bugfix", regression]
+license: BSD-3-Clause
+window: {since: 2019-01-01}
+stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, ipaddress, base64, binascii, codecs, string, typing, enum, dataclasses, datetime, math, warnings, io, operator, os.path, textwrap, inspect, decimal, numbers, uuid, abc, types, logging, time, random, contextlib, threading, json, socket]
+tracks:
+  - key: kombu-messages
+    paths: [kombu/connection.py, kombu/transport/redis.py, kombu/transport/virtual/base.py, kombu/asynchronous/http/base.py, kombu/asynchronous/http/curl.py, kombu/asynchronous/http/__init__.py, kombu/asynchronous/aws/connection.py]
+    title: How Kombu keeps a connection to its broker
+    destination: Review Kombu changes and say when it connects, retries, closes or delivers a message.
+    introduction: Changes to the parts of Kombu that connect to a message broker, retry a lost connection and move messages through queues. Each shows the real code with the plumbing cut away.
+    topics: [python, celery, message-queue, redis]
+default_track: kombu-messages

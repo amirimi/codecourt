@@ -19,6 +19,8 @@ The curator in `curator/` can adapt new cases from these projects. A row here co
 | Repository | Licence | Copied into |
 | --- | --- | --- |
 | `agronholm/anyio` | MIT | Cases the curator delivers |
+| `aio-libs/aiohttp` | Apache-2.0 | Cases the curator delivers |
+| `celery/kombu` | BSD-3-Clause | Cases the curator delivers |
 | `encode/httpx` | BSD-3-Clause | Cases the curator delivers |
 | `encode/uvicorn` | BSD-3-Clause | Cases the curator delivers |
 | `jd/tenacity` | Apache-2.0 | Cases the curator delivers |
@@ -30,8 +32,11 @@ The curator in `curator/` can adapt new cases from these projects. A row here co
 | `pallets/jinja` | BSD-3-Clause | Cases the curator delivers |
 | `pallets/quart` | MIT | Cases the curator delivers |
 | `pallets/werkzeug` | BSD-3-Clause | Cases the curator delivers |
+| `pydantic/pydantic` | MIT | Cases the curator delivers |
+| `pytest-dev/pytest` | MIT | Cases the curator delivers |
 | `python-attrs/attrs` | MIT | Cases the curator delivers |
 | `python-jsonschema/jsonschema` | MIT | Cases the curator delivers |
+| `sphinx-doc/sphinx` | BSD-2-Clause | Cases the curator delivers |
 | `urllib3/urllib3` | MIT | Cases the curator delivers |
 
 `psf/requests` and `pypa/packaging` have curator profiles too, and the first table lists them.
