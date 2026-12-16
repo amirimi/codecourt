@@ -5,7 +5,10 @@ marker line. A member that is no function is kept whole."""
 
 from __future__ import annotations
 
-from curator.domain.elision import shared_units, unshown_runs
+import difflib
+from dataclasses import dataclass
+
+from curator.domain.elision import common_units, unshown_runs
 from curator.domain.source_shape import Ranges, SourceReader, Unit, span
 
 CONTEXT_LINES = 3
@@ -45,15 +48,54 @@ def member_lines(reader: SourceReader, source: str, unit: Unit, changed: frozens
         shown = grown
 
 
+@dataclass(frozen=True)
+class LinePairs:
+    """One member's lines that both revisions hold, paired in order, and the lines only one of them holds."""
+
+    after_of: dict[int, int]
+    before_of: dict[int, int]
+    only_before: frozenset[int]
+    only_after: frozenset[int]
+
+
+def line_pairs(before: list[str], after: list[str], old: Unit, new: Unit) -> LinePairs:
+    old_lines, new_lines = before[old.start - 1:old.end], after[new.start - 1:new.end]
+    matcher = difflib.SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
+    after_of = {old.start + block.a + step: new.start + block.b + step for block in matcher.get_matching_blocks() for step in range(block.size)}
+    before_of = {line: other for other, line in after_of.items()}
+    return LinePairs(
+        after_of=after_of,
+        before_of=before_of,
+        only_before=frozenset(old.lines()) - after_of.keys(),
+        only_after=frozenset(new.lines()) - before_of.keys(),
+    )
+
+
+def evened(reader: SourceReader, before: str, after: str, old: Unit, new: Unit, shown_before: frozenset[int], shown_after: frozenset[int]) -> tuple[frozenset[int], frozenset[int]]:
+    """The lines each side shows of one member once every line both revisions hold is shown on both sides or on
+    neither, and every other line is shown. It shows what either side needs, and the runs left hidden are the same."""
+    pairs = line_pairs(before.splitlines(), after.splitlines(), old, new)
+    while True:
+        needed_after = shown_after | pairs.only_after | {pairs.after_of[line] for line in shown_before if line in pairs.after_of}
+        grown_after = member_lines(reader, after, new, frozenset(), needed_after)
+        needed_before = shown_before | pairs.only_before | {pairs.before_of[line] for line in grown_after if line in pairs.before_of}
+        grown_before = member_lines(reader, before, old, frozenset(), needed_before)
+        if (grown_before, grown_after) == (shown_before, shown_after):
+            return shown_before, shown_after
+        shown_before, shown_after = grown_before, grown_after
+
+
 def uneven_members(reader: SourceReader, before: str, after: str, kept_before: frozenset[int], kept_after: frozenset[int]) -> tuple[str, ...]:
-    """The members with the same text at both revisions that the two sides show with different lines, which a diff of
-    the sides would mark as the change's own."""
+    """The members with a line both revisions hold that one side shows and the other does not, which a diff of the
+    sides would mark as the change's own."""
+    before_lines, after_lines = before.splitlines(), after.splitlines()
     uneven: list[str] = []
-    for name, old, new in shared_units(reader, before, after):
-        shown_before = {line - old.start for line in kept_before & frozenset(old.lines())}
-        shown_after = {line - new.start for line in kept_after & frozenset(new.lines())}
-        if shown_before != shown_after:
-            uneven.append(name)
+    for old, new in common_units(reader, before, after):
+        if not kept_before & frozenset(old.lines()) and not kept_after & frozenset(new.lines()):
+            continue
+        pairs = line_pairs(before_lines, after_lines, old, new)
+        if any((line in kept_before) != (other in kept_after) for line, other in pairs.after_of.items()):
+            uneven.append(new.name)
     return tuple(uneven)
 
 

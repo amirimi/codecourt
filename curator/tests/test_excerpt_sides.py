@@ -1,10 +1,10 @@
-"""A member the two sides of an excerpt share word for word is shown on both, with the same lines (section 8,
-"Distilling"), so the diff marks only what the change wrote."""
+"""A line both revisions hold is shown on both sides of an excerpt or on neither (section 8, "Distilling"), so the diff
+marks only what the change wrote."""
 
 import pytest
 
-from curator.domain.distil import FilePlan, changed_line_count, show_on_both_sides
-from curator.domain.elision import cut, shared_units
+from curator.domain.distil import FilePlan, changed_line_count, keep_runnable, show_on_both_sides
+from curator.domain.elision import cut
 from curator.domain.go_reader import GoReader
 from curator.domain.hunks import marker_problem, uneven_members
 from curator.domain.python_reader import PythonReader
@@ -39,10 +39,6 @@ def span_of(reader: SourceReader, source: str, name: str) -> tuple[int, int]:
 def balanced(plan: FilePlan, reader: SourceReader = PYTHON, before: str = BEFORE, after: str = AFTER) -> tuple[str, str]:
     show_on_both_sides(plan, reader, before, after)
     return cut(reader, before, plan.before, plan.inside_before).text, cut(reader, after, plan.after, plan.inside_after).text
-
-
-def test_shared_units_are_those_with_the_same_text_at_both_revisions():
-    assert [name for name, _, _ in shared_units(PYTHON, BEFORE, AFTER)] == ["from .compat", "read"]
 
 
 @pytest.mark.parametrize(("before_names", "after_names"), [({"opened"}, {"opened", "read", "from .compat"}), ({"opened", "read", "from .compat"}, {"opened"})])
@@ -115,3 +111,32 @@ def test_the_gate_names_a_shared_member_the_sides_show_differently():
     assert uneven_members(PYTHON, BEFORE, AFTER, lines_of(PYTHON, BEFORE, {"opened", "read"}), whole) == ()
     assert uneven_members(PYTHON, BEFORE, AFTER, lines_of(PYTHON, BEFORE, {"opened", "read"}), whole - {30}) == ("read",)
     assert uneven_members(PYTHON, BEFORE, AFTER, lines_of(PYTHON, BEFORE, {"dropped"}), lines_of(PYTHON, AFTER, {"added"})) == ()
+
+
+CHANGED_BEFORE = f"def text(value):\n{LONG_BODY}    if value is None:\n        value = guess()\n{LONG_BODY}    return value\n"
+CHANGED_AFTER = CHANGED_BEFORE.replace("guess()\n", "guess()\n    elif value == 1:\n        value = 2\n")
+
+
+def test_a_changed_member_hides_the_same_lines_on_both_sides():
+    start, _ = span_of(PYTHON, CHANGED_BEFORE, "text")
+    plan = FilePlan(
+        path="p.py", after={"text"}, before={"text"}, altered={"text"}, removable=[],
+        inside_after={"text": frozenset({start, *range(start + 31, start + 37)})},
+        inside_before={"text": frozenset({start, *range(start + 28, start + 35)})},
+    )
+    before, after = balanced(plan, PYTHON, CHANGED_BEFORE, CHANGED_AFTER)
+    assert changed_line_count(before, after) == 2
+    assert [line for line in before.splitlines() if "not shown" in line] == [line for line in after.splitlines() if "not shown" in line] != []
+    assert uneven_members(PYTHON, CHANGED_BEFORE, CHANGED_AFTER, plan.inside_before["text"], plan.inside_after["text"]) == ()
+    assert uneven_members(PYTHON, CHANGED_BEFORE, CHANGED_AFTER, plan.inside_before["text"], plan.inside_after["text"] - {start + 33}) == ()
+    assert uneven_members(PYTHON, CHANGED_BEFORE, CHANGED_AFTER, plan.inside_before["text"], plan.inside_after["text"] - {start + 31}) == ("text",)
+
+
+def test_a_trimmed_member_that_parses_on_one_side_alone_is_whole_on_both():
+    source = "def guarded():\n    try:\n        run()\n    except OSError:\n" + LONG_BODY.replace("    step", "        step") + "        raise\n"
+    plan = FilePlan(
+        path="p.py", after={"guarded"}, before={"guarded"}, altered=set(), removable=[],
+        inside_after={"guarded": frozenset({1, 2, 3})}, inside_before={"guarded": frozenset({1, 2, 3})},
+    )
+    keep_runnable(plan, PYTHON, source, source)
+    assert (plan.inside_before, plan.inside_after) == ({}, {})

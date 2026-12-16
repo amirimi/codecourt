@@ -49,7 +49,7 @@ def side_elision_problem(reader: SourceReader, blob: str, side: ExcerptSide, tes
 
 
 def uneven_problems(context: GateContext, excerpt: Excerpt) -> list[str]:
-    """The members the two sides share word for word and show differently."""
+    """The members with a line both revisions hold and one side alone shows."""
     if excerpt.before is None:
         return []
     before, after = side_blob(context.evidence, excerpt.before), side_blob(context.evidence, excerpt.after)
@@ -57,7 +57,7 @@ def uneven_problems(context: GateContext, excerpt: Excerpt) -> list[str]:
         return []
     kept_before, kept_after = frozenset(lines_in(excerpt.before.kept)), frozenset(lines_in(excerpt.after.kept))
     uneven = uneven_members(reader_at(excerpt.path), before, after, kept_before, kept_after)
-    return [f"{name} in {excerpt.path} is the same at both revisions and its two sides show different lines" for name in uneven]
+    return [f"{name} in {excerpt.path} shows a line both revisions hold on one side alone" for name in uneven]
 
 
 def gate_c2(context: GateContext) -> GateResult:
