@@ -25,7 +25,8 @@ from curator.domain.corrections import (
 )
 from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, function_change
 from curator.domain.profile import Source
-from curator.domain.readers import SourceReader, reader_for
+from curator.domain.readers import reader_for
+from curator.domain.source_shape import SourceReader
 from curator.services.lineage import FileChanges, History, decoded, is_test_path
 from curator.services.observe import under
 from curator.services.ports import GitObjects

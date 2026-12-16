@@ -10,16 +10,14 @@ from curator.domain.cut import CUT_RULES, CutFacts, cut_record, reviewed_revisio
 from curator.domain.distil import CodeInputs, blob_key
 from curator.domain.outcome import Abstain
 from curator.domain.profile import Profile
+from curator.domain.readers import reader_for
+from curator.services.lineage import is_test_path
 from curator.services.ports import GitObjects
 
 
-def is_test(profile: Profile, path: str) -> bool:
-    return any(path.startswith(f"{root}/") for root in profile.test_roots)
-
-
 def gather_code(git: GitObjects, code: CodeRevisions, extra: tuple[str, ...], profile: Profile) -> CodeInputs:
-    """The Python files the change touched between its base and `reviewed`, read at every revision a cut compares."""
-    changed = tuple(path for path in git.changed_paths(code.reviewed, code.base) if path.endswith(".py"))
+    """The source files the change touched between its base and `reviewed`, read at every revision a cut compares."""
+    changed = tuple(path for path in git.changed_paths(code.reviewed, code.base) if reader_for(profile.language).is_source(path))
     revisions = sorted({code.base, code.teaching_base, code.reviewed, *extra})
     blobs: dict[str, str] = {}
     for path in changed:
@@ -27,7 +25,7 @@ def gather_code(git: GitObjects, code: CodeRevisions, extra: tuple[str, ...], pr
             data = git.blob(revision, path)
             if data is not None:
                 blobs[blob_key(path, revision)] = data.decode()
-    return CodeInputs(blobs=blobs, changed=changed, tests=tuple(path for path in changed if is_test(profile, path)))
+    return CodeInputs(blobs=blobs, changed=changed, tests=tuple(path for path in changed if is_test_path(path, profile.source)))
 
 
 def merge_event(episode: Episode, pull: PullSnapshot) -> HistoryEvent | None:

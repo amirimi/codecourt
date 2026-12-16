@@ -40,6 +40,7 @@ from curator.domain.contracts import (
 )
 from curator.domain.evidence_text import blob_native_id, kept_text, sha256_of
 from curator.domain.families import LINEAGE
+from curator.domain.python_reader import PythonReader
 from tests.conftest import REFERENCE
 from tests.golden.blobs import (
     BASE_4851,
@@ -244,7 +245,7 @@ def text_ref(found: Sources, version_id: str, quote: str) -> EvidenceRef:
 
 def side(found: Sources, path: str, commit: str, kept: tuple[tuple[int, int], ...]) -> tuple[ExcerptSide, str]:
     version_id = blob_id(path, commit)
-    text = kept_text(found.text(version_id), kept, ())
+    text = kept_text(PythonReader(), found.text(version_id), kept, ())
     return ExcerptSide(revision=commit, blob_version=version_id, kept=kept, sha256=sha256_of(text)), text
 
 

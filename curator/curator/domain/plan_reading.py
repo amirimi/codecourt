@@ -185,14 +185,19 @@ def shown_excerpts(plan: JourneyPlan, evidence: Evidence) -> tuple[Excerpt, ...]
     return (*code_exhibits(plan, evidence), *view_exhibits(plan, evidence))
 
 
-def shown_code(plan: JourneyPlan, evidence: Evidence) -> tuple[str, ...]:
-    texts = []
+def shown_sources(plan: JourneyPlan, evidence: Evidence) -> tuple[tuple[str, str], ...]:
+    """Every side of code the plan shows, as its path and its text."""
+    found = []
     for excerpt in shown_excerpts(plan, evidence):
         for side in excerpt_sides(excerpt):
             text = excerpt_text(evidence, side)
             if text is not None:
-                texts.append(text)
-    return tuple(texts)
+                found.append((excerpt.path, text))
+    return tuple(found)
+
+
+def shown_code(plan: JourneyPlan, evidence: Evidence) -> tuple[str, ...]:
+    return tuple(text for _, text in shown_sources(plan, evidence))
 
 
 def exhibit_versions(plan: JourneyPlan, evidence: Evidence, exhibit: Exhibit) -> tuple[ArtifactVersion | None, ...]:
