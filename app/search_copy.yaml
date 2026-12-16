@@ -159,3 +159,7 @@ cases:
     title: "Uvicorn PR 2829: send http.disconnect on server shutdown"
     description: "Shutdown now sets shutting_down, so receive() returns http.disconnect for streaming responses. Would you share the disconnect signal for a graceful stop?"
     published: 2026-12-12
+  aiohttp-14007-ignore-rsv1-on-websocket-control-frames:
+    title: "aiohttp PR 14007: ignore RSV1 on websocket control frames"
+    description: "This change makes the WebSocket reader ignore RSV1 on control frames instead of raising a protocol error. You decide whether to tolerate or reject them."
+    published: 2026-12-16
