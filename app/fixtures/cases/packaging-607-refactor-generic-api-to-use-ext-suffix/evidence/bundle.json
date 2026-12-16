@@ -1075,7 +1075,7 @@
         "blob_version": "av_c898925eae416afa",
         "kept": [
           [
-            122,
+            113,
             123
           ],
           [
@@ -1088,7 +1088,7 @@
           ]
         ],
         "markers": [],
-        "sha256": "d2a98a7a8ffb20e9dfbb9563fa627ac29348eb9522e4286c323bdcd239cba011"
+        "sha256": "ff245390628ca0dc4d64e43bafb52950baa471a49f8dedfb9f26b05f9d6cb7bf"
       },
       "after": {
         "schema_version": 1,
