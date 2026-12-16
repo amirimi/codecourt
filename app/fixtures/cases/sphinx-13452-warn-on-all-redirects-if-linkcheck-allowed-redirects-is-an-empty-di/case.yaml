@@ -3,8 +3,8 @@ repository: sphinx-doc/sphinx
 language: Python
 title: Warn on all redirects if ``linkcheck_allowed_redirects`` is an empty dictionary
 topic: Empty redirect allowlist
-lesson: When a new default value is swapped in, check that it passes every validation that runs before it is replaced. Test
-  the untouched configuration path too, not only the new one.
+lesson: When a config default changes to a sentinel, check that the value passes the type validation that runs before your
+  own handling of it.
 area: Linkcheck
 situation: Redirects warned only if the allowlist had entries; the change warns on an empty dict too, via a sentinel default.
 context: '`linkcheck_allowed_redirects` maps URL patterns to allowed target patterns. The builder''s `finish` runs the checker
@@ -26,13 +26,11 @@ directions:
 - key: carry
   label: Warn on all with empty dict
   detail: Default becomes a sentinel, so an empty dict warns on every redirect.
-  echo: This shipped the change as proposed. At its head as merged, `test_follows_redirects_on_HEAD` failed with ConfigError,
-    and pull request 13483 later closed issue 13462.
+  echo: Shipping it, `test_follows_redirects_on_HEAD` fails with `ConfigError`; after pull request 13483, the same test passed.
 - key: keep
   label: Keep truthiness check
   detail: Only a non-empty allowlist triggers redirect warnings, as now.
-  echo: This kept the code before the change. At the base of pull request 13452, `test_follows_redirects_on_HEAD` passed,
-    so it avoided that ConfigError.
+  echo: Keeping the old code, `test_follows_redirects_on_HEAD` passes.
 taken: carry
 unwind:
 - date: '2025-03-27'
@@ -47,10 +45,10 @@ unwind:
     quote: '#13439'
 - date: '2025-04-02'
   kind: broke
-  tab: A regression report
-  title: A user reported a possible regression
-  text: Issue 13462 was reported on 2 April 2025, asking whether pull request 13452 had introduced a regression. At the head
-    of pull request 13452 as merged, the test `test_follows_redirects_on_HEAD` failed with ConfigError.
+  tab: Regression reported
+  title: A regression report followed the merge
+  text: Issue 13462 was reported on 2 April 2025, asking whether pull request 13452 introduced a regression. At the head of
+    pull request 13452 as merged, the test `test_follows_redirects_on_HEAD` failed with ConfigError.
   sources:
   - label: Issue 13462
     url: https://github.com/sphinx-doc/sphinx/issues/13462
@@ -60,18 +58,19 @@ unwind:
   cites:
   - path: sphinx/builders/linkcheck.py
     side: new
-    text: config.linkcheck_allowed_redirects = None
-- date: '2025-11-28'
-  kind: released
-  tab: Released
-  title: Released in Sphinx 9.0.0rc1
-  text: Sphinx 9.0.0rc1 shipped it on 28 November 2025.
+    text: 'if config.linkcheck_allowed_redirects is _sentinel_lar:'
+- date: '2025-08-18'
+  kind: merged
+  tab: Merged
+  title: Merged on 18 August 2025
+  text: Pull request 13483 was merged on 18 August 2025.
   aside: At the newest change to the function, the same test passed.
   sources:
-  - label: Release notes
-    url: https://github.com/sphinx-doc/sphinx/blob/f85eef11bf70be6a25b4fab75575c430b0e1afa1/CHANGES.rst
-    file: CHANGES-v9.0.0rc1.md
-    quote: Release 9.0.0 (in development)
+  - label: Pull request 13483
+    url: https://github.com/sphinx-doc/sphinx/pull/13483
+    file: pull-13483.md
+    quote: 'Patches the `linkcheck` module so that `linkcheck_allowed_redirects` is never assigned a value of `None` -- this
+      was failing to typecheck against the allowed values for the config value when HTML themes were enabled (ref: #13462).'
 provenance:
   kind: adapted
   source_label: sphinx-doc/sphinx pull request 13452
@@ -94,4 +93,4 @@ record:
     url: https://github.com/sphinx-doc/sphinx/pull/13483
   - date: '2025-11-28'
     summary: Sphinx v9.0.0rc1 is released.
-    url: https://github.com/sphinx-doc/sphinx/blob/f85eef11bf70be6a25b4fab75575c430b0e1afa1/CHANGES.rst
+    url: https://github.com/sphinx-doc/sphinx/releases/tag/v9.0.0rc1
