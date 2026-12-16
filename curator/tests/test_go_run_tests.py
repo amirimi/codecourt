@@ -91,3 +91,9 @@ def test_coverage_names_the_code_lines_of_every_module_by_path(runner, tmp_path:
     (tmp_path / "api" / "api.go").write_text("package api\n\nfunc V() int { return 1 }\n")
     profile = "mode: set\nexample.com/m/server/server.go:3.29,4.13 1 1\nexample.com/m/server/server.go:4.13,8.3 1 1\nexample.com/m/server/server.go:9.2,9.10 1 0\nexample.com/m/api/api.go:3.14,3.26 1 1\nexample.com/other/o.go:1.1,2.2 1 1\n"
     assert runner.covered(profile, NAMES, str(tmp_path)) == {"server/server.go": [[3, 4], [7, 8]], "api/api.go": [[3, 3]]}
+
+
+def test_a_package_is_named_from_its_module_and_either_may_be_the_root(runner):
+    assert runner.package_argument("", "") == "./."
+    assert runner.package_argument("server", "") == "./server"
+    assert runner.package_argument("api/v3", "api") == "./v3"

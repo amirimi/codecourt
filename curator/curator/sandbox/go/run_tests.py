@@ -217,9 +217,14 @@ def finished(command, directory, variables, seconds):
     return process.returncode, output.decode("utf-8", "replace")
 
 
+def package_argument(package, module):
+    """A package's directory as `go` takes it from its module's directory. Either is empty at the repository's root."""
+    return f"./{os.path.relpath(package or '.', module or '.')}"
+
+
 def compiled(package, module, names, binary, deadline):
     patterns = ",".join(f"{name}/..." for name in names.values())
-    command = ["go", "test", "-c", "-vet=off", "-gcflags=-e", "-cover", f"-coverpkg={patterns}", "-o", binary, f"./{os.path.relpath(package, module or '.')}"]
+    command = ["go", "test", "-c", "-vet=off", "-gcflags=-e", "-cover", f"-coverpkg={patterns}", "-o", binary, package_argument(package, module)]
     return finished(command, os.path.join(BUILD, "tree", module), environment(), deadline - time.monotonic())
 
 
