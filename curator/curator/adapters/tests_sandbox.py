@@ -221,8 +221,8 @@ class GitTrees:
 
 
 def stand_in_metadata(meta: Path, project: str | None, version: str, plugins: tuple[str, ...]) -> None:
-    """The metadata of the project, which is never installed: its name, its version, and its own pytest plugins as entry points so
-    pytest registers them."""
+    """The metadata of the project, which is never installed: its name, its version, and its own pytest plugins as
+    entry points so pytest registers them."""
     if project is None:
         return
     dist = meta / f"{project.replace('-', '_')}-{version}.dist-info"
