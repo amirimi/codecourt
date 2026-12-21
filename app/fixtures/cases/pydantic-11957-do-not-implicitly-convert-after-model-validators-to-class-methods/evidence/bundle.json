@@ -56,9 +56,9 @@
       },
       {
         "schema_version": 1,
-        "id": "exhibit_b8783ff1fc4076da",
+        "id": "exhibit_d659191425635494",
         "kind": "quote",
-        "ref": "aff89695ed8ea49df1959923ad99401f24645756dcafb7b806d3d3ccce9f3177",
+        "ref": "853f4ace004a69f7d4730d8771369213615a40bae9f4eaf6e4dd8d0d884b5926",
         "disclose": "after_decision",
         "available_by": null
       },
@@ -83,9 +83,9 @@
       {
         "schema_version": 1,
         "version_id": "av_00b5a0654d604c27",
-        "start": 1572,
-        "end": 1637,
-        "sha256": "aff89695ed8ea49df1959923ad99401f24645756dcafb7b806d3d3ccce9f3177"
+        "start": 209,
+        "end": 314,
+        "sha256": "853f4ace004a69f7d4730d8771369213615a40bae9f4eaf6e4dd8d0d884b5926"
       },
       {
         "schema_version": 1,
@@ -184,7 +184,7 @@
         "phase": "reveal",
         "exhibits": [
           "exhibit_6861b4bc6652a30b",
-          "exhibit_b8783ff1fc4076da"
+          "exhibit_d659191425635494"
         ],
         "prose": {
           "tab": [
@@ -234,8 +234,8 @@
           "tab": [
             {
               "schema_version": 1,
-              "template": "A regression report",
-              "rendered": "A regression report",
+              "template": "Reported",
+              "rendered": "Reported",
               "claims": [
                 "claim_afa0391a6bdb1993"
               ]
@@ -244,8 +244,8 @@
           "title": [
             {
               "schema_version": 1,
-              "template": "A user reported a failure after the release",
-              "rendered": "A user reported a failure after the release",
+              "template": "Reported on {date:E3}",
+              "rendered": "Reported on 16 October 2025",
               "claims": [
                 "claim_afa0391a6bdb1993"
               ]
@@ -377,11 +377,19 @@
             "response": [
               {
                 "schema_version": 1,
-                "template": "Shipping it, `test_after_validator_wrong_signature` passes; after {pr:12414}, the same test failed.",
-                "rendered": "Shipping it, `test_after_validator_wrong_signature` passes; after pull request 12414, the same test failed.",
+                "template": "It would have shipped plain after methods; the test passed at the head of {pr:11957}.",
+                "rendered": "It would have shipped plain after methods; the test passed at the head of pull request 11957.",
                 "claims": [
-                  "claim_c99b67652063daae",
-                  "claim_452c8b548a1446d3"
+                  "claim_c99b67652063daae"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "{issue:12413} was reported on {date:E3} with a ValidationInfo AttributeError.",
+                "rendered": "Issue 12413 was reported on 16 October 2025 with a ValidationInfo AttributeError.",
+                "claims": [
+                  "claim_afa0391a6bdb1993",
+                  "claim_007508a54febbf72"
                 ]
               }
             ],
@@ -406,10 +414,18 @@
             "response": [
               {
                 "schema_version": 1,
-                "template": "Keeping the old code leaves {issue:11905} standing, which said: \"This doesn't throw an error but wondering if it should.\"",
-                "rendered": "Keeping the old code leaves issue 11905 standing, which said: \"This doesn't throw an error but wondering if it should.\"",
+                "template": "It would have kept converting every mode, and the issue reporter said version 2.11.10 worked.",
+                "rendered": "It would have kept converting every mode, and the issue reporter said version 2.11.10 worked.",
                 "claims": [
-                  "claim_d6512949f0bd2e86"
+                  "claim_a0f48f605f557e89"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "It would have left that test failing with DID NOT RAISE at the base of {pr:11957}.",
+                "rendered": "It would have left that test failing with DID NOT RAISE at the base of pull request 11957.",
+                "claims": [
+                  "claim_7d601b881cb5eec5"
                 ]
               }
             ],
@@ -432,8 +448,8 @@
     ],
     "target": "licode_case",
     "templated": [
-      "accept.response",
-      "keep_existing.response"
+      "R2.tab",
+      "R2.title"
     ]
   },
   "adapter": "licode_case@1",
@@ -532,7 +548,7 @@
       "text_sha256": "6216bee63d5ef5cfb95f8ae51f9b5b7ab36246e81adfdb5f09f9653a13badd0b",
       "created_at": "2025-10-17T10:37:38Z",
       "edited_at": "2025-10-17T10:38:01Z",
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-10-17T10:38:01Z",
       "availability_basis": "edit_history",
       "availability_refs": [],
@@ -555,7 +571,7 @@
       "text_sha256": "69a003e2ba58e1346713bc3abcf46c9104016d531bf32d60eb679bf83167ea7e",
       "created_at": "2025-10-16T15:54:27Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-10-16T15:54:27Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -578,7 +594,7 @@
       "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "created_at": "2025-10-17T10:52:59Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -601,7 +617,7 @@
       "text_sha256": "ac8181ebdc4368fc251cd70b88b73238e203bad5df99494c5e84d7bee9b3ed6f",
       "created_at": "2025-10-17T10:44:09Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-10-17T10:44:09Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -624,7 +640,7 @@
       "text_sha256": "a5467ff36473e54afbe1874034510a30365f35a4aaece6a43ecc4dd19fb694eb",
       "created_at": "2025-10-17T10:50:32Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-10-17T10:50:32Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -647,7 +663,7 @@
       "text_sha256": "86a34790c3fc55d0205adf766ee418c6757d7305f0e3dc716eb5c7674d1573bd",
       "created_at": "2025-06-10T13:25:30Z",
       "edited_at": "2025-08-01T08:02:25Z",
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-08-01T08:02:25Z",
       "availability_basis": "edit_history",
       "availability_refs": [],
@@ -670,7 +686,7 @@
       "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "created_at": "2025-06-12T17:55:19Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-06-12T17:55:19Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -693,7 +709,7 @@
       "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "created_at": "2025-06-12T17:55:59Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-06-12T17:55:59Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -716,7 +732,7 @@
       "text_sha256": "7a0ac85792cd42810394a803ef3d23c5934cee8ebca82f7ee5e46cad95c42a09",
       "created_at": "2025-06-12T17:55:58Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-06-12T17:55:58Z",
       "availability_basis": "never_edited",
       "availability_refs": [],
@@ -739,7 +755,7 @@
       "text_sha256": "6ba60ef97fb71b93a6fcc092a8c79aa859718f074181bd1e1f4f880e8786c0d4",
       "created_at": "2025-06-10T13:30:00Z",
       "edited_at": "2025-06-12T19:42:58Z",
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-06-12T19:42:58Z",
       "availability_basis": "edit_history",
       "availability_refs": [],
@@ -762,7 +778,7 @@
       "text_sha256": "85442eaef765f21d72892a0edfa230b7b9c6c29ddd4b3758fba04468a40a13f0",
       "created_at": "2025-06-10T13:35:03Z",
       "edited_at": "2025-06-12T19:51:40Z",
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-06-12T19:51:40Z",
       "availability_basis": "edit_history",
       "availability_refs": [],
@@ -785,7 +801,7 @@
       "text_sha256": "ba29d7b5aedae0e1c85f1939f6283b80e0a69e76d02283db14a518bde5b4d3be",
       "created_at": "2025-06-10T13:36:37Z",
       "edited_at": "2025-06-12T19:50:04Z",
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-06-12T19:50:04Z",
       "availability_basis": "edit_history",
       "availability_refs": [],
@@ -808,7 +824,7 @@
       "text_sha256": "c1144433fe4e19cfecf446b58b38ff07ef61912126d99240a3f1c570c17a1f3e",
       "created_at": "2025-05-22T22:28:03Z",
       "edited_at": "2025-05-29T21:39:52Z",
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-05-29T21:39:52Z",
       "availability_basis": "edit_history",
       "availability_refs": [],
@@ -831,7 +847,7 @@
       "text_sha256": "6075893662ed194011aad97ba13ad6a4bc67598f2bebc6aa9b72cd5a9151cd64",
       "created_at": "2025-08-01T04:22:29Z",
       "edited_at": "2025-08-01T07:55:06Z",
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-08-01T07:55:06Z",
       "availability_basis": "edit_history",
       "availability_refs": [],
@@ -854,7 +870,7 @@
       "text_sha256": "12132c34f49ad04513ba5b4d8cf88ce7dc9d2e4f5322dd92b8f9a950d323d654",
       "created_at": "2025-06-12T19:49:18Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -879,7 +895,7 @@
       "text_sha256": "3d102812301c65dca4d073e39807a6c1b621a930afbb51b85ccc0b147decf7e3",
       "created_at": "2025-10-17T12:01:44Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": "2025-10-17T12:01:44Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -904,7 +920,7 @@
       "text_sha256": "dd7ffdb8b90bd9ec475fadf6765a9125c5e3ec133e5ca4e96843be80b76bc8e8",
       "created_at": "2026-02-23T14:50:20Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -927,7 +943,7 @@
       "text_sha256": "bd0fe4d46e8ad9c05ea169d73b85a59894600a84dc8e0a62bf40d40efeaee611",
       "created_at": "2026-02-23T14:50:20Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -950,7 +966,7 @@
       "text_sha256": "40092d7a747f52d7f614a5b6ecc7ca92bb566a86f8822f52cd2bce2324cc91b9",
       "created_at": "2025-07-26T18:13:30Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -973,7 +989,7 @@
       "text_sha256": "efbc582d07c5d7bc65c173036e3563ea5ec2447fe0ea6927da396f5da0ac0a31",
       "created_at": "2025-07-26T18:13:30Z",
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:01:17.592854Z",
+      "fetched_at": "2026-12-21T09:13:12.044555Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -996,7 +1012,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.297904Z",
+      "fetched_at": "2026-12-21T09:14:19.845604Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1021,7 +1037,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.301374Z",
+      "fetched_at": "2026-12-21T09:14:19.849651Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1046,7 +1062,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.305134Z",
+      "fetched_at": "2026-12-21T09:14:19.853689Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1071,7 +1087,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.308671Z",
+      "fetched_at": "2026-12-21T09:14:19.857758Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1096,7 +1112,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.311700Z",
+      "fetched_at": "2026-12-21T09:14:19.862060Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1121,7 +1137,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.315777Z",
+      "fetched_at": "2026-12-21T09:14:19.869575Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1146,7 +1162,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.319598Z",
+      "fetched_at": "2026-12-21T09:14:19.876307Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1171,7 +1187,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.323032Z",
+      "fetched_at": "2026-12-21T09:14:19.882991Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1196,7 +1212,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.326780Z",
+      "fetched_at": "2026-12-21T09:14:19.889343Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1221,7 +1237,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.330802Z",
+      "fetched_at": "2026-12-21T09:14:19.896107Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1246,7 +1262,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.335634Z",
+      "fetched_at": "2026-12-21T09:14:19.903482Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1271,7 +1287,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.340230Z",
+      "fetched_at": "2026-12-21T09:14:19.911028Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1296,7 +1312,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.344558Z",
+      "fetched_at": "2026-12-21T09:14:19.917380Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1321,7 +1337,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.348707Z",
+      "fetched_at": "2026-12-21T09:14:19.923764Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1346,7 +1362,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.352992Z",
+      "fetched_at": "2026-12-21T09:14:19.929380Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1371,7 +1387,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.357124Z",
+      "fetched_at": "2026-12-21T09:14:19.935255Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1396,7 +1412,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.360977Z",
+      "fetched_at": "2026-12-21T09:14:19.941447Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1421,7 +1437,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.365629Z",
+      "fetched_at": "2026-12-21T09:14:19.947694Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1446,7 +1462,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.369872Z",
+      "fetched_at": "2026-12-21T09:14:19.953761Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1471,7 +1487,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.373807Z",
+      "fetched_at": "2026-12-21T09:14:19.960192Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1496,7 +1512,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.378137Z",
+      "fetched_at": "2026-12-21T09:14:19.965991Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1521,7 +1537,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.382687Z",
+      "fetched_at": "2026-12-21T09:14:19.971740Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1546,7 +1562,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.387537Z",
+      "fetched_at": "2026-12-21T09:14:19.977889Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1571,7 +1587,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.392132Z",
+      "fetched_at": "2026-12-21T09:14:19.985010Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1596,7 +1612,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.396322Z",
+      "fetched_at": "2026-12-21T09:14:19.990529Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1621,7 +1637,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.400545Z",
+      "fetched_at": "2026-12-21T09:14:19.997139Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1646,7 +1662,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.403434Z",
+      "fetched_at": "2026-12-21T09:14:20.003231Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1671,7 +1687,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.406401Z",
+      "fetched_at": "2026-12-21T09:14:20.009444Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1696,7 +1712,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.409789Z",
+      "fetched_at": "2026-12-21T09:14:20.016111Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1721,7 +1737,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.413687Z",
+      "fetched_at": "2026-12-21T09:14:20.022730Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1746,7 +1762,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.416846Z",
+      "fetched_at": "2026-12-21T09:14:20.028532Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1771,7 +1787,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.420803Z",
+      "fetched_at": "2026-12-21T09:14:20.032786Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1796,7 +1812,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.424836Z",
+      "fetched_at": "2026-12-21T09:14:20.036487Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1821,7 +1837,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.428826Z",
+      "fetched_at": "2026-12-21T09:14:20.040191Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1846,7 +1862,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.432436Z",
+      "fetched_at": "2026-12-21T09:14:20.043841Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1871,7 +1887,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.436765Z",
+      "fetched_at": "2026-12-21T09:14:20.047428Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1896,7 +1912,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.443822Z",
+      "fetched_at": "2026-12-21T09:14:20.051187Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1921,7 +1937,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.451301Z",
+      "fetched_at": "2026-12-21T09:14:20.055769Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1946,7 +1962,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.456764Z",
+      "fetched_at": "2026-12-21T09:14:20.060603Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1971,7 +1987,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.461991Z",
+      "fetched_at": "2026-12-21T09:14:20.064846Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -1996,7 +2012,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.468377Z",
+      "fetched_at": "2026-12-21T09:14:20.068907Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2021,7 +2037,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.475767Z",
+      "fetched_at": "2026-12-21T09:14:20.075007Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2046,7 +2062,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.483937Z",
+      "fetched_at": "2026-12-21T09:14:20.082562Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2071,7 +2087,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.494102Z",
+      "fetched_at": "2026-12-21T09:14:20.089982Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2096,7 +2112,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.502625Z",
+      "fetched_at": "2026-12-21T09:14:20.096281Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2121,7 +2137,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.509884Z",
+      "fetched_at": "2026-12-21T09:14:20.102679Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2146,7 +2162,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.515668Z",
+      "fetched_at": "2026-12-21T09:14:20.108596Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2171,7 +2187,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.518819Z",
+      "fetched_at": "2026-12-21T09:14:20.114935Z",
       "available_by": "2025-06-12T19:49:18Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2196,7 +2212,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:25.522323Z",
+      "fetched_at": "2026-12-21T09:14:20.121037Z",
       "available_by": null,
       "availability_basis": "unknown",
       "availability_refs": [],
@@ -2219,7 +2235,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.561205Z",
+      "fetched_at": "2026-12-21T09:14:28.462670Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2244,7 +2260,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.564787Z",
+      "fetched_at": "2026-12-21T09:14:28.466495Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2269,7 +2285,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.568758Z",
+      "fetched_at": "2026-12-21T09:14:28.470266Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2294,7 +2310,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.573013Z",
+      "fetched_at": "2026-12-21T09:14:28.473790Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2319,7 +2335,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.576603Z",
+      "fetched_at": "2026-12-21T09:14:28.478845Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2344,7 +2360,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.581071Z",
+      "fetched_at": "2026-12-21T09:14:28.485320Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2369,7 +2385,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.584878Z",
+      "fetched_at": "2026-12-21T09:14:28.491742Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2394,7 +2410,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.588562Z",
+      "fetched_at": "2026-12-21T09:14:28.497127Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2419,7 +2435,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.591445Z",
+      "fetched_at": "2026-12-21T09:14:28.502192Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2444,7 +2460,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.594134Z",
+      "fetched_at": "2026-12-21T09:14:28.505799Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2469,7 +2485,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.598552Z",
+      "fetched_at": "2026-12-21T09:14:28.511101Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2494,7 +2510,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.603699Z",
+      "fetched_at": "2026-12-21T09:14:28.515956Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2519,7 +2535,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.607994Z",
+      "fetched_at": "2026-12-21T09:14:28.519958Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2544,7 +2560,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.612396Z",
+      "fetched_at": "2026-12-21T09:14:28.524112Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2569,7 +2585,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.616041Z",
+      "fetched_at": "2026-12-21T09:14:28.527718Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2594,7 +2610,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.619517Z",
+      "fetched_at": "2026-12-21T09:14:28.531766Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2619,7 +2635,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.622589Z",
+      "fetched_at": "2026-12-21T09:14:28.536344Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2644,7 +2660,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.627238Z",
+      "fetched_at": "2026-12-21T09:14:28.540113Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2669,7 +2685,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.633052Z",
+      "fetched_at": "2026-12-21T09:14:28.545322Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2694,7 +2710,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.639552Z",
+      "fetched_at": "2026-12-21T09:14:28.550681Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2719,7 +2735,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.645044Z",
+      "fetched_at": "2026-12-21T09:14:28.557001Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2744,7 +2760,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.650800Z",
+      "fetched_at": "2026-12-21T09:14:28.563383Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2769,7 +2785,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.656908Z",
+      "fetched_at": "2026-12-21T09:14:28.569716Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2794,7 +2810,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.663261Z",
+      "fetched_at": "2026-12-21T09:14:28.577022Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2819,7 +2835,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.670165Z",
+      "fetched_at": "2026-12-21T09:14:28.583987Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2844,7 +2860,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.677503Z",
+      "fetched_at": "2026-12-21T09:14:28.592792Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2869,7 +2885,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.684895Z",
+      "fetched_at": "2026-12-21T09:14:28.600201Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2894,7 +2910,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.692117Z",
+      "fetched_at": "2026-12-21T09:14:28.608391Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2919,7 +2935,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.699392Z",
+      "fetched_at": "2026-12-21T09:14:28.613930Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2944,7 +2960,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.707665Z",
+      "fetched_at": "2026-12-21T09:14:28.618122Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2969,7 +2985,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.716166Z",
+      "fetched_at": "2026-12-21T09:14:28.622212Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -2994,7 +3010,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.722371Z",
+      "fetched_at": "2026-12-21T09:14:28.626989Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3019,7 +3035,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.725657Z",
+      "fetched_at": "2026-12-21T09:14:28.630648Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3044,7 +3060,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.730253Z",
+      "fetched_at": "2026-12-21T09:14:28.634524Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3069,7 +3085,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.737853Z",
+      "fetched_at": "2026-12-21T09:14:28.638701Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3094,7 +3110,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.746415Z",
+      "fetched_at": "2026-12-21T09:14:28.643567Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3119,7 +3135,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.751869Z",
+      "fetched_at": "2026-12-21T09:14:28.649525Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3144,7 +3160,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.757914Z",
+      "fetched_at": "2026-12-21T09:14:28.656698Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3169,7 +3185,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.764958Z",
+      "fetched_at": "2026-12-21T09:14:28.663468Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3194,7 +3210,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.771663Z",
+      "fetched_at": "2026-12-21T09:14:28.669329Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3219,7 +3235,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.778558Z",
+      "fetched_at": "2026-12-21T09:14:28.675602Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3244,7 +3260,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.784460Z",
+      "fetched_at": "2026-12-21T09:14:28.683439Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3269,7 +3285,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.791164Z",
+      "fetched_at": "2026-12-21T09:14:28.691151Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3294,7 +3310,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.799078Z",
+      "fetched_at": "2026-12-21T09:14:28.699984Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3319,7 +3335,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.803390Z",
+      "fetched_at": "2026-12-21T09:14:28.707836Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -3344,7 +3360,7 @@
       "text_sha256": null,
       "created_at": null,
       "edited_at": null,
-      "fetched_at": "2026-12-21T09:02:34.809539Z",
+      "fetched_at": "2026-12-21T09:14:28.716520Z",
       "available_by": "2025-10-17T10:52:59Z",
       "availability_basis": "git_object_at_event",
       "availability_refs": [
@@ -14252,31 +14268,13 @@
     },
     {
       "schema_version": 1,
-      "rule": "sentence:S1",
-      "verdict": "yes",
-      "cites": [
-        "3"
-      ],
-      "note": "Label for a reported issue; claim 3 supports report."
-    },
-    {
-      "schema_version": 1,
-      "rule": "sentence:S2",
-      "verdict": "yes",
-      "cites": [
-        "3"
-      ],
-      "note": "A user reported a failure after the release; quote shows works on 2.11.10, fails on 2.12.2. Claim 3 supports the report event; mild but acceptable."
-    },
-    {
-      "schema_version": 1,
       "rule": "sentence:S3",
       "verdict": "yes",
       "cites": [
         "3",
         "83"
       ],
-      "note": "Date and error text supported."
+      "note": ""
     },
     {
       "schema_version": 1,
@@ -14285,30 +14283,70 @@
       "cites": [
         "20"
       ],
-      "note": "Directly claim 20."
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S5",
+      "verdict": "yes",
+      "cites": [
+        "20"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S6",
+      "verdict": "yes",
+      "cites": [
+        "3",
+        "83"
+      ],
+      "note": ""
     },
     {
       "schema_version": 1,
       "rule": "sentence:S7",
       "verdict": "yes",
       "cites": [
+        "86"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S8",
+      "verdict": "yes",
+      "cites": [
+        "19"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S9",
+      "verdict": "yes",
+      "cites": [
         "151"
       ],
-      "note": "Payoff is a general lesson; no episode fact beyond claims."
+      "note": ""
     },
     {
       "schema_version": 1,
       "rule": "U1",
       "verdict": "yes",
       "cites": [],
-      "note": "Non-payoff sentences are supported by their claims."
+      "note": "Every sentence it refused took a template: R2.tab, R2.title."
     },
     {
       "schema_version": 1,
       "rule": "U2",
       "verdict": "yes",
-      "cites": [],
-      "note": "Every sentence it refused took a template: accept.response, keep_existing.response."
+      "cites": [
+        "It would have shipped plain after methods",
+        "It would have kept converting every mode"
+      ],
+      "note": ""
     },
     {
       "schema_version": 1,
@@ -14317,7 +14355,7 @@
       "cites": [
         "a passing test for the new rule does not show what they now get"
       ],
-      "note": "Follows from the passing test alongside the regression report."
+      "note": ""
     },
     {
       "schema_version": 1,
@@ -14326,14 +14364,17 @@
       "cites": [
         "probe the behaviour for callers who relied on the old treatment"
       ],
-      "note": "Actionable elsewhere."
+      "note": ""
     },
     {
       "schema_version": 1,
       "rule": "U5",
       "verdict": "yes",
-      "cites": [],
-      "note": "Every sentence it refused took a template: accept.response."
+      "cites": [
+        "Issue 12413 was reported on 16 October 2025 with a ValidationInfo AttributeError.",
+        "It would have left that test failing with DID NOT RAISE"
+      ],
+      "note": ""
     }
   ],
   "quality": {
@@ -14353,8 +14394,8 @@
     "options_counterfactual": 0,
     "mechanism_shown": 0.0034,
     "templated_slots": [
-      "accept.response",
-      "keep_existing.response"
+      "R2.tab",
+      "R2.title"
     ],
     "missing": {
       "accepted_by_project": "no stored review record names the pull request",
@@ -14362,24 +14403,18 @@
       "own_tests_agree": "no probe carries what its test asserts"
     }
   },
-  "flags": [
-    {
-      "schema_version": 1,
-      "flag": "no_stake",
-      "text": "`model_validator` is used as a decorator on model class methods, with a mode of wrap, before or after. The inner `dec` wraps the function with its mode info for the model's validation setup."
-    }
-  ],
+  "flags": [],
   "usage": {
     "schema_version": 1,
     "requests": 90,
-    "bytes": 79835,
-    "input_tokens": 75104,
-    "output_tokens": 8472,
-    "seconds": 84.278,
-    "sandbox_seconds": 0.05076817200097139,
-    "cost_usd": 0.223276,
+    "bytes": 146007,
+    "input_tokens": 75190,
+    "output_tokens": 9067,
+    "seconds": 78.903,
+    "sandbox_seconds": 0.058620609999707085,
+    "cost_usd": 0.229441,
     "cache_read_tokens": 20499,
-    "cache_write_tokens": 54591,
+    "cache_write_tokens": 54677,
     "provider": null
   },
   "model": "anthropic/claude-sonnet-5.5",

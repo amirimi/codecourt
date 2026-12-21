@@ -22,11 +22,13 @@ directions:
 - key: carry
   label: Skip classmethod for after mode
   detail: After validators stay plain methods, so a `cls`-style signature is no longer converted.
-  echo: Shipping it, `test_after_validator_wrong_signature` passes; after pull request 12414, the same test failed.
+  echo: It would have shipped plain after methods; the test passed at the head of pull request 11957. Issue 12413 was reported
+    on 16 October 2025 with a ValidationInfo AttributeError.
 - key: keep
   label: Keep converting every mode
   detail: The decorator keeps one uniform path for all modes, with no mode check.
-  echo: 'Keeping the old code leaves issue 11905 standing, which said: "This doesn''t throw an error but wondering if it should."'
+  echo: It would have kept converting every mode, and the issue reporter said version 2.11.10 worked. It would have left that
+    test failing with DID NOT RAISE at the base of pull request 11957.
 taken: carry
 unwind:
 - date: '2025-07-26'
@@ -38,11 +40,11 @@ unwind:
   - label: Release notes
     url: https://github.com/pydantic/pydantic/blob/2486e068e85c51728c9f2d344cfee2f7e11d555c/HISTORY.md
     file: HISTORY-v2.12.0a1.md
-    quote: Do not implicitly convert after model validators to class methods
+    quote: This is the first alpha release of the upcoming 2.12 release, which adds initial support for Python 3.14.
 - date: '2025-10-16'
   kind: broke
-  tab: A regression report
-  title: A user reported a failure after the release
+  tab: Reported
+  title: Reported on 16 October 2025
   text: Issue 12413 was reported on 16 October 2025, and its report described an AttributeError saying a ValidationInfo object
     had no attribute format. At the head of pull request 11957 as merged, the test `test_after_validator_wrong_signature`
     passed.

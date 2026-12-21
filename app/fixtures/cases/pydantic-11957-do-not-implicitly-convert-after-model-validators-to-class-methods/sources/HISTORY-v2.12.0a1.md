@@ -1,3 +1,3 @@
 ## v2.12.0a1 (2025-07-26)
 
-* Do not implicitly convert after model validators to class methods by @Viicos in [#11957](https://github.com/pydantic/pydantic/pull/11957)
+This is the first alpha release of the upcoming 2.12 release, which adds initial support for Python 3.14.
