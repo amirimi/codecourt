@@ -21,3 +21,4 @@ journeys:
 - kombu-messages
 - pydantic-models
 - grpc-go-connections-2
+- prometheus-metrics
