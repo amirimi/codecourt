@@ -193,6 +193,12 @@ def common_units(reader: SourceReader, before: str, after: str) -> tuple[tuple[U
     return tuple((old[name], unit) for name, unit in new.items() if name in old and unit.kind != "class_header")
 
 
+def common_classes(reader: SourceReader, before: str, after: str) -> tuple[tuple[Unit, Unit], ...]:
+    """The header of each class both revisions hold, as its unit at either one."""
+    old, new = by_name(reader.units(before)), by_name(reader.units(after))
+    return tuple((old[name], unit) for name, unit in new.items() if unit.kind == "class_header" and name in old and old[name].kind == "class_header")
+
+
 def is_elided_from(excerpt: str, source: str) -> bool:
     """Every line of the excerpt appears in the source, in order."""
     remaining = iter(source.splitlines())

@@ -318,7 +318,7 @@ def excerpt_that_does_not_parse() -> Run:
 
 
 def changed_member_left_out_unnamed() -> Run:
-    return kept_sides(((16, 16),), ((16, 16), (93, 96), (118, 133)))
+    return kept_sides(((16, 16), (93, 116)), ((16, 16), (93, 133)))
 
 
 def report_that_nothing_closes() -> Run:

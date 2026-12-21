@@ -4,8 +4,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from curator.domain.claims import segments
+from curator.domain.claims import line_around, names_someone, release_segments, says_nothing, segments
+from curator.domain.evidence_text import saved_text
 from curator.domain.release_notes import release_date, release_section
+from curator.services.compose.reveal import names_pull, shown_before
 
 REQUESTS = "2.20.1 (2018-11-08)\n-------------------\n\n- Fixed a bug.\n\n2.20.0 (2018-10-18)\n-------------------\n\n- Older.\n"
 PACKAGING = "26.3 - 2026-08-03\n~~~~\n* Fix tags.\n\n26.2 - 2026-04-24\n~~~~\n* Older.\n\n26.0rc3 - 2026-01-15\n* Candidate.\n"
@@ -78,7 +80,7 @@ def test_a_heading_states_its_date_in_any_style():
 def said(text: str, tag: str) -> list[str]:
     section = release_section(text, tag)
     assert section is not None
-    return [text[left:right] for left, right in segments(text, section.body, section.end)]
+    return [text[left:right] for left, right in release_segments(text, section.body, section.end)]
 
 
 @pytest.mark.parametrize(("text", "tag", "sentences"), [
@@ -94,3 +96,79 @@ def test_only_a_sections_sentences_can_be_quoted(text: str, tag: str, sentences:
 def test_a_role_at_the_start_of_a_line_is_prose():
     text = ":issue:`607` is fixed.\n"
     assert segments(text, 0, len(text)) == ((0, len(text) - 1),)
+
+
+CREDITED = (
+    "## v2.12.0a1 (2025-07-26)\n\n[GitHub release](https://github.com/pydantic/pydantic/releases/tag/v2.12.0a1)\n\n"
+    "* Do not implicitly convert after model validators to class methods by @Viicos in [#11957](https://github.com/pydantic/pydantic/pull/11957)\n"
+    "* Thank @Viicos for the review in [#11958](https://github.com/pydantic/pydantic/pull/11958)\n\n"
+    "## v2.11.0 (2025-03-27)\n\n* Older.\n"
+)
+AIOHTTP = "3.14.1 (2026-06-07)\n===================\n\n- Fixed a race in the connector -- by :user:`someone`.\n\n3.14.0 (2026-05-01)\n===================\n\n- Older.\n"
+
+
+def test_a_credit_at_the_end_of_a_release_sentence_is_cut_off():
+    assert said(CREDITED, "v2.12.0a1") == [
+        "[GitHub release](https://github.com/pydantic/pydantic/releases/tag/v2.12.0a1)",
+        "Do not implicitly convert after model validators to class methods",
+        "Thank @Viicos for the review in [#11958](https://github.com/pydantic/pydantic/pull/11958)",
+    ]
+    assert said(AIOHTTP, "3.14.1") == ["Fixed a race in the connector"]
+
+
+@pytest.mark.parametrize(("text", "empty"), [
+    pytest.param("[GitHub release](https://github.com/pydantic/pydantic/releases/tag/v2.12.0a1)", True, id="markdown-link"),
+    pytest.param("(#6644)", True, id="number"),
+    pytest.param("`#759 <https://github.com/python-attrs/attrs/issues/759>`_", True, id="rst-link"),
+    pytest.param("#13439", True, id="bare-number"),
+    pytest.param("docs/release-notes.md", True, id="path"),
+    pytest.param("Fixed a bug where redirects kept the header (#4718).", False, id="sentence"),
+    pytest.param("Refactor ``tags._generic_api`` to use ``EXT_SUFFIX`` (:issue:`607`)", False, id="roles-and-words"),
+])
+def test_a_sentence_of_links_numbers_and_paths_says_nothing(text: str, empty: bool):
+    assert says_nothing(text) is empty
+
+
+def test_the_saved_source_of_a_quote_in_a_list_is_its_item_under_its_section_heading():
+    notes = (
+        "5.5.0rc1\n========\n:release-date: 14 October, 2024\n\n"
+        + "".join(f"- Change number {index} (#{index})\n" for index in range(80))
+        + "- Feature: urllib3 instead of curl (#2134)\n  It drops pycurl.\n- Last (#99)\n"
+    )
+    start = notes.index("Feature")
+    assert saved_text(notes, [(start, start + 40)], (0, notes.index(":release"))) == (
+        "5.5.0rc1\n========\n\n- Feature: urllib3 instead of curl (#2134)\n  It drops pycurl.\n"
+    )
+
+
+def test_the_saved_source_of_a_quote_in_prose_is_its_paragraph():
+    body = "First paragraph.\n\nThe fix keeps the header.\nIt also adds a test.\n\nLast.\n"
+    start = body.index("The fix")
+    assert saved_text(body, [(start, start + 10)], None) == "The fix keeps the header.\nIt also adds a test.\n"
+
+
+def test_a_handle_or_a_user_role_names_someone():
+    assert names_someone("Thank @Viicos for the review")
+    assert names_someone("Fixed a race -- by :user:`someone`.")
+    assert not names_someone("Fixed a race in the connector")
+
+
+def test_a_credited_sentence_keeps_the_rest_of_its_line_for_finding_its_pull_request():
+    section = release_section(CREDITED, "v2.12.0a1")
+    assert section is not None
+    left, right = release_segments(CREDITED, section.body, section.end)[1]
+    assert "#11957" in line_around(CREDITED, left, right)
+    assert "#11958" not in line_around(CREDITED, left, right)
+
+
+def test_a_pull_request_number_matches_whole():
+    assert names_pull("Fixed it in [#11957](https://example.org)", ("#11957",))
+    assert not names_pull("Fixed it in #119570", ("#11957",))
+    assert not names_pull("Fixed it in #1195", ("#11957",))
+
+
+def test_a_sentence_the_title_holds_was_shown_before_the_decision():
+    title = "Do not implicitly convert after model validators to class methods"
+    assert shown_before("Do not implicitly convert after model validators to class methods", title)
+    assert not shown_before("Feature: urllib3 instead of curl (#2134)", "Feature: urllib3 instead of curl")
+    assert not shown_before("Anything", None)
