@@ -1,0 +1,25 @@
+key: pydantic-models
+title: What a Pydantic model accepts and returns
+destination: Review Pydantic changes and say which values a model accepts and what it writes back out.
+introduction: Changes to the parts of Pydantic that build models, check values and write JSON and its schema. Each shows the
+  real code with the plumbing cut away.
+service:
+- name: dec
+  signature: 'def dec(f: Any) -> _decorators.PydanticDescriptorProxy[Any]:'
+- name: test_model_validator_wrap
+  signature: 'def test_model_validator_wrap() -> None:'
+- name: val_model
+  signature: 'def val_model(cls, values: dict[str, Any] | Model, handler: ValidatorFunctionWrapHandler) -> Model:'
+- name: test_model_validator_before
+  signature: 'def test_model_validator_before(classmethod_decorator: Any) -> None:'
+topics:
+- python
+- pydantic
+- data-validation
+- json
+next_step:
+  label: Review historical changes
+  url: /journeys
+  note: Real changes from other projects, with their recorded outcomes.
+cases:
+- pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods

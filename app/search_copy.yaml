@@ -75,6 +75,12 @@ journeys:
   grpc-go-connections:
     title: "What a grpc-go call promises: reviewing grpc-go changes"
     description: "Review two grpc-go changes to connection targets and streaming calls, then say what each call or stream does when its peer misbehaves."
+  kombu-messages:
+    title: "How Kombu keeps a connection to its broker: reviewing Kombu"
+    description: "Review 1 Kombu change to the code that connects to a message broker and moves messages. Say when it connects, retries, closes or delivers a message."
+  pydantic-models:
+    title: "What a Pydantic model accepts and returns: Pydantic changes"
+    description: "Review one Pydantic change to model validators, then say which values a model accepts and what it writes back out."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -184,3 +190,11 @@ cases:
     title: "gRPC-Go PR 8278: fix cardinality in non-server streams"
     description: "This change makes a client stream return Internal, not io.EOF, when a one-response RPC ends with OK status and no message. Decide if it should ship."
     published: 2026-12-16
+  kombu-2134-feature-urllib3-instead-of-curl:
+    title: "Kombu PR 2134: urllib3 instead of curl for AWS HTTP"
+    description: "A change swaps curl for urllib3 and turns on HTTPS certificate validation with a CA bundle for AWS requests. Would you approve it?"
+    published: 2026-12-21
+  pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods:
+    title: "Pydantic PR 11957: no classmethod for after validators"
+    description: "The change stops converting after-mode model validators to class methods by signature. You decide whether to ship it or keep converting every mode."
+    published: 2026-12-21

@@ -1,0 +1,104 @@
+key: kombu-2134-feature-urllib3-instead-of-curl
+repository: celery/kombu
+language: Python
+title: 'Feature: urllib3 instead of curl'
+topic: HTTPS certificate validation
+lesson: When a change touches certificate validation, probe the validation behaviour at every revision, because a later revert
+  can quietly bring back the unvalidated behaviour.
+area: AWS HTTP
+situation: '`getrequest` skipped cert validation. It now validates and passes `ca_certs`.'
+context: '`AsyncHTTPSConnection` wraps an AWS request for the async HTTP client. `getresponse` calls `getrequest`, then hands
+  the request to `http_client.add_request`.'
+files:
+- path: kombu/asynchronous/http/base.py
+  before: base.before.py
+  after: base.after.py
+- path: kombu/asynchronous/aws/connection.py
+  before: connection.before.py
+  after: connection.after.py
+views:
+- key: caller
+  label: Caller
+  path: kombu/asynchronous/aws/connection.py
+  file: caller.py
+- key: tests
+  label: Tests
+  path: t/unit/asynchronous/aws/test_connection.py
+  file: tests.py
+directions:
+- key: carry
+  label: Validate certs with a CA bundle
+  detail: Sets `validate_cert=True` and passes `ca_certs=get_cert_path(True)`.
+  echo: It would have shipped validation with a CA bundle, and the test passed at the head of pull request 2134. Pull request
+    2261 later reverted it, and the test failed at its head.
+- key: keep
+  label: Keep validation disabled
+  detail: Keeps `validate_cert=False` and passes no CA bundle to the request.
+  echo: Keeping the old code, `test_request_with_cert_path_https` fails with `AssertionError`.
+taken: carry
+unwind:
+- date: '2024-10-14'
+  kind: released
+  tab: Released
+  title: Released in Kombu 5.5.0rc1
+  text: Kombu 5.5.0rc1 shipped it on 14 October 2024.
+  sources:
+  - label: Release notes
+    url: https://github.com/celery/kombu/blob/1691d3e04328183bc12deab7c9efdd83bf3fcd25/Changelog.rst
+    file: Changelog-v5.5.0rc1.md
+    quote: 'Feature: urllib3 instead of curl (#2134)'
+- date: '2025-03-15'
+  kind: broke
+  tab: Revert opened
+  title: A revert was opened over a regression
+  text: Pull request 2261 was opened on 15 March 2025 and described itself as reverting pull request 2134 to fix a performance
+    regression.
+  aside: At the base of pull request 2261, `test_request_with_cert_path_https` passed.
+  sources:
+  - label: Pull request 2261
+    url: https://github.com/celery/kombu/pull/2261
+    file: pull-2261.md
+    quote: Reverts celery/kombu#2134 to fix the performance regression related to https://github.com/celery/kombu/issues/2258
+  cites:
+  - path: kombu/asynchronous/aws/connection.py
+    side: old
+    text: request_timeout=self.timeout, validate_cert=False)
+  - path: kombu/asynchronous/aws/connection.py
+    side: new
+    text: validate_cert=True, ca_certs=get_cert_path(True))
+- date: '2025-07-29'
+  kind: released
+  tab: Released
+  title: Released in Kombu 5.6.0b1
+  text: Kombu 5.6.0b1 shipped it on 29 July 2025.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Release notes
+    url: https://github.com/celery/kombu/blob/4c9fb4bbab9586a37456b1c0e3df7c717ddd16d5/Changelog.rst
+    file: Changelog-v5.6.0b1.md
+    quote: 'Revert "Feature: urllib3 instead of curl" (#2261)'
+provenance:
+  kind: adapted
+  source_label: celery/kombu pull request 2134
+  source_url: https://github.com/celery/kombu/pull/2134
+  note: 'Cut from `kombu/asynchronous/http/base.py`, `kombu/asynchronous/aws/connection.py` at 3f5d1997 and e5ae986f. Shown:
+    `<docstring>`, `Headers`, `__all__`, `getrequest`, `ext`.'
+record:
+  outcome: merged_then_reverted
+  base: 3f5d19973ecc42f4b84aa0a2945d95c73b65f54b
+  reviewed: e5ae986feda457f1ddc39134b4c3e96c008ea619
+  checked_through: '2026-12-21'
+  review_notes: []
+  later:
+  - date: '2024-10-14'
+    summary: Kombu v5.5.0rc1 is released.
+    url: https://github.com/celery/kombu/blob/1691d3e04328183bc12deab7c9efdd83bf3fcd25/Changelog.rst
+  - date: '2025-03-15'
+    summary: Pull request 2261 is reported.
+    url: https://github.com/celery/kombu/pull/2261
+  - date: '2025-06-14'
+    summary: Pull request 2261 is merged.
+    url: https://github.com/celery/kombu/pull/2261
+  - date: '2025-07-29'
+    summary: Kombu v5.6.0b1 is released.
+    url: https://github.com/celery/kombu/blob/4c9fb4bbab9586a37456b1c0e3df7c717ddd16d5/Changelog.rst

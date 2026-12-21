@@ -18,3 +18,5 @@ journeys:
 - aiohttp-connections
 - sphinx-builds
 - grpc-go-connections
+- kombu-messages
+- pydantic-models
