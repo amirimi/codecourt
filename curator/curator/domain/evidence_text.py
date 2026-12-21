@@ -5,7 +5,7 @@ A blob's text is `Evidence.texts[object_sha256]`, the upstream bytes decoded, an
 normalised text, and a reference selects characters `[start, end)`. A blob version's `native_id` is
 `<upstream path>@<commit>`. An excerpt side's text is `Evidence.texts[side.sha256]` when present, else the kept lines of
 its blob. A quote is shown with its whitespace collapsed and a leading list marker removed, and the source file saved
-beside it holds the paragraphs its span touches.
+beside it holds the paragraphs its span touches, or the list items it touches under its release's heading.
 """
 
 from __future__ import annotations
@@ -24,8 +24,10 @@ from curator.domain.contracts import (
     SlotLimit,
     SlotLimits,
 )
+from curator.domain.claims import release_of
 from curator.domain.elision import rendered
 from curator.domain.readers import reader_at
+from curator.domain.release_notes import release_section
 from curator.domain.source_shape import SourceReader
 
 MAX_SAVED_SOURCE = 1500
@@ -194,15 +196,58 @@ def character_range(version: ArtifactVersion, text: str, ref: EvidenceRef) -> tu
     return (start, end)
 
 
+def list_items(text: str, start: int, end: int) -> tuple[tuple[int, int], ...]:
+    """The character ranges of a paragraph's list items, each from its marker to the next marker as far out, or none
+    when the paragraph holds no list."""
+    items: list[tuple[int, int]] = []
+    depth: int | None = None
+    offset = start
+    for line in lines_of(text[start:end]):
+        marked = LIST_MARKER.match(line.lstrip())
+        indent = len(line) - len(line.lstrip())
+        if marked is not None and (depth is None or indent <= depth):
+            depth = indent
+            items.append((offset, offset + len(line)))
+        elif items:
+            items[-1] = (items[-1][0], offset + len(line))
+        offset += len(line)
+    return tuple(items)
+
+
+def overlaps(start: int, end: int, ranges: list[tuple[int, int]]) -> bool:
+    return any(start < quote_end and quote_start < end for quote_start, quote_end in ranges)
+
+
+def saved_text(text: str, ranges: list[tuple[int, int]], heading: tuple[int, int] | None) -> str:
+    """The paragraphs the ranges touch, in order. A paragraph that is a list gives only the items the ranges touch, and
+    a heading, when given, goes first."""
+    chosen: list[tuple[int, int]] = []
+    if heading is not None:
+        chosen.append(heading)
+    for start, end in paragraph_spans(text):
+        if not overlaps(start, end, ranges):
+            continue
+        items = list_items(text, start, end)
+        if items:
+            chosen.extend(item for item in items if overlaps(item[0], item[1], ranges))
+        else:
+            chosen.append((start, end))
+    return "\n".join(text[start:end].rstrip("\n") + "\n" for start, end in chosen)
+
+
+def release_heading(evidence: Evidence, version: ArtifactVersion, text: str) -> tuple[int, int] | None:
+    tag = release_of(evidence.episode, version.id)
+    if tag is None:
+        return None
+    section = release_section(text, tag)
+    assert section is not None, f"assembly quotes {version.native_id} only with a section for {tag}"
+    return section.start, section.body
+
+
 def saved_source(evidence: Evidence, version: ArtifactVersion, refs: Iterable[EvidenceRef]) -> str | None:
-    """The paragraphs of a version that hold the given quotes, in their order, as the saved source beside a case."""
+    """The text saved beside a case for the quotes of one version, as `saved_text` cuts it."""
     text = version_text(evidence, version)
     if text is None:
         return None
     ranges = [character_range(version, text, ref) for ref in refs]
-    chosen = [
-        (start, end)
-        for start, end in paragraph_spans(text)
-        if any(start < quote_end and quote_start < end for quote_start, quote_end in ranges)
-    ]
-    return "\n".join(text[start:end].rstrip("\n") + "\n" for start, end in chosen)
+    return saved_text(text, ranges, release_heading(evidence, version, text))

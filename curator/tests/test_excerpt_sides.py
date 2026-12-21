@@ -140,3 +140,28 @@ def test_a_trimmed_member_that_parses_on_one_side_alone_is_whole_on_both():
     )
     keep_runnable(plan, PYTHON, source, source)
     assert (plan.inside_before, plan.inside_after) == ({}, {})
+
+
+CLASS_BEFORE = "class Client:\n    def close(self):\n        self.hub = None\n\n    def send(self, request):\n        return request\n"
+CLASS_AFTER = 'class Client:\n    """Base client."""\n\n    def close(self):\n        self.hub = None\n\n    def send(self, request):\n        return request\n'
+
+
+def test_a_class_both_revisions_hold_shows_its_header_and_first_shared_member_on_both_sides():
+    plan = FilePlan(path="p.py", after={"Client.<docstring>"}, before=set(), altered={"Client.<docstring>"}, removable=[])
+    before, after = balanced(plan, PYTHON, CLASS_BEFORE, CLASS_AFTER)
+    assert before == "class Client:\n    def close(self):\n        self.hub = None\n"
+    assert after.startswith("class Client:\n") and "def close(self):" in after and "def send" not in after
+    assert changed_line_count(before, after) == 2
+
+
+def test_a_class_only_one_revision_holds_keeps_its_header_on_that_side_alone():
+    plan = FilePlan(path="p.py", after={"Client.<docstring>"}, before=set(), altered={"Client.<docstring>"}, removable=[])
+    before, after = balanced(plan, PYTHON, "", CLASS_AFTER)
+    assert before == "" and after == 'class Client:\n    """Base client."""\n'
+
+
+def test_the_gate_names_a_class_header_the_sides_show_differently():
+    header_only = lines_of(PYTHON, CLASS_AFTER, {"Client.<docstring>"})
+    assert uneven_members(PYTHON, CLASS_BEFORE, CLASS_AFTER, frozenset(), header_only) == ("Client",)
+    anchored = lines_of(PYTHON, CLASS_AFTER, {"Client.<docstring>", "Client.close"})
+    assert uneven_members(PYTHON, CLASS_BEFORE, CLASS_AFTER, lines_of(PYTHON, CLASS_BEFORE, {"Client.close"}), anchored) == ()

@@ -8,7 +8,7 @@ from __future__ import annotations
 import difflib
 from dataclasses import dataclass
 
-from curator.domain.elision import common_units, unshown_runs
+from curator.domain.elision import common_classes, common_units, unshown_runs
 from curator.domain.source_shape import Ranges, SourceReader, Unit, span
 
 CONTEXT_LINES = 3
@@ -87,9 +87,9 @@ def evened(reader: SourceReader, before: str, after: str, old: Unit, new: Unit, 
 
 def uneven_members(reader: SourceReader, before: str, after: str, kept_before: frozenset[int], kept_after: frozenset[int]) -> tuple[str, ...]:
     """The members with a line both revisions hold that one side shows and the other does not, which a diff of the
-    sides would mark as the change's own."""
+    sides would mark as the change's own. A class header both revisions hold counts as such a line."""
     before_lines, after_lines = before.splitlines(), after.splitlines()
-    uneven: list[str] = []
+    uneven = [new.name for old, new in common_classes(reader, before, after) if (old.start in kept_before) != (new.start in kept_after)]
     for old, new in common_units(reader, before, after):
         if not kept_before & frozenset(old.lines()) and not kept_after & frozenset(new.lines()):
             continue

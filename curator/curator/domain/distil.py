@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from curator.domain.contracts import Capacity, CodeRevisions, Cut, Episode, Excerpt, ExcerptSide, Frozen, Observation, ViewRole, sha256_text, short_id
-from curator.domain.elision import Cutting, by_name, changed_names, common_units, cut, line_count, names_in_lines, names_in_ranges
+from curator.domain.elision import Cutting, by_name, changed_names, common_classes, common_units, cut, line_count, names_in_lines, names_in_ranges
 from curator.domain import observed
 from curator.domain.hunks import evened, member_lines
 from curator.domain.observed import DECIDING, executed, executed_texts, ran_differently
@@ -216,9 +216,33 @@ def shown_inside(unit: Unit, names: set[str], inside: SideLines) -> frozenset[in
     return inside.get(unit.name, frozenset(unit.lines()))
 
 
+def owners(units: tuple[Unit, ...], names: set[str]) -> set[str]:
+    return {unit.owner for unit in units if unit.kind == "member" and unit.name in names and unit.owner is not None}
+
+
+def anchor_class_headers(plan: FilePlan, reader: SourceReader, before: str, after: str) -> None:
+    """Keep a member both revisions hold of each shown class that both revisions hold, so its header, which a kept
+    member brings, shows on both sides. The member added is the class's first shared one, cut to its signature where
+    the excerpt is trimmed."""
+    old_units, new_units = reader.units(before), reader.units(after)
+    shared = {new.name: (old, new) for old, new in common_units(reader, before, after)}
+    shown = owners(old_units, plan.before) | owners(new_units, plan.after)
+    for _, header in common_classes(reader, before, after):
+        members = sorted((pair for pair in shared.values() if pair[1].owner == header.name and pair[1].kind == "member"), key=lambda pair: pair[1].start)
+        if header.name not in shown or not members or any(new.name in plan.before | plan.after for _, new in members):
+            continue
+        old, new = members[0]
+        plan.before.add(new.name)
+        plan.after.add(new.name)
+        if plan.inside_before or plan.inside_after:
+            plan.inside_before[new.name] = member_lines(reader, before, old, frozenset(), frozenset())
+            plan.inside_after[new.name] = member_lines(reader, after, new, frozenset(), frozenset())
+
+
 def show_on_both_sides(plan: FilePlan, reader: SourceReader, before: str, after: str) -> None:
-    """Show each line both revisions hold, inside a kept member, on both sides or on neither. A line shown on one side
-    alone would read as code the change added or removed."""
+    """Show each line both revisions hold, inside a kept member or heading a kept class, on both sides or on neither.
+    A line shown on one side alone would read as code the change added or removed."""
+    anchor_class_headers(plan, reader, before, after)
     for old, new in common_units(reader, before, after):
         if new.name not in plan.before | plan.after:
             continue

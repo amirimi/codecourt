@@ -8,8 +8,8 @@
         "evidence/probes.json": "05d3197ed0682ec9b0eb33a892710e98e224fe4d0867870c95ea46c3e53fa9f4",
         "sessions.after.py": "1f07ea0268ba55df0b33c9c3c175358adabfb1d0a20c3567acd0f4734a34abb4",
         "sessions.before.py": "c3bc337c153fcd73d66d634a334b8274f702f04aea73473612e35bf0cecedd1c",
-        "sources/HISTORY-v2.20.0.md": "3bbbf0eacbddcd63e8491e488b1390f4c6b819547adad1b20f0c3c81aeaccdf0",
-        "sources/HISTORY-v2.20.1.md": "fa27f52e199b47108f9896c034f1a01f3eccd9111ca5557466ded6a57af13eb5",
+        "sources/HISTORY-v2.20.0.md": "bd45954e0959c0f96db49c5ab91c43dfc3f5edaa3a35a920850f0acf3db13112",
+        "sources/HISTORY-v2.20.1.md": "16666dbbf7c73d71991367ec1b5f2df9d2c77d6fd1c0e0c4466be2e9f4a37ffa",
         "sources/issue-4850.md": "1320adc6d47477bc137382ca4f2d0e1094507540959a42afd08bc821b7224b32",
         "tests.py": "b44f04658efdf6036447eb53b03ee4aeaa719f7163bfc12050ae398eeaa8df77"
     },

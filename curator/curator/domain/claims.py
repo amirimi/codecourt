@@ -41,6 +41,9 @@ SENTENCE_BREAK = re.compile(r"(?<=[.?!])(?<!e\.g\.)(?<!i\.e\.)\s+")
 HEADING = re.compile(r"^(?:\*\*[^*]+\*\*|\d+\.\d+(?:\.\d+)?\s+\(.*\))$")
 BULLET = re.compile(r"^(?:[-*]|\d+\.)\s+")
 MARKUP = re.compile(r"^(?:\.\.\s|:[\w -]+:\s)")
+CREDIT = re.compile(r"[\s,]+(?:--\s+)?by\s+(?:@|:user:`).*$", re.DOTALL)
+EMPTY_PARTS = re.compile(r"\[[^\]]*\]\([^)]*\)|`[^`<]*<[^>]+>`_*|:\w+:`[^`]*`|https?://\S+|\S*/\S*|#\d+")
+WORD = re.compile(r"[A-Za-z]{2,}")
 FACT_RELATIONSHIPS = ("closes", "references", "corrects", "introduces", "releases", "reverts")
 FACT_STATES = ("explicit", "corroborated")
 
@@ -109,6 +112,35 @@ def segments(text: str, start: int, end: int) -> tuple[tuple[int, int], ...]:
             if 3 <= right - left <= MAX_SPAN and HEADING.match(text[left:right]) is None:
                 found.append((left, right))
     return tuple(found)
+
+
+def credited(text: str, left: int, right: int) -> int:
+    """The end of a sentence before the credit a changelog closes it with, such as `by @name in [#1](...)`."""
+    found = CREDIT.search(text[left:right])
+    if found is None:
+        return right
+    return left + found.start()
+
+
+def release_segments(text: str, start: int, end: int) -> tuple[tuple[int, int], ...]:
+    """The sentences of a release's section, each without the credit that closes it."""
+    found = []
+    for left, right in segments(text, start, end):
+        trimmed = credited(text, left, right)
+        if trimmed - left >= 3:
+            found.append((left, trimmed))
+    return tuple(found)
+
+
+def names_someone(sentence: str) -> bool:
+    """A sentence that names a person by a GitHub handle or a changelog's user role."""
+    return "@" in sentence or ":user:`" in sentence
+
+
+def says_nothing(sentence: str) -> bool:
+    """A sentence of links, numbers, references and paths alone, which tells a reader nothing of the change."""
+    remaining = EMPTY_PARTS.sub(" ", sentence)
+    return not WORD.search(remaining)
 
 
 def version_label(version: ArtifactVersion) -> str:
@@ -291,13 +323,15 @@ def attributed_claims(episode: Episode, source: ArtifactVersion, texts: dict[str
         return []
     text = texts[source.text_sha256]
     start, end = 0, len(text)
+    spans = segments
     tag = release_of(episode, source.id)
     if tag is not None:
+        spans = release_segments
         section = release_section(text, tag)
         assert section is not None, f"assembly quotes {source.native_id} only with a section for {tag}"
         start, end = section.body, section.end
     found = []
-    for left, right in segments(text, start, end):
+    for left, right in spans(text, start, end):
         span = text[left:right]
         found.append(Claim(
             id=short_id("claim", "attributed", source.id, str(left), str(right)),

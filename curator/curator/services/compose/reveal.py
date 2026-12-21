@@ -19,6 +19,7 @@ from curator.domain.drafts import (
 from curator.domain.gates.registry import draft_problems
 from curator.domain.outcome import Abstain
 from curator.domain.plan import Skeleton, SkeletonBeat
+from curator.domain.claims import names_someone, says_nothing
 from curator.domain.templates import beat_template, end_state_template, said_by
 from curator.services.briefs import (
     Brief,
@@ -80,7 +81,8 @@ def beat_prose(material: Material, beat: SkeletonBeat, written: RevealBeat, clai
 
 def code_quote(material: Material, beat: SkeletonBeat, claims: tuple[Claim, ...], limits: SlotLimits) -> int | None:
     """The claim a code-written beat quotes: the first sentence of its source that names no one and fits the quote
-    limit, a sentence naming the change's pull request first when the source has one."""
+    limit, a sentence naming the change's pull request first when the source has one. A sentence of links and numbers
+    alone is quoted only when it names that pull request."""
     assert beat.quote_source is not None, "a told beat quotes a source"
     pull = material.episode.version(material.cut.subject)
     marker = None
@@ -88,9 +90,10 @@ def code_quote(material: Material, beat: SkeletonBeat, claims: tuple[Claim, ...]
         marker = f"#{pull.native_id}"
     candidates = [
         number for number, claim in enumerate(claims, start=1)
-        if claim.kind == "attributed_position" and claim.refs[0].version_id == beat.quote_source and "@" not in said_by(claim)
+        if claim.kind == "attributed_position" and claim.refs[0].version_id == beat.quote_source and not names_someone(said_by(claim))
     ]
     preferred = [number for number in candidates if marker is not None and marker in claims[number - 1].text]
+    candidates = [number for number in candidates if number in preferred or not says_nothing(said_by(claims[number - 1]))]
     for number in (*preferred, *candidates):
         quote, problems = quoted_span(number, number, beat.quote_source, claims, material.texts, material.episode, limits, "a code-written beat")
         if quote is not None and not problems:
