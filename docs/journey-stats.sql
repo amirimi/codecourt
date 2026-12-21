@@ -139,7 +139,8 @@ WITH members (journey_key, case_key) AS (
         ('kombu-messages', 'kombu-2134-feature-urllib3-instead-of-curl'),
         ('pydantic-models', 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
         ('grpc-go-connections-2', 'grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi'),
-        ('grpc-go-connections-2', 'grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than')
+        ('grpc-go-connections-2', 'grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than'),
+        ('prometheus-metrics', 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -204,7 +205,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('kombu-messages', 1, 'kombu-2134-feature-urllib3-instead-of-curl'),
         ('pydantic-models', 1, 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
         ('grpc-go-connections-2', 1, 'grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi'),
-        ('grpc-go-connections-2', 2, 'grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than')
+        ('grpc-go-connections-2', 2, 'grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than'),
+        ('prometheus-metrics', 1, 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory')
 )
 SELECT
     p.journey_key,

@@ -1,0 +1,102 @@
+key: prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory
+repository: prometheus/prometheus
+language: Go
+title: 'scraping: limit detail on dropped targets, to save memory'
+topic: Dropped target limit
+lesson: Run a fix's test against both the code before and after it. A test that fails on one and passes on the other shows
+  the behaviour changed.
+area: Scraping
+situation: Every dropped target was kept with all its labels. Now `Sync` keeps up to `KeepDroppedTargets` and counts the rest.
+context: A scrape pool receives discovered target groups through `Sync`, and relabeling may drop targets. Dropped targets
+  are stored with their discovered labels, so the service discovery view can list them. The manager calls `Sync` from `reload`
+  for each pool.
+files:
+- path: scrape/scrape.go
+  before: scrape.before.go
+  after: scrape.after.go
+- path: scrape/manager.go
+  before: manager.before.go
+  after: manager.after.go
+views:
+- key: caller
+  label: Caller
+  path: scrape/manager.go
+  file: caller.go
+- key: tests
+  label: Tests
+  path: scrape/scrape_test.go
+  file: tests.go
+directions:
+- key: carry
+  label: Cap dropped targets, count the rest
+  detail: Stores up to `KeepDroppedTargets` dropped targets and tallies all drops in a counter.
+  echo: Accepting would have shipped the cap on stored dropped targets. Its head failed `TestDroppedTargetsList`; pull request
+    12726 corrected it and the test passed.
+- key: keep
+  label: Keep every dropped target
+  detail: Every dropped target stays in `droppedTargets` with its full discovered labels.
+  echo: Keeping the old code would have kept every dropped target, which issue 12482 said used a lot of memory. It would have
+    avoided the test failing at the head of pull request 12647.
+taken: carry
+unwind:
+- date: '2023-08-14'
+  kind: merged
+  tab: Merged
+  title: Merged on 14 August 2023
+  text: Pull request 12647 was merged on 14 August 2023.
+  sources:
+  - label: Pull request 12647
+    url: https://github.com/prometheus/prometheus/pull/12647
+    file: pull-12647.md
+    quote: 'Fixes #12482'
+- date: '2023-08-20'
+  kind: broke
+  tab: Correction opened
+  title: The test failed at the base, then passed
+  text: Pull request 12726 said it extended the test to check both zero and nonzero values. At its base `TestDroppedTargetsList`
+    failed with Not equal:, and at its head as merged it passed.
+  sources:
+  - label: Pull request 12726
+    url: https://github.com/prometheus/prometheus/pull/12726
+    file: pull-12726.md
+    quote: I extended the test to check both zero and nonzero values.
+  cites:
+  - path: scrape/scrape.go
+    side: new
+    text: if sp.config.KeepDroppedTargets != 0 && uint(len(sp.droppedTargets)) < sp.config.KeepDroppedTargets {
+  - path: scrape/scrape.go
+    side: new
+    text: sp.droppedTargetsCount++
+- date: '2023-08-31'
+  kind: released
+  tab: Released
+  title: Released in Prometheus 2.47.0-rc.0
+  text: Prometheus 2.47.0-rc.0 shipped it on 31 August 2023.
+  aside: At the newest change to the function, the same test passed.
+  sources:
+  - label: Release notes
+    url: https://github.com/prometheus/prometheus/blob/f8acfaddaa0031e08534669c1c9b1c9e7e040619/CHANGELOG.md
+    file: CHANGELOG-v2.47.0-rc.0.md
+    quote: '#12647'
+provenance:
+  kind: adapted
+  source_label: prometheus/prometheus pull request 12647
+  source_url: https://github.com/prometheus/prometheus/pull/12647
+  note: 'Cut from `scrape/scrape.go`, `scrape/manager.go` at 5e21b3b2 and 4d5c8974. Shown: `scrapePool`, `DroppedTargetsCount`,
+    `Sync`, `TargetsDroppedCounts`.'
+record:
+  outcome: merged_then_fixed
+  base: 5e21b3b2c6813b03f267c03124509745b5f848dd
+  reviewed: 4d5c897476160d14231930d10e993b9c373ee66a
+  checked_through: '2026-12-21'
+  review_notes: []
+  later:
+  - date: '2023-08-20'
+    summary: Pull request 12726 is reported.
+    url: https://github.com/prometheus/prometheus/pull/12726
+  - date: '2023-08-21'
+    summary: Pull request 12726 is merged.
+    url: https://github.com/prometheus/prometheus/pull/12726
+  - date: '2023-08-31'
+    summary: Prometheus v2.47.0-rc.0 is released.
+    url: https://github.com/prometheus/prometheus/blob/f8acfaddaa0031e08534669c1c9b1c9e7e040619/CHANGELOG.md

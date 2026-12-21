@@ -1,0 +1,39 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_13cdc933f7db202b",
+      "target": "scrape/scrape_test.go::TestDroppedTargetsList"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "files": {
+        "scrape.before.go": "84e012e2a5cbcf8afee326bbb0ea1cecf1bd308a34c32e4d79e3427a072d35c0",
+        "manager.before.go": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "results": {
+        "pt_13cdc933f7db202b": {
+          "outcome": "errored",
+          "exception": "build",
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "4d5c897476160d14231930d10e993b9c373ee66a",
+      "files": {
+        "scrape.after.go": "d3f0b1da7d6a1e00453e64c6a1bab2e598c764ab49caf946bde91e21277c2ffd",
+        "manager.after.go": "58286580699dc3ce854433ed607773689b13b4bf8e518182119006c6361c0a17"
+      },
+      "results": {
+        "pt_13cdc933f7db202b": {
+          "outcome": "failed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

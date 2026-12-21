@@ -84,6 +84,9 @@ journeys:
   grpc-go-connections-2:
     title: "What a grpc-go call promises II: reviewing grpc-go ALTS"
     description: "You review two grpc-go changes on how ALTS handshakes are limited, then say what each call, stream or handshake does when its peer misbehaves."
+  prometheus-metrics:
+    title: "What Prometheus keeps of a metric: reviewing scrape code"
+    description: "You review one Prometheus change about scraping and dropped targets, then say which samples it scrapes, stores, queries and sends on."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -208,4 +211,8 @@ cases:
   grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than:
     title: "gRPC-Go PR 6903: ALTS handshake limit drops, not queues"
     description: "Over the ALTS handshake limit, calls would fail at once with errDropped instead of waiting for a slot. You decide whether to ship that change."
+    published: 2026-12-21
+  prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory:
+    title: "Prometheus PR 12647: limit detail kept on dropped targets"
+    description: "This change caps how many dropped targets Sync stores with full labels and counts the rest. You decide whether to accept it or keep every dropped target."
     published: 2026-12-21

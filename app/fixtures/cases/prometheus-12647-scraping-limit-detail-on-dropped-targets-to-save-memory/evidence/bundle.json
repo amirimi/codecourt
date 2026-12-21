@@ -1,0 +1,6586 @@
+{
+  "schema_version": 1,
+  "rulebook": 4,
+  "family": "lineage",
+  "case": "prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory",
+  "function": "scrape/scrape.go::scrapePool.Sync",
+  "revision": 1,
+  "plan": {
+    "schema_version": 1,
+    "id": "plan_7a68e2f3f9e79256",
+    "family": "lineage",
+    "episode": "ep_6500e34f2fdb6a47",
+    "cuts": [
+      "cut_816fd8ef49963923"
+    ],
+    "exhibits": [
+      {
+        "schema_version": 1,
+        "id": "exhibit_32313166f4fb7308",
+        "kind": "code",
+        "ref": "xc_123eb1f949cc5e5b",
+        "disclose": "entry",
+        "available_by": "2023-08-14T12:39:50Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_42bbc16c32e8cc9a",
+        "kind": "code",
+        "ref": "xc_ff7b47a182371585",
+        "disclose": "entry",
+        "available_by": "2023-08-14T12:39:50Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_09240604e82a1736",
+        "kind": "view",
+        "ref": "xc_b92e64c1e2797c77",
+        "disclose": "on_request",
+        "available_by": "2023-08-14T12:39:50Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_44627447e45b125e",
+        "kind": "view",
+        "ref": "xc_686ae1b7dcd16f32",
+        "disclose": "on_request",
+        "available_by": "2023-08-14T12:39:50Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_53440ee98beb1a5b",
+        "kind": "event",
+        "ref": "ev_af19c8121d4c0fb4",
+        "disclose": "after_decision",
+        "available_by": "2023-08-14T14:39:25Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_41af8c86a28e46a0",
+        "kind": "event",
+        "ref": "ev_98ba8be0c7f8395e",
+        "disclose": "after_decision",
+        "available_by": "2023-08-20T13:37:05Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_6c1bd71fca0cc3cb",
+        "kind": "event",
+        "ref": "ev_599d0fdd5fb5d4c3",
+        "disclose": "after_decision",
+        "available_by": "2023-08-31T08:13:10Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_9620095190e50062",
+        "kind": "quote",
+        "ref": "56b0f97be7a8db0b7a3f96a35e2701b70ed2389491f6ef48b045c939a5056008",
+        "disclose": "after_decision",
+        "available_by": "2023-08-14T16:24:53Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_5fbe87f4a6f200d1",
+        "kind": "quote",
+        "ref": "452111c7a8924d6e74de8c7e6c8069ca9f951ed08c54fef15e33d44ec610bea7",
+        "disclose": "after_decision",
+        "available_by": "2023-08-20T13:37:05Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_58e4598f3242f66d",
+        "kind": "quote",
+        "ref": "a75ba0854426be3e8919c230645ae3bb1588012e4e13a56abc1c28c38c24aa1b",
+        "disclose": "after_decision",
+        "available_by": null
+      }
+    ],
+    "quotes": [
+      {
+        "schema_version": 1,
+        "version_id": "av_3b5ef6a8558132d5",
+        "start": 0,
+        "end": 12,
+        "sha256": "56b0f97be7a8db0b7a3f96a35e2701b70ed2389491f6ef48b045c939a5056008"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_fb417ba8df7c7859",
+        "start": 86,
+        "end": 144,
+        "sha256": "452111c7a8924d6e74de8c7e6c8069ca9f951ed08c54fef15e33d44ec610bea7"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_04f699e5547d2ac6",
+        "start": 493,
+        "end": 499,
+        "sha256": "a75ba0854426be3e8919c230645ae3bb1588012e4e13a56abc1c28c38c24aa1b"
+      }
+    ],
+    "beats": [
+      {
+        "schema_version": 1,
+        "id": "cut_816fd8ef49963923:entry",
+        "phase": "entry",
+        "exhibits": [
+          "exhibit_32313166f4fb7308",
+          "exhibit_42bbc16c32e8cc9a"
+        ],
+        "prose": {
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "scraping: limit detail on dropped targets, to save memory",
+              "rendered": "scraping: limit detail on dropped targets, to save memory",
+              "claims": []
+            }
+          ],
+          "topic": [
+            {
+              "schema_version": 1,
+              "template": "Dropped target limit",
+              "rendered": "Dropped target limit",
+              "claims": []
+            }
+          ],
+          "area": [
+            {
+              "schema_version": 1,
+              "template": "Scraping",
+              "rendered": "Scraping",
+              "claims": []
+            }
+          ],
+          "situation": [
+            {
+              "schema_version": 1,
+              "template": "Every dropped target was kept with all its labels. Now `Sync` keeps up to `KeepDroppedTargets` and counts the rest.",
+              "rendered": "Every dropped target was kept with all its labels. Now `Sync` keeps up to `KeepDroppedTargets` and counts the rest.",
+              "claims": []
+            }
+          ],
+          "context": [
+            {
+              "schema_version": 1,
+              "template": "A scrape pool receives discovered target groups through `Sync`, and relabeling may drop targets. Dropped targets are stored with their discovered labels, so the service discovery view can list them. The manager calls `Sync` from `reload` for each pool.",
+              "rendered": "A scrape pool receives discovered target groups through `Sync`, and relabeling may drop targets. Dropped targets are stored with their discovered labels, so the service discovery view can list them. The manager calls `Sync` from `reload` for each pool.",
+              "claims": []
+            }
+          ]
+        },
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_816fd8ef49963923:explore",
+        "phase": "explore",
+        "exhibits": [
+          "exhibit_09240604e82a1736",
+          "exhibit_44627447e45b125e"
+        ],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_816fd8ef49963923:decide",
+        "phase": "decide",
+        "exhibits": [],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": "decision_88582b6f7b8ef0dc"
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_816fd8ef49963923:reveal:ev_af19c8121d4c0fb4",
+        "phase": "reveal",
+        "exhibits": [
+          "exhibit_53440ee98beb1a5b",
+          "exhibit_9620095190e50062"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Merged",
+              "rendered": "Merged",
+              "claims": [
+                "claim_5f6a1adfed611bdd"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Merged on {date:E1}",
+              "rendered": "Merged on 14 August 2023",
+              "claims": [
+                "claim_5f6a1adfed611bdd"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{pr:12647} was merged on {date:E1}.",
+              "rendered": "Pull request 12647 was merged on 14 August 2023.",
+              "claims": [
+                "claim_5f6a1adfed611bdd"
+              ]
+            }
+          ]
+        },
+        "event": "ev_af19c8121d4c0fb4",
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_816fd8ef49963923:after:ev_98ba8be0c7f8395e",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_41af8c86a28e46a0",
+          "exhibit_5fbe87f4a6f200d1"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Correction opened",
+              "rendered": "Correction opened",
+              "claims": [
+                "claim_8a5da13728174d2f"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "The test failed at the base, then passed",
+              "rendered": "The test failed at the base, then passed",
+              "claims": [
+                "claim_8d8d9d1a12369f1a",
+                "claim_3168daf2cc158e21"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{pr:12726} said it extended the test to check both zero and nonzero values.",
+              "rendered": "Pull request 12726 said it extended the test to check both zero and nonzero values.",
+              "claims": [
+                "claim_79d930c4d3dc4d49"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "At its base `TestDroppedTargetsList` failed with Not equal:, and at its head as merged it passed.",
+              "rendered": "At its base `TestDroppedTargetsList` failed with Not equal:, and at its head as merged it passed.",
+              "claims": [
+                "claim_8d8d9d1a12369f1a",
+                "claim_3168daf2cc158e21"
+              ]
+            }
+          ]
+        },
+        "event": "ev_98ba8be0c7f8395e",
+        "cites": [
+          {
+            "schema_version": 1,
+            "version_id": "av_4f426bf2010f1eb1",
+            "start": 532,
+            "end": 532,
+            "sha256": "313d985d725209679010b50973bdb5a99b70d69f3f52b5f8959d27e253b61a50"
+          },
+          {
+            "schema_version": 1,
+            "version_id": "av_4f426bf2010f1eb1",
+            "start": 535,
+            "end": 535,
+            "sha256": "ac31b9d8f80eded68b179e0ce7a3215ba08606e9b40bb55709dc93b97b92877f"
+          }
+        ],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_816fd8ef49963923:after:ev_599d0fdd5fb5d4c3",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_6c1bd71fca0cc3cb",
+          "exhibit_58e4598f3242f66d"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Released",
+              "rendered": "Released",
+              "claims": [
+                "claim_7ef09be5d708d49d"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Released in {release:v2.47.0-rc.0}",
+              "rendered": "Released in Prometheus 2.47.0-rc.0",
+              "claims": [
+                "claim_7ef09be5d708d49d"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:v2.47.0-rc.0} shipped it on {date:E4}.",
+              "rendered": "Prometheus 2.47.0-rc.0 shipped it on 31 August 2023.",
+              "claims": [
+                "claim_7ef09be5d708d49d"
+              ]
+            }
+          ],
+          "aside": [
+            {
+              "schema_version": 1,
+              "template": "At the newest change to the function, the same test passed.",
+              "rendered": "At the newest change to the function, the same test passed.",
+              "claims": [
+                "claim_b5b6a1a5a1abb66a"
+              ]
+            }
+          ]
+        },
+        "event": "ev_599d0fdd5fb5d4c3",
+        "cites": [],
+        "decision": null
+      }
+    ],
+    "decisions": [
+      {
+        "schema_version": 1,
+        "id": "decision_88582b6f7b8ef0dc",
+        "cut": "cut_816fd8ef49963923",
+        "question": null,
+        "options": [
+          {
+            "schema_version": 1,
+            "role": "accept",
+            "label": "Cap dropped targets, count the rest",
+            "detail": "Stores up to `KeepDroppedTargets` dropped targets and tallies all drops in a counter.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_4f426bf2010f1eb1",
+                "start": 532,
+                "end": 532,
+                "sha256": "313d985d725209679010b50973bdb5a99b70d69f3f52b5f8959d27e253b61a50"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_4f426bf2010f1eb1",
+                "start": 535,
+                "end": 535,
+                "sha256": "ac31b9d8f80eded68b179e0ce7a3215ba08606e9b40bb55709dc93b97b92877f"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_4f426bf2010f1eb1",
+                "start": 247,
+                "end": 247,
+                "sha256": "bca34c818026b8e9e0c17741f786b8290c58567c672015c8a6dfa659283f1a45"
+              }
+            ],
+            "grounding": "proposed_change",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "Accepting would have shipped the cap on stored dropped targets.",
+                "rendered": "Accepting would have shipped the cap on stored dropped targets.",
+                "claims": [
+                  "claim_5f6a1adfed611bdd"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "Its head failed `TestDroppedTargetsList`; {pr:12726} corrected it and the test passed.",
+                "rendered": "Its head failed `TestDroppedTargetsList`; pull request 12726 corrected it and the test passed.",
+                "claims": [
+                  "claim_5fd60d5be2ce2242",
+                  "claim_b2c92b3de8a1d5d3",
+                  "claim_3168daf2cc158e21"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          },
+          {
+            "schema_version": 1,
+            "role": "keep_existing",
+            "label": "Keep every dropped target",
+            "detail": "Every dropped target stays in `droppedTargets` with its full discovered labels.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_ec73c5dcb906bc1b",
+                "start": 523,
+                "end": 523,
+                "sha256": "35d41c21aa1fd266b320ad4f9079869826e874bf7dbe424de06bba2d37c585f5"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_ec73c5dcb906bc1b",
+                "start": 508,
+                "end": 508,
+                "sha256": "c7cf6018783eae2e4f1ed86c397bd4fa74b02e62d331173b40b90538ce5990a9"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_ec73c5dcb906bc1b",
+                "start": 246,
+                "end": 246,
+                "sha256": "3d4d19f274f2be725e67107efef2ed434d8993253b933262c10e3875c190ea10"
+              }
+            ],
+            "grounding": "existing_code",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "Keeping the old code would have kept every dropped target, which {issue:12482} said used a lot of memory.",
+                "rendered": "Keeping the old code would have kept every dropped target, which issue 12482 said used a lot of memory.",
+                "claims": [
+                  "claim_5a7ba7442ee396d0"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "It would have avoided the test failing at the head of {pr:12647}.",
+                "rendered": "It would have avoided the test failing at the head of pull request 12647.",
+                "claims": [
+                  "claim_5fd60d5be2ce2242"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          }
+        ]
+      }
+    ],
+    "central_claim": "claim_5fd60d5be2ce2242",
+    "payoff": [
+      {
+        "schema_version": 1,
+        "template": "Run a fix's test against both the code before and after it.",
+        "rendered": "Run a fix's test against both the code before and after it.",
+        "claims": [
+          "claim_f32b06d8ae6e4b77"
+        ]
+      },
+      {
+        "schema_version": 1,
+        "template": "A test that fails on one and passes on the other shows the behaviour changed.",
+        "rendered": "A test that fails on one and passes on the other shows the behaviour changed.",
+        "claims": [
+          "claim_f32b06d8ae6e4b77"
+        ]
+      }
+    ],
+    "target": "licode_case",
+    "templated": []
+  },
+  "adapter": "licode_case@1",
+  "cuts": [
+    {
+      "schema_version": 1,
+      "id": "cut_816fd8ef49963923",
+      "family": "lineage",
+      "subject": "av_3b5ef6a8558132d5",
+      "subject_title": "scraping: limit detail on dropped targets, to save memory",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "4d5c897476160d14231930d10e993b9c373ee66a",
+        "base": "5e21b3b2c6813b03f267c03124509745b5f848dd",
+        "teaching_base": "5e21b3b2c6813b03f267c03124509745b5f848dd"
+      },
+      "boundary": "2023-08-14T14:39:25Z",
+      "boundary_basis": "ev_af19c8121d4c0fb4",
+      "admitted": [
+        "av_063f01741d3c4575",
+        "av_2d48b5592ad8a12d",
+        "av_43b209ae5def6949",
+        "av_4f426bf2010f1eb1",
+        "av_50b602ef1f957fa7",
+        "av_5286b540f40e640d",
+        "av_6616e6deaf91b0b4",
+        "av_696cf28883903919",
+        "av_6db36673d59dd91f",
+        "av_7065e5fd8f7b0dc8",
+        "av_8309865796ef5374",
+        "av_89d3982e49e6b81c",
+        "av_925392d158a8dd40",
+        "av_a94f8896f7677818",
+        "av_b09b62e5fdc8364a",
+        "av_b0a554f984058afb",
+        "av_b7387748c184767d",
+        "av_bd614c7f132aac0f",
+        "av_cc3905236a1e9ad7",
+        "av_d4ed69e540a97e63",
+        "av_d750e071b69f2300",
+        "av_d7672d4554a2df6d",
+        "av_ec73c5dcb906bc1b",
+        "av_f4dd7cafa578c53f"
+      ],
+      "excluded": [
+        [
+          "av_3b5ef6a8558132d5",
+          "available only from 2023-08-14T16:24:53+00:00"
+        ]
+      ],
+      "prerequisite": null
+    },
+    {
+      "schema_version": 1,
+      "id": "cut_293afca1b366f067",
+      "family": "lineage",
+      "subject": "av_fb417ba8df7c7859",
+      "subject_title": "Fix dropped targets",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+        "base": "4d8e380269da5912265274469ff873142bbbabc3",
+        "teaching_base": "4d8e380269da5912265274469ff873142bbbabc3"
+      },
+      "boundary": "2023-08-21T21:44:16Z",
+      "boundary_basis": "ev_8a485817d110a765",
+      "admitted": [
+        "av_3b5ef6a8558132d5",
+        "av_3e5619574a1240b7",
+        "av_7d17dbc9195aa0e5",
+        "av_8d76a45a6231015a",
+        "av_a8f76d717ca37c63",
+        "av_c632d6a7aa68e7b4",
+        "av_c6a4aa2e91e64fa6",
+        "av_fb417ba8df7c7859"
+      ],
+      "excluded": [],
+      "prerequisite": "cut_816fd8ef49963923"
+    }
+  ],
+  "versions": [
+    {
+      "schema_version": 1,
+      "id": "av_fb417ba8df7c7859",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "pull",
+      "native_id": "12726",
+      "version_key": "2b680e49588227673d4123297385e692d8d6f24a91b7576f6b546902bb984a18",
+      "url": "https://github.com/prometheus/prometheus/pull/12726",
+      "author": "bboreham",
+      "agent": "unknown",
+      "object_sha256": "5954cff661b7f5716a67de24f0e3c66a9c66ea1e5945601329b7be006bc89492",
+      "text_sha256": "2b680e49588227673d4123297385e692d8d6f24a91b7576f6b546902bb984a18",
+      "created_at": "2023-08-20T13:37:05Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-20T13:37:05Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a8f76d717ca37c63",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review",
+      "native_id": "1587555246",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/prometheus/prometheus/pull/12726#pullrequestreview-1587555246",
+      "author": "SuperQ",
+      "agent": "unknown",
+      "object_sha256": "e3ab6977a2366ab216587202ce16c8c4e63ed08fe4dbb352a86f76db5b2372d8",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2023-08-21T17:41:47Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c6a4aa2e91e64fa6",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review",
+      "native_id": "1587576242",
+      "version_key": "1aa7b1c1d5fb1fd6d299eae251a665c7898baeb43d48fb6b8a5b76da6c6ef739",
+      "url": "https://github.com/prometheus/prometheus/pull/12726#pullrequestreview-1587576242",
+      "author": "bwplotka",
+      "agent": "unknown",
+      "object_sha256": "e3ab6977a2366ab216587202ce16c8c4e63ed08fe4dbb352a86f76db5b2372d8",
+      "text_sha256": "1aa7b1c1d5fb1fd6d299eae251a665c7898baeb43d48fb6b8a5b76da6c6ef739",
+      "created_at": "2023-08-21T17:55:09Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-21T17:55:09Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_7d17dbc9195aa0e5",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "issue_comment",
+      "native_id": "1685307698",
+      "version_key": "91ffba0c3fdf7f9efde1d52b3578059f8d1326ece887bef445de1de0be7fe172",
+      "url": "https://github.com/prometheus/prometheus/pull/12726#issuecomment-1685307698",
+      "author": "juliusv",
+      "agent": "unknown",
+      "object_sha256": "a22d0edac607fe96c672ff4f47af6cd3e57eb7e192f1f2cfce377b909ecb9967",
+      "text_sha256": "91ffba0c3fdf7f9efde1d52b3578059f8d1326ece887bef445de1de0be7fe172",
+      "created_at": "2023-08-20T15:08:07Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-20T15:08:07Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3b5ef6a8558132d5",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "pull",
+      "native_id": "12647",
+      "version_key": "edit:2023-08-14T16:24:53Z",
+      "url": "https://github.com/prometheus/prometheus/pull/12647",
+      "author": "bboreham",
+      "agent": "unknown",
+      "object_sha256": "a2dfce73f4500ae01fbd14b54f078e39190141b652b595be07563b3ef8476cd6",
+      "text_sha256": "a0f44bf51995af3bb0690583f482882dc166eb09234bfc5be897e5b6c7841e5c",
+      "created_at": "2023-08-03T16:03:25Z",
+      "edited_at": "2023-08-14T16:24:53Z",
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-14T16:24:53Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_cc3905236a1e9ad7",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review",
+      "native_id": "1571358087",
+      "version_key": "429a6ab90ed84d8f8ef7e2d2c3a17f865407ecd4bad242b8592366770bafcddb",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#pullrequestreview-1571358087",
+      "author": "juliusv",
+      "agent": "unknown",
+      "object_sha256": "9b5e3057514e75f9abd745b39ccbfd076047938907be77b85cde717aa5e42fca",
+      "text_sha256": "429a6ab90ed84d8f8ef7e2d2c3a17f865407ecd4bad242b8592366770bafcddb",
+      "created_at": "2023-08-10T08:56:25Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-10T08:56:25Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_7065e5fd8f7b0dc8",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review",
+      "native_id": "1571834057",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#pullrequestreview-1571834057",
+      "author": "bboreham",
+      "agent": "unknown",
+      "object_sha256": "9b5e3057514e75f9abd745b39ccbfd076047938907be77b85cde717aa5e42fca",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2023-08-10T12:58:12Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-10T12:58:12Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_43b209ae5def6949",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review",
+      "native_id": "1575684734",
+      "version_key": "1a4a89a95a9bca8aefd587b46cd275b241180997af6feccc05a420cf8a3b1dc5",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#pullrequestreview-1575684734",
+      "author": "juliusv",
+      "agent": "unknown",
+      "object_sha256": "9b5e3057514e75f9abd745b39ccbfd076047938907be77b85cde717aa5e42fca",
+      "text_sha256": "1a4a89a95a9bca8aefd587b46cd275b241180997af6feccc05a420cf8a3b1dc5",
+      "created_at": "2023-08-13T06:32:09Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-13T06:32:09Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2d48b5592ad8a12d",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review",
+      "native_id": "1576764414",
+      "version_key": "6779b31cca9b7c131b85c313845866bcbd9540457b5718ffc6209f9a38156137",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#pullrequestreview-1576764414",
+      "author": "roidelapluie",
+      "agent": "unknown",
+      "object_sha256": "9b5e3057514e75f9abd745b39ccbfd076047938907be77b85cde717aa5e42fca",
+      "text_sha256": "6779b31cca9b7c131b85c313845866bcbd9540457b5718ffc6209f9a38156137",
+      "created_at": "2023-08-14T12:39:50Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d4ed69e540a97e63",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review_comment",
+      "native_id": "1289786238",
+      "version_key": "002b9d68b50074ccc8174586f514f0467d71f0d242991fde9162457f32bd6d17",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#discussion_r1289786238",
+      "author": "juliusv",
+      "agent": "unknown",
+      "object_sha256": "256beb0ef3f9780d4b2ed9eb691e6fc50e78fb40c5328299ac5cf3e95f475362",
+      "text_sha256": "002b9d68b50074ccc8174586f514f0467d71f0d242991fde9162457f32bd6d17",
+      "created_at": "2023-08-10T08:49:37Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-10T08:49:37Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a94f8896f7677818",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review_comment",
+      "native_id": "1289791557",
+      "version_key": "88dac8bfcd4330fd07cef851b4eeca94ce30d0111c000c6dabede9bb037aff89",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#discussion_r1289791557",
+      "author": "juliusv",
+      "agent": "unknown",
+      "object_sha256": "256beb0ef3f9780d4b2ed9eb691e6fc50e78fb40c5328299ac5cf3e95f475362",
+      "text_sha256": "88dac8bfcd4330fd07cef851b4eeca94ce30d0111c000c6dabede9bb037aff89",
+      "created_at": "2023-08-10T08:53:48Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-10T08:53:48Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6616e6deaf91b0b4",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review_comment",
+      "native_id": "1290087649",
+      "version_key": "b4df0c43b59cfbb146d94d5610850a72afbd6844486643b3e025e7eee9891af2",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#discussion_r1290087649",
+      "author": "bboreham",
+      "agent": "unknown",
+      "object_sha256": "256beb0ef3f9780d4b2ed9eb691e6fc50e78fb40c5328299ac5cf3e95f475362",
+      "text_sha256": "b4df0c43b59cfbb146d94d5610850a72afbd6844486643b3e025e7eee9891af2",
+      "created_at": "2023-08-10T12:58:12Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-10T12:58:12Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f4dd7cafa578c53f",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review_comment",
+      "native_id": "1292679364",
+      "version_key": "4566352cf507378cdfadf6814539032dfbde4fb6c88ba21f9554d2d455259f11",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#discussion_r1292679364",
+      "author": "juliusv",
+      "agent": "unknown",
+      "object_sha256": "256beb0ef3f9780d4b2ed9eb691e6fc50e78fb40c5328299ac5cf3e95f475362",
+      "text_sha256": "4566352cf507378cdfadf6814539032dfbde4fb6c88ba21f9554d2d455259f11",
+      "created_at": "2023-08-13T06:24:13Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-13T06:24:13Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d7672d4554a2df6d",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "review_comment",
+      "native_id": "1292680835",
+      "version_key": "cc52a913d0cb0696c35c9eb3e683a06f9a9f6018ac9c549466583839228702f4",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#discussion_r1292680835",
+      "author": "juliusv",
+      "agent": "unknown",
+      "object_sha256": "256beb0ef3f9780d4b2ed9eb691e6fc50e78fb40c5328299ac5cf3e95f475362",
+      "text_sha256": "cc52a913d0cb0696c35c9eb3e683a06f9a9f6018ac9c549466583839228702f4",
+      "created_at": "2023-08-13T06:29:28Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-13T06:29:28Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_696cf28883903919",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "issue_comment",
+      "native_id": "1673171377",
+      "version_key": "ae750c752712f3ecab59b2fbbf8ab24ba76643b83ca1704e625683b057da0f13",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#issuecomment-1673171377",
+      "author": "bboreham",
+      "agent": "unknown",
+      "object_sha256": "dc2555ff3231858ce38dd160296775cbd12149979742d409e77782437651fcea",
+      "text_sha256": "ae750c752712f3ecab59b2fbbf8ab24ba76643b83ca1704e625683b057da0f13",
+      "created_at": "2023-08-10T12:57:36Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-10T12:57:36Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_50b602ef1f957fa7",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "issue_comment",
+      "native_id": "1673839838",
+      "version_key": "b861408bfa21c7a6ba5b821d006081e85127e40458d75b398116d313fcee9ccd",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#issuecomment-1673839838",
+      "author": "juliusv",
+      "agent": "unknown",
+      "object_sha256": "dc2555ff3231858ce38dd160296775cbd12149979742d409e77782437651fcea",
+      "text_sha256": "b861408bfa21c7a6ba5b821d006081e85127e40458d75b398116d313fcee9ccd",
+      "created_at": "2023-08-10T20:06:53Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-10T20:06:53Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6db36673d59dd91f",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "issue_comment",
+      "native_id": "1675006059",
+      "version_key": "8141777a3d08b741301da9c32076632ebdbe809a583fa946591844b0bbf50ca3",
+      "url": "https://github.com/prometheus/prometheus/pull/12647#issuecomment-1675006059",
+      "author": "bboreham",
+      "agent": "unknown",
+      "object_sha256": "dc2555ff3231858ce38dd160296775cbd12149979742d409e77782437651fcea",
+      "text_sha256": "8141777a3d08b741301da9c32076632ebdbe809a583fa946591844b0bbf50ca3",
+      "created_at": "2023-08-11T15:52:48Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-11T15:52:48Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1deb0e794a9e2ca4",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "issue",
+      "native_id": "12481",
+      "version_key": "edit:2023-06-21T15:34:12Z",
+      "url": "https://github.com/prometheus/prometheus/issues/12481",
+      "author": "milesbxf",
+      "agent": "unknown",
+      "object_sha256": "f88876669c89a7862fe669f25ea9de27acb719e64829817b094564f38adffd59",
+      "text_sha256": "98062792ec6334b68d161f57c7e62bab3a2ba7e909432e755d462603fc95a967",
+      "created_at": "2023-06-21T15:30:30Z",
+      "edited_at": "2023-06-21T15:34:12Z",
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-06-21T15:34:12Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b09b62e5fdc8364a",
+      "provider": "github",
+      "repository": "prometheus/prometheus",
+      "kind": "issue",
+      "native_id": "12482",
+      "version_key": "86838bae1c2a31f9438f01b5e38df45790061ae78c9ed59fd6a639d4ae99e840",
+      "url": "https://github.com/prometheus/prometheus/issues/12482",
+      "author": "bboreham",
+      "agent": "unknown",
+      "object_sha256": "27f5cb70b03eec51a00f48e42edd8e9b9617b2457cea459ac0ab06103ee7ec5d",
+      "text_sha256": "86838bae1c2a31f9438f01b5e38df45790061ae78c9ed59fd6a639d4ae99e840",
+      "created_at": "2023-06-21T16:34:17Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-06-21T16:34:17Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_027fc72f27143e47",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "commit",
+      "native_id": "1e3fef6ab0578834a91728ef4fdd1532fa39913d",
+      "version_key": "4bc93322ffed4e14c19e3331a65de05e06343a62296a76f758894f99ad3a5ca7",
+      "url": "https://github.com/prometheus/prometheus/commit/1e3fef6ab0578834a91728ef4fdd1532fa39913d",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "4bc93322ffed4e14c19e3331a65de05e06343a62296a76f758894f99ad3a5ca7",
+      "text_sha256": "4bc93322ffed4e14c19e3331a65de05e06343a62296a76f758894f99ad3a5ca7",
+      "created_at": "2023-08-14T14:39:25Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-14T14:39:25Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_3b5ef6a8558132d5"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_054039fb9a1c775d",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "commit",
+      "native_id": "c579144f66b73de12f06981c99288bf03538d3ce",
+      "version_key": "f583d4245ffef8630f3c1614f2789bd0109b857a2984096e79e39eebbb787613",
+      "url": "https://github.com/prometheus/prometheus/commit/c579144f66b73de12f06981c99288bf03538d3ce",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f583d4245ffef8630f3c1614f2789bd0109b857a2984096e79e39eebbb787613",
+      "text_sha256": "f583d4245ffef8630f3c1614f2789bd0109b857a2984096e79e39eebbb787613",
+      "created_at": "2023-08-21T21:44:16Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": "2023-08-21T21:44:16Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fb417ba8df7c7859"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_4b988e196f58394d",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "tag",
+      "native_id": "v2.47.0-rc.0",
+      "version_key": "250bef783a553b52935b8b80535417aab09b5f1c6721622a340bebe3da329e7d",
+      "url": "https://github.com/prometheus/prometheus/releases/tag/v2.47.0-rc.0",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "250bef783a553b52935b8b80535417aab09b5f1c6721622a340bebe3da329e7d",
+      "text_sha256": "250bef783a553b52935b8b80535417aab09b5f1c6721622a340bebe3da329e7d",
+      "created_at": "2023-08-31T08:13:10Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_04f699e5547d2ac6",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619",
+      "version_key": "f4b626a7b0e8ee904e8018078477f3fc06e225fcd406a13264c29465b523b96f",
+      "url": "https://github.com/prometheus/prometheus/blob/f8acfaddaa0031e08534669c1c9b1c9e7e040619/CHANGELOG.md",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f4b626a7b0e8ee904e8018078477f3fc06e225fcd406a13264c29465b523b96f",
+      "text_sha256": "f4b626a7b0e8ee904e8018078477f3fc06e225fcd406a13264c29465b523b96f",
+      "created_at": "2023-08-31T08:13:10Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:40:00.140797Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d750e071b69f2300",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "config/config.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "581d3c30d928b67c3b92546e52db9533e16ae45e66fff804161ba5f9c41ad8a0",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/config/config.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "581d3c30d928b67c3b92546e52db9533e16ae45e66fff804161ba5f9c41ad8a0",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.224310Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b0a554f984058afb",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "config/config.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "9ff912bee020a45d7b4f639b3012a8686d6c9109cd2652b07bd01b3a02736eef",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/config/config.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "9ff912bee020a45d7b4f639b3012a8686d6c9109cd2652b07bd01b3a02736eef",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.227939Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b880044bace2d239",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "discovery/discovery.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "db46b7f2610710359be87529cd8925b10305f8799203a0af2c7178b20a17230c",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/discovery/discovery.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "db46b7f2610710359be87529cd8925b10305f8799203a0af2c7178b20a17230c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.231396Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_cf6ee6ea15360e14",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "discovery/discovery.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "db46b7f2610710359be87529cd8925b10305f8799203a0af2c7178b20a17230c",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/discovery/discovery.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "db46b7f2610710359be87529cd8925b10305f8799203a0af2c7178b20a17230c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.234674Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f7ff9dbf856a2789",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "discovery/registry.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "fbce60d004f9df89800a3ff4942c7c71406d7f292b9e524554c528feb6e69514",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/discovery/registry.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "fbce60d004f9df89800a3ff4942c7c71406d7f292b9e524554c528feb6e69514",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.238440Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f7f1861709cc5f88",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "discovery/registry.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "fbce60d004f9df89800a3ff4942c7c71406d7f292b9e524554c528feb6e69514",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/discovery/registry.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "fbce60d004f9df89800a3ff4942c7c71406d7f292b9e524554c528feb6e69514",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.242779Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_987ce0de2d2f3a43",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "model/labels/labels.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "d01de83d9e646bcee7681502fec91be7cbdd59d3a31830ca41d65897d1c51452",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/model/labels/labels.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d01de83d9e646bcee7681502fec91be7cbdd59d3a31830ca41d65897d1c51452",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.248285Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e96752bce818e7ba",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "model/labels/labels.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "d01de83d9e646bcee7681502fec91be7cbdd59d3a31830ca41d65897d1c51452",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/model/labels/labels.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d01de83d9e646bcee7681502fec91be7cbdd59d3a31830ca41d65897d1c51452",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.254467Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_318ad08ea556a68d",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "model/relabel/relabel.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "d1e44338a3b8483346535190c0a3118e4f134d179cabf6fef408abb68a26f683",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/model/relabel/relabel.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d1e44338a3b8483346535190c0a3118e4f134d179cabf6fef408abb68a26f683",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.260705Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_adcfe324b6f9235a",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "model/relabel/relabel.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "d1e44338a3b8483346535190c0a3118e4f134d179cabf6fef408abb68a26f683",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/model/relabel/relabel.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d1e44338a3b8483346535190c0a3118e4f134d179cabf6fef408abb68a26f683",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.266571Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c5da4370f8ac83c2",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "prompb/io/prometheus/client/metrics.pb.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "b00aedb8a62bd7c2dc487db20e828a839a31fc3ce320ad09df845dfed798bf14",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/prompb/io/prometheus/client/metrics.pb.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b00aedb8a62bd7c2dc487db20e828a839a31fc3ce320ad09df845dfed798bf14",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.273698Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f62b82557bfb3e51",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "prompb/io/prometheus/client/metrics.pb.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "b00aedb8a62bd7c2dc487db20e828a839a31fc3ce320ad09df845dfed798bf14",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/prompb/io/prometheus/client/metrics.pb.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b00aedb8a62bd7c2dc487db20e828a839a31fc3ce320ad09df845dfed798bf14",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.280271Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_063f01741d3c4575",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/manager.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "5b0c2dd8c9d3dc7346bd93fe5754df4fdebcbdeae98c5a64d3517d1808d86974",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/scrape/manager.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "5b0c2dd8c9d3dc7346bd93fe5754df4fdebcbdeae98c5a64d3517d1808d86974",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.286477Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b7387748c184767d",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/manager.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "3475e64e25d480888a7e29092094564f0af297c4d8c2f2067f1050eef6e45c59",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/scrape/manager.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "3475e64e25d480888a7e29092094564f0af297c4d8c2f2067f1050eef6e45c59",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.292037Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_4f426bf2010f1eb1",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/scrape.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "a7053935288a67719fe12e97df3c27beb37ac0b9ced961ddd165f05c97a726e9",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/scrape/scrape.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a7053935288a67719fe12e97df3c27beb37ac0b9ced961ddd165f05c97a726e9",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.297870Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ec73c5dcb906bc1b",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/scrape.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "572ba29905f72e12c9cdd6a708862aa8b854986b0603c19456b4ae4b0d3ba309",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/scrape/scrape.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "572ba29905f72e12c9cdd6a708862aa8b854986b0603c19456b4ae4b0d3ba309",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.304425Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5286b540f40e640d",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/scrape_test.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "0b5d7cf37c1a60ee394aefb44e045b5289a7049dcea02da99cb84068723b6b0e",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/scrape/scrape_test.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "0b5d7cf37c1a60ee394aefb44e045b5289a7049dcea02da99cb84068723b6b0e",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.311025Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e3e8cb8cb1b1d8c7",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/scrape_test.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "2f1494c6379c1db80c4947f1c587a94cdd20aa24d4a6500d994c9145b308aa58",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/scrape/scrape_test.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "2f1494c6379c1db80c4947f1c587a94cdd20aa24d4a6500d994c9145b308aa58",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.317310Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_68a34e4a8d63dd2f",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/target.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "d8363e96d09094a3fe3d0b549fee7547b5af46d1a1154c43021fa66f3e2041fc",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/scrape/target.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d8363e96d09094a3fe3d0b549fee7547b5af46d1a1154c43021fa66f3e2041fc",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.323268Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a9e5b8f5f701387b",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/target.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "d8363e96d09094a3fe3d0b549fee7547b5af46d1a1154c43021fa66f3e2041fc",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/scrape/target.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d8363e96d09094a3fe3d0b549fee7547b5af46d1a1154c43021fa66f3e2041fc",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.329087Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f689425ae28af42a",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/chunks/chunks.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "bf110ff0427a0d2756b9e83a628f44d06bed3f66bd68343cc730a2a6c9f5727c",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/tsdb/chunks/chunks.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "bf110ff0427a0d2756b9e83a628f44d06bed3f66bd68343cc730a2a6c9f5727c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.335077Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_0cfe6d0a76563047",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/chunks/chunks.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "bf110ff0427a0d2756b9e83a628f44d06bed3f66bd68343cc730a2a6c9f5727c",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/tsdb/chunks/chunks.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "bf110ff0427a0d2756b9e83a628f44d06bed3f66bd68343cc730a2a6c9f5727c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.341447Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_aa570d6b2ed50f16",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/index/index.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "7378d7b35e08258aab3f2814306f84847eba02ffcfac91282ec67652b70f79cd",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/tsdb/index/index.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "7378d7b35e08258aab3f2814306f84847eba02ffcfac91282ec67652b70f79cd",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.347756Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a6f91528de73d2b9",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/index/index.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "7378d7b35e08258aab3f2814306f84847eba02ffcfac91282ec67652b70f79cd",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/tsdb/index/index.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "7378d7b35e08258aab3f2814306f84847eba02ffcfac91282ec67652b70f79cd",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.353845Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c60babceafe383e4",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/querier.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "e4c778474495da657a84577fc312632bc72e1c0c72bae1136227ce990b5a9bb6",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/tsdb/querier.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "e4c778474495da657a84577fc312632bc72e1c0c72bae1136227ce990b5a9bb6",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.359892Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_772c520963e419e6",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/querier.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "e4c778474495da657a84577fc312632bc72e1c0c72bae1136227ce990b5a9bb6",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/tsdb/querier.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "e4c778474495da657a84577fc312632bc72e1c0c72bae1136227ce990b5a9bb6",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.365911Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_10809ccbf04bf76d",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/tombstones/tombstones.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "245584b467b6b7a991c6fde4e8d076016d583b4bf10a7c50b75a42476d0aa917",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/tsdb/tombstones/tombstones.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "245584b467b6b7a991c6fde4e8d076016d583b4bf10a7c50b75a42476d0aa917",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.371615Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bf27f5779c4cdc60",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/tombstones/tombstones.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "245584b467b6b7a991c6fde4e8d076016d583b4bf10a7c50b75a42476d0aa917",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/tsdb/tombstones/tombstones.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "245584b467b6b7a991c6fde4e8d076016d583b4bf10a7c50b75a42476d0aa917",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.377528Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_87f373aa30b2a4d3",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/wal.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "41530fdb5a49e71023974be5b0c708dc0e60dd976a2db1341c0c5bcace12fd22",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/tsdb/wal.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "41530fdb5a49e71023974be5b0c708dc0e60dd976a2db1341c0c5bcace12fd22",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.383082Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3e9ebaae3d4f1c15",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/wal.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "41530fdb5a49e71023974be5b0c708dc0e60dd976a2db1341c0c5bcace12fd22",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/tsdb/wal.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "41530fdb5a49e71023974be5b0c708dc0e60dd976a2db1341c0c5bcace12fd22",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.389023Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bb4f53ee18a4833a",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "util/pool/pool.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "5b613a0495bcfece5bd67c608ca1aaadaa14940642a439c05654daba55c47206",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/util/pool/pool.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "5b613a0495bcfece5bd67c608ca1aaadaa14940642a439c05654daba55c47206",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.394425Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_245e22a9377fa857",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "util/pool/pool.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "5b613a0495bcfece5bd67c608ca1aaadaa14940642a439c05654daba55c47206",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/util/pool/pool.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "5b613a0495bcfece5bd67c608ca1aaadaa14940642a439c05654daba55c47206",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.400208Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d401dc56e8244af2",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "util/testutil/testing.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "872ee3502d9cd24a4a672c27b41c23a71736d088c1f6ee39f5e0c15d1a574745",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/util/testutil/testing.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "872ee3502d9cd24a4a672c27b41c23a71736d088c1f6ee39f5e0c15d1a574745",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.405529Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1522ca48053a0ceb",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "util/testutil/testing.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "872ee3502d9cd24a4a672c27b41c23a71736d088c1f6ee39f5e0c15d1a574745",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/util/testutil/testing.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "872ee3502d9cd24a4a672c27b41c23a71736d088c1f6ee39f5e0c15d1a574745",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.410896Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bd614c7f132aac0f",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "web/api/v1/api.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "bae83f2b7e0a5d96e60b88624060505c785bf22c506b5d89a6f463d7008b59bd",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/web/api/v1/api.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "bae83f2b7e0a5d96e60b88624060505c785bf22c506b5d89a6f463d7008b59bd",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.416737Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_89d3982e49e6b81c",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "web/api/v1/api.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "53859c396ae32d57ad5d2c54f04958f4dac2398075e43a34d50e627dbc714683",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/web/api/v1/api.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "53859c396ae32d57ad5d2c54f04958f4dac2398075e43a34d50e627dbc714683",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.422489Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8309865796ef5374",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "web/api/v1/api_test.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "0ac9c296cd97a400db73661b5c2718e7c9407cddc3a6430800244ffab17a5f67",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/web/api/v1/api_test.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "0ac9c296cd97a400db73661b5c2718e7c9407cddc3a6430800244ffab17a5f67",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.428798Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_cad81f2ca092cec9",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "web/api/v1/api_test.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "de785cb94f9115f6598ceec767d518918fa7817b451f713353f06517a4a926c3",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/web/api/v1/api_test.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "de785cb94f9115f6598ceec767d518918fa7817b451f713353f06517a4a926c3",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.435341Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_925392d158a8dd40",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "web/api/v1/errors_test.go@4d5c897476160d14231930d10e993b9c373ee66a",
+      "version_key": "9f0e2881e55dec08ccc11ec6419d49a6bdfbd826662ce29a3dc321f35ed8ea65",
+      "url": "https://github.com/prometheus/prometheus/blob/4d5c897476160d14231930d10e993b9c373ee66a/web/api/v1/errors_test.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "9f0e2881e55dec08ccc11ec6419d49a6bdfbd826662ce29a3dc321f35ed8ea65",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.440878Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ecb7340651c31f4c",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "web/api/v1/errors_test.go@5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "version_key": "7c8bc5600163d4af3e4f4df9dfaee128cb5b6b8fa1d8d8b711e78c6f071ba61d",
+      "url": "https://github.com/prometheus/prometheus/blob/5e21b3b2c6813b03f267c03124509745b5f848dd/web/api/v1/errors_test.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "7c8bc5600163d4af3e4f4df9dfaee128cb5b6b8fa1d8d8b711e78c6f071ba61d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.446440Z",
+      "available_by": "2023-08-14T12:39:50Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_695a6b5f3f6f4624"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a22130bd97b09c25",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/scrape_test.go@c579144f66b73de12f06981c99288bf03538d3ce",
+      "version_key": "e85b0558ccae7c2aee274c533b527ee7265583e20a92724121478bf842072171",
+      "url": "https://github.com/prometheus/prometheus/blob/c579144f66b73de12f06981c99288bf03538d3ce/scrape/scrape_test.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "e85b0558ccae7c2aee274c533b527ee7265583e20a92724121478bf842072171",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:16.452395Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_87f775c75eaf03b6",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "discovery/discovery.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "db46b7f2610710359be87529cd8925b10305f8799203a0af2c7178b20a17230c",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/discovery/discovery.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "db46b7f2610710359be87529cd8925b10305f8799203a0af2c7178b20a17230c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.001980Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c401632b04f02b19",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "discovery/discovery.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "db46b7f2610710359be87529cd8925b10305f8799203a0af2c7178b20a17230c",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/discovery/discovery.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "db46b7f2610710359be87529cd8925b10305f8799203a0af2c7178b20a17230c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.005881Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b9f488972b604708",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "discovery/registry.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "fbce60d004f9df89800a3ff4942c7c71406d7f292b9e524554c528feb6e69514",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/discovery/registry.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "fbce60d004f9df89800a3ff4942c7c71406d7f292b9e524554c528feb6e69514",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.009612Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_45ed2cb111a2ae57",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "discovery/registry.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "fbce60d004f9df89800a3ff4942c7c71406d7f292b9e524554c528feb6e69514",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/discovery/registry.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "fbce60d004f9df89800a3ff4942c7c71406d7f292b9e524554c528feb6e69514",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.013145Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_542ec9a808f459c1",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "model/labels/labels.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "d01de83d9e646bcee7681502fec91be7cbdd59d3a31830ca41d65897d1c51452",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/model/labels/labels.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d01de83d9e646bcee7681502fec91be7cbdd59d3a31830ca41d65897d1c51452",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.016730Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bbe054ec08e53885",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "model/labels/labels.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "d01de83d9e646bcee7681502fec91be7cbdd59d3a31830ca41d65897d1c51452",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/model/labels/labels.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d01de83d9e646bcee7681502fec91be7cbdd59d3a31830ca41d65897d1c51452",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.021859Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f3b9c00d866092b7",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "model/relabel/relabel.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "d1e44338a3b8483346535190c0a3118e4f134d179cabf6fef408abb68a26f683",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/model/relabel/relabel.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d1e44338a3b8483346535190c0a3118e4f134d179cabf6fef408abb68a26f683",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.027282Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1486ee7dedc266c0",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "model/relabel/relabel.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "d1e44338a3b8483346535190c0a3118e4f134d179cabf6fef408abb68a26f683",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/model/relabel/relabel.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d1e44338a3b8483346535190c0a3118e4f134d179cabf6fef408abb68a26f683",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.032833Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_cc893489373c972b",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "prompb/io/prometheus/client/metrics.pb.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "b00aedb8a62bd7c2dc487db20e828a839a31fc3ce320ad09df845dfed798bf14",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/prompb/io/prometheus/client/metrics.pb.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b00aedb8a62bd7c2dc487db20e828a839a31fc3ce320ad09df845dfed798bf14",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.039003Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e7f3957b339a5587",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "prompb/io/prometheus/client/metrics.pb.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "b00aedb8a62bd7c2dc487db20e828a839a31fc3ce320ad09df845dfed798bf14",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/prompb/io/prometheus/client/metrics.pb.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "b00aedb8a62bd7c2dc487db20e828a839a31fc3ce320ad09df845dfed798bf14",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.045237Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d205371e39eca9fe",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/manager.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "5b0c2dd8c9d3dc7346bd93fe5754df4fdebcbdeae98c5a64d3517d1808d86974",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/scrape/manager.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "5b0c2dd8c9d3dc7346bd93fe5754df4fdebcbdeae98c5a64d3517d1808d86974",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.050526Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6c949c2e8d57a964",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/manager.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "5b0c2dd8c9d3dc7346bd93fe5754df4fdebcbdeae98c5a64d3517d1808d86974",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/scrape/manager.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "5b0c2dd8c9d3dc7346bd93fe5754df4fdebcbdeae98c5a64d3517d1808d86974",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.055683Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c632d6a7aa68e7b4",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/scrape.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "a7053935288a67719fe12e97df3c27beb37ac0b9ced961ddd165f05c97a726e9",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/scrape/scrape.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a7053935288a67719fe12e97df3c27beb37ac0b9ced961ddd165f05c97a726e9",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.061660Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3e5619574a1240b7",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/scrape.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "35db81163bdd3c5f3962df6db824a69587aa78961757e2bf6ea1ebede2114366",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/scrape/scrape.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "35db81163bdd3c5f3962df6db824a69587aa78961757e2bf6ea1ebede2114366",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.067537Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a908b768b68c875f",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/scrape_test.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "0b5d7cf37c1a60ee394aefb44e045b5289a7049dcea02da99cb84068723b6b0e",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/scrape/scrape_test.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "0b5d7cf37c1a60ee394aefb44e045b5289a7049dcea02da99cb84068723b6b0e",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.073697Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8d76a45a6231015a",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/scrape_test.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "e85b0558ccae7c2aee274c533b527ee7265583e20a92724121478bf842072171",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/scrape/scrape_test.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "e85b0558ccae7c2aee274c533b527ee7265583e20a92724121478bf842072171",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.079689Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2d00e5c272f047cb",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/target.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "d8363e96d09094a3fe3d0b549fee7547b5af46d1a1154c43021fa66f3e2041fc",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/scrape/target.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d8363e96d09094a3fe3d0b549fee7547b5af46d1a1154c43021fa66f3e2041fc",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.085483Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ceef2371222e1d79",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "scrape/target.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "d8363e96d09094a3fe3d0b549fee7547b5af46d1a1154c43021fa66f3e2041fc",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/scrape/target.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d8363e96d09094a3fe3d0b549fee7547b5af46d1a1154c43021fa66f3e2041fc",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.091270Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6c7bfd8610c4d01a",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/chunks/chunks.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "bf110ff0427a0d2756b9e83a628f44d06bed3f66bd68343cc730a2a6c9f5727c",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/tsdb/chunks/chunks.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "bf110ff0427a0d2756b9e83a628f44d06bed3f66bd68343cc730a2a6c9f5727c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.096668Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e75334818989cbb8",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/chunks/chunks.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "bf110ff0427a0d2756b9e83a628f44d06bed3f66bd68343cc730a2a6c9f5727c",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/tsdb/chunks/chunks.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "bf110ff0427a0d2756b9e83a628f44d06bed3f66bd68343cc730a2a6c9f5727c",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.102573Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b093977e1f9a6da6",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/index/index.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "7378d7b35e08258aab3f2814306f84847eba02ffcfac91282ec67652b70f79cd",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/tsdb/index/index.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "7378d7b35e08258aab3f2814306f84847eba02ffcfac91282ec67652b70f79cd",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.108646Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2b41c1ee21545b7e",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/index/index.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "7378d7b35e08258aab3f2814306f84847eba02ffcfac91282ec67652b70f79cd",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/tsdb/index/index.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "7378d7b35e08258aab3f2814306f84847eba02ffcfac91282ec67652b70f79cd",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.114568Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_49198212c11f5c26",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/querier.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "e4c778474495da657a84577fc312632bc72e1c0c72bae1136227ce990b5a9bb6",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/tsdb/querier.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "e4c778474495da657a84577fc312632bc72e1c0c72bae1136227ce990b5a9bb6",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.120586Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_030de00c4ea7b241",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/querier.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "e4c778474495da657a84577fc312632bc72e1c0c72bae1136227ce990b5a9bb6",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/tsdb/querier.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "e4c778474495da657a84577fc312632bc72e1c0c72bae1136227ce990b5a9bb6",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.126086Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_94e0f337caa25d86",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/tombstones/tombstones.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "245584b467b6b7a991c6fde4e8d076016d583b4bf10a7c50b75a42476d0aa917",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/tsdb/tombstones/tombstones.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "245584b467b6b7a991c6fde4e8d076016d583b4bf10a7c50b75a42476d0aa917",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.131655Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_fefc43012c108ec8",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/tombstones/tombstones.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "245584b467b6b7a991c6fde4e8d076016d583b4bf10a7c50b75a42476d0aa917",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/tsdb/tombstones/tombstones.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "245584b467b6b7a991c6fde4e8d076016d583b4bf10a7c50b75a42476d0aa917",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.137092Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_27a45be1484386a4",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/wal.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "41530fdb5a49e71023974be5b0c708dc0e60dd976a2db1341c0c5bcace12fd22",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/tsdb/wal.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "41530fdb5a49e71023974be5b0c708dc0e60dd976a2db1341c0c5bcace12fd22",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.143305Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f585e6576c931425",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "tsdb/wal.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "41530fdb5a49e71023974be5b0c708dc0e60dd976a2db1341c0c5bcace12fd22",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/tsdb/wal.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "41530fdb5a49e71023974be5b0c708dc0e60dd976a2db1341c0c5bcace12fd22",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.149220Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_465de9e640245e16",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "util/pool/pool.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "5b613a0495bcfece5bd67c608ca1aaadaa14940642a439c05654daba55c47206",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/util/pool/pool.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "5b613a0495bcfece5bd67c608ca1aaadaa14940642a439c05654daba55c47206",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.154596Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_baaeea994de07172",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "util/pool/pool.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "5b613a0495bcfece5bd67c608ca1aaadaa14940642a439c05654daba55c47206",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/util/pool/pool.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "5b613a0495bcfece5bd67c608ca1aaadaa14940642a439c05654daba55c47206",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.159674Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1ff1d24986a22be4",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "util/testutil/testing.go@4d8e380269da5912265274469ff873142bbbabc3",
+      "version_key": "872ee3502d9cd24a4a672c27b41c23a71736d088c1f6ee39f5e0c15d1a574745",
+      "url": "https://github.com/prometheus/prometheus/blob/4d8e380269da5912265274469ff873142bbbabc3/util/testutil/testing.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "872ee3502d9cd24a4a672c27b41c23a71736d088c1f6ee39f5e0c15d1a574745",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.165104Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_37683ffa438373d4",
+      "provider": "git",
+      "repository": "prometheus/prometheus",
+      "kind": "blob",
+      "native_id": "util/testutil/testing.go@611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "version_key": "872ee3502d9cd24a4a672c27b41c23a71736d088c1f6ee39f5e0c15d1a574745",
+      "url": "https://github.com/prometheus/prometheus/blob/611f50bb3d362e07f5a98a6f806e7826b21e3f47/util/testutil/testing.go",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "872ee3502d9cd24a4a672c27b41c23a71736d088c1f6ee39f5e0c15d1a574745",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-21T15:42:24.170638Z",
+      "available_by": "2023-08-21T17:41:47Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_fa698a6bbd004165"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "Apache-2.0"
+    }
+  ],
+  "excerpts": [
+    {
+      "schema_version": 1,
+      "id": "xc_123eb1f949cc5e5b",
+      "kind": "change",
+      "path": "scrape/scrape.go",
+      "name": "scrape",
+      "view": null,
+      "before": {
+        "schema_version": 1,
+        "revision": "5e21b3b2c6813b03f267c03124509745b5f848dd",
+        "blob_version": "av_ec73c5dcb906bc1b",
+        "kept": [
+          [
+            230,
+            254
+          ],
+          [
+            496,
+            496
+          ],
+          [
+            499,
+            534
+          ]
+        ],
+        "markers": [],
+        "sha256": "84e012e2a5cbcf8afee326bbb0ea1cecf1bd308a34c32e4d79e3427a072d35c0"
+      },
+      "after": {
+        "schema_version": 1,
+        "revision": "4d5c897476160d14231930d10e993b9c373ee66a",
+        "blob_version": "av_4f426bf2010f1eb1",
+        "kept": [
+          [
+            230,
+            255
+          ],
+          [
+            364,
+            369
+          ],
+          [
+            504,
+            504
+          ],
+          [
+            507,
+            546
+          ]
+        ],
+        "markers": [],
+        "sha256": "d3f0b1da7d6a1e00453e64c6a1bab2e598c764ab49caf946bde91e21277c2ffd"
+      },
+      "members": [
+        "scrapePool",
+        "scrapePool.DroppedTargetsCount",
+        "scrapePool.Sync"
+      ],
+      "left_out": [],
+      "marked": []
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_ff7b47a182371585",
+      "kind": "change",
+      "path": "scrape/manager.go",
+      "name": "manager",
+      "view": null,
+      "before": {
+        "schema_version": 1,
+        "revision": "5e21b3b2c6813b03f267c03124509745b5f848dd",
+        "blob_version": "av_b7387748c184767d",
+        "kept": [],
+        "markers": [],
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "after": {
+        "schema_version": 1,
+        "revision": "4d5c897476160d14231930d10e993b9c373ee66a",
+        "blob_version": "av_063f01741d3c4575",
+        "kept": [
+          [
+            372,
+            381
+          ]
+        ],
+        "markers": [],
+        "sha256": "58286580699dc3ce854433ed607773689b13b4bf8e518182119006c6361c0a17"
+      },
+      "members": [
+        "Manager.TargetsDroppedCounts"
+      ],
+      "left_out": [],
+      "marked": []
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_b92e64c1e2797c77",
+      "kind": "view",
+      "path": "scrape/manager.go",
+      "name": "caller",
+      "view": "caller",
+      "before": null,
+      "after": {
+        "schema_version": 1,
+        "revision": "4d5c897476160d14231930d10e993b9c373ee66a",
+        "blob_version": "av_063f01741d3c4575",
+        "kept": [
+          [
+            207,
+            235
+          ]
+        ],
+        "markers": [],
+        "sha256": "1dd6979c4477e3883b3fb00cd87da540444be9d4667f472bbe4f1a6fa6ea81e4"
+      },
+      "members": [
+        "Manager.reload"
+      ],
+      "left_out": [],
+      "marked": []
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_686ae1b7dcd16f32",
+      "kind": "view",
+      "path": "scrape/scrape_test.go",
+      "name": "tests",
+      "view": "tests",
+      "before": null,
+      "after": {
+        "schema_version": 1,
+        "revision": "4d5c897476160d14231930d10e993b9c373ee66a",
+        "blob_version": "av_5286b540f40e640d",
+        "kept": [
+          [
+            78,
+            113
+          ],
+          [
+            116,
+            135
+          ]
+        ],
+        "markers": [],
+        "sha256": "77316f6487829debf9409ea31272e965227e0160838cf9b7374a70e91156db30"
+      },
+      "members": [
+        "TestDroppedTargetsList",
+        "TestDiscoveredLabelsUpdate"
+      ],
+      "left_out": [],
+      "marked": []
+    }
+  ],
+  "relationships": [
+    {
+      "schema_version": 1,
+      "source": "av_3b5ef6a8558132d5",
+      "target": "av_1deb0e794a9e2ca4",
+      "kind": "references",
+      "state": "explicit",
+      "method": "timeline",
+      "basis": [
+        "av_3b5ef6a8558132d5"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_3b5ef6a8558132d5",
+      "target": "av_b09b62e5fdc8364a",
+      "kind": "closes",
+      "state": "explicit",
+      "method": "closing_keyword",
+      "basis": [
+        "av_3b5ef6a8558132d5"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_3b5ef6a8558132d5",
+      "target": "av_027fc72f27143e47",
+      "kind": "contains",
+      "state": "explicit",
+      "method": "ancestry",
+      "basis": [
+        "av_3b5ef6a8558132d5"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_3b5ef6a8558132d5",
+      "target": "av_027fc72f27143e47",
+      "kind": "introduces",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_da1ce5d65d24eb38",
+        "ob_6e42108042076746"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_fb417ba8df7c7859",
+      "target": "av_027fc72f27143e47",
+      "kind": "corrects",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_da1ce5d65d24eb38",
+        "ob_6e42108042076746"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_fb417ba8df7c7859",
+      "target": "av_3b5ef6a8558132d5",
+      "kind": "references",
+      "state": "explicit",
+      "method": "timeline",
+      "basis": [
+        "av_fb417ba8df7c7859"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_4b988e196f58394d",
+      "target": "av_054039fb9a1c775d",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_4b988e196f58394d"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_4b988e196f58394d",
+      "target": "av_fb417ba8df7c7859",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_4b988e196f58394d",
+        "av_054039fb9a1c775d"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_04f699e5547d2ac6",
+      "target": "av_fb417ba8df7c7859",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_4b988e196f58394d",
+        "av_054039fb9a1c775d"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_4b988e196f58394d",
+      "target": "av_027fc72f27143e47",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_4b988e196f58394d"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_4b988e196f58394d",
+      "target": "av_3b5ef6a8558132d5",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_4b988e196f58394d",
+        "av_027fc72f27143e47"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_04f699e5547d2ac6",
+      "target": "av_3b5ef6a8558132d5",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_4b988e196f58394d",
+        "av_027fc72f27143e47"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev_af19c8121d4c0fb4",
+      "kind": "merged",
+      "at": "2023-08-14T14:39:25Z",
+      "at_basis": "api_event",
+      "subject": "av_3b5ef6a8558132d5",
+      "number": 12647,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_98ba8be0c7f8395e",
+      "kind": "reported",
+      "at": "2023-08-20T13:37:05Z",
+      "at_basis": "api_event",
+      "subject": "av_fb417ba8df7c7859",
+      "number": 12726,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_8a485817d110a765",
+      "kind": "merged",
+      "at": "2023-08-21T21:44:16Z",
+      "at_basis": "api_event",
+      "subject": "av_fb417ba8df7c7859",
+      "number": 12726,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_599d0fdd5fb5d4c3",
+      "kind": "released",
+      "at": "2023-08-31T08:13:10Z",
+      "at_basis": "git_committer",
+      "subject": "av_04f699e5547d2ac6",
+      "number": null,
+      "release": "v2.47.0-rc.0"
+    }
+  ],
+  "probes": [
+    {
+      "schema_version": 1,
+      "id": "pt_13cdc933f7db202b",
+      "tier": "tests",
+      "target": "scrape/scrape_test.go::TestDroppedTargetsList",
+      "args": [],
+      "self_attrs": {},
+      "read": "outcome",
+      "asserted": null,
+      "origin": "test_diff",
+      "origin_ref": {
+        "schema_version": 1,
+        "version_id": "av_a22130bd97b09c25",
+        "start": 78,
+        "end": 115,
+        "sha256": "34f25d8930870d8431b64848abf98a1fd91323be557ac5e1c46db5017e4c182c"
+      },
+      "overlay": {
+        "schema_version": 1,
+        "revision": "c579144f66b73de12f06981c99288bf03538d3ce",
+        "paths": [
+          "scrape/scrape_test.go"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "schema_version": 1,
+      "id": "ob_da1ce5d65d24eb38",
+      "probe_id": "pt_13cdc933f7db202b",
+      "revision": "4d8e380269da5912265274469ff873142bbbabc3",
+      "outcome": "failed",
+      "value": null,
+      "exception": null,
+      "detail": "Not equal:",
+      "lines": [],
+      "used": {
+        "discovery/discovery.go": [
+          [
+            105,
+            105
+          ]
+        ],
+        "discovery/registry.go": [
+          [
+            56,
+            58
+          ],
+          [
+            61,
+            62
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            67,
+            68
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            74,
+            80
+          ]
+        ],
+        "model/labels/labels.go": [
+          [
+            269,
+            269
+          ],
+          [
+            274,
+            274
+          ],
+          [
+            357,
+            358
+          ],
+          [
+            426,
+            427
+          ],
+          [
+            431,
+            431
+          ],
+          [
+            471,
+            477
+          ],
+          [
+            481,
+            484
+          ],
+          [
+            493,
+            495
+          ],
+          [
+            499,
+            499
+          ],
+          [
+            501,
+            501
+          ],
+          [
+            520,
+            520
+          ],
+          [
+            522,
+            525
+          ],
+          [
+            530,
+            530
+          ],
+          [
+            532,
+            532
+          ],
+          [
+            537,
+            540
+          ],
+          [
+            542,
+            542
+          ],
+          [
+            545,
+            545
+          ],
+          [
+            577,
+            577
+          ],
+          [
+            581,
+            582
+          ],
+          [
+            585,
+            586
+          ],
+          [
+            592,
+            594
+          ],
+          [
+            596,
+            596
+          ]
+        ],
+        "model/relabel/relabel.go": [
+          [
+            163,
+            165
+          ],
+          [
+            169,
+            170
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            222,
+            226
+          ],
+          [
+            232,
+            234
+          ],
+          [
+            237,
+            240
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            244,
+            246
+          ]
+        ],
+        "prompb/io/prometheus/client/metrics.pb.go": [
+          [
+            924,
+            937
+          ],
+          [
+            940,
+            941
+          ]
+        ],
+        "scrape/manager.go": [
+          [
+            48,
+            61
+          ],
+          [
+            70,
+            72
+          ]
+        ],
+        "scrape/scrape.go": [
+          [
+            203,
+            227
+          ],
+          [
+            284,
+            287
+          ],
+          [
+            289,
+            290
+          ],
+          [
+            295,
+            295
+          ],
+          [
+            297,
+            310
+          ],
+          [
+            343,
+            344
+          ],
+          [
+            508,
+            510
+          ],
+          [
+            512,
+            520
+          ],
+          [
+            523,
+            524
+          ],
+          [
+            526,
+            528
+          ],
+          [
+            532,
+            532
+          ],
+          [
+            535,
+            535
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            542,
+            545
+          ],
+          [
+            552,
+            568
+          ],
+          [
+            570,
+            571
+          ],
+          [
+            617,
+            617
+          ],
+          [
+            620,
+            620
+          ],
+          [
+            633,
+            633
+          ],
+          [
+            635,
+            637
+          ],
+          [
+            640,
+            640
+          ],
+          [
+            649,
+            649
+          ],
+          [
+            655,
+            657
+          ]
+        ],
+        "scrape/target.go": [
+          [
+            67,
+            72
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            392,
+            398
+          ],
+          [
+            400,
+            403
+          ],
+          [
+            406,
+            406
+          ],
+          [
+            412,
+            413
+          ],
+          [
+            416,
+            418
+          ],
+          [
+            524,
+            525
+          ],
+          [
+            527,
+            528
+          ],
+          [
+            530,
+            533
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            543,
+            545
+          ],
+          [
+            547,
+            547
+          ]
+        ],
+        "tsdb/chunks/chunks.go": [
+          [
+            177,
+            178
+          ]
+        ],
+        "tsdb/index/index.go": [
+          [
+            99,
+            100
+          ]
+        ],
+        "tsdb/querier.go": [
+          [
+            44,
+            46
+          ]
+        ],
+        "tsdb/tombstones/tombstones.go": [
+          [
+            55,
+            56
+          ]
+        ],
+        "tsdb/wal.go": [
+          [
+            140,
+            141
+          ]
+        ],
+        "util/pool/pool.go": [
+          [
+            33,
+            33
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            45,
+            47
+          ],
+          [
+            49,
+            53
+          ],
+          [
+            55,
+            55
+          ]
+        ],
+        "util/testutil/testing.go": [
+          [
+            34,
+            34
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            42,
+            44
+          ]
+        ]
+      },
+      "harness_sha256": "ba84b92a4c48f108c84bd4c2b8354083a639d3a0948817edc92ea8147ab1dc8a",
+      "image": "sha256:b4e45a8273874a98713414977814fac2d0904bdb9989d9b710cff41d4bb9484a",
+      "environment": "gm_a79e2587b56e33f7",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_6e42108042076746",
+      "probe_id": "pt_13cdc933f7db202b",
+      "revision": "611f50bb3d362e07f5a98a6f806e7826b21e3f47",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "discovery/discovery.go": [
+          [
+            105,
+            105
+          ]
+        ],
+        "discovery/registry.go": [
+          [
+            56,
+            58
+          ],
+          [
+            61,
+            62
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            67,
+            68
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            74,
+            80
+          ]
+        ],
+        "model/labels/labels.go": [
+          [
+            54,
+            54
+          ],
+          [
+            56,
+            64
+          ],
+          [
+            66,
+            67
+          ],
+          [
+            261,
+            264
+          ],
+          [
+            269,
+            269
+          ],
+          [
+            274,
+            274
+          ],
+          [
+            357,
+            358
+          ],
+          [
+            426,
+            427
+          ],
+          [
+            431,
+            431
+          ],
+          [
+            471,
+            477
+          ],
+          [
+            481,
+            484
+          ],
+          [
+            493,
+            495
+          ],
+          [
+            499,
+            499
+          ],
+          [
+            501,
+            501
+          ],
+          [
+            520,
+            520
+          ],
+          [
+            522,
+            525
+          ],
+          [
+            530,
+            530
+          ],
+          [
+            532,
+            532
+          ],
+          [
+            537,
+            540
+          ],
+          [
+            542,
+            542
+          ],
+          [
+            545,
+            545
+          ],
+          [
+            577,
+            577
+          ],
+          [
+            581,
+            582
+          ],
+          [
+            585,
+            586
+          ],
+          [
+            592,
+            594
+          ],
+          [
+            596,
+            596
+          ]
+        ],
+        "model/relabel/relabel.go": [
+          [
+            163,
+            165
+          ],
+          [
+            169,
+            170
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            222,
+            226
+          ],
+          [
+            232,
+            234
+          ],
+          [
+            237,
+            240
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            244,
+            246
+          ]
+        ],
+        "prompb/io/prometheus/client/metrics.pb.go": [
+          [
+            924,
+            937
+          ],
+          [
+            940,
+            941
+          ]
+        ],
+        "scrape/manager.go": [
+          [
+            48,
+            61
+          ],
+          [
+            70,
+            72
+          ]
+        ],
+        "scrape/scrape.go": [
+          [
+            203,
+            227
+          ],
+          [
+            284,
+            287
+          ],
+          [
+            289,
+            290
+          ],
+          [
+            295,
+            295
+          ],
+          [
+            297,
+            310
+          ],
+          [
+            343,
+            344
+          ],
+          [
+            508,
+            510
+          ],
+          [
+            512,
+            520
+          ],
+          [
+            523,
+            524
+          ],
+          [
+            526,
+            528
+          ],
+          [
+            532,
+            535
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            542,
+            545
+          ],
+          [
+            552,
+            568
+          ],
+          [
+            570,
+            571
+          ],
+          [
+            617,
+            617
+          ],
+          [
+            620,
+            620
+          ],
+          [
+            633,
+            633
+          ],
+          [
+            635,
+            637
+          ],
+          [
+            640,
+            640
+          ],
+          [
+            649,
+            649
+          ],
+          [
+            655,
+            657
+          ]
+        ],
+        "scrape/target.go": [
+          [
+            67,
+            72
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            196,
+            199
+          ],
+          [
+            392,
+            398
+          ],
+          [
+            400,
+            403
+          ],
+          [
+            406,
+            406
+          ],
+          [
+            412,
+            413
+          ],
+          [
+            416,
+            418
+          ],
+          [
+            524,
+            525
+          ],
+          [
+            527,
+            528
+          ],
+          [
+            530,
+            533
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            543,
+            545
+          ],
+          [
+            547,
+            547
+          ]
+        ],
+        "tsdb/chunks/chunks.go": [
+          [
+            177,
+            178
+          ]
+        ],
+        "tsdb/index/index.go": [
+          [
+            99,
+            100
+          ]
+        ],
+        "tsdb/querier.go": [
+          [
+            44,
+            46
+          ]
+        ],
+        "tsdb/tombstones/tombstones.go": [
+          [
+            55,
+            56
+          ]
+        ],
+        "tsdb/wal.go": [
+          [
+            140,
+            141
+          ]
+        ],
+        "util/pool/pool.go": [
+          [
+            33,
+            33
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            45,
+            47
+          ],
+          [
+            49,
+            53
+          ],
+          [
+            55,
+            55
+          ]
+        ],
+        "util/testutil/testing.go": [
+          [
+            34,
+            34
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            42,
+            44
+          ]
+        ]
+      },
+      "harness_sha256": "ba84b92a4c48f108c84bd4c2b8354083a639d3a0948817edc92ea8147ab1dc8a",
+      "image": "sha256:b4e45a8273874a98713414977814fac2d0904bdb9989d9b710cff41d4bb9484a",
+      "environment": "gm_a79e2587b56e33f7",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_b9bdf247aead0145",
+      "probe_id": "pt_13cdc933f7db202b",
+      "revision": "c579144f66b73de12f06981c99288bf03538d3ce",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "discovery/discovery.go": [
+          [
+            105,
+            105
+          ]
+        ],
+        "discovery/registry.go": [
+          [
+            56,
+            58
+          ],
+          [
+            61,
+            62
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            67,
+            68
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            74,
+            80
+          ]
+        ],
+        "model/labels/labels.go": [
+          [
+            54,
+            54
+          ],
+          [
+            56,
+            64
+          ],
+          [
+            66,
+            67
+          ],
+          [
+            261,
+            264
+          ],
+          [
+            269,
+            269
+          ],
+          [
+            274,
+            274
+          ],
+          [
+            357,
+            358
+          ],
+          [
+            426,
+            427
+          ],
+          [
+            431,
+            431
+          ],
+          [
+            471,
+            477
+          ],
+          [
+            481,
+            484
+          ],
+          [
+            493,
+            495
+          ],
+          [
+            499,
+            499
+          ],
+          [
+            501,
+            501
+          ],
+          [
+            520,
+            520
+          ],
+          [
+            522,
+            525
+          ],
+          [
+            530,
+            530
+          ],
+          [
+            532,
+            532
+          ],
+          [
+            537,
+            540
+          ],
+          [
+            542,
+            542
+          ],
+          [
+            545,
+            545
+          ],
+          [
+            577,
+            577
+          ],
+          [
+            581,
+            582
+          ],
+          [
+            585,
+            586
+          ],
+          [
+            592,
+            594
+          ],
+          [
+            596,
+            596
+          ]
+        ],
+        "model/relabel/relabel.go": [
+          [
+            163,
+            165
+          ],
+          [
+            169,
+            170
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            222,
+            226
+          ],
+          [
+            232,
+            234
+          ],
+          [
+            237,
+            240
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            244,
+            246
+          ]
+        ],
+        "prompb/io/prometheus/client/metrics.pb.go": [
+          [
+            924,
+            937
+          ],
+          [
+            940,
+            941
+          ]
+        ],
+        "scrape/manager.go": [
+          [
+            48,
+            61
+          ],
+          [
+            70,
+            72
+          ]
+        ],
+        "scrape/scrape.go": [
+          [
+            203,
+            227
+          ],
+          [
+            284,
+            287
+          ],
+          [
+            289,
+            290
+          ],
+          [
+            295,
+            295
+          ],
+          [
+            297,
+            310
+          ],
+          [
+            343,
+            344
+          ],
+          [
+            508,
+            510
+          ],
+          [
+            512,
+            520
+          ],
+          [
+            523,
+            524
+          ],
+          [
+            526,
+            528
+          ],
+          [
+            532,
+            535
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            542,
+            545
+          ],
+          [
+            552,
+            568
+          ],
+          [
+            570,
+            571
+          ],
+          [
+            617,
+            617
+          ],
+          [
+            620,
+            620
+          ],
+          [
+            633,
+            633
+          ],
+          [
+            635,
+            637
+          ],
+          [
+            640,
+            640
+          ],
+          [
+            649,
+            649
+          ],
+          [
+            655,
+            657
+          ]
+        ],
+        "scrape/target.go": [
+          [
+            67,
+            72
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            196,
+            199
+          ],
+          [
+            392,
+            398
+          ],
+          [
+            400,
+            403
+          ],
+          [
+            406,
+            406
+          ],
+          [
+            412,
+            413
+          ],
+          [
+            416,
+            418
+          ],
+          [
+            524,
+            525
+          ],
+          [
+            527,
+            528
+          ],
+          [
+            530,
+            533
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            543,
+            545
+          ],
+          [
+            547,
+            547
+          ]
+        ],
+        "tsdb/chunks/chunks.go": [
+          [
+            177,
+            178
+          ]
+        ],
+        "tsdb/index/index.go": [
+          [
+            99,
+            100
+          ]
+        ],
+        "tsdb/querier.go": [
+          [
+            44,
+            46
+          ]
+        ],
+        "tsdb/tombstones/tombstones.go": [
+          [
+            55,
+            56
+          ]
+        ],
+        "tsdb/wal.go": [
+          [
+            140,
+            141
+          ]
+        ],
+        "util/pool/pool.go": [
+          [
+            33,
+            33
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            45,
+            47
+          ],
+          [
+            49,
+            53
+          ],
+          [
+            55,
+            55
+          ]
+        ],
+        "util/testutil/testing.go": [
+          [
+            34,
+            34
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            42,
+            44
+          ]
+        ]
+      },
+      "harness_sha256": "ba84b92a4c48f108c84bd4c2b8354083a639d3a0948817edc92ea8147ab1dc8a",
+      "image": "sha256:b4e45a8273874a98713414977814fac2d0904bdb9989d9b710cff41d4bb9484a",
+      "environment": "gm_a79e2587b56e33f7",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_7e5cff2d9ff321e0",
+      "probe_id": "pt_13cdc933f7db202b",
+      "revision": "4d5c897476160d14231930d10e993b9c373ee66a",
+      "outcome": "failed",
+      "value": null,
+      "exception": null,
+      "detail": "Not equal:",
+      "lines": [],
+      "used": {
+        "discovery/discovery.go": [
+          [
+            105,
+            105
+          ]
+        ],
+        "discovery/registry.go": [
+          [
+            56,
+            58
+          ],
+          [
+            61,
+            62
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            67,
+            68
+          ],
+          [
+            71,
+            71
+          ],
+          [
+            74,
+            80
+          ]
+        ],
+        "model/labels/labels.go": [
+          [
+            269,
+            269
+          ],
+          [
+            274,
+            274
+          ],
+          [
+            357,
+            358
+          ],
+          [
+            426,
+            427
+          ],
+          [
+            431,
+            431
+          ],
+          [
+            471,
+            477
+          ],
+          [
+            481,
+            484
+          ],
+          [
+            493,
+            495
+          ],
+          [
+            499,
+            499
+          ],
+          [
+            501,
+            501
+          ],
+          [
+            520,
+            520
+          ],
+          [
+            522,
+            525
+          ],
+          [
+            530,
+            530
+          ],
+          [
+            532,
+            532
+          ],
+          [
+            537,
+            540
+          ],
+          [
+            542,
+            542
+          ],
+          [
+            545,
+            545
+          ],
+          [
+            577,
+            577
+          ],
+          [
+            581,
+            582
+          ],
+          [
+            585,
+            586
+          ],
+          [
+            592,
+            594
+          ],
+          [
+            596,
+            596
+          ]
+        ],
+        "model/relabel/relabel.go": [
+          [
+            163,
+            165
+          ],
+          [
+            169,
+            170
+          ],
+          [
+            173,
+            173
+          ],
+          [
+            222,
+            226
+          ],
+          [
+            232,
+            234
+          ],
+          [
+            237,
+            240
+          ],
+          [
+            242,
+            242
+          ],
+          [
+            244,
+            246
+          ]
+        ],
+        "prompb/io/prometheus/client/metrics.pb.go": [
+          [
+            924,
+            937
+          ],
+          [
+            940,
+            941
+          ]
+        ],
+        "scrape/manager.go": [
+          [
+            48,
+            61
+          ],
+          [
+            70,
+            72
+          ]
+        ],
+        "scrape/scrape.go": [
+          [
+            203,
+            227
+          ],
+          [
+            284,
+            287
+          ],
+          [
+            289,
+            290
+          ],
+          [
+            295,
+            295
+          ],
+          [
+            297,
+            310
+          ],
+          [
+            343,
+            344
+          ],
+          [
+            508,
+            510
+          ],
+          [
+            512,
+            520
+          ],
+          [
+            523,
+            524
+          ],
+          [
+            526,
+            528
+          ],
+          [
+            532,
+            532
+          ],
+          [
+            535,
+            535
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            542,
+            545
+          ],
+          [
+            552,
+            568
+          ],
+          [
+            570,
+            571
+          ],
+          [
+            617,
+            617
+          ],
+          [
+            620,
+            620
+          ],
+          [
+            633,
+            633
+          ],
+          [
+            635,
+            637
+          ],
+          [
+            640,
+            640
+          ],
+          [
+            649,
+            649
+          ],
+          [
+            655,
+            657
+          ]
+        ],
+        "scrape/target.go": [
+          [
+            67,
+            72
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            392,
+            398
+          ],
+          [
+            400,
+            403
+          ],
+          [
+            406,
+            406
+          ],
+          [
+            412,
+            413
+          ],
+          [
+            416,
+            418
+          ],
+          [
+            524,
+            525
+          ],
+          [
+            527,
+            528
+          ],
+          [
+            530,
+            533
+          ],
+          [
+            539,
+            540
+          ],
+          [
+            543,
+            545
+          ],
+          [
+            547,
+            547
+          ]
+        ],
+        "tsdb/chunks/chunks.go": [
+          [
+            177,
+            178
+          ]
+        ],
+        "tsdb/index/index.go": [
+          [
+            99,
+            100
+          ]
+        ],
+        "tsdb/querier.go": [
+          [
+            44,
+            46
+          ]
+        ],
+        "tsdb/tombstones/tombstones.go": [
+          [
+            55,
+            56
+          ]
+        ],
+        "tsdb/wal.go": [
+          [
+            140,
+            141
+          ]
+        ],
+        "util/pool/pool.go": [
+          [
+            33,
+            33
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            39,
+            39
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            45,
+            47
+          ],
+          [
+            49,
+            53
+          ],
+          [
+            55,
+            55
+          ]
+        ],
+        "util/testutil/testing.go": [
+          [
+            34,
+            34
+          ],
+          [
+            36,
+            36
+          ],
+          [
+            38,
+            38
+          ],
+          [
+            42,
+            44
+          ]
+        ]
+      },
+      "harness_sha256": "ba84b92a4c48f108c84bd4c2b8354083a639d3a0948817edc92ea8147ab1dc8a",
+      "image": "sha256:b4e45a8273874a98713414977814fac2d0904bdb9989d9b710cff41d4bb9484a",
+      "environment": "gm_a79e2587b56e33f7",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_5de1a7ea162c7ad2",
+      "probe_id": "pt_13cdc933f7db202b",
+      "revision": "5e21b3b2c6813b03f267c03124509745b5f848dd",
+      "outcome": "errored",
+      "value": null,
+      "exception": "build",
+      "detail": "sp.droppedTargetsCount undefined (type *scrapePool has no field or method droppedTargetsCount)",
+      "lines": [],
+      "used": {},
+      "harness_sha256": "ba84b92a4c48f108c84bd4c2b8354083a639d3a0948817edc92ea8147ab1dc8a",
+      "image": "sha256:b4e45a8273874a98713414977814fac2d0904bdb9989d9b710cff41d4bb9484a",
+      "environment": "gm_a79e2587b56e33f7",
+      "repeats": 2
+    }
+  ],
+  "attribution": {
+    "schema_version": 1,
+    "result": "regressed",
+    "commit": "1e3fef6ab0578834a91728ef4fdd1532fa39913d",
+    "pull": 12647,
+    "probes": [
+      "pt_13cdc933f7db202b"
+    ],
+    "probed": 3,
+    "path": [
+      "103b8567d6027ccec4524555b2ddaf04742e2797",
+      "1e3fef6ab0578834a91728ef4fdd1532fa39913d",
+      "c579144f66b73de12f06981c99288bf03538d3ce"
+    ]
+  },
+  "claims": [
+    {
+      "schema_version": 1,
+      "id": "claim_5f6a1adfed611bdd",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 12647, at 2023-08-14T14:39:25+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_af19c8121d4c0fb4",
+      "query": null,
+      "available_by": "2023-08-14T14:39:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8a5da13728174d2f",
+      "kind": "recorded_fact",
+      "text": "Event opened: pull request 12726, at 2023-08-20T13:37:05+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_98ba8be0c7f8395e",
+      "query": null,
+      "available_by": "2023-08-20T13:37:05Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_22f010de22bfdb2b",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 12726, at 2023-08-21T21:44:16+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_8a485817d110a765",
+      "query": null,
+      "available_by": "2023-08-21T21:44:16Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7ef09be5d708d49d",
+      "kind": "recorded_fact",
+      "text": "Event released: release v2.47.0-rc.0, at 2023-08-31T08:13:10+00:00 (git_committer).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_599d0fdd5fb5d4c3",
+      "query": null,
+      "available_by": "2023-08-31T08:13:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8935226943559d4a",
+      "kind": "recorded_fact",
+      "text": "pull request 12647 references issue 12481 (explicit, by timeline).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_15a6d7b125ec922e",
+      "kind": "recorded_fact",
+      "text": "pull request 12647 closes issue 12482 (explicit, by closing_keyword).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_19aeea56df54b3f7",
+      "kind": "recorded_fact",
+      "text": "pull request 12647 introduces commit 1e3fef6a (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b2c92b3de8a1d5d3",
+      "kind": "recorded_fact",
+      "text": "pull request 12726 corrects commit 1e3fef6a (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_08517346a379a889",
+      "kind": "recorded_fact",
+      "text": "pull request 12726 references pull request 12647 (explicit, by timeline).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_243aa655cdec5b90",
+      "kind": "recorded_fact",
+      "text": "v2.47.0-rc.0 releases commit c579144f (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_05ad218c021036ea",
+      "kind": "recorded_fact",
+      "text": "v2.47.0-rc.0 releases pull request 12726 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0b3c5d0ae4e0109d",
+      "kind": "recorded_fact",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 releases pull request 12726 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5d1e1c694b8ca925",
+      "kind": "recorded_fact",
+      "text": "v2.47.0-rc.0 releases commit 1e3fef6a (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f70ba1bf4181147d",
+      "kind": "recorded_fact",
+      "text": "v2.47.0-rc.0 releases pull request 12647 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4ab3b1befbd3dd7b",
+      "kind": "recorded_fact",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 releases pull request 12647 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5fd60d5be2ce2242",
+      "kind": "observation",
+      "text": "At the head of pull request 12647 as merged, the correction's test `TestDroppedTargetsList` failed: Not equal:.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a22130bd97b09c25",
+          "start": 78,
+          "end": 115,
+          "sha256": "34f25d8930870d8431b64848abf98a1fd91323be557ac5e1c46db5017e4c182c"
+        }
+      ],
+      "observations": [
+        "ob_7e5cff2d9ff321e0"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8d8d9d1a12369f1a",
+      "kind": "observation",
+      "text": "At the base of pull request 12726, the correction's test `TestDroppedTargetsList` failed: Not equal:.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a22130bd97b09c25",
+          "start": 78,
+          "end": 115,
+          "sha256": "34f25d8930870d8431b64848abf98a1fd91323be557ac5e1c46db5017e4c182c"
+        }
+      ],
+      "observations": [
+        "ob_da1ce5d65d24eb38"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3168daf2cc158e21",
+      "kind": "observation",
+      "text": "At the head of pull request 12726 as merged, the correction's test `TestDroppedTargetsList` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a22130bd97b09c25",
+          "start": 78,
+          "end": 115,
+          "sha256": "34f25d8930870d8431b64848abf98a1fd91323be557ac5e1c46db5017e4c182c"
+        }
+      ],
+      "observations": [
+        "ob_6e42108042076746"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b5b6a1a5a1abb66a",
+      "kind": "observation",
+      "text": "At the newest change to the function, the correction's test `TestDroppedTargetsList` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a22130bd97b09c25",
+          "start": 78,
+          "end": 115,
+          "sha256": "34f25d8930870d8431b64848abf98a1fd91323be557ac5e1c46db5017e4c182c"
+        }
+      ],
+      "observations": [
+        "ob_b9bdf247aead0145"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_143a9622f95c3dd8",
+      "kind": "attributed_position",
+      "text": "pull request 12647 says: Fixes #12482",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3b5ef6a8558132d5",
+          "start": 0,
+          "end": 12,
+          "sha256": "56b0f97be7a8db0b7a3f96a35e2701b70ed2389491f6ef48b045c939a5056008"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-08-14T16:24:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d893335298e378cc",
+      "kind": "attributed_position",
+      "text": "pull request 12647 says: It's possible (quite common on Kubernetes) to have a service discovery return thousands of targets then drop most of them in relabel rules.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3b5ef6a8558132d5",
+          "start": 14,
+          "end": 153,
+          "sha256": "bb137dcf0983a8eb9c2830858a0a90b5351fc35f0903e8f83300b385e0796c03"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-08-14T16:24:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_eb26acb08820b58e",
+      "kind": "attributed_position",
+      "text": "pull request 12647 says: The main place this data is used is to display in the web UI, where you don't want thousands of lines of display.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3b5ef6a8558132d5",
+          "start": 154,
+          "end": 267,
+          "sha256": "46e29d33b4a333ebc8f3dcda89cb641018b22767b1813a679b95a09be9bdd798"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-08-14T16:24:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0532a7f9231cfbeb",
+      "kind": "attributed_position",
+      "text": "pull request 12647 says: ~Set a default limit of 100 per job to store full detail, which I picked to be consistent with #4212.~ It seems that behaviour, of limiting the number drawn in the UI, has disappeared.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3b5ef6a8558132d5",
+          "start": 269,
+          "end": 453,
+          "sha256": "9e2ed302d7a7f7f8780c12c690ad5e7fedaf28f22c4ceae9ae5dea3145e20e7f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-08-14T16:24:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_700378ed0d547177",
+      "kind": "attributed_position",
+      "text": "pull request 12647 says: Update 2: needed to extend the API to let the UI show correct counts.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3b5ef6a8558132d5",
+          "start": 455,
+          "end": 524,
+          "sha256": "1f3ae7bf1c28990e7c2361b061fa3827429c67741dbafa658ae94e1c400a3751"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-08-14T16:24:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9b2d087e194f42a1",
+      "kind": "attributed_position",
+      "text": "pull request 12647 says: Please note I know nothing at all about React programming.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_3b5ef6a8558132d5",
+          "start": 525,
+          "end": 583,
+          "sha256": "7a556f56071af5f299fd2bd9cdeda284028cab5c45c2e78c5cca786edc639668"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-08-14T16:24:53Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_79d930c4d3dc4d49",
+      "kind": "attributed_position",
+      "text": "pull request 12726 says: I extended the test to check both zero and nonzero values.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_fb417ba8df7c7859",
+          "start": 86,
+          "end": 144,
+          "sha256": "452111c7a8924d6e74de8c7e6c8069ca9f951ed08c54fef15e33d44ec610bea7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-08-20T13:37:05Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b137a06111debd53",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: This release adds an experimental OpenTelemetry (OTLP) Ingestion feature,\nand also new setting `keep_dropped_targets` to limit the amount of dropped\ntargets held in memory.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 42,
+          "end": 214,
+          "sha256": "c5bec10c4adca5cdb247e5d93a7a90be4bc268d44cc050d15d41ca2952ada826"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7f2a82014bd06232",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: This defaults to 0 meaning 'no limit', so we encourage\nusers with large Prometheus to try setting a limit such as 100.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 215,
+          "end": 333,
+          "sha256": "a0cd37f93d39a94162ea75b2bc6f4810edc59de5ab304e99221db28d3153cccd"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_948240a1dbbd758c",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [FEATURE] Web: Add OpenTelemetry (OTLP) Ingestion endpoint.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 337,
+          "end": 396,
+          "sha256": "92bf56b1a44dd7f2bb47bfec258a4038928f8b7e8080f52a9c263335d15445e4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0d856b91b20fbf02",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12571 #12643",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 397,
+          "end": 410,
+          "sha256": "348a2f056fb70dc47b510923297a91b721f751f8f1449a6ecbb78ace62ff8a8c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_cecc50be5aee1548",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [FEATURE] Scraping: Optionally limit detail on dropped targets, to save memory.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 413,
+          "end": 492,
+          "sha256": "c53c5f9c27b56f9a7503b589ee0e7065320a44588bb924636918a7fb16dd7bf5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e9233eaca0190caf",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12647",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 493,
+          "end": 499,
+          "sha256": "a75ba0854426be3e8919c230645ae3bb1588012e4e13a56abc1c28c38c24aa1b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_67e7b5038331be37",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] TSDB: Write head chunks to disk in the background to reduce blocking.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 502,
+          "end": 585,
+          "sha256": "4d6d48a23a3d69cd2d853c5db726a81d350ddb18e5c0354555376e4a8b6a2f09"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_687064a7257ae4d0",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #11818",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 586,
+          "end": 592,
+          "sha256": "e9e14476c74b727ae77be04fa9ffa8f0fd4c88ce39bdd5becd9e72a74d83bc9b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3fc3469313cacd4b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] PromQL: Speed up aggregate and function queries.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 595,
+          "end": 657,
+          "sha256": "c219c9d8f73791d2fa5d9c1ee7def76a96128bf7c623b2ca64a721daf18148a8"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c6a335454f33e09b",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12682",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 658,
+          "end": 664,
+          "sha256": "a6be368ee3b41c7153e2ab960585c161e1a61d3e8df5848711b6db0c32f6ad09"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f29dd101adffe5f7",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] PromQL: More efficient evaluation of query with `timestamp()`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 667,
+          "end": 743,
+          "sha256": "bd07f1d9a2fd97c3bbe4bef81459d84a94971affe77ba31bc0fce46ae8469e2f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9b62d17257aa12b5",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12579",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 744,
+          "end": 750,
+          "sha256": "be7269f52f101b35d63eb36aae02b965d674fbb6a0b97dce1dcdd921ee422f57"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_bce5124df49083ca",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] API: Faster streaming of Labels to JSON.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 753,
+          "end": 807,
+          "sha256": "85e2e94d6586d3edf4054ffdf797e0dd79844b1cfa34a589c1b07af2c9eea9c3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4f802a49670d9046",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12598",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 808,
+          "end": 814,
+          "sha256": "dc732b8ef3b57cf4aea3428757b488be6426fd8bb91e9eb18421f0522cb15b85"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ffdf527261fadef3",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] Agent: Memory pooling optimisation.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 817,
+          "end": 866,
+          "sha256": "52de17c907b9c7b6fc53f492e6d48d3f7671c282302965f12ef5d1c82cd823c3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9c88ee493b9dbc3e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12651",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 867,
+          "end": 873,
+          "sha256": "26b28671f62e9b0114d9266b143aa6cb23d3d929fb8c1cee2d1c39deabea5fb2"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_74fd239ca7bca22d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] TSDB: Prevent storage space leaks due to terminated snapshots on shutdown.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 876,
+          "end": 964,
+          "sha256": "c1047f611a1d7c65c1a20ae637ad57c62c91aed3cb2cf244680e464a6964351b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9797f014c3ea5a2e",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12664",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 965,
+          "end": 971,
+          "sha256": "d21c8b9bf33151b042310be4f3b7b54f53b0fa0ea7a79a4951a0f5310e51a4ca"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4a0f89d3f1e6ef33",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] Histograms: Refactoring and optimisations.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 974,
+          "end": 1030,
+          "sha256": "99cf6a05b37291bb25ea05b495829797e2a5f2a901241862e90a004514746132"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ead880068f84a840",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12352 #12584 #12596 #12711 #12054",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1031,
+          "end": 1065,
+          "sha256": "957f5ccb1ade0989d085a33e53cfb5e05106e53d72863607c000ebdff6c1d4f3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_fa1e44bc54a53156",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] Histograms: Add `histogram_stdvar` and `histogram_stddev` functions.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1068,
+          "end": 1150,
+          "sha256": "79690bacf7f3022052d7d227e3aa24214a4e3a6d77d3eaa172b3ebef4f171416"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0043bc9ef8ba8767",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12614",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1151,
+          "end": 1157,
+          "sha256": "94ee4e186f1e26b18993b21f02e87c3f8039befc5eae19c9c0ab6e360d3d8f0f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2df665d6bfe3aa60",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] Remote-write: add http.resend_count tracing attribute.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1160,
+          "end": 1228,
+          "sha256": "18d4bc8b7b76b361ca25f50950bcfbf077e3b96b679d5d19ca69531874615381"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d74702244dff28cb",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12676",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1229,
+          "end": 1235,
+          "sha256": "aa0c993b7559a785fe54ae8833b0f3e27da8571cd27e703a7875d36189df1c3e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6db8ff6fdf26bebc",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [ENHANCEMENT] TSDB: Support native histograms in snapshot on shutdown.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1238,
+          "end": 1308,
+          "sha256": "f0d42c1e222b62f9b10a98d615590c02f4a4e045c483bf202c5d431b080bc2b0"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5f58f32fbc81425d",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12722",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1309,
+          "end": 1315,
+          "sha256": "6b16800be60d3f6711457720c34604536b6b102f7c5a4e71b8ed9d35638d4d11"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_70b4d28b37130166",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [BUGFIX] TSDB/Agent: ensure that new series get written to WAL on rollback.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1318,
+          "end": 1393,
+          "sha256": "a69f8cba8d5be26341f46f0c7730a40dd798ff54deea80e4c984f02ee11e162b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f0f67d3e4b5d1abb",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12592",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1394,
+          "end": 1400,
+          "sha256": "89e8601eaa7406fe95a8f3dd37f4b7abfcc4493796183496f285be47fa6adea0"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b7f8da6e162728b5",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: [BUGFIX] Scraping: fix infinite loop on exemplar in protobuf format.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1403,
+          "end": 1471,
+          "sha256": "f0a44159a92f8fc1a4b31c44258db0a760b8b83d1aae246be73e12b275362ed2"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b140f3723b862107",
+      "kind": "attributed_position",
+      "text": "CHANGELOG.md@f8acfaddaa0031e08534669c1c9b1c9e7e040619 says: #12737",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_04f699e5547d2ac6",
+          "start": 1472,
+          "end": 1478,
+          "sha256": "11711d1bd1e6bad5a4f7b351e02cc7dc20a223ff06df8bc206b9f070e6f9bca7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5a7ba7442ee396d0",
+      "kind": "attributed_position",
+      "text": "issue 12482 says: As described at #12301, SD may use a lot of memory recording all the labels of any target dropped by rules.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_b09b62e5fdc8364a",
+          "start": 14,
+          "end": 121,
+          "sha256": "0c64b63fa43b707134cfebb8b38ad53b80c4f9bd6b6afc6916242ba9d849e6e9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-06-21T16:34:17Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a19c9d97e55e5e82",
+      "kind": "attributed_position",
+      "text": "issue 12482 says: Suppose you have 100,000 Kubernetes pods and have a rule to keep only 2 of them, then Prometheus will store 99,998 sets of information, including all the Kubernetes labels, annotations and other metadata available to relabeling rules.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_b09b62e5fdc8364a",
+          "start": 122,
+          "end": 356,
+          "sha256": "b56630eb1ff7ee5d88fc79d30c46786284fdbb3c9c118092456bf6a352560d47"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-06-21T16:34:17Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_dac96a4026aea896",
+      "kind": "attributed_position",
+      "text": "issue 12482 says: As far as I can see, the only place this information is used is in rendering the `/service-discovery` page.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_b09b62e5fdc8364a",
+          "start": 358,
+          "end": 465,
+          "sha256": "0f4da254f896aa0d8954fafaf33c608913386f6c5601f05f67024e782bbf34f1"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-06-21T16:34:17Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d74e1f0b739e2f51",
+      "kind": "attributed_position",
+      "text": "issue 12482 says: However, your browser will crash before it finishes rendering 100,000 targets, so this is of limited use.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_b09b62e5fdc8364a",
+          "start": 466,
+          "end": 571,
+          "sha256": "4fc7e7acc4b08d5cec6efe615509adff430f8b3cd95f5c7b4bc869ab65b0c4f5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-06-21T16:34:17Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9c70e1001bdf49dd",
+      "kind": "attributed_position",
+      "text": "issue 12482 says: My proposal is to change SD to record a limited number of dropped targets, say 20.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_b09b62e5fdc8364a",
+          "start": 573,
+          "end": 655,
+          "sha256": "f56c9fe85343600bf8d7d315b0223ace2a0d60417f5269a20060554c533e3517"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-06-21T16:34:17Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a3c5181e2bd005ee",
+      "kind": "attributed_position",
+      "text": "issue 12482 says: Change the UI to add \"...\" to show that more have been dropped but no details saved.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_b09b62e5fdc8364a",
+          "start": 656,
+          "end": 740,
+          "sha256": "d49cae4978191f5ed367eb6f3bc0bb15f80226138e6bc4c7d5f59c58d339f8f6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-06-21T16:34:17Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_31380fb8fcc0eb2b",
+      "kind": "attributed_position",
+      "text": "issue 12482 says: Maybe, add more advanced tooling to help admins troubleshoot their rules.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_b09b62e5fdc8364a",
+          "start": 742,
+          "end": 815,
+          "sha256": "b50b64090a8cb4bfa510b7e51c325cd8102731d58388750d571840fd3bde4df5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2023-06-21T16:34:17Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_f32b06d8ae6e4b77",
+      "kind": "interpretation",
+      "text": "The lesson the journey draws from its central claim. Allowed only in the payoff.",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    }
+  ],
+  "gates": [
+    {
+      "schema_version": 1,
+      "id": "W1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "W2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P9",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P10",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P11",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "K1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "R1",
+      "passed": true,
+      "detail": "holds"
+    }
+  ],
+  "review": [
+    {
+      "schema_version": 1,
+      "rule": "B1",
+      "verdict": "yes",
+      "cites": [
+        "Every dropped target was kept with all its labels."
+      ],
+      "note": "Nothing names a failure, later correction or grades an option. The situation only states what the old and new code do."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B2",
+      "verdict": "yes",
+      "cites": [
+        "Now `Sync` keeps up to `KeepDroppedTargets` and counts the rest."
+      ],
+      "note": "The before code appends every dropped target. The after code appends only while under the limit and always increments droppedTargetsCount."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B3",
+      "verdict": "yes",
+      "cites": [
+        "Stores up to `KeepDroppedTargets` dropped targets and tallies all drops in a counter.",
+        "Every dropped target stays in `droppedTargets` with its full discovered labels."
+      ],
+      "note": "Both options are actions a reviewer could take: ship the change or keep the old code. Each detail matches the code on its side."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B4",
+      "verdict": "yes",
+      "cites": [
+        "Cap dropped targets, count the rest",
+        "Keep every dropped target"
+      ],
+      "note": "The options are shipping the change and keeping the prior code. Each is a committed position and they ship different things."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B5",
+      "verdict": "yes",
+      "cites": [
+        "Dropped targets are stored with their discovered labels, so the service discovery view can list them."
+      ],
+      "note": "The context explains what Sync does, why dropped targets are stored, and who calls it. The decision, which is to cap what is stored, is clear from this."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S1",
+      "verdict": "yes",
+      "cites": [
+        "2"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S2",
+      "verdict": "yes",
+      "cites": [
+        "17",
+        "18"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S3",
+      "verdict": "yes",
+      "cites": [
+        "26"
+      ],
+      "note": "Attributed to the PR as a quote."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S4",
+      "verdict": "yes",
+      "cites": [
+        "17",
+        "18"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S5",
+      "verdict": "yes",
+      "cites": [
+        "1"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S6",
+      "verdict": "yes",
+      "cites": [
+        "16",
+        "8",
+        "18"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S7",
+      "verdict": "yes",
+      "cites": [
+        "57"
+      ],
+      "note": "Attributed to the issue."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S8",
+      "verdict": "yes",
+      "cites": [
+        "16"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S9",
+      "verdict": "yes",
+      "cites": [
+        "64"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S10",
+      "verdict": "yes",
+      "cites": [
+        "64"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "U1",
+      "verdict": "yes",
+      "cites": [],
+      "note": "No non-payoff sentence goes beyond its claims."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U2",
+      "verdict": "yes",
+      "cites": [
+        "Accepting would have shipped the cap on stored dropped targets.",
+        "Keeping the old code would have kept every dropped target"
+      ],
+      "note": "Each response states its option's outcome and compares it with what happened, without grading."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U3",
+      "verdict": "yes",
+      "cites": [
+        "Run a fix's test against both the code before and after it."
+      ],
+      "note": "Follows from the test failing at one point and passing after the correction."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U4",
+      "verdict": "yes",
+      "cites": [
+        "Run a fix's test against both the code before and after it."
+      ],
+      "note": "General and actionable elsewhere."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U5",
+      "verdict": "yes",
+      "cites": [
+        "It would have avoided the test failing at the head of pull request 12647."
+      ],
+      "note": "Both responses state the gain and the loss their bound claims hold."
+    }
+  ],
+  "quality": {
+    "schema_version": 1,
+    "accepted_by_project": null,
+    "approved_by_other": null,
+    "own_tests_agree": null,
+    "input_untested": false,
+    "independent_report": false,
+    "days_to_report": null,
+    "review_comments": 5,
+    "reviewers": 2,
+    "lines_at_entry": 83,
+    "lines_on_request": 85,
+    "changed_lines": 27,
+    "options_from_participants": 0,
+    "options_counterfactual": 0,
+    "mechanism_shown": 0.0767,
+    "templated_slots": [],
+    "missing": {
+      "accepted_by_project": "no stored review record names the pull request",
+      "approved_by_other": "no stored review record names the pull request",
+      "own_tests_agree": "no probe carries what its test asserts",
+      "days_to_report": "no release held the change before the report"
+    }
+  },
+  "flags": [],
+  "usage": {
+    "schema_version": 1,
+    "requests": 79,
+    "bytes": 603336,
+    "input_tokens": 64701,
+    "output_tokens": 6763,
+    "seconds": 62.526,
+    "sandbox_seconds": 69.90947911400144,
+    "cost_usd": 0.189592,
+    "cache_read_tokens": 16577,
+    "cache_write_tokens": 48112,
+    "provider": null
+  },
+  "model": "anthropic/claude-sonnet-5.5",
+  "horizon": "2026-12-21"
+}
