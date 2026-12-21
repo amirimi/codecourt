@@ -91,6 +91,11 @@ def names_pull(line: str, markers: tuple[str, ...]) -> bool:
     return any(re.search(rf"{re.escape(marker)}(?!\d)", line) for marker in markers)
 
 
+def shown_before(sentence: str, title: str | None) -> bool:
+    """A sentence the case's title already holds, which LiCode shows before the decision."""
+    return title is not None and sentence in title
+
+
 def claim_line(material: Material, claim: Claim) -> str:
     """The lines of its source that hold an attributed claim, or its own words when the source is not stored."""
     ref = claim.refs[0]
@@ -103,7 +108,8 @@ def claim_line(material: Material, claim: Claim) -> str:
 def code_quote(material: Material, beat: SkeletonBeat, claims: tuple[Claim, ...], limits: SlotLimits) -> int | None:
     """The claim a code-written beat quotes: the first sentence of its source that names no one and fits the quote
     limit, a sentence whose line names the change's pull request, or one the quoted release shipped, first. A sentence
-    of links and numbers alone is quoted only when it names one of those pull requests."""
+    of links and numbers alone is quoted only when it names one of those pull requests, and a sentence the case's
+    title holds is never quoted, since the title shows before the decision."""
     assert beat.quote_source is not None, "a told beat quotes a source"
     markers = pull_markers(material.episode, {material.cut.subject, *related(material.episode, "releases", beat.quote_source, None)})
     candidates = [
@@ -112,6 +118,8 @@ def code_quote(material: Material, beat: SkeletonBeat, claims: tuple[Claim, ...]
     ]
     preferred = [number for number in candidates if names_pull(claim_line(material, claims[number - 1]), markers)]
     candidates = [number for number in candidates if number in preferred or not says_nothing(said_by(claims[number - 1]))]
+    candidates = [number for number in candidates if not shown_before(said_by(claims[number - 1]), material.cut.subject_title)]
+    preferred = [number for number in preferred if number in candidates]
     for number in (*preferred, *candidates):
         quote, problems = quoted_span(number, number, beat.quote_source, claims, material.texts, material.episode, limits, "a code-written beat")
         if quote is not None and not problems:
