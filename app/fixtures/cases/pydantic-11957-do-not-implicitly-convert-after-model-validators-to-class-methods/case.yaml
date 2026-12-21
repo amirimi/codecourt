@@ -1,0 +1,97 @@
+key: pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods
+repository: pydantic/pydantic
+language: Python
+title: Do not implicitly convert after model validators to class methods
+topic: After validator methods
+lesson: When a decorator changes how it treats a case, probe the behaviour for callers who relied on the old treatment, because
+  a passing test for the new rule does not show what they now get.
+area: Validators
+situation: Every `model_validator` mode was made a classmethod by signature; now `after` mode is left as an instance method.
+context: '`model_validator` is used as a decorator on model class methods, with a mode of wrap, before or after. The inner
+  `dec` wraps the function with its mode info for the model''s validation setup.'
+files:
+- path: pydantic/functional_validators.py
+  before: functional-validators.before.py
+  after: functional-validators.after.py
+views:
+- key: tests
+  label: Tests
+  path: tests/test_model_validator.py
+  file: tests.py
+directions:
+- key: carry
+  label: Skip classmethod for after mode
+  detail: After validators stay plain methods, so a `cls`-style signature is no longer converted.
+  echo: Shipping it, `test_after_validator_wrong_signature` passes; after pull request 12414, the same test failed.
+- key: keep
+  label: Keep converting every mode
+  detail: The decorator keeps one uniform path for all modes, with no mode check.
+  echo: 'Keeping the old code leaves issue 11905 standing, which said: "This doesn''t throw an error but wondering if it should."'
+taken: carry
+unwind:
+- date: '2025-07-26'
+  kind: released
+  tab: Released
+  title: Released in Pydantic 2.12.0a1
+  text: Pydantic 2.12.0a1 shipped it on 26 July 2025.
+  sources:
+  - label: Release notes
+    url: https://github.com/pydantic/pydantic/blob/2486e068e85c51728c9f2d344cfee2f7e11d555c/HISTORY.md
+    file: HISTORY-v2.12.0a1.md
+    quote: Do not implicitly convert after model validators to class methods
+- date: '2025-10-16'
+  kind: broke
+  tab: A regression report
+  title: A user reported a failure after the release
+  text: Issue 12413 was reported on 16 October 2025, and its report described an AttributeError saying a ValidationInfo object
+    had no attribute format. At the head of pull request 11957 as merged, the test `test_after_validator_wrong_signature`
+    passed.
+  sources:
+  - label: Issue 12413
+    url: https://github.com/pydantic/pydantic/issues/12413
+    file: issue-12413.md
+    quote: We used pydantic 2.12.2 for this. when we use pydantic 2.11.10, our code works.
+  cites:
+  - path: pydantic/functional_validators.py
+    side: new
+    text: 'if mode != ''after'':'
+  - path: pydantic/functional_validators.py
+    side: old
+    text: f = _decorators.ensure_classmethod_based_on_signature(f)
+- date: '2026-02-23'
+  kind: released
+  tab: Released
+  title: Released in Pydantic 2.13.0b1
+  text: Pydantic 2.13.0b1 shipped it on 23 February 2026.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Release notes
+    url: https://github.com/pydantic/pydantic/blob/f29bd714a4cb863d6da5101daa01250278405ee2/HISTORY.md
+    file: HISTORY-v2.13.0b1.md
+    quote: This is the first beta release of the 2.13 version, mainly providing bug fixes and performance improvements for
+      validation and serialization.
+provenance:
+  kind: adapted
+  source_label: pydantic/pydantic pull request 11957
+  source_url: https://github.com/pydantic/pydantic/pull/11957
+  note: 'Cut from `pydantic/functional_validators.py` at 88c75cd5 and 8a074b41. Shown: `model_validator#4`. Shown by its changed
+    lines, with marked gaps: `model_validator#4`.'
+record:
+  outcome: merged_then_fixed
+  base: 88c75cd5adbfbfea4ff1aceb597c93f238db8dcb
+  reviewed: 8a074b41572b75045ae23b27effd4e849bb2dc35
+  checked_through: '2026-12-21'
+  review_notes: []
+  later:
+  - date: '2025-07-26'
+    summary: Pydantic v2.12.0a1 is released.
+    url: https://github.com/pydantic/pydantic/blob/2486e068e85c51728c9f2d344cfee2f7e11d555c/HISTORY.md
+  - date: '2025-10-16'
+    summary: Issue 12413 is reported.
+    url: https://github.com/pydantic/pydantic/issues/12413
+  - date: '2025-10-17'
+    summary: Pull request 12414 is merged.
+    url: https://github.com/pydantic/pydantic/pull/12414
+  - date: '2026-02-23'
+    summary: Pydantic v2.13.0b1 is released.
+    url: https://github.com/pydantic/pydantic/blob/f29bd714a4cb863d6da5101daa01250278405ee2/HISTORY.md

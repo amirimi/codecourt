@@ -1,0 +1,37 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_76773197e1ff39c0",
+      "target": "tests/test_model_validator.py::test_after_validator_wrong_signature"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "88c75cd5adbfbfea4ff1aceb597c93f238db8dcb",
+      "files": {
+        "functional-validators.before.py": "8c6c7458cd594ce486bbe2301624cb80388d0295dee32824b6c8f858d4914371"
+      },
+      "results": {
+        "pt_76773197e1ff39c0": {
+          "outcome": "failed",
+          "exception": "Failed",
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "8a074b41572b75045ae23b27effd4e849bb2dc35",
+      "files": {
+        "functional-validators.after.py": "d75de766a60ccc2cbc74bd19f154b9aab0a03288600d9fafac997216bef47f6a"
+      },
+      "results": {
+        "pt_76773197e1ff39c0": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    }
+  }
+}
