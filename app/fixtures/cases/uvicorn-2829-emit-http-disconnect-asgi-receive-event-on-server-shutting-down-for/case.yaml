@@ -44,9 +44,9 @@ unwind:
   text: Uvicorn 0.43.0 shipped it on 3 April 2026.
   sources:
   - label: Release notes
-    url: https://github.com/encode/uvicorn/blob/8d397c73191b49c6d5280098d7c09dbe474e00bf/CHANGELOG.md
-    file: CHANGELOG-0.43.0.md
-    quote: docs/release-notes.md
+    url: https://github.com/encode/uvicorn/blob/8d397c73191b49c6d5280098d7c09dbe474e00bf/docs/release-notes.md
+    file: release-notes-0.43.0.md
+    quote: Emit `http.disconnect` ASGI `receive()` event on server shutting down for streaming responses (#2829)
 - date: '2026-04-21'
   kind: broke
   tab: Revert opened
@@ -74,9 +74,9 @@ unwind:
   aside: At the newest change to the function, the same test failed.
   sources:
   - label: Release notes
-    url: https://github.com/encode/uvicorn/blob/8d397c73191b49c6d5280098d7c09dbe474e00bf/CHANGELOG.md
-    file: CHANGELOG-0.45.0.md
-    quote: docs/release-notes.md
+    url: https://github.com/encode/uvicorn/blob/2c423bd82be169459ea254a61476de34767e0326/docs/release-notes.md
+    file: release-notes-0.45.0.md
+    quote: Revert "Emit `http.disconnect` on server shutdown for streaming responses" (#2913)
 provenance:
   kind: adapted
   source_label: encode/uvicorn pull request 2829
@@ -94,7 +94,7 @@ record:
   later:
   - date: '2026-04-03'
     summary: Uvicorn 0.43.0 is released.
-    url: https://github.com/encode/uvicorn/blob/8d397c73191b49c6d5280098d7c09dbe474e00bf/CHANGELOG.md
+    url: https://github.com/encode/uvicorn/blob/8d397c73191b49c6d5280098d7c09dbe474e00bf/docs/release-notes.md
   - date: '2026-04-21'
     summary: Pull request 2913 is reported.
     url: https://github.com/Kludex/uvicorn/pull/2913
@@ -103,4 +103,4 @@ record:
     url: https://github.com/Kludex/uvicorn/pull/2913
   - date: '2026-04-21'
     summary: Uvicorn 0.45.0 is released.
-    url: https://github.com/encode/uvicorn/blob/2c423bd82be169459ea254a61476de34767e0326/CHANGELOG.md
+    url: https://github.com/encode/uvicorn/blob/2c423bd82be169459ea254a61476de34767e0326/docs/release-notes.md

@@ -3,7 +3,8 @@ func (cc *ClientConn) Target() string {
 }
 
 func (cc *ClientConn) parseTargetAndFindResolver() error {
-	// [20 lines not shown]
+	// [19 lines not shown]
+	// always use passthrough scheme.
 	defScheme := resolver.GetDefaultScheme()
 	channelz.Infof(logger, cc.channelzID, "fallback to scheme %q", defScheme)
 	canonicalTarget := defScheme + ":///" + cc.target

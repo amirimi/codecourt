@@ -40,7 +40,7 @@ unwind:
   - label: Release notes
     url: https://github.com/python-attrs/attrs/blob/b22195ee65d5b0ee7694ebd9da7dcd27abafd88c/CHANGELOG.rst
     file: CHANGELOG-21.1.0.md
-    quote: '`#759 <https://github.com/python-attrs/attrs/issues/759>`_'
+    quote: '``attrs.evolve()`` now works recursively with nested ``attrs`` classes.'
 - date: '2021-05-06'
   kind: broke
   tab: Regression reported
@@ -68,7 +68,7 @@ unwind:
   - label: Release notes
     url: https://github.com/python-attrs/attrs/blob/83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad/CHANGELOG.rst
     file: CHANGELOG-21.2.0.md
-    quote: Backward-incompatible Changes ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    quote: We had to revert the recursive feature for ``attr.evolve()`` because it broke some use-cases -- sorry!
 provenance:
   kind: adapted
   source_label: python-attrs/attrs pull request 759
