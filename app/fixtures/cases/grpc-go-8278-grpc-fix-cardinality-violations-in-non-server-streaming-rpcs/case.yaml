@@ -1,0 +1,97 @@
+key: grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs
+repository: grpc/grpc-go
+language: Go
+title: 'grpc: Fix cardinality violations in  non-server streaming RPCs'
+topic: Zero-response cardinality
+lesson: When a stricter error replaces a lenient result, find the callers and tests that relied on the lenient one before
+  shipping.
+area: Client streams
+situation: On clean EOF with OK status, `recvMsg` returned `io.EOF` even for RPCs with one response. Now it returns Internal.
+context: '`RecvMsg` on a client stream calls `a.recvMsg` through `withRetry`. That method decodes responses and maps stream
+  end to a status error or `io.EOF`.'
+files:
+- path: stream.go
+  before: stream.before.go
+  after: stream.after.go
+views:
+- key: caller
+  label: Caller
+  path: stream.go
+  file: caller.go
+- key: tests
+  label: Tests
+  path: test/end2end_test.go
+  file: tests.go
+directions:
+- key: carry
+  label: Return Internal for empty replies
+  detail: Returns Internal when a non-server-streaming RPC ends OK with no message.
+  echo: Accept shipped Internal for empty replies, and the missing-SendAndClose test passed at the head of pull request 8278.
+    Pull request 8404 then reverted that commit.
+- key: keep
+  label: Keep returning io.EOF
+  detail: Clean EOF with OK status still returns `io.EOF` for every RPC kind.
+  echo: Keeping the old code kept `io.EOF` and avoided the breakage pull request 8404 reported. It left `CloseAndRecv` returning
+    EOF, not Internal, at the base of pull request 8278.
+taken: carry
+unwind:
+- date: '2025-06-11'
+  kind: merged
+  tab: Merged
+  title: Merged on 11 June 2025
+  text: Pull request 8278 was merged on 11 June 2025.
+  sources:
+  - label: Pull request 8278
+    url: https://github.com/grpc/grpc-go/pull/8278
+    file: pull-8278.md
+    quote: 'Partially addresses: #7286'
+- date: '2025-06-23'
+  kind: broke
+  tab: Revert opened
+  title: Pull request 8404 reverted the change
+  text: Pull request 8404, opened on 23 June 2025, said the change was breaking an internal test. At its head, `TestUnaryRPC_ClientCallRecvMsgTwice`
+    failed with stream.RecvMsg() = Unknown, want error Internal.
+  sources:
+  - label: Pull request 8404
+    url: https://github.com/grpc/grpc-go/pull/8404
+    file: pull-8404.md
+    quote: This change is breaking an internal test cl/774621745. A rollback is being performed to fix the broken test while
+      we investigate the failure.
+  cites:
+  - path: stream.go
+    side: new
+    text: if !cs.desc.ServerStreams {
+- date: '2025-06-23'
+  kind: merged
+  tab: Merged
+  title: Merged on 23 June 2025
+  text: Pull request 8404 was merged on 23 June 2025.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Pull request 8404
+    url: https://github.com/grpc/grpc-go/pull/8404
+    file: pull-8404.md
+    quote: 'Related issue: #7286'
+provenance:
+  kind: adapted
+  source_label: grpc/grpc-go pull request 8278
+  source_url: https://github.com/grpc/grpc-go/pull/8278
+  note: 'Cut from `stream.go` at 6dfe07c8 and 85ab6ed4. Shown: `RecvMsg`, `finish`, `retryLocked`, `withRetry`, `finish`,
+    `recvMsg`, `shouldRetry`. Shown by its changed lines, with marked gaps: `addrConnStream.RecvMsg`, `clientStream.finish`,
+    `clientStream.retryLocked`, `clientStream.withRetry`, `csAttempt.finish`, `csAttempt.recvMsg`, `csAttempt.shouldRetry`.'
+record:
+  outcome: merged_then_reverted
+  base: 6dfe07c8c3e44c50dd7821626de1d73ed44bc455
+  reviewed: 85ab6ed437798156ff30076e23f33f7672a2b050
+  checked_through: '2026-12-16'
+  review_notes: []
+  later:
+  - date: '2025-06-23'
+    summary: Pull request 8404 is reported.
+    url: https://github.com/grpc/grpc-go/pull/8404
+  - date: '2025-06-23'
+    summary: Pull request 8404 is merged.
+    url: https://github.com/grpc/grpc-go/pull/8404
+  - date: '2025-06-25'
+    summary: grpc-go v1.75.0-dev is released.
+    url: https://github.com/grpc/grpc-go/releases/tag/v1.75.0-dev

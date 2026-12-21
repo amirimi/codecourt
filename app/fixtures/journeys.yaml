@@ -17,3 +17,4 @@ journeys:
 - uvicorn-server-2
 - aiohttp-connections
 - sphinx-builds
+- grpc-go-connections

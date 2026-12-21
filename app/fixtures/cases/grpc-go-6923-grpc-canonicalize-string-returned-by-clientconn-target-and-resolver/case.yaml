@@ -1,0 +1,98 @@
+key: grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver
+repository: grpc/grpc-go
+language: Go
+title: 'grpc: Canonicalize string returned by ClientConn.Target() and resolver.Address.String()'
+topic: Canonical client target
+lesson: When a public accessor's output changes form, callers can break. Add a new accessor for the new form and keep the
+  old one's output stable.
+area: ClientConn
+situation: '`Target()` returned the raw dial string. It now returns the parsed target in canonical form.'
+context: '`Target()` exposes the channel''s target as a string. `newClient` sets `cc.target`, and `parseTargetAndFindResolver`
+  parses it.'
+files:
+- path: clientconn.go
+  before: clientconn.before.go
+  after: clientconn.after.go
+- path: resolver/resolver.go
+  before: resolver.before.go
+  after: resolver.after.go
+views:
+- key: caller
+  label: Caller
+  path: clientconn.go
+  file: caller.go
+- key: tests
+  label: Tests
+  path: clientconn_test.go
+  file: tests.go
+directions:
+- key: carry
+  label: Return canonical target string
+  detail: Callers see the scheme-qualified form, such as `passthrough:///no.scheme`.
+  echo: Accepting would have returned the canonical string, and the test passed at the head of pull request 6923. Pull request
+    7006 later reverted that commit.
+- key: keep
+  label: Keep returning the dial string
+  detail: '`Target()` keeps returning `cc.target`, exactly the string the caller passed in.'
+  echo: Keeping the old code would have left `Target()` returning the dial string, and the test failed there with `dns:hostname:port`.
+    Pull request 7006 reverted the change.
+taken: carry
+unwind:
+- date: '2024-02-15'
+  kind: merged
+  tab: Merged
+  title: Merged on 15 February 2024
+  text: Pull request 6923 was merged on 15 February 2024.
+  sources:
+  - label: Pull request 6923
+    url: https://github.com/grpc/grpc-go/pull/6923
+    file: pull-6923.md
+    quote: This PR canoncializes the string returned from Target() on the ClientConn.
+- date: '2024-02-28'
+  kind: broke
+  tab: A new canonical API
+  title: Pull request 7006 proposed a separate canonical API
+  text: Pull request 7006 was opened on 28 February 2024. At its merged head, `TestClientConn_Target` failed with `Target()
+    = dns:hostname:port, want dns:///hostname:port`.
+  sources:
+  - label: Pull request 7006
+    url: https://github.com/grpc/grpc-go/pull/7006
+    file: pull-7006.md
+    quote: Add a new `CanonicalTarget()` API that returns canonical target string
+  cites:
+  - path: clientconn.go
+    side: new
+    text: return cc.parsedTarget.String()
+- date: '2024-02-28'
+  kind: merged
+  tab: Merged
+  title: Merged on 28 February 2024
+  text: Pull request 7006 was merged on 28 February 2024.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Pull request 7006
+    url: https://github.com/grpc/grpc-go/pull/7006
+    file: pull-7006.md
+    quote: 'This change does 3 things:'
+provenance:
+  kind: adapted
+  source_label: grpc/grpc-go pull request 6923
+  source_url: https://github.com/grpc/grpc-go/pull/6923
+  note: 'Cut from `clientconn.go`, `resolver/resolver.go` at ddd377f1 and 756a69f6. Shown: `Target`, `parseTargetAndFindResolver`,
+    `String`. Shown by its changed lines, with marked gaps: `ClientConn.parseTargetAndFindResolver`.'
+record:
+  outcome: merged_then_reverted
+  base: ddd377f19841eae70862559c854d957d61b3b692
+  reviewed: 756a69f6d5beeedb4420c5422714691d7b0875b8
+  checked_through: '2026-12-16'
+  review_notes: []
+  later:
+  - date: '2024-02-28'
+    summary: Pull request 7006 is reported.
+    url: https://github.com/grpc/grpc-go/pull/7006
+  - date: '2024-02-28'
+    summary: Pull request 7006 is merged.
+    url: https://github.com/grpc/grpc-go/pull/7006
+  - date: '2024-04-03'
+    summary: grpc-go v1.63.0 is released.
+    url: https://github.com/grpc/grpc-go/releases/tag/v1.63.0

@@ -72,6 +72,9 @@ journeys:
   sphinx-builds:
     title: "What a Sphinx build writes: reviewing Sphinx link checks"
     description: "Review one change from Sphinx to link checking and redirects, then say which files a build writes and which links it checks."
+  grpc-go-connections:
+    title: "What a grpc-go call promises: reviewing grpc-go changes"
+    description: "Review two grpc-go changes to connection targets and streaming calls, then say what each call or stream does when its peer misbehaves."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -172,4 +175,12 @@ cases:
   sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di:
     title: "Sphinx PR 13452: warn on all redirects with empty allowlist"
     description: "A sentinel default makes an empty linkcheck_allowed_redirects warn on every redirect. You decide whether to adopt it or keep the truthiness check."
+    published: 2026-12-16
+  grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver:
+    title: "gRPC-Go PR 6923: canonical string from ClientConn.Target()"
+    description: "This change makes ClientConn.Target() and resolver.Address.String() return the parsed canonical target, not the raw dial string. Do you accept it?"
+    published: 2026-12-16
+  grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs:
+    title: "gRPC-Go PR 8278: fix cardinality in non-server streams"
+    description: "This change makes a client stream return Internal, not io.EOF, when a one-response RPC ends with OK status and no message. Decide if it should ship."
     published: 2026-12-16

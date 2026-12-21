@@ -1,0 +1,39 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_dd6f0f3a43d9a640",
+      "target": "clientconn_test.go::s.TestClientConn_Target"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "ddd377f19841eae70862559c854d957d61b3b692",
+      "files": {
+        "clientconn.before.go": "b5b48fdc0e9fce3cc8cd50b9938a89a873a857a1e2040144d9e5964b8ea8c59f",
+        "resolver.before.go": "fa1970ffb7d4ae5d62af3beb5b187c258cf93b788dee583ab3a23af169f3ab08"
+      },
+      "results": {
+        "pt_dd6f0f3a43d9a640": {
+          "outcome": "failed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "756a69f6d5beeedb4420c5422714691d7b0875b8",
+      "files": {
+        "clientconn.after.go": "edfc1fb1ecf65bf5c063a9147ee9bfe83872e88730f763fabda60c85b4c99269",
+        "resolver.after.go": "29f139df84dcdc51c1969a5ab66fe053201ed208623f89dde6399c90cc342d19"
+      },
+      "results": {
+        "pt_dd6f0f3a43d9a640": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    }
+  }
+}
