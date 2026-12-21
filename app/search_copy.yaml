@@ -184,3 +184,7 @@ cases:
     title: "gRPC-Go PR 8278: fix cardinality in non-server streams"
     description: "This change makes a client stream return Internal, not io.EOF, when a one-response RPC ends with OK status and no message. Decide if it should ship."
     published: 2026-12-16
+  kombu-2134-feature-urllib3-instead-of-curl:
+    title: "Kombu PR 2134: urllib3 instead of curl for AWS HTTP"
+    description: "A change swaps curl for urllib3 and turns on HTTPS certificate validation with a CA bundle for AWS requests. Would you approve it?"
+    published: 2026-12-21

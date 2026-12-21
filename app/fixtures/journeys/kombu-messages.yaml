@@ -1,0 +1,21 @@
+key: kombu-messages
+title: How Kombu keeps a connection to its broker
+destination: Review Kombu changes and say when it connects, retries, closes or delivers a message.
+introduction: Changes to the parts of Kombu that connect to a message broker, retry a lost connection and move messages through
+  queues. Each shows the real code with the plumbing cut away.
+service:
+- name: getresponse
+  signature: 'def getresponse(self, callback=None):'
+- name: test_request_with_cert_path_https
+  signature: 'def test_request_with_cert_path_https(self):'
+topics:
+- python
+- celery
+- message-queue
+- redis
+next_step:
+  label: Review historical changes
+  url: /journeys
+  note: Real changes from other projects, with their recorded outcomes.
+cases:
+- kombu-2134-feature-urllib3-instead-of-curl

@@ -1,0 +1,39 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_e18b89633cc5f1c6",
+      "target": "t/unit/asynchronous/aws/test_connection.py::test_AsyncHTTPSConnection::test_request_with_cert_path_https"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "3f5d19973ecc42f4b84aa0a2945d95c73b65f54b",
+      "files": {
+        "base.before.py": "2089dcb4057358fd546b9c99d3a2d0360f2d64b012915e687a8d7a1e483fea78",
+        "connection.before.py": "2fed2af94d6f8f04e2ed721b2a737b1aabe218f0353524eb37f0cc40fe9d325c"
+      },
+      "results": {
+        "pt_e18b89633cc5f1c6": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "e5ae986feda457f1ddc39134b4c3e96c008ea619",
+      "files": {
+        "base.after.py": "c2e4b0be9690d9f47fe01639a7a01c95560de48b57335983058ab31828722a94",
+        "connection.after.py": "a2ea5f0a117c4378029a20d3dfb6ce57dd57c2f7424ee9dcc69401d5049fef3a"
+      },
+      "results": {
+        "pt_e18b89633cc5f1c6": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

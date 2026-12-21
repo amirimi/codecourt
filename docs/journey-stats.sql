@@ -135,7 +135,8 @@ WITH members (journey_key, case_key) AS (
         ('aiohttp-connections', 'aiohttp-14007-ignore-rsv1-on-websocket-control-frames'),
         ('sphinx-builds', 'sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di'),
         ('grpc-go-connections', 'grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver'),
-        ('grpc-go-connections', 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs')
+        ('grpc-go-connections', 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
+        ('kombu-messages', 'kombu-2134-feature-urllib3-instead-of-curl')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -196,7 +197,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('aiohttp-connections', 1, 'aiohttp-14007-ignore-rsv1-on-websocket-control-frames'),
         ('sphinx-builds', 1, 'sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di'),
         ('grpc-go-connections', 1, 'grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver'),
-        ('grpc-go-connections', 2, 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs')
+        ('grpc-go-connections', 2, 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
+        ('kombu-messages', 1, 'kombu-2134-feature-urllib3-instead-of-curl')
 )
 SELECT
     p.journey_key,
