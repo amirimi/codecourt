@@ -1,0 +1,79 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_c67dea6eeac925b3",
+      "target": "tests/test_websocket_parser.py::test_compressed_continuation_with_ping"
+    },
+    {
+      "id": "pt_d88bc2b158acd0e6",
+      "target": "tests/test_websocket_parser.py::test_control_frame_with_rsv1"
+    },
+    {
+      "id": "pt_7262e81dd468af55",
+      "target": "tests/test_websocket_parser.py::test_control_frame_with_rsv1_between_fragments"
+    },
+    {
+      "id": "pt_340acbb53648fa10",
+      "target": "tests/test_websocket_parser.py::test_control_frame_with_rsv1"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "92d2a43f2d1affdf13d41306d3bf59a6fe3e8701",
+      "files": {
+        "reader-py.before.py": "98ab5fcf84adac6453886f0a30ea9183d9d60ede3969fedae82930ddbe674c80"
+      },
+      "results": {
+        "pt_c67dea6eeac925b3": {
+          "outcome": "failed",
+          "exception": "IndexError",
+          "repeats": 2
+        },
+        "pt_d88bc2b158acd0e6": {
+          "outcome": "failed",
+          "exception": "WebSocketError",
+          "repeats": 2
+        },
+        "pt_7262e81dd468af55": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_340acbb53648fa10": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "5eb43ee9a0eb30c8adffa64fa2430782bb5e69a0",
+      "files": {
+        "reader-py.after.py": "a488d7b9d3e540aa5a1626c1ef76ea1c48d0ea32b192ca69070729877f601afb"
+      },
+      "results": {
+        "pt_c67dea6eeac925b3": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_d88bc2b158acd0e6": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_7262e81dd468af55": {
+          "outcome": "failed",
+          "exception": "Failed",
+          "repeats": 2
+        },
+        "pt_340acbb53648fa10": {
+          "outcome": "failed",
+          "exception": "Failed",
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

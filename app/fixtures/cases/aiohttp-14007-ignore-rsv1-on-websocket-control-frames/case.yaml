@@ -1,0 +1,94 @@
+key: aiohttp-14007-ignore-rsv1-on-websocket-control-frames
+repository: aio-libs/aiohttp
+language: Python
+title: Ignore RSV1 on websocket control frames
+topic: RSV1 on control frames
+lesson: When a protocol forbids a bit, decide deliberately whether peers that set it are rejected or tolerated, and test that
+  choice, since loosening a strict check can later be reversed.
+area: WebSocket reader
+situation: Control frames with RSV1 set raised a protocol error in the header parser. The change ignores that bit on them.
+context: '`feed_data` hands bytes to `_feed_data`, which reads frame headers. Control frames can be interleaved with fragments
+  of a data message.'
+files:
+- path: aiohttp/_websocket/reader_py.py
+  before: reader-py.before.py
+  after: reader-py.after.py
+views:
+- key: caller
+  label: Caller
+  path: aiohttp/_websocket/reader_py.py
+  file: caller.py
+- key: tests
+  label: Tests
+  path: tests/test_websocket_parser.py
+  file: tests.py
+directions:
+- key: carry
+  label: Ignore RSV1 on control frames
+  detail: Control frames skip the compression state, so RSV1 on them is ignored.
+  echo: It would have accepted a ping, pong or close frame with RSV1 set, which pull request 14007 said it fixed. Pull request
+    14016 later corrected it and kept strict behaviour in 4.0.
+- key: keep
+  label: Keep rejecting RSV1
+  detail: Control frames with RSV1 still raise a protocol error, as the RFC text asks.
+  echo: It would have kept failing the connection on a control frame with RSV1 set. That avoids the desync risk pull request
+    14016 described, yet clients setting RSV1 on every frame would still fail.
+taken: carry
+unwind:
+- date: '2026-10-10'
+  kind: merged
+  tab: Merged
+  title: Merged on 10 October 2026
+  text: Pull request 14007 was merged on 10 October 2026.
+  sources:
+  - label: Pull request 14007
+    url: https://github.com/aio-libs/aiohttp/pull/14007
+    file: pull-14007.md
+    quote: Stop failing the connection when a control frame arrives with RSV1 set after permessage-deflate was negotiated.
+- date: '2026-10-11'
+  kind: broke
+  tab: Follow-up opened
+  title: A follow-up opened on 11 October 2026
+  text: Pull request 14016 was opened 11 October 2026 and asked that a control frame with RSV1 set fail the connection again.
+    At its base the test `test_control_frame_with_rsv1` failed with DID NOT RAISE WebSocketError, and at its merged head it
+    passed.
+  sources:
+  - label: Pull request 14016
+    url: https://github.com/aio-libs/aiohttp/pull/14016
+    file: pull-14016.md
+    quote: Fail the WebSocket connection again when a control frame arrives with RSV1 set, as RFC 7692 section 6.1 requires.
+  cites:
+  - path: aiohttp/_websocket/reader_py.py
+    side: new
+    text: 'if opcode <= 0x7:'
+- date: '2026-10-11'
+  kind: merged
+  tab: Merged
+  title: Merged on 11 October 2026
+  text: Pull request 14016 was merged on 11 October 2026.
+  aside: At the newest change to the function, the same test failed.
+  sources:
+  - label: Pull request 14016
+    url: https://github.com/aio-libs/aiohttp/pull/14016
+    file: pull-14016.md
+    quote: '#14007 relaxed this for 3.x so clients that compress every frame keep working; that stays in 3.x and is not backported
+      here.'
+provenance:
+  kind: adapted
+  source_label: aio-libs/aiohttp pull request 14007
+  source_url: https://github.com/aio-libs/aiohttp/pull/14007
+  note: 'Cut from `aiohttp/_websocket/reader_py.py` at 92d2a43f and 5eb43ee9. Shown: `_release_waiter`, `feed_data`, `_feed_data`,
+    `_handle_frame`. Shown by its changed lines, with marked gaps: `WebSocketReader._feed_data`, `WebSocketReader._handle_frame`.'
+record:
+  outcome: merged_then_fixed
+  base: 92d2a43f2d1affdf13d41306d3bf59a6fe3e8701
+  reviewed: 5eb43ee9a0eb30c8adffa64fa2430782bb5e69a0
+  checked_through: '2026-12-16'
+  review_notes: []
+  later:
+  - date: '2026-10-11'
+    summary: Pull request 14016 is reported.
+    url: https://github.com/aio-libs/aiohttp/pull/14016
+  - date: '2026-10-11'
+    summary: Pull request 14016 is merged.
+    url: https://github.com/aio-libs/aiohttp/pull/14016

@@ -1,0 +1,22 @@
+key: aiohttp-connections
+title: What aiohttp sends and reads
+destination: Review aiohttp changes and say what each side of the connection sends, reads or routes.
+introduction: Changes to the parts of aiohttp that build requests, read responses and WebSocket frames, and match URLs to
+  handlers. Each shows the real code with the plumbing cut away.
+service:
+- name: feed_data
+  signature: 'def feed_data(self, data: bytes | bytearray | memoryview) -> tuple[bool, bytes]:'
+- name: test_parse_frame_header_new_data_err
+  signature: 'def test_parse_frame_header_new_data_err(parser: PatchableWebSocketReader) -> None:'
+topics:
+- python
+- aiohttp
+- asyncio
+- http
+- websocket
+next_step:
+  label: Review historical changes
+  url: /journeys
+  note: Real changes from other projects, with their recorded outcomes.
+cases:
+- aiohttp-14007-ignore-rsv1-on-websocket-control-frames
