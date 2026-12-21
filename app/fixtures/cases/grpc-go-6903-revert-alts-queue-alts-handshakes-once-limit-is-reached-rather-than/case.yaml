@@ -1,0 +1,94 @@
+key: grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than
+repository: grpc/grpc-go
+language: Go
+title: 'Revert "alts: Queue ALTS handshakes once limit is reached rather than dropping."'
+topic: ALTS handshake limit
+lesson: When a limit changes from waiting to rejecting, callers that expected a wait start getting errors, so test the over-limit
+  path before shipping the change.
+area: ALTS
+situation: Handshakes past the limit wait for a slot. The change makes them return `errDropped` at once.
+context: ALTS handshakes secure gRPC connections, and each side counts open handshakes with a weighted semaphore. `ClientHandshake`
+  and `ServerHandshake` take a slot before they start and release it on return.
+files:
+- path: credentials/alts/internal/handshaker/handshaker.go
+  before: handshaker.before.go
+  after: handshaker.after.go
+views:
+- key: tests
+  label: Tests
+  path: credentials/alts/internal/handshaker/handshaker_test.go
+  file: tests.go
+directions:
+- key: carry
+  label: Drop handshakes over the limit
+  detail: '`TryAcquire` fails at once with `errDropped` when no slot is free.'
+  echo: Dropping would have shipped the change as proposed, with `TryAcquire` failing at once. At the base of pull request
+    6906, `TestClientHandshake` failed with the dropped error where it wanted nil.
+- key: keep
+  label: Keep waiting for a slot
+  detail: '`Acquire(ctx, 1)` waits for a slot until the context ends.'
+  echo: Keeping would have left `Acquire(ctx, 1)` waiting for a slot. Pull request 6906 said the flakiness that led to the
+    revert was the test occasionally hitting its timeout.
+taken: carry
+unwind:
+- date: '2023-12-28'
+  kind: merged
+  tab: Merged
+  title: Merged on 28 December 2023
+  text: Pull request 6903 was merged on 28 December 2023.
+  sources:
+  - label: Pull request 6903
+    url: https://github.com/grpc/grpc-go/pull/6903
+    file: pull-6903.md
+    quote: Reverts grpc/grpc-go#6884, due to flakiness introduced in the e2e tests (https://github.com/grpc/grpc-go/issues/6890).
+- date: '2024-01-02'
+  kind: broke
+  tab: The follow-up opened
+  title: Reported on 2 January 2024
+  text: 'Pull request 6906 opened on 2 January 2024 and said it built on the change reverted in pull request 6903. At its
+    base, `TestClientHandshake` failed with: ClientHandshake() = _, maximum number of concurrent ALTS handshakes is reached,
+    want _, <nil>.'
+  sources:
+  - label: Pull request 6906
+    url: https://github.com/grpc/grpc-go/pull/6906
+    file: pull-6906.md
+    quote: 'This PR builds on #6884, which was reverted in #6903 because of flakiness in `alts_test.go`. It turned out that
+      this flakiness was just due to the test occasionally bumping up on the timeout, so we''ve fixed this in this PR by increasing
+      the timeout.'
+  cites:
+  - path: credentials/alts/internal/handshaker/handshaker.go
+    side: new
+    text: if !clientHandshakes.TryAcquire(1) {
+- date: '2024-01-11'
+  kind: merged
+  tab: Merged
+  title: Merged on 11 January 2024
+  text: Pull request 6906 was merged on 11 January 2024.
+  aside: At the newest change to the function, the same test passed.
+  sources:
+  - label: Pull request 6906
+    url: https://github.com/grpc/grpc-go/pull/6906
+    file: pull-6906.md
+    quote: 'This PR builds on #6884, which was reverted in #6903 because of flakiness in `alts_test.go`.'
+provenance:
+  kind: adapted
+  source_label: grpc/grpc-go pull request 6903
+  source_url: https://github.com/grpc/grpc-go/pull/6903
+  note: 'Cut from `credentials/alts/internal/handshaker/handshaker.go` at 4f03f3ff and ca8ce669. Shown: `ClientHandshake`,
+    `ServerHandshake`, `)`. Shown by its changed lines, with marked gaps: `altsHandshaker.ClientHandshake`, `altsHandshaker.ServerHandshake`.'
+record:
+  outcome: merged_then_fixed
+  base: 4f03f3ff32c983f2e9b030889041ff9d5ffb6aeb
+  reviewed: ca8ce6693820750a51e758dec7096e66bc1f8880
+  checked_through: '2026-12-21'
+  review_notes: []
+  later:
+  - date: '2024-01-02'
+    summary: Pull request 6906 is reported.
+    url: https://github.com/grpc/grpc-go/pull/6906
+  - date: '2024-01-11'
+    summary: Pull request 6906 is merged.
+    url: https://github.com/grpc/grpc-go/pull/6906
+  - date: '2024-01-23'
+    summary: grpc-go v1.61.0 is released.
+    url: https://github.com/grpc/grpc-go/releases/tag/v1.61.0

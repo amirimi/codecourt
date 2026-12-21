@@ -81,6 +81,9 @@ journeys:
   pydantic-models:
     title: "What a Pydantic model accepts and returns: Pydantic changes"
     description: "Review one Pydantic change to model validators, then say which values a model accepts and what it writes back out."
+  grpc-go-connections-2:
+    title: "What a grpc-go call promises II: reviewing grpc-go ALTS"
+    description: "You review two grpc-go changes on how ALTS handshakes are limited, then say what each call, stream or handshake does when its peer misbehaves."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -197,4 +200,12 @@ cases:
   pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods:
     title: "Pydantic PR 11957: no classmethod for after validators"
     description: "The change stops converting after-mode model validators to class methods by signature. You decide whether to ship it or keep converting every mode."
+    published: 2026-12-21
+  grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi:
+    title: "grpc-go PR 6884: queue ALTS handshakes at the limit"
+    description: "The change makes ALTS handshakes wait for a slot at the limit instead of failing. You decide whether to queue them or keep dropping."
+    published: 2026-12-21
+  grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than:
+    title: "gRPC-Go PR 6903: ALTS handshake limit drops, not queues"
+    description: "Over the ALTS handshake limit, calls would fail at once with errDropped instead of waiting for a slot. You decide whether to ship that change."
     published: 2026-12-21

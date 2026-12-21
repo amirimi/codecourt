@@ -20,3 +20,4 @@ journeys:
 - grpc-go-connections
 - kombu-messages
 - pydantic-models
+- grpc-go-connections-2

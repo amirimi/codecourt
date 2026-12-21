@@ -1,0 +1,19 @@
+key: grpc-go-connections-2
+title: What a grpc-go call promises II
+destination: Review grpc-go changes and say what each call, stream or handshake does when its peer misbehaves.
+introduction: Changes to the parts of grpc-go that open connections, authenticate peers and move messages. Each shows the
+  real code with the plumbing cut away.
+service: []
+topics:
+- go
+- grpc
+- http
+- tls
+- network
+next_step:
+  label: Review historical changes
+  url: /journeys
+  note: Real changes from other projects, with their recorded outcomes.
+cases:
+- grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi
+- grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than
