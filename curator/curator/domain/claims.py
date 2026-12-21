@@ -122,6 +122,15 @@ def credited(text: str, left: int, right: int) -> int:
     return left + found.start()
 
 
+def line_around(text: str, left: int, right: int) -> str:
+    """The whole lines that hold a span, where a changelog names the pull request a credited sentence came from."""
+    start = text.rfind("\n", 0, left) + 1
+    end = text.find("\n", right)
+    if end == -1:
+        end = len(text)
+    return text[start:end]
+
+
 def release_segments(text: str, start: int, end: int) -> tuple[tuple[int, int], ...]:
     """The sentences of a release's section, each without the credit that closes it."""
     found = []

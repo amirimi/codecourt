@@ -4,9 +4,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from curator.domain.claims import names_someone, release_segments, says_nothing, segments
+from curator.domain.claims import line_around, names_someone, release_segments, says_nothing, segments
 from curator.domain.evidence_text import saved_text
 from curator.domain.release_notes import release_date, release_section
+from curator.services.compose.reveal import names_pull
 
 REQUESTS = "2.20.1 (2018-11-08)\n-------------------\n\n- Fixed a bug.\n\n2.20.0 (2018-10-18)\n-------------------\n\n- Older.\n"
 PACKAGING = "26.3 - 2026-08-03\n~~~~\n* Fix tags.\n\n26.2 - 2026-04-24\n~~~~\n* Older.\n\n26.0rc3 - 2026-01-15\n* Candidate.\n"
@@ -150,3 +151,17 @@ def test_a_handle_or_a_user_role_names_someone():
     assert names_someone("Thank @Viicos for the review")
     assert names_someone("Fixed a race -- by :user:`someone`.")
     assert not names_someone("Fixed a race in the connector")
+
+
+def test_a_credited_sentence_keeps_the_rest_of_its_line_for_finding_its_pull_request():
+    section = release_section(CREDITED, "v2.12.0a1")
+    assert section is not None
+    left, right = release_segments(CREDITED, section.body, section.end)[1]
+    assert "#11957" in line_around(CREDITED, left, right)
+    assert "#11958" not in line_around(CREDITED, left, right)
+
+
+def test_a_pull_request_number_matches_whole():
+    assert names_pull("Fixed it in [#11957](https://example.org)", ("#11957",))
+    assert not names_pull("Fixed it in #119570", ("#11957",))
+    assert not names_pull("Fixed it in #1195", ("#11957",))
