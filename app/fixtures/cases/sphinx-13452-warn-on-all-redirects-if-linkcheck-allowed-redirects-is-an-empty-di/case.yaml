@@ -1,0 +1,96 @@
+key: sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di
+repository: sphinx-doc/sphinx
+language: Python
+title: Warn on all redirects if ``linkcheck_allowed_redirects`` is an empty dictionary
+topic: Empty redirect allowlist
+lesson: When a config default changes to a sentinel, check that the value passes the type validation that runs before your
+  own handling of it.
+area: Linkcheck
+situation: Redirects warned only if the allowlist had entries; the change warns on an empty dict too, via a sentinel default.
+context: '`linkcheck_allowed_redirects` maps URL patterns to allowed target patterns. The builder''s `finish` runs the checker
+  and passes each result to `process_result`, which reports redirected links.'
+files:
+- path: sphinx/builders/linkcheck.py
+  before: linkcheck.before.py
+  after: linkcheck.after.py
+views:
+- key: caller
+  label: Caller
+  path: sphinx/builders/linkcheck.py
+  file: caller.py
+- key: tests
+  label: Tests
+  path: tests/test_builders/test_build_linkcheck.py
+  file: tests.py
+directions:
+- key: carry
+  label: Warn on all with empty dict
+  detail: Default becomes a sentinel, so an empty dict warns on every redirect.
+  echo: Shipping it, `test_follows_redirects_on_HEAD` fails with `ConfigError`; after pull request 13483, the same test passed.
+- key: keep
+  label: Keep truthiness check
+  detail: Only a non-empty allowlist triggers redirect warnings, as now.
+  echo: Keeping the old code, `test_follows_redirects_on_HEAD` passes.
+taken: carry
+unwind:
+- date: '2025-03-27'
+  kind: merged
+  tab: Merged
+  title: Merged on 27 March 2025
+  text: Pull request 13452 was merged on 27 March 2025.
+  sources:
+  - label: Pull request 13452
+    url: https://github.com/sphinx-doc/sphinx/pull/13452
+    file: pull-13452.md
+    quote: '#13439'
+- date: '2025-04-02'
+  kind: broke
+  tab: Regression reported
+  title: A regression report followed the merge
+  text: Issue 13462 was reported on 2 April 2025, asking whether pull request 13452 introduced a regression. At the head of
+    pull request 13452 as merged, the test `test_follows_redirects_on_HEAD` failed with ConfigError.
+  sources:
+  - label: Issue 13462
+    url: https://github.com/sphinx-doc/sphinx/issues/13462
+    file: issue-13462.md
+    quote: 'Is it possible that #13452 introduced a regression? We see a new failure at https://github.com/astropy/sphinx-astropy/issues/80
+      for sphinx-dev but we have no changed anything related to linkcheck lately.'
+  cites:
+  - path: sphinx/builders/linkcheck.py
+    side: new
+    text: 'if config.linkcheck_allowed_redirects is _sentinel_lar:'
+- date: '2025-08-18'
+  kind: merged
+  tab: Merged
+  title: Merged on 18 August 2025
+  text: Pull request 13483 was merged on 18 August 2025.
+  aside: At the newest change to the function, the same test passed.
+  sources:
+  - label: Pull request 13483
+    url: https://github.com/sphinx-doc/sphinx/pull/13483
+    file: pull-13483.md
+    quote: 'Patches the `linkcheck` module so that `linkcheck_allowed_redirects` is never assigned a value of `None` -- this
+      was failing to typecheck against the allowed values for the config value when HTML themes were enabled (ref: #13462).'
+provenance:
+  kind: adapted
+  source_label: sphinx-doc/sphinx pull request 13452
+  source_url: https://github.com/sphinx-doc/sphinx/pull/13452
+  note: 'Cut from `sphinx/builders/linkcheck.py` at c40ef2b9 and 5b2a761f. Shown: `process_result`, `__init__`, `_sentinel_lar`,
+    `compile_linkcheck_allowed_redirects`, `errors`, `setup`. Shown by its changed lines, with marked gaps: `CheckExternalLinksBuilder.process_result`,
+    `HyperlinkAvailabilityCheckWorker.__init__`, `setup`.'
+record:
+  outcome: merged_then_fixed
+  base: c40ef2b985fcaccc5fbb23a851e4b5d7f555f68b
+  reviewed: 5b2a761f9dac44eef0a4eec8eb529f391aeee789
+  checked_through: '2026-12-16'
+  review_notes: []
+  later:
+  - date: '2025-04-02'
+    summary: Issue 13462 is reported.
+    url: https://github.com/sphinx-doc/sphinx/issues/13462
+  - date: '2025-08-18'
+    summary: Pull request 13483 is merged.
+    url: https://github.com/sphinx-doc/sphinx/pull/13483
+  - date: '2025-11-28'
+    summary: Sphinx v9.0.0rc1 is released.
+    url: https://github.com/sphinx-doc/sphinx/releases/tag/v9.0.0rc1

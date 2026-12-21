@@ -1,0 +1,51 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_0a00aafa56d66911",
+      "target": "tests/test_builders/test_build_linkcheck.py::test_follows_redirects_on_HEAD"
+    },
+    {
+      "id": "pt_9f1ccf03ddb99a8c",
+      "target": "tests/test_builders/test_build_linkcheck.py::test_follows_redirects_on_GET"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "c40ef2b985fcaccc5fbb23a851e4b5d7f555f68b",
+      "files": {
+        "linkcheck.before.py": "0f9cdaa1b94d555cac844d395e7ff719e3945619b4842b10b171e1b827d05c33"
+      },
+      "results": {
+        "pt_0a00aafa56d66911": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_9f1ccf03ddb99a8c": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "5b2a761f9dac44eef0a4eec8eb529f391aeee789",
+      "files": {
+        "linkcheck.after.py": "74c0eaa986e843716181575f0d4766e86e74a454f13b339c0db0ff96d457ff72"
+      },
+      "results": {
+        "pt_0a00aafa56d66911": {
+          "outcome": "failed",
+          "exception": "ConfigError",
+          "repeats": 2
+        },
+        "pt_9f1ccf03ddb99a8c": {
+          "outcome": "failed",
+          "exception": "ConfigError",
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

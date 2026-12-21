@@ -15,4 +15,6 @@ journeys:
 - uvicorn-server
 - requests-credentials-4
 - uvicorn-server-2
+- aiohttp-connections
+- sphinx-builds
 - grpc-go-connections

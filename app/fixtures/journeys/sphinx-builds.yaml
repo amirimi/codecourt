@@ -1,0 +1,24 @@
+key: sphinx-builds
+title: What a Sphinx build writes
+destination: Review Sphinx changes and say which files a build writes and which links it checks.
+introduction: Changes to the parts of Sphinx that copy files, load other projects' inventories and check links during a build.
+  Each shows the real code with the plumbing cut away.
+service:
+- name: process_result
+  signature: 'def process_result(self, result: CheckResult) -> None:'
+- name: compile_linkcheck_allowed_redirects
+  signature: 'def compile_linkcheck_allowed_redirects(app: Sphinx, config: Config) -> None:'
+- name: setup
+  signature: 'def setup(app: Sphinx) -> ExtensionMetadata:'
+- name: finish
+  signature: 'def finish(self) -> None:'
+topics:
+- python
+- sphinx
+- documentation
+next_step:
+  label: Review historical changes
+  url: /journeys
+  note: Real changes from other projects, with their recorded outcomes.
+cases:
+- sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di

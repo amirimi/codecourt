@@ -132,6 +132,8 @@ WITH members (journey_key, case_key) AS (
         ('uvicorn-server', 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance'),
         ('requests-credentials-4', 'requests-4976-fix-for-response-with-utf-8-bom'),
         ('uvicorn-server-2', 'uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for'),
+        ('aiohttp-connections', 'aiohttp-14007-ignore-rsv1-on-websocket-control-frames'),
+        ('sphinx-builds', 'sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di'),
         ('grpc-go-connections', 'grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver'),
         ('grpc-go-connections', 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs')
 ),
@@ -191,6 +193,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('uvicorn-server', 1, 'uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance'),
         ('requests-credentials-4', 1, 'requests-4976-fix-for-response-with-utf-8-bom'),
         ('uvicorn-server-2', 1, 'uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for'),
+        ('aiohttp-connections', 1, 'aiohttp-14007-ignore-rsv1-on-websocket-control-frames'),
+        ('sphinx-builds', 1, 'sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di'),
         ('grpc-go-connections', 1, 'grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver'),
         ('grpc-go-connections', 2, 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs')
 )
