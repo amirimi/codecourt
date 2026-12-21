@@ -51,6 +51,7 @@ from curator.domain.contracts import (
 )
 from curator.domain.consequence import Consequence, Finding, Held
 from curator.domain.relations import correcting_changes
+from curator.domain.release_notes import release_date, release_section
 from curator.domain.outcome import Abstain
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
@@ -585,19 +586,10 @@ class Releases:
         return None
 
 
-def notes_date(notes: str | None, tag: str) -> datetime | None:
-    if notes is None:
-        return None
-    version = re.escape(tag.removeprefix("v"))
-    found = re.search(rf"^\s*v?{version}\s*\((\d{{4}})-(\d{{2}})-(\d{{2}})\)", notes, re.MULTILINE)
-    if found is None:
-        return None
-    return datetime(int(found.group(1)), int(found.group(2)), int(found.group(3)), tzinfo=UTC)
-
-
 def map_releases(context: Context, assembly: Assembly) -> None:
-    """Step 6: for each merge, the first tag by creation date that contains it, dated by the history file at the tag
-    or else by the tag's commit."""
+    """Step 6: for each merge, the first tag by creation date that contains it, dated by its section of the history file
+    or else by the tag's commit. A history file with no section for the tag says nothing of the release, which is then
+    known only by its tag."""
     releases = Releases(context=context)
     for pull, revisions in assembly.merges:
         merge = context.git.commit(revisions.merge)
@@ -613,10 +605,10 @@ def map_releases(context: Context, assembly: Assembly) -> None:
         notes = context.git.blob(tag.commit, context.profile.history_file)
         when = None
         subject = tag_version
-        if notes is not None:
+        if notes is not None and release_section(notes.decode(errors="replace"), tag.name) is not None:
             subject = git_version(context, assembly, "blob", f"{context.profile.history_file}@{tag.commit}", notes, f"https://github.com/{context.profile.repository}/blob/{tag.commit}/{context.profile.history_file}", created, (None, ()), context.policy.use["release_notes"])
             assembly.relate(subject, pull.version, "releases", "explicit", "tag_contains", (tag_version, merge_version))
-            when = notes_date(notes.decode(errors="replace"), tag.name)
+            when = release_date(notes.decode(errors="replace"), tag.name)
         if when is not None:
             assembly.event("released", when, "tag_notes", subject, None, tag.name)
         else:

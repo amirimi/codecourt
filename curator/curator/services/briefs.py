@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from curator.domain.claims import release_of, release_section, told_kind, version_label
+from curator.domain.claims import release_of, told_kind, version_label
 from curator.domain.contracts import ArtifactVersion, Claim, Cut, Episode, Excerpt, FamilySpec, Frozen, HistoryEvent, SlotLimits
 from curator.domain.distil import Excerpts
 from curator.domain.drafts import FrameAnswer, excerpt_label, in_diff, numbered_lines
@@ -20,6 +20,7 @@ from curator.domain.observed import executed
 from curator.domain.offers import Anchor, Remark
 from curator.domain.plan import Skeleton
 from curator.domain.placeholders import PlaceholderContext, event_labels, labelled_events
+from curator.domain.release_notes import release_section
 
 
 class Material(Frozen):
@@ -131,8 +132,9 @@ def shown_text(material: Material, version: ArtifactVersion) -> str | None:
             tag = release_of(material.episode, version.id)
             if tag is None:
                 return None
-            start, end = release_section(text, tag)
-            return text[start:end]
+            section = release_section(text, tag)
+            assert section is not None, f"assembly quotes {version.native_id} only with a section for {tag}"
+            return text[section.start:section.end]
         case _:
             return None
 

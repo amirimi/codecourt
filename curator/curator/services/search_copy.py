@@ -11,7 +11,7 @@ from curator.services.ports import CopyRefused, Model, ModelLimited, ModelOutput
 from curator.services.rulebook import prompt
 
 COPY_PROMPT = "search_copy"
-COPY_TOKENS = 600
+COPY_TOKENS = 4_000
 COPY_SECONDS = 120.0
 ATTEMPTS = 2
 

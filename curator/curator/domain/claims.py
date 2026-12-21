@@ -33,13 +33,14 @@ from curator.domain.contracts import (
     short_id,
 )
 from curator.domain.observed import DECIDING, target_path
+from curator.domain.release_notes import is_underline, release_section
 
 
 MAX_SPAN = 320
 SENTENCE_BREAK = re.compile(r"(?<=[.?!])(?<!e\.g\.)(?<!i\.e\.)\s+")
 HEADING = re.compile(r"^(?:\*\*[^*]+\*\*|\d+\.\d+(?:\.\d+)?\s+\(.*\))$")
 BULLET = re.compile(r"^(?:[-*]|\d+\.)\s+")
-RELEASE_HEADER = re.compile(r"^\d+\.\d+(?:\.\d+)?(?:[a-z]+\d*)?\s+(?:\(|-\s)", re.MULTILINE)
+MARKUP = re.compile(r"^(?:\.\.\s|:[\w -]+:\s)")
 FACT_RELATIONSHIPS = ("closes", "references", "corrects", "introduces", "releases", "reverts")
 FACT_STATES = ("explicit", "corroborated")
 
@@ -52,19 +53,22 @@ def is_prose_line(line: str, fenced: bool, continuing: bool) -> bool:
         return False
     if line.startswith("    ") and not continuing:
         return False
-    return bool(set(stripped) - set("-="))
+    return MARKUP.match(line) is None and not is_underline(line) and bool(set(stripped) - set("-="))
 
 
 def paragraphs(text: str, start: int, end: int) -> Iterator[tuple[int, int]]:
-    """Prose paragraphs between two offsets, skipping fenced code, headings, tables and indented code."""
+    """Prose paragraphs between two offsets, skipping fenced code, headings, tables, indented code and the directives
+    and fields of reStructuredText."""
     fenced = False
     offset = start
     block_start: int | None = None
-    for line in text[start:end].splitlines(keepends=True):
+    lines = text[start:end].splitlines(keepends=True)
+    for index, line in enumerate(lines):
         stripped = line.strip()
         if stripped.startswith("```"):
             fenced = not fenced
-        prose = is_prose_line(line, fenced, block_start is not None)
+        titled = is_underline("".join(lines[index + 1:index + 2]))
+        prose = not titled and is_prose_line(line, fenced, block_start is not None)
         if prose and block_start is None:
             block_start = offset
         if not prose and block_start is not None:
@@ -105,20 +109,6 @@ def segments(text: str, start: int, end: int) -> tuple[tuple[int, int], ...]:
             if 3 <= right - left <= MAX_SPAN and HEADING.match(text[left:right]) is None:
                 found.append((left, right))
     return tuple(found)
-
-
-def release_section(text: str, tag: str) -> tuple[int, int]:
-    """The offsets of the history file's section for one version, or the whole text when it has none. A header is the
-    version at the start of a line, then its date in brackets as Requests writes it, or after a dash as packaging
-    does."""
-    version = re.escape(tag.removeprefix("v"))
-    header = re.search(rf"^{version}\s+(?:\(|-\s)", text, re.MULTILINE)
-    if header is None:
-        return 0, len(text)
-    following = RELEASE_HEADER.search(text, header.end())
-    if following is None:
-        return header.start(), len(text)
-    return header.start(), following.start()
 
 
 def version_label(version: ArtifactVersion) -> str:
@@ -303,7 +293,9 @@ def attributed_claims(episode: Episode, source: ArtifactVersion, texts: dict[str
     start, end = 0, len(text)
     tag = release_of(episode, source.id)
     if tag is not None:
-        start, end = release_section(text, tag)
+        section = release_section(text, tag)
+        assert section is not None, f"assembly quotes {source.native_id} only with a section for {tag}"
+        start, end = section.body, section.end
     found = []
     for left, right in segments(text, start, end):
         span = text[left:right]
