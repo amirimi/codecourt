@@ -16,3 +16,4 @@ next_step:
   note: Real changes from other projects, with their recorded outcomes.
 cases:
 - grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi
+- grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than

@@ -1,0 +1,51 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_0da17b9df3c7f64e",
+      "target": "credentials/alts/internal/handshaker/handshaker_test.go::s.TestClientHandshake"
+    },
+    {
+      "id": "pt_8abbf5a36ce2a467",
+      "target": "credentials/alts/internal/handshaker/handshaker_test.go::s.TestServerHandshake"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "4f03f3ff32c983f2e9b030889041ff9d5ffb6aeb",
+      "files": {
+        "handshaker.before.go": "1c68cbbbfb9b7e643f62c114490763988d3c18797e7cf0419aef56e16a64b100"
+      },
+      "results": {
+        "pt_0da17b9df3c7f64e": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_8abbf5a36ce2a467": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "ca8ce6693820750a51e758dec7096e66bc1f8880",
+      "files": {
+        "handshaker.after.go": "b72c42522433a4f26760180a022eaedeac9eaf80ee2c5937ba64eac51813f586"
+      },
+      "results": {
+        "pt_0da17b9df3c7f64e": {
+          "outcome": "failed",
+          "exception": null,
+          "repeats": 2
+        },
+        "pt_8abbf5a36ce2a467": {
+          "outcome": "failed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    }
+  }
+}
