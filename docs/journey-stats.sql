@@ -137,7 +137,8 @@ WITH members (journey_key, case_key) AS (
         ('grpc-go-connections', 'grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver'),
         ('grpc-go-connections', 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
         ('kombu-messages', 'kombu-2134-feature-urllib3-instead-of-curl'),
-        ('pydantic-models', 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods')
+        ('pydantic-models', 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
+        ('grpc-go-connections-2', 'grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -200,7 +201,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('grpc-go-connections', 1, 'grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver'),
         ('grpc-go-connections', 2, 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
         ('kombu-messages', 1, 'kombu-2134-feature-urllib3-instead-of-curl'),
-        ('pydantic-models', 1, 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods')
+        ('pydantic-models', 1, 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
+        ('grpc-go-connections-2', 1, 'grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi')
 )
 SELECT
     p.journey_key,

@@ -198,3 +198,7 @@ cases:
     title: "Pydantic PR 11957: no classmethod for after validators"
     description: "The change stops converting after-mode model validators to class methods by signature. You decide whether to ship it or keep converting every mode."
     published: 2026-12-21
+  grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi:
+    title: "grpc-go PR 6884: queue ALTS handshakes at the limit"
+    description: "The change makes ALTS handshakes wait for a slot at the limit instead of failing. You decide whether to queue them or keep dropping."
+    published: 2026-12-21
