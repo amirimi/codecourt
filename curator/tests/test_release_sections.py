@@ -4,10 +4,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from curator.domain.claims import line_around, names_someone, release_segments, says_nothing, segments
-from curator.domain.evidence_text import saved_text
+from curator.domain.claims import names_someone, release_segments, says_nothing, segments
+from curator.domain.evidence_text import item_around, saved_text
 from curator.domain.release_notes import release_date, release_section
-from curator.services.compose.reveal import names_pull, shown_before
+from curator.services.compose.reveal import named_first, names_pull, shown_before
 
 REQUESTS = "2.20.1 (2018-11-08)\n-------------------\n\n- Fixed a bug.\n\n2.20.0 (2018-10-18)\n-------------------\n\n- Older.\n"
 PACKAGING = "26.3 - 2026-08-03\n~~~~\n* Fix tags.\n\n26.2 - 2026-04-24\n~~~~\n* Older.\n\n26.0rc3 - 2026-01-15\n* Candidate.\n"
@@ -153,12 +153,40 @@ def test_a_handle_or_a_user_role_names_someone():
     assert not names_someone("Fixed a race in the connector")
 
 
-def test_a_credited_sentence_keeps_the_rest_of_its_line_for_finding_its_pull_request():
+def test_a_credited_sentence_keeps_the_rest_of_its_item_for_finding_its_pull_request():
     section = release_section(CREDITED, "v2.12.0a1")
     assert section is not None
     left, right = release_segments(CREDITED, section.body, section.end)[1]
-    assert "#11957" in line_around(CREDITED, left, right)
-    assert "#11958" not in line_around(CREDITED, left, right)
+    assert "#11957" in item_around(CREDITED, left, right)
+    assert "#11958" not in item_around(CREDITED, left, right)
+
+
+ATTRS = """21.1.0 (2021-05-06)
+-------------------
+
+- Added forgotten ``attr.Attribute.evolve()`` to type stubs.
+  `#752 <https://github.com/python-attrs/attrs/issues/752>`_
+- ``attrs.evolve()`` now works recursively with nested ``attrs`` classes.
+  `#759 <https://github.com/python-attrs/attrs/issues/759>`_
+"""
+
+
+def test_a_sentence_finds_the_pull_request_its_item_names_on_the_next_line():
+    left = ATTRS.index("``attrs.evolve()``")
+    right = ATTRS.index("classes.") + len("classes.")
+    assert "#759" in item_around(ATTRS, left, right)
+    assert "#752" not in item_around(ATTRS, left, right)
+
+
+def test_a_sentence_outside_a_list_finds_only_its_own_line():
+    text = "Intro line.\nSee #12 for details.\nNothing about #13.\n"
+    left = text.index("See")
+    assert item_around(text, left, left + 3) == "See #12 for details."
+
+
+def test_a_spoken_sentence_goes_before_a_bare_link_that_names_the_pull_request():
+    assert named_first([4, 5], [2, 3, 4, 5], {5}) == [4, 5, 2, 3]
+    assert named_first([5, 4], [2, 4, 5], {5}) == [4, 5, 2]
 
 
 def test_a_pull_request_number_matches_whole():

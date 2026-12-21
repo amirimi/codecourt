@@ -214,6 +214,21 @@ def list_items(text: str, start: int, end: int) -> tuple[tuple[int, int], ...]:
     return tuple(items)
 
 
+def item_around(text: str, left: int, right: int) -> str:
+    """The list item that holds a span, or the span's own line outside a list. A changelog may name the pull request
+    a sentence came from on its item's next line."""
+    for start, end in paragraph_spans(text):
+        if start <= left < end:
+            for item_start, item_end in list_items(text, start, end):
+                if item_start <= left < item_end:
+                    return text[item_start:item_end].rstrip("\n")
+    line_start = text.rfind("\n", 0, left) + 1
+    line_end = text.find("\n", right)
+    if line_end == -1:
+        line_end = len(text)
+    return text[line_start:line_end]
+
+
 def overlaps(start: int, end: int, ranges: list[tuple[int, int]]) -> bool:
     return any(start < quote_end and quote_start < end for quote_start, quote_end in ranges)
 

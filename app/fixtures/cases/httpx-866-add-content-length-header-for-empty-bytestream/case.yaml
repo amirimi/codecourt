@@ -65,7 +65,7 @@ unwind:
   - label: Release notes
     url: https://github.com/encode/httpx/blob/bed3d8bd38e0271607013510c216cb94979918b9/CHANGELOG.md
     file: CHANGELOG-0.13.0.dev0.md
-    quote: All notable changes to this project will be documented in this file.
+    quote: The 0.13.0.dev0 is a *pre-release* version.
 provenance:
   kind: adapted
   source_label: encode/httpx pull request 866

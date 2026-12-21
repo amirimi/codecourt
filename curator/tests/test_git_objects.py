@@ -87,3 +87,27 @@ def empty_commit(clone: Path) -> str:
     tree = subprocess.run(["git", "-C", str(clone), "hash-object", "-t", "tree", "-w", "--stdin"], input=b"", capture_output=True, check=True).stdout.decode().strip()
     environment = {"GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": "a@example.com", "GIT_COMMITTER_NAME": "a", "GIT_COMMITTER_EMAIL": "a@example.com"}
     return subprocess.run(["git", "-C", str(clone), "commit-tree", tree, "-m", "older head"], capture_output=True, check=True, env=environment).stdout.decode().strip()
+
+
+def linked_clone(root: Path) -> tuple[Path, str]:
+    work = root / "work"
+    (work / "docs").mkdir(parents=True)
+    (work / "docs" / "release-notes.md").write_text("## 0.43.0\n\n* Emit `http.disconnect` (#2829)\n")
+    (work / "CHANGELOG.md").symlink_to("docs/release-notes.md")
+    (work / "LOOP.md").symlink_to("LOOP.md")
+    subprocess.run(["git", "-C", str(work), "init", "--quiet"], check=True)
+    subprocess.run(["git", "-C", str(work), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(work), "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "--quiet", "-m", "notes"], check=True)
+    head = subprocess.run(["git", "-C", str(work), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    return work / ".git", head
+
+
+def test_a_symlinked_file_reads_as_the_file_it_points_to(tmp_path):
+    clone, head = linked_clone(tmp_path)
+    assert LiveGit(clone).blob(head, "CHANGELOG.md") == b"## 0.43.0\n\n* Emit `http.disconnect` (#2829)\n"
+
+
+def test_a_symlink_that_never_reaches_a_file_reads_as_absent(tmp_path):
+    clone, head = linked_clone(tmp_path)
+    assert LiveGit(clone).blob(head, "LOOP.md") is None
+    assert LiveGit(clone).blob(head, "MISSING.md") is None

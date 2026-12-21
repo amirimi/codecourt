@@ -7,6 +7,7 @@ answer, and every blob's bytes, in the store's git journal, so the replay adapte
 from __future__ import annotations
 
 import json
+import posixpath
 import subprocess
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -29,6 +30,8 @@ SAFE_CONFIG = (
 GIT_SECONDS = 300
 FETCH_SECONDS = 120.0
 NO_LAZY_FETCH = ("env", "GIT_NO_LAZY_FETCH=1")
+LINK_HOPS = 8
+SYMLINK_MODE = b"120000 "
 
 
 class GitFailed(RuntimeError):
@@ -109,12 +112,21 @@ class LiveGit:
         )
 
     def blob(self, commit: str, path: str) -> bytes | None:
+        """The bytes of a file at a commit. A symlink reads as the file it points to, as a checkout would show it, so a
+        history file kept as a link to the release notes reads as those notes."""
         if not self.ensure(commit):
             return None
-        finished = git(self.clone, ["cat-file", "blob", f"{commit}:{path}"], allow_failure=True)
-        if finished.returncode != 0:
-            return None
-        return finished.stdout
+        for _ in range(LINK_HOPS):
+            listed = git(self.clone, ["ls-tree", commit, "--", path], allow_failure=True)
+            if listed.returncode != 0 or not listed.stdout:
+                return None
+            finished = git(self.clone, ["cat-file", "blob", f"{commit}:{path}"], allow_failure=True)
+            if finished.returncode != 0:
+                return None
+            if not listed.stdout.startswith(SYMLINK_MODE):
+                return finished.stdout
+            path = posixpath.normpath(posixpath.join(posixpath.dirname(path), finished.stdout.decode()))
+        return None
 
     def changed_paths(self, commit: str, parent: str) -> tuple[str, ...]:
         output = self.run(["diff-tree", "--no-commit-id", "--name-only", "-r", "--no-renames", parent, commit])
