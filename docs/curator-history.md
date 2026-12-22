@@ -47,12 +47,12 @@ Rulebook version 4 changed seven rules after the owner read a standalone repair,
 - Every behaviour change gets a trajectory by fixed rules: `reverted`, `fixed`, `changed_again`, `held` or `unknown`. A change that was fixed or reverted is framed by the lineage family, and a change that held by the held family under the selection rule in [section 3](curator.md#3-families). Every other change stops with its trajectory as the reason before any model request.
 - Every option's response binds an observation, an absence or a quoted position, and gate R1 refuses one that states only a merge or a release ([section 10](curator.md#10-gates)). The fallback templates follow.
 - The entry gains a context of at most three sentences on what the code is for and how callers reach it, and the blind review gains B5 ([section 9](curator.md#9-planning-the-journey)).
-- LiCode's diff keeps every enclosing signature in view, so the patch a case serves spans each file whole.
+- CodeCourt's diff keeps every enclosing signature in view, so the patch a case serves spans each file whole.
 - A model job key hashes only `policy.yaml`'s `model` section.
 
 ## 2. What was verified while writing this
 
-These checks ran on 13 November 2026 against a blobless clone of `psf/requests` and the LiCode fixtures. They used git only. The GitHub REST and GraphQL APIs and the public events archive could not be reached from the session, so the review timestamps the 31 October plan recorded are repeated here unverified and marked so.
+These checks ran on 13 November 2026 against a blobless clone of `psf/requests` and the CodeCourt fixtures. They used git only. The GitHub REST and GraphQL APIs and the public events archive could not be reached from the session, so the review timestamps the 31 October plan recorded are repeated here unverified and marked so.
 
 | Question | Result |
 | --- | --- |
@@ -87,7 +87,7 @@ The same rules show a leak in the hand-written `redirect-auth-root-uri`. Its `re
 
 ## 3. What the refactor removed
 
-On 5 December 2026 the owner set LiCode in maintenance mode, and a refactor turned the curator into a pipeline that adds new challenges and never edits the catalogue on `main`. Five things went with that.
+On 5 December 2026 the owner set CodeCourt in maintenance mode, and a refactor turned the curator into a pipeline that adds new challenges and never edits the catalogue on `main`. Five things went with that.
 
 - **Auto mode.** It would have merged a delivery once CI passed, after a family qualified on ten audited shadow journeys and a profile on three of its own. Nothing ever qualified, and every delivery is now a pull request the owner merges or closes. `modes`, `auto_qualified` and `auto_episodes_per_week` left `policy.yaml`, and an `unsure` second review passes P8 and heads the pull request.
 - **Delivery blocks on editorial flags and templated responses.** Every challenge written on 22 November carried a flag, and three rebuilds of the reference from the same inputs raised flags twice and none once. Both now head the pull request as review notes.
@@ -105,13 +105,13 @@ The coordinator freezes the contracts and captures the reference episode's respo
 | --- | --- | --- |
 | M0 | `contracts.py` with the plan and family records, the registry holding F1 and F2, `policy.yaml`, the Requests profile, the abstention reasons, golden captures of every response the reference episode needs, and probes P1 to P3 below | The contracts load the golden files, P1 to P3 have recorded answers, and the stub-family test of [section 15](curator.md#15-acceptance) passes against hand-built records |
 | M1 | Store, sources, the harness (A1), the sandbox, probe proposal from test diffs, attribution, `assemble`, discovery, the four profiles of the unseen run, then probe P4 | From the seed alone and offline, the reference table, attribution, relationships, events and releases match [section 15](curator.md#15-acceptance), and P4 has a recorded answer |
-| M2 | `cut`, `distil`, the F1 and F2 skeleton, `frame`, `reveal`, both reviews, `validate`, the signals and the editorial read, the `licode_case` adapter, `write` | The two reference plans validate and render into a scratch copy of the fixtures from which the two hand-written redirect cases were removed, so K1 does not drop them. The cases pass `check_fixtures`, and each mutation test in the table fails its gate |
+| M2 | `cut`, `distil`, the F1 and F2 skeleton, `frame`, `reveal`, both reviews, `validate`, the signals and the editorial read, the `codecourt_case` adapter, `write` | The two reference plans validate and render into a scratch copy of the fixtures from which the two hand-written redirect cases were removed, so K1 does not drop them. The cases pass `check_fixtures`, and each mutation test in the table fails its gate |
 | M2b | Rulebook 3 on the development profiles: F3, hunks inside a member, repair by slot with fallbacks, the 48-month window, and the two asynchronous development profiles | Two replays with no model report how many of the 53 discriminating development fixes fit as F3, how many of them stop with `no_report`, and how many of the 13 size stops fit with hunks. Every rulebook 3 prompt change is made before the reference pair is recorded again, once. Then, with policy and prompts frozen, development yields three passing journeys from two repositories, a pair counting as one. After the first 10 journeys composed under rulebook 3, the build stops and reports the pass count, the cost per composed journey, and the refusals by slot, and spends nothing further when none of the 10 passed. Development model spend is capped at 20 US dollars in all, the unseen run keeps its own 15, and an episode keeps its 1.50 |
 | M3 | The unseen run, after M2b | The run's report exists and meets its condition, or expansion stops with the report |
 | M4 | A2, A4, A5, `deliver` in shadow mode, the workflow, the publish token, then probe P5 | A shadow pull request holding one unseen pair passes CI with no hand edit, the pair loads on the local site, and P5 has a recorded answer |
 | M5 | A3, the fidelity audit and human reading records, reader figures, withdrawal, revision | A case is read, audited, withdrawn and revised on the local stack with a kept call still readable |
 | M6 | Auto mode for the lineage family on the profiles that meet the conditions of [section 13](curator.md#13-publication-audit-and-withdrawal) | A journey is merged and deployed with nobody acting |
-| M7 | Further families from [section 3](curator.md#3-families), each with its record, evidence builder, skeleton and an acceptance table added to this file first. The second sandbox tier, probes from reports and from the model, A6, `archive_event`. A second adapter or an app change, when a family's plans do not fit `licode_case` | Each passes its own acceptance table and starts in shadow |
+| M7 | Further families from [section 3](curator.md#3-families), each with its record, evidence builder, skeleton and an acceptance table added to this file first. The second sandbox tier, probes from reports and from the model, A6, `archive_event`. A second adapter or an app change, when a family's plans do not fit `codecourt_case` | Each passes its own acceptance table and starts in shadow |
 
 | Worker | Owns | Builds against |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ The coordinator freezes the contracts and captures the reference episode's respo
 | A, store and sources | `adapters/store.py`, `github_rest.py`, `github_graphql.py`, `git_objects.py`, `services/fetch.py`, `discover.py` | The golden captures |
 | B, evidence | `app/evidence_harness.py` with the coordinator, `curator/sandbox/`, `adapters/sandbox.py`, `domain/attribution.py`, `services/observe.py`, `assemble.py` | Blobs from the golden clone |
 | C, planning | `domain/cut.py`, `elision.py`, `plan.py`, `prose.py`, `adapters/model.py`, `services/compose.py`, `prompts/` | A frozen `Episode` file for the reference episode, and recorded model replies |
-| D, validation and delivery | `domain/gates.py`, `services/validate.py`, `evaluate.py`, `adapters/licode_case.py`, `write.py`, `publish.py`, `audit.py`, `adapters/forge.py`, `tests/acceptance/` | Hand-built valid and invalid plans, never C's output as its oracle |
+| D, validation and delivery | `domain/gates.py`, `services/validate.py`, `evaluate.py`, `adapters/codecourt_case.py`, `write.py`, `publish.py`, `audit.py`, `adapters/forge.py`, `tests/acceptance/` | Hand-built valid and invalid plans, never C's output as its oracle |
 
 A to D start after M0. B and C use an in-memory store until A's lands. No worker changes a contract. A needed change goes to the coordinator, who changes the contract, this file and the golden files together.
 

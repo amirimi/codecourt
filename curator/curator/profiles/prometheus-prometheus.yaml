@@ -16,8 +16,8 @@ stdlib_allow: []
 tracks:
   - key: prometheus-metrics
     paths: [scrape/scrape.go, scrape/manager.go, storage/merge.go, storage/series.go, storage/remote/codec.go, storage/remote/write.go, storage/remote/queue_manager.go, storage/remote/otlptranslator/prometheusremotewrite/helper.go, tsdb/head.go, tsdb/db.go, tsdb/agent/db.go, tsdb/index/postings.go, tsdb/wlog/watcher.go, model/labels/labels.go, model/labels/regexp.go, promql/engine.go, rules/alerting.go, notifier/manager.go, web/api/v1/api.go, cmd/promtool/main.go, cmd/prometheus/main.go]
-    title: What Prometheus keeps of a metric
-    destination: Review Prometheus changes and say which samples it scrapes, stores, queries and sends on.
-    introduction: Changes to the parts of Prometheus that scrape targets, store samples, match labels and answer queries. Each shows the real code with the plumbing cut away.
-    topics: [go, monitoring, time-series]
+    topics: [go, monitoring]
+    themes:
+      time-series: [series, sample, histogram, tsdb]
+      service-discovery: [discovery, discovered]
 default_track: prometheus-metrics

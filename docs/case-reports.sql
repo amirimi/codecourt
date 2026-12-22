@@ -1,7 +1,7 @@
 -- Case reports, read straight from the database.
 --
 -- Run one query at a time, for example:
---   docker compose exec database psql -U licode -d licode
+--   docker compose exec database psql -U codecourt -d codecourt
 -- and paste the block under the name you want. Each block starts with a `-- name:` line and ends with a semicolon.
 --
 -- Sources. `case_reports` holds one report per kept call, and each report names the call's attempt. Reasons are

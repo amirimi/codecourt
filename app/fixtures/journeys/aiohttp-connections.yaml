@@ -1,8 +1,8 @@
 key: aiohttp-connections
-title: What aiohttp sends and reads
-destination: Review aiohttp changes and say what each side of the connection sends, reads or routes.
-introduction: Changes to the parts of aiohttp that build requests, read responses and WebSocket frames, and match URLs to
-  handlers. Each shows the real code with the plumbing cut away.
+title: Reading WebSocket control frames in aiohttp
+destination: Say which flag bits a frame reader must refuse and which it may ignore.
+introduction: A WebSocket frame opens with a few flag bits, and extensions give some of them a meaning. This change makes
+  aiohttp ignore one of those bits on control frames, where its parser had raised a protocol error.
 service:
 - name: feed_data
   signature: 'def feed_data(self, data: bytes | bytearray | memoryview) -> tuple[bool, bytes]:'
@@ -12,7 +12,6 @@ topics:
 - python
 - aiohttp
 - asyncio
-- http
 - websocket
 next_step:
   label: Review historical changes

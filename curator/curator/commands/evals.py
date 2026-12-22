@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 
 from curator.adapters.http import utc_now
-from curator.adapters.licode_contract import Checkout, open_checkout
+from curator.adapters.codecourt_contract import Checkout, open_checkout
 from curator.adapters.model import Exchanger
 from curator.adapters.package_data import policy_file
 from curator.adapters.store import FileStore, WriterLock
@@ -18,7 +18,7 @@ from curator.commands.wiring import (
     CommandStopped,
     policy_and_profile,
     home,
-    licode_target,
+    codecourt_target,
     live_model,
     recorded_time,
     replay_adapters,
@@ -42,7 +42,7 @@ def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, mode
     _, profile = policy_and_profile(profile_key)
 
     def build(number: int, store: FileStore, tree: Path, cap: float) -> BuildRun:
-        target = licode_target(store, checkout, profile)
+        target = codecourt_target(store, checkout, profile)
         at = original.clock or recorded_time(store)
         adapters = replay_adapters(store, profile, target, at, frozenset(original.closed))
         if model is not None:
@@ -85,9 +85,9 @@ def eval_model(live: bool, policy: Policy, via: ModelRoute) -> Exchanger | None:
 
 
 def eval_plan(store: FileStore, arguments: argparse.Namespace, source: str, runs: int, live: bool) -> EvalPlan:
-    if arguments.licode is None:
-        raise CommandStopped("an eval builds cases, so give it --licode <checkout>")
-    checkout = open_checkout(arguments.licode)
+    if arguments.codecourt is None:
+        raise CommandStopped("an eval builds cases, so give it --codecourt <checkout>")
+    checkout = open_checkout(arguments.codecourt)
     original = store.manifest(source)
     if original is None:
         raise CommandStopped(f"the store at {store.root} holds no run {source}")

@@ -1,8 +1,8 @@
 key: httpx-requests
-title: What HTTPX sends
-destination: Review HTTPX changes and say what each request sends and what each response returns.
-introduction: Changes to the parts of HTTPX that build requests and read responses. Each shows the real code with the plumbing
-  cut away.
+title: What HTTPX sends for an empty body
+destination: Say which headers a request carries when its body is empty.
+introduction: HTTPX works out the headers that describe a body from the content it is given. This change sends a length for
+  an empty byte body, which had produced no header at all.
 service:
 - name: get_headers
   signature: 'def get_headers(self) -> typing.Dict[str, str]:'

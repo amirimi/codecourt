@@ -1,0 +1,17 @@
+{% for section in page.sections %}
+<section{% if section.anchor %} id="{{ section.anchor }}"{% endif %}>
+  {% if section.heading %}
+  <h2>{{ section.heading | inline_code }}</h2>
+  {% endif %}
+  {% for block in section.blocks %}
+  {% if block.code is defined %}
+  <figure>
+    <figcaption>{{ block.label }}</figcaption>
+    <pre><code>{{ block.code }}</code></pre>
+  </figure>
+  {% else %}
+  <p>{% for segment in block.segments %}{% if segment.href %}<a href="{{ segment.href }}">{{ segment.text | inline_code }}</a>{% else %}{{ segment.text | inline_code }}{% endif %}{% endfor %}</p>
+  {% endif %}
+  {% endfor %}
+</section>
+{% endfor %}

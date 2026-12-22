@@ -16,10 +16,10 @@ from curator.domain.policy import Policy
 from curator.services.briefs import Material
 from curator.services.compose.session import Composer, load_prompts
 from curator.services.ports import Answer, ModelRequest
-from tests.reference_episode import LICODE_CAPACITY, Reference
+from tests.reference_episode import CODECOURT_CAPACITY, Reference
 
 
-TARGET = "licode_case"
+TARGET = "codecourt_case"
 ONE_CALL = Usage(requests=1, bytes=0, input_tokens=1000, output_tokens=200, seconds=0.0, sandbox_seconds=0.0, cost_usd=0.004)
 
 
@@ -46,7 +46,7 @@ class NoPartials:
 
 
 def composer(model: object, policy: Policy, limits: SlotLimits) -> Composer:
-    return Composer(model=model, meter=meter(policy), limits=limits, target=TARGET, prompts=load_prompts(), policy=policy, capacity=LICODE_CAPACITY, partials=NoPartials())
+    return Composer(model=model, meter=meter(policy), limits=limits, target=TARGET, prompts=load_prompts(), policy=policy, capacity=CODECOURT_CAPACITY, partials=NoPartials())
 
 
 @dataclass

@@ -1,21 +1,23 @@
-<main class="prerender">
-  <p><a href="/journeys/{{ journey.key }}">{{ journey.title }}</a></p>
-  <p>{{ case.repository }} · {{ case.language }}</p>
-  <h1>{{ case.title }}</h1>
-  <p>{{ case.situation | inline_code }}</p>
-  {% if case.context %}
-  <p>{{ case.context | inline_code }}</p>
-  {% endif %}
-  <pre><code>{{ patch }}</code></pre>
-  <ul>
-    {% for direction in case.directions %}
-    <li><strong>{{ direction.label | inline_code }}</strong> {{ direction.detail | inline_code }}</li>
-    {% endfor %}
-  </ul>
-  {% for view in case.views %}
-  <section>
-    <h2>{{ view.label }}: {{ view.path }}</h2>
-    <pre><code>{{ view.source }}</code></pre>
-  </section>
+{% extends "public.html" %}
+{% block main %}
+<p><a href="/journeys/{{ journey.key }}">{{ journey.title }}</a></p>
+<p>{{ case.repository }} · {{ case.language }}</p>
+<h1>{{ case.title | inline_code }}</h1>
+<p>{{ case.situation | inline_code }}</p>
+{% if case.context %}
+<p>{{ case.context | inline_code }}</p>
+{% endif %}
+<pre><code>{{ patch }}</code></pre>
+<ul>
+  {% for direction in case.directions %}
+  <li><strong>{{ direction.label | inline_code }}</strong> {{ direction.detail | inline_code }}</li>
   {% endfor %}
-</main>
+</ul>
+{% for view in case.views %}
+<section>
+  <h2>{{ view.label }}: {{ view.path }}</h2>
+  <pre><code>{{ view.source }}</code></pre>
+</section>
+{% endfor %}
+{% endblock %}
+{% block footer %}{% endblock %}

@@ -4,12 +4,12 @@ import {CheckIcon, ChevronRightIcon, PlusIcon} from '@primer/octicons-react'
 import type {AddAnswer, OfferedTopic, TopicGroup, TopicLabel} from '../../types'
 
 const ROW_LABEL = 'Your topics'
-const OPEN_GROUPS: TopicGroup[] = ['repositories', 'licode']
+const OPEN_GROUPS: TopicGroup[] = ['repositories', 'codecourt']
 const TRAILING_CLASS = 'topic-chips-trailing'
 
 const GROUP_LABELS: Record<TopicGroup, string> = {
   repositories: 'In your repositories',
-  licode: 'On LiCode',
+  codecourt: 'On CodeCourt',
   more: 'More from your repositories',
   added: 'Added by you',
 }
@@ -222,7 +222,7 @@ function AddTopic({limit, onAdd}: {limit?: string; onAdd: Add}) {
 
 /**
  * Topics as toggles. A chosen topic sits in the row at the top, which ends in the chip for typing one, and leaves its
- * group until it is removed. The main topics and LiCode's own stay open, the rest of a person's repository tags wait
+ * group until it is removed. The main topics and CodeCourt's own stay open, the rest of a person's repository tags wait
  * behind a collapsed line, and topics added by hand come last. Every change is named in a status line for screen
  * readers. Chips that would pass the saving limit stay focusable, because focus can land on one, and do nothing.
  */

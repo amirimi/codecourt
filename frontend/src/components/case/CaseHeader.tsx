@@ -37,7 +37,7 @@ export function CaseHeader({journey, journeyCase, total, action}: Props) {
             {journey.title} · {journeyCase.position} of {total}
           </InternalLink>
           <h1 className="case-header-title" title={plain(intro.heading)}>
-            {intro.heading}
+            <InlineCode text={intro.heading} />
           </h1>
         </div>
         <div className="case-header-action">{action}</div>

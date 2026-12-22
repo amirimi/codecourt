@@ -1,4 +1,4 @@
-import {expect, test as base, type APIResponse, type Browser, type BrowserContext, type Locator, type Page, type Request, type Route} from '@playwright/test'
+import {expect, test as base, type APIRequestContext, type APIResponse, type Browser, type BrowserContext, type Locator, type Page, type Request, type Route} from '@playwright/test'
 
 export {expect}
 
@@ -78,7 +78,7 @@ export const GITHUB_AUTHORIZE = /^http:\/\/127\.0\.0\.1:9500\/login\/oauth\/auth
 export async function throughGitHub(page: Page, login: string) {
   await expect(page).toHaveURL(GITHUB_AUTHORIZE)
   await page.getByRole('textbox', {name: 'GitHub login'}).fill(login)
-  await page.getByRole('button', {name: 'Authorize LiCode'}).click()
+  await page.getByRole('button', {name: 'Authorize CodeCourt'}).click()
 }
 
 export async function chooseInDialog(page: Page) {
@@ -207,4 +207,25 @@ export async function openHistory(page: Page) {
     await page.locator('header').getByRole('link', {name: 'History'}).click()
   }
   await expect(page).toHaveURL(/\/history$/)
+}
+
+/** Wait until the app has taken the page over from the one the server wrote. */
+export async function interactive(page: Page) {
+  await expect(page.locator('.prerender')).toHaveCount(0)
+}
+
+/** Every public address, as the site lists them for crawlers. */
+export async function sitemapPaths(request: APIRequestContext) {
+  const sitemap = await (await request.get('/sitemap.xml')).text()
+  return [...sitemap.matchAll(/<loc>[a-z]+:\/\/[^/]+([^<]*)<\/loc>/g)].map((match) => match[1])
+}
+
+export function sidewaysOverflow(page: Page) {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+}
+
+/** How many topics the site offers someone with no GitHub: every tag its journeys carry, up to the most it lists. */
+export async function offeredTopics(page: Page) {
+  const {topics} = (await (await page.request.get('/api/account/topics')).json()) as {topics: Array<{group: string}>}
+  return topics.filter((topic) => topic.group === 'codecourt').length
 }

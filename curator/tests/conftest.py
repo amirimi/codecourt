@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from curator.adapters.licode_case import case_limits
-from curator.adapters.licode_contract import Checkout, open_checkout
-from curator.adapters.licode_environment import LicodeEnvironment
+from curator.adapters.codecourt_case import case_limits
+from curator.adapters.codecourt_contract import Checkout, open_checkout
+from curator.adapters.codecourt_environment import CodeCourtEnvironment
 from curator.adapters.package_data import policy_file, profile_file
 from curator.adapters.store import FileStore
 from curator.domain.contracts import SlotLimits
@@ -22,31 +22,31 @@ REFERENCE = GOLDEN / "requests-4851"
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    parser.addini("licode", "The LiCode checkout the suite renders and checks cases against, relative to the rootdir.")
-    parser.addoption("--licode", type=Path, default=None, help="The LiCode checkout, in place of the ini value.")
+    parser.addini("codecourt", "The CodeCourt checkout the suite renders and checks cases against, relative to the rootdir.")
+    parser.addoption("--codecourt", type=Path, default=None, help="The CodeCourt checkout, in place of the ini value.")
 
 
 @pytest.fixture(scope="session")
-def licode_main(pytestconfig: pytest.Config) -> Checkout:
-    given = pytestconfig.getoption("licode")
+def codecourt_main(pytestconfig: pytest.Config) -> Checkout:
+    given = pytestconfig.getoption("codecourt")
     if given is None:
-        given = pytestconfig.rootpath / str(pytestconfig.getini("licode"))
+        given = pytestconfig.rootpath / str(pytestconfig.getini("codecourt"))
     return open_checkout(given)
 
 
 @pytest.fixture(scope="session")
-def licode(licode_main: Checkout, tmp_path_factory: pytest.TempPathFactory) -> Checkout:
-    return pinned_checkout(licode_main, tmp_path_factory.mktemp("licode") / "checkout")
+def codecourt(codecourt_main: Checkout, tmp_path_factory: pytest.TempPathFactory) -> Checkout:
+    return pinned_checkout(codecourt_main, tmp_path_factory.mktemp("codecourt") / "checkout")
 
 
 @pytest.fixture(scope="session")
-def licode_python(licode: Checkout, tmp_path_factory: pytest.TempPathFactory) -> Path:
-    return LicodeEnvironment(tmp_path_factory.getbasetemp() / "licode-environment").python(licode)
+def codecourt_python(codecourt: Checkout, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return CodeCourtEnvironment(tmp_path_factory.getbasetemp() / "codecourt-environment").python(codecourt)
 
 
 @pytest.fixture(scope="session")
-def limits(licode: Checkout) -> SlotLimits:
-    return case_limits(licode.contract)
+def limits(codecourt: Checkout) -> SlotLimits:
+    return case_limits(codecourt.contract)
 
 
 @pytest.fixture(scope="session")

@@ -9,8 +9,8 @@ from tests.support.browser import BASE_URL
 
 
 WEBSITE_ID = "3f2b8c1e-4d5a-4b6c-9e7f-0a1b2c3d4e5f"
-ORIGIN = "https://licode.example.test"
-GATEWAY_URL = os.environ.get("LICODE_TEST_GATEWAY_URL", "http://gateway:8080")
+ORIGIN = "https://codecourt.example.test"
+GATEWAY_URL = os.environ.get("CODECOURT_TEST_GATEWAY_URL", "http://gateway:8080")
 
 
 def test_analytics_stays_off_without_a_website_id():
@@ -20,17 +20,17 @@ def test_analytics_stays_off_without_a_website_id():
 
 def test_a_website_id_must_be_a_uuid_and_needs_the_public_origin():
     with pytest.raises(ConfigurationError, match="UUID"):
-        load_config({"LICODE_UMAMI_WEBSITE_ID": "not-an-id", "LICODE_PUBLIC_ORIGIN": ORIGIN})
-    with pytest.raises(ConfigurationError, match="LICODE_PUBLIC_ORIGIN"):
-        load_config({"LICODE_UMAMI_WEBSITE_ID": WEBSITE_ID})
-    config = load_config({"LICODE_UMAMI_WEBSITE_ID": WEBSITE_ID.upper(), "LICODE_PUBLIC_ORIGIN": ORIGIN})
+        load_config({"CODECOURT_UMAMI_WEBSITE_ID": "not-an-id", "CODECOURT_PUBLIC_ORIGIN": ORIGIN})
+    with pytest.raises(ConfigurationError, match="CODECOURT_PUBLIC_ORIGIN"):
+        load_config({"CODECOURT_UMAMI_WEBSITE_ID": WEBSITE_ID})
+    config = load_config({"CODECOURT_UMAMI_WEBSITE_ID": WEBSITE_ID.upper(), "CODECOURT_PUBLIC_ORIGIN": ORIGIN})
     assert config.umami_website_id == WEBSITE_ID
 
 
-def test_the_tracker_loads_from_licode_counts_only_licode_and_scrubs_first():
+def test_the_tracker_loads_from_codecourt_counts_only_codecourt_and_scrubs_first():
     assert tracker_tag(WEBSITE_ID, ORIGIN) == (
         '<script defer src="/insights/s.js" data-website-id="3f2b8c1e-4d5a-4b6c-9e7f-0a1b2c3d4e5f" '
-        'data-domains="licode.example.test" data-before-send="licodeScrub"></script>'
+        'data-domains="codecourt.example.test" data-before-send="codeCourtScrub"></script>'
     )
 
 

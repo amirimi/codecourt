@@ -1,5 +1,5 @@
 import {type Page} from '@playwright/test'
-import {asReviewer, expect, keepCall, test} from './support'
+import {asReviewer, expect, interactive, keepCall, test} from './support'
 
 async function insideViewport(page: Page, name: string | RegExp, role: 'button' | 'link') {
   const header = page.locator('header.chrome')
@@ -139,6 +139,7 @@ test('colour names a role: teal points at code, amber marks history, indigo stay
 test('on a wide screen the header keeps one row with the links, the gear and the account button in order', async ({page}) => {
   await page.setViewportSize({width: 1280, height: 800})
   await page.goto('/')
+  await interactive(page)
   const header = page.locator('header.chrome')
   const height = await header.evaluate((element) => element.getBoundingClientRect().height)
   expect(Math.round(height)).toBe(49)

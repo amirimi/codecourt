@@ -97,7 +97,7 @@ def before_call_text(plan: Plan, case: Case) -> str:
 
 
 def check_after_call_words_stay_hidden(plan: Plan, case: Case) -> tuple[str, ...]:
-    """R6: an after-call scene's label and step titles appear nowhere before the call, as LiCode's page requires."""
+    """R6: an after-call scene's label and step titles appear nowhere before the call, as CodeCourt's page requires."""
     shown = before_call_text(plan, case)
     failures: list[str] = []
     for scene in plan.scenes:

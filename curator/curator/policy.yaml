@@ -80,7 +80,7 @@ go_sandbox:
   repeats: 2
   cache_bytes: 32212254720
 delivery:
-  repository: amirimi/licode
+  repository: amirimi/codecourt
   base: main
   remote: origin
   challenges: 2

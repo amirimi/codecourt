@@ -5,7 +5,7 @@ A tag is GitHub's topic format, lowercase letters, digits and hyphens, at most 5
 in the last two years yields its tags and its primary language. Each one is lowercased, folded through the alias table
 and dropped when it is a stop word. A direct dependency the snapshot recorded counts too, at half a point, when it
 names one of GitHub's featured topics, and a repository gives a topic at most one point. The alias table is GitHub's
-(`app/fixtures/topic_aliases.json`) with LiCode's own (`app/fixtures/topic_aliases_extra.yaml`) laid over it.
+(`app/fixtures/topic_aliases.json`) with CodeCourt's own (`app/fixtures/topic_aliases_extra.yaml`) laid over it.
 
 Every point is multiplied by its repository's recency, from 1.0 for a push today to 0.75 at the edge of the window.
 A tag's points are then multiplied by its weight, which grows with the number of public repositories carrying it. A
@@ -43,9 +43,9 @@ TAG = re.compile(r"^[a-z0-9][a-z0-9-]{0,49}$")
 NOT_TAG = re.compile(r"[^a-z0-9]+")
 
 TagRefusal = Literal["format", "stop_word"]
-TopicGroup = Literal["repositories", "licode", "more", "added"]
-CandidateSource = Literal["github", "licode"]
-GROUP_ORDER: tuple[TopicGroup, ...] = ("repositories", "licode", "more", "added")
+TopicGroup = Literal["repositories", "codecourt", "more", "added"]
+CandidateSource = Literal["github", "codecourt"]
+GROUP_ORDER: tuple[TopicGroup, ...] = ("repositories", "codecourt", "more", "added")
 
 
 @dataclass(frozen=True)
@@ -91,7 +91,7 @@ class Candidates:
 
 
 def load_tag_table(github: Path, extra: Path) -> TagTable:
-    """GitHub's names and aliases with LiCode's aliases laid over them, each LiCode alias pointing at a canonical tag."""
+    """GitHub's names and aliases with CodeCourt's aliases laid over them, each CodeCourt alias pointing at a canonical tag."""
     published = json.loads(github.read_text())
     own = yaml.safe_load(extra.read_text())
     github_aliases: dict[str, str] = published["aliases"]
@@ -255,8 +255,8 @@ def weighted(points: TagPoints, counts: Mapping[str, int]) -> dict[str, float]:
     return scores
 
 
-def licode_tags(catalog: Sequence[Sequence[str]]) -> list[str]:
-    """The tags LiCode's journeys use, those more of them use first, then by name."""
+def codecourt_tags(catalog: Sequence[Sequence[str]]) -> list[str]:
+    """The tags CodeCourt's journeys use, those more of them use first, then by name."""
     counts: dict[str, int] = {}
     for tags in catalog:
         for tag in dict.fromkeys(tags):
@@ -271,17 +271,17 @@ def offered(table: TagTable, tag: str, group: TopicGroup) -> OfferedTopic:
 def candidates(
     table: TagTable, points: TagPoints, catalog: Sequence[Sequence[str]], counts: Mapping[str, int]
 ) -> Candidates:
-    """The strongest tags up to the cap, the tags LiCode's catalog uses while the main list has room, then the rest."""
+    """The strongest tags up to the cap, the tags CodeCourt's catalog uses while the main list has room, then the rest."""
     scores = weighted(points, counts)
     ranked = strongest(scores, points.latest)
     main = ranked[:CANDIDATE_CAP]
     rest = ranked[CANDIDATE_CAP:]
     room = CANDIDATE_CAP - len(main)
-    licode = [tag for tag in licode_tags(catalog) if tag not in scores][:room]
+    codecourt = [tag for tag in codecourt_tags(catalog) if tag not in scores][:room]
     listed = [offered(table, tag, "repositories") for tag in main]
-    listed += [offered(table, tag, "licode") for tag in licode]
+    listed += [offered(table, tag, "codecourt") for tag in codecourt]
     listed += [offered(table, tag, "more") for tag in rest]
-    source: CandidateSource = "licode"
+    source: CandidateSource = "codecourt"
     if ranked:
         source = "github"
     return Candidates(topics=tuple(listed), preselected=tuple(main[:PRESELECTED]), source=source)

@@ -21,25 +21,25 @@ def probe(identifier: str, url: str) -> Probe:
 RUN = ProbeRun(revision="a" * 40, files={"pkg/mod.py": SOURCE}, probes=(probe("p1", "https://x.org:8443/"), probe("p2", "https://x.org/")))
 
 
-def test_the_local_sandbox_observes_each_probe_twice_and_agrees(licode):
-    first, second = LocalSandbox(harness=licode.harness(), stdlib_allow=ALLOW, repeats=2).observe(RUN)
+def test_the_local_sandbox_observes_each_probe_twice_and_agrees(codecourt):
+    first, second = LocalSandbox(harness=codecourt.harness(), stdlib_allow=ALLOW, repeats=2).observe(RUN)
     assert (first.probe_id, first.outcome, first.value, first.repeats) == ("p1", "value", 8443, 2)
     assert second.value is None and second.lines == (5,)
     assert first.used == {"pkg/mod.py": ((1, 1), (4, 5))}
-    assert first.harness_sha256 == harness_sha256(licode.harness()) and first.revision == RUN.revision
+    assert first.harness_sha256 == harness_sha256(codecourt.harness()) and first.revision == RUN.revision
 
 
-def test_a_missing_file_gives_absent(licode):
+def test_a_missing_file_gives_absent(codecourt):
     run = ProbeRun(revision="b" * 40, files={}, probes=(probe("p1", "x"),))
-    (observation,) = LocalSandbox(harness=licode.harness(), stdlib_allow=ALLOW, repeats=1).observe(run)
+    (observation,) = LocalSandbox(harness=codecourt.harness(), stdlib_allow=ALLOW, repeats=1).observe(run)
     assert observation.outcome == "absent"
 
 
-def test_recorded_results_replay_without_the_inner_sandbox(tmp_path, licode):
+def test_recorded_results_replay_without_the_inner_sandbox(tmp_path, codecourt):
     store = FileStore(tmp_path)
-    recording = RecordedSandbox(inner=LocalSandbox(harness=licode.harness(), stdlib_allow=ALLOW, repeats=1), store=store, run_id="r1", harness=harness_sha256(licode.harness()))
+    recording = RecordedSandbox(inner=LocalSandbox(harness=codecourt.harness(), stdlib_allow=ALLOW, repeats=1), store=store, run_id="r1", harness=harness_sha256(codecourt.harness()))
     recorded = recording.observe(RUN)
-    replay = RecordedSandbox(inner=None, store=FileStore(tmp_path), run_id="r2", harness=harness_sha256(licode.harness()))
+    replay = RecordedSandbox(inner=None, store=FileStore(tmp_path), run_id="r2", harness=harness_sha256(codecourt.harness()))
     assert replay.observe(RUN) == recorded
     changed = ProbeRun(revision=RUN.revision, files={"pkg/mod.py": SOURCE + b"\n"}, probes=RUN.probes)
     with pytest.raises(ReplayMiss):
@@ -55,7 +55,7 @@ def test_the_docker_command_has_no_network_a_read_only_root_and_no_privileges():
 
 
 @pytest.mark.live
-def test_the_docker_sandbox_gives_the_same_observations_as_the_local_twin(policy, licode):
-    docker = docker_sandbox(policy.sandbox, built_image(licode.root)).observe(RUN)
-    local = LocalSandbox(harness=licode.harness(), stdlib_allow=ALLOW, repeats=2).observe(RUN)
+def test_the_docker_sandbox_gives_the_same_observations_as_the_local_twin(policy, codecourt):
+    docker = docker_sandbox(policy.sandbox, built_image(codecourt.root)).observe(RUN)
+    local = LocalSandbox(harness=codecourt.harness(), stdlib_allow=ALLOW, repeats=2).observe(RUN)
     assert [(item.outcome, item.value, item.lines, item.used, item.repeats) for item in docker] == [(item.outcome, item.value, item.lines, item.used, item.repeats) for item in local]

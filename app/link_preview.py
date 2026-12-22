@@ -1,8 +1,8 @@
-"""Link preview cards: what a chat or social app shows when someone pastes a LiCode link.
+"""Link preview cards: what a chat or social app shows when someone pastes a CodeCourt link.
 
 These apps read the first HTML response and never run JavaScript, so the server writes the tags into `index.html`.
-`card_for_path` picks a case, journey or site card from the address. A card carries only what its page shows before an
-answer. Every card has an image rendered ahead of time from `frontend/og/card.html`, named by a digest of the card's
+A case and a journey each have a card. Every other page shares the site card's image and words its own title and
+description from `app/search_copy.yaml`. A card carries only what its page shows before an answer. Every card has an image rendered ahead of time from `frontend/og/card.html`, named by a digest of the card's
 content, so a changed card gets a new image address and no crawler cache can pair new text with an old picture.
 
 Run `python -m app.link_preview` to print every card as JSON for the render script.
@@ -12,34 +12,25 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from html import escape
-from typing import Literal
+from typing import Literal, assert_never
 
-from app import practice
+from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, SitePage
 from app.patches import parse_patch
-from app.practice import Case, Journey, find_journey, journey_of, journeys
+from app.practice import Case, Journey, journey_of, journeys
+from app.search_copy import SITE_NAME, PageCopy, search_copy
 
 
-TEMPLATE_VERSION = 3
+TEMPLATE_VERSION = 4
 IMAGE_WIDTH = 2400
 IMAGE_HEIGHT = 1260
 MAX_IMAGE_BYTES = 300_000
 CODE_LINES = 5
-SITE_NAME = "LiCode"
-SITE_TITLE = "LiCode: don't rubber-stamp AI slop"
-SITE_DESCRIPTION = (
-    "Agents are eroding your review judgment. Take it back on real changes from prominent open-source projects."
-)
-SITE_HEADLINE = "Your agent writes fast. Your judgment decides what ships."
-SITE_SUBLINE = "Real changes from prominent open-source projects."
+SITE_HEADLINE = "Would you merge this pull request?"
 
 CardKind = Literal["site", "journey", "case"]
-
-JOURNEY_PATH = re.compile(r"^/journeys/([^/]+)/?$")
-CASE_PATH = re.compile(r"^/cases/([^/]+)/?$")
 
 
 @dataclass(frozen=True)
@@ -81,19 +72,20 @@ def opening_lines(files: Sequence[dict[str, str]]) -> tuple[str, ...]:
 
 
 def site_card() -> Card:
-    """The card for every address that is not a case or a journey, with the first journey's first change as its code."""
+    """The card every site page shares, in Home's words, with the first journey's first change as its code."""
+    home = search_copy().share("home")
     featured = journeys()[0].cases[0]
     return Card(
         kind="site",
         key="site",
-        title=SITE_TITLE,
-        description=SITE_DESCRIPTION,
+        title=home.title,
+        description=home.description,
         headline=SITE_HEADLINE,
-        subline=SITE_SUBLINE,
+        subline=home.description,
         code=opening_lines(featured.files),
         code_label=featured.files[0]["path"],
         steps=0,
-        image_alt="LiCode. Your agent writes fast. Your judgment decides what ships.",
+        image_alt=f"{SITE_NAME}. {SITE_HEADLINE}",
     )
 
 
@@ -108,7 +100,7 @@ def journey_card(journey: Journey) -> Card:
         code=(),
         code_label=f"{len(journey.cases)} cases · {journey.language}",
         steps=len(journey.cases),
-        image_alt=f"LiCode journey: {journey.title}",
+        image_alt=f"CodeCourt journey: {journey.title}",
     )
 
 
@@ -120,36 +112,50 @@ def case_card(case: Case) -> Card:
         kind="case",
         key=case.key,
         title=title,
-        description=f"Case {position} of {len(journey.cases)} in {journey.title}. Make the call on LiCode.",
+        description=f"Case {position} of {len(journey.cases)} in {journey.title}. Make the call on CodeCourt.",
         headline=title,
         subline=f"{journey.title} · case {position} of {len(journey.cases)}",
         code=opening_lines(case.files),
         code_label=case.files[0]["path"],
         steps=0,
-        image_alt=f"LiCode case: {title}",
+        image_alt=f"CodeCourt case: {title}",
     )
 
 
-def matched_card(path: str) -> Card | None:
-    if found := JOURNEY_PATH.match(path):
-        journey = find_journey(found.group(1))
-        if journey is None:
-            return None
-        return journey_card(journey)
-    if found := CASE_PATH.match(path):
-        case = practice.find_case(found.group(1))
-        if case is None:
-            return None
-        return case_card(case)
-    return None
+@dataclass(frozen=True)
+class Preview:
+    """What a pasted link shows: the page's own words over a card's image."""
+
+    title: str
+    description: str
+    card: Card
 
 
-def card_for_path(path: str) -> Card:
-    """The card for an address. Anything that is not a known case or journey gets the site card."""
-    found = matched_card(path)
-    if found is not None:
-        return found
-    return site_card()
+def worded(copy: PageCopy) -> Preview:
+    return Preview(title=copy.title, description=copy.description, card=site_card())
+
+
+def drawn(card: Card) -> Preview:
+    return Preview(title=card.title, description=card.description, card=card)
+
+
+def preview_of(page: IndexablePage) -> Preview:
+    copy = search_copy()
+    match page:
+        case HomePage():
+            return worded(copy.share("home"))
+        case JourneysPage():
+            return worded(copy.share("journeys"))
+        case AboutPage():
+            return worded(copy.share("about"))
+        case SitePage():
+            return worded(copy.share(page.key))
+        case JourneyPage():
+            return drawn(journey_card(page.journey))
+        case CasePage():
+            return drawn(case_card(page.case))
+        case _:
+            assert_never(page)
 
 
 def all_cards() -> list[Card]:
@@ -168,27 +174,30 @@ def image_address(card: Card, origin: str) -> str:
     return f"{origin}/og/{card.image_name}"
 
 
-def card_tags(card: Card, path: str, origin: str | None) -> str:
+def preview_tags(page: IndexablePage, origin: str | None) -> str:
     """The tags a chat or social app reads. Image and page addresses must be absolute, so they need the public origin."""
+    preview = preview_of(page)
+    card = preview.card
     tags = [
         meta("property", "og:site_name", SITE_NAME),
         meta("property", "og:type", "website"),
-        meta("property", "og:title", card.title),
-        meta("property", "og:description", card.description),
+        meta("property", "og:title", preview.title),
+        meta("property", "og:description", preview.description),
         meta("name", "twitter:card", "summary_large_image"),
-        meta("name", "twitter:title", card.title),
-        meta("name", "twitter:description", card.description),
+        meta("name", "twitter:title", preview.title),
+        meta("name", "twitter:description", preview.description),
     ]
     if origin is not None:
         image = image_address(card, origin)
         tags.extend(
             (
-                meta("property", "og:url", f"{origin}{path}"),
+                meta("property", "og:url", f"{origin}{page.path}"),
                 meta("property", "og:image", image),
                 meta("property", "og:image:width", str(IMAGE_WIDTH)),
                 meta("property", "og:image:height", str(IMAGE_HEIGHT)),
                 meta("property", "og:image:alt", card.image_alt),
                 meta("name", "twitter:image", image),
+                meta("name", "twitter:image:alt", card.image_alt),
             )
         )
     return "\n    ".join(tags)

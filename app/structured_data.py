@@ -9,16 +9,33 @@ from __future__ import annotations
 import json
 from datetime import UTC, date, datetime, time
 from typing import assert_never
+from urllib.parse import urlsplit
 
 from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, SitePage
-from app.link_preview import case_card, image_address
+from app.link_preview import case_card, image_address, site_card
 from app.practice import Journey
 from app.search_copy import SITE_NAME, search_copy
+from app.site_pages import site_pages
 
 
-AUTHOR = {"@type": "Person", "name": "Amir Karimi", "url": "https://github.com/amirimi"}
 GATED_SELECTOR = ".gated"
 CONTEXT = "https://schema.org"
+LANGUAGE = "en"
+
+
+def author(origin: str) -> dict[str, object]:
+    """The one person every page names, under one identifier."""
+    return {
+        "@type": "Person",
+        "@id": f"{origin}/#author",
+        "name": "Amir Karimi",
+        "url": "https://github.com/amirimi",
+        "sameAs": ["https://amirkarimi.substack.com"],
+    }
+
+
+def website_id(origin: str) -> str:
+    return f"{origin}/#website"
 
 
 def breadcrumbs(origin: str, trail: list[tuple[str, str]]) -> dict[str, object]:
@@ -40,10 +57,13 @@ def website(origin: str) -> dict[str, object]:
     return {
         "@context": CONTEXT,
         "@type": "WebSite",
+        "@id": website_id(origin),
         "name": SITE_NAME,
+        "alternateName": urlsplit(origin).netloc,
+        "inLanguage": LANGUAGE,
         "url": f"{origin}/",
         "description": search_copy().pages["home"].description,
-        "author": AUTHOR,
+        "author": author(origin),
     }
 
 
@@ -60,13 +80,40 @@ def article(origin: str, page: CasePage) -> dict[str, object]:
         "headline": copy.page.title,
         "description": copy.page.description,
         "image": image_address(case_card(page.case), origin),
-        "author": AUTHOR,
+        "author": author(origin),
         "datePublished": start_of(copy.published),
-        "dateModified": start_of(copy.modified(page.case)),
+        "dateModified": start_of(copy.modified),
         "mainEntityOfPage": f"{origin}{page.path}",
+        "isPartOf": {"@id": website_id(origin)},
+        "inLanguage": LANGUAGE,
         "isAccessibleForFree": False,
         "hasPart": {"@type": "WebPageElement", "isAccessibleForFree": False, "cssSelector": GATED_SELECTOR},
     }
+
+
+def written_page(origin: str, page: SitePage) -> list[dict[str, object]]:
+    """A site page with an author is an article anyone can read whole. The others describe nothing a schema helps with."""
+    text = site_pages()[page.key]
+    if text.author is None:
+        return []
+    assert text.updated is not None, "An authored page carries its date."
+    copy = search_copy().pages[page.key]
+    return [
+        {
+            "@context": CONTEXT,
+            "@type": "Article",
+            "headline": copy.title,
+            "description": copy.description,
+            "image": image_address(site_card(), origin),
+            "author": author(origin),
+            "datePublished": start_of(text.updated),
+            "dateModified": start_of(text.updated),
+            "mainEntityOfPage": f"{origin}{page.path}",
+            "isPartOf": {"@id": website_id(origin)},
+            "inLanguage": LANGUAGE,
+            "isAccessibleForFree": True,
+        }
+    ]
 
 
 def structured_data(page: IndexablePage, origin: str) -> list[dict[str, object]]:
@@ -78,7 +125,9 @@ def structured_data(page: IndexablePage, origin: str) -> list[dict[str, object]]
         case CasePage():
             trail = [*journey_trail(page.journey), (page.case.title, page.path)]
             return [article(origin, page), breadcrumbs(origin, trail)]
-        case JourneysPage() | AboutPage() | SitePage():
+        case SitePage():
+            return written_page(origin, page)
+        case JourneysPage() | AboutPage():
             return []
         case _:
             assert_never(page)

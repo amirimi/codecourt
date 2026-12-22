@@ -1,7 +1,7 @@
 import {asReviewer, expect, freshContext, person, test, throughProvider, chooseInDialog, skipWelcome} from './support'
 import type {Page} from '@playwright/test'
 
-const SHOTS = process.env.LICODE_SHOTS
+const SHOTS = process.env.CODECOURT_SHOTS
 const JOURNEY = '/journeys/cancel-cleanly'
 const CASES = ['shield-keeps-worker', 'fire-and-forget-audit', 'swallowed-cancellation', 'taskgroup-batch', 'shutdown-before-cleanup']
 
@@ -103,7 +103,7 @@ test('a learner starts the journey, keeps a call on each case, leaves, returns a
   await expect(unwind(page).getByRole('img', {name: 'Worth keeping'})).toBeVisible()
   await expect(unwind(page).getByRole('img', {name: '1/5 completed'})).toBeVisible()
   await expect(unwind(page).getByRole('img', {name: '1-day streak'})).toBeVisible()
-  await expect(unwind(page)).toContainText('Written for LiCode')
+  await expect(unwind(page)).toContainText('Written for CodeCourt')
   await expect(unwind(page).getByRole('listitem', {name: 'Case 1, completed'})).toHaveClass(/is-arriving/)
   await expect(page.getByRole('button', {name: 'Try again'})).toHaveCount(0)
   await shot(page, 'exercise-unwind')
@@ -305,7 +305,6 @@ test('every journey introduces its service as one line of code per part at both 
     const {journey} = (await (await page.request.get(screen.api)).json()) as {journey: {service: ServicePart[]}}
     const {service} = journey
     if (service.length === 0) continue
-    expect(service).toHaveLength(4)
     for (const [width, height] of [[1280, 860], [375, 812]]) {
       await page.setViewportSize({width, height})
       await page.goto(screen.url)

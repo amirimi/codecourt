@@ -492,7 +492,7 @@ def first_plan(found: Sources, quotes: dict[str, EvidenceRef]) -> JourneyPlan:
         decisions=(decision,),
         central_claim="cl_strip",
         payoff=(said("Compare what a URL means, not how it is spelled, before a credential follows it.", ("cl_lesson",)),),
-        target="licode_case",
+        target="codecourt_case",
     )
 
 

@@ -12,7 +12,7 @@ import pytest
 
 from curator.adapters.sandbox import RecordedSandbox, harness_sha256
 from curator.adapters.store import FileStore
-from curator.adapters.licode_case import LicodeCase
+from curator.adapters.codecourt_case import CodeCourtCase
 from curator.commands.building import admitted_seed, seed_for
 from curator.commands.wiring import (
     pipeline_over,
@@ -56,15 +56,15 @@ class HeldRun:
 
 
 @pytest.fixture(scope="module")
-def held(tmp_path_factory, licode) -> HeldRun:
+def held(tmp_path_factory, codecourt) -> HeldRun:
     store = FileStore(Path(tmp_path_factory.mktemp("held")) / "store")
     shutil.copytree(FROZEN, store.root)
     policy, profile = policy_and_profile("psf-requests")
-    target = LicodeCase(profile=profile, checkout=licode, python=Path("unused"))
+    target = CodeCourtCase(profile=profile, checkout=codecourt, python=Path("unused"))
     adapters = replay_adapters(store, profile, target, recorded_time(store), published_by(target))
     path, _, member = REFERENCE.function.partition("::")
     lineage = next(item for item in lineages(adapters.git, profile.source, adapters.git.head(profile.default_branch), (path,)) if item.member == member)
-    sandbox = RecordedSandbox(inner=None, store=store, run_id="held", harness=harness_sha256(licode.harness()))
+    sandbox = RecordedSandbox(inner=None, store=store, run_id="held", harness=harness_sha256(codecourt.harness()))
     suite = suite_tools(store, "held", policy, profile, False)
     table = table_builder(store, policy, profile, adapters.git, sandbox, suite, "held", no_time).build(lineage, profile.window.since)
     change = next(item for item in trajectories(table, lineage, policy.lineage.chain, None) if isinstance(item, Held))
@@ -122,7 +122,7 @@ def test_the_evidence_gates_read_the_one_cut_as_both_the_change_and_what_it_is_c
     tier = second_tier(held.pipeline.suite, held.pipeline.git, held.pipeline.profile, held.pipeline.policy, Meter(limits=held.pipeline.policy.budget, price=held.pipeline.policy.price(), stopwatch=no_time))
     assert make_cut(held.pipeline, seeded, held.seed, HELD, tier) is None
     record = seeded.cuts[HELD.key]
-    plan = JourneyPlan(id="plan_held", family=HELD.key, episode=seeded.episode.id, cuts=(record.id,), exhibits=(), quotes=(), beats=(), decisions=(), central_claim="", payoff=(), target="licode_case")
+    plan = JourneyPlan(id="plan_held", family=HELD.key, episode=seeded.episode.id, cuts=(record.id,), exhibits=(), quotes=(), beats=(), decisions=(), central_claim="", payoff=(), target="codecourt_case")
     evidence = Evidence(episode=seeded.episode, excerpts=(), excerpt_observations=(), claims=(), texts={})
     assert introducing_cut_of(plan, evidence) == record == correcting_cut_of(plan, evidence)
     assert {probe.id for probe in discriminating_probes(plan, evidence)} == set(seeded.episode.discriminating)

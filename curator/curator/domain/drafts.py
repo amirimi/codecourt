@@ -160,7 +160,7 @@ def numbered_lines(excerpts: Excerpts, excerpt: Excerpt, side: Side) -> list[tup
 
 
 def in_diff(excerpts: Excerpts, excerpt: Excerpt) -> tuple[frozenset[int], frozenset[int]]:
-    """The positions of each side's lines that LiCode's diff of a change shows: every changed line and the
+    """The positions of each side's lines that CodeCourt's diff of a change shows: every changed line and the
     `DIFF_CONTEXT` lines around it. A view is shown whole."""
     after = excerpts.texts[excerpt.after.sha256].splitlines()
     if excerpt.kind == "view":
@@ -179,7 +179,7 @@ def in_diff(excerpts: Excerpts, excerpt: Excerpt) -> tuple[frozenset[int], froze
 
 def shown_lines(excerpts: Excerpts) -> dict[tuple[str, str, int], ShownLine]:
     """Every line a reader is shown and may cite, keyed by excerpt label, side and upstream line number: a change's
-    lines inside LiCode's diff, and every line of a view."""
+    lines inside CodeCourt's diff, and every line of a view."""
     shown: dict[tuple[str, str, int], ShownLine] = {}
     for excerpt in excerpts.excerpts:
         visible = dict(zip(("before", "after"), in_diff(excerpts, excerpt), strict=True))
@@ -307,7 +307,7 @@ def quoted_span(first: int, last: int, source: str, claims: tuple[Claim, ...], t
     span = texts[version.text_sha256][start:end]
     limit = limits.limit("quote")
     if limit is not None and not quote_fits(span, limit, limits):
-        return None, [f"{where} quotes claims {first} to {last}, which LiCode counts past {limit.characters} characters or {limit.sentences} sentences, since it ends a sentence at every full stop before a space. Choose a shorter span"]
+        return None, [f"{where} quotes claims {first} to {last}, which CodeCourt counts past {limit.characters} characters or {limit.sentences} sentences, since it ends a sentence at every full stop before a space. Choose a shorter span"]
     return EvidenceRef(version_id=source, start=start, end=end, sha256=sha256_text(span)), []
 
 

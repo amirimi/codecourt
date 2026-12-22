@@ -1,5 +1,5 @@
 """The reference build: `should_strip_auth` in psf/requests, whose table gives pull request 4718 a consequence in pull
-request 4851. It is built into a copy of LiCode's fixtures without the two hand-written redirect cases, which would
+request 4851. It is built into a copy of CodeCourt's fixtures without the two hand-written redirect cases, which would
 otherwise drop it under K1. `curator record reference` records it live, and the offline suite replays it."""
 
 from __future__ import annotations

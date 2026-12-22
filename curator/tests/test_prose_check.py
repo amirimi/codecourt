@@ -17,7 +17,7 @@ def test_none_as_a_choice_of_value_is_not_an_absence_and_none_of_is():
     assert states_absence("None of the tests passed that input.")
 
 
-def test_a_quote_fits_by_licode_s_own_sentence_count_which_ends_a_sentence_at_every_full_stop_before_a_space(limits):
+def test_a_quote_fits_by_codecourt_s_own_sentence_count_which_ends_a_sentence_at_every_full_stop_before_a_space(limits):
     limit = limits.limit("quote")
     assert limit is not None
     abbreviated = "A consumer that needs the first tag (e.g. next(iter(...))) can stop early. I think this is nicer."

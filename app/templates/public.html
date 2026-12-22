@@ -1,0 +1,23 @@
+<div class="prerender">
+  <header class="prerender-header">
+    <a href="/" class="wordmark" aria-label="CodeCourt home">CodeCourt</a>
+    <nav aria-label="Primary navigation">
+      <a href="/journeys">Journeys</a>
+    </nav>
+  </header>
+  <main>
+    {% block main required %}{% endblock %}
+  </main>
+  {% block footer %}
+  <footer class="prerender-footer">
+    <nav aria-label="Footer">
+      <a href="/about">About us</a>
+      <a href="/contact">Contact us</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="https://amirkarimi.substack.com">Blog</a>
+      <a href="https://github.com/amirimi/codecourt">CodeCourt on GitHub</a>
+    </nav>
+  </footer>
+  {% endblock %}
+</div>

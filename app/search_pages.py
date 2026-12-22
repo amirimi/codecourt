@@ -1,8 +1,8 @@
 """The text of each indexable page as the server writes it, for readers that run no scripts.
 
-What a person may read before a call goes inside `#root`, where React replaces it with the interactive page. A case's
-outcome goes into `.gated` beside `#root`, which the stylesheet hides. Every client receives the same bytes. The
-outcome holds only what the page shows a person after a signed-in call.
+What a person may read before a call goes beside the empty `#root` in `.prerender`, which stays readable until the
+interactive page is ready and removes it. A case's outcome goes into `.gated`, which the stylesheet hides. Every client
+receives the same bytes. The outcome holds only what the page shows a person after a signed-in call.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from app.addresses import (
     SitePage,
     indexable_pages,
 )
-from app.case_payloads import specimen_payload, taken_heading, unwind_payload
+from app.case_payloads import catalog_listing, specimen_payload, taken_heading, unwind_payload
 from app.patches import patch_summary
 from app.practice import journeys
 from app.search_copy import PageCopy, search_copy, tab_title
@@ -37,9 +37,12 @@ from app.structured_data import as_script_text, structured_data
 
 TEMPLATES = Path(__file__).parent / "templates"
 INLINE_CODE = re.compile(r"`([^`]*)`")
+FEED_PATH = "/cases.atom"
+FEED_TITLE = "New cases on CodeCourt"
 PROPOSITION = "Make the call before you know how it ended."
-HOME_LEDE = "Read a real change, submit your answer, then see what happened."
-JOURNEYS_HEADING = "Make the call, then see what happened."
+HOME_EYEBROW = "Code review practice on CodeCourt"
+HOME_LEDE = "Review a change, decide whether to merge it, then see what happened."
+JOURNEYS_HEADING = "Code review exercises"
 JOURNEYS_LEDE = "Each journey is a run of related changes, taken one call at a time."
 
 
@@ -92,11 +95,11 @@ def visible_text(page: IndexablePage) -> str:
     match page:
         case HomePage():
             specimen = specimen_payload(journeys()[0].cases[0])
-            return render("home.html", {"heading": PROPOSITION, "lede": HOME_LEDE, "specimen": specimen})
+            return render("home.html", {"eyebrow": HOME_EYEBROW, "heading": PROPOSITION, "lede": HOME_LEDE, "specimen": specimen})
         case JourneysPage():
-            return render("journeys.html", {"heading": JOURNEYS_HEADING, "lede": JOURNEYS_LEDE, "journeys": journeys()})
+            return render("journeys.html", {"heading": JOURNEYS_HEADING, "lede": JOURNEYS_LEDE, "journeys": catalog_listing()})
         case AboutPage():
-            return render("about.html", {"journeys": journeys()})
+            return render("about.html", {"page": site_pages()["about"], "journeys": catalog_listing()})
         case SitePage():
             return render("site_page.html", {"page": site_pages()[page.key]})
         case JourneyPage():
@@ -140,13 +143,39 @@ def search_page(path: str) -> SearchPage:
     )
 
 
+def shows_its_subject(page: IndexablePage) -> bool:
+    """Whether the page's preview image shows this page, so a search engine may show it large. The other site pages
+    share Home's card."""
+    match page:
+        case HomePage() | JourneyPage() | CasePage():
+            return True
+        case JourneysPage() | AboutPage() | SitePage():
+            return False
+        case _:
+            assert_never(page)
+
+
+def lists_new_cases(page: IndexablePage) -> bool:
+    match page:
+        case HomePage() | JourneysPage():
+            return True
+        case AboutPage() | SitePage() | JourneyPage() | CasePage():
+            return False
+        case _:
+            assert_never(page)
+
+
 def indexable_head(page: IndexablePage, origin: str | None) -> str:
-    """The tags only an indexable page has. A canonical and JSON-LD need the public origin."""
+    """The tags only an indexable page has. A canonical, the feed and JSON-LD need the public origin."""
     found = search_page(page.path)
     tags = [
         f"<title>{escape(found.title)}</title>",
         f'<meta name="description" content="{escape(found.description)}" />',
     ]
+    if shows_its_subject(page):
+        tags.append('<meta name="robots" content="max-image-preview:large" />')
+    if origin is not None and lists_new_cases(page):
+        tags.append(f'<link rel="alternate" type="application/atom+xml" title="{FEED_TITLE}" href="{escape(origin + FEED_PATH)}" />')
     if origin is not None:
         tags.append(f'<link rel="canonical" href="{escape(origin + page.path)}" />')
         tags.extend(

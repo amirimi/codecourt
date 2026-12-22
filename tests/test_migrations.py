@@ -31,7 +31,7 @@ def database_url() -> str:
 
 @contextmanager
 def scratch_database() -> Iterator[Engine]:
-    name = f"licode_migration_{uuid4().hex[:12]}"
+    name = f"codecourt_migration_{uuid4().hex[:12]}"
     admin_url = database_url().replace("postgresql+psycopg://", "postgresql://")
     with psycopg.connect(admin_url, autocommit=True) as admin:
         admin.execute(f'CREATE DATABASE "{name}"')

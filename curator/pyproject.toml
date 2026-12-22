@@ -1,7 +1,7 @@
 [project]
 name = "curator"
 version = "0.1.0"
-description = "Reconstructs engineering episodes from public history and renders them as LiCode cases, held to the rulebook in docs/curator.md."
+description = "Reconstructs engineering episodes from public history and renders them as CodeCourt cases, held to the rulebook in docs/curator.md."
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.6",
@@ -31,4 +31,4 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-p no:cacheprovider -m 'not live'"
 markers = ["live: reads the network or runs Docker; excluded from the offline suite"]
-licode = ".."
+codecourt = ".."

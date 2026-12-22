@@ -1,4 +1,4 @@
-"""A delivery adds one search entry per new journey and case to LiCode's search copy, at the end of its section, and
+"""A delivery adds one search entry per new journey and case to CodeCourt's search copy, at the end of its section, and
 leaves every existing line as it was."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from curator.domain.search_copy import SearchEntry, SearchLimits, overrun, with_
 
 COPY = """pages:
   home:
-    title: "LiCode"
+    title: "CodeCourt"
     description: "Practice."
 journeys:
   requests-credentials:
@@ -25,7 +25,7 @@ cases:
     published: 2026-10-09
 """
 
-JOURNEY = SearchEntry(title="Where credentials go III: paths as written", description="Review a change that sends a leading \"//\" as written.")
+JOURNEY = SearchEntry(title="Sending a Requests path as written: a review", description="Review a change that sends a leading \"//\" as written.")
 CASE = SearchEntry(title="Requests PR 7315: leading slashes sent unchanged", description="Requests stopped collapsing a leading double slash: decide whether to ship it.")
 LIMITS = SearchLimits(title=60, description=155)
 

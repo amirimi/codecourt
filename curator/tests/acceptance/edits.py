@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TypeVar
 
-from curator.adapters.licode_case import CAPACITY
+from curator.adapters.codecourt_case import CAPACITY
 from curator.domain.contracts import (
     ArtifactVersion,
     Beat,

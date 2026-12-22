@@ -23,7 +23,7 @@ router = APIRouter(prefix="/api")
 MAX_NOTE = 280
 
 
-def learner_zone(timezone: Annotated[str | None, Header(alias="X-LiCode-Timezone", max_length=64)] = None) -> ZoneInfo:
+def learner_zone(timezone: Annotated[str | None, Header(alias="X-CodeCourt-Timezone", max_length=64)] = None) -> ZoneInfo:
     return parse_zone(timezone)
 
 

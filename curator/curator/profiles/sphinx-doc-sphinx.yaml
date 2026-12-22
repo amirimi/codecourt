@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: sphinx-builds
     paths: [sphinx/builders/__init__.py, sphinx/builders/linkcheck.py, sphinx/util/fileutil.py, sphinx/ext/intersphinx/_load.py]
-    title: What a Sphinx build writes
-    destination: Review Sphinx changes and say which files a build writes and which links it checks.
-    introduction: Changes to the parts of Sphinx that copy files, load other projects' inventories and check links during a build. Each shows the real code with the plumbing cut away.
     topics: [python, sphinx, documentation]
+    themes: {}
 default_track: sphinx-builds

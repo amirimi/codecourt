@@ -16,8 +16,7 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: pydantic-models
     paths: [pydantic/main.py, pydantic/networks.py, pydantic/types.py, pydantic/type_adapter.py, pydantic/functional_validators.py]
-    title: What a Pydantic model accepts and returns
-    destination: Review Pydantic changes and say which values a model accepts and what it writes back out.
-    introduction: Changes to the parts of Pydantic that build models, check values and write JSON and its schema. Each shows the real code with the plumbing cut away.
-    topics: [python, pydantic, data-validation, json]
+    topics: [python, pydantic, data-validation]
+    themes:
+      json: [json]
 default_track: pydantic-models

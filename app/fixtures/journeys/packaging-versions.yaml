@@ -1,8 +1,8 @@
 key: packaging-versions
-title: How packaging compares versions
-destination: Review packaging changes and say which versions, markers and tags each one accepts.
-introduction: Changes to the parts of packaging that parse and compare versions, specifiers, markers and tags. Each shows
-  the real code with the plumbing cut away.
+title: How packaging names an ABI
+destination: Say which ABI tag each kind of interpreter build gets.
+introduction: A wheel's file name states the binary interface it was built for, and packaging works out which ones an interpreter
+  accepts. This change reads that name from the interpreter's extension-module suffix.
 service:
 - name: _normalize_string
   signature: 'def _normalize_string(string: str) -> str:'
@@ -15,7 +15,6 @@ service:
 topics:
 - python
 - packaging
-- versioning
 - pip
 next_step:
   label: Review historical changes

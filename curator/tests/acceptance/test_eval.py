@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from curator.adapters.licode_contract import Checkout
-from curator.adapters.store import LICODE_ENVIRONMENT, FileStore, is_model_reply
+from curator.adapters.codecourt_contract import Checkout
+from curator.adapters.store import CODECOURT_ENVIRONMENT, FileStore, is_model_reply
 from curator.cli import main
 from curator.commands.evals import current_inputs, eval_builder
 from curator.domain.evals import EvalReport
@@ -32,7 +32,7 @@ DROPPED = "keep_existing"
 class Source:
     store: FileStore
     run: RunManifest
-    licode: Checkout
+    codecourt: Checkout
     reports: Path
 
 
@@ -41,20 +41,20 @@ def replies(store: FileStore) -> int:
 
 
 @pytest.fixture(scope="module")
-def source(tmp_path_factory, licode, licode_python) -> Source:
+def source(tmp_path_factory, codecourt, codecourt_python) -> Source:
     root = tmp_path_factory.mktemp("eval")
     store = FileStore(root / "store")
     shutil.copytree(FROZEN, store.root)
-    (store.root / LICODE_ENVIRONMENT).symlink_to(licode_python.parent.parent, target_is_directory=True)
-    tree = reference_tree(licode.fixtures(), root / "fixtures")
-    assert main(["--store", str(store.root), "build", REFERENCE.profile, REFERENCE.function, "--tree", str(tree), "--licode", str(licode.root)]) == 0
+    (store.root / CODECOURT_ENVIRONMENT).symlink_to(codecourt_python.parent.parent, target_is_directory=True)
+    tree = reference_tree(codecourt.fixtures(), root / "fixtures")
+    assert main(["--store", str(store.root), "build", REFERENCE.profile, REFERENCE.function, "--tree", str(tree), "--codecourt", str(codecourt.root)]) == 0
     (run,) = store.manifests()
-    return Source(store=store, run=run, licode=licode, reports=root / "reports")
+    return Source(store=store, run=run, codecourt=codecourt, reports=root / "reports")
 
 
 @pytest.fixture(scope="module")
 def replayed(source) -> EvalReport:
-    code = main(["--store", str(source.store.root), "eval", source.run.id, "--runs", "3", "--licode", str(source.licode.root), "--reports", str(source.reports)])
+    code = main(["--store", str(source.store.root), "eval", source.run.id, "--runs", "3", "--codecourt", str(source.codecourt.root), "--reports", str(source.reports)])
     assert code == 0
     (report,) = source.store.eval_reports()
     return report
@@ -67,7 +67,7 @@ def forged(source: Source, report: EvalReport, suffix: str, update: dict) -> Eva
 
 
 def eval_main(source: Source, *arguments: str) -> int:
-    return main(["--store", str(source.store.root), "eval", *arguments, "--licode", str(source.licode.root), "--reports", str(source.reports)])
+    return main(["--store", str(source.store.root), "eval", *arguments, "--codecourt", str(source.codecourt.root), "--reports", str(source.reports)])
 
 
 def test_three_replayed_builds_keep_the_replies_cost_nothing_and_agree(source, replayed):
@@ -116,7 +116,7 @@ def test_a_stub_model_that_differs_by_build_makes_the_report_name_each_differenc
 
     def builder(number: int, store: FileStore, tree: Path, cap: float) -> BuildRun:
         stub = FrozenReplies(source=FileStore(FROZEN), model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id, edit=edits[number])
-        return eval_builder(source.licode, policy, source.run, stub)(number, store, tree, cap)
+        return eval_builder(source.codecourt, policy, source.run, stub)(number, store, tree, cap)
 
     plan = EvalPlan(source=source.store, original=source.run, inputs=current_inputs(source.run.id, 3, True, policy), builder=builder, reports=tmp_path)
     report = run_eval(plan, "eval-self-test", 0.75, CREATED)

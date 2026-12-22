@@ -1,3 +1,4 @@
+import type {PropsWithChildren} from 'react'
 import {Button} from '@primer/react'
 import {ArrowRightIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
@@ -46,15 +47,21 @@ export function caseCount(total: number) {
 }
 
 /** The journey as Home and Journeys introduce it: where it leads, where the learner stands, and the next case. */
-export function JourneyEntry({summary, emphasis, others}: {summary: JourneySummary; emphasis: Emphasis; others: OtherJourney[]}) {
+export function JourneyEntry({
+  summary,
+  emphasis,
+  others,
+  children,
+}: PropsWithChildren<{summary: JourneySummary; emphasis: Emphasis; others: OtherJourney[]}>) {
   return (
     <section className="journey-entry" aria-labelledby={`journey-entry-${summary.key}`}>
       <div className="journey-entry-text">
         <p className="eyebrow">{caseCount(summary.progress.total)}</p>
         <h2 className="display display-medium" id={`journey-entry-${summary.key}`}>
-          <InternalLink to={summary.entry_url}>{summary.title}</InternalLink>
+          <InternalLink to={summary.url}>{summary.title}</InternalLink>
         </h2>
         <p className="journey-entry-destination">{summary.destination}</p>
+        {children}
         {others.length > 0 && (
           <p className="journey-entry-others">
             Other journeys:{' '}

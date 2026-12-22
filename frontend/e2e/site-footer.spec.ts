@@ -1,4 +1,4 @@
-import {asReviewer, chooseInDialog, expect, person, test, throughProvider} from './support'
+import {asReviewer, chooseInDialog, expect, interactive, person, test, throughProvider} from './support'
 
 const WITH_FOOTER = [
   '/',
@@ -8,6 +8,7 @@ const WITH_FOOTER = [
   '/contact',
   '/privacy',
   '/terms',
+  '/how-to-practice-code-review',
   '/history',
   '/settings',
   '/settings/topics',
@@ -16,7 +17,7 @@ const WITH_FOOTER = [
 ]
 const WITHOUT_FOOTER = ['/cases/netrc-hostname-lookup']
 const PAGES = [
-  {link: 'About us', path: '/about', heading: 'About LiCode'},
+  {link: 'About us', path: '/about', heading: 'About CodeCourt'},
   {link: 'Contact us', path: '/contact', heading: 'Contact us'},
   {link: 'Privacy', path: '/privacy', heading: 'Privacy'},
   {link: 'Terms', path: '/terms', heading: 'Terms'},
@@ -29,6 +30,7 @@ for (const viewport of [{width: 1280, height: 800}, {width: 375, height: 800}]) 
       await page.emulateMedia({colorScheme})
       for (const path of WITH_FOOTER) {
         await page.goto(path)
+        await interactive(page)
         const footer = page.getByRole('navigation', {name: 'Footer'})
         await expect(footer).toHaveCount(1)
         await footer.scrollIntoViewIfNeeded()
@@ -52,6 +54,7 @@ for (const viewport of [{width: 1280, height: 800}, {width: 375, height: 800}]) 
 
 test('each internal footer link opens its page without a reload', async ({page}) => {
   await page.goto('/')
+  await interactive(page)
   await page.evaluate(() => document.body.setAttribute('data-kept', 'yes'))
   for (const {link, path, heading} of PAGES) {
     await page.getByRole('navigation', {name: 'Footer'}).getByRole('link', {name: link}).click()
@@ -63,6 +66,7 @@ test('each internal footer link opens its page without a reload', async ({page})
 
 test('every footer link is reached by keyboard with a visible focus', async ({page}) => {
   await page.goto('/contact')
+  await interactive(page)
   const links = page.getByRole('navigation', {name: 'Footer'}).getByRole('link')
   await links.first().focus()
   for (const link of await links.all()) {
@@ -99,7 +103,7 @@ test('without scripts the site pages still hold their text and the footer', asyn
 
 test('the contact page writes to the contact address', async ({page}) => {
   await page.goto('/contact')
-  await expect(page.getByRole('link', {name: 'licode@agentfolio.cloud'})).toHaveAttribute('href', 'mailto:licode@agentfolio.cloud')
+  await expect(page.getByRole('link', {name: 'hello@codecourt.org'})).toHaveAttribute('href', 'mailto:hello@codecourt.org')
 })
 
 test('the onboarding wizard keeps its own actions at the bottom and has no footer', async ({page}) => {

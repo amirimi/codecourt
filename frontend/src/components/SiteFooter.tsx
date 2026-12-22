@@ -4,10 +4,10 @@ import type {PublicationWidth} from './PageShell'
 
 const OWNER = 'Amir Karimi'
 const BLOG_URL = 'https://amirkarimi.substack.com'
-const GITHUB_URL = 'https://github.com/amirimi'
+const REPOSITORY_URL = 'https://github.com/amirimi/codecourt'
 const FOUNDED = 2026
 
-/** Who runs LiCode, how to reach them, and the rules. It closes every page except the ones where someone is working on code. */
+/** Who runs CodeCourt, how to reach them, and the rules. It closes every page except the ones where someone is working on code. */
 export function SiteFooter({width}: {width: PublicationWidth}) {
   return (
     <footer className="site-footer" data-width={width}>
@@ -23,7 +23,7 @@ export function SiteFooter({width}: {width: PublicationWidth}) {
           <a href={BLOG_URL}>
             Blog
           </a>
-          <a href={GITHUB_URL} aria-label={`${OWNER} on GitHub`}>
+          <a href={REPOSITORY_URL} aria-label="CodeCourt on GitHub">
             <MarkGithubIcon size={16} />
           </a>
         </nav>

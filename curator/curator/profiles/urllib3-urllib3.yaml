@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: urllib3-requests
     paths: [urllib3/util/url.py, urllib3/util/retry.py, urllib3/util/request.py, urllib3/util/timeout.py, urllib3/util/ssl_.py, urllib3/_collections.py, urllib3/fields.py, urllib3/filepost.py, urllib3/response.py, urllib3/connectionpool.py, urllib3/poolmanager.py]
-    title: What urllib3 sends
-    destination: Review urllib3 changes and say what each request sends and what each response returns.
-    introduction: Changes to the parts of urllib3 that build requests and read responses. Each shows the real code with the plumbing cut away.
     topics: [python, urllib3, http, http-client]
+    themes: {}
 default_track: urllib3-requests

@@ -87,11 +87,11 @@ test('a browser that refuses storage stays on System without an error', async ({
     const getItem = Storage.prototype.getItem
     const setItem = Storage.prototype.setItem
     Storage.prototype.getItem = function (key: string) {
-      if (key === 'licode-theme') throw new DOMException('blocked', 'SecurityError')
+      if (key === 'codecourt-theme') throw new DOMException('blocked', 'SecurityError')
       return getItem.call(this, key)
     }
     Storage.prototype.setItem = function (key: string, value: string) {
-      if (key === 'licode-theme') throw new DOMException('blocked', 'SecurityError')
+      if (key === 'codecourt-theme') throw new DOMException('blocked', 'SecurityError')
       return setItem.call(this, key, value)
     }
   })

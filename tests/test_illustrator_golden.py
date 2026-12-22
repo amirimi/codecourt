@@ -1,4 +1,4 @@
-"""Every drawing the illustrator's layouts produce in its tests passes LiCode's own drawing allowlist. The two
+"""Every drawing the illustrator's layouts produce in its tests passes CodeCourt's own drawing allowlist. The two
 projects share only these files, so neither imports the other."""
 
 from pathlib import Path

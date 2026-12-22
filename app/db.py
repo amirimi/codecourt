@@ -192,7 +192,7 @@ def get_db() -> Generator[Session, None, None]:
 
 
 class InteractionRecord(Base):
-    """One step a person took through LiCode, kept for discovery. No address, agent or free text is stored."""
+    """One step a person took through CodeCourt, kept for discovery. No address, agent or free text is stored."""
 
     __tablename__ = "interaction_records"
 

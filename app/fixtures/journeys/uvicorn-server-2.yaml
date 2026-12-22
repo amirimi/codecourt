@@ -1,8 +1,8 @@
 key: uvicorn-server-2
-title: How Uvicorn serves a request II
-destination: Review Uvicorn changes and say what the server reads, sends or restarts.
-introduction: Changes to the parts of Uvicorn that read requests, send responses and keep the server running. Each shows the
-  real code with the plumbing cut away.
+title: How Uvicorn ends a stream at shutdown
+destination: Say what a streaming application hears when the server starts to shut down.
+introduction: An ASGI application learns through its receive channel that the other side has gone. This change makes Uvicorn
+  send that event once shutdown begins, while a response is still streaming.
 service:
 - name: on_headers_complete
   signature: 'def on_headers_complete(self) -> None:'

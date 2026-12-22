@@ -27,7 +27,7 @@ describe('the diff layout', () => {
   })
 
   it('shows unified below 768px whatever was chosen, and offers no split there', () => {
-    window.localStorage.setItem('licode.diff-view-type', 'split')
+    window.localStorage.setItem('codecourt.diff-view-type', 'split')
     screenWidth(true)
     const {result} = renderHook(() => useDiffLayout())
     expect(result.current.layout).toBe('unified')

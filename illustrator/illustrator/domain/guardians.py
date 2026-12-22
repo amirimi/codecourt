@@ -46,7 +46,7 @@ def words_over(words: str, cap: int, where: str) -> tuple[str, ...]:
 
 
 def sentences(text: str) -> int:
-    """Sentences as LiCode's fixture check counts them: a stop before a space and a capital or a backtick, outside
+    """Sentences as CodeCourt's fixture check counts them: a stop before a space and a capital or a backtick, outside
     inline code."""
     return len(SENTENCE_END.findall(INLINE_CODE.sub("code", text.strip()))) + 1
 

@@ -1,9 +1,9 @@
 """A controlled OpenID Connect provider for tests. Never part of a production deployment.
 
-It speaks the authorization-code flow with PKCE the way Google does, so LiCode runs the same Authlib path against
-it. The browser meets it at its public base, and LiCode's server reaches its token and key endpoints at an
+It speaks the authorization-code flow with PKCE the way Google does, so CodeCourt runs the same Authlib path against
+it. The browser meets it at its public base, and CodeCourt's server reaches its token and key endpoints at an
 internal base. The authorization page offers named test people, a Cancel button, and people whose ID tokens are
-deliberately wrong in one way each, so tests can prove LiCode rejects them.
+deliberately wrong in one way each, so tests can prove CodeCourt rejects them.
 
     uvicorn tests.support.oidc_provider:app --host 0.0.0.0 --port 9400
 """
@@ -30,8 +30,8 @@ from starlette.routing import Route
 
 PUBLIC_BASE = os.environ.get("OIDC_PUBLIC_BASE", "http://127.0.0.1:9400")
 INTERNAL_BASE = os.environ.get("OIDC_INTERNAL_BASE", PUBLIC_BASE)
-CLIENT_ID = os.environ.get("OIDC_CLIENT_ID", "licode-test-client")
-CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "licode-test-secret")
+CLIENT_ID = os.environ.get("OIDC_CLIENT_ID", "codecourt-test-client")
+CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "codecourt-test-secret")
 REDIRECT_URI = os.environ.get("OIDC_REDIRECT_URI", "http://127.0.0.1:8000/api/auth/callback")
 CODE_LIFETIME = 60
 CUSTOM_SUBJECT = re.compile(r"^[a-z0-9-]{3,40}$")

@@ -13,8 +13,8 @@ interface Props {
 }
 
 /**
- * Share a LiCode page. A phone opens the system share sheet. Other browsers get LinkedIn, X and copy options. Nothing
- * leaves LiCode until the learner picks a destination, and no third-party script is loaded.
+ * Share a CodeCourt page. A phone opens the system share sheet. Other browsers get LinkedIn, X and copy options. Nothing
+ * leaves CodeCourt until the learner picks a destination, and no third-party script is loaded.
  */
 export function ShareButton({page, label, text, look}: Props) {
   const {copy, status, fallback} = useShareCopy(page)

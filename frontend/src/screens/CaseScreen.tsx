@@ -3,6 +3,7 @@ import {ImageIcon, HistoryIcon} from '@primer/octicons-react'
 import {useParams} from 'react-router-dom'
 import {requestJson, useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
+import {TakeOver} from '../components/TakeOver'
 import {DiffView, fileTallies} from '../components/DiffView'
 import {ViewTabs, type ViewTab} from '../components/ViewTabs'
 import {SignInDialog} from '../components/account/SignInDialog'
@@ -202,6 +203,7 @@ export function CaseScreen() {
   const pending = useRef<Pending | null>(null)
   const seenFor = useRef<string | null>(null)
   const revealing = useRef(false)
+  const practiceStarted = useRef(false)
   const [chosen, setChosen] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
@@ -225,6 +227,7 @@ export function CaseScreen() {
     pending.current = null
     seenFor.current = null
     revealing.current = false
+    practiceStarted.current = false
     setChosen(null)
     setOpen(false)
     setNote('')
@@ -249,6 +252,7 @@ export function CaseScreen() {
     const prepared = loadPreparedJourney(caseKey)
     if (!prepared) return
     startedAt.current = performance.now() - prepared.elapsedMs
+    practiceStarted.current = prepared.direction !== null
     setChosen(prepared.direction)
     setNote(prepared.note)
     setOpenedViews(prepared.openedViews)
@@ -294,6 +298,10 @@ export function CaseScreen() {
 
   function choose(key: string) {
     if (chosen === key) return
+    if (answering && !practiceStarted.current) {
+      practiceStarted.current = true
+      journeyEvent({name: 'practice-start'})
+    }
     setChosen(key)
     recordStep('journey_answer_chosen', caseKey, {journey: journeyKey, answer: key})
   }
@@ -547,6 +555,7 @@ export function CaseScreen() {
 
   return (
     <div className="case-workspace register-tool">
+      <TakeOver />
       <CaseHeader journey={journey} journeyCase={journeyCase} total={progress.total} action={action} />
       {body}
       {signingIn && (

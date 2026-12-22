@@ -1,17 +1,20 @@
 import re
 from copy import deepcopy
+from datetime import date
+from difflib import SequenceMatcher
 
 import pytest
 import yaml
 
 from app.practice import FIXTURES, Journey, journeys
-from app.search_copy import SOURCE, PageCopy, SearchCopyError, parse_copy, search_copy, tab_title
+from app.search_copy import SOURCE, CaseCopy, PageCopy, SearchCopyError, parse_copy, search_copy, tab_title
 
 
 CASES = [case for journey in journeys() for case in journey.cases]
 CVE = re.compile(r"CVE-\d{4}-\d+")
 NUMBERED = re.compile(r"\b(?:PR|issue|pull request) (\d+)")
 VERSION = re.compile(r"\b\d+\.\d+(?:\.\d+)?\b")
+NUMERAL = re.compile(r"\s[IVX]+$")
 OUTCOME = re.compile(r"CVE-|revert|fixed|broke|vulnerab|leak|merged|rejected", re.IGNORECASE)
 
 
@@ -89,9 +92,31 @@ def test_long_copy_is_refused():
 def test_a_case_was_modified_no_earlier_than_it_was_published():
     for case in CASES:
         copy = search_copy().cases[case.key]
-        assert copy.modified(case) >= copy.published
+        assert copy.modified >= copy.published
 
 
-def test_only_homes_title_goes_without_the_site_at_the_end():
-    assert tab_title("LiCode: practice") == "LiCode: practice"
-    assert tab_title("Journeys") == "Journeys · LiCode"
+def test_a_tab_names_the_site_exactly_once():
+    assert tab_title("CodeCourt · Practice") == "CodeCourt · Practice"
+    assert tab_title("About CodeCourt") == "About CodeCourt"
+    assert tab_title("Journeys") == "Journeys · CodeCourt"
+    assert all(tab_title(page.title).count("CodeCourt") == 1 for page in search_copy().every_page())
+
+
+def test_a_reviewed_edit_moves_a_case_and_a_new_history_check_does_not():
+    page = PageCopy(title="t", description="d")
+    assert CaseCopy(page=page, published=date(2026, 1, 2), revised=None).modified == date(2026, 1, 2)
+    assert CaseCopy(page=page, published=date(2026, 1, 2), revised=date(2026, 3, 4)).modified == date(2026, 3, 4)
+    with pytest.raises(SearchCopyError, match="revised before"):
+        CaseCopy(page=page, published=date(2026, 1, 2), revised=date(2026, 1, 1))
+
+
+def test_no_two_journeys_introduce_themselves_alike():
+    """A learner should tell journeys apart by their words. The bound sits above every pair today."""
+    for texts in ([journey.destination for journey in journeys()], [journey.introduction for journey in journeys()]):
+        for index, text in enumerate(texts):
+            for other in texts[index + 1 :]:
+                assert SequenceMatcher(None, text, other).ratio() < 0.75, f"{text!r} repeats {other!r}"
+
+
+def test_no_journey_is_titled_by_a_number():
+    assert [journey.title for journey in journeys() if NUMERAL.search(journey.title)] == []

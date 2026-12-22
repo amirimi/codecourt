@@ -1,28 +1,25 @@
-"""The search entry of one page a delivery adds, drafted by the model from the page's own material (docs/curator.md
-section 13). An answer past the contract's limits is asked once more with the overrun named. A second overrun, a
-refusal, a broken answer or the route's usage limit stops the copy with the reason, and the delivery with it."""
+"""The words a delivery adds, drafted by the model (docs/curator.md section 13): the search entry of a case, from the case,
+and what a new journey says about itself, from the cases it holds. An answer that breaks a rule is asked once more with
+the problem named. A second one, a refusal, a broken answer or the route's usage limit stops the copy with the reason,
+and the delivery with it."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
-from curator.domain.search_copy import CopyKind, SearchEntry, SearchLimits, overrun
+from pydantic import BaseModel
+
+from curator.domain.journey_copy import JourneyDraft
+from curator.domain.search_copy import SearchEntry, SearchLimits, overrun
 from curator.services.ports import CopyRefused, Model, ModelLimited, ModelOutputInvalid, ModelRefused, ModelRequest
 from curator.services.rulebook import prompt
 
-COPY_PROMPT = "search_copy"
+CASE_PROMPT = "search_copy"
+JOURNEY_PROMPT = "journey_copy"
 COPY_TOKENS = 4_000
 COPY_SECONDS = 120.0
 ATTEMPTS = 2
-
-
-def copy_content(kind: CopyKind, material: str, limits: SearchLimits) -> str:
-    return "\n".join(
-        [
-            f"The page is a {kind}. The title runs at most {limits.title} characters and the description at most {limits.description} characters.",
-            f"<{kind}>\n{material}\n</{kind}>",
-        ]
-    )
 
 
 @dataclass(frozen=True)
@@ -30,32 +27,46 @@ class ModelCopywriter:
     model: Model
     limits: SearchLimits
 
-    def request(self, kind: CopyKind, material: str, tail: str) -> ModelRequest:
+    def request(self, stage: str, page: str, material: str, tail: str) -> ModelRequest:
+        limits = f"The search title runs at most {self.limits.title} characters and the search description at most {self.limits.description} characters."
         return ModelRequest(
-            stage=COPY_PROMPT,
-            system=prompt(COPY_PROMPT),
-            content=copy_content(kind, material, self.limits),
+            stage=stage,
+            system=prompt(stage),
+            content=f"{limits}\n<{page}>\n{material}\n</{page}>",
             tail=tail,
             cached=False,
-            block=COPY_PROMPT,
+            block=stage,
             max_tokens=COPY_TOKENS,
             seconds=COPY_SECONDS,
         )
 
-    def asked(self, request: ModelRequest) -> SearchEntry:
+    def asked[Draft: BaseModel](self, request: ModelRequest, output: type[Draft]) -> Draft:
         try:
-            entry, _ = self.model.ask(request, SearchEntry)
+            draft, _ = self.model.ask(request, output)
         except (ModelRefused, ModelOutputInvalid, ModelLimited) as stopped:
             raise CopyRefused(str(stopped)) from stopped
-        return entry
+        return draft
 
-    def draft(self, kind: CopyKind, material: str) -> SearchEntry:
+    def accepted[Draft: BaseModel](self, stage: str, page: str, material: str, output: type[Draft], check: Callable[[Draft], tuple[str, ...]]) -> Draft:
         tail = ""
-        problem = None
+        problem = ""
         for _ in range(ATTEMPTS):
-            entry = self.asked(self.request(kind, material, tail))
-            problem = overrun(entry, self.limits)
-            if problem is None:
-                return entry
-            tail = f"Your last answer broke a limit: {problem}. Answer again within the limits."
-        raise CopyRefused(f"the {kind}'s search copy stayed past the contract's limits: {problem}")
+            draft = self.asked(self.request(stage, page, material, tail), output)
+            found = check(draft)
+            if not found:
+                return draft
+            problem = ", and ".join(found)
+            tail = f"Your last answer broke a rule: {problem}. Answer again."
+        raise CopyRefused(f"the {page}'s copy still broke a rule: {problem}")
+
+    def within_limits(self, entry: SearchEntry) -> tuple[str, ...]:
+        found = overrun(entry, self.limits)
+        if found is None:
+            return ()
+        return (found,)
+
+    def case(self, material: str) -> SearchEntry:
+        return self.accepted(CASE_PROMPT, "case", material, SearchEntry, self.within_limits)
+
+    def journey(self, material: str, check: Callable[[JourneyDraft], tuple[str, ...]]) -> JourneyDraft:
+        return self.accepted(JOURNEY_PROMPT, "journey", material, JourneyDraft, check)

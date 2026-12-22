@@ -29,18 +29,18 @@ def test_open_pulls_name_only_illustrator_branches_and_their_cases():
         pull(1, "illustrator/2026-11-07", ["app/fixtures/cases/netrc-hostname-lookup/illustration.svg", "app/fixtures/cases/netrc-hostname-lookup/case.yaml"]),
         pull(2, "topics", ["app/fixtures/cases/taskgroup-batch/case.yaml"]),
     ])
-    runner = Runner({"gh repo view": "amirimi/licode\n", "gh pr list": listed})
+    runner = Runner({"gh repo view": "amirimi/codecourt\n", "gh pr list": listed})
     forge = Forge(Path("."), runner)
     assert forge.cases_in_open_pulls() == frozenset({"netrc-hostname-lookup"})
-    assert runner.calls[1][0][:5] == ["gh", "pr", "list", "--repo", "amirimi/licode"]
+    assert runner.calls[1][0][:5] == ["gh", "pr", "list", "--repo", "amirimi/codecourt"]
 
 
 def test_a_pull_is_opened_on_the_canonical_repository_with_the_body_on_stdin():
-    runner = Runner({"gh repo view": "amirimi/licode\n", "gh pr create": "https://github.com/amirimi/licode/pull/7\n"})
+    runner = Runner({"gh repo view": "amirimi/codecourt\n", "gh pr create": "https://github.com/amirimi/codecourt/pull/7\n"})
     url = Forge(Path("."), runner).open_pull("illustrator/2026-11-07", "Illustrations", "body text")
     arguments, stdin = runner.calls[-1]
     assert url.endswith("/pull/7")
-    assert arguments[arguments.index("--repo") + 1] == "amirimi/licode"
+    assert arguments[arguments.index("--repo") + 1] == "amirimi/codecourt"
     assert arguments[arguments.index("--head") + 1] == "illustrator/2026-11-07"
     assert stdin == "body text"
 
@@ -52,7 +52,7 @@ def test_changed_cases_come_from_git_status_and_a_missing_file_on_main_is_none()
     assert forge.text_on_main("app/fixtures/cases/x/illustration.svg") is None
 
 
-def test_the_fixture_check_runs_licodes_own_check_in_the_app_container():
+def test_the_fixture_check_runs_codecourts_own_check_in_the_app_container():
     runner = Runner({"docker compose": "The fixtures load: 15 cases in 8 journeys.\n"})
     assert DockerFixtureCheck(Path("."), runner).run() == (True, "The fixtures load: 15 cases in 8 journeys.")
     assert runner.calls[0][0] == ["docker", "compose", "exec", "-T", "app", "python", "-m", "app.check_fixtures"]

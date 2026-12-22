@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: attrs-classes
     paths: [src/attr/_make.py, src/attr/_funcs.py, src/attr/validators.py, src/attr/converters.py, src/attr/filters.py, src/attr/setters.py, src/attr/_next_gen.py, src/attr/_cmp.py]
-    title: What attrs writes into a class
-    destination: Review attrs changes and say what each generated method does.
-    introduction: Changes to the parts of attrs that generate methods, validate and convert fields. Each shows the real code with the plumbing cut away.
     topics: [python, attrs, dataclasses]
+    themes: {}
 default_track: attrs-classes

@@ -60,7 +60,7 @@ def stub_plan(decisions: tuple[Decision, ...]) -> JourneyPlan:
         decisions=decisions,
         central_claim="claim_position",
         payoff=(),
-        target="licode_case",
+        target="codecourt_case",
     )
 
 

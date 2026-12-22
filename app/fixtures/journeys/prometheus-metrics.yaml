@@ -1,13 +1,13 @@
 key: prometheus-metrics
-title: What Prometheus keeps of a metric
-destination: Review Prometheus changes and say which samples it scrapes, stores, queries and sends on.
-introduction: Changes to the parts of Prometheus that scrape targets, store samples, match labels and answer queries. Each
-  shows the real code with the plumbing cut away.
+title: What Prometheus keeps of a dropped target
+destination: Say which targets keep their labels and which are only counted.
+introduction: Service discovery can hand Prometheus far more targets than it scrapes. This change keeps full detail for a
+  set number of the ones it drops and counts the rest.
 service: []
 topics:
 - go
 - monitoring
-- time-series
+- service-discovery
 next_step:
   label: Review historical changes
   url: /journeys

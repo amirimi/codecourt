@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from curator.adapters.store import LICODE_ENVIRONMENT, FileStore
+from curator.adapters.store import CODECOURT_ENVIRONMENT, FileStore
 from curator.cli import main
 from curator.domain.runs import RunManifest
 from curator.services.reference import REFERENCE, reference_tree
@@ -20,21 +20,21 @@ HASH_LENGTH = 64
 class Recorded:
     store: FileStore
     manifest: RunManifest
-    licode: Path
+    codecourt: Path
 
 
 @pytest.fixture(scope="module")
-def recorded(tmp_path_factory, licode, licode_python) -> Recorded:
-    """The frozen store, sharing the suite's LiCode environment so the build makes no second one."""
+def recorded(tmp_path_factory, codecourt, codecourt_python) -> Recorded:
+    """The frozen store, sharing the suite's CodeCourt environment so the build makes no second one."""
     root = tmp_path_factory.mktemp("runs")
     store = FileStore(root / "store")
     shutil.copytree(FROZEN, store.root)
-    (store.root / LICODE_ENVIRONMENT).symlink_to(licode_python.parent.parent, target_is_directory=True)
-    tree = reference_tree(licode.fixtures(), root / "fixtures")
-    code = main(["--store", str(store.root), "build", REFERENCE.profile, REFERENCE.function, "--tree", str(tree), "--licode", str(licode.root)])
+    (store.root / CODECOURT_ENVIRONMENT).symlink_to(codecourt_python.parent.parent, target_is_directory=True)
+    tree = reference_tree(codecourt.fixtures(), root / "fixtures")
+    code = main(["--store", str(store.root), "build", REFERENCE.profile, REFERENCE.function, "--tree", str(tree), "--codecourt", str(codecourt.root)])
     assert code == 0
     (manifest,) = store.manifests()
-    return Recorded(store=store, manifest=manifest, licode=licode.root)
+    return Recorded(store=store, manifest=manifest, codecourt=codecourt.root)
 
 
 def test_the_build_leaves_a_manifest_naming_what_it_ran_on_and_every_candidate_s_reason(recorded):
@@ -59,7 +59,7 @@ def test_status_prints_the_run_with_each_candidate_s_reason(recorded, capsys):
 
 
 def test_replay_rebuilds_the_written_case_byte_for_byte(recorded, capsys):
-    assert main(["--store", str(recorded.store.root), "replay", recorded.manifest.id, "--licode", str(recorded.licode)]) == 0
+    assert main(["--store", str(recorded.store.root), "replay", recorded.manifest.id, "--codecourt", str(recorded.codecourt)]) == 0
     assert "byte for byte" in capsys.readouterr().out
     replayed = next(manifest for manifest in recorded.store.manifests() if manifest.replays == recorded.manifest.id)
     assert (replayed.command, replayed.clock, replayed.cases) == ("replay", recorded.manifest.clock, recorded.manifest.cases)
@@ -70,14 +70,14 @@ def test_a_replay_that_writes_other_bytes_names_the_file_that_differs(recorded, 
     altered = case.model_copy(update={"files": {**case.files, "case.yaml": "0" * HASH_LENGTH}})
     forged = recorded.manifest.model_copy(update={"id": f"{recorded.manifest.id}-altered", "cases": (altered,)})
     recorded.store.write_manifest(forged)
-    assert main(["--store", str(recorded.store.root), "replay", forged.id, "--licode", str(recorded.licode)]) == 1
+    assert main(["--store", str(recorded.store.root), "replay", forged.id, "--codecourt", str(recorded.codecourt)]) == 1
     assert f"differs from {forged.id}: {case.key}/case.yaml differs" in capsys.readouterr().out
 
 
 def test_only_a_build_replays(recorded, capsys):
     delivery = recorded.manifest.model_copy(update={"id": "deliver-recorded", "command": "deliver"})
     recorded.store.write_manifest(delivery)
-    assert main(["--store", str(recorded.store.root), "replay", delivery.id, "--licode", str(recorded.licode)]) == 2
+    assert main(["--store", str(recorded.store.root), "replay", delivery.id, "--codecourt", str(recorded.codecourt)]) == 2
     assert "only builds replay" in capsys.readouterr().err
 
 
@@ -85,6 +85,6 @@ def test_the_manifest_records_the_tracks_main_had_published_and_a_replay_reads_t
     assert REFERENCE.track in recorded.manifest.closed
     before = recorded.manifest.model_copy(update={"id": f"{recorded.manifest.id}-before-publication", "closed": ()})
     recorded.store.write_manifest(before)
-    main(["--store", str(recorded.store.root), "replay", before.id, "--licode", str(recorded.licode)])
+    main(["--store", str(recorded.store.root), "replay", before.id, "--codecourt", str(recorded.codecourt)])
     replayed = next(manifest for manifest in recorded.store.manifests() if manifest.replays == before.id)
     assert replayed.closed == ()

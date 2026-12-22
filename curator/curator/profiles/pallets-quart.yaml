@@ -16,8 +16,7 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: quart-requests
     paths: [src/quart/app.py, src/quart/wrappers/request.py, src/quart/wrappers/response.py, src/quart/asgi.py, src/quart/helpers.py, src/quart/testing/client.py]
-    title: How Quart answers a request
-    destination: Review Quart changes and say what each request turns into.
-    introduction: Changes to the parts of Quart that receive a request, run its handler and send the response. Each shows the real code with the plumbing cut away.
-    topics: [python, quart, asyncio]
+    topics: [python, quart]
+    themes:
+      asyncio: [asyncio, async, await]
 default_track: quart-requests

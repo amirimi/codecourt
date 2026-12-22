@@ -27,8 +27,8 @@ export function AppHeader() {
 
   return (
     <header className={`chrome ${tool ? 'chrome--tool' : 'chrome--publication'}`}>
-      <InternalLink to="/" className="wordmark" label="LiCode home">
-        li<span>/</span>code
+      <InternalLink to="/" className="wordmark" label="CodeCourt home">
+        CodeCourt
       </InternalLink>
       <nav className="chrome-nav" aria-label="Primary navigation" ref={nav} data-more={moreMarker}>
         {destinations.map(({path, label, section}) => (

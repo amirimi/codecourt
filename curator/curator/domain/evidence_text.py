@@ -1,4 +1,4 @@
-"""How a reference resolves to text, the one place gates and the `licode_case` adapter read stored words from.
+"""How a reference resolves to text, the one place gates and the `codecourt_case` adapter read stored words from.
 
 A blob's text is `Evidence.texts[object_sha256]`, the upstream bytes decoded, and an `EvidenceRef` into it selects
 1-based inclusive lines, each with its line ending. Any other version's text is `Evidence.texts[text_sha256]`, its

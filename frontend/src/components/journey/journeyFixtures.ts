@@ -39,7 +39,7 @@ export function aTrack(): Journey {
   return {
     key: 'requests-credentials',
     title: 'Where credentials go',
-    page_title: 'Where credentials go · LiCode',
+    page_title: 'Where credentials go · CodeCourt',
     repository: 'psf/requests',
     language: 'Python',
     destination: 'Follow credentials to the server that receives them.',
@@ -55,7 +55,7 @@ export function aTrackCase(): JourneyCase {
     key: 'shared-ssl-context',
     position: 1,
     title: 'Avoid reloading root certificates',
-    page_title: 'Requests: avoid reloading root certificates · LiCode',
+    page_title: 'Requests: avoid reloading root certificates · CodeCourt',
     topic: 'TLS client certificates',
     situation: 'Loading the CA bundle is slow.',
     repository: 'psf/requests',

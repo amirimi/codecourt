@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from curator.adapters.licode_case import catalogue_outcomes
+from curator.adapters.codecourt_case import catalogue_outcomes
 from curator.adapters.model import RecordedModel
 from curator.adapters.sandbox import RecordedSandbox, harness_sha256
 from curator.commands.wiring import (

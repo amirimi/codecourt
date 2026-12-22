@@ -14,7 +14,7 @@ export interface DiffLayoutChoice {
   choose: (layout: DiffLayout) => void
 }
 
-const LAYOUT_KEY = 'licode.diff-view-type'
+const LAYOUT_KEY = 'codecourt.diff-view-type'
 
 function stored(): DiffLayout {
   try {

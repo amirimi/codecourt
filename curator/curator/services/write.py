@@ -1,12 +1,13 @@
-"""Writing rendered cases into a LiCode fixture tree, per section 12 of docs/curator.md.
+"""Writing rendered cases into a CodeCourt fixture tree, per section 12 of docs/curator.md.
 
 The episode's cases are written in order, each into `cases/<key>/` with its draft's files and its bundle as
 `evidence/bundle.json`. They are then placed together: appended, in order, to the first track whose paths match the
 shown files, or to the profile's default track, each track holding at most eight cases and a full one continuing as
-`<key>-2`, `<key>-3`. A track LiCode's `main` already holds is closed, so new cases start the next numbered track and
-the catalogue on `main` is never edited. A missing track is created from the profile with a `service` of up to four `def` lines the new
+`<key>-2`, `<key>-3`. The number is part of the key and of nothing a reader sees. A track CodeCourt's `main` already holds is closed, so new cases start the next numbered track and
+the catalogue on `main` is never edited. A missing track is created with words and topics
+taken from the cases it holds, which delivery replaces with the copywriter's, and with a `service` of up to four `def` lines the new
 cases show, most shared first, and added to `journeys.yaml`. A case already placed is left where it is, so writing
-twice changes nothing. `journey_stats` rewrites the two journey lists of LiCode's `docs/journey-stats.sql` from the
+twice changes nothing. `journey_stats` rewrites the two journey lists of CodeCourt's `docs/journey-stats.sql` from the
 tree's journeys, which delivery runs on the checkout it commits.
 """
 
@@ -20,6 +21,7 @@ from pathlib import Path, PurePosixPath
 import yaml
 
 from curator.domain.contracts import Bundle, CaseDraft
+from curator.domain.journey_copy import JourneyDraft, Member, PublishedJourney, topics_for
 from curator.domain.profile import Profile, TrackProfile
 
 MAX_TRACK_CASES = 8
@@ -30,7 +32,7 @@ NEXT_STEP = {
     "url": "/journeys",
     "note": "Real changes from other projects, with their recorded outcomes.",
 }
-ROMAN = (("X", 10), ("IX", 9), ("V", 5), ("IV", 4), ("I", 1))
+PUBLIC_FIELDS = ("title", "topic", "area", "situation", "context")
 
 
 def write_file(path: Path, text: str) -> None:
@@ -57,25 +59,10 @@ def write_case(draft: CaseDraft, bundle: Bundle, tree: Path) -> Path:
     return folder
 
 
-def roman(number: int) -> str:
-    written = ""
-    for numeral, value in ROMAN:
-        while number >= value:
-            written += numeral
-            number -= value
-    return written
-
-
 def track_key(base: TrackProfile, index: int) -> str:
     if index == 1:
         return base.key
     return f"{base.key}-{index}"
-
-
-def track_title(base: TrackProfile, index: int) -> str:
-    if index == 1:
-        return base.title
-    return f"{base.title} {roman(index)}"
 
 
 def practice_tracks(tree: Path) -> list[str]:
@@ -98,7 +85,7 @@ def holding_track(tree: Path, key: str) -> str | None:
 
 
 def shown_lines(folder: Path) -> list[str]:
-    """Every line LiCode serves of a case: the diff with its context, and each view, stripped."""
+    """Every line CodeCourt serves of a case: the diff with its context, and each view, stripped."""
     document = yaml.safe_load((folder / "case.yaml").read_text())
     lines: list[str] = []
     for entry in document["files"]:
@@ -128,19 +115,60 @@ def service(tree: Path, keys: tuple[str, ...]) -> list[dict[str, str]]:
     return parts
 
 
-def create_track(tree: Path, base: TrackProfile, index: int, keys: tuple[str, ...]) -> None:
+def member(tree: Path, profile: Profile, key: str) -> Member:
+    """A case as its journey may speak of it. Directions are offered before the call, and their echoes come after it."""
+    document = yaml.safe_load((case_folder(tree, key) / "case.yaml").read_text())
+    offered = [f"{direction['label']}: {direction['detail']}" for direction in document["directions"]]
+    kept = [document["lesson"], *(direction["echo"] for direction in document["directions"])]
+    kept += [f"{event['title']}. {event['text']}" for event in document.get("unwind") or ()]
+    told = [str(document[name]) for name in PUBLIC_FIELDS if document.get(name)]
+    return Member(
+        key=key,
+        project=profile.repository,
+        title=document["title"],
+        topic=document["topic"],
+        public="\n".join([profile.repository, profile.name, profile.language, *told, *offered, *shown_lines(case_folder(tree, key))]),
+        hidden="\n".join(kept),
+    )
+
+
+def members(tree: Path, profile: Profile, keys: tuple[str, ...]) -> tuple[Member, ...]:
+    return tuple(member(tree, profile, key) for key in keys)
+
+
+def published_journeys(tree: Path, keys: frozenset[str]) -> tuple[PublishedJourney, ...]:
+    documents = [yaml.safe_load((tree / "journeys" / f"{key}.yaml").read_text()) for key in sorted(keys)]
+    return tuple(PublishedJourney(title=each["title"], destination=each["destination"], introduction=each["introduction"]) for each in documents)
+
+
+def save_journey(tree: Path, key: str, document: dict[str, object]) -> None:
+    write_file(tree / "journeys" / f"{key}.yaml", yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
+
+
+def describe_track(tree: Path, profile: Profile, key: str, draft: JourneyDraft) -> None:
+    """Give an open track the words written for it, and the topics its cases support now that every one has joined."""
+    base = next(track for track in profile.tracks if key == track.key or key.startswith(f"{track.key}-"))
+    document = yaml.safe_load((tree / "journeys" / f"{key}.yaml").read_text())
+    held = members(tree, profile, tuple(document["cases"]))
+    words = {"title": draft.title, "destination": draft.destination, "introduction": draft.introduction}
+    save_journey(tree, key, {**document, **words, "topics": list(topics_for(base, held))})
+
+
+def create_track(tree: Path, profile: Profile, base: TrackProfile, index: int, keys: tuple[str, ...]) -> None:
     key = track_key(base, index)
+    held = members(tree, profile, keys)
+    first = yaml.safe_load((case_folder(tree, keys[0]) / "case.yaml").read_text())
     document = {
         "key": key,
-        "title": track_title(base, index),
-        "destination": base.destination,
-        "introduction": base.introduction,
+        "title": f"{profile.name}: {held[0].topic}",
+        "destination": f"Decide on a change to {profile.repository}: {held[0].title}",
+        "introduction": first["situation"],
         "service": service(tree, keys),
-        "topics": list(base.topics),
+        "topics": list(topics_for(base, held)),
         "next_step": NEXT_STEP,
         "cases": list(keys),
     }
-    write_file(tree / "journeys" / f"{key}.yaml", yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
+    save_journey(tree, key, document)
     listed = practice_tracks(tree)
     if key not in listed:
         practice = tree / "journeys.yaml"
@@ -173,7 +201,7 @@ def append_cases(tree: Path, key: str, keys: tuple[str, ...]) -> None:
 
 
 def published_tracks(fixtures: Path) -> frozenset[str]:
-    """The tracks a fixture tree lists, which the curator treats as closed when the tree is LiCode's own."""
+    """The tracks a fixture tree lists, which the curator treats as closed when the tree is CodeCourt's own."""
     return frozenset(practice_tracks(fixtures))
 
 
@@ -193,7 +221,7 @@ def place(tree: Path, profile: Profile, keys: tuple[str, ...], paths: tuple[str,
             continue
         cases = track_cases(tree, key)
         if cases is None:
-            create_track(tree, base, index, waiting)
+            create_track(tree, profile, base, index, waiting)
             return key
         if (not placed or placed[0] == key) and len(cases) + len(waiting) <= MAX_TRACK_CASES:
             append_cases(tree, key, waiting)

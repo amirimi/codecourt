@@ -1,4 +1,4 @@
-"""The dependency files LiCode reads at a repository's root, and the direct dependencies each one names.
+"""The dependency files CodeCourt reads at a repository's root, and the direct dependencies each one names.
 
 `parser_for` maps a root filename to its parser, so adding a format is one entry in `PARSERS`. Each parser reduces a
 dependency to its common name. Python names are normalised as pip does. A Go module keeps its last path element

@@ -17,7 +17,7 @@ interface Props {
 
 function Terms() {
   return (
-    <ul className="welcome-terms" aria-label="What LiCode reads">
+    <ul className="welcome-terms" aria-label="What CodeCourt reads">
       <li>
         <EyeIcon size={16} aria-hidden="true" />
         Public repositories only. Private code stays out of reach.
@@ -68,7 +68,7 @@ export function GitHubStep({account, steps, next}: Props) {
         steps={steps}
         current="github"
         title="GitHub is connected."
-        lede={`LiCode read the public repositories of @${account.github.login}.`}
+        lede={`CodeCourt read the public repositories of @${account.github.login}.`}
         actions={
           <div className="welcome-actions-end">
             <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => navigate(topics, {replace: true})}>
@@ -85,7 +85,7 @@ export function GitHubStep({account, steps, next}: Props) {
       steps={steps}
       current="github"
       title="Practise on the code you write."
-      lede="Connect GitHub and LiCode suggests topics from the languages and tags of your public repositories."
+      lede="Connect GitHub and CodeCourt suggests topics from the languages and tags of your public repositories."
       actions={
         <>
           <p className="form-status" role="status">{status}</p>

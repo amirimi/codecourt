@@ -22,7 +22,7 @@ import pytest
 from app import account_topics
 from app.db import Account, SessionLocal
 from app.practice import Journey, journeys
-from app.topics import CANDIDATE_CAP, SAVE_CAP, licode_tags
+from app.topics import CANDIDATE_CAP, SAVE_CAP, codecourt_tags
 from app.dependency_reader import Reading, keep_dependencies
 from tests.support.browser import Browser, database_url
 from tests.support.catalogue import curated_journeys, hand_written
@@ -118,15 +118,15 @@ def test_a_new_account_has_not_finished_onboarding(browsers):
 
 def test_a_google_account_without_github_is_offered_the_tags_journeys_use_with_nothing_selected(browsers):
     payload = offered(google_account(browsers))
-    assert payload["source"] == "licode"
+    assert payload["source"] == "codecourt"
     assert payload["github_connected"] is False
-    assert keys(payload) == licode_tags(catalogue_topics(journeys()))[:CANDIDATE_CAP]
-    assert licode_tags(catalogue_topics(hand_written_journeys())) == [
+    assert keys(payload) == codecourt_tags(catalogue_topics(journeys()))[:CANDIDATE_CAP]
+    assert codecourt_tags(catalogue_topics(hand_written_journeys())) == [
         "python", "concurrency", "go", "http", "caching", "django", "observability", "performance", "asyncio", "authentication",
         "error-handling", "grpc", "http-client", "kubernetes", "locking", "monitoring", "prometheus", "requests", "security",
         "tls",
     ]
-    assert {topic["group"] for topic in payload["topics"]} == {"licode"}
+    assert {topic["group"] for topic in payload["topics"]} == {"codecourt"}
     assert payload["selected"] == []
     assert payload["save_cap"] == SAVE_CAP
 
@@ -143,9 +143,9 @@ def test_a_github_account_is_offered_its_own_tags_first_with_the_strongest_selec
     assert [topic["key"] for topic in payload["topics"] if topic["group"] == "more"] == []
     assert payload["topics"][0] == {"key": "python", "label": "Python", "group": "repositories"}
     assert {"key": "cli", "label": "Command-line interface", "group": "repositories"} in payload["topics"]
-    on_licode = [topic["key"] for topic in payload["topics"] if topic["group"] == "licode"]
-    assert on_licode == [tag for tag in licode_tags(catalogue_topics(journeys())) if tag not in mine][: CANDIDATE_CAP - len(mine)]
-    assert [tag for tag in licode_tags(catalogue_topics(hand_written_journeys())) if tag not in mine] == [
+    on_codecourt = [topic["key"] for topic in payload["topics"] if topic["group"] == "codecourt"]
+    assert on_codecourt == [tag for tag in codecourt_tags(catalogue_topics(journeys())) if tag not in mine][: CANDIDATE_CAP - len(mine)]
+    assert [tag for tag in codecourt_tags(catalogue_topics(hand_written_journeys())) if tag not in mine] == [
         "concurrency", "caching", "observability", "performance", "authentication", "error-handling", "grpc", "http-client",
         "kubernetes", "locking", "monitoring", "prometheus", "requests", "security", "tls",
     ]

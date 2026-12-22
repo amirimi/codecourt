@@ -7,7 +7,7 @@ from curator.domain.cut import admitted_view, reviewed_revision
 from curator.domain.distil import compared_revisions, distil
 from curator.domain.elision import is_elided_from
 from curator.domain.outcome import Abstain
-from tests.reference_episode import BASE_4851, DD754, HEAD_4718, HEAD_4851, LICODE_CAPACITY, reference
+from tests.reference_episode import BASE_4851, DD754, HEAD_4718, HEAD_4851, CODECOURT_CAPACITY, reference
 
 
 def test_the_reference_cuts_compare_the_revisions_section_15_names():
@@ -72,7 +72,7 @@ def test_views_hold_the_caller_and_the_tests_that_name_a_changed_member():
 def test_a_capacity_too_small_for_the_executed_members_stops_with_over_capacity():
     built = reference()
     first = built.first()
-    tight = LICODE_CAPACITY.model_copy(update={"changed_lines": 5})
+    tight = CODECOURT_CAPACITY.model_copy(update={"changed_lines": 5})
     stopped = distil(built.episode, first, tight, built.code[first.id], compared_revisions(first, built.episode.cuts))
     assert isinstance(stopped, Abstain) and stopped.reason == "over_capacity"
     assert stopped.detail.startswith("the executed members alone pass the adapter's capacity: the excerpts change ")
@@ -82,7 +82,7 @@ def test_a_capacity_too_small_for_the_executed_members_stops_with_over_capacity(
 def test_an_excerpt_past_the_line_limit_is_named_with_its_length():
     built = reference()
     first = built.first()
-    short = LICODE_CAPACITY.model_copy(update={"excerpt_lines": 3})
+    short = CODECOURT_CAPACITY.model_copy(update={"excerpt_lines": 3})
     stopped = distil(built.episode, first, short, built.code[first.id], compared_revisions(first, built.episode.cuts))
     assert isinstance(stopped, Abstain) and stopped.reason == "over_capacity"
     assert stopped.detail.startswith("the executed members alone pass the adapter's capacity: requests/sessions.py at ")
@@ -92,7 +92,7 @@ def test_an_excerpt_past_the_line_limit_is_named_with_its_length():
 def test_an_unexecuted_changed_member_is_left_out_and_named_before_the_candidate_stops():
     built = reference()
     first = built.first()
-    narrower = LICODE_CAPACITY.model_copy(update={"changed_lines": 18})
+    narrower = CODECOURT_CAPACITY.model_copy(update={"changed_lines": 18})
     distilled = distil(built.episode, first, narrower, built.code[first.id], compared_revisions(first, built.episode.cuts))
     assert not isinstance(distilled, Abstain)
     change = distilled.changes()[0]

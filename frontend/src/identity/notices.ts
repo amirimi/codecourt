@@ -6,7 +6,7 @@ function connectRefusal(reason: 'taken' | 'other_connected'): Notice {
       return {
         variant: 'warning',
         title: 'GitHub was not connected.',
-        description: 'This GitHub account is already signed in to LiCode as someone else. Nothing changed.',
+        description: 'This GitHub account is already signed in to CodeCourt as someone else. Nothing changed.',
       }
     case 'other_connected':
       return {

@@ -50,7 +50,7 @@ test('a challenge links to the case, tags its source and never names the answer'
   expect(shared.pathname).toBe(`/cases/${CASE}`)
   expect(Object.fromEntries(shared.searchParams)).toEqual({utm_source: 'linkedin', utm_medium: 'share', utm_campaign: 'challenge'})
   const x = new URL((await menu.getByRole('menuitem', {name: 'Post on X'}).getAttribute('href'))!)
-  expect(x.searchParams.get('text')).toBe(`${TITLE} I made my call on LiCode. Make yours.`)
+  expect(x.searchParams.get('text')).toBe(`${TITLE} I made my call on CodeCourt. Make yours.`)
   expect(x.searchParams.get('text')).not.toContain(ECHO)
   await expect(menu.getByRole('menuitem', {name: 'Post on X'})).toHaveAttribute('target', '_blank')
 
@@ -83,7 +83,7 @@ test('a phone hands the challenge to the system share sheet', async ({page}) => 
   await page.getByRole('button', {name: 'Share this case'}).click()
   const shared = await page.evaluate(() => (window as unknown as {shared: ShareData}).shared)
   expect(shared.title).toBe(TITLE)
-  expect(shared.text).toBe(`${TITLE} I made my call on LiCode. Make yours.`)
+  expect(shared.text).toBe(`${TITLE} I made my call on CodeCourt. Make yours.`)
   expect(new URL(shared.url!).searchParams.get('utm_source')).toBe('native')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
@@ -100,30 +100,31 @@ test('a finished journey is shared with no score to add', async ({page}) => {
   await page.keyboard.press('Enter')
   const menu = page.getByRole('menu', {name: 'Share this journey'})
   const plain = new URL((await menu.getByRole('menuitem', {name: 'Post on X'}).getAttribute('href'))!)
-  expect(plain.searchParams.get('text')).toBe('I finished the Cancel cleanly journey on LiCode, 5 cases in Python.')
+  expect(plain.searchParams.get('text')).toBe('I finished the Cancel cleanly journey on CodeCourt, 5 cases in Python.')
   expect(new URL(plain.searchParams.get('url')!).pathname).toBe(`/journeys/${JOURNEY}`)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('checkbox')).toHaveCount(0)
   await expect(page.getByText(/first time|first try/)).toHaveCount(0)
 })
 
-const SITE_POST = "Don't rubber-stamp AI slop. Take your review judgment back on real changes from prominent open-source projects."
+const SITE_POST =
+  "Would you merge this pull request? Review a change from Requests, Django or Kubernetes. Compare your call with the project's history."
 
-test('a returning visitor shares LiCode from Home, and a first visit shows no button', async ({page}) => {
+test('a returning visitor shares CodeCourt from Home, and a first visit shows no button', async ({page}) => {
   await withoutNativeShare(page)
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1})).toBeVisible()
-  await expect(page.getByRole('button', {name: 'Share LiCode'})).toHaveCount(0)
+  await expect(page.getByRole('button', {name: 'Share CodeCourt'})).toHaveCount(0)
 
   await calledCase(page)
   await page.setViewportSize({width: 375, height: 812})
   await page.goto('/')
   await expect(page.getByRole('heading', {name: 'Your work is where you left it.'})).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
-  const share = page.getByRole('button', {name: 'Share LiCode'})
+  const share = page.getByRole('button', {name: 'Share CodeCourt'})
   await share.focus()
   await page.keyboard.press('Enter')
-  const menu = page.getByRole('menu', {name: 'Share LiCode'})
+  const menu = page.getByRole('menu', {name: 'Share CodeCourt'})
   const x = new URL((await menu.getByRole('menuitem', {name: 'Post on X'}).getAttribute('href'))!)
   expect(x.searchParams.get('text')).toBe(SITE_POST)
   const shared = new URL(x.searchParams.get('url')!)
@@ -131,13 +132,13 @@ test('a returning visitor shares LiCode from Home, and a first visit shows no bu
   expect(Object.fromEntries(shared.searchParams)).toEqual({utm_source: 'x', utm_medium: 'share', utm_campaign: 'site'})
 })
 
-test('the account menu shares LiCode through a dialog, or the share sheet on a phone', async ({page, browser}) => {
+test('the account menu shares CodeCourt through a dialog, or the share sheet on a phone', async ({page, browser}) => {
   await withoutNativeShare(page)
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   const subject = await asReviewer(page)
   await page.getByRole('button', {name: `Account: ${subject}@example.test`}).click()
-  await page.getByRole('menuitem', {name: 'Share LiCode'}).click()
-  const dialog = page.getByRole('dialog', {name: 'Share LiCode'})
+  await page.getByRole('menuitem', {name: 'Share CodeCourt'}).click()
+  const dialog = page.getByRole('dialog', {name: 'Share CodeCourt'})
   await expect(dialog).toContainText(SITE_POST)
   await expect(dialog.getByRole('link', {name: 'Post on X'})).toHaveAttribute('target', '_blank')
   await dialog.getByRole('button', {name: 'Copy link'}).click()
@@ -160,10 +161,10 @@ test('the account menu shares LiCode through a dialog, or the share sheet on a p
   })
   const other = await asReviewer(tab)
   await tab.getByRole('button', {name: `Account: ${other}@example.test`}).click()
-  await tab.getByRole('menuitem', {name: 'Share LiCode'}).click()
+  await tab.getByRole('menuitem', {name: 'Share CodeCourt'}).click()
   await expect.poll(() => tab.evaluate(() => (window as unknown as {shared?: ShareData}).shared?.text)).toBe(SITE_POST)
   const sent = await tab.evaluate(() => (window as unknown as {shared: ShareData}).shared)
   expect(new URL(sent.url!).searchParams.get('utm_source')).toBe('native')
-  await expect(tab.getByRole('dialog', {name: 'Share LiCode'})).toHaveCount(0)
+  await expect(tab.getByRole('dialog', {name: 'Share CodeCourt'})).toHaveCount(0)
   await phone.close()
 })

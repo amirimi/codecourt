@@ -3,7 +3,7 @@
 The build is replayed from the working store through a store that copies every object, version, exchange, git
 answer and job it touches into the target. The target then replays the same build alone.
 
-    uv run python -m tests.golden.freeze_build <working store> <fixture tree> psf-requests <path>::<function> reference-build <licode checkout>
+    uv run python -m tests.golden.freeze_build <working store> <fixture tree> psf-requests <path>::<function> reference-build <codecourt checkout>
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ from pathlib import Path
 from curator.adapters.store import FileStore
 from curator.domain.contracts import ArtifactVersion, GitAnswer, RecordedResponse
 from curator.domain.runs import ModelCall
-from curator.adapters.licode_contract import open_checkout
+from curator.adapters.codecourt_contract import open_checkout
 from curator.commands.building import build_function
-from curator.commands.wiring import licode_target, policy_and_profile, published_by, recorded_time, replay_adapters
+from curator.commands.wiring import codecourt_target, policy_and_profile, published_by, recorded_time, replay_adapters
 
 
 HERE = Path(__file__).parent
@@ -104,7 +104,7 @@ class CopyingStore:
         self.target.record_call(run_id, call)
 
 
-def freeze(source: Path, tree: Path, profile_key: str, function: str, name: str, licode: Path) -> None:
+def freeze(source: Path, tree: Path, profile_key: str, function: str, name: str, codecourt: Path) -> None:
     """The build replayed from the working store at the moment the store last recorded a response, copying all it
     reads into the target."""
     target = HERE / name
@@ -113,7 +113,7 @@ def freeze(source: Path, tree: Path, profile_key: str, function: str, name: str,
     working = FileStore(source)
     store = CopyingStore(source=working, target=FileStore(target))
     _, profile = policy_and_profile(profile_key)
-    adapter = licode_target(working, open_checkout(licode), profile)
+    adapter = codecourt_target(working, open_checkout(codecourt), profile)
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / "tree"
         shutil.copytree(tree, copy)

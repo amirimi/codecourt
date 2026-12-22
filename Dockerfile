@@ -27,11 +27,11 @@ WORKDIR /workspace
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN useradd --system --uid 10001 --no-create-home licode
+RUN useradd --system --uid 10001 --no-create-home codecourt
 
 COPY . .
 COPY --from=frontend /frontend/dist /workspace/frontend/dist
 
-USER licode
+USER codecourt
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

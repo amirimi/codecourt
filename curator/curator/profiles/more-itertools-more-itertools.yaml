@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: more-itertools-iterators
     paths: [more_itertools/recipes.py, more_itertools/more.py]
-    title: What more-itertools yields
-    destination: Review more-itertools changes and say what each iterator yields.
-    introduction: Changes to the functions more-itertools adds beside the standard library's itertools. Each shows the real code with the plumbing cut away.
     topics: [python, itertools, iterators]
+    themes: {}
 default_track: more-itertools-iterators

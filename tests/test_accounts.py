@@ -82,7 +82,7 @@ def test_a_first_sign_in_turns_the_guest_into_the_account_owner(no_accounts):
     assert guest.owner_id == guest_owner
     assert claims_of(guest_owner) == ["attached"]
     assert steps_of(guest_owner) == ["journey_case_opened"]
-    revoked = httpx.get(f"{BASE_URL}/api/history", cookies={"licode_session": guest_token}, timeout=10)
+    revoked = httpx.get(f"{BASE_URL}/api/history", cookies={"codecourt_session": guest_token}, timeout=10)
     assert revoked.status_code == 401
 
 
@@ -126,7 +126,7 @@ def test_signing_out_revokes_the_credential_it_used(no_accounts):
 
     tab.sign_out()
 
-    stale = httpx.Client(base_url=BASE_URL, cookies={"licode_session": token}, timeout=10)
+    stale = httpx.Client(base_url=BASE_URL, cookies={"codecourt_session": token}, timeout=10)
     refused = stale.get("/api/history")
     assert refused.status_code == 401
     assert refused.json()["detail"]["code"] == "session_ended"
@@ -231,7 +231,7 @@ def test_repeated_claims_into_one_account_attach_once(no_accounts):
 
 
 def test_an_unknown_id_is_not_a_credential(no_accounts):
-    raw = httpx.Client(base_url=BASE_URL, cookies={"licode_session": "33333333-3333-4333-8333-333333333333"}, timeout=10)
+    raw = httpx.Client(base_url=BASE_URL, cookies={"codecourt_session": "33333333-3333-4333-8333-333333333333"}, timeout=10)
     assert raw.get("/api/history").status_code == 401
     assert raw.get("/api/me").json()["owner"]["kind"] == "guest"
     raw.close()
@@ -257,7 +257,7 @@ def test_an_old_uuid_cookie_opens_its_guest_until_that_guest_is_claimed(no_accou
 
     old.sign_in("alice")
 
-    reused = httpx.Client(base_url=BASE_URL, cookies={"licode_session": legacy}, timeout=10)
+    reused = httpx.Client(base_url=BASE_URL, cookies={"codecourt_session": legacy}, timeout=10)
     assert reused.get("/api/history").status_code == 401
     reused.close()
 

@@ -1,31 +1,38 @@
+catalog_revised: 2026-12-23
 pages:
   home:
-    title: "LiCode: code review practice on real open-source changes"
+    title: "CodeCourt · Code review practice on real open-source changes"
     description: "Read a real change from Requests, Django or Kubernetes, decide whether you would merge it, then see what happened to it."
+    share:
+      title: "CodeCourt · Would you merge this pull request?"
+      description: "Review a change from Requests, Django or Kubernetes. Compare your call with the project's history."
   journeys:
-    title: Code review journeys
-    description: "Code review journeys on real changes from Requests, Django, Kubernetes, gRPC-Go and more, taken one call at a time."
+    title: Code review exercises on real changes
+    description: "Code review exercises on real changes from Requests, Django, Kubernetes, gRPC-Go and more, taken one call at a time."
   about:
-    title: About LiCode, a code review practice site
-    description: "LiCode is a code review practice site by Amir Karimi. It is unrelated to Licode, the open-source WebRTC project."
+    title: About CodeCourt
+    description: "CodeCourt is a free, open-source platform for practicing code review, run by Amir Karimi. Its cases adapt public changes and link their sources."
+  how-to-practice-code-review:
+    title: "How to practice code review: a worked example"
+    description: "Work through one small diff with a wrong retry count: state the contract, trace two inputs, write the test and the comment."
   contact:
     title: Contact
-    description: "Write to Amir Karimi, who runs LiCode, at licode@agentfolio.cloud."
+    description: "Write to Amir Karimi, who runs CodeCourt, at hello@codecourt.org."
   privacy:
     title: Privacy
-    description: "What LiCode keeps about guests and accounts, the services involved, and how to download or delete your records."
+    description: "What CodeCourt keeps about guests and accounts, the services involved, and how to download or delete your records."
   terms:
     title: Terms
-    description: "The short terms for using LiCode, a free code review practice site."
+    description: "The short terms for using CodeCourt, a free code review practice site."
 journeys:
   requests-credentials:
     title: "Where credentials go: reviewing Python Requests changes"
     description: "Review four psf/requests changes to netrc lookup, redirects and TLS, and say which server receives which credentials."
   requests-credentials-2:
-    title: "Where credentials go II: reviewing Requests URL paths"
+    title: "Extra slashes in a Requests path: reviewing the trim"
     description: "Review a Python Requests change to leading slashes and trace what a rewrite does to a signed URL."
   requests-credentials-3:
-    title: "Where credentials go III: Requests sends paths as written"
+    title: "Sending a Requests path as written: a review exercise"
     description: "Review the Python Requests change that stopped collapsing a leading double slash, and judge it by the right test."
   cancel-cleanly:
     title: "Cancel cleanly: reviewing asyncio cancellation"
@@ -49,44 +56,44 @@ journeys:
     title: "Keys that cross tenants: reviewing a profile cache"
     description: "Review a caching change in a multi-tenant service and say which tenant receives which profile."
   packaging-versions:
-    title: "How packaging compares versions: reviewing pypa/packaging"
-    description: "Review changes to how pypa/packaging parses versions, markers and tags, and say what each one accepts."
+    title: "How packaging names an ABI: reviewing pypa/packaging"
+    description: "Review a pypa/packaging change that builds the ABI tag from EXT_SUFFIX, and say which tag each interpreter gets."
   attrs-classes:
-    title: "What attrs writes into a class: reviewing attrs changes"
-    description: "Review 1 change from attrs about recursively evolving nested classes, then say what each generated method does and write down your verdict at the end."
+    title: "Evolving nested attrs objects: a code review exercise"
+    description: "Review an attrs change that evolves nested instances from dicts, and say which values callers already pass that it would read differently."
   httpx-requests:
-    title: "What HTTPX sends: reviewing HTTPX requests and responses"
-    description: "You review 1 change from HTTPX to the code that builds requests and reads responses, then say what each request sends and what each response returns."
+    title: "What HTTPX sends for an empty body: a review exercise"
+    description: "Review one HTTPX change to the Content-Length header of an empty byte body, and say what each kind of request sends."
   uvicorn-server:
-    title: "How Uvicorn serves a request: reviewing Uvicorn changes"
-    description: "Review one Uvicorn change about reloading when watched files other than py files change, then say what the server reads, sends or restarts."
+    title: "What makes Uvicorn reload: reviewing its file watcher"
+    description: "Review one Uvicorn change to which files the reloader watches, and say what a save to each kind of file now does."
   requests-credentials-4:
-    title: "Where credentials go IV: reviewing Requests changes"
-    description: "Review one change from the Requests project in psf/requests, about which server receives which credentials, and say what you decide at the end."
+    title: "Decoding a Requests response: a UTF-8 BOM"
+    description: "Review one Python Requests change to how response bytes become text, and say what a caller reads when the body opens with a byte-order mark."
   uvicorn-server-2:
-    title: "How Uvicorn serves a request II: reviewing Uvicorn changes"
-    description: "Review 1 change from Uvicorn on how the server reads requests, sends responses and restarts, then say what the server reads, sends or restarts."
+    title: "How Uvicorn ends a stream at shutdown: a review"
+    description: "Review one Uvicorn change to graceful shutdown, and say what an application in the middle of a streaming response receives."
   aiohttp-connections:
-    title: "What aiohttp sends and reads: connection changes"
-    description: "You review one aiohttp change about how WebSocket control frames treat the RSV1 bit, then say what each side of the connection sends, reads or routes."
+    title: "WebSocket control frames in aiohttp: a review exercise"
+    description: "Review one aiohttp change to how control frames treat the RSV1 bit, and say what the reader does with each frame it is sent."
   sphinx-builds:
-    title: "What a Sphinx build writes: reviewing Sphinx link checks"
-    description: "Review one change from Sphinx to link checking and redirects, then say which files a build writes and which links it checks."
+    title: "Which redirects Sphinx reports: reviewing link checks"
+    description: "Review one Sphinx change to the link checker's redirect setting, and say what an unset, an empty and a filled setting each report."
   grpc-go-connections:
-    title: "What a grpc-go call promises: reviewing grpc-go changes"
-    description: "Review two grpc-go changes to connection targets and streaming calls, then say what each call or stream does when its peer misbehaves."
+    title: "Targets and statuses in a grpc-go client: two reviews"
+    description: "Review two grpc-go changes, to a connection's target string and to a call that ends without its response, and say what callers read back."
   kombu-messages:
-    title: "How Kombu keeps a connection to its broker: reviewing Kombu"
-    description: "Review 1 Kombu change to the code that connects to a message broker and moves messages. Say when it connects, retries, closes or delivers a message."
+    title: "How Kombu checks an HTTPS certificate: a code review"
+    description: "Review a Kombu change that moves its HTTP client from curl to urllib3, and say which certificate checks each request makes."
   pydantic-models:
-    title: "What a Pydantic model accepts and returns: Pydantic changes"
-    description: "Review one Pydantic change to model validators, then say which values a model accepts and what it writes back out."
+    title: "How Pydantic binds a model validator: a code review"
+    description: "Review one Pydantic change to after validators, and say which signatures still work and what each validator receives first."
   grpc-go-connections-2:
-    title: "What a grpc-go call promises II: reviewing grpc-go ALTS"
-    description: "You review two grpc-go changes on how ALTS handshakes are limited, then say what each call, stream or handshake does when its peer misbehaves."
+    title: "When ALTS handshakes reach their limit: grpc-go reviews"
+    description: "Review two grpc-go changes to how ALTS handshakes are limited, and say what a caller sees when no slot is free."
   prometheus-metrics:
-    title: "What Prometheus keeps of a metric: reviewing scrape code"
-    description: "You review one Prometheus change about scraping and dropped targets, then say which samples it scrapes, stores, queries and sends on."
+    title: "What Prometheus keeps of a dropped target: a review"
+    description: "Review one Prometheus change to how dropped targets are stored, and say what the service discovery page can still show."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"

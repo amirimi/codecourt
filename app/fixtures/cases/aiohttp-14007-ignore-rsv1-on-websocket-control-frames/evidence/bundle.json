@@ -450,10 +450,10 @@
         ]
       }
     ],
-    "target": "licode_case",
+    "target": "codecourt_case",
     "templated": []
   },
-  "adapter": "licode_case@1",
+  "adapter": "codecourt_case@1",
   "cuts": [
     {
       "schema_version": 1,

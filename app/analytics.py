@@ -1,6 +1,6 @@
 """The Umami tracker tag, written into every served page when analytics is configured.
 
-The tracker loads from LiCode's own address, and the gateway forwards it and its collection path to the Umami
+The tracker loads from CodeCourt's own address, and the gateway forwards it and its collection path to the Umami
 container. `data-domains` keeps it from counting any other host, and `data-before-send` hands every payload to the
 page's scrubbing function first, so private identifiers never leave the browser.
 """
@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 
 TRACKER_PATH = "/insights/s.js"
-SCRUB_FUNCTION = "licodeScrub"
+SCRUB_FUNCTION = "codeCourtScrub"
 
 
 def tracker_tag(website_id: str | None, origin: str | None) -> str:

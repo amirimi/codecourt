@@ -18,10 +18,10 @@ from tests.conftest import PACKAGE
 
 RECORDED_PROMPTS = {
     "editorial": "3a3690782f289842ee104e93039655045d49027681a0106c426cdcee1aa9060b",
-    "frame": "d1687acdc3c837eba9487a1cfc245b500835b416979671c3391192099fbb71c8",
-    "reveal": "56078f38fc0ffd03549276e5624c471e418dc80a9329f638d1a86dfcb5183c18",
-    "review_blind": "730100a15b565e1791184c5e271f30f4d3096bffcfb0c98b4c3df00e7b301765",
-    "review_reveal": "f182d18e109784860a13ccba28119420058b2e754f3189dafcb0845d0b7c4190",
+    "frame": "434a549ab501b355408853dd7b1543f6dc15c9a0c3a2eda6ee0e223149955890",
+    "reveal": "4689921976e47df0545fea45dac2e69b811c450dc9f4ee5f623458a47aedd541",
+    "review_blind": "5c7a18bb12b448435fa91262e7bfc7b97071432e98b027f6850a85cd06429a2b",
+    "review_reveal": "ba82d76d3f527800150c51b13705d84bd7a6564558f21c3b356136945a7982be",
 }
 HEADINGS = {
     "central_claim": "### The central claim",
@@ -31,14 +31,14 @@ HEADINGS = {
     "prose": "### Prose",
     "catalogue": "### The catalogue",
     "family": "### The lineage family",
-    "adapter": "### The adapter: `licode_case`",
+    "adapter": "### The adapter: `codecourt_case`",
 }
 NAMED_IN_CODE = re.compile(r"""(?:verdict\(|GateResult\(id=)["']([A-Z][0-9]+)["']""")
 TABLE_ROW = re.compile(r"^\| ([A-Z][0-9]+) \|", re.MULTILINE)
 
 
-def gates_section(licode) -> str:
-    text = (licode.root / "docs" / "curator.md").read_text()
+def gates_section(codecourt) -> str:
+    text = (codecourt.root / "docs" / "curator.md").read_text()
     return text[text.index("## 10. Gates") : text.index("## 11. Journey quality")]
 
 
@@ -48,8 +48,8 @@ def test_each_prompt_renders_byte_for_byte_as_the_recorded_replies_were_asked(na
 
 
 @pytest.mark.parametrize("group", GATE_GROUPS)
-def test_each_gate_table_in_the_docs_is_the_one_its_records_render(group, licode):
-    section = gates_section(licode)
+def test_each_gate_table_in_the_docs_is_the_one_its_records_render(group, codecourt):
+    section = gates_section(codecourt)
     start = section.index(f"{HEADINGS[group]}\n")
     following = section.find("\n### ", start + 1)
     if following == -1:
@@ -57,8 +57,8 @@ def test_each_gate_table_in_the_docs_is_the_one_its_records_render(group, licode
     assert gate_table(group) in section[start:following]
 
 
-def test_the_docs_gate_tables_name_exactly_the_gate_records(licode):
-    named = set(TABLE_ROW.findall(gates_section(licode)))
+def test_the_docs_gate_tables_name_exactly_the_gate_records(codecourt):
+    named = set(TABLE_ROW.findall(gates_section(codecourt)))
     assert named == {found.id for found in RULES if found.group in GATE_GROUPS}
 
 

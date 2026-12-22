@@ -16,8 +16,7 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: uvicorn-server
     paths: [uvicorn/protocols/http/h11_impl.py, uvicorn/protocols/http/httptools_impl.py, uvicorn/protocols/utils.py, uvicorn/protocols/websockets/websockets_sansio_impl.py, uvicorn/main.py, uvicorn/config.py, uvicorn/supervisors/statreload.py]
-    title: How Uvicorn serves a request
-    destination: Review Uvicorn changes and say what the server reads, sends or restarts.
-    introduction: Changes to the parts of Uvicorn that read requests, send responses and keep the server running. Each shows the real code with the plumbing cut away.
-    topics: [python, uvicorn, asgi, http]
+    topics: [python, uvicorn, asgi]
+    themes:
+      http: [http, header, response]
 default_track: uvicorn-server

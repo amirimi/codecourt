@@ -22,7 +22,7 @@ const MINE: OfferedTopic[] = [
   {key: 'python', label: 'Python', group: 'repositories'},
   {key: 'llm', label: 'Large Language Model', group: 'repositories'},
 ]
-const LICODE: OfferedTopic[] = [{key: 'asyncio', label: 'asyncio', group: 'licode'}]
+const CODECOURT: OfferedTopic[] = [{key: 'asyncio', label: 'asyncio', group: 'codecourt'}]
 const MORE: OfferedTopic[] = [
   {key: 'llm-gateway', label: 'llm-gateway', group: 'more'},
   {key: 'rate-limiting', label: 'rate-limiting', group: 'more'},
@@ -59,12 +59,12 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', {name
 
 describe('the topic picker', () => {
   it('shows chosen topics in a row, then the open groups, the collapsed rest with its count, then topics added by hand', () => {
-    pick([...ADDED, ...MORE, ...LICODE, ...MINE], ['llm'])
+    pick([...ADDED, ...MORE, ...CODECOURT, ...MINE], ['llm'])
     const labelled = screen.getAllByRole('group').filter((group) => group.hasAttribute('aria-label'))
     expect(labelled.map((group) => group.getAttribute('aria-label'))).toEqual([
       'Your topics',
       'In your repositories',
-      'On LiCode',
+      'On CodeCourt',
       'More from your repositories',
       'Added by you',
     ])
@@ -80,7 +80,7 @@ describe('the topic picker', () => {
   })
 
   it('moves a pressed chip to the end of the row, and returns it to its rank when pressed again', () => {
-    render(<Stateful topics={[...MINE, ...LICODE]} initial={['asyncio']} />)
+    render(<Stateful topics={[...MINE, ...CODECOURT]} initial={['asyncio']} />)
     press('Large Language Model')
     expect(names('Your topics')).toEqual(['asyncio', 'Large Language Model', 'Add a topic'])
     expect(names('In your repositories')).toEqual(['Python'])
@@ -91,7 +91,7 @@ describe('the topic picker', () => {
     press('Python')
     expect(names('In your repositories')).toEqual(['Python', 'Large Language Model'])
     press('asyncio')
-    expect(names('On LiCode')).toEqual(['asyncio'])
+    expect(names('On CodeCourt')).toEqual(['asyncio'])
   })
 
   it('counts only the unchosen topics in the collapsed group, and stays collapsed when a chosen one came from it', () => {
@@ -155,7 +155,7 @@ describe('the topic picker', () => {
   })
 
   it('at the saving limit holds back unchosen chips and the add chip, and removing one frees them', () => {
-    render(<Stateful topics={[...MINE, ...LICODE]} initial={['python', 'llm']} saveCap={2} />)
+    render(<Stateful topics={[...MINE, ...CODECOURT]} initial={['python', 'llm']} saveCap={2} />)
     const held = screen.getByRole('button', {name: 'asyncio'})
     const adding = screen.getByRole('button', {name: 'Add a topic'})
     expect(held).toHaveAttribute('aria-disabled', 'true')

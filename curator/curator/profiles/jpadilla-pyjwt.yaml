@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: pyjwt-tokens
     paths: [jwt/api_jwt.py, jwt/api_jws.py, jwt/api_jwk.py, jwt/algorithms.py, jwt/utils.py]
-    title: How PyJWT checks a token
-    destination: Review PyJWT changes and say which tokens each one accepts or rejects.
-    introduction: Changes to the parts of PyJWT that sign tokens and verify them. Each shows the real code with the plumbing cut away.
     topics: [python, pyjwt, jwt, authentication]
+    themes: {}
 default_track: pyjwt-tokens

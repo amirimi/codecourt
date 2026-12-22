@@ -21,13 +21,13 @@ function fetchedOn(fetchedAt: string) {
 
 function KeptDialog({github, onClose}: {github: GitHubConnection; onClose: () => void}) {
   return (
-    <Dialog title="What LiCode kept from GitHub" onClose={onClose} footerButtons={[{content: 'Done', onClick: onClose}]}>
+    <Dialog title="What CodeCourt kept from GitHub" onClose={onClose} footerButtons={[{content: 'Done', onClick: onClose}]}>
       {github.fetched_at === null ? (
         <p>GitHub didn't return your repositories at your last sign-in, so none are kept yet.</p>
       ) : (
         <div className="kept-summary">
           <p>
-            Read on {fetchedOn(github.fetched_at)}. LiCode keeps {github.repositories} of your {github.public_repos} public
+            Read on {fetchedOn(github.fetched_at)}. CodeCourt keeps {github.repositories} of your {github.public_repos} public
             repositories, leaving out forks and archives.
           </p>
           {github.languages.length > 0 && (
@@ -41,7 +41,7 @@ function KeptDialog({github, onClose}: {github: GitHubConnection; onClose: () =>
       )}
       <ul className="limits">
         <li>
-          LiCode reads your public profile and the 100 public repositories you pushed to most recently. For each it keeps the
+          CodeCourt reads your public profile and the 100 public repositories you pushed to most recently. For each it keeps the
           name, primary language, topics, stars and last push. For those pushed in the last two years, it also keeps the
           dependencies named by the dependency files at the root.
         </li>
@@ -78,7 +78,7 @@ function DisconnectDialog({login, onClose}: {login: string | null; onClose: () =
       ]}
     >
       <p>
-        LiCode deletes @{login} and what it kept from GitHub. Google still signs you in, and you can connect GitHub again
+        CodeCourt deletes @{login} and what it kept from GitHub. Google still signs you in, and you can connect GitHub again
         at any time.
       </p>
       <p className="form-status" role="status">{status}</p>
@@ -120,7 +120,7 @@ function GitHubRow({account}: {account: Account}) {
         </ActionMenu.Anchor>
         <ActionMenu.Overlay align="end">
           <ActionList>
-            <ActionList.Item onSelect={() => setOpen('kept')}>What LiCode kept</ActionList.Item>
+            <ActionList.Item onSelect={() => setOpen('kept')}>What CodeCourt kept</ActionList.Item>
             {!onlyGitHub && (
               <ActionList.Item variant="danger" onSelect={() => setOpen('disconnect')}>
                 Disconnect

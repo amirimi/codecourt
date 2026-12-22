@@ -1,11 +1,16 @@
-<main class="prerender">
-  <h1>{{ heading }}</h1>
-  <p>{{ lede }}</p>
-  {% for journey in journeys %}
-  <section>
-    <h2><a href="/cases/{{ journey.cases[0].key }}">{{ journey.title }}</a></h2>
-    <p>{{ journey.destination }}</p>
-  </section>
-  {% endfor %}
-  {% include "footer.html" %}
-</main>
+{% extends "public.html" %}
+{% block main %}
+<h1>{{ heading }}</h1>
+<p>{{ lede }} <a href="/how-to-practice-code-review">See a worked example</a> or <a href="/cases.atom">subscribe to new cases</a>.</p>
+{% for journey in journeys %}
+<section>
+  <h2><a href="{{ journey.url }}">{{ journey.title }}</a></h2>
+  <p>{{ journey.destination }}</p>
+  <ul>
+    {% for case in journey.cases %}
+    <li><a href="{{ case.url }}">{{ case.title | inline_code }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

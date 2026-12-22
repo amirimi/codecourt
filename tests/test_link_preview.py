@@ -11,18 +11,20 @@ from app.link_preview import (
     IMAGE_HEIGHT,
     IMAGE_WIDTH,
     MAX_IMAGE_BYTES,
-    Card,
     all_cards,
-    card_for_path,
-    card_tags,
+    case_card,
+    preview_of,
+    preview_tags,
     site_card,
 )
+from app.link_preview import Card
+from app.addresses import CasePage, JourneyPage, indexable_pages
 from app.practice import journeys
 from tests.support.browser import BASE_URL
 
 
 PUBLIC = Path(__file__).parent.parent / "frontend" / "public"
-ORIGIN = "https://licode.example.test"
+ORIGIN = "https://codecourt.example.test"
 
 
 class Tags(HTMLParser):
@@ -66,7 +68,7 @@ def page(path: str) -> Tags:
 
 
 def card(path: str) -> Card:
-    return card_for_path(path)
+    return preview_of(indexable_pages()[path]).card
 
 
 def site() -> Card:
@@ -75,6 +77,10 @@ def site() -> Card:
 
 JOURNEY = journeys()[0]
 JOURNEY_CASE = JOURNEY.cases[0]
+PAGES = list(indexable_pages().values())
+CASE_PAGES = [found for found in PAGES if isinstance(found, CasePage)]
+SITE_PAGES = [found for found in PAGES if not isinstance(found, CasePage | JourneyPage)]
+PUBLISHED_LINK = "utm_source=linkedin&utm_medium=social&utm_campaign=review-launch"
 
 
 def test_a_journey_card_carries_its_title_and_destination():
@@ -86,35 +92,20 @@ def test_a_case_card_names_its_title_without_backticks():
     found = card(f"/cases/{JOURNEY_CASE.key}")
     assert found.kind == "case"
     assert found.title == JOURNEY_CASE.title.replace("`", "")
-    assert found.description == f"Case 1 of {len(JOURNEY.cases)} in {JOURNEY.title}. Make the call on LiCode."
+    assert found.description == f"Case 1 of {len(JOURNEY.cases)} in {JOURNEY.title}. Make the call on CodeCourt."
 
 
-@pytest.mark.parametrize(
-    "path",
-    [
-        "/",
-        "/archive",
-        "/history",
-        "/items/no-such-change",
-        f"/items/{JOURNEY_CASE.key}",
-        "/journeys/no-such-journey",
-        f"/journeys/{JOURNEY.key}/no-such-case",
-        f"/journeys/{JOURNEY.key}/{JOURNEY_CASE.key}",
-        "/cases/no-such-case",
-        "/investigate/no-such-case",
-        "/nowhere",
-    ],
-)
-def test_every_other_path_gets_the_site_card(path):
-    assert card(path) == site()
+def test_every_site_page_words_its_own_preview_over_the_shared_card():
+    previews = [preview_of(found) for found in SITE_PAGES]
+    assert {preview.card for preview in previews} == {site()}
+    assert len({preview.title for preview in previews}) == len(SITE_PAGES)
+    assert len({preview.description for preview in previews}) == len(SITE_PAGES)
 
 
-def test_the_site_card_carries_the_pitch():
-    found = site()
-    assert found.title == "LiCode: don't rubber-stamp AI slop"
-    assert found.description == (
-        "Agents are eroding your review judgment. Take it back on real changes from prominent open-source projects."
-    )
+def test_homes_preview_asks_the_question_a_visitor_answers():
+    home = preview_of(indexable_pages()["/"])
+    assert home.title == "CodeCourt · Would you merge this pull request?"
+    assert home.description == "Review a change from Requests, Django or Kubernetes. Compare your call with the project's history."
 
 
 def card_text(found: Card) -> str:
@@ -135,40 +126,32 @@ def test_no_case_card_reveals_an_echo_its_unwind_or_its_lesson():
 
 
 def test_tags_are_absolute_and_drop_the_query_string():
-    tags = parsed(card_tags(card(f"/cases/{JOURNEY_CASE.key}"), f"/cases/{JOURNEY_CASE.key}", ORIGIN))
+    tags = parsed(preview_tags(indexable_pages()[f"/cases/{JOURNEY_CASE.key}"], ORIGIN))
     assert tags.meta["og:url"] == f"{ORIGIN}/cases/{JOURNEY_CASE.key}"
     assert tags.meta["og:image"].startswith(f"{ORIGIN}/og/case-{JOURNEY_CASE.key}-")
     assert tags.meta["og:image:width"] == str(IMAGE_WIDTH)
     assert tags.meta["og:image:height"] == str(IMAGE_HEIGHT)
     assert tags.meta["twitter:card"] == "summary_large_image"
-    assert tags.meta["og:site_name"] == "LiCode"
+    assert tags.meta["og:site_name"] == "CodeCourt"
+    assert tags.meta["og:image:alt"] == tags.meta["twitter:image:alt"] == card(f"/cases/{JOURNEY_CASE.key}").image_alt
     assert tags.meta["og:type"] == "website"
 
 
 def test_without_a_public_origin_only_the_text_is_written():
-    tags = parsed(card_tags(site(), "/", None))
+    tags = parsed(preview_tags(indexable_pages()["/"], None))
     assert tags.meta["og:title"] == site().title
     assert "og:image" not in tags.meta
     assert "og:url" not in tags.meta
     assert "twitter:image" not in tags.meta
 
 
-def test_card_text_is_escaped_inside_its_attribute():
-    hostile = Card(
-        kind="site",
-        key="site",
-        title='Break "out" <script>alert(1)</script> & more',
-        description="d",
-        headline="h",
-        subline="s",
-        code=(),
-        code_label="",
-        steps=0,
-        image_alt="a",
-    )
-    rendered = card_tags(hostile, "/", ORIGIN)
+def test_preview_text_is_escaped_inside_its_attribute():
+    first = CASE_PAGES[0]
+    hostile = 'Break "out" <script>alert(1)</script> & more'
+    page = CasePage(replace(first.journey, cases=(replace(first.case, title=hostile),)), replace(first.case, title=hostile))
+    rendered = preview_tags(page, ORIGIN)
     assert "<script>" not in rendered
-    assert parsed(rendered).meta["og:title"] == hostile.title
+    assert parsed(rendered).meta["og:title"] == hostile
 
 
 def png_size(path: Path) -> tuple[int, int]:
@@ -199,17 +182,33 @@ def test_an_image_name_changes_when_its_text_changes():
     assert re.fullmatch(r"site-site-[0-9a-f]{10}\.png", first.image_name)
 
 
-@pytest.mark.parametrize(
-    "path",
-    ["/", f"/cases/{JOURNEY_CASE.key}?from=home", f"/journeys/{JOURNEY.key}"],
-)
-def test_served_pages_carry_their_card(path):
-    tags = page(path)
-    expected = card(path.split("?")[0])
-    assert tags.meta["og:title"] == expected.title
-    assert tags.meta["og:url"] == f"{BASE_URL}{path.split('?')[0]}"
-    assert tags.meta["og:image"] == f"{BASE_URL}/og/{expected.image_name}"
-    assert tags.links["icon"] == "/favicon.svg"
+@pytest.mark.parametrize("found", PAGES, ids=lambda found: found.path)
+def test_a_served_page_carries_its_preview_with_and_without_campaign_tags(found):
+    expected = preview_of(found)
+    for suffix in ("", f"?{PUBLISHED_LINK}"):
+        tags = page(f"{found.path}{suffix}")
+        assert tags.meta["og:title"] == tags.meta["twitter:title"] == expected.title
+        assert tags.meta["og:description"] == tags.meta["twitter:description"] == expected.description
+        assert tags.meta["og:site_name"] == "CodeCourt"
+        assert tags.links["canonical"] == tags.meta["og:url"] == f"{BASE_URL}{found.path}"
+        assert tags.meta["og:image"] == tags.meta["twitter:image"] == f"{BASE_URL}/og/{expected.card.image_name}"
+        assert tags.meta["og:image:alt"] == expected.card.image_alt
+        assert tags.links["icon"] == "/favicon.svg"
+
+
+@pytest.mark.parametrize("found", CASE_PAGES, ids=lambda found: found.path)
+def test_every_cases_image_is_served_at_its_size(found):
+    image = httpx.get(f"{BASE_URL}/og/{case_card(found.case).image_name}", timeout=10)
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert struct.unpack(">II", image.content[16:24]) == (IMAGE_WIDTH, IMAGE_HEIGHT)
+
+
+@pytest.mark.parametrize("path", ["/history", "/nowhere", "/cases/no-such-case"])
+def test_a_page_not_for_search_previews_only_the_sites_name(path):
+    tags = parsed(httpx.get(f"{BASE_URL}{path}", timeout=10).text)
+    assert tags.meta["og:title"] == "CodeCourt"
+    assert {"og:url", "og:image", "og:description", "twitter:image"}.isdisjoint(tags.meta)
 
 
 def test_the_card_image_is_served_as_a_png():

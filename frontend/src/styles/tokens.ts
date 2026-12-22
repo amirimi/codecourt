@@ -1,5 +1,5 @@
 /**
- * Reading LiCode's stylesheets as tests need them: which rules are token blocks, and which colours appear anywhere
+ * Reading CodeCourt's stylesheets as tests need them: which rules are token blocks, and which colours appear anywhere
  * else. A token block is `:root`, optionally narrowed to one theme, and holds only custom properties.
  */
 

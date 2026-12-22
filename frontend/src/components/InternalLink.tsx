@@ -1,6 +1,6 @@
-import type {MouseEvent, ReactNode} from 'react'
+import type {ReactNode} from 'react'
 import {Link} from '@primer/react'
-import {useNavigate} from 'react-router-dom'
+import {useInternalNavigation} from './internalNavigation'
 
 interface Props {
   to: string
@@ -12,13 +12,7 @@ interface Props {
 }
 
 export function InternalLink({to, children, className, muted, ariaCurrent = false, label}: Props) {
-  const navigate = useNavigate()
-
-  function onClick(event: MouseEvent<HTMLAnchorElement>) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    navigate(to)
-  }
+  const onClick = useInternalNavigation(to)
 
   return (
     <Link

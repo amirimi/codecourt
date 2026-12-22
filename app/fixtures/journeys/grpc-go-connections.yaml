@@ -1,14 +1,12 @@
 key: grpc-go-connections
-title: What a grpc-go call promises
-destination: Review grpc-go changes and say what each call, stream or handshake does when its peer misbehaves.
-introduction: Changes to the parts of grpc-go that open connections, authenticate peers and move messages. Each shows the
-  real code with the plumbing cut away.
+title: Targets and statuses in a grpc-go client
+destination: Say what a client reads back about its target, and about a call that ends without a reply.
+introduction: Two grpc-go changes to values that callers rely on. The first changes the text a connection gives for its target.
+  The second changes the status of a call that ends cleanly without the one response it owes.
 service: []
 topics:
 - go
 - grpc
-- http
-- tls
 - network
 next_step:
   label: Review historical changes

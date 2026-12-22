@@ -1,8 +1,8 @@
 key: attrs-classes
-title: What attrs writes into a class
-destination: Review attrs changes and say what each generated method does.
-introduction: Changes to the parts of attrs that generate methods, validate and convert fields. Each shows the real code with
-  the plumbing cut away.
+title: Evolving nested attrs objects
+destination: Say what evolve does with a dict, and with an object that is already built.
+introduction: The evolve function copies an attrs instance with some fields changed. This change lets a dict describe edits
+  to a nested instance, so one call can reach several levels.
 service:
 - name: has
   signature: 'def has(cls):'

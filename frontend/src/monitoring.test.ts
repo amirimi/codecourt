@@ -9,8 +9,8 @@ function event(lineno = 3): ErrorEvent {
     type: undefined,
     user: {id: 'owner-1', email: 'a@example.test', ip_address: '203.0.113.9'},
     request: {
-      url: 'https://licode.example/cases/x?utm_source=x#top',
-      headers: {'User-Agent': 'Browser/1', Referer: 'https://licode.example/cases/x?reason=private', Cookie: 'licode_session=s'},
+      url: 'https://codecourt.example/cases/x?utm_source=x#top',
+      headers: {'User-Agent': 'Browser/1', Referer: 'https://codecourt.example/cases/x?reason=private', Cookie: 'codecourt_session=s'},
     },
     exception: {values: [{type: 'TypeError', value: 'x is undefined', stacktrace: {frames: [{filename: 'app.js', lineno}]}}]},
     breadcrumbs: [
@@ -23,17 +23,17 @@ function event(lineno = 3): ErrorEvent {
 
 describe('error reports carry the failure and nothing about the person', () => {
   it('removes queries and fragments from addresses', () => {
-    expect(scrubAddress('https://licode.example/cases/x?utm_source=x#top')).toBe('https://licode.example/cases/x')
+    expect(scrubAddress('https://codecourt.example/cases/x?utm_source=x#top')).toBe('https://codecourt.example/cases/x')
     expect(scrubAddress('/archive?stack=1')).toBe('/archive')
   })
 
   it('keeps the error, the page and the browser, and drops the user, cookies, referrer and DOM text', () => {
     const scrubbed = scrubEvent(event(), {originalException: new TypeError('x is undefined')}, new Set())
     expect(scrubbed?.user).toBeUndefined()
-    expect(scrubbed?.request).toEqual({url: 'https://licode.example/cases/x', headers: {'User-Agent': 'Browser/1'}})
+    expect(scrubbed?.request).toEqual({url: 'https://codecourt.example/cases/x', headers: {'User-Agent': 'Browser/1'}})
     expect(scrubbed?.breadcrumbs).toEqual([{category: 'navigation', data: {from: '/cases/x', to: '/history'}}])
     const text = JSON.stringify(scrubbed)
-    for (const secret of ['owner-1', 'a@example.test', '203.0.113.9', 'private', 'licode_session']) {
+    for (const secret of ['owner-1', 'a@example.test', '203.0.113.9', 'private', 'codecourt_session']) {
       expect(text).not.toContain(secret)
     }
   })

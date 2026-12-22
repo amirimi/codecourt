@@ -2,7 +2,7 @@
 
 Both flows run in this order. `POST /api/auth/github/login`, from a guest, or `POST /api/auth/github/connect`, from
 a signed-in account, records the flow and returns GitHub's authorization URL with no scopes. GitHub sends the
-browser to `GET /api/auth/github/callback`, where LiCode exchanges the code, reads `/user` and one page of
+browser to `GET /api/auth/github/callback`, where CodeCourt exchanges the code, reads `/user` and one page of
 `/user/repos` with the token, and drops the token. A sign-in then runs the same transaction as Google's, and a
 connection attaches the identity to the account. Either way the snapshot replaces the previous one, unless the
 repository read failed. The page then reads `GET /api/auth/outcome` once.
@@ -50,7 +50,7 @@ from app.identity import HOME_PATH, SESSION_COOKIE, Auth, CurrentAuth, Database,
 router = APIRouter(prefix="/api")
 GITHUB_ISSUER = "https://github.com"
 CLIENT_NAME = "github"
-PENDING_KEY = "licode_github_pending"
+PENDING_KEY = "codecourt_github_pending"
 API_TIMEOUT_SECONDS = 10
 REPOSITORIES_PER_PAGE = 100
 Flow = Literal["sign_in", "connect"]

@@ -6,7 +6,7 @@ const LOGIN = /\/api\/auth\/(?:github\/)?login$/
 async function open(page: Page) {
   await page.goto('/')
   await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
-  const dialog = page.getByRole('dialog', {name: 'Sign in to LiCode'})
+  const dialog = page.getByRole('dialog', {name: 'Sign in to CodeCourt'})
   await expect(dialog).toBeVisible()
   return dialog
 }

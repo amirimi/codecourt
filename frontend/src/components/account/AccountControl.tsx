@@ -62,14 +62,14 @@ export function AccountControl() {
             <ActionList.Divider />
             <ActionList.Item onSelect={() => navigate('/history')}>History</ActionList.Item>
             <ActionList.Item onSelect={() => navigate('/settings')}>Settings</ActionList.Item>
-            <ActionList.Item onSelect={() => shareSite()}>Share LiCode</ActionList.Item>
+            <ActionList.Item onSelect={() => shareSite()}>Share CodeCourt</ActionList.Item>
             <ActionList.Divider />
             <ActionList.Item onSelect={() => setSigningOut(true)}>Sign out</ActionList.Item>
           </ActionList>
         </ActionMenu.Overlay>
       </ActionMenu>
       {signingOut && <SignOutDialog everywhere={false} onClose={() => setSigningOut(false)} />}
-      {sharing && <ShareDialog page={sitePage()} title="Share LiCode" onClose={() => setSharing(false)} />}
+      {sharing && <ShareDialog page={sitePage()} title="Share CodeCourt" onClose={() => setSharing(false)} />}
     </>
   )
 }

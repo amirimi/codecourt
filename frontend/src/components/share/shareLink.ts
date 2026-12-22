@@ -1,11 +1,14 @@
 /**
- * What a share sends: a LiCode address, tagged for attribution, and a line of text. A challenge quotes the case's
+ * What a share sends: a CodeCourt address, tagged for attribution, and a line of text. A challenge quotes the case's
  * question and never an answer. A finished journey names the journey and how many cases it holds, and never a score.
- * Sharing LiCode itself sends the homepage with the site's pitch.
+ * Sharing CodeCourt itself sends the homepage with the question its preview asks.
  */
 
-export type ShareKind = 'challenge' | 'journey' | 'site'
-export type Destination = 'linkedin' | 'x' | 'copy' | 'native'
+export const SHARE_KINDS = ['challenge', 'journey', 'site'] as const
+export const SHARE_SOURCES = ['linkedin', 'x', 'copy', 'native'] as const
+export const SHARE_MEDIUM = 'share'
+export type ShareKind = (typeof SHARE_KINDS)[number]
+export type Destination = (typeof SHARE_SOURCES)[number]
 
 export interface SharePage {
   kind: ShareKind
@@ -16,9 +19,10 @@ export interface SharePage {
 
 export const X_POST_LIMIT = 280
 export const X_LINK_LENGTH = 23
-const CHALLENGE_TAIL = ' I made my call on LiCode. Make yours.'
+const CHALLENGE_TAIL = ' I made my call on CodeCourt. Make yours.'
+const SITE_TITLE = 'CodeCourt · Would you merge this pull request?'
 const SITE_POST =
-  "Don't rubber-stamp AI slop. Take your review judgment back on real changes from prominent open-source projects."
+  "Would you merge this pull request? Review a change from Requests, Django or Kubernetes. Compare your call with the project's history."
 const ELLIPSIS = '…'
 
 function fitted(question: string) {
@@ -36,13 +40,13 @@ export function journeyPage(path: string, title: string, cases: number, language
   return {
     kind: 'journey',
     path,
-    title: `${title} on LiCode`,
-    text: `I finished the ${title} journey on LiCode, ${cases} cases in ${language}.`,
+    title: `${title} on CodeCourt`,
+    text: `I finished the ${title} journey on CodeCourt, ${cases} cases in ${language}.`,
   }
 }
 
 export function sitePage(): SharePage {
-  return {kind: 'site', path: '/', title: 'LiCode', text: SITE_POST}
+  return {kind: 'site', path: '/', title: SITE_TITLE, text: SITE_POST}
 }
 
 export function postText(page: SharePage) {
@@ -52,7 +56,7 @@ export function postText(page: SharePage) {
 export function sharedUrl(origin: string, page: SharePage, destination: Destination) {
   const url = new URL(page.path, origin)
   url.searchParams.set('utm_source', destination)
-  url.searchParams.set('utm_medium', 'share')
+  url.searchParams.set('utm_medium', SHARE_MEDIUM)
   url.searchParams.set('utm_campaign', page.kind)
   return url.toString()
 }

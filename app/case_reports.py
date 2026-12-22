@@ -119,7 +119,7 @@ def put_report(body: ReportBody, db: Database, auth: AccountAuth) -> dict[str, o
     except ReportLimitReached as full:
         db.rollback()
         raise HTTPException(
-            status_code=429, detail=f"You have {MAX_REPORTS_PER_OWNER} reports, the most LiCode keeps per person."
+            status_code=429, detail=f"You have {MAX_REPORTS_PER_OWNER} reports, the most CodeCourt keeps per person."
         ) from full
     db.commit()
     return {"report": report_payload(report)}

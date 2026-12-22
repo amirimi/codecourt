@@ -19,13 +19,15 @@ from uuid import UUID
 Environment = Literal["production", "development", "test"]
 ENVIRONMENTS: tuple[Environment, ...] = ("production", "development", "test")
 GOOGLE_METADATA_URL = "https://accounts.google.com/.well-known/openid-configuration"
-SIGN_IN_VARIABLES = ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "LICODE_SESSION_SECRET")
+SIGN_IN_VARIABLES = ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "CODECOURT_SESSION_SECRET")
 GITHUB_VARIABLES = ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET")
 GITHUB_WEB_BASE = "https://github.com"
 GITHUB_API_BASE = "https://api.github.com"
 DEFAULT_RELEASE = "dev"
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
+TEST_GATEWAY_HOST = "gateway"
 MINIMUM_SECRET_LENGTH = 32
-DEFAULT_DATABASE_URL = "postgresql+psycopg://licode:licode@database:5432/licode"
+DEFAULT_DATABASE_URL = "postgresql+psycopg://codecourt:codecourt@database:5432/codecourt"
 
 
 class ConfigurationError(RuntimeError):
@@ -105,6 +107,20 @@ class Config:
     github: GitHub | None
     umami_website_id: str | None
     monitoring: Monitoring | None
+    release: str
+
+    @property
+    def served_hosts(self) -> tuple[str, ...]:
+        """The hosts a request may name once a public origin is set: that origin, and this machine for health checks.
+        The test stack also reaches the app through its gateway's service name."""
+        if self.public_origin is None:
+            return ()
+        hostname = urlsplit(self.public_origin).hostname
+        assert hostname is not None, "Configuration accepts only an origin with a hostname."
+        hosts = (hostname, *LOOPBACK_HOSTS)
+        if self.environment == "test":
+            return (*hosts, TEST_GATEWAY_HOST)
+        return hosts
 
     @property
     def secure_cookies(self) -> bool:
@@ -116,7 +132,7 @@ def parse_environment(value: str | None) -> Environment:
     for environment in ENVIRONMENTS:
         if environment == chosen:
             return environment
-    raise ConfigurationError(f"LICODE_ENVIRONMENT must be one of {', '.join(ENVIRONMENTS)}.")
+    raise ConfigurationError(f"CODECOURT_ENVIRONMENT must be one of {', '.join(ENVIRONMENTS)}.")
 
 
 def parse_origin(value: str | None, environment: Environment) -> str | None:
@@ -124,11 +140,11 @@ def parse_origin(value: str | None, environment: Environment) -> str | None:
         return None
     parts = urlsplit(value)
     if parts.scheme not in ("https", "http") or not parts.hostname:
-        raise ConfigurationError("LICODE_PUBLIC_ORIGIN must be an absolute http or https origin.")
+        raise ConfigurationError("CODECOURT_PUBLIC_ORIGIN must be an absolute http or https origin.")
     if parts.path not in ("", "/") or parts.query or parts.fragment or parts.username or parts.password:
-        raise ConfigurationError("LICODE_PUBLIC_ORIGIN must be an origin only, with no path, query or credentials.")
+        raise ConfigurationError("CODECOURT_PUBLIC_ORIGIN must be an origin only, with no path, query or credentials.")
     if environment == "production" and parts.scheme != "https":
-        raise ConfigurationError("LICODE_PUBLIC_ORIGIN must use https in production.")
+        raise ConfigurationError("CODECOURT_PUBLIC_ORIGIN must use https in production.")
     return f"{parts.scheme}://{parts.netloc}"
 
 
@@ -138,9 +154,9 @@ def parse_proxy(value: str | None) -> str | None:
         return None
     parts = urlsplit(value)
     if parts.scheme != "http" or not parts.hostname or parts.port is None:
-        raise ConfigurationError("LICODE_OUTBOUND_PROXY must be http://host:port.")
+        raise ConfigurationError("CODECOURT_OUTBOUND_PROXY must be http://host:port.")
     if parts.path not in ("", "/") or parts.query or parts.fragment or parts.username or parts.password:
-        raise ConfigurationError("LICODE_OUTBOUND_PROXY must be http://host:port, with no path or credentials.")
+        raise ConfigurationError("CODECOURT_OUTBOUND_PROXY must be http://host:port, with no path or credentials.")
     return f"http://{parts.netloc}"
 
 
@@ -148,7 +164,7 @@ def metadata_url(environment: Environment, override: str | None) -> str:
     match environment:
         case "production" | "development":
             if override:
-                raise ConfigurationError("LICODE_OIDC_METADATA_URL is accepted only in the test environment.")
+                raise ConfigurationError("CODECOURT_OIDC_METADATA_URL is accepted only in the test environment.")
             return GOOGLE_METADATA_URL
         case "test":
             return override or GOOGLE_METADATA_URL
@@ -158,34 +174,34 @@ def metadata_url(environment: Environment, override: str | None) -> str:
 
 def parse_sign_in(environ: Mapping[str, str], environment: Environment, origin: str | None) -> SignIn | None:
     present = [name for name in SIGN_IN_VARIABLES if environ.get(name)]
-    if not present and not environ.get("LICODE_OIDC_METADATA_URL"):
+    if not present and not environ.get("CODECOURT_OIDC_METADATA_URL"):
         return None
     missing = [name for name in SIGN_IN_VARIABLES if not environ.get(name)]
     if missing:
         raise ConfigurationError(f"Sign-in is partly configured. Missing: {', '.join(missing)}.")
     if origin is None:
-        raise ConfigurationError("Sign-in needs LICODE_PUBLIC_ORIGIN to build its callback address.")
-    secret = environ["LICODE_SESSION_SECRET"]
+        raise ConfigurationError("Sign-in needs CODECOURT_PUBLIC_ORIGIN to build its callback address.")
+    secret = environ["CODECOURT_SESSION_SECRET"]
     if len(secret) < MINIMUM_SECRET_LENGTH:
-        raise ConfigurationError(f"LICODE_SESSION_SECRET must be at least {MINIMUM_SECRET_LENGTH} characters.")
+        raise ConfigurationError(f"CODECOURT_SESSION_SECRET must be at least {MINIMUM_SECRET_LENGTH} characters.")
     return SignIn(
         client_id=environ["GOOGLE_CLIENT_ID"],
         client_secret=environ["GOOGLE_CLIENT_SECRET"],
-        metadata_url=metadata_url(environment, environ.get("LICODE_OIDC_METADATA_URL")),
+        metadata_url=metadata_url(environment, environ.get("CODECOURT_OIDC_METADATA_URL")),
         session_secret=secret,
         public_origin=origin,
-        outbound_proxy=parse_proxy(environ.get("LICODE_OUTBOUND_PROXY")),
+        outbound_proxy=parse_proxy(environ.get("CODECOURT_OUTBOUND_PROXY")),
     )
 
 
 def github_bases(environment: Environment, environ: Mapping[str, str]) -> tuple[str, str, str]:
     """GitHub's web, token and API bases. Only the test environment may point them at a stand-in."""
-    public = environ.get("LICODE_GITHUB_PUBLIC_BASE")
-    internal = environ.get("LICODE_GITHUB_INTERNAL_BASE")
+    public = environ.get("CODECOURT_GITHUB_PUBLIC_BASE")
+    internal = environ.get("CODECOURT_GITHUB_INTERNAL_BASE")
     match environment:
         case "production" | "development":
             if public or internal:
-                raise ConfigurationError("The LICODE_GITHUB_*_BASE overrides are accepted only in the test environment.")
+                raise ConfigurationError("The CODECOURT_GITHUB_*_BASE overrides are accepted only in the test environment.")
             return GITHUB_WEB_BASE, GITHUB_WEB_BASE, GITHUB_API_BASE
         case "test":
             if not public or not internal:
@@ -233,24 +249,24 @@ def parse_dsn(name: str, value: str) -> Dsn:
     return Dsn(raw=value, public_key=str(parts.username), host=str(parts.hostname), project_id=project_id)
 
 
-def parse_monitoring(environ: Mapping[str, str], environment: Environment) -> Monitoring | None:
+def parse_monitoring(environ: Mapping[str, str], environment: Environment, release: str) -> Monitoring | None:
     """Both Sentry projects or neither, so the API and the page never report to different setups."""
-    api = environ.get("LICODE_API_DSN")
-    web = environ.get("LICODE_WEB_DSN")
+    api = environ.get("CODECOURT_API_DSN")
+    web = environ.get("CODECOURT_WEB_DSN")
     if not api and not web:
         return None
     if not api or not web:
-        raise ConfigurationError("Monitoring is partly configured. Set both LICODE_API_DSN and LICODE_WEB_DSN.")
-    api_dsn = parse_dsn("LICODE_API_DSN", api)
-    web_dsn = parse_dsn("LICODE_WEB_DSN", web)
+        raise ConfigurationError("Monitoring is partly configured. Set both CODECOURT_API_DSN and CODECOURT_WEB_DSN.")
+    api_dsn = parse_dsn("CODECOURT_API_DSN", api)
+    web_dsn = parse_dsn("CODECOURT_WEB_DSN", web)
     if api_dsn.project_id == web_dsn.project_id:
-        raise ConfigurationError("LICODE_API_DSN and LICODE_WEB_DSN must name two different Sentry projects.")
+        raise ConfigurationError("CODECOURT_API_DSN and CODECOURT_WEB_DSN must name two different Sentry projects.")
     return Monitoring(
         api_dsn=api_dsn,
         web_dsn=web_dsn,
-        release=environ.get("LICODE_RELEASE") or DEFAULT_RELEASE,
+        release=release,
         environment=environment,
-        outbound_proxy=parse_proxy(environ.get("LICODE_OUTBOUND_PROXY")),
+        outbound_proxy=parse_proxy(environ.get("CODECOURT_OUTBOUND_PROXY")),
     )
 
 
@@ -261,24 +277,26 @@ def parse_umami_website_id(value: str | None, origin: str | None) -> str | None:
     try:
         website_id = str(UUID(value))
     except ValueError as invalid:
-        raise ConfigurationError("LICODE_UMAMI_WEBSITE_ID must be the website's UUID from the Umami dashboard.") from invalid
+        raise ConfigurationError("CODECOURT_UMAMI_WEBSITE_ID must be the website's UUID from the Umami dashboard.") from invalid
     if origin is None:
-        raise ConfigurationError("LICODE_UMAMI_WEBSITE_ID needs LICODE_PUBLIC_ORIGIN, so the tracker counts only this site.")
+        raise ConfigurationError("CODECOURT_UMAMI_WEBSITE_ID needs CODECOURT_PUBLIC_ORIGIN, so the tracker counts only this site.")
     return website_id
 
 
 def load_config(environ: Mapping[str, str]) -> Config:
-    environment = parse_environment(environ.get("LICODE_ENVIRONMENT"))
-    origin = parse_origin(environ.get("LICODE_PUBLIC_ORIGIN"), environment)
+    environment = parse_environment(environ.get("CODECOURT_ENVIRONMENT"))
+    origin = parse_origin(environ.get("CODECOURT_PUBLIC_ORIGIN"), environment)
     sign_in = parse_sign_in(environ, environment, origin)
+    release = environ.get("CODECOURT_RELEASE") or DEFAULT_RELEASE
     return Config(
         environment=environment,
         database_url=environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL,
         public_origin=origin,
         sign_in=sign_in,
         github=parse_github(environ, environment, sign_in),
-        umami_website_id=parse_umami_website_id(environ.get("LICODE_UMAMI_WEBSITE_ID"), origin),
-        monitoring=parse_monitoring(environ, environment),
+        umami_website_id=parse_umami_website_id(environ.get("CODECOURT_UMAMI_WEBSITE_ID"), origin),
+        monitoring=parse_monitoring(environ, environment, release),
+        release=release,
     )
 
 

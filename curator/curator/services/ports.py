@@ -17,7 +17,8 @@ from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, Unreso
 from curator.domain.go_modules import GoModules, ModuleLock
 from curator.domain.profile import Profile
 from curator.domain.runs import ModelCall
-from curator.domain.search_copy import CopyKind, SearchEntry
+from curator.domain.journey_copy import JourneyDraft
+from curator.domain.search_copy import SearchEntry
 
 from curator.domain.contracts import (
     ArtifactVersion,
@@ -237,9 +238,12 @@ class CaseAdapter(Protocol):
 
 
 class Copywriter(Protocol):
-    """The search entry of one page a delivery adds, from the page's material, or `CopyRefused` with the reason."""
+    """The words a delivery adds: a case's search entry, or all a new journey says about itself. `check` names what is
+    wrong with a journey's draft. Either raises `CopyRefused` with the reason when no draft passes."""
 
-    def draft(self, kind: CopyKind, material: str) -> SearchEntry: ...
+    def case(self, material: str) -> SearchEntry: ...
+
+    def journey(self, material: str, check: Callable[[JourneyDraft], tuple[str, ...]]) -> JourneyDraft: ...
 
 
 class CopyRefused(RuntimeError):
@@ -268,7 +272,7 @@ class ReplayMiss(RuntimeError):
 
 
 class DeliveryRepository(Protocol):
-    """The LiCode repository a delivery branches from: the cases on its base, one worktree per delivery branch, and the
+    """The CodeCourt repository a delivery branches from: the cases on its base, one worktree per delivery branch, and the
     existing files a branch changed or deleted."""
 
     def base_cases(self) -> frozenset[str]: ...
@@ -295,7 +299,7 @@ class PullRequests(Protocol):
 
 
 class AppChecks(Protocol):
-    """LiCode's own steps on a checkout, run with that checkout's application code: rendering its link-preview cards,
+    """CodeCourt's own steps on a checkout, run with that checkout's application code: rendering its link-preview cards,
     then its fixture check, its evidence checks and the tests that read fixtures."""
 
     def render_cards(self, root: Path) -> GateResult: ...

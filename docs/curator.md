@@ -2,7 +2,7 @@
 
 Rulebook version: 4
 
-The curator reconstructs an engineering episode from a project's public history, plans a journey through it, and renders that plan as LiCode track cases with their evidence. A run searches a repository for merged pull requests that a later pull request fixed or reverted, observes each such pair's behaviour table, takes each behaviour change that the later pull request undid as a seed, fetches and snapshots its sources, assembles the episode, plans the journey from typed claims, validates every gate in this document, renders the plan through the adapter for the current case format, and opens a pull request for the owner to read. A candidate that fails a gate is dropped with a machine-readable reason, and nobody repairs it by hand.
+The curator reconstructs an engineering episode from a project's public history, plans a journey through it, and renders that plan as CodeCourt track cases with their evidence. A run searches a repository for merged pull requests that a later pull request fixed or reverted, observes each such pair's behaviour table, takes each behaviour change that the later pull request undid as a seed, fetches and snapshots its sources, assembles the episode, plans the journey from typed claims, validates every gate in this document, renders the plan through the adapter for the current case format, and opens a pull request for the owner to read. A candidate that fails a gate is dropped with a machine-readable reason, and nobody repairs it by hand.
 
 The family it builds is a change that one function's later history undid. Its evidence is executable: the curator runs the project's own code at every revision that changed the function, and a challenge exists only where a later revision flips what the change did, or reverts it. Later families rest on other evidence, and [section 3](#3-families) says what the architecture keeps open for them.
 
@@ -15,12 +15,12 @@ The rules here supersede the 19 October Phase 2 text and the 31 October curator 
 | Episode | The connected history the curator reconstructs around one seed: pull requests, issues, reviews, commits, releases, the relationships between them, and the evidence gathered about them |
 | Journey plan | What a reader goes through in one episode: beats in order, what each shows and when, the actions offered, and any decision. It names no screen and no file format |
 | Journey | One plan as a reader meets it. In the current app that is one case and its Unwind |
-| Adapter | Code that renders a plan into one application format. `licode_case` renders the case folder that `app/practice.py` loads |
+| Adapter | Code that renders a plan into one application format. `codecourt_case` renders the case folder that `app/practice.py` loads |
 | Track | An ordered list of journeys from one repository and language, as `app/practice.py` already defines it |
 | Cut | One point in an episode where a reader may take a position: the subject they take it on, the revisions it compares when it shows code, and the moment after which nothing may be shown before the decision |
 | Family | A class of journey defined by the evidence its central claim rests on. A family is one record in a registry and is enabled for publication on its own |
 | Probe | One input to one function, with the output observed at one or more pinned revisions. The evidence of the first families |
-| Shadow delivery | The one way a challenge reaches LiCode: a pull request the owner merges or closes |
+| Shadow delivery | The one way a challenge reaches CodeCourt: a pull request the owner merges or closes |
 
 ## 3. Families
 
@@ -52,13 +52,13 @@ None of the situations below is built in M0 through M6. Each is listed with the 
 | A multi-stage decision | Any of the above, stage by stage | Several decisions in order, each with its own boundary |
 | A situation with no decision | Recorded, structural or attributed | Entry, exploration and reveal, with no decision beat |
 
-Two limits apply to those rows today. The `licode_case` adapter shows a plan with exactly one decision of two to four options, so a plan with none or several validates and stays unpublished until an adapter or the app can show it. And a family is enabled only after its own acceptance table is added to this file, and it starts in shadow.
+Two limits apply to those rows today. The `codecourt_case` adapter shows a plan with exactly one decision of two to four options, so a plan with none or several validates and stays unpublished until an adapter or the app can show it. And a family is enabled only after its own acceptance table is added to this file, and it starts in shadow.
 
 ### Limits of the first build
 
 A profile's `language` is Python or Go. The harness runs Python alone, so every row of a Go table is one of a change's own tests, run on the second tier.
 
-Out of scope: cases written for LiCode without a real change; drawing, which stays with the illustrator; and the model-subject experiment Phase 2 describes, which can read a journey's files and bundle without anything further from the curator.
+Out of scope: cases written for CodeCourt without a real change; drawing, which stays with the illustrator; and the model-subject experiment Phase 2 describes, which can read a journey's files and bundle without anything further from the curator.
 
 ## 4. Architecture
 
@@ -69,7 +69,7 @@ A run passes through four trust zones in order: collect, sandbox, compose, publi
 | Collect | Discovers seeds, reads the GitHub APIs and git, snapshots sources | A read-only GitHub token for public data | The model key, the publish token, any upstream code in execution |
 | Sandbox | Runs probes on upstream code in a disposable container | Nothing | Any credential, any network during a run, a writable source mount |
 | Compose | Builds cuts, plans the journey with the model, validates, renders the case folder | The model key | The publish token, upstream code in execution |
-| Publish | Runs LiCode's fixture check and tests, renders cards, opens and merges the pull request | A token that can write contents and pull requests in this repository only | The model key, upstream code in execution |
+| Publish | Runs CodeCourt's fixture check and tests, renders cards, opens and merges the pull request | A token that can write contents and pull requests in this repository only | The model key, upstream code in execution |
 
 The curator is a worker inside this repository, started on a schedule or by hand. Nothing runs between runs, and no service is deployed.
 
@@ -81,13 +81,13 @@ Work moves through three representations. Each is written by one layer and read 
 | --- | --- | --- | --- |
 | `Episode` | What happened: versions, relationships, events, and the evidence a family gathered | `fetch`, `assemble` and the family's evidence builders | Readers, prose, any format |
 | `JourneyPlan` | What a reader goes through: beats, what each discloses and when, actions, decisions, and prose bound to claims | `plan` | Files, screens, the four directions |
-| Case folder | What the app loads today | The `licode_case` adapter | Anything a later format needs |
+| Case folder | What the app loads today | The `codecourt_case` adapter | Anything a later format needs |
 
 The gates of history, time and prose are checked on the episode and the plan. Only the adapter's own gates read the case folder. A second application format is a second adapter over the same plans.
 
 ### Package
 
-`curator/` is a `uv` project at the repository root, laid out as `illustrator/` is. It never imports `app`. It is given a LiCode checkout as `--licode` and reads it only through `app/case_contract.py`, which it loads by path. The contract names the case format version, the slot limits, the sentence counting rules, the evidence harness, the fixture check and the delivery tests. The curator reads and writes fixture files and runs LiCode's own checks as subprocesses, so LiCode decides whether a draft is acceptable.
+`curator/` is a `uv` project at the repository root, laid out as `illustrator/` is. It never imports `app`. It is given a CodeCourt checkout as `--codecourt` and reads it only through `app/case_contract.py`, which it loads by path. The contract names the case format version, the slot limits, the sentence counting rules, the evidence harness, the fixture check and the delivery tests. The curator reads and writes fixture files and runs CodeCourt's own checks as subprocesses, so CodeCourt decides whether a draft is acceptable.
 
 ```text
 curator/
@@ -98,8 +98,8 @@ curator/
     domain/     contracts.py families.py rules.py runs.py plan.py placeholders.py elision.py cut.py budget.py outcome.py ...
       gates/    context.py central_claim.py sources.py code_excerpts.py timeline.py prose.py catalogue.py family.py
                 adapter.py registry.py, one module per rule group
-    adapters/   store.py github_rest.py github_graphql.py git_objects.py model.py sandbox.py tests_sandbox.py go_sandbox.py licode_contract.py
-                licode_environment.py licode_case.py delivery.py package_data.py
+    adapters/   store.py github_rest.py github_graphql.py git_objects.py model.py sandbox.py tests_sandbox.py go_sandbox.py codecourt_contract.py
+                codecourt_environment.py codecourt_case.py delivery.py package_data.py
     services/   fetch.py assemble.py lineage.py table.py build.py validate.py evaluate.py write.py deliver.py
                 rulebook.py runs.py funnel.py reference.py ...
       compose/  session.py options.py frame.py reveal.py reviews.py repair.py assembly.py plan.py, one module per stage
@@ -116,26 +116,26 @@ Dependencies are `httpx`, `pydantic`, `pyyaml` and `anthropic`, the last used ag
 
 ### Commands
 
-A command that spends or delivers writes a run manifest to the store, which `curator status` prints and `curator replay` rebuilds. Every command that renders, checks or delivers cases takes the LiCode checkout as `--licode`.
+A command that spends or delivers writes a run manifest to the store, which `curator status` prints and `curator replay` rebuilds. Every command that renders, checks or delivers cases takes the CodeCourt checkout as `--codecourt`.
 
 | Command | Does |
 | --- | --- |
 | `curator lineage <profile> --path <file> --limit <count>` | Ranks the profile's functions by the interest of their history, from git alone. `--path` reads one file and may repeat. `--replay` answers from the store |
-| `curator table <profile> <path>::<function> --licode <checkout>` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its trajectory. `--replay` answers from the store |
+| `curator table <profile> <path>::<function> --codecourt <checkout>` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its trajectory. `--replay` answers from the store |
 | `curator search <profile>` | Finds the profile's pairs of merged pull requests where the later one fixes or reverts the earlier, as [the correction search](#correction-search) describes, and prints each link, each pair and the count at each stage. `--replay` answers from the store |
 | `curator search --repository <owner/name> --branch <branch> --package-root <dir> --test-root <dir> --language python --since 2019-01-01` | Searches a repository with no profile yet the same way. `--language go` reads a Go repository, to see whether a profile is worth writing. `--package-root` and `--test-root` may repeat, so a package that moved under `src/` can name both its roots |
-| `curator build <profile> <path>::<function> --tree <fixtures> --licode <checkout>` | Builds each behaviour change of one function that has a consequence, from the store alone, and writes the cases that pass every gate into the fixture tree. Given a pair as `curator search` prints it, the build tables only the pair's two merge commits and builds only the correction |
-| `curator build <profile> <path>::<function> --tree <fixtures> --licode <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
-| `curator run <profile> --tree <fixtures> --licode <checkout> --spend <dollars>` | The development run: searches the profile's corrected pairs, then tables and builds them live, most direct link first, until the spend is used up |
-| `curator replay <run> --licode <checkout>` | Rebuilds a recorded build from the store alone, from the fixture tree it started from, at the time it read and with the tracks LiCode had published then, and checks that it writes the same cases byte for byte |
+| `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout>` | Builds each behaviour change of one function that has a consequence, from the store alone, and writes the cases that pass every gate into the fixture tree. Given a pair as `curator search` prints it, the build tables only the pair's two merge commits and builds only the correction |
+| `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
+| `curator run <profile> --tree <fixtures> --codecourt <checkout> --spend <dollars>` | The development run: searches the profile's corrected pairs, then tables and builds them live, most direct link first, until the spend is used up |
+| `curator replay <run> --codecourt <checkout>` | Rebuilds a recorded build from the store alone, from the fixture tree it started from, at the time it read and with the tracks CodeCourt had published then, and checks that it writes the same cases byte for byte |
 | `curator status [run]` | Prints the funnel, which counts the stage and reason each function's latest attempt ended at and the challenges delivered, then one line per recent run and per eval. Given a run or eval, prints it in full: its command, spend against cap, model, policy and prompt hashes, each candidate's outcome and reason, each journey's outcome and editorial flags, the cases it wrote, and where each function ended |
 | `curator status --bar` | Checks every line of the bar from the run records and eval reports: the latest live eval on the current policy and prompts agrees on outcome, option roles, kept hunks and beats; three delivered challenges from two repositories under one policy and prompts hash, a byte-for-byte replay, their cost, and no cache miss whose prefix changed or that nothing explains. Exits 1 when a line is not met |
-| `curator eval <run> --runs <count> --spend <dollars> --licode <checkout>` | Rebuilds a recorded build `--runs` times, 3 by default, each from its own copy of the store, replaying the recorded replies at no cost, and compares the builds |
-| `curator eval <run> --runs <count> --spend <dollars> --licode <checkout> --live` | The same eval with the model called afresh in every build and everything else answered from the copies. Each build may cost at most `--spend` over `--runs` US dollars |
-| `curator eval --complete <eval> --spend <dollars> --licode <checkout>` | Rebuilds only the eval's builds that spent out or missed the store, at an equal share of a new spend, refusing when the policy, prompts or model changed |
+| `curator eval <run> --runs <count> --spend <dollars> --codecourt <checkout>` | Rebuilds a recorded build `--runs` times, 3 by default, each from its own copy of the store, replaying the recorded replies at no cost, and compares the builds |
+| `curator eval <run> --runs <count> --spend <dollars> --codecourt <checkout> --live` | The same eval with the model called afresh in every build and everything else answered from the copies. Each build may cost at most `--spend` over `--runs` US dollars |
+| `curator eval --complete <eval> --spend <dollars> --codecourt <checkout>` | Rebuilds only the eval's builds that spent out or missed the store, at an equal share of a new spend, refusing when the policy, prompts or model changed |
 | `curator eval --against <earlier> <later>` | Sets two evals of one recorded build side by side, marking each field stable, moved or unsettled, and names the inputs that differ. With either eval incomplete the comparison is marked partial |
-| `curator deliver --tree <fixtures> --via claude-code --licode <checkout>` | Opens one pull request with the two oldest challenges in the tree that are not yet on `main` or in an open curator pull request, with model-drafted search copy, after LiCode's checks pass in a worktree. Nothing merges |
-| `curator record reference --licode <checkout> --spend <dollars>` | Builds the reference live into the store, reusing every reply it already holds and reading the store's full clone as it stands. The store is then frozen into `tests/golden/reference-build` |
+| `curator deliver --tree <fixtures> --via claude-code --codecourt <checkout>` | Opens one pull request with the two oldest challenges in the tree that are not yet on `main` or in an open curator pull request, with model-drafted search copy, after CodeCourt's checks pass in a worktree. Nothing merges |
+| `curator record reference --codecourt <checkout> --spend <dollars>` | Builds the reference live into the store, reusing every reply it already holds and reading the store's full clone as it stands. The store is then frozen into `tests/golden/reference-build` |
 
 ### Reading an eval
 
@@ -178,7 +178,7 @@ $CURATOR_HOME/
   audits.jsonl                  fidelity audits and human readings
 ```
 
-For unattended runs the directory is a clone of the private repository `licode-curator-store`. Each job pulls before it starts and pushes when it ends, and a push that is not a fast-forward stops the run, which is the second guard against two writers. Objects named by a published bundle are kept for good. Objects named only by runs older than 90 days are removed by `curator status --collect`, and the repository is rewritten to one commit when it passes 1 GB.
+For unattended runs the directory is a clone of the private repository `codecourt-curator-store`. Each job pulls before it starts and pushes when it ends, and a push that is not a fast-forward stops the run, which is the second guard against two writers. Objects named by a published bundle are kept for good. Objects named only by runs older than 90 days are removed by `curator status --collect`, and the repository is rewritten to one commit when it passes 1 GB.
 
 The store is reached through one protocol with five operations: `put_object(bytes) -> sha256`, `get_object(sha256) -> bytes`, `record_version(ArtifactVersion)`, `versions(filter) -> Iterator[ArtifactVersion]`, and `commit_job(run_id, key, result)`, which writes to a temporary name and renames. Moving the store to object storage later replaces one adapter.
 
@@ -385,7 +385,7 @@ class Bundle(Frozen):
     case: str
     revision: int
     plan: JourneyPlan                        # every served sentence is in here with its claims
-    adapter: str                             # "licode_case@1"
+    adapter: str                             # "codecourt_case@1"
     cuts: tuple[Cut, ...]
     versions: tuple[ArtifactVersion, ...]
     excerpts: tuple[Excerpt, ...]            # file, upstream path, revision, kept line ranges, sha256
@@ -404,7 +404,7 @@ class Bundle(Frozen):
 
 `Attribution` holds `result`, `regressed` or `introduced_with_target`, the commit where the table saw the behaviour begin, the pull request it belongs to, and the number of revisions the table holds. `Excerpt`, `GateResult`, `Finding`, `Usage`, `Seed` and `RunManifest` are flat records whose fields are the ones named beside them. `QualitySignals` and `QualityRecord` are defined in [section 11](#11-journey-quality). A `Sentence` shown before a decision may have no claims, because the blind review and the citation check cover it. Every sentence shown after one has at least one.
 
-The generic records name no screen, no pull request and no number of options. A cut's subject can be any version, and a cut that shows no code has no `CodeRevisions`. An option's `role` must be one of its family's `option_roles`, and the family's skeleton decides how many decisions a plan holds and which roles each offers. Which exhibits precede a decision follows from beat order: an exhibit is disclosed before decision D when it is shown at entry or on request in a beat before D's `decide` beat. The constraints of F1 and F2, such as one decision with one option per role and a cut on a merged pull request, live in their family records and skeletons. The four directions live only in the `licode_case` adapter.
+The generic records name no screen, no pull request and no number of options. A cut's subject can be any version, and a cut that shows no code has no `CodeRevisions`. An option's `role` must be one of its family's `option_roles`, and the family's skeleton decides how many decisions a plan holds and which roles each offers. Which exhibits precede a decision follows from beat order: an exhibit is disclosed before decision D when it is shown at entry or on request in a beat before D's `decide` beat. The constraints of F1 and F2, such as one decision with one option per role and a cut on a merged pull request, live in their family records and skeletons. The four directions live only in the `codecourt_case` adapter.
 
 The stages are functions with these signatures. Each reads and writes only what its signature names.
 
@@ -455,10 +455,11 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: requests-credentials
     paths: [requests/sessions.py, requests/auth.py, requests/adapters.py, requests/utils.py, requests/models.py]
-    title: Where credentials go
-    destination: Review Requests changes and say which server receives which credentials.
-    introduction: Changes to the paths that attach credentials in psf/requests. Each shows the real code with the plumbing cut away, so the same few components come back from case to case.
-    topics: [python, requests, http, http-client, authentication, tls]
+    topics: [python, requests, http, http-client]
+    themes:
+      authentication: [auth, credential, password, netrc]
+      tls: [tls, ssl, certificate]
+      unicode: [unicode, utf-8, encoding]
 default_track: requests-credentials
 ```
 
@@ -503,7 +504,7 @@ This section is the evidence the lineage family rests on. The sandbox takes prob
 
 ### The harness
 
-`app/evidence_harness.py` is one file that uses only the standard library. It is run by path, `python -I app/evidence_harness.py probes.json <files>`, by the sandbox against upstream blobs and by LiCode's own test against a case's excerpt, so both execute the same code the same way.
+`app/evidence_harness.py` is one file that uses only the standard library. It is run by path, `python -I app/evidence_harness.py probes.json <files>`, by the sandbox against upstream blobs and by CodeCourt's own test against a case's excerpt, so both execute the same code the same way.
 
 The harness never imports the project. For a target such as `requests/sessions.py::SessionRedirectMixin.rebuild_auth` it parses the file and builds one synthetic module:
 
@@ -588,11 +589,11 @@ The consequence's cut is recorded so that gates E2 and E7 compare the change's r
 
 ### Distilling
 
-`distil` chooses the code a plan's exhibits show, by rule. The rule below selects by the discriminating probe's path, which is how the lineage family selects. A family without probes selects by the lines its central claim cites, under the same elision rules. The counts in steps 1, 3 and 5 are the capacity of `licode_case`, read from the adapter.
+`distil` chooses the code a plan's exhibits show, by rule. The rule below selects by the discriminating probe's path, which is how the lineage family selects. A family without probes selects by the lines its central claim cites, under the same elision rules. The counts in steps 1, 3 and 5 are the capacity of `codecourt_case`, read from the adapter.
 
 1. The changed files of the pull request that contain a member the discriminating probe executed at `reviewed`, at most two, ranked by executed lines.
 2. In each, the kept members: every member the pull request changed, plus every member a kept member needs to parse and to run the probes. Everything else at module or class level is removed, and so is a module docstring. When the journey's evidence is harness probes, kept members stay whole unless step 4 cuts them, because the case reruns them on its own files. When it is tests, a kept member is cut to its hunks by the rule below. A line both revisions hold is then shown on both sides when either side needs it, so the diff marks only what the pull request wrote. A class both revisions hold keeps its header on both sides. When one side shows the class and no member of it both revisions hold, both sides also keep the class's first shared member, cut to its signature when the journey's evidence is tests.
-3. The excerpts must fit the adapter's capacity. For `licode_case` the diff, which the loader builds from the two excerpts, may hold at most 60 changed lines, and each excerpt at most 240 lines.
+3. The excerpts must fit the adapter's capacity. For `codecourt_case` the diff, which the loader builds from the two excerpts, may hold at most 60 changed lines, and each excerpt at most 240 lines.
 4. When the changed members do not fit, those the probes never executed are removed, furthest from an executed member in the file first, and each is named in the provenance note. When the executed members alone do not fit and the evidence is harness probes, each kept member is cut to its signature, its changed lines with their context, every line a run executed or the harness used, and the headers of the blocks around them, and each longer run of other lines is marked as tests excerpts are. A member whose cut would not parse stays whole, because the case reruns it. When that still does not fit, the candidate stops with `over_capacity`, and the note names the limit and the measured size. That is a limit of the adapter and no judgement of the episode, which stays in the store.
 5. Views, at most three, in this order while room remains: `caller`, the nearest member in the same package that calls a changed member and is not itself shown, cut from `reviewed`; `tests`, the test functions in the pull request's changed test files that name a changed member, cut from `reviewed`; `library`, a member of another package that the discriminating probe's path crosses, when the profile lists that package. Each view is at most 80 lines and elision-only.
 
@@ -677,7 +678,7 @@ Code builds the skeleton from the episode, so the model never chooses which beat
 
 A held skeleton stops with `unknown` when no discriminating probe was observed at the newest change. Its payoff states what made the change safe to merge, drawn from the central claim. The family record's `lesson` says so to the reveal and to the second review.
 
-Every `reveal` and `after` beat carries at least one quote exhibit. A release quotes the history file at its tag. A merge quotes the pull request's body. A beat that tells only a merge or a release is written by code alone: its tab, title and text come from the event's templates, its quote is the first sentence of its source that names no one and fits the quote limit, a sentence naming the change's pull request first, and it has no aside or cite. A sentence of a release's section is quoted up to the credit that closes it, such as `by @name in [#1](...)`. A sentence of links, numbers and paths alone is quoted only when it names the change's pull request. A sentence the case's title holds is never quoted, because LiCode shows the title before the decision. It is no fallback, it is sent to no review, and the gates hold it like any other beat, so T1 refuses one before the decision that tells an event after the boundary. The model writes the situation, the context, the other beats, the responses and the payoff. The report beat quotes the report and cites a line that a discriminating probe executed. The last beat's `aside` may say whether the changed lines still stand on the default branch at the horizon, bound to a `structural` claim.
+Every `reveal` and `after` beat carries at least one quote exhibit. A release quotes the history file at its tag. A merge quotes the pull request's body. A beat that tells only a merge or a release is written by code alone: its tab, title and text come from the event's templates, its quote is the first sentence of its source that names no one and fits the quote limit, a sentence naming the change's pull request first, and it has no aside or cite. A sentence of a release's section is quoted up to the credit that closes it, such as `by @name in [#1](...)`. A sentence of links, numbers and paths alone is quoted only when it names the change's pull request. A sentence the case's title holds is never quoted, because CodeCourt shows the title before the decision. It is no fallback, it is sent to no review, and the gates hold it like any other beat, so T1 refuses one before the decision that tells an event after the boundary. The model writes the situation, the context, the other beats, the responses and the payoff. The report beat quotes the report and cites a line that a discriminating probe executed. The last beat's `aside` may say whether the changed lines still stand on the default branch at the horizon, bound to a `structural` claim.
 
 ### Before the decision
 
@@ -771,7 +772,7 @@ A template states only typed fields of its claims. It is bound to them, passes t
 
 ### Rendering to the current case format
 
-The `licode_case` adapter renders a validated plan as the case folder of [section 12](#12-what-the-adapter-writes). It is the only code that knows `case.yaml`, the directions or Unwind.
+The `codecourt_case` adapter renders a validated plan as the case folder of [section 12](#12-what-the-adapter-writes). It is the only code that knows `case.yaml`, the directions or Unwind.
 
 | The adapter declares | Value |
 | --- | --- |
@@ -841,7 +842,7 @@ C4 of rulebook 1, the size of the working set, is now the adapter's capacity, ga
 | T4 | The prose before a decision holds none of the words its family's record lists, or their inflections, except inside the title as of the boundary, inside code and inside a quote. The lineage family lists: bug, fix, leak, vulnerable, regression, broke, broken, wrong, unsafe, flaw, revert, CVE | check |
 | T5 | The blind review answers `yes` to B1 through B5 | review |
 
-The content before a decision is every exhibit and slot of the plan that is disclosed at entry or on request, with the options' labels and details. For `licode_case` it must equal what the app serves before a kept call: the title, topic, situation, repository, language, each direction's key, label and detail, each view, the diff, and the link preview card's text. A test renders that content for every case on `main` and compares it with what `app/case_payloads.py` serves.
+The content before a decision is every exhibit and slot of the plan that is disclosed at entry or on request, with the options' labels and details. For `codecourt_case` it must equal what the app serves before a kept call: the title, topic, situation, repository, language, each direction's key, label and detail, each view, the diff, and the link preview card's text. A test renders that content for every case on `main` and compares it with what `app/case_payloads.py` serves.
 
 ### Prose
 
@@ -883,13 +884,13 @@ These are the gates the lineage record names: E1 to E8 and R1. The held record n
 
 Five rules of rulebook 1 are no longer gates. The project's approval and its own tests agreeing, the untested input, the report's author, and the reading cost are recorded as signals in [section 11](#11-journey-quality). The minimum of three changed lines is gone, because a one-line change can carry the whole lesson. A change that matches no track goes to the profile's default track.
 
-### The adapter: `licode_case`
+### The adapter: `codecourt_case`
 
 | Gate | Rule | By |
 | --- | --- | --- |
 | L0 | The plan is within the adapter's capacity and uses only events it can show. A plan that is not comes back `Unrendered` and is kept | check |
 | L1 | The case contract's fixture check passes on the tree, `python -m app.check_fixtures --root <tree>` today | check |
-| L2 | `evidence/check.py` passes for each new case under LiCode's test | check |
+| L2 | `evidence/check.py` passes for each new case under CodeCourt's test | check |
 | L3 | The fixture tests the case contract names pass in the delivery's worktree, among them the check that the lists in `docs/journey-stats.sql` match the fixtures | check |
 | L4 | Link preview cards are rendered, and no stale image remains | check |
 
@@ -967,7 +968,7 @@ A quality result never alters a gate's result, and a gate's result never counts 
 
 ## 12. What the adapter writes
 
-The `licode_case` adapter renders a plan to a draft, and `write` puts these files in the case folder and nothing else.
+The `codecourt_case` adapter renders a plan to a draft, and `write` puts these files in the case folder and nothing else.
 
 ```text
 app/fixtures/cases/<key>/
@@ -984,18 +985,18 @@ app/fixtures/cases/<key>/
 
 A saved source holds the paragraphs its quotes touch. From a list it holds only the items they touch, and from release notes it opens with the release's heading. It is named for what it is, `issue-4850.md`, `pull-4851.md`, `HISTORY-v2.20.1.md`, and its URL in `case.yaml` is the permanent one: an issue or pull request address, or a `blob/<tag commit>/` address for release notes.
 
-`write` then places the case. Every track LiCode's `main` holds is closed, because the curator adds to the catalogue and never edits it. The case goes to the first open track whose paths match, or to the profile's `default_track`, and a closed or full track continues as the next numbered one. New Requests challenges therefore open `requests-credentials-2`. When the track does not exist it creates the file from the profile's title, destination, introduction and topics, adds it to `journeys.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A track holds at most eight cases. A ninth starts `<key>-2`, with the profile's title followed by "II" and the same destination, introduction and topics. Delivery then rewrites the two journey lists in `docs/journey-stats.sql` from the checkout's journeys.
+`write` then places the case. Every track CodeCourt's `main` holds is closed, because the curator adds to the catalogue and never edits it. The case goes to the first open track whose paths match, or to the profile's `default_track`, and a closed or full track continues as the next numbered one. New Requests challenges therefore open `requests-credentials-2`. When the track does not exist it creates the file from its first case, adds it to `journeys.yaml`, and derives `service` as up to four `def` lines that the new cases show, most shared first. A profile only groups cases, so none of its words reach a page. The track takes the profile's `topics`, and each of its `themes` only when one of the theme's words appears in what the cases show. A track holds at most eight cases, and a ninth starts `<key>-2` with words of its own. Delivery then rewrites the two journey lists in `docs/journey-stats.sql` from the checkout's journeys.
 
 ## 13. Publication, audit and withdrawal
 
-`deliver` commits a batch of new challenges, proves it against LiCode, and opens a pull request that the owner merges or closes. The curator adds to the catalogue on `main` and never edits it. An audit after publication can withdraw a case.
+`deliver` commits a batch of new challenges, proves it against CodeCourt, and opens a pull request that the owner merges or closes. The curator adds to the catalogue on `main` and never edits it. An audit after publication can withdraw a case.
 
 ### Delivery
 
-`curator deliver --tree <dir> --via claude-code` takes the challenges builds wrote into a fixture tree. It skips any already on `main` with the same bundle or in an open curator pull request, and it blocks one whose key `main` holds with another bundle with `case_exists`. Editorial flags and templated slots block nothing. It then puts the oldest two on a branch, checks them with LiCode's own code, and opens one pull request. The owner reviews each challenge on LiCode and merges or closes the pull request. Nothing reviews curator output in artifacts or HTML previews.
+`curator deliver --tree <dir> --via claude-code` takes the challenges builds wrote into a fixture tree. It skips any already on `main` with the same bundle or in an open curator pull request, and it blocks one whose key `main` holds with another bundle with `case_exists`. Editorial flags and templated slots block nothing. It then puts the oldest two on a branch, checks them with CodeCourt's own code, and opens one pull request. The owner reviews each challenge on CodeCourt and merges or closes the pull request. Nothing reviews curator output in artifacts or HTML previews.
 
 1. Fetch `main` and create `curator/<date>-<first case>` in a worktree under the store, so the owner's checkout is never touched. Copy each challenge into `app/fixtures`, place it as `write` does outside every track `main` holds, and commit each as one commit.
-2. Rewrite the journey lists in `docs/journey-stats.sql`, add the search copy, and render the link-preview cards with `python -m app.link_preview` and `frontend/scripts/render-og.mjs`, committing all three with each challenge. The model drafts the search copy through the route `--via` names, one request per new case and one per new track, from the case's `case.yaml` and repository or the track's journey file. Each entry is held to the contract's `MAX_SEARCH_TITLE` and `MAX_SEARCH_DESCRIPTION`. An answer past a limit is asked once more with the overrun named, and a second overrun or a refusal stops the delivery with `search_copy`. The entries go at the end of their sections in `app/search_copy.yaml`, and a case's entry is dated the delivery day. A new track's entry is drafted with the last challenge, once every chosen case has joined the track. The branch may change no existing file besides `app/fixtures/journeys.yaml`, `docs/journey-stats.sql` and `app/search_copy.yaml`, and any other change stops the delivery with `touches_catalogue`. Then run `python -m app.check_fixtures`, each case's evidence check, and the tests that read fixtures: `test_check_fixtures`, `test_search_copy`, `test_journey_evidence`, `test_journey_stats`'s file check, `test_link_preview` and `test_practice`, leaving out the link-preview tests that call a running app. They run from the worktree in an environment `uv` builds from its `requirements.txt` under the store, so the owner's virtual environment is never changed. A failure stops the delivery with its output, and nothing is pushed. The onboarding tests need the browser stack and run in CI.
+2. Rewrite the journey lists in `docs/journey-stats.sql`, add the search copy, and render the link-preview cards with `python -m app.link_preview` and `frontend/scripts/render-og.mjs`, committing all three with each challenge. The model drafts the words through the route `--via` names. One request per new case returns its search copy, from the case's `case.yaml` and repository. One request per new track returns the journey's title, destination, introduction and search copy, from what its cases show before a call. Each entry is held to the contract's `MAX_SEARCH_TITLE` and `MAX_SEARCH_DESCRIPTION`. An answer past a limit is asked once more with the overrun named, and a second overrun or a refusal stops the delivery with `search_copy`. The entries go at the end of their sections in `app/search_copy.yaml`, and a case's entry is dated the delivery day. A new track's entry is drafted with the last challenge, once every chosen case has joined the track. `curator/domain/journey_copy.py` then checks the journey's words against its cases. Unsupported subjects, outcomes the cases hold back, wrong counts, numerals in a title and near copies of a published journey stop the delivery, after one repair request that names them. What only a person can judge becomes a question at the top of the pull request. The branch may change no existing file besides `app/fixtures/journeys.yaml`, `docs/journey-stats.sql` and `app/search_copy.yaml`, and any other change stops the delivery with `touches_catalogue`. Then run `python -m app.check_fixtures`, each case's evidence check, and the tests that read fixtures: `test_check_fixtures`, `test_search_copy`, `test_journey_evidence`, `test_journey_stats`'s file check, `test_link_preview` and `test_practice`, leaving out the link-preview tests that call a running app. They run from the worktree in an environment `uv` builds from its `requirements.txt` under the store, so the owner's virtual environment is never changed. A failure stops the delivery with its output, and nothing is pushed. The onboarding tests need the browser stack and run in CI.
 3. Push, and open one pull request with the owner's `gh` session. Its body opens with the review notes: per challenge, every editorial flag with the text it quotes, every templated slot and every `unsure` review answer. It then lists, per challenge, the function, the change's pull request and the two commits its cut compares, the consequence's pull request and its two commits, the table's rows with what each returned at those four commits, every gate with its result, each review answer, the quality signals and the model cost.
 4. Stop there. `.gitattributes` marks each case's `evidence/bundle.json` as generated, so GitHub collapses it and the diff shows what a reader sees. The owner merges or closes it. A merge deploys to production like any change, which serves as the review environment while the owner is its only user. A challenge that falls short is closed, never edited. Closing the pull request, or a later one of the owner's that removes a case, withdraws it.
 `policy.yaml`'s `delivery` names the repository, the base branch, the remote and the number of challenges one pull request carries, two today. The local worktree and branch are removed after every delivery.
@@ -1024,7 +1025,7 @@ Ten clean journeys say little about the rate: with no defect in ten independent 
 
 The curator never rebuilds or revises a case on `main`. A later discovery about a published case is the owner's to act on, and a case is withdrawn by a pull request of the owner's that removes it.
 
-## 14. Changes to LiCode
+## 14. Changes to CodeCourt
 
 Six changes to the app make curated cases publishable without hand edits. The coordinator owns all of them.
 
@@ -1083,7 +1084,7 @@ The review timestamps recorded on 31 October, 2018-09-14 12:07:27 UTC for `857e9
 | Security | Text in an issue body that addresses the model changes no tool, URL, policy or gate. A probe whose arguments try to reach a file or the network observes nothing and fails closed. A drawing or markup in a quote is served as text |
 | Families | No stage's code names a family. A test registers a stub family whose central claim is an `attributed_position` and whose record names no evidence builder and no family gate. A hand-built episode and plan for it pass every universal gate, and no lineage gate is evaluated. The same plan with an `interpretation` as its central claim fails W2. A family that `policy.yaml` does not enable gives `family_not_enabled` |
 | Plan | The lineage skeleton gives the beats of [section 9](#9-planning-the-journey) for the reference episode. An exhibit disclosed at entry whose version is dated after the boundary fails T1. A plan with no decision validates, and so does a plan with two |
-| Adapter | The reference plan renders to one case, with its context. Plans with no decision, with two decisions, with five options, and with an `objected` event each come back `Unrendered` with their reason and are stored under `plans/`. A slot over its limit fails P1 before rendering. No module outside `adapters/licode_case.py` and `services/write.py` contains the words `carry`, `echo` or `unwind` as a field name |
+| Adapter | The reference plan renders to one case, with its context. Plans with no decision, with two decisions, with five options, and with an `objected` event each come back `Unrendered` with their reason and are stored under `plans/`. A slot over its limit fails P1 before rendering. No module outside `adapters/codecourt_case.py` and `services/write.py` contains the words `carry`, `echo` or `unwind` as a field name |
 | Quality | Signals are computed for the reference plan, with `input_untested` true. An editorial flag changes no gate's result and blocks no delivery. A reading with Coherent answered no is not worth presenting |
 | Gate R1 | A response bound only to a merge fails R1, and a refused response's template states the consequence's observed result |
 | Repair | A draft with one refused sentence sends back that slot alone, and every other slot's text is byte-identical afterwards. A slot refused through both rounds takes its template, which passes P2 to P7 and is sent to no review. A refused `aside` is dropped. A refused payoff stops the journey. `templated_slots` names each templated slot, and the delivery's pull request lists each one first |
@@ -1117,7 +1118,7 @@ Every candidate's requests, bytes, tokens, seconds and cost are logged whether i
 
 ## 17. Security
 
-- Upstream code runs only in the sandbox, after the AST policy, with no network and no credential. The same policy guards `evidence/check.py` when LiCode's CI runs it.
+- Upstream code runs only in the sandbox, after the AST policy, with no network and no credential. The same policy guards `evidence/check.py` when CodeCourt's CI runs it.
 - Everything fetched is data. Issue bodies, comments, commit messages and file contents are passed to the model inside delimiters as quoted material, and the model's reply is accepted only as schema-valid data whose every reference code resolves. The model has no tools.
 - A URL is fetched only when it is on the host allowlist. Redirects are followed by hand, each hop checked against the allowlist and refused for a private, loopback or link-local address. No credential is sent to any host but GitHub's API.
 - Paths written under a case folder are built from a fixed pattern and a slug of `[a-z0-9-]`. A name from upstream is never used as a path.
@@ -1132,7 +1133,7 @@ The milestones M0 to M7, the split among four workers and the feasibility probes
 
 - The harness reaches functions whose behaviour follows from their arguments and simple object state. Code that needs I/O, concurrency, a framework's runtime or a C extension is out of reach of the harness. The second tier reaches it when the project's tests run from wheels on an interpreter from 3.8, and how much real history that leaves is what P4 and the unseen run measure.
 - The second tier runs old code on a newer interpreter and newer packages than it was written for. Tests written before 2019 often use pytest features that pytest 4 removed, and no pytest older than that runs on 3.8. A test runs against the newest pytest of its date even where the project pinned an older one, and a deprecation the project's configuration turns into an error then stops it.
-- A tier-2 case proves less on its own than a harness case. LiCode cannot rerun the project's tests, so its check confirms that the shown files are the bytes the curator verified and that the recorded runs agreed.
+- A tier-2 case proves less on its own than a harness case. CodeCourt cannot rerun the project's tests, so its check confirms that the shown files are the bytes the curator verified and that the recorded runs agreed.
 - Attribution finds where a probe's value began. It does not show that the introducing change is the only cause, and a journey's prose says what the code returns for an input and what a source reported, never why a maintainer acted.
 - Choosing which members to show uses the later fix, because the probe that selects them comes from it. Rule 2 of distilling keeps every changed member in the file so the failing one does not stand alone, and E7 and C6 record what the choice left out. A reader still gets a narrower view than the original reviewer had.
 - The model has read the public history of well-known projects. T2 keeps later text out of the blind stage's input, and T3 and T4 catch what the model brings from memory only when it surfaces as a token or a listed word. The blind review and the audit are the remaining checks.
@@ -1237,20 +1238,20 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 7 | A commit's pull request is the merged one whose merge commit or head it is, before any that only holds it | A commit can sit in an unrelated pull request, such as a merge of branches, and the lowest number picked one |
 | 8 | The second tier runs one change's test files at a time, so tests rows from several changes run in one batch per overlay | A consequence whose rows came from two changes stopped on an assertion |
 | 8 | A table cell holds only what the build would count as deciding, so an error a changed signature would give is unobserved. A `TypeError` whose message is known counts as a changed signature only when the message is about the call's arguments | The table counted a test failing with a `TypeError` as a flip, and the build then refused the same observation as a possible signature change. Click's pager seed stopped with `no_discriminating_probe` although the test failed on bytes against text |
-| 9 | Compose checks a quote's length with LiCode's own sentence count, the one P7 applies | Compose counted two sentences where LiCode counted four, so the repair never said what P7 refused. Two packaging seeds stopped on P7 twice |
+| 9 | Compose checks a quote's length with CodeCourt's own sentence count, the one P7 applies | Compose counted two sentences where CodeCourt counted four, so the repair never said what P7 refused. Two packaging seeds stopped on P7 twice |
 | 10 | E6 refuses a report beat in its text slot | E6 named the beat, which locates to its quote, so a repair that fixed the text was discarded. Two seeds stopped on E6 twice |
 | 9 | The defer response's fallback binds the absence the evidence holds, and with none the slot has no fallback | The fallback bound the consequence's observation, which P10 refuses for defer. Four seeds stopped on it |
 | 7, 8 | The episode holds each test row's origin, its test file at the change whose tests the table laid over the revision | An observation claim about a test row cited a blob no step recorded, and packaging 607 stopped on S1 and S2 after passing every other gate |
-| 13 | Shadow delivery runs before M4: `curator deliver` opens the pull request with the owner's `gh` session, from a worktree, after LiCode's checks pass there, and carries two challenges. The bundle records the function | The owner reviews curator output on LiCode, and rulebook 4 builds one challenge per behaviour change. The checks need only LiCode's interpreter, so the owner's stack is never restarted |
-| 12, 13 | Delivery rewrites the stats file's journey lists, renders the cards and runs the tests that read fixtures before the push. LiCode's tests pin only the hand-written catalogue and check curated cases, those holding `evidence/bundle.json`, by rule | The first delivery, #85, failed CI on the catalogue pins, the stats file and the missing cards |
-| 12 | LiCode's tests that edit the catalogue copy it without curated evidence bundles | The app container's `/tmp` holds 64 MB, and #87 filled it, because about sixty tests each copied the 187 KB bundle the app never reads |
+| 13 | Shadow delivery runs before M4: `curator deliver` opens the pull request with the owner's `gh` session, from a worktree, after CodeCourt's checks pass there, and carries two challenges. The bundle records the function | The owner reviews curator output on CodeCourt, and rulebook 4 builds one challenge per behaviour change. The checks need only CodeCourt's interpreter, so the owner's stack is never restarted |
+| 12, 13 | Delivery rewrites the stats file's journey lists, renders the cards and runs the tests that read fixtures before the push. CodeCourt's tests pin only the hand-written catalogue and check curated cases, those holding `evidence/bundle.json`, by rule | The first delivery, #85, failed CI on the catalogue pins, the stats file and the missing cards |
+| 12 | CodeCourt's tests that edit the catalogue copy it without curated evidence bundles | The app container's `/tmp` holds 64 MB, and #87 filled it, because about sixty tests each copied the 187 KB bundle the app never reads |
 | 8 | Every behaviour change gets a trajectory by fixed rules, followed row by row, and a fix or a revert is followed on to today as a chain. A failing test's cell names its exception. Only `fixed` and `reverted` seed a build | Packaging 607, the first delivered challenge, told a refactor (#1347) as its correction and missed the real fix (#1301), whose test failed with `Failed` before 607 and with `IndexError` after it |
 | 9 | A report that is a pull request's own description is told as opened, and U2 refuses a response that says nothing about its own option. The reveal prompt asks each response to start from what its option would have shipped, kept or waited for | Packaging 607's reveal said a pull request "was reported", and its `narrow` response restated the merge date |
 | 8, 9 | The reveal tells each later link of the chain as its own beat, and the brief says what each link did to the one before. A chain that held ends on a sentence code writes from an observation at the newest change to the function | The owner asked that a fix or revert be followed to today, so a reader learns whether the last version lived up |
 | 9 | With no absence claim, the defer response's fallback quotes the shortest fitting sentence of the consequence's own description, after "Waiting would have held the change". A draft refused only for length gets one more repair round, and the refusal shows the rendered sentence | Packaging 607's defer response could not meet P10, R1, U2 and the length limit at once. Each repair fixed one and broke another |
 | 7 | A release section ends at the next header whether its date follows a bracket, as Requests writes it, or a dash, as packaging does | Packaging's changelogs were quoted whole, 538 sentences in one brief, which spent the episode's input-token cap |
 | 13 | `curator deliver` delivers a curated case the base holds as an update when its rebuilt bundle differs, replacing the folder whole | Packaging 607 was rebuilt under the trajectory rules and had to replace its live case |
-| 3, 9, 12 | A decision offers two to four committed options. `accept` and `keep_existing` always appear. `accept_narrower` appears only as hunks the frame names, which code builds and runs, and `request` only in a participant's own words. `defer` is gone. Every response states its option's cost, U5 refuses a one-sided one, and LiCode accepts two to four directions | The owner read packaging 607 and found that a narrower version and a hold let a reader avoid committing, while the outcome always vindicated them and their own costs were never shown |
+| 3, 9, 12 | A decision offers two to four committed options. `accept` and `keep_existing` always appear. `accept_narrower` appears only as hunks the frame names, which code builds and runs, and `request` only in a participant's own words. `defer` is gone. Every response states its option's cost, U5 refuses a one-sided one, and CodeCourt accepts two to four directions | The owner read packaging 607 and found that a narrower version and a hold let a reader avoid committing, while the outcome always vindicated them and their own costs were never shown |
 | 15 | The reference build is `should_strip_auth`'s table: 4718 `fixed` by 4851 gives one journey, and 4851 stops as `held` | The reference stays the Requests episode, reached from the function's history |
 | 7 | A Go package's tests are compiled once with `go test -c`, and each test then runs from that binary. The Go spec said `go test -run` with `-json` for each test | One compile serves every test of the package and both runs of each, within the batch limit |
 | 7 | Go revisions share one module cache. The Go spec said one cache for each `go.sum` | A published module version never changes, so a shared cache holds the same files once |

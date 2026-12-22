@@ -1,6 +1,6 @@
 /**
  * Crash and error reports for Sentry. The server writes the page's DSN into the page only when monitoring is
- * configured, so local runs and tests start nothing. Reports go to LiCode's own `/api/monitoring`, which forwards
+ * configured, so local runs and tests start nothing. Reports go to CodeCourt's own `/api/monitoring`, which forwards
  * them, so the page never contacts Sentry itself. Every event passes `scrubEvent` first. It drops expected failures
  * and repeats, and keeps the error and its place in the code, never who someone is or what they wrote.
  */
@@ -20,7 +20,7 @@ function meta(name: string) {
 
 /** The address without its query or fragment. */
 export function scrubAddress(address: string) {
-  const url = new URL(address, 'https://licode.invalid')
+  const url = new URL(address, 'https://codecourt.invalid')
   const path = url.pathname
   if (address.startsWith('/')) return path
   return `${url.origin}${path}`
@@ -78,13 +78,13 @@ export function scrubEvent(event: ErrorEvent, hint: EventHint, seen: Set<string>
 }
 
 export function startMonitoring() {
-  const dsn = meta('licode-monitoring-dsn')
+  const dsn = meta('codecourt-monitoring-dsn')
   if (!dsn) return
   const seen = new Set<string>()
   Sentry.init({
     dsn,
-    release: meta('licode-release') ?? undefined,
-    environment: meta('licode-environment') ?? undefined,
+    release: meta('codecourt-release') ?? undefined,
+    environment: meta('codecourt-environment') ?? undefined,
     tunnel: TUNNEL,
     sendDefaultPii: false,
     integrations: (defaults) => [

@@ -16,8 +16,7 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: packaging-versions
     paths: [src/packaging/version.py, src/packaging/specifiers.py, src/packaging/requirements.py, src/packaging/markers.py, src/packaging/tags.py, src/packaging/utils.py, src/packaging/metadata.py, src/packaging/_parser.py, src/packaging/_tokenizer.py]
-    title: How packaging compares versions
-    destination: Review packaging changes and say which versions, markers and tags each one accepts.
-    introduction: Changes to the parts of packaging that parse and compare versions, specifiers, markers and tags. Each shows the real code with the plumbing cut away.
-    topics: [python, packaging, versioning, pip]
+    topics: [python, packaging, pip]
+    themes:
+      versioning: [version, specifier]
 default_track: packaging-versions

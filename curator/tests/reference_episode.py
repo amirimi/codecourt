@@ -77,7 +77,7 @@ REVIEW_4851 = datetime(2018, 10, 29, 12, 48, 17, tzinfo=UTC)
 COMMIT_SEEN = {DD754: FORCE_PUSH_4718, COMMIT_3331: FORCE_PUSH_4718, HEAD_4718: FORCE_PUSH_4718, BASE_4851: REVIEW_4851, HEAD_4851: REVIEW_4851}
 EDIT_4850 = datetime(2018, 10, 29, 5, 18, 37, tzinfo=UTC)
 
-LICODE_CAPACITY = Capacity(
+CODECOURT_CAPACITY = Capacity(
     decisions=(1,),
     options_per_decision=(2, 3, 4),
     roles=("accept", "accept_narrower", "keep_existing", "request"),
@@ -415,9 +415,9 @@ def build(git: GitObjects, store: FileStore) -> Reference:
 
 def with_cuts(episode: Episode, introducing: PullSnapshot, fix: PullSnapshot, git: GitObjects, texts: dict[str, str]) -> Reference:
     profile = requests_profile()
-    first = cut(episode, LINEAGE, LINEAGE.cut_rule, introducing, None, git, LICODE_CAPACITY, profile)
+    first = cut(episode, LINEAGE, LINEAGE.cut_rule, introducing, None, git, CODECOURT_CAPACITY, profile)
     assert not isinstance(first, Abstain), first
-    second = cut(episode, LINEAGE, LINEAGE.consequence_rule, fix, first, git, LICODE_CAPACITY, profile)
+    second = cut(episode, LINEAGE, LINEAGE.consequence_rule, fix, first, git, CODECOURT_CAPACITY, profile)
     assert not isinstance(second, Abstain), second
     episode = episode.model_copy(update={
         "cuts": (first, second),
@@ -429,7 +429,7 @@ def with_cuts(episode: Episode, introducing: PullSnapshot, fix: PullSnapshot, gi
         assert record.code is not None
         compared = compared_revisions(record, episode.cuts)
         code[record.id] = gather_code(git, record.code, compared or (), profile)
-        distilled = distil(episode, record, LICODE_CAPACITY, code[record.id], compared)
+        distilled = distil(episode, record, CODECOURT_CAPACITY, code[record.id], compared)
         assert not isinstance(distilled, Abstain), distilled
         excerpts[record.id] = distilled
         texts.update(distilled.texts)

@@ -6,7 +6,7 @@ import type {Me} from './types'
  */
 
 export const GSI_SCRIPT = 'https://accounts.google.com/gsi/client'
-const OFFERED_KEY = 'licode.one-tap-offered'
+const OFFERED_KEY = 'codecourt.one-tap-offered'
 
 export function alreadyOffered() {
   try {

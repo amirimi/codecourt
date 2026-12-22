@@ -1,1 +1,1 @@
-"""LiCode application."""
+"""CodeCourt application."""

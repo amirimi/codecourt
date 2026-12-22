@@ -4,9 +4,11 @@ from uuid import uuid4
 import httpx
 import psycopg
 
+from app.config import CONFIG
+
 
 BASE_URL = "http://127.0.0.1:8000"
-COOKIE = "licode_session"
+COOKIE = "codecourt_session"
 
 
 def database_url() -> str:
@@ -17,7 +19,9 @@ def test_health_reports_ok_once_the_database_answers():
     response = httpx.get(f"{BASE_URL}/api/health", timeout=10)
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "release": CONFIG.release}
+    assert response.headers["x-robots-tag"] == "noindex"
+    assert response.headers["cache-control"] == "no-store"
 
 
 def test_a_health_probe_records_no_browser_session():

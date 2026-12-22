@@ -151,7 +151,7 @@ function segment(hunk: HunkData, start: number, end: number): HunkData {
 
 function HunkHeader({hunk}: {hunk: HunkData}) {
   return (
-    <Decoration className="licode-hunk-header">
+    <Decoration className="codecourt-hunk-header">
       <span aria-hidden="true" />
       <span>{hunk.content}</span>
     </Decoration>
@@ -195,7 +195,7 @@ function CollapsedHunk({hunk, hunkIndex, selectedKeys}: {hunk: HunkData; hunkInd
         if (!band.hidden) return <Hunk key={key} hunk={segment(hunk, band.start, band.end)} />
         const count = band.end - band.start
         return (
-          <Decoration key={key} className="licode-context-expander">
+          <Decoration key={key} className="codecourt-context-expander">
             <span className="context-expander-icons">
               <IconButton
                 size="small"

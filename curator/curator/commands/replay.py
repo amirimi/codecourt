@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from curator.adapters.licode_contract import Checkout, open_checkout
+from curator.adapters.codecourt_contract import Checkout, open_checkout
 from curator.adapters.store import FileStore, WriterLock
 from curator.commands.building import build_function
 from curator.commands.records import build_outcome, run_manifest, start_run_from
@@ -13,7 +13,7 @@ from curator.commands.wiring import (
     CommandStopped,
     policy_and_profile,
     home,
-    licode_target,
+    codecourt_target,
     recorded_time,
     replay_adapters,
 )
@@ -29,14 +29,14 @@ def replay_run(store: FileStore, original: RunManifest, checkout: Checkout) -> R
     at = original.clock or recorded_time(store)
     start = start_run_from(store, "replay", original.tree)
     tree = restore_tree(store, original.tree, store.root / "replays" / start.id / "fixtures")
-    adapters = replay_adapters(store, profile, licode_target(store, checkout, profile), at, frozenset(original.closed))
+    adapters = replay_adapters(store, profile, codecourt_target(store, checkout, profile), at, frozenset(original.closed))
     reports = tuple(build_function(adapters, original.profile, function, tree, original.cap_usd, start.id) for function in original.functions)
     outcome = build_outcome(original.profile, original.cap_usd, reports, (), original.id)
     return run_manifest(start, outcome, adapters.mode(), at, policy, checkout, tree, store.calls(start.id), adapters.closed)
 
 
 def run_replay(arguments: argparse.Namespace) -> int:
-    checkout = open_checkout(arguments.licode)
+    checkout = open_checkout(arguments.codecourt)
     store = FileStore(arguments.store or home())
     original = store.manifest(arguments.run)
     if original is None:

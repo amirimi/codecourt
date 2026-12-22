@@ -1,6 +1,6 @@
 """Write: the hand-built pair, rendered and written into a scratch copy of the fixtures from which the two hand-written
-redirect cases were removed, passes LiCode's fixture check, and writing twice changes nothing. With the hand-written
-cases present, K1 drops both. A track LiCode's `main` holds is closed, so new cases start `<key>-2` and the track on
+redirect cases were removed, passes CodeCourt's fixture check, and writing twice changes nothing. With the hand-written
+cases present, K1 drops both. A track CodeCourt's `main` holds is closed, so new cases start `<key>-2` and the track on
 `main` keeps its bytes. Placement fills a track to eight and continues in the next one, and a missing track is created
 with its `service` and its `journeys.yaml` entry."""
 
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import yaml
 
-from curator.adapters.licode_case import catalogue
-from curator.adapters.licode_contract import Checkout
+from curator.adapters.codecourt_case import catalogue
+from curator.adapters.codecourt_contract import Checkout
 from curator.domain.contracts import ZERO_USAGE, Bundle, CaseDraft
 from curator.domain.families import LINEAGE
 from curator.domain.profile import Profile, TrackProfile
@@ -55,8 +55,8 @@ def bundle_for(journey: Journey, draft: CaseDraft) -> Bundle:
     )
 
 
-def episode_cases(licode: Checkout, profile: Profile) -> tuple[tuple[CaseDraft, Bundle], ...]:
-    case = adapter(licode, profile, Path("python"))
+def episode_cases(codecourt: Checkout, profile: Profile) -> tuple[tuple[CaseDraft, Bundle], ...]:
+    case = adapter(codecourt, profile, Path("python"))
     written = []
     for journey in (PAIR.first,):
         draft = case.render(journey.composition.plan, journey.evidence)
@@ -69,48 +69,48 @@ def snapshot(tree: Path) -> dict[str, bytes]:
     return {str(path.relative_to(tree)): path.read_bytes() for path in sorted(tree.rglob("*")) if path.is_file()}
 
 
-def test_the_pair_written_into_the_fixtures_passes_check_fixtures_and_writing_twice_changes_nothing(tmp_path, requests_profile, licode, licode_python):
-    tree = scratch_tree(licode, tmp_path, HAND_WRITTEN_PAIR)
-    cases = episode_cases(licode, requests_profile)
-    closed = published_tracks(licode.fixtures())
+def test_the_pair_written_into_the_fixtures_passes_check_fixtures_and_writing_twice_changes_nothing(tmp_path, requests_profile, codecourt, codecourt_python):
+    tree = scratch_tree(codecourt, tmp_path, HAND_WRITTEN_PAIR)
+    cases = episode_cases(codecourt, requests_profile)
+    closed = published_tracks(codecourt.fixtures())
     assert write(cases, tree, requests_profile, closed) == "requests-credentials-2"
     track = yaml.safe_load((tree / "journeys" / "requests-credentials-2.yaml").read_text())
     assert track["cases"] == [draft.key for draft, _ in cases]
     assert (tree / "cases" / cases[0][0].key / "evidence" / "bundle.json").is_file()
     written = yaml.safe_load((tree / "cases" / cases[0][0].key / "case.yaml").read_text())
     assert written["taken"] == "carry"
-    fixtures = adapter(licode, requests_profile, licode_python).check_fixtures(tree)
+    fixtures = adapter(codecourt, requests_profile, codecourt_python).check_fixtures(tree)
     assert fixtures.passed, fixtures.detail
     before = snapshot(tree)
     write(cases, tree, requests_profile, closed)
     assert snapshot(tree) == before
 
 
-def test_a_track_on_main_keeps_its_bytes_when_new_cases_are_written(tmp_path, requests_profile, licode):
-    tree = scratch_tree(licode, tmp_path, ())
+def test_a_track_on_main_keeps_its_bytes_when_new_cases_are_written(tmp_path, requests_profile, codecourt):
+    tree = scratch_tree(codecourt, tmp_path, ())
     before = (tree / "journeys" / "requests-credentials.yaml").read_bytes()
-    cases = episode_cases(licode, requests_profile)
+    cases = episode_cases(codecourt, requests_profile)
     renamed = tuple((draft.model_copy(update={"key": f"{draft.key}-new"}), bundle.model_copy(update={"case": f"{draft.key}-new"})) for draft, bundle in cases)
-    assert write(renamed, tree, requests_profile, published_tracks(licode.fixtures())) == "requests-credentials-2"
+    assert write(renamed, tree, requests_profile, published_tracks(codecourt.fixtures())) == "requests-credentials-2"
     assert (tree / "journeys" / "requests-credentials.yaml").read_bytes() == before
 
 
-def test_each_written_case_passes_its_evidence_check_against_the_real_harness(tmp_path, requests_profile, licode, licode_python):
-    tree = scratch_tree(licode, tmp_path, HAND_WRITTEN_PAIR)
-    write(episode_cases(licode, requests_profile), tree, requests_profile, published_tracks(licode.fixtures()))
-    result = adapter(licode, requests_profile, licode_python).check_evidence(tree)
+def test_each_written_case_passes_its_evidence_check_against_the_real_harness(tmp_path, requests_profile, codecourt, codecourt_python):
+    tree = scratch_tree(codecourt, tmp_path, HAND_WRITTEN_PAIR)
+    write(episode_cases(codecourt, requests_profile), tree, requests_profile, published_tracks(codecourt.fixtures()))
+    result = adapter(codecourt, requests_profile, codecourt_python).check_evidence(tree)
     assert result.passed, result.detail
 
 
-def test_with_the_hand_written_cases_present_k1_drops_the_journey(tmp_path, policy, limits, licode):
-    tree = scratch_tree(licode, tmp_path, ())
+def test_with_the_hand_written_cases_present_k1_drops_the_journey(tmp_path, policy, limits, codecourt):
+    tree = scratch_tree(codecourt, tmp_path, ())
     found = edits.results(Run(journey=PAIR.first, family=LINEAGE, catalogue=catalogue(tree), passed=frozenset()), policy, limits)
     assert not edits.gate(found, "K1").passed
 
 
-def test_a_full_track_continues_in_a_second_track_titled_ii(tmp_path, requests_profile, licode):
-    tree = scratch_tree(licode, tmp_path, HAND_WRITTEN_PAIR)
-    cases = episode_cases(licode, requests_profile)
+def test_a_full_track_continues_in_a_second_track_that_speaks_of_its_own_cases(tmp_path, requests_profile, codecourt):
+    tree = scratch_tree(codecourt, tmp_path, HAND_WRITTEN_PAIR)
+    cases = episode_cases(codecourt, requests_profile)
     for draft, bundle in cases:
         write_case(draft, bundle, tree)
     path = tree / "journeys" / "requests-credentials.yaml"
@@ -120,27 +120,27 @@ def test_a_full_track_continues_in_a_second_track_titled_ii(tmp_path, requests_p
     keys = tuple(draft.key for draft, _ in cases)
     assert place(tree, requests_profile, keys, ("requests/sessions.py",), frozenset()) == "requests-credentials-2"
     second = yaml.safe_load((tree / "journeys" / "requests-credentials-2.yaml").read_text())
-    assert second["title"] == "Where credentials go II"
+    first = yaml.safe_load((tree / "cases" / keys[0] / "case.yaml").read_text())
+    assert second["title"] == f"requests: {first['topic']}"
+    assert second["introduction"] == first["situation"]
     assert second["cases"] == list(keys)
-    assert second["topics"] == list(requests_profile.tracks[0].topics)
+    assert second["topics"] == [*requests_profile.tracks[0].topics, "authentication"]
     assert yaml.safe_load((tree / "journeys.yaml").read_text())["journeys"][-1] == "requests-credentials-2"
 
 
-def test_a_missing_track_is_created_with_its_service_and_listed_in_practice(tmp_path, requests_profile, licode, licode_python):
+def test_a_missing_track_is_created_with_its_service_and_listed_in_practice(tmp_path, requests_profile, codecourt, codecourt_python):
     redirects = TrackProfile(
         key="requests-redirects",
         paths=("requests/sessions.py",),
-        title="Where redirects go",
-        destination="Review Requests redirect changes.",
-        introduction="Changes to how psf/requests follows redirects.",
         topics=("python", "requests", "http"),
+        themes={},
     )
     profile = requests_profile.model_copy(update={"tracks": (redirects, *requests_profile.tracks)})
-    tree = scratch_tree(licode, tmp_path, ())
-    assert write(episode_cases(licode, profile), tree, profile, published_tracks(licode.fixtures())) == "requests-redirects"
+    tree = scratch_tree(codecourt, tmp_path, ())
+    assert write(episode_cases(codecourt, profile), tree, profile, published_tracks(codecourt.fixtures())) == "requests-redirects"
     created = yaml.safe_load((tree / "journeys" / "requests-redirects.yaml").read_text())
     assert 1 <= len(created["service"]) <= 4
     assert all(part["signature"].startswith("def ") for part in created["service"])
     assert yaml.safe_load((tree / "journeys.yaml").read_text())["journeys"][-1] == "requests-redirects"
-    fixtures = adapter(licode, profile, licode_python).check_fixtures(tree)
+    fixtures = adapter(codecourt, profile, codecourt_python).check_fixtures(tree)
     assert fixtures.passed, fixtures.detail

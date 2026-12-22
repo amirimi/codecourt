@@ -1,17 +1,11 @@
-<main class="prerender">
-  <h1>{{ page.heading }}</h1>
-  {% if page.updated %}
-  <p>Last updated <time datetime="{{ page.updated.isoformat() }}">{{ page.updated.isoformat() }}</time></p>
-  {% endif %}
-  {% for section in page.sections %}
-  <section>
-    {% if section.heading %}
-    <h2>{{ section.heading }}</h2>
-    {% endif %}
-    {% for paragraph in section.paragraphs %}
-    <p>{% for segment in paragraph %}{% if segment.href %}<a href="{{ segment.href }}">{{ segment.text }}</a>{% else %}{{ segment.text }}{% endif %}{% endfor %}</p>
-    {% endfor %}
-  </section>
-  {% endfor %}
-  {% include "footer.html" %}
-</main>
+{% extends "public.html" %}
+{% block main %}
+<h1>{{ page.heading }}</h1>
+{% if page.author %}
+<p>By {{ page.author }}</p>
+{% endif %}
+{% if page.updated %}
+<p>Last updated <time datetime="{{ page.updated.isoformat() }}">{{ page.updated.isoformat() }}</time></p>
+{% endif %}
+{% include "sections.html" %}
+{% endblock %}

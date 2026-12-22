@@ -1,8 +1,8 @@
 import type {Page, Route} from '@playwright/test'
-import {chooseInDialog, expect, person, signIn, test, throughGitHub, throughProvider} from './support'
+import {chooseInDialog, expect, offeredTopics, person, signIn, test, throughGitHub, throughProvider} from './support'
 
 const CASE = '/cases/shield-keeps-worker'
-const SHOTS = process.env.LICODE_SHOTS
+const SHOTS = process.env.CODECOURT_SHOTS
 
 const call = (page: Page) => page.getByRole('dialog', {name: 'Make your call'})
 const progress = (page: Page) => page.getByRole('list', {name: 'Setup'})
@@ -48,7 +48,7 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   await expect(page.getByRole('heading', {level: 1, name: 'Practise on the code you write.'})).toBeVisible()
   await expect(progress(page).getByRole('listitem')).toHaveText(['Signed in', 'GitHub', 'Topics'])
   await expect(progress(page).getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step')
-  await expect(page.getByRole('list', {name: 'What LiCode reads'})).toContainText('Public repositories only')
+  await expect(page.getByRole('list', {name: 'What CodeCourt reads'})).toContainText('Public repositories only')
   await shot(page, 'welcome-github')
   await actions(page).getByRole('button', {name: 'Connect GitHub'}).click()
   await throughGitHub(page, login)
@@ -66,7 +66,7 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   await expect(mine.locator('.topic-chip[aria-pressed="true"]')).toHaveCount(0)
   await expect(row(page).getByRole('button', {name: 'Add a topic'})).toBeVisible()
   await expect(page.getByText('open-source-contributions')).toHaveCount(0)
-  await expect(group(page, 'On LiCode').getByRole('button', {name: 'Authentication'})).toHaveAttribute('aria-pressed', 'false')
+  await expect(group(page, 'On CodeCourt').getByRole('button', {name: 'Authentication'})).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByText('5 selected')).toBeVisible()
   await shot(page, 'welcome-topics')
   await chip(page, 'FastAPI').click()
@@ -86,7 +86,7 @@ test('a guest signs in from Submit, connects GitHub, keeps four of its own tags 
   await expect(call(page).getByRole('button', {name: 'Submit'})).toBeFocused()
   await page.goto('/')
   await expect(page.getByLabel('Your topics', {exact: true})).toHaveText('asyncio · Command-line interface · HTTP · Python')
-  await expect(page.getByText('For engineers who approve code, including code an AI wrote')).toHaveCount(0)
+  await expect(page.getByText('Code review practice on CodeCourt')).toHaveCount(0)
   await shot(page, 'home-topics')
   await page.getByRole('button', {name: 'Edit your topics'}).click()
   await expect(page).toHaveURL(/\/settings\/topics$/)
@@ -109,7 +109,7 @@ test('a GitHub sign-in sees only the topics step, and skipping it leaves Home as
   await actions(page).getByRole('button', {name: 'Skip'}).click()
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByText('For engineers who approve code, including code an AI wrote')).toBeVisible()
+  await expect(page.getByText('Code review practice on CodeCourt')).toBeVisible()
   await expect(page.getByLabel('Your topics', {exact: true})).toHaveCount(0)
   await page.getByRole('button', {name: `Account: @${login}`}).click()
   await page.getByRole('menuitem', {name: 'Sign out'}).click()
@@ -129,7 +129,7 @@ test('without GitHub the topics step offers the tags journeys use with none chos
 
   await expect(page).toHaveURL(/\/welcome\/topics$/)
   await expect(page.getByText('Pick the ones you work with. Home leads with them.')).toBeVisible()
-  await expect(group(page, 'On LiCode').locator(chips)).toHaveCount(20)
+  await expect(group(page, 'On CodeCourt').locator(chips)).toHaveCount(await offeredTopics(page))
   await expect(row(page).locator(chips)).toHaveCount(0)
   await expect(row(page).getByRole('button', {name: 'Add a topic'})).toBeVisible()
   await expect(actions(page).getByRole('button', {name: 'Go to Home'})).toBeDisabled()
@@ -170,15 +170,14 @@ test('Settings saves each change as it happens, the row keeps its order until a 
   await expect(page.getByRole('heading', {name: 'Your topics'})).toHaveCount(0)
   await expect(page.locator(chips).first()).toBeVisible()
   const offered = await page.locator(chips).allTextContents()
-  const first = offered[0]
-  const last = offered[offered.length - 1]
+  const [first, last] = [offered[0], offered[offered.length - 1]].sort((one, other) => one.localeCompare(other))
 
   await Promise.all([saved(page), chip(page, last).click()])
   await Promise.all([saved(page), chip(page, first).click()])
   await expect(row(page).locator(chips)).toHaveText([last, first])
   await page.reload()
   await expect(row(page).locator(chips)).toHaveText([first, last])
-  await expect(group(page, 'On LiCode').getByRole('button', {name: first, exact: true})).toHaveCount(0)
+  await expect(group(page, 'On CodeCourt').getByRole('button', {name: first, exact: true})).toHaveCount(0)
 
   await chip(page, last).click()
   await page.locator('header a').first().click()
@@ -188,7 +187,7 @@ test('Settings saves each change as it happens, the row keeps its order until a 
   await page.goto('/settings/topics')
   await Promise.all([saved(page), chip(page, first).click()])
   await page.reload()
-  await expect(group(page, 'On LiCode').locator(chips).first()).toBeVisible()
+  await expect(group(page, 'On CodeCourt').locator(chips).first()).toBeVisible()
   await expect(row(page).locator(chips)).toHaveCount(0)
   await page.goto('/')
   await expect(page.getByLabel('Your topics', {exact: true})).toHaveCount(0)
@@ -243,12 +242,12 @@ test('an account with nothing selected saves nothing on opening Settings, and it
   await signInFromHomeWithGoogle(page, subject)
   await expect(page).toHaveURL(/\/welcome\/github$/)
   await page.goto('/settings/topics')
-  await expect(group(page, 'On LiCode').locator(chips)).toHaveCount(20)
+  await expect(group(page, 'On CodeCourt').locator(chips)).toHaveCount(await offeredTopics(page))
   await expect(row(page).locator(chips)).toHaveCount(0)
   await page.waitForLoadState('networkidle')
   expect(saves).toBe(0)
   expect(await onboarded(page)).toBe(false)
-  await Promise.all([saved(page), group(page, 'On LiCode').locator(chips).first().click()])
+  await Promise.all([saved(page), group(page, 'On CodeCourt').locator(chips).first().click()])
   expect(await onboarded(page)).toBe(true)
 })
 
@@ -258,10 +257,10 @@ test('a topic chosen without GitHub moves Home to a matching journey, and Review
   await page.goto('/settings/topics')
   await signIn(page, subject)
   await expect(page).toHaveURL(/\/settings\/topics$/)
-  await Promise.all([saved(page), group(page, 'On LiCode').getByRole('button', {name: 'Go', exact: true}).click()])
-  await page.getByRole('link', {name: 'LiCode home'}).click()
+  await Promise.all([saved(page), group(page, 'On CodeCourt').getByRole('button', {name: 'Go', exact: true}).click()])
+  await page.getByRole('link', {name: 'CodeCourt home'}).click()
   await expect(specimen).toContainText('kubernetes/kubernetes · Go')
-  await page.getByRole('button', {name: 'Review this change'}).click()
+  await page.getByRole('link', {name: 'Review this change'}).click()
   await expect(page).toHaveURL(/\/cases\/kubernetes-bounded-event-workers$/)
 })
 
@@ -314,7 +313,7 @@ for (const width of [375, 320]) {
     await expect(actions(page).getByRole('button', {name: 'Connect GitHub'})).toBeInViewport()
     await shot(page, `welcome-github-${width}`)
     await actions(page).getByRole('button', {name: 'Skip'}).click()
-    await expect(group(page, 'On LiCode').locator(chips)).toHaveCount(20)
+    await expect(group(page, 'On CodeCourt').locator(chips)).toHaveCount(await offeredTopics(page))
     await noSidewaysScroll(page)
     await expect(actions(page).getByRole('button', {name: 'Go to Home'})).toBeInViewport()
     await shot(page, `welcome-topics-${width}`)

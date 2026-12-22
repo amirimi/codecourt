@@ -15,7 +15,8 @@ from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
 from app.patches import excerpt, patch_summary
 from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Journey, ViewCitation, find_case, journey_of, journeys
-from app.search_copy import case_title, journey_title
+from app.search_copy import case_title, journey_title, site_page_title
+from app.site_pages import site_page_payload
 from app.suggestions import Profile, by_shared_topics
 
 
@@ -92,7 +93,7 @@ def entry_url(journey: Journey, summary: Progress) -> str:
 
 
 def summary_payload(journey: Journey, summary: Progress) -> dict[str, object]:
-    return {**journey_payload(journey), "entry_url": entry_url(journey, summary), "progress": progress_payload(journey, summary)}
+    return {**journey_payload(journey), "progress": progress_payload(journey, summary)}
 
 
 def every_journey(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[tuple[Journey, Progress]]:
@@ -143,8 +144,17 @@ def specimen_payload(case: Case) -> dict[str, object]:
     return {"key": case.key, "url": case_url(case), "introduction": case_introduction(case), **excerpt(case.files)}
 
 
+def case_links(journey: Journey) -> list[dict[str, str]]:
+    """Every case a journey holds, by title and address. A title says nothing about an outcome, and each address is public."""
+    return [{"key": case.key, "title": case.title, "url": case_url(case)} for case in journey.cases]
+
+
 def all_journey_summaries(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[dict[str, object]]:
-    return [summary_payload(journey, summary) for journey, summary in every_journey(db, owner_id, zone, now)]
+    """The catalog: each journey as Home shows it, with a link to every case it holds."""
+    return [
+        {**summary_payload(journey, summary), "cases": case_links(journey)}
+        for journey, summary in every_journey(db, owner_id, zone, now)
+    ]
 
 
 def citation_payload(cite: Citation) -> dict[str, object]:
@@ -356,16 +366,20 @@ def call_entries(db: Session, owner_id: str) -> list[dict[str, object]]:
     return entries
 
 
+def catalog_listing() -> list[dict[str, object]]:
+    """Every journey with every case it holds, as the public pages list them."""
+    return [
+        {
+            "key": journey.key,
+            "title": journey.title,
+            "destination": journey.destination,
+            "url": f"/journeys/{journey.key}",
+            "cases": case_links(journey),
+        }
+        for journey in journeys()
+    ]
+
+
 def about_payload() -> dict[str, object]:
-    """Every journey with every case it holds, by title. A title says nothing about an outcome."""
-    return {
-        "journeys": [
-            {
-                "key": journey.key,
-                "title": journey.title,
-                "url": f"/journeys/{journey.key}",
-                "cases": [{"key": case.key, "title": case.title, "url": case_url(case)} for case in journey.cases],
-            }
-            for journey in journeys()
-        ]
-    }
+    """What CodeCourt is, in the words the server also writes, and the whole catalog."""
+    return {"page": site_page_payload("about", site_page_title("about")), "journeys": catalog_listing()}

@@ -1,8 +1,8 @@
 key: sphinx-builds
-title: What a Sphinx build writes
-destination: Review Sphinx changes and say which files a build writes and which links it checks.
-introduction: Changes to the parts of Sphinx that copy files, load other projects' inventories and check links during a build.
-  Each shows the real code with the plumbing cut away.
+title: Which redirects Sphinx reports
+destination: Say which redirected links a check reports under each setting.
+introduction: Sphinx can follow the links in a project's documentation and warn about the ones that redirect. This change
+  separates a setting left alone from one set to an empty dictionary.
 service:
 - name: process_result
   signature: 'def process_result(self, result: CheckResult) -> None:'

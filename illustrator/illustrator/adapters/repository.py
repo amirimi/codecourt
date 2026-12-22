@@ -1,5 +1,5 @@
-"""The LiCode repository as the illustrator reads and writes it: the cases on disk, Practice's order, and the
-rulebook. It reads the case files LiCode loads, and it never imports LiCode."""
+"""The CodeCourt repository as the illustrator reads and writes it: the cases on disk, Practice's order, and the
+rulebook. It reads the case files CodeCourt loads, and it never imports CodeCourt."""
 
 from __future__ import annotations
 
@@ -23,11 +23,11 @@ class NotARepository(LookupError):
 
 
 def repository_root(start: Path) -> Path:
-    """The nearest folder at or above `start` that holds LiCode's practice fixtures."""
+    """The nearest folder at or above `start` that holds CodeCourt's practice fixtures."""
     for folder in (start.resolve(), *start.resolve().parents):
         if (folder / PRACTICE).is_file():
             return folder
-    raise NotARepository(f"No LiCode repository holds {start}.")
+    raise NotARepository(f"No CodeCourt repository holds {start}.")
 
 
 def view_of(folder: Path, entry: dict) -> View:
