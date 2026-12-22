@@ -1,11 +1,11 @@
-"""Practice: every case LiCode teaches with, and the journeys that put them in order.
+"""Practice: every case CodeCourt teaches with, and the journeys that put them in order.
 
 Cases live in `app/fixtures/cases/`, one folder each, and are loaded and validated once before anything is served.
 Each case holds the code before and after one change, four ungraded directions the learner can take it,
 and where the case came from. The diff is built here from the two versions, so authors never write hunks by hand.
 
 After the learner keeps a call, the case unwinds. A case adapted from a real change unwinds through dated events
-from its history, and a case written for LiCode through one undated event saying what its code does. Every event
+from its history, and a case written for CodeCourt through one undated event saying what its code does. Every event
 quotes its sources, and each quote is checked against the source text saved in the case's `sources/` folder, so the
 page shows only words the source holds. A direction's echo compares it with what happened, and nothing grades it.
 
@@ -282,7 +282,7 @@ class Provenance:
             case "adapted":
                 return "Adapted from a public change"
             case "authored":
-                return "Written for LiCode"
+                return "Written for CodeCourt"
             case _:
                 assert_never(self.kind)
 
@@ -530,7 +530,7 @@ def notes(entries: list[dict[str, str]], where: str) -> tuple[Note, ...]:
 
 
 def parse_record(document: dict | None, where: str) -> Record | None:
-    """A real change's history. A case written for LiCode has none."""
+    """A real change's history. A case written for CodeCourt has none."""
     if document is None:
         return None
     return Record(
@@ -606,7 +606,7 @@ def load_directions(document: dict, key: str) -> tuple[Direction, ...]:
 
 
 def load_taken(document: dict, directions: tuple[Direction, ...], key: str) -> Direction:
-    """The direction the project ended up taking, or for a case written for LiCode, the one its requirement asks for."""
+    """The direction the project ended up taking, or for a case written for CodeCourt, the one its requirement asks for."""
     named = document.get("taken")
     if named is None:
         raise PracticeError(f"{key} names no taken direction.")
@@ -719,7 +719,7 @@ def load_unwind(document: dict, directory: Path, text: CaseText, case: CaseShape
     if not entries:
         raise PracticeError(f"{key} must unwind through at least one event.")
     if case.kind == "authored" and len(entries) != 1:
-        raise PracticeError(f"{key} is written for LiCode, so it unwinds through exactly one event.")
+        raise PracticeError(f"{key} is written for CodeCourt, so it unwinds through exactly one event.")
     several = len(entries) > 1
     events = tuple(
         load_event(entry, directory, text, case, several, f"{key} event {index}")

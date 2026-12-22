@@ -13,7 +13,7 @@ services:
     pull_policy: never
     volumes: !reset []
     environment:
-      LICODE_OUTBOUND_PROXY: http://egress:3128
+      CODECOURT_OUTBOUND_PROXY: http://egress:3128
     networks:
       - backend
       - front
@@ -29,7 +29,7 @@ services:
         max-size: 10m
         max-file: "5"
     image: ubuntu/squid:6.6-24.04_edge@sha256:8a3baed477e2c282ab8aa5edad442f69873246964f225c5c2ae8364b6610963c
-    entrypoint: ["bash", "-c", 'printf "%s\n" "$$SQUID_CONFIG" > /tmp/licode.conf && exec /usr/sbin/squid -f /tmp/licode.conf -N']
+    entrypoint: ["bash", "-c", 'printf "%s\n" "$$SQUID_CONFIG" > /tmp/codecourt.conf && exec /usr/sbin/squid -f /tmp/codecourt.conf -N']
     user: proxy
     environment:
       SQUID_CONFIG: |
@@ -44,12 +44,12 @@ services:
         via off
         forwarded_for delete
         shutdown_lifetime 1 seconds
-        acl licode src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+        acl codecourt src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
         acl oauth_hosts dstdomain accounts.google.com oauth2.googleapis.com www.googleapis.com github.com api.github.com
         acl monitoring_hosts dstdomain o4512227526115328.ingest.de.sentry.io
         acl tls_port port 443
         acl CONNECT method CONNECT
-        http_access deny !licode
+        http_access deny !codecourt
         http_access deny !CONNECT
         http_access deny !tls_port
         http_access allow oauth_hosts

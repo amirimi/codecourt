@@ -1,6 +1,6 @@
 # Deployment
 
-A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, runs both test suites against it under the hardened `compose.yaml`, and streams the image with the two Compose files over SSH to the host named by the `DEPLOY_HOST` secret. There `licode-deploy` loads the release, starts it as Compose project `licode`, and checks `/api/health` before marking it current. The job ends by requesting `https://licode.agentfolio.cloud/api/health` through Cloudflare. Pull requests run the build and tests only. A push or pull request that changes files only under `curator/` skips this workflow, so it neither tests LiCode nor deploys. `.github/workflows/curator.yml` runs the curator's offline suite for changes under `curator/`, to the case contract `app/case_contract.py`, to the harness and to `requirements.txt`. The image leaves `curator/` out.
+A push to `main` runs `.github/workflows/ci-cd.yml`. The job builds the image, runs the test suites and the browser checks of the public pages against it under the hardened `compose.yaml`, and streams the image with the two Compose files over SSH to the host named by the `DEPLOY_HOST` secret. There `codecourt-deploy` loads the release, starts it as Compose project `codecourt`, and checks `/api/health` before marking it current. The job then requests `https://codecourt.org/api/health` through Cloudflare until it names this commit, and tells IndexNow which public pages changed. Pull requests run the build and tests only. A push or pull request that changes files only under `curator/` skips this workflow, so it neither tests CodeCourt nor deploys. `.github/workflows/curator.yml` runs the curator's offline suite for changes under `curator/`, to the case contract `app/case_contract.py`, to the harness and to `requirements.txt`. The image leaves `curator/` out.
 
 ## Request path
 
@@ -8,15 +8,15 @@ A request reaches the app in four hops. Cloudflare terminates TLS and sends it t
 
 The gateway is Caddy, defined once in `compose.yaml` with its Caddyfile inline, so development, CI and production run the same configuration. It refuses a request body over 256 KB with 413 before the app parses it, so a large body cannot stall other users. It adds `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` to every response. The header loads account photos from Google's and GitHub's image hosts, so any future `img-src` directive must allow `https://*.googleusercontent.com` and `https://avatars.githubusercontent.com`. The page's first script is inline in `frontend/index.html` and sets the theme before the first frame, so any future `script-src` directive must list that script's SHA-256 hash. Each environment's Compose file publishes the gateway on loopback: `compose.override.yaml` on port 8000 for a plain `docker compose up`, the test overlay on 8000, and production on 3001.
 
-Sign-in and monitoring are the two exceptions. Both go through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `github.com`, `api.github.com` and the Sentry organisation's ingest host. They reach it through `LICODE_OUTBOUND_PROXY`. The app makes no other outbound request.
+Sign-in and monitoring are the two exceptions. Both go through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `github.com`, `api.github.com` and the Sentry organisation's ingest host. They reach it through `CODECOURT_OUTBOUND_PROXY`. The app makes no other outbound request.
 
 Each project on the host publishes one port on 127.0.0.1 and gets one route on the tunnel.
 
 | Loopback port | Project |
 | --- | --- |
 | 3000 | vocately |
-| 3001 | licode |
-| 3002 | licode's Umami dashboard, reached only through an SSH tunnel and never routed on the tunnel |
+| 3001 | codecourt |
+| 3002 | codecourt's Umami dashboard, reached only through an SSH tunnel and never routed on the tunnel |
 
 Cloudflare's single rate limiting rule allows 10 requests per 10 s from one IP on paths containing `/commands` or `/reproduce`. No route has either path since the investigation workbench left, so the rule limits nothing until it names another path, such as `/api/auth/` for sign-in attempts.
 
@@ -24,31 +24,31 @@ Cloudflare's single rate limiting rule allows 10 requests per 10 s from one IP o
 
 | Path on the server | Holds |
 | --- | --- |
-| `/opt/licode/.env` | `POSTGRES_PASSWORD`, written once at setup, and the sign-in variables |
-| `/opt/licode/releases/<commit>/` | The Compose files of the three newest releases |
-| `/opt/licode/current` | A link to the live release |
-| `/usr/local/bin/licode-deploy` | The only command the `deploy` key can run |
+| `/opt/codecourt/.env` | `POSTGRES_PASSWORD`, written once at setup, and the sign-in variables |
+| `/opt/codecourt/releases/<commit>/` | The Compose files of the three newest releases |
+| `/opt/codecourt/current` | A link to the live release |
+| `/usr/local/bin/codecourt-deploy` | The only command the `deploy` key can run |
 
-The source of `licode-deploy` is `deploy/licode-deploy` in this repository. `deploy/compose.production.yaml` publishes the gateway on `127.0.0.1:3001` and adds the egress proxy and the internal networks on top of `compose.yaml`.
+The source of `codecourt-deploy` is `deploy/codecourt-deploy` in this repository. `deploy/compose.production.yaml` publishes the gateway on `127.0.0.1:3001` and adds the egress proxy and the internal networks on top of `compose.yaml`.
 
 ## Release order
 
-Each deploy starts the database, runs the `migrate` service to upgrade the schema, and only then starts the app, which seeds the corpus. A release without the sign-in variables serves guests only. A release with an incomplete set fails its health check, and the deploy then starts the previous release again. That restart works only when the failed release ran no migration, because every release refuses a database at any revision but its own. Set the sign-in variables in `/opt/licode/.env` before merging a release that should offer sign-in.
+Each deploy starts the database, runs the `migrate` service to upgrade the schema, and only then starts the app, which seeds the corpus. A release without the sign-in variables serves guests only. A release with an incomplete set fails its health check, and the deploy then starts the previous release again. That restart works only when the failed release ran no migration, because every release refuses a database at any revision but its own. Set the sign-in variables in `/opt/codecourt/.env` before merging a release that should offer sign-in.
 
 ## Google sign-in setup
 
 1. Create an OAuth client of type Web application in Google Cloud.
-2. Add `https://licode.agentfolio.cloud/api/auth/callback` as an authorized redirect URI, and `https://licode.agentfolio.cloud` under Authorized JavaScript origins so Google shows One Tap there. Add `http://localhost:8000/api/auth/callback` and `http://localhost:8000` as well for a development client.
+2. Add `https://codecourt.org/api/auth/callback` as an authorized redirect URI, and `https://codecourt.org` under Authorized JavaScript origins so Google shows One Tap there. Add `http://localhost:8000/api/auth/callback` and `http://localhost:8000` as well for a development client.
 3. Set the consent screen to request only the `openid`, `email` and `profile` scopes.
-4. Put the client id and secret, `LICODE_PUBLIC_ORIGIN` and a new `LICODE_SESSION_SECRET` in `/opt/licode/.env`. Generate the secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+4. Put the client id and secret, `CODECOURT_PUBLIC_ORIGIN` and a new `CODECOURT_SESSION_SECRET` in `/opt/codecourt/.env`. Generate the secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 5. Deploy, then sign in once with a real account to confirm the round trip. The automated suites use the controlled provider and never reach Google.
 
 ## GitHub sign-in setup
 
-GitHub sign-in needs Google sign-in configured first, because both flows share `LICODE_SESSION_SECRET`.
+GitHub sign-in needs Google sign-in configured first, because both flows share `CODECOURT_SESSION_SECRET`.
 
-1. Register an OAuth app under GitHub's Developer settings, with `https://licode.agentfolio.cloud` as the homepage and `https://licode.agentfolio.cloud/api/auth/github/callback` as the callback URL. Leave Device Flow off.
-2. Generate a client secret and put it with the client id in `/opt/licode/.env` as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The secret goes nowhere else.
+1. Register an OAuth app under GitHub's Developer settings, with `https://codecourt.org` as the homepage and `https://codecourt.org/api/auth/github/callback` as the callback URL. Leave Device Flow off.
+2. Generate a client secret and put it with the client id in `/opt/codecourt/.env` as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The secret goes nowhere else.
 3. Deploy, then sign in once with a real GitHub account to confirm the round trip. The automated suites use the controlled GitHub on port 9500 and never reach GitHub.
 
 An OAuth app has one callback URL, so a development stack that wants real GitHub needs its own app.
@@ -59,13 +59,13 @@ An OAuth app has one callback URL, so a development stack that wants real GitHub
 
 Sentry receives crashes and unexpected errors from the API and the page. Umami counts visits, and Sentry only failures.
 
-1. In the `licode` organisation on sentry.io, in the EU region, create two projects: `licode-api` for Python with FastAPI, and `licode-web` for React.
-2. Put each project's DSN in `/opt/licode/.env` as `LICODE_API_DSN` and `LICODE_WEB_DSN`.
+1. In the `codecourt` organisation on sentry.io, in the EU region, create two projects: `codecourt-api` for Python with FastAPI, and `codecourt-web` for React.
+2. Put each project's DSN in `/opt/codecourt/.env` as `CODECOURT_API_DSN` and `CODECOURT_WEB_DSN`.
 3. Create an organisation auth token that can write releases and add it as the `SENTRY_AUTH_TOKEN` repository secret. CI uploads the page's source maps with it on every deploy, and a failed upload never blocks the deploy.
 4. The egress proxy allows only the organisation's ingest host, `o4512227526115328.ingest.de.sentry.io`, in `deploy/compose.production.yaml`. A new organisation needs that line changed in the same release as its DSNs.
 5. Deploy, then raise one test event from each side. If none arrives, the ingest host in the allowlist doesn't match the DSNs.
 
-Events carry the release, the route, the error and its stack trace, and the browser from the User-Agent. Cookies, other headers, request bodies, query strings, local variables, IP addresses and identities are removed before an event leaves. The page's DSN reaches the browser in a `<meta>` tag, and the browser posts its reports to `/api/monitoring`. That route forwards only envelopes for `licode-web`, at most 200 KB each and 30 a minute per browser. The same failure is reported at most once an hour by the API and once per page load by the browser, so a crash loop can't spend the free plan's 5,000 monthly errors. Tracing is off.
+Events carry the release, the route, the error and its stack trace, and the browser from the User-Agent. Cookies, other headers, request bodies, query strings, local variables, IP addresses and identities are removed before an event leaves. The page's DSN reaches the browser in a `<meta>` tag, and the browser posts its reports to `/api/monitoring`. That route forwards only envelopes for `codecourt-web`, at most 200 KB each and 30 a minute per browser. The same failure is reported at most once an hour by the API and once per page load by the browser, so a crash loop can't spend the free plan's 5,000 monthly errors. Tracing is off.
 
 Built source maps never ship. The image build injects debug IDs into the page's scripts, keeps a copy of the maps in the `sourcemaps` build stage for CI, and deletes them from the image.
 
@@ -73,7 +73,7 @@ Built source maps never ship. The image build injects debug IDs into the page's 
 
 Umami runs only with the `analytics` Compose profile, so a release deploys whether or not these steps are done. Do them in this order, because Umami starts with a known default login.
 
-1. Add these lines to `/opt/licode/.env`, generating each secret with `openssl rand -hex 32`:
+1. Add these lines to `/opt/codecourt/.env`, generating each secret with `openssl rand -hex 32`:
 
    ```sh
    COMPOSE_PROFILES=analytics
@@ -90,18 +90,96 @@ Umami runs only with the `analytics` Compose profile, so a release deploys wheth
 
    Then open `http://localhost:3002`. Adding `LocalForward 3002 127.0.0.1:3002` to the host in `~/.ssh/config` opens the tunnel with every `ssh`.
 4. Change the admin password at once, under Settings, Profile.
-5. Add a website named LiCode with the domain `licode.agentfolio.cloud`, and copy its website ID.
-6. Add `LICODE_UMAMI_WEBSITE_ID=<website id>` to `/opt/licode/.env` and deploy again. Every page now loads the tracker from `/insights/s.js`.
+5. Add a website named CodeCourt with the domain `codecourt.org`, and copy its website ID.
+6. Add `CODECOURT_UMAMI_WEBSITE_ID=<website id>` to `/opt/codecourt/.env` and deploy again. Every page now loads the tracker from `/insights/s.js`.
 
-The gateway forwards only `/insights/s.js` and `/insights/e` to Umami and answers 404 for every other `/insights/` path. The dashboard is published only on `127.0.0.1:3002`, and the tunnel route points at port 3001 alone, so the dashboard is never reachable from the internet. Umami reads the visitor's address from Cloudflare's `CF-Connecting-IP` header and has no route to the internet itself. Its data lives in the `umami` database in the same Postgres volume as LiCode's.
+The gateway forwards only `/insights/s.js` and `/insights/e` to Umami and answers 404 for every other `/insights/` path. The dashboard is published only on `127.0.0.1:3002`, and the tunnel route points at port 3001 alone, so the dashboard is never reachable from the internet. Umami reads the visitor's address from Cloudflare's `CF-Connecting-IP` header and has no route to the internet itself. Its data lives in the `umami` database in the same Postgres volume as CodeCourt's.
+
+The page sends these events, and `ALLOWED` in `frontend/src/analytics.ts` is the full list of their properties.
+
+| Event | Sent when |
+| --- | --- |
+| `sign-in` | A sign-in completes, with the method |
+| `practice-start` | A visitor makes a first choice on a case. It has no properties, and a changed or restored choice sends nothing |
+| `answer` | A call is saved |
+| `journey-finished` | A journey's last case is completed, with the journey's key |
+| `share` | Someone uses a share option, with what they shared and where |
+| `visit-from-share` | A visit arrives through one of the product's own share links |
+| `onboarding` | Someone continues or skips a step of the wizard |
+
+A page view keeps campaign parameters only when they form a complete share link, the approved LinkedIn launch link, or a known assistant's `utm_source` alone. Other parameters, fragments and the path of an outside referrer are removed in the browser.
 
 Umami drops visits from browsers that identify as automated, such as headless Chrome. Checks with a scripted browser need an ordinary user agent before they appear in the dashboard.
+
+## Index notifications
+
+After the public health check, `python -m deploy.index_notify` compares a fingerprint of every public page with the manifest the last release kept, checks the changed pages on the live site, and sends IndexNow only those. The manifest is the `index-manifest` artifact of the workflow. A failed notification leaves the site up and marks the step with an error.
+
+1. Deploy once and confirm `https://codecourt.org/b952d416b26051b991b474645d74d0f7.txt` returns the key.
+2. Set the repository variable `INDEXNOW_ENABLED` to `true`. Leave Cloudflare Crawler Hints off, so one sender remains.
+3. Deploy again. The first run records a baseline and sends nothing, and the release after it sends its changes.
+
+GitHub deletes the artifact after 90 days. A gap longer than that between releases starts a new baseline, and the pages changed by that release are not sent. Request their recrawl by hand in Search Console and Bing Webmaster Tools.
+
+## Moving from LiCode
+
+The operator prepares the new host and the providers, stops the old stack, copies its state, deploys CodeCourt, checks it on the server, and only then sends the old host's visitors over. The site is down from step 3 to step 6. Tell visitors beforehand that they must sign in again, and that guest activity, prepared answers and display settings stay in the browser under the old address.
+
+1. **Prepare the edge and the providers.** Add `codecourt.org` to Cloudflare and copy the old zone's protection and crawler settings. Leave its tunnel route for step 6. Add the new origin and callback to the Google client beside the old ones. A GitHub OAuth app holds one callback, so change that in step 5. Run `python -m deploy.host_move export > edge.json`, load its `list` into a Cloudflare redirect list, and create its three rules disabled.
+2. **Back up.** Dump both databases and the roles, and copy the environment file. Restore the dumps into a throwaway container and compare counts before going on.
+
+   ```sh
+   docker exec licode-database-1 pg_dumpall -U licode | gzip > licode-before-move.sql.gz
+   ```
+
+3. **Stop LiCode.** Pause the curator and the illustrator, disable the CI workflow, and stop the old project without `--volumes`. A plain `down` keeps the volume.
+
+   ```sh
+   cd /opt/licode/current
+   RELEASE=$(basename "$(readlink /opt/licode/current)") docker compose -p licode --env-file /opt/licode/.env \
+     --profile analytics -f compose.yaml -f compose.production.yaml down
+   ```
+
+4. **Copy the state.** Copy `deploy/move-state` to the server and run it. It refuses a volume in use and a target that exists, proves the copy by checksum, renames the database and its role, and compares every table's row count, Umami's included. The original volume is only read.
+
+   ```sh
+   ./move-state licode_licode-data codecourt_codecourt-data
+   sudo install -d -o deploy -g deploy /opt/codecourt /opt/codecourt/releases
+   sudo install -m 600 -o deploy -g deploy /opt/licode/.env /opt/codecourt/.env
+   sudo sed -i -e 's/^LICODE_/CODECOURT_/' \
+     -e 's#^CODECOURT_PUBLIC_ORIGIN=.*#CODECOURT_PUBLIC_ORIGIN=https://codecourt.org#' /opt/codecourt/.env
+   sudo grep -nE '^POSTGRES_(DB|USER)=' /opt/codecourt/.env
+   sudo install -m 755 codecourt-deploy /usr/local/bin/codecourt-deploy
+   ```
+
+   Set `POSTGRES_DB` and `POSTGRES_USER` to `codecourt` if the `grep` finds them. The passwords, the session secret and the Umami website ID stay as they are. Leave the old releases behind. A failed first deploy would otherwise restart one of them under the new project name on an empty volume. Change the forced command of the `deploy` key in `authorized_keys` to `/usr/local/bin/codecourt-deploy`.
+5. **Deploy.** Rename the GitHub repository, enable the workflow, switch the GitHub OAuth app's homepage and callback, and merge. The workflow's public check fails until step 6 routes the new host, so read `codecourt-deploy: release <commit> is live` in the deploy step.
+6. **Check, then open.** On the server, `curl http://127.0.0.1:3001/api/health` names the commit, and the counts of `accounts`, `case_attempts` and Umami's `website_event` match step 4. Route `codecourt.org` to `http://127.0.0.1:3001`. Sign in with an account that has saved calls, submit one call, and confirm it in a second session. Re-run the workflow's failed job.
+7. **Move the visitors.** Point the old host's tunnel route at `http_status:404`, enable the three rules, and purge the old host's cache. Then run the check from your machine:
+
+   ```sh
+   python -m deploy.host_move check --host licode.agentfolio.cloud
+   ```
+
+   It requests every old address and prints each one that does not reach its new address in one step. Add `--host www.codecourt.org` once that name exists. Keep the redirects for at least a year, and never point `codecourt.org` back at the old host.
+8. **Finish.** Remove the old origin and callback from the Google client. Rename the Umami website and its domain under its existing ID, and the Sentry organisation and projects. CI uploads source maps to `codecourt/codecourt-web`, and that step fails without blocking a deploy until the Sentry names match. Submit the change of address and the sitemap in Search Console and Bing.
+
+To go back before step 6 opens the site, stop the `codecourt` project and start `licode` from `/opt/licode`, whose volume and files are unchanged. Restore the old GitHub callback at the same time. Once visitors have saved work on CodeCourt, the old volume lacks it, so repair forward. Keep `/opt/licode`, its volume and the dump until a restore of a CodeCourt backup has been tested.
+
+The operator's own tools move by renaming their folders once, with no run in progress:
+
+```sh
+mv ~/.local/share/licode-curator ~/.local/share/codecourt-curator
+mv ~/.cache/licode-illustrator ~/.cache/codecourt-illustrator
+```
+
+Then rename the checkout directory to `codecourt`, run `git worktree repair` and `git remote set-url origin git@github.com:amirimi/codecourt.git` in it, delete its `.venv` folders and create them again, and update IDE run configurations and any scheduled job that names the old path.
 
 ## Logs
 
 Every service rotates its log at 10 MB and keeps five files, so no container holds more than 50 MB of logs. `compose.yaml` sets this once in `x-logging`, and a test fails if a service lacks it. The server's `/etc/docker/daemon.json` sets the same default for containers started outside Compose. Docker reads that file only when it starts, and a container keeps the log settings it was created with, so an older container needs recreating to pick it up.
 
-Read a service's logs with `docker logs licode-app-1`, adding `--since 1h` to narrow them.
+Read a service's logs with `docker logs codecourt-app-1`, adding `--since 1h` to narrow them.
 
 ## Rollback and manual commands
 
@@ -112,7 +190,7 @@ Rolling back past a migration means running its downgrade before starting the ol
 A manual Compose command on the server must name the project and the env file, because any other project name starts an empty database:
 
 ```sh
-cd /opt/licode/current
-RELEASE=$(basename "$(readlink /opt/licode/current)") docker compose -p licode --env-file /opt/licode/.env \
+cd /opt/codecourt/current
+RELEASE=$(basename "$(readlink /opt/codecourt/current)") docker compose -p codecourt --env-file /opt/codecourt/.env \
   -f compose.yaml -f compose.production.yaml logs app
 ```

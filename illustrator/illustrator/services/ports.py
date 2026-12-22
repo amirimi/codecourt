@@ -1,4 +1,4 @@
-"""What the command services need from the outside: the cases on disk, git and GitHub, LiCode's fixture check, and
+"""What the command services need from the outside: the cases on disk, git and GitHub, CodeCourt's fixture check, and
 the run records."""
 
 from __future__ import annotations

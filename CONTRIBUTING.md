@@ -1,4 +1,4 @@
-# Contributing to LiCode
+# Contributing to CodeCourt
 
 Start the stack with `docker compose up --build` as the [README](README.md#quickstart) describes, then run the tests, work on the frontend, edit the practice corpus or change the schema as below. Every push to `main` that passes CI deploys to production, as the [deployment guide](docs/deploy.md) explains.
 
@@ -16,11 +16,11 @@ npm run build
 npm run test:e2e
 ```
 
-- The Python suite runs inside the app container against its database. It calls the app directly at `127.0.0.1:8000` inside the container, and `tests/test_gateway.py` calls Caddy at `http://gateway:8080`, which `LICODE_TEST_GATEWAY_URL` overrides.
+- The Python suite runs inside the app container against its database. It calls the app directly at `127.0.0.1:8000` inside the container, and `tests/test_gateway.py` calls Caddy at `http://gateway:8080`, which `CODECOURT_TEST_GATEWAY_URL` overrides.
 - `npm run test:e2e` drives the running stack and its overlay with Playwright at `http://127.0.0.1:8000`, through the Caddy gateway. Set `PLAYWRIGHT_BASE_URL` to use another port. It launches Chrome from `/usr/bin/google-chrome` or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` when either exists, and otherwise needs `npx playwright install chromium` once. The `light` project runs every journey with a light system scheme. The `dark` project runs the layout, Home, Journey and onboarding journeys again in Midnight, and `--project=light` skips it.
-- Set `LICODE_SHOTS` to a directory to save the journey screenshots.
+- Set `CODECOURT_SHOTS` to a directory to save the journey screenshots.
 
-CI runs the Python suite and `npm test` on every pull request that changes anything outside `curator/`, and the image build runs `npm run build`. The curator's own suite runs in a separate workflow, as the [deployment guide](docs/deploy.md) describes. The browser suite runs locally only.
+CI runs the Python suite and `npm test` on every pull request that changes anything outside `curator/`, and the image build runs `npm run build`. The curator's own suite runs in a separate workflow, as the [deployment guide](docs/deploy.md) describes. CI also runs the browser checks of the public pages, `public-document`, `gated-outcome` and `analytics`, and the rest of the browser suite runs locally only.
 
 ## Sign in locally
 
@@ -51,27 +51,40 @@ node scripts/render-og.mjs /tmp/cards.json
 
 Cases live in `app/fixtures/cases/` and journeys in `app/fixtures/journeys/`. The app container mounts that directory read-only and reads it at start, so `docker compose restart app` loads an edit without rebuilding. For a fresh database volume, run `docker compose down -v` and start again. The [authoring guide](docs/authoring.md) has the case format and the rules startup enforces.
 
+## Keep a LiCode database
+
+A checkout made before the rename holds its database in the `licode_licode-data` volume, and CodeCourt starts on an empty one. To keep the old rows, stop the old stack, copy the volume, then give the role the default password:
+
+```sh
+docker compose -p licode down
+deploy/move-state licode_licode-data codecourt_codecourt-data
+docker compose -p codecourt up --detach --wait database
+docker compose -p codecourt exec -T database psql -U codecourt -d codecourt -c "ALTER ROLE codecourt PASSWORD 'codecourt'"
+```
+
+Compose names the project after the checkout directory, so rename the directory to `codecourt` or pass `-p codecourt` each time. Skip the last command when `.env` sets `POSTGRES_PASSWORD`, because the role keeps its password.
+
 ## Configuration
 
 The defaults need no `.env` file and serve guests only, because `production` is the default environment and no sign-in variables are set. `.env.example` lists the overrides. Compose health checks use `start_interval`, which needs Docker Engine 25 or newer.
 
-`app/config.py` reads these variables once at start. Secrets belong in the server's `/opt/licode/.env` or a local `.env`, and never in git or the image.
+`app/config.py` reads these variables once at start. Secrets belong in the server's `/opt/codecourt/.env` or a local `.env`, and never in git or the image.
 
 | Variable | Meaning |
 | --- | --- |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | The database name and credentials, each `licode` by default |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | The database name and credentials, each `codecourt` by default |
 | `APP_PORT` | The loopback port the gateway publishes for a plain `docker compose up`, 8000 by default |
-| `LICODE_ENVIRONMENT` | `production` (default), `development` or `test` |
-| `LICODE_PUBLIC_ORIGIN` | The exact origin browsers use, such as `https://licode.agentfolio.cloud`. The callback is built from it, and forwarded headers are never trusted. Production requires HTTPS. |
+| `CODECOURT_ENVIRONMENT` | `production` (default), `development` or `test` |
+| `CODECOURT_PUBLIC_ORIGIN` | The exact origin browsers use, such as `https://codecourt.org`. The callback is built from it, and forwarded headers are never trusted. Production requires HTTPS. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google OAuth web client |
-| `LICODE_SESSION_SECRET` | At least 32 random characters. It signs the ten-minute `licode_oauth` cookie that holds Authlib's state, nonce and PKCE verifier. |
+| `CODECOURT_SESSION_SECRET` | At least 32 random characters. It signs the ten-minute `codecourt_oauth` cookie that holds Authlib's state, nonce and PKCE verifier. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | The GitHub OAuth app. Optional, and it needs the Google sign-in variables. |
-| `LICODE_OIDC_METADATA_URL` | Test environment only. Points sign-in at the controlled provider. |
-| `LICODE_GITHUB_PUBLIC_BASE`, `LICODE_GITHUB_INTERNAL_BASE` | Test environment only. Point GitHub sign-in at the controlled GitHub, as the browser and the server reach it. |
-| `LICODE_OUTBOUND_PROXY` | `http://host:port` of a forward proxy for Google and GitHub sign-in only. The production override sets it to the `egress` container. |
-| `LICODE_UMAMI_WEBSITE_ID` | The website's UUID from the Umami dashboard. Setting it adds the tracker to every page and needs `LICODE_PUBLIC_ORIGIN`. The test overlay sets a placeholder, so journeys can check events against a stub tracker. |
-| `LICODE_API_DSN`, `LICODE_WEB_DSN` | The Sentry DSNs of `licode-api` and `licode-web`. Set both or neither. With both, the API reports its errors and the page reports through `/api/monitoring`. |
-| `LICODE_RELEASE` | The release monitoring reports. Compose sets it from `RELEASE`, the image tag, so it is never set by hand. |
+| `CODECOURT_OIDC_METADATA_URL` | Test environment only. Points sign-in at the controlled provider. |
+| `CODECOURT_GITHUB_PUBLIC_BASE`, `CODECOURT_GITHUB_INTERNAL_BASE` | Test environment only. Point GitHub sign-in at the controlled GitHub, as the browser and the server reach it. |
+| `CODECOURT_OUTBOUND_PROXY` | `http://host:port` of a forward proxy for Google and GitHub sign-in only. The production override sets it to the `egress` container. |
+| `CODECOURT_UMAMI_WEBSITE_ID` | The website's UUID from the Umami dashboard. Setting it adds the tracker to every page and needs `CODECOURT_PUBLIC_ORIGIN`. The test overlay sets a placeholder, so journeys can check events against a stub tracker. |
+| `CODECOURT_API_DSN`, `CODECOURT_WEB_DSN` | The Sentry DSNs of `codecourt-api` and `codecourt-web`. Set both or neither. With both, the API reports its errors and the page reports through `/api/monitoring`. |
+| `CODECOURT_RELEASE` | The release monitoring reports. Compose sets it from `RELEASE`, the image tag, so it is never set by hand. |
 | `COMPOSE_PROFILES` | `analytics` starts Umami and its database setup. Without it no analytics container runs. |
 | `UMAMI_DB_PASSWORD`, `UMAMI_APP_SECRET` | Umami's database password and its token secret, each from `openssl rand -hex 32`. Needed only with the `analytics` profile. |
 
@@ -113,13 +126,13 @@ The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The fro
 | [Accounts and ownership](docs/accounts.md) | Guest and account credentials, claiming the guest at sign-in, export and deletion |
 | [Architecture](docs/architecture.md) | Backend modules, migrations, what the API withholds before a call, and what the tests cover |
 | [Authoring cases](docs/authoring.md) | The case and journey formats and the rules startup enforces |
-| [Curator rulebook](docs/curator.md) | How the curator builds a case from a project's history, its gates, its commands and its case contract with LiCode |
+| [Curator rulebook](docs/curator.md) | How the curator builds a case from a project's history, its gates, its commands and its case contract with CodeCourt |
 | [Curator history](docs/curator-history.md) | The decisions that shaped the curator's rulebook and the checks it was written against |
 | [Journey statistics](docs/journey-stats.sql) | One query per figure about how people move through a journey |
 | [Deployment](docs/deploy.md) | CI/CD, the request path through Cloudflare, the server layout, release order, Google sign-in setup and rollback |
 
 ## Planned and not built
 
-- A `licode inspect --base main` command that opens a diff from your own repository
+- A `codecourt inspect --base main` command that opens a diff from your own repository
 - Running arbitrary repositories, repository indexing, remote providers and model suggestions
 - Organisations, invitations, billing, and sign-in providers other than Google

@@ -11,7 +11,7 @@ from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
 from curator.services.compose.plan import material_claims, plan
 from tests.composing import composer, material, scripted
-from tests.reference_episode import LICODE_CAPACITY, reference
+from tests.reference_episode import CODECOURT_CAPACITY, reference
 
 
 def first_material():
@@ -295,5 +295,5 @@ def test_a_beat_that_tells_only_a_release_is_written_by_code_whatever_the_model_
     assert "A redirect breaks" in review.content
     assert composed.plan.templated == ()
     evidence = Evidence(episode=found.episode, excerpts=found.excerpts.excerpts, excerpt_observations=(), claims=claims, texts=found.texts)
-    context = GateContext(composition=composed, evidence=evidence, family=found.family, policy=policy, capacity=LICODE_CAPACITY, limits=limits, catalogue=(), passed_cuts=frozenset())
+    context = GateContext(composition=composed, evidence=evidence, family=found.family, policy=policy, capacity=CODECOURT_CAPACITY, limits=limits, catalogue=(), passed_cuts=frozenset())
     assert GATES["T1"](context).passed

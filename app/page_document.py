@@ -1,4 +1,7 @@
-"""The HTML document for an address: the built page shell with its head tags and, on an indexable page, its text."""
+"""The HTML document for an address: the built page shell with its head tags and, on an indexable page, its text.
+
+A private or missing page names only the site. It asks not to be indexed and declares no address, image or schema.
+"""
 
 from __future__ import annotations
 
@@ -25,13 +28,21 @@ from app.addresses import (
 )
 from app.analytics import tracker_tag
 from app.config import Config
-from app.link_preview import card_for_path, card_tags, meta
+from app.link_preview import meta, preview_tags
 from app.monitoring import page_tags
 from app.search_copy import SITE_NAME
 from app.search_pages import indexable_head, search_page
 
 
 EMPTY_ROOT = '<div id="root"></div>'
+UNINDEXED_HEAD = "\n    ".join(
+    (
+        f"<title>{escape(SITE_NAME)}</title>",
+        meta("name", "robots", "noindex"),
+        meta("property", "og:site_name", SITE_NAME),
+        meta("property", "og:title", SITE_NAME),
+    )
+)
 
 
 class PageDocuments:
@@ -47,9 +58,9 @@ class PageDocuments:
             case Moved():
                 return RedirectResponse(with_query(address.to, query), status_code=301)
             case Missing():
-                return HTMLResponse(self.document(address.path, unindexed_head(address.path), EMPTY_ROOT), status_code=404)
+                return HTMLResponse(self.document(UNINDEXED_HEAD, EMPTY_ROOT), status_code=404)
             case PrivatePage():
-                return HTMLResponse(self.document(address.path, unindexed_head(address.path), EMPTY_ROOT))
+                return HTMLResponse(self.document(UNINDEXED_HEAD, EMPTY_ROOT))
             case HomePage() | JourneysPage() | AboutPage() | SitePage() | JourneyPage() | CasePage():
                 return HTMLResponse(self.indexable(address))
             case _:
@@ -57,12 +68,13 @@ class PageDocuments:
 
     def indexable(self, page: IndexablePage) -> str:
         found = search_page(page.path)
-        body = f'<div id="root">{found.visible}</div>\n    {found.gated}'
-        return self.document(page.path, indexable_head(page, self.config.public_origin), body)
+        origin = self.config.public_origin
+        head = f"{indexable_head(page, origin)}\n    {preview_tags(page, origin)}"
+        return self.document(head, f"{EMPTY_ROOT}\n    {found.visible}\n    {found.gated}")
 
-    def document(self, path: str, head: str, body: str) -> str:
+    def document(self, head: str, body: str) -> str:
         shell = self.shell()
-        tags = f"{head}\n    {card_tags(card_for_path(path), path, self.config.public_origin)}"
+        tags = head
         monitoring = page_tags(self.config.monitoring)
         if monitoring:
             tags = f"{tags}\n  {monitoring}"
@@ -81,11 +93,6 @@ class PageDocuments:
         shell = self.index_file.read_text()
         assert EMPTY_ROOT in shell, "The built page holds an empty root for the server to fill."
         return shell
-
-
-def unindexed_head(path: str) -> str:
-    """A private or missing page keeps the site's name until its screen sets a title."""
-    return f'<title>{escape(SITE_NAME)}</title>\n    {meta("name", "robots", "noindex")}'
 
 
 def with_query(path: str, query: str) -> str:

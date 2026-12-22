@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: jsonschema-validation
     paths: [jsonschema/validators.py, jsonschema/_keywords.py, jsonschema/_format.py, jsonschema/exceptions.py, jsonschema/_types.py, jsonschema/_utils.py]
-    title: How jsonschema validates an instance
-    destination: Review jsonschema changes and say which instances each schema accepts.
-    introduction: Changes to the parts of jsonschema that walk a schema and report errors. Each shows the real code with the plumbing cut away.
     topics: [python, jsonschema, validation]
+    themes: {}
 default_track: jsonschema-validation

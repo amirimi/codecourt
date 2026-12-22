@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from curator.adapters.licode_case import catalogue_outcomes
+from curator.adapters.codecourt_case import catalogue_outcomes
 
 
 def case(tree: Path, key: str, document: dict[str, object]) -> None:

@@ -19,12 +19,12 @@ import psycopg
 from tests.support.oidc_provider import PEOPLE
 
 
-BASE_URL = os.environ.get("LICODE_TEST_BASE_URL", "http://127.0.0.1:8000")
+BASE_URL = os.environ.get("CODECOURT_TEST_BASE_URL", "http://127.0.0.1:8000")
 PROVIDER_PUBLIC_BASE = os.environ.get("OIDC_PUBLIC_BASE", "http://127.0.0.1:9400")
 PROVIDER_INTERNAL_BASE = os.environ.get("OIDC_INTERNAL_BASE", PROVIDER_PUBLIC_BASE)
-GITHUB_PUBLIC_BASE = os.environ.get("LICODE_GITHUB_PUBLIC_BASE", "http://127.0.0.1:9500")
-GITHUB_INTERNAL_BASE = os.environ.get("LICODE_GITHUB_INTERNAL_BASE", GITHUB_PUBLIC_BASE)
-SESSION_COOKIE = "licode_session"
+GITHUB_PUBLIC_BASE = os.environ.get("CODECOURT_GITHUB_PUBLIC_BASE", "http://127.0.0.1:9500")
+GITHUB_INTERNAL_BASE = os.environ.get("CODECOURT_GITHUB_INTERNAL_BASE", GITHUB_PUBLIC_BASE)
+SESSION_COOKIE = "codecourt_session"
 
 
 def database_url() -> str:

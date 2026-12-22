@@ -1,4 +1,4 @@
-"""The illustrator's commands, run from the owner's shell inside a LiCode checkout."""
+"""The illustrator's commands, run from the owner's shell inside a CodeCourt checkout."""
 
 from __future__ import annotations
 
@@ -21,9 +21,9 @@ KEY_VARIABLE = "OPEN_ROUTER_API_KEY"
 
 
 def parser() -> argparse.ArgumentParser:
-    commands = argparse.ArgumentParser(prog="illustrator", description="Draft LiCode case illustrations under the rulebook.")
-    commands.add_argument("--repo", type=Path, default=Path.cwd(), help="A folder inside the LiCode checkout.")
-    commands.add_argument("--cache", type=Path, default=Path.home() / ".cache" / "licode-illustrator", help="Where replies and run records live.")
+    commands = argparse.ArgumentParser(prog="illustrator", description="Draft CodeCourt case illustrations under the rulebook.")
+    commands.add_argument("--repo", type=Path, default=Path.cwd(), help="A folder inside the CodeCourt checkout.")
+    commands.add_argument("--cache", type=Path, default=Path.home() / ".cache" / "codecourt-illustrator", help="Where replies and run records live.")
     actions = commands.add_subparsers(dest="command", required=True)
     actions.add_parser("pick", help="List the cases that have no drawing and no open illustrator pull request.")
     drafting = actions.add_parser("draft", help="Draft the named cases into the working tree.")

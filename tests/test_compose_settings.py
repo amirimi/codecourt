@@ -1,6 +1,6 @@
 """Every setting the app reads must reach its container in production.
 
-Compose passes a container only the variables its `environment` lists, so a setting in `/opt/licode/.env` that the
+Compose passes a container only the variables its `environment` lists, so a setting in `/opt/codecourt/.env` that the
 list leaves out never reaches the app. The test overlay sets its own values, so the other suites cannot catch this.
 """
 
@@ -11,7 +11,7 @@ import yaml
 
 
 ROOT = Path(__file__).parent.parent
-TEST_ONLY = {"LICODE_OIDC_METADATA_URL", "LICODE_GITHUB_PUBLIC_BASE", "LICODE_GITHUB_INTERNAL_BASE"}
+TEST_ONLY = {"CODECOURT_OIDC_METADATA_URL", "CODECOURT_GITHUB_PUBLIC_BASE", "CODECOURT_GITHUB_INTERNAL_BASE"}
 
 
 class ComposeLoader(yaml.SafeLoader):
@@ -45,7 +45,7 @@ def production_app_environment() -> set[str]:
 
 
 def test_every_setting_the_app_reads_is_passed_to_its_production_container():
-    assert "LICODE_UMAMI_WEBSITE_ID" in settings_read()
+    assert "CODECOURT_UMAMI_WEBSITE_ID" in settings_read()
     missing = settings_read() - TEST_ONLY - production_app_environment()
     assert missing == set(), f"Add these to the app's environment in compose.yaml: {sorted(missing)}"
 

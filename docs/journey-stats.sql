@@ -1,7 +1,7 @@
 -- Journey statistics, read straight from the database.
 --
 -- Run one query at a time, for example:
---   docker compose exec database psql -U licode -d licode
+--   docker compose exec database psql -U codecourt -d codecourt
 -- and paste the block under the name you want. Each block starts with a `-- name:` line and ends with a semicolon.
 --
 -- Sources. `case_attempts` holds one kept call per person and case, naming the direction they took. `seen_at` is set

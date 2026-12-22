@@ -6,6 +6,7 @@ import {
   expect,
   freshContext,
   hold,
+  interactive,
   keepCall,
   offerOneTap,
   person,
@@ -85,7 +86,7 @@ test('the sign-in that guards Keep my call shows the prepared call, and returns 
   const dana = person('dana')
   await page.goto('/')
   await page.locator('header').getByRole('button', {name: 'Sign in', exact: true}).click()
-  await expect(page.getByRole('dialog', {name: 'Sign in to LiCode'})).toBeVisible()
+  await expect(page.getByRole('dialog', {name: 'Sign in to CodeCourt'})).toBeVisible()
   await expect(page.locator('.sign-in-answer')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(page.locator('header').getByRole('button', {name: 'Sign in', exact: true})).toBeFocused()
@@ -161,7 +162,7 @@ test('a cancelled sign-in changes nothing, and signing out asks once', async ({p
 
   await signIn(page, carol)
   await signOut(page, carol)
-  const dialog = page.getByRole('dialog', {name: 'Sign out of LiCode?'})
+  const dialog = page.getByRole('dialog', {name: 'Sign out of CodeCourt?'})
   await dialog.getByRole('button', {name: 'Sign out'}).click()
 
   await expect(page.getByRole('button', {name: 'Sign in', exact: true})).toBeVisible()
@@ -269,6 +270,7 @@ test('the header shows the Google photo without a referrer, and the person icon 
   })
   await page.setViewportSize({width: 375, height: 812})
   await page.goto('/')
+  await interactive(page)
   const guestHeight = await page.locator('header.chrome').evaluate((element) => element.clientHeight)
 
   const subject = person('photo')
@@ -305,16 +307,16 @@ const githubRow = (page: Page) => providers(page).getByRole('listitem').filter({
 
 async function keptFromGitHub(page: Page) {
   await githubRow(page).getByRole('button', {name: 'More GitHub options'}).click()
-  await page.getByRole('menuitem', {name: 'What LiCode kept'}).click()
-  return page.getByRole('dialog', {name: 'What LiCode kept from GitHub'})
+  await page.getByRole('menuitem', {name: 'What CodeCourt kept'}).click()
+  return page.getByRole('dialog', {name: 'What CodeCourt kept from GitHub'})
 }
 
-test('a guest signs in with GitHub, finds what LiCode kept behind the row, and cannot disconnect the only way in', async ({page}) => {
+test('a guest signs in with GitHub, finds what CodeCourt kept behind the row, and cannot disconnect the only way in', async ({page}) => {
   const login = person('octo')
   await page.setViewportSize({width: 1280, height: 860})
   await page.goto('/journeys')
   await page.getByRole('button', {name: 'Sign in', exact: true}).click()
-  await expect(page.getByRole('dialog')).toContainText('LiCode never asks for private code.')
+  await expect(page.getByRole('dialog')).toContainText('CodeCourt never asks for private code.')
   await page.getByRole('dialog').getByRole('button', {name: 'Continue with GitHub'}).click()
   await throughGitHub(page, login)
   await skipWelcome(page)
@@ -380,7 +382,7 @@ test('the account menu names who is signed in, reaches History, Settings and sha
   const menu = page.getByRole('menu')
   await expect(page.getByText(`${subject}@example.test`, {exact: true}).last()).toBeVisible()
   const items = await menu.getByRole('menuitem').allTextContents()
-  expect(items).toEqual(['History', 'Settings', 'Share LiCode', 'Sign out'])
+  expect(items).toEqual(['History', 'Settings', 'Share CodeCourt', 'Sign out'])
   const links = await page.getByRole('navigation', {name: 'Primary navigation'}).getByRole('link').allTextContents()
   expect(links.filter((link) => items.includes(link))).toEqual([])
   await menu.getByRole('menuitem', {name: 'Settings'}).click()
@@ -421,5 +423,5 @@ test('the settings sections work from the keyboard alone', async ({page}) => {
   await expect(tabs.getByRole('link', {name: 'Topics'})).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/settings\/topics$/)
-  await expect(page).toHaveTitle('Topics · Settings · LiCode')
+  await expect(page).toHaveTitle('Topics · Settings · CodeCourt')
 })

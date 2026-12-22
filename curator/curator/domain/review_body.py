@@ -1,7 +1,7 @@
 """The body of a shadow delivery's pull request (docs/curator.md section 13, "Delivery").
 
 The body opens with the review notes: every editorial flag with the text it quotes, every templated slot and every
-`unsure` review answer, per challenge, since none of them blocks delivery and the owner's reading on LiCode decides. Each challenge then gets its
+`unsure` review answer, per challenge, since none of them blocks delivery and the owner's reading on CodeCourt decides. Each challenge then gets its
 function, the change a reader meets and the consequence that followed, each as its pull request and the two commits
 its cut compares, then the table's rows with what each returned at those four commits. The gates, the review answers,
 the quality signals and the model cost follow, so the owner can judge the challenge with its evidence beside it."""
@@ -16,7 +16,7 @@ from curator.domain.table import cell_of
 
 CELL_CHARACTERS = 160
 HEADER = (
-    "Shadow delivery from the curator. Nothing merges without the owner. Review each challenge on LiCode from this "
+    "Shadow delivery from the curator. Nothing merges without the owner. Review each challenge on CodeCourt from this "
     "branch, then merge or close this pull request."
 )
 
@@ -135,12 +135,13 @@ def note_lines(bundle: Bundle) -> list[str]:
     return [f"- `{bundle.case}`:", *notes]
 
 
-def review_body(challenges: tuple[tuple[Bundle, frozenset[str]], ...]) -> str:
+def review_body(challenges: tuple[tuple[Bundle, frozenset[str]], ...], journey_questions: tuple[str, ...]) -> str:
     """The pull request body for each challenge's bundle, its table read with the packages of the project it came
-    from."""
+    from. What the owner should judge about a new journey's words comes with the review notes."""
     lines = [HEADER, "", "## Review notes", ""]
     for bundle, _ in challenges:
         lines.extend(note_lines(bundle))
+    lines.extend(f"- {question}" for question in journey_questions)
     for bundle, packages in challenges:
         lines.extend(["", *challenge_section(bundle, packages)])
     return "\n".join(lines) + "\n"

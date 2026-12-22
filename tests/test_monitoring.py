@@ -17,7 +17,7 @@ WEB_DSN = "https://webkey@o1.ingest.de.sentry.io/22"
 
 
 def configured() -> monitoring.Monitoring:
-    found = load_config({"LICODE_API_DSN": API_DSN, "LICODE_WEB_DSN": WEB_DSN, "LICODE_RELEASE": "abc123"}).monitoring
+    found = load_config({"CODECOURT_API_DSN": API_DSN, "CODECOURT_WEB_DSN": WEB_DSN, "CODECOURT_RELEASE": "abc123"}).monitoring
     assert found is not None
     return found
 
@@ -27,11 +27,11 @@ def test_an_event_keeps_the_failure_and_loses_people_and_what_they_sent():
         "user": {"id": "owner-1", "email": "a@example.test", "ip_address": "203.0.113.9"},
         "request": {
             "method": "POST",
-            "url": "https://licode.example/api/cases/x/attempts?stack=1#top",
+            "url": "https://codecourt.example/api/cases/x/attempts?stack=1#top",
             "query_string": "stack=1",
-            "cookies": {"licode_session": "secret"},
+            "cookies": {"codecourt_session": "secret"},
             "data": {"reason": "my private reasoning", "note": "my private report note"},
-            "headers": {"Cookie": "licode_session=secret", "X-CSRF-Token": "t", "User-Agent": "Browser/1"},
+            "headers": {"Cookie": "codecourt_session=secret", "X-CSRF-Token": "t", "User-Agent": "Browser/1"},
         },
         "exception": {
             "values": [
@@ -46,7 +46,7 @@ def test_an_event_keeps_the_failure_and_loses_people_and_what_they_sent():
     assert "user" not in scrubbed
     assert scrubbed["request"] == {
         "method": "POST",
-        "url": "https://licode.example/api/cases/x/attempts",
+        "url": "https://codecourt.example/api/cases/x/attempts",
         "headers": {"User-Agent": "Browser/1"},
     }
     assert "vars" not in scrubbed["exception"]["values"][0]["stacktrace"]["frames"][0]
@@ -57,7 +57,7 @@ def test_an_event_keeps_the_failure_and_loses_people_and_what_they_sent():
 
 
 def test_an_address_loses_its_query_and_fragment():
-    assert monitoring.scrub_url("https://licode.example/cases/a?x=1#y") == "https://licode.example/cases/a"
+    assert monitoring.scrub_url("https://codecourt.example/cases/a?x=1#y") == "https://codecourt.example/cases/a"
     assert monitoring.scrub_breadcrumb({"data": {"from": "/cases/a?signin=1", "to": "/history#top"}})["data"] == {
         "from": "/cases/a",
         "to": "/history",
@@ -88,11 +88,11 @@ def test_monitoring_needs_both_projects_and_well_formed_dsns():
     assert configured().release == "abc123"
     assert configured().web_dsn.envelope_url == "https://o1.ingest.de.sentry.io/api/22/envelope/"
     with pytest.raises(ConfigurationError, match="partly configured"):
-        load_config({"LICODE_API_DSN": API_DSN})
+        load_config({"CODECOURT_API_DSN": API_DSN})
     with pytest.raises(ConfigurationError, match="two different"):
-        load_config({"LICODE_API_DSN": API_DSN, "LICODE_WEB_DSN": API_DSN})
-    with pytest.raises(ConfigurationError, match="LICODE_WEB_DSN must be a Sentry DSN"):
-        load_config({"LICODE_API_DSN": API_DSN, "LICODE_WEB_DSN": "http://o1.ingest.de.sentry.io/22"})
+        load_config({"CODECOURT_API_DSN": API_DSN, "CODECOURT_WEB_DSN": API_DSN})
+    with pytest.raises(ConfigurationError, match="CODECOURT_WEB_DSN must be a Sentry DSN"):
+        load_config({"CODECOURT_API_DSN": API_DSN, "CODECOURT_WEB_DSN": "http://o1.ingest.de.sentry.io/22"})
 
 
 def test_the_page_carries_the_web_dsn_only_when_monitoring_is_on():
@@ -105,7 +105,7 @@ def test_the_page_carries_the_web_dsn_only_when_monitoring_is_on():
 
 def test_this_server_without_dsns_serves_no_dsn_and_no_tunnel():
     visitor = Browser()
-    assert "licode-monitoring-dsn" not in visitor.get("/").text
+    assert "codecourt-monitoring-dsn" not in visitor.get("/").text
     response = visitor.post("/api/monitoring", content=b"{}\n")
     assert response.status_code == 404
     visitor.forget()

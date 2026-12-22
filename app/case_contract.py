@@ -1,6 +1,6 @@
 """The case contract: everything a case author outside the app may rely on, at one format version.
 
-The curator loads this file from a LiCode checkout by its path, so it imports nothing beyond the standard library. It
+The curator loads this file from a CodeCourt checkout by its path, so it imports nothing beyond the standard library. It
 builds the app's environment from `REQUIREMENTS` at `PYTHON`, checks a fixture tree with `CHECK_MODULE`, runs each
 case's evidence through `EVIDENCE_HARNESS`, and before a delivery runs `DELIVERY_TESTS` and renders the link-preview
 cards. A delivery adds the search copy of each journey and case it brings to `SEARCH_COPY`, within its limits. The

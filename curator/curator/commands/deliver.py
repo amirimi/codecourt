@@ -9,8 +9,8 @@ from datetime import date
 from pathlib import PurePosixPath
 
 from curator.adapters.delivery import DeliveryFailed, GhPullRequests, GitWorktrees, WorktreeChecks
-from curator.adapters.licode_contract import open_checkout
-from curator.adapters.licode_environment import LicodeEnvironment
+from curator.adapters.codecourt_contract import open_checkout
+from curator.adapters.codecourt_environment import CodeCourtEnvironment
 from curator.adapters.package_data import policy_file, profile_files
 from curator.adapters.store import FileStore, WriterLock
 from curator.commands.records import RunOutcome, calls_cost, run_manifest, start_run
@@ -31,7 +31,7 @@ def every_profile() -> dict[str, Profile]:
 def run_deliver(arguments: argparse.Namespace) -> int:
     """Shadow delivery: the challenges in the tree that are not yet on the base or in an open curator pull request,
     as one pull request for the owner."""
-    checkout = open_checkout(arguments.licode)
+    checkout = open_checkout(arguments.codecourt)
     policy = load_policy(policy_file(), REGISTRY)
     delivery_policy = policy.delivery
     live = live_model(policy, arguments.via)
@@ -40,9 +40,14 @@ def run_deliver(arguments: argparse.Namespace) -> int:
     store = FileStore(arguments.store or home())
     repository = GitWorktrees(checkout=checkout, remote=delivery_policy.remote, base=delivery_policy.base, worktrees=store.root / "deliveries")
     pulls = GhPullRequests(repository=delivery_policy.repository, base=delivery_policy.base, checkout=checkout)
-    layout = Layout(fixtures=PurePosixPath(checkout.contract.fixtures), stats=PurePosixPath(checkout.contract.journey_stats), search_copy=PurePosixPath(checkout.contract.search_copy))
     limits = SearchLimits(title=checkout.contract.max_search_title, description=checkout.contract.max_search_description)
-    checks = WorktreeChecks(environment=LicodeEnvironment(store.root / "deliveries" / "app-environment"), checkout=checkout)
+    layout = Layout(
+        fixtures=PurePosixPath(checkout.contract.fixtures),
+        stats=PurePosixPath(checkout.contract.journey_stats),
+        search_copy=PurePosixPath(checkout.contract.search_copy),
+        search_limits=limits,
+    )
+    checks = WorktreeChecks(environment=CodeCourtEnvironment(store.root / "deliveries" / "app-environment"), checkout=checkout)
     with WriterLock(store.root):
         start = start_run(store, "deliver", arguments.tree)
         copywriter = ModelCopywriter(model=recorded_model(store, policy, start.id, live), limits=limits)

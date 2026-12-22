@@ -1,4 +1,4 @@
-"""LiCode's search copy as a delivery extends it: one title and description for each new journey and case, held to
+"""CodeCourt's search copy as a delivery extends it: one title and description for each new journey and case, held to
 the limits the case contract names.
 
 The copy file is written by hand, so entries are added as text at the end of their section and every existing line
@@ -11,13 +11,11 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal
 
 import yaml
 
 from curator.domain.contracts import Frozen
 
-CopyKind = Literal["journey", "case"]
 JOURNEYS = "journeys"
 CASES = "cases"
 INDENT = "  "

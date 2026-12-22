@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the live site at <https://licode.agentfolio.cloud> and the `main` branch receive fixes. Every push to `main` that passes CI deploys to the live site, so a fix reaches it as soon as it merges.
+Only the live site at <https://codecourt.org> and the `main` branch receive fixes. Every push to `main` that passes CI deploys to the live site, so a fix reaches it as soon as it merges.
 
 ## Reporting a vulnerability
 

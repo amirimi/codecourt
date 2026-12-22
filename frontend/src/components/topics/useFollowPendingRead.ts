@@ -4,7 +4,7 @@ export const FOLLOW_INTERVAL_MS = 2000
 export const FOLLOW_LIMIT = 30
 
 /**
- * While LiCode is still reading a person's dependency files and counting their tags in the background, ask for the
+ * While CodeCourt is still reading a person's dependency files and counting their tags in the background, ask for the
  * topics again every two seconds, for sixty seconds at most, which is as long as the server lets that task run. The
  * caller keeps the person's choices once they make one.
  */

@@ -1,7 +1,7 @@
 """Fills the gaps in a golden store by running assemble from the seed with replay first and the network only on a
 miss. Every new exchange and git answer is appended, never rewritten.
 
-    uv run python -m tests.golden.record_episode requests-4851 psf-requests <clone> <licode checkout>
+    uv run python -m tests.golden.record_episode requests-4851 psf-requests <clone> <codecourt checkout>
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit
 from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
 from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
-from curator.adapters.licode_contract import Checkout, open_checkout
+from curator.adapters.codecourt_contract import Checkout, open_checkout
 from curator.adapters.package_data import policy_file, profile_file
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox
 from curator.adapters.store import FileStore
@@ -128,7 +128,7 @@ class ReplayFirstGit:
             return self.live.file_log(head, path)
 
 
-def record(store: FileStore, profile_key: str, clone: Path, licode: Checkout) -> None:
+def record(store: FileStore, profile_key: str, clone: Path, codecourt: Checkout) -> None:
     policy = load_policy(policy_file(), REGISTRY)
     profile = load_profile(profile_file(profile_key))
     with httpx.Client(follow_redirects=False) as client:
@@ -136,16 +136,16 @@ def record(store: FileStore, profile_key: str, clone: Path, licode: Checkout) ->
         rest = GitHubRest(http=http, store=store, token=token(), clock=utc_now, wait=refuse_to_wait, max_wait=timedelta(0))
         git = ReplayFirstGit(replay=ReplayGit(store, profile.repository), live=RecordingGit(live=LiveGit(clone), store=store, repository=profile.repository))
         sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time), policy=policy, profile=profile, clock=utc_now, resolve=resolve_host)
-        sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id=RUN_ID, harness=harness(licode))
-        episode = assemble(SEED, reference_finding(policy, profile, licode), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time), None)
+        sandbox = RecordedSandbox(inner=DockerSandbox.from_policy(policy.sandbox, profile.stdlib_allow), store=store, run_id=RUN_ID, harness=harness(codecourt))
+        episode = assemble(SEED, reference_finding(policy, profile, codecourt), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time), None)
         print(f"assemble returned {type(episode).__name__}")
 
 
-def main(name: str, profile_key: str, clone: Path, licode: Path) -> None:
+def main(name: str, profile_key: str, clone: Path, codecourt: Path) -> None:
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / name
         shutil.copytree(HERE / name, copy)
-        record(FileStore(copy), profile_key, clone, open_checkout(licode))
+        record(FileStore(copy), profile_key, clone, open_checkout(codecourt))
         print(f"appended {append_new(copy, HERE / name)} journal lines and copied {copy_new_runs(copy, HERE / name)} run files")
 
 

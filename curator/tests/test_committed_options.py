@@ -1,11 +1,11 @@
 """Committed options: accept and keep_existing on every decision, and code alone decides the rest. A request exists
 only from a participant's demand, a narrower option only from a participant's proposal and as the smallest proper subset
-of the change's hunks whose partial version gives the central probe the change's own result, and LiCode is shown two
+of the change's hunks whose partial version gives the central probe the change's own result, and CodeCourt is shown two
 to four of them."""
 
 from dataclasses import dataclass, field, replace
 
-from curator.adapters.licode_case import CAPACITY
+from curator.adapters.codecourt_case import CAPACITY
 from curator.domain.change_hunks import change_hunks
 from curator.domain.contracts import Decision, Observation, Probe
 from curator.domain.drafts import FrameAnswer, FrameOption, LineCite, role_problems
@@ -156,7 +156,7 @@ def skeleton_of(material: Material) -> Skeleton:
     return laid
 
 
-def test_licode_is_shown_two_to_four_options_with_carry_and_keep_always_among_them():
+def test_codecourt_is_shown_two_to_four_options_with_carry_and_keep_always_among_them():
     plan = pair().first.composition.plan
     decision = plan.decisions[0]
     two = Decision(id=decision.id, cut=decision.cut, question=None, options=tuple(option for option in decision.options if option.role in ("accept", "keep_existing")))

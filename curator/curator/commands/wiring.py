@@ -20,13 +20,13 @@ from curator.adapters.github_graphql import GitHubGraphql
 from curator.adapters.github_rest import GitHubRest
 from curator.adapters.go_sandbox import DockerGoRunner, DockerModules, RecordedModules, go_run_key, go_runner_sha256
 from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
-from curator.adapters.licode_case import LicodeCase, catalogue
-from curator.adapters.licode_contract import Checkout
-from curator.adapters.licode_environment import LicodeEnvironment
+from curator.adapters.codecourt_case import CodeCourtCase, catalogue
+from curator.adapters.codecourt_contract import Checkout
+from curator.adapters.codecourt_environment import CodeCourtEnvironment
 from curator.adapters.model import ClaudeCodeModel, Exchanger, OpenRouterModel, RecordedModel, openrouter_client
 from curator.adapters.package_data import policy_file, profile_file
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
-from curator.adapters.store import LICODE_ENVIRONMENT, FileStore
+from curator.adapters.store import CODECOURT_ENVIRONMENT, FileStore
 from curator.adapters.tests_sandbox import (
     DockerEnvironments,
     DockerTestRunner,
@@ -75,7 +75,7 @@ def home() -> Path:
     configured = os.environ.get(HOME_VARIABLE, "")
     if configured:
         return Path(configured)
-    return Path.home() / ".local" / "share" / "licode-curator"
+    return Path.home() / ".local" / "share" / "codecourt-curator"
 
 
 def policy_and_profile(profile_key: str) -> tuple[Policy, Profile]:
@@ -156,13 +156,13 @@ def suite_tools(store: FileStore, run_id: str, policy: Policy, profile: Profile,
             assert_never(other)
 
 
-def licode_target(store: FileStore, checkout: Checkout, profile: Profile) -> LicodeCase:
-    """The `licode_case` adapter over the checkout, with LiCode's interpreter kept in the store."""
-    python = LicodeEnvironment(store.root / LICODE_ENVIRONMENT).python(checkout)
-    return LicodeCase(profile=profile, checkout=checkout, python=python)
+def codecourt_target(store: FileStore, checkout: Checkout, profile: Profile) -> CodeCourtCase:
+    """The `codecourt_case` adapter over the checkout, with CodeCourt's interpreter kept in the store."""
+    python = CodeCourtEnvironment(store.root / CODECOURT_ENVIRONMENT).python(checkout)
+    return CodeCourtCase(profile=profile, checkout=checkout, python=python)
 
 
-def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path, adapter: LicodeCase, closed: frozenset[str], clock: Callable[[], datetime]) -> Pipeline:
+def pipeline_over(store: Store, http: Http, token: str, git: ReplayGit | RecordingGit, sandbox: RecordedSandbox, suite: SuiteTools, model: RecordedModel, policy: Policy, profile: Profile, meter: Meter, tree: Path, adapter: CodeCourtCase, closed: frozenset[str], clock: Callable[[], datetime]) -> Pipeline:
     rest = rest_over(http, store, token)
     sources = GitHubSources(rest=rest, graphql=GitHubGraphql(rest), git=git, store=store, meter=meter, policy=policy, profile=profile, clock=clock, resolve=resolve_host)
     return Pipeline(
@@ -193,7 +193,7 @@ class Adapters:
     inner: DockerSandbox | None
     tests: bool
     live: Exchanger | None
-    target: LicodeCase
+    target: CodeCourtCase
     closed: frozenset[str]
     replayed_at: datetime | None
 
@@ -231,18 +231,18 @@ def recorded_time(store: FileStore) -> datetime:
     return recorded
 
 
-def published_by(target: LicodeCase) -> frozenset[str]:
-    """The tracks the LiCode checkout has published, which a new build never adds a case to."""
+def published_by(target: CodeCourtCase) -> frozenset[str]:
+    """The tracks the CodeCourt checkout has published, which a new build never adds a case to."""
     return published_tracks(target.checkout.fixtures())
 
 
-def replay_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime, closed: frozenset[str]) -> Adapters:
+def replay_adapters(store: FileStore, profile: Profile, target: CodeCourtCase, at: datetime, closed: frozenset[str]) -> Adapters:
     """Adapters answered from the store alone: no network, no Docker, no model, the clock stopped at `at`, and the tracks
     in `closed` treated as published."""
     return Adapters(store=store, http=ReplayHttp(store), token="replay", git=ReplayGit(store, profile.repository), inner=None, tests=False, live=None, target=target, closed=closed, replayed_at=at)
 
 
-def stored_world_adapters(store: FileStore, profile: Profile, target: LicodeCase, at: datetime, model: Exchanger, closed: frozenset[str]) -> Adapters:
+def stored_world_adapters(store: FileStore, profile: Profile, target: CodeCourtCase, at: datetime, model: Exchanger, closed: frozenset[str]) -> Adapters:
     """GitHub, git and the sandbox answered from the store alone, with the clock stopped at `at`, and the model live.
     A build on these never reaches the network for anything but the model and never starts Docker. A question the
     store cannot answer stops the build with `ReplayMiss`."""
@@ -263,7 +263,7 @@ def pinned_git(store: FileStore, source: Source) -> RecordingGit:
     return RecordingGit(live=LiveGit(clone), store=store, repository=source.repository)
 
 
-def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: LicodeCase, git: RecordingGit, via: ModelRoute) -> Adapters:
+def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: CodeCourtCase, git: RecordingGit, via: ModelRoute) -> Adapters:
     return Adapters(
         store=store,
         http=LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep),

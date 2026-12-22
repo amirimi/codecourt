@@ -266,7 +266,7 @@
   box-shadow: inset 0 2px var(--diff-select), inset 0 -2px var(--diff-select);
 }
 
-.licode-hunk-header td {
+.codecourt-hunk-header td {
   height: 28px;
   background: var(--diff-ground-muted);
   color: var(--diff-gutter-text);
@@ -274,22 +274,22 @@
   line-height: 28px;
 }
 
-.licode-hunk-header .diff-decoration-content {
+.codecourt-hunk-header .diff-decoration-content {
   padding: 0 12px;
   white-space: pre;
 }
 
-.licode-context-expander td {
+.codecourt-context-expander td {
   height: 32px;
   background: var(--diff-ground-muted);
   color: var(--diff-gutter-text);
 }
 
-.licode-context-expander .diff-decoration-gutter {
+.codecourt-context-expander .diff-decoration-gutter {
   text-align: center;
 }
 
-.licode-context-expander .diff-decoration-content {
+.codecourt-context-expander .diff-decoration-content {
   padding-left: 6px;
 }
 

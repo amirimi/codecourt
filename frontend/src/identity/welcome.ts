@@ -11,7 +11,7 @@ export const WELCOME_STEPS: readonly WelcomeStep[] = ['github', 'topics']
 export const RETURN_LIMIT = 2000
 
 const ROOT = '/welcome'
-const ORIGIN = 'https://licode.invalid'
+const ORIGIN = 'https://codecourt.invalid'
 const CASE_PAGE = /^\/(cases|items)\//
 
 function hasControlCharacter(value: string) {

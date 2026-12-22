@@ -1,5 +1,5 @@
 """A case as the illustrator reads it: the code before and after the change, the lines the diff shows, the context
-views, and the Unwind events with their sources. Citations resolve by LiCode's rules, which `app/check_fixtures.py`
+views, and the Unwind events with their sources. Citations resolve by CodeCourt's rules, which `app/check_fixtures.py`
 confirms on every draft."""
 
 from __future__ import annotations
@@ -159,7 +159,7 @@ def shown_numbers(diff_lines: list[str]) -> tuple[frozenset[int], frozenset[int]
 
 
 def changed_file(path: str, before: str, after: str) -> ChangedFile:
-    """One changed file, diffed the way LiCode diffs it, with three lines of context."""
+    """One changed file, diffed the way CodeCourt diffs it, with three lines of context."""
     lines = list(difflib.unified_diff(before.splitlines(keepends=True), after.splitlines(keepends=True), n=CONTEXT_LINES))
     body = lines[2:]
     shown_old, shown_new = shown_numbers(body)

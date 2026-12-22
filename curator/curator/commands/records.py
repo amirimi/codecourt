@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from curator.adapters.http import utc_now
-from curator.adapters.licode_contract import Checkout
+from curator.adapters.codecourt_contract import Checkout
 from curator.adapters.package_data import policy_file
 from curator.adapters.store import FileStore
 from curator.domain.policy import Policy

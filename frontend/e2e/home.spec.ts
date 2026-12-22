@@ -21,19 +21,19 @@ async function endsWithTheJourneyBand(page: Page) {
   })
 }
 
-test('a first visit states what LiCode is, shows a real change with its question, and one way in, all in the first screen', async ({page}) => {
+test('a first visit states what CodeCourt is, shows a real change with its question, and one way in, all in the first screen', async ({page}) => {
   await page.setViewportSize({width: 1280, height: 720})
   await page.goto('/')
   await expect(page.getByRole('heading', {level: 1, name: HEADLINE})).toBeInViewport()
-  await expect(page.getByText('For engineers who approve code, including code an AI wrote')).toBeInViewport()
+  await expect(page.getByText('Code review practice on CodeCourt')).toBeInViewport()
   const figure = specimen(page)
   await expect(figure).toBeInViewport()
   await expect(figure.getByRole('heading', {level: 2})).toBeVisible()
   await expect(figure).toContainText(/ changed lines/)
   await expect(figure.locator('.diff-view')).toBeVisible()
   await expect(figure.getByRole('button', {name: 'Split'})).toHaveCount(0)
-  await expect(page.getByRole('button', {name: 'Review this change'})).toBeInViewport()
-  await expect(page.locator('main [data-component="Button"][data-variant="primary"]')).toHaveCount(1)
+  await expect(page.getByRole('link', {name: 'Review this change'})).toBeInViewport()
+  await expect(page.locator('main [data-component="LinkButton"][data-variant="primary"]')).toHaveCount(1)
   await expect(page.getByRole('link', {name: 'All journeys'}).first()).toBeVisible()
   await expect(page.getByRole('link', {name: 'Run checks instead'})).toHaveCount(0)
   await expect(page.getByRole('heading', {name: 'What one round gives you'})).toHaveCount(0)
@@ -45,7 +45,7 @@ test('a first visit states what LiCode is, shows a real change with its question
   }
 
   const heading = await figure.getByRole('heading', {level: 2}).innerText()
-  await page.getByRole('button', {name: 'Review this change'}).click()
+  await page.getByRole('link', {name: 'Review this change'}).click()
   await expect(page).toHaveURL(/\/cases\/[a-z-]+$/)
   await expect(page.getByRole('heading', {level: 1, name: heading})).toBeVisible()
 })
@@ -69,10 +69,24 @@ test('the opening code fits without scrolling from 768px up, wrapping only lines
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
 
+test('the way in is a real link that opens the case in a new tab on a modified click', async ({page, context}) => {
+  await page.goto('/')
+  const way = page.getByRole('link', {name: 'Review this change'})
+  const address = await way.getAttribute('href')
+  expect(address).toMatch(/^\/cases\/[a-z0-9-]+$/)
+  const opened = context.waitForEvent('page')
+  await way.click({modifiers: ['ControlOrMeta']})
+  expect(new URL((await opened).url()).pathname).toBe(address)
+  await expect(page).toHaveURL('/')
+  await way.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(address!)
+})
+
 test('opening a case is not work yet, and one kept call turns Home toward the returning masthead', async ({page}) => {
   await asReviewer(page)
   await page.goto('/')
-  await page.getByRole('button', {name: 'Review this change'}).click()
+  await page.getByRole('link', {name: 'Review this change'}).click()
   await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   const opening = page.url()
   await page.goto('/')
@@ -92,7 +106,7 @@ test('at 375px the proposition and the way in come first and nothing scrolls sid
   const headline = page.getByRole('heading', {level: 1, name: HEADLINE})
   await expect(headline).toBeInViewport()
   const headlineBox = await headline.boundingBox()
-  await expect(page.getByRole('button', {name: 'Review this change'})).toBeInViewport()
+  await expect(page.getByRole('link', {name: 'Review this change'})).toBeInViewport()
   const figureBox = await specimen(page).boundingBox()
   expect(headlineBox && figureBox && headlineBox.y < figureBox.y).toBe(true)
   await noSideScroll(page, 375)

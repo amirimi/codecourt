@@ -94,7 +94,7 @@ describe('the Unwind panel', () => {
     expect(screen.getByText('History checked through 2026-09-21.')).toBeInTheDocument()
   })
 
-  it('shows a case written for LiCode as one undated event under what its code does', () => {
+  it('shows a case written for CodeCourt as one undated event under what its code does', () => {
     unwind(1, anAttempt({unwind: authoredUnwind()}))
     expect(screen.getByRole('heading', {level: 2, name: 'What this code does'})).toBeInTheDocument()
     expect(document.querySelector('.unwind-when')).toBeNull()

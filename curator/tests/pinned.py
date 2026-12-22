@@ -1,4 +1,4 @@
-"""The LiCode checkout the suite reads, pinned to the catalogue its frozen builds read. Every file links to the real
+"""The CodeCourt checkout the suite reads, pinned to the catalogue its frozen builds read. Every file links to the real
 checkout except the fixtures, which are a copy without any track after a family's first and without that track's
 cases, and the journey stats, rewritten for that copy. A challenge the curator delivers to `main` then changes no
 expectation of the suite."""
@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
-from curator.adapters.licode_contract import Checkout
+from curator.adapters.codecourt_contract import Checkout
 from curator.services.reference import without_cases
 from curator.services.write import journey_stats
 

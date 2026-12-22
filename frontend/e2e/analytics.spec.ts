@@ -1,4 +1,4 @@
-import {asReviewer, expect, keepCall, test} from './support'
+import {asReviewer, chooseInDialog, expect, keepCall, person, skipWelcome, test, throughProvider} from './support'
 import type {Page} from '@playwright/test'
 
 interface Sent {
@@ -9,7 +9,7 @@ interface Sent {
 
 /**
  * A stand-in for Umami's tracker. Like the real one, it reads its settings from its own tag, records a page view on
- * load and on every pushState, sends full addresses with the previous LiCode page as a bare-path referrer, hands every
+ * load and on every pushState, sends full addresses with the previous CodeCourt page as a bare-path referrer, hands every
  * payload to the page's before-send function, and sends only what comes back. Sends are kept on the window.
  */
 const TRACKER = `
@@ -44,6 +44,10 @@ async function withTracker(page: Page) {
 function sent(page: Page) {
   return page.evaluate(() => (window as unknown as {__sent?: Sent[]}).__sent ?? [])
 }
+
+const LAUNCH = 'utm_source=linkedin&utm_medium=social&utm_campaign=review-launch'
+const LAUNCH_CASE = '/cases/prometheus-fresh-label-map'
+const among = (entries: Sent[], name: string) => entries.filter((entry) => entry.name === name)
 
 async function named(page: Page, name: string) {
   await expect.poll(async () => (await sent(page)).filter((entry) => entry.name === name).length).toBeGreaterThan(0)
@@ -110,4 +114,42 @@ test('finishing a journey records it once', async ({page}) => {
   await expect(page.getByText('Journey complete.')).toBeVisible()
   expect(await named(page, 'journey-finished')).toEqual([expect.objectContaining({data: {journey: 'cancel-cleanly'}})])
   expect(await named(page, 'answer')).toEqual([expect.objectContaining({data: {kind: 'journey'}})])
+})
+
+test('a guest from the launch post starts practice once, through a changed choice, a reload and signing in', async ({page}) => {
+  await withTracker(page)
+  const collected: Sent[] = []
+  const keep = async () => void collected.push(...(await sent(page)))
+  await page.goto(`${LAUNCH_CASE}?${LAUNCH}`)
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
+  const opening = await sent(page)
+  expect(opening).toEqual([expect.objectContaining({url: `${new URL(page.url()).origin}${LAUNCH_CASE}?${LAUNCH}`})])
+
+  await page.keyboard.press('1')
+  await page.keyboard.press('2')
+  const call = page.getByRole('dialog', {name: 'Make your call'})
+  await expect(call.getByRole('radio').nth(1)).toBeChecked()
+  expect(await named(page, 'practice-start')).toHaveLength(1)
+  await keep()
+  await page.reload()
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
+  await page.keyboard.press('1')
+  await expect(call.getByRole('radio').first()).toBeChecked()
+  await call.getByRole('button', {name: 'Sign in to submit'}).click()
+  await expect(page.getByRole('dialog').getByRole('button', {name: 'Continue with Google'})).toBeVisible()
+  await keep()
+  await chooseInDialog(page)
+  await throughProvider(page, person('launch'))
+  await skipWelcome(page)
+  await expect(page).toHaveURL(LAUNCH_CASE)
+  await expect(call.getByRole('button', {name: 'Submit'})).toBeFocused()
+  expect(among(collected, 'answer')).toEqual([])
+  await call.getByRole('button', {name: 'Submit'}).click()
+  await expect(page.locator('#comparison')).toBeFocused()
+  await named(page, 'answer')
+  await keep()
+
+  expect(among(collected, 'practice-start')).toEqual([expect.objectContaining({name: 'practice-start'})])
+  expect(among(collected, 'answer')).toHaveLength(1)
+  expect(among(collected, 'visit-from-share')).toEqual([])
 })

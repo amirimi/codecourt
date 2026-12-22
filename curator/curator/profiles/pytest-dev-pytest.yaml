@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: pytest-collection
     paths: [src/_pytest/main.py, src/_pytest/python.py, src/_pytest/fixtures.py, src/_pytest/nodes.py, src/_pytest/hookspec.py, src/_pytest/config/__init__.py, src/_pytest/logging.py, src/_pytest/debugging.py, src/_pytest/_code/code.py]
-    title: How pytest finds and runs a test
-    destination: Review pytest changes and say which tests it collects, how it runs them and what it reports.
-    introduction: Changes to the parts of pytest that collect tests, set up fixtures and report failures. Each shows the real code with the plumbing cut away.
     topics: [python, pytest, testing]
+    themes: {}
 default_track: pytest-collection

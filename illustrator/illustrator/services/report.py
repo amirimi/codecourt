@@ -40,7 +40,7 @@ def pull_body(records: tuple[Record, ...]) -> str:
         "Before merging, open each case on a local stack, step through every scene in both themes, follow every "
         "citation, and read every answer the review was unsure about."
     )
-    return "\n".join(["## Drafted illustrations", "", checklist, "", *sections, "🤖 Drafted by the LiCode illustrator."])
+    return "\n".join(["## Drafted illustrations", "", checklist, "", *sections, "🤖 Drafted by the CodeCourt illustrator."])
 
 
 def status_line(record: Record) -> str:

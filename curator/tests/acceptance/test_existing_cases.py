@@ -9,8 +9,8 @@ from datetime import UTC, date, datetime
 import pytest
 
 from curator.adapters.git_objects import ReplayGit
-from curator.adapters.licode_case import CAPACITY
-from curator.adapters.licode_contract import Checkout
+from curator.adapters.codecourt_case import CAPACITY
+from curator.adapters.codecourt_contract import Checkout
 from curator.adapters.store import FileStore
 from curator.domain.contracts import (
     ZERO_USAGE,
@@ -64,8 +64,8 @@ def blob_version(path: str, commit: str, text: str) -> ArtifactVersion:
     )
 
 
-def case_context(case: str, policy, licode: Checkout, limits) -> GateContext:
-    cases = licode.fixtures() / "cases"
+def case_context(case: str, policy, codecourt: Checkout, limits) -> GateContext:
+    cases = codecourt.fixtures() / "cases"
     document = case_record(cases, case)
     record = document["record"]
     git = ReplayGit(FileStore(BLOBS_STORE), REPOSITORY)
@@ -95,7 +95,7 @@ def case_context(case: str, policy, licode: Checkout, limits) -> GateContext:
         decisions=(),
         central_claim="none",
         payoff=(),
-        target="licode_case",
+        target="codecourt_case",
     )
     return GateContext(
         composition=Composition(plan=plan, findings=(), manifests=(), usage=ZERO_USAGE, attempts=1),
@@ -110,8 +110,8 @@ def case_context(case: str, policy, licode: Checkout, limits) -> GateContext:
 
 
 @pytest.mark.parametrize("case", REQUESTS_CASES)
-def test_only_the_netrc_case_fails_c1_against_its_recorded_upstream_blobs(case, policy, licode, limits):
-    result = GATES["C1"](case_context(case, policy, licode, limits))
+def test_only_the_netrc_case_fails_c1_against_its_recorded_upstream_blobs(case, policy, codecourt, limits):
+    result = GATES["C1"](case_context(case, policy, codecourt, limits))
     if case == "netrc-hostname-lookup":
         assert not result.passed
         assert "utils.py" in result.detail

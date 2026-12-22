@@ -1,21 +1,22 @@
-import {Button, PageLayout, Stack} from '@primer/react'
+import {LinkButton, PageLayout, Stack} from '@primer/react'
 import {ArrowRightIcon} from '@primer/octicons-react'
-import {useNavigate} from 'react-router-dom'
 import {useApi} from '../api'
 import {JourneyRow} from '../components/ActivityRow'
 import {Failure, Loading} from '../components/AsyncState'
 import {DiffView} from '../components/DiffView'
 import {InternalLink} from '../components/InternalLink'
+import {useInternalNavigation} from '../components/internalNavigation'
 import {PublicationLayout} from '../components/PageShell'
 import {ShareButton} from '../components/share/ShareButton'
 import {sitePage} from '../components/share/shareLink'
+import {InlineCode} from '../components/journey/InlineCode'
 import {JourneyEntry} from '../components/journey/JourneyEntry'
 import {YourTopics} from '../components/topics/YourTopics'
 import type {DiffLayoutChoice} from '../diffLayout'
 import type {HomeResponse, Specimen, TopicLabel} from '../types'
 import {HOME_TITLE, useDocumentTitle} from '../pageTitle'
 
-const AUDIENCE = 'For engineers who approve code, including code an AI wrote'
+const PRACTICE = 'Code review practice on CodeCourt'
 const PROPOSITION = 'Make the call before you know how it ended.'
 
 const SPECIMEN_LAYOUT: DiffLayoutChoice = {layout: 'unified', splitAvailable: false, choose: () => undefined}
@@ -25,10 +26,10 @@ function specimenFacts(specimen: Specimen) {
   return `${project} · ${language} · ${changed} changed lines`
 }
 
-/** Who the page is for, until the learner has chosen topics. Then the topics take the eyebrow's place. */
+/** What the page is, until the learner has chosen topics. Then the topics take the eyebrow's place. */
 function Eyebrow({topics}: {topics: TopicLabel[]}) {
   if (topics.length > 0) return <YourTopics topics={topics} />
-  return <p className="eyebrow">{AUDIENCE}</p>
+  return <p className="eyebrow">{PRACTICE}</p>
 }
 
 function SpecimenFigure({specimen}: {specimen: Specimen}) {
@@ -37,7 +38,7 @@ function SpecimenFigure({specimen}: {specimen: Specimen}) {
       <figcaption>
         <p className="mono">{specimenFacts(specimen)}</p>
         <h2 className="home-specimen-question" id="specimen-title">
-          {specimen.introduction.heading}
+          <InlineCode text={specimen.introduction.heading} />
         </h2>
       </figcaption>
       <div className="tool-band">
@@ -56,8 +57,8 @@ function SpecimenFigure({specimen}: {specimen: Specimen}) {
 }
 
 function Introduction({data}: {data: HomeResponse}) {
-  const navigate = useNavigate()
   const {specimen} = data
+  const openSpecimen = useInternalNavigation(specimen.url)
   return (
     <section className="home-intro" aria-labelledby="home-title">
       <Stack as="header" gap="normal" className="home-masthead">
@@ -65,13 +66,14 @@ function Introduction({data}: {data: HomeResponse}) {
         <h1 className="display display-hero" id="home-title">
           {PROPOSITION}
         </h1>
-        <p className="lede">Read a real change, submit your answer, then see what happened.</p>
+        <p className="lede">Review a change, decide whether to merge it, then see what happened.</p>
         <Stack gap="condensed" align="start">
-          <Button variant="primary" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(specimen.url)}>
+          <LinkButton variant="primary" size="large" trailingVisual={ArrowRightIcon} href={specimen.url} onClick={openSpecimen}>
             Review this change
-          </Button>
+          </LinkButton>
           <p className="home-more">
-            <InternalLink to="/journeys">All journeys</InternalLink>
+            <InternalLink to="/journeys">All journeys</InternalLink> ·{' '}
+            <InternalLink to="/how-to-practice-code-review">A worked example</InternalLink>
           </p>
         </Stack>
       </Stack>
@@ -87,7 +89,7 @@ function Returning({topics}: {topics: TopicLabel[]}) {
       <h1 className="display display-large">Your work is where you left it.</h1>
       <p className="lede">{PROPOSITION}</p>
       <div className="home-share">
-        <ShareButton page={sitePage()} label="Share LiCode" text="Share LiCode" look="invisible" />
+        <ShareButton page={sitePage()} label="Share CodeCourt" text="Share CodeCourt" look="invisible" />
       </div>
     </Stack>
   )

@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: httpx-requests
     paths: [httpx/_urls.py, httpx/_urlparse.py, httpx/_models.py, httpx/_utils.py, httpx/_auth.py, httpx/_client.py, httpx/_config.py, httpx/_content.py, httpx/_multipart.py, httpx/_decoders.py]
-    title: What HTTPX sends
-    destination: Review HTTPX changes and say what each request sends and what each response returns.
-    introduction: Changes to the parts of HTTPX that build requests and read responses. Each shows the real code with the plumbing cut away.
     topics: [python, httpx, http, http-client]
+    themes: {}
 default_track: httpx-requests

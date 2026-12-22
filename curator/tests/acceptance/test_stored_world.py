@@ -10,7 +10,7 @@ import pytest
 
 from curator.adapters.git_objects import ReplayGit
 from curator.adapters.http import ReplayHttp
-from curator.adapters.licode_case import LicodeCase
+from curator.adapters.codecourt_case import CodeCourtCase
 from curator.adapters.store import FileStore, copy_store, is_model_reply
 from curator.commands.building import build_function
 from curator.commands.wiring import policy_and_profile, published_by, recorded_time, stored_world_adapters
@@ -41,17 +41,17 @@ class World:
 
 
 @pytest.fixture(scope="module")
-def world(tmp_path_factory, licode, licode_python) -> World:
+def world(tmp_path_factory, codecourt, codecourt_python) -> World:
     root = tmp_path_factory.mktemp("world")
     copy = copy_store(FileStore(FROZEN), root / "copy", keep_replies=False)
     replies_before = model_replies(copy)
     policy, profile = policy_and_profile(REFERENCE.profile)
     stub = FrozenReplies(source=FileStore(FROZEN), model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id)
-    target = LicodeCase(profile=profile, checkout=licode, python=licode_python)
+    target = CodeCourtCase(profile=profile, checkout=codecourt, python=codecourt_python)
     adapters = stored_world_adapters(copy, profile, target, recorded_time(copy), stub, published_by(target))
     assert isinstance(adapters.http, ReplayHttp) and isinstance(adapters.git, ReplayGit)
     assert adapters.inner is None and not adapters.tests and adapters.mode() == "live_model"
-    tree = reference_tree(licode.fixtures(), root / "fixtures")
+    tree = reference_tree(codecourt.fixtures(), root / "fixtures")
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(socket.socket, "connect", refuse_connection)
         report = build_function(adapters, REFERENCE.profile, REFERENCE.function, tree, 3.0, RUN)

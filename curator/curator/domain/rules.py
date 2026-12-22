@@ -389,7 +389,7 @@ RULES: tuple[Rule, ...] = (
     Rule(
         id="L2",
         group="adapter",
-        requires="`evidence/check.py` passes for each new case under LiCode's test",
+        requires="`evidence/check.py` passes for each new case under CodeCourt's test",
         by=("check",),
         prompts={},
     ),

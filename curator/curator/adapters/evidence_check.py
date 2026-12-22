@@ -1,7 +1,7 @@
-"""The evidence check of a curated LiCode case. The curator copies these bytes unchanged into every case folder as
+"""The evidence check of a curated CodeCourt case. The curator copies these bytes unchanged into every case folder as
 `evidence/check.py`, and `probes.json` beside it names the tier its evidence came from.
 
-For the harness tier, LiCode's harness runs the case's probes against the case's own files, side by side, and every
+For the harness tier, CodeCourt's harness runs the case's probes against the case's own files, side by side, and every
 outcome, value and exception must equal the one recorded when the case was built. For the tests tier, the project's
 tests cannot run on the case alone. The check then holds the case to what the curator proved upstream: each shown
 file has the bytes the curator cut from the upstream blobs, every recorded test result agreed across at least two
@@ -21,7 +21,7 @@ AGREEING_RUNS = 2
 
 
 def repository_root(case: Path) -> Path:
-    """The LiCode checkout holding the harness: above the case, or above the directory the check runs from."""
+    """The CodeCourt checkout holding the harness: above the case, or above the directory the check runs from."""
     here = Path.cwd().resolve()
     for folder in (case.resolve(), *case.resolve().parents, here, *here.parents):
         if (folder / HARNESS).is_file():

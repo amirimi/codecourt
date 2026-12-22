@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: werkzeug-requests
     paths: [werkzeug/http.py, werkzeug/urls.py, werkzeug/utils.py, werkzeug/datastructures.py, werkzeug/formparser.py, werkzeug/routing/rules.py, werkzeug/routing/converters.py, werkzeug/routing/matcher.py, werkzeug/security.py, werkzeug/sansio/request.py, werkzeug/sansio/response.py, werkzeug/sansio/utils.py, werkzeug/wrappers/request.py, werkzeug/wrappers/response.py]
-    title: How Werkzeug reads a request
-    destination: Review Werkzeug changes and say how each request is parsed and answered.
-    introduction: Changes to the parts of Werkzeug that parse requests, route them and build responses. Each shows the real code with the plumbing cut away.
     topics: [python, werkzeug, http, wsgi]
+    themes: {}
 default_track: werkzeug-requests

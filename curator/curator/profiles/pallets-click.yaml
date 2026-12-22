@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: click-command-lines
     paths: [src/click/core.py, src/click/parser.py, src/click/types.py, src/click/decorators.py, src/click/termui.py, src/click/utils.py, src/click/formatting.py, src/click/shell_completion.py]
-    title: How Click reads a command line
-    destination: Review Click changes and say what each command line turns into.
-    introduction: Changes to the parts of Click that parse arguments, convert values and print help. Each shows the real code with the plumbing cut away.
     topics: [python, click, cli]
+    themes: {}
 default_track: click-command-lines

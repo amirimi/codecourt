@@ -11,7 +11,7 @@ describe('a prepared call survives sign-in in this browser', () => {
     expect(loadPreparedJourney('taskgroup-batch')).toBeNull()
     clearPreparedJourney('shield-keeps-worker')
     expect(loadPreparedJourney('shield-keeps-worker')).toBeNull()
-    window.localStorage.setItem('licode.prepared-journey.taskgroup-batch', '{"direction": 3, "note": ""}')
+    window.localStorage.setItem('codecourt.prepared-journey.taskgroup-batch', '{"direction": 3, "note": ""}')
     expect(loadPreparedJourney('taskgroup-batch')).toBeNull()
   })
 })

@@ -10,6 +10,7 @@ on:
       - "curator/**"
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -33,7 +34,7 @@ jobs:
         with:
           context: .
           load: true
-          tags: licode:${{ github.sha }}
+          tags: codecourt:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -69,6 +70,10 @@ jobs:
           npm ci
           npm test
 
+      - name: Browser checks of the public pages
+        working-directory: frontend
+        run: npx playwright test --project=light --workers=2 e2e/public-document.spec.ts e2e/gated-outcome.spec.ts e2e/analytics.spec.ts
+
       - name: Stack logs
         if: failure()
         run: docker compose -f compose.yaml -f compose.test.yaml logs --no-color
@@ -78,7 +83,7 @@ jobs:
         run: |
           mkdir bundle
           cp compose.yaml deploy/compose.production.yaml bundle/
-          docker save "licode:${RELEASE}" --output bundle/image.tar
+          docker save "codecourt:${RELEASE}" --output bundle/image.tar
           tar --create --gzip --file release.tgz --directory bundle .
 
       - name: Upload the page's source maps to Sentry
@@ -88,7 +93,7 @@ jobs:
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_URL: https://de.sentry.io
-        run: npx sentry-cli sourcemaps upload --org licode --project licode-web --release "$RELEASE" ../sourcemaps
+        run: npx sentry-cli sourcemaps upload --org codecourt --project codecourt-web --release "$RELEASE" ../sourcemaps
 
       - name: Deploy
         if: env.DEPLOYS == 'true'
@@ -104,13 +109,52 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
             "deploy@${DEPLOY_HOST}" "deploy ${RELEASE}" < release.tgz
 
-      - name: Check the public URL
+      - name: Check that the public URL serves this release
         if: env.DEPLOYS == 'true'
         run: |
           for attempt in $(seq 1 12); do
-            if curl --fail --silent --show-error --max-time 10 https://licode.agentfolio.cloud/api/health | grep -q '"status":"ok"'; then
+            if curl --fail --silent --show-error --max-time 10 https://codecourt.org/api/health \
+              | jq --exit-status --arg release "$RELEASE" '.status == "ok" and .release == $release'; then
               exit 0
             fi
             sleep 5
           done
           exit 1
+
+      - name: Fetch the manifest of pages the last release sent to IndexNow
+        if: env.DEPLOYS == 'true' && vars.INDEXNOW_ENABLED == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir --parents index-state
+          run=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=index-manifest&per_page=100" --jq '
+            [.artifacts[]
+              | select(.expired | not)
+              | select(.workflow_run.head_branch == "main")
+              | select(.workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name index-manifest --dir index-state
+          fi
+
+      - name: Tell IndexNow which pages changed
+        id: indexnow
+        if: env.DEPLOYS == 'true' && vars.INDEXNOW_ENABLED == 'true'
+        continue-on-error: true
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --volume "$PWD/deploy:/workspace/deploy:ro" --volume "$PWD/index-state:/state" \
+            "codecourt:${RELEASE}" python -m deploy.index_notify --state /state/manifest.json --release "$RELEASE" \
+            || { echo "::error title=IndexNow::The site is live and the changed pages were not all sent. Read this step's log."; exit 1; }
+
+      - name: Keep the manifest for the next release
+        if: env.DEPLOYS == 'true' && steps.indexnow.outcome != 'skipped' && steps.indexnow.outcome != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: index-manifest
+          path: index-state/manifest.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 90

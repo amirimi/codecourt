@@ -20,8 +20,18 @@ export interface CaseIntroduction {
   original_title: string
 }
 
+export interface CaseLink {
+  key: string
+  title: string
+  url: string
+}
+
+export interface CatalogJourney extends JourneySummary {
+  cases: CaseLink[]
+}
+
 export interface JourneysResponse {
-  journeys: JourneySummary[]
+  journeys: CatalogJourney[]
 }
 
 export interface Specimen {
@@ -96,7 +106,6 @@ export interface Journey {
 }
 
 export interface JourneySummary extends Journey {
-  entry_url: string
   progress: JourneyProgress
 }
 
@@ -239,7 +248,7 @@ export interface AboutJourney {
   key: string
   title: string
   url: string
-  cases: Array<{key: string; title: string; url: string}>
+  cases: CaseLink[]
 }
 
 export interface SitePageSegment {
@@ -247,19 +256,24 @@ export interface SitePageSegment {
   href: string | null
 }
 
+export type SitePageBlock = {kind: 'paragraph'; segments: SitePageSegment[]} | {kind: 'code'; label: string; code: string}
+
 export interface SitePageSection {
   heading: string | null
-  paragraphs: SitePageSegment[][]
+  anchor: string | null
+  blocks: SitePageBlock[]
 }
 
 export interface SitePageResponse {
   page_title: string
   heading: string
+  author: string | null
   updated: string | null
   sections: SitePageSection[]
 }
 
 export interface AboutResponse {
+  page: SitePageResponse
   journeys: AboutJourney[]
 }
 
@@ -270,7 +284,7 @@ export interface CaseResponse {
   progress: JourneyProgress
 }
 
-export type TopicGroup = 'repositories' | 'licode' | 'more' | 'added'
+export type TopicGroup = 'repositories' | 'codecourt' | 'more' | 'added'
 
 export interface TopicLabel {
   key: string
@@ -291,7 +305,7 @@ export interface TopicsResponse {
   topics: OfferedTopic[]
   selected: string[]
   save_cap: number
-  source: 'github' | 'licode'
+  source: 'github' | 'codecourt'
   github_connected: boolean
   dependencies_pending: boolean
 }

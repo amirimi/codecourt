@@ -10,13 +10,13 @@ export type StepKind =
   | 'journey_view_opened'
   | 'journey_answer_chosen'
 
-const VISIT_KEY = 'licode.visit-recorded'
+const VISIT_KEY = 'codecourt.visit-recorded'
 
 export function recordStep(kind: StepKind, subject: string | null = null, detail: Record<string, string | number | boolean> = {}) {
   void requestJson('/api/interactions', {method: 'POST', body: JSON.stringify({kind, subject, detail})}).catch(() => undefined)
 }
 
-/** One visit per browser session, so reloads and navigation inside LiCode do not count as new visits. */
+/** One visit per browser session, so reloads and navigation inside CodeCourt do not count as new visits. */
 export function recordVisit() {
   try {
     if (window.sessionStorage.getItem(VISIT_KEY)) return

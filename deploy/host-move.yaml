@@ -1,0 +1,126 @@
+# What the retired hosts served on the day of the move. `deploy/host_move.py` turns it into the edge's redirects and
+# checks that every page here still has a destination. It is a record of the past, so nothing regenerates it.
+captured: '2026-12-23'
+release: bbfda09
+retired_hosts:
+- licode.agentfolio.cloud
+- www.codecourt.org
+pages:
+- /
+- /journeys
+- /about
+- /contact
+- /privacy
+- /terms
+- /journeys/requests-credentials
+- /cases/netrc-hostname-lookup
+- /cases/redirect-auth-root-uri
+- /cases/redirect-auth-default-ports
+- /cases/shared-ssl-context
+- /journeys/cancel-cleanly
+- /cases/shield-keeps-worker
+- /cases/fire-and-forget-audit
+- /cases/swallowed-cancellation
+- /cases/taskgroup-batch
+- /cases/shutdown-before-cleanup
+- /journeys/django-message-header-parser
+- /cases/django-message-header-parser
+- /journeys/kubernetes-bounded-event-workers
+- /cases/kubernetes-bounded-event-workers
+- /journeys/grpc-close-outside-pool-lock
+- /cases/grpc-close-outside-pool-lock
+- /journeys/prometheus-fresh-label-map
+- /cases/prometheus-fresh-label-map
+- /journeys/django-cache-sentinel-header
+- /cases/django-cache-sentinel-header
+- /journeys/tenant-profile-cache
+- /cases/tenant-profile-cache
+- /journeys/packaging-versions
+- /cases/packaging-607-refactor-generic-api-to-use-ext-suffix
+- /journeys/requests-credentials-2
+- /cases/requests-6644-trim-excess-leading-path-separators
+- /journeys/requests-credentials-3
+- /cases/requests-7315-preserve-leading-slashes-in-request-path-url
+- /journeys/attrs-classes
+- /cases/attrs-759-recursively-evolve-nested-attrs-classes
+- /journeys/httpx-requests
+- /cases/httpx-866-add-content-length-header-for-empty-bytestream
+- /journeys/uvicorn-server
+- /cases/uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance
+- /journeys/requests-credentials-4
+- /cases/requests-4976-fix-for-response-with-utf-8-bom
+- /journeys/uvicorn-server-2
+- /cases/uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for
+- /journeys/aiohttp-connections
+- /cases/aiohttp-14007-ignore-rsv1-on-websocket-control-frames
+- /journeys/sphinx-builds
+- /cases/sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di
+- /journeys/grpc-go-connections
+- /cases/grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver
+- /cases/grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs
+- /journeys/kombu-messages
+- /cases/kombu-2134-feature-urllib3-instead-of-curl
+- /journeys/pydantic-models
+- /cases/pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods
+- /journeys/grpc-go-connections-2
+- /cases/grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi
+- /cases/grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than
+- /journeys/prometheus-metrics
+- /cases/prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory
+card_images:
+  /: site-site-830f4cebde.png
+  /journeys/requests-credentials: journey-requests-credentials-958ac1872f.png
+  /cases/netrc-hostname-lookup: case-netrc-hostname-lookup-9fc6fa8660.png
+  /cases/redirect-auth-root-uri: case-redirect-auth-root-uri-7f265381b7.png
+  /cases/redirect-auth-default-ports: case-redirect-auth-default-ports-8ce5d8168c.png
+  /cases/shared-ssl-context: case-shared-ssl-context-41c330d237.png
+  /journeys/cancel-cleanly: journey-cancel-cleanly-7335ed0031.png
+  /cases/shield-keeps-worker: case-shield-keeps-worker-60be8f1a96.png
+  /cases/fire-and-forget-audit: case-fire-and-forget-audit-8857c5910e.png
+  /cases/swallowed-cancellation: case-swallowed-cancellation-860a2b8cc3.png
+  /cases/taskgroup-batch: case-taskgroup-batch-8681daffd1.png
+  /cases/shutdown-before-cleanup: case-shutdown-before-cleanup-22eafa4729.png
+  /journeys/django-message-header-parser: journey-django-message-header-parser-48d0e877e7.png
+  /cases/django-message-header-parser: case-django-message-header-parser-3295b0474a.png
+  /journeys/kubernetes-bounded-event-workers: journey-kubernetes-bounded-event-workers-e3f791e5e1.png
+  /cases/kubernetes-bounded-event-workers: case-kubernetes-bounded-event-workers-ab2285a56d.png
+  /journeys/grpc-close-outside-pool-lock: journey-grpc-close-outside-pool-lock-b846f8e4a1.png
+  /cases/grpc-close-outside-pool-lock: case-grpc-close-outside-pool-lock-4184f4112c.png
+  /journeys/prometheus-fresh-label-map: journey-prometheus-fresh-label-map-c64702bf37.png
+  /cases/prometheus-fresh-label-map: case-prometheus-fresh-label-map-0c6f9aaab3.png
+  /journeys/django-cache-sentinel-header: journey-django-cache-sentinel-header-d952730236.png
+  /cases/django-cache-sentinel-header: case-django-cache-sentinel-header-34ef2a3792.png
+  /journeys/tenant-profile-cache: journey-tenant-profile-cache-451bdecd8c.png
+  /cases/tenant-profile-cache: case-tenant-profile-cache-83facca080.png
+  /journeys/packaging-versions: journey-packaging-versions-ab13a56b35.png
+  /cases/packaging-607-refactor-generic-api-to-use-ext-suffix: case-packaging-607-refactor-generic-api-to-use-ext-suffix-09c5b57f6a.png
+  /journeys/requests-credentials-2: journey-requests-credentials-2-9fdcac7fad.png
+  /cases/requests-6644-trim-excess-leading-path-separators: case-requests-6644-trim-excess-leading-path-separators-14d92e48e4.png
+  /journeys/requests-credentials-3: journey-requests-credentials-3-b73e0b2b70.png
+  /cases/requests-7315-preserve-leading-slashes-in-request-path-url: case-requests-7315-preserve-leading-slashes-in-request-path-url-a3d5183848.png
+  /journeys/attrs-classes: journey-attrs-classes-c6f3081944.png
+  /cases/attrs-759-recursively-evolve-nested-attrs-classes: case-attrs-759-recursively-evolve-nested-attrs-classes-e8cbabaae8.png
+  /journeys/httpx-requests: journey-httpx-requests-7875075490.png
+  /cases/httpx-866-add-content-length-header-for-empty-bytestream: case-httpx-866-add-content-length-header-for-empty-bytestream-377b9eb653.png
+  /journeys/uvicorn-server: journey-uvicorn-server-8bd74a82f1.png
+  /cases/uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance: case-uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance-94f3e025e7.png
+  /journeys/requests-credentials-4: journey-requests-credentials-4-95743cf5db.png
+  /cases/requests-4976-fix-for-response-with-utf-8-bom: case-requests-4976-fix-for-response-with-utf-8-bom-8b67149d89.png
+  /journeys/uvicorn-server-2: journey-uvicorn-server-2-a54bb08cb7.png
+  /cases/uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for: case-uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for-c6c230bc63.png
+  /journeys/aiohttp-connections: journey-aiohttp-connections-69c2b08613.png
+  /cases/aiohttp-14007-ignore-rsv1-on-websocket-control-frames: case-aiohttp-14007-ignore-rsv1-on-websocket-control-frames-7daf2b4d90.png
+  /journeys/sphinx-builds: journey-sphinx-builds-6764c43ce4.png
+  /cases/sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di: case-sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di-48228729c6.png
+  /journeys/grpc-go-connections: journey-grpc-go-connections-9538aebde5.png
+  /cases/grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver: case-grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver-e6e9438630.png
+  /cases/grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs: case-grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs-0b539d9e89.png
+  /journeys/kombu-messages: journey-kombu-messages-3b8ca7fbf0.png
+  /cases/kombu-2134-feature-urllib3-instead-of-curl: case-kombu-2134-feature-urllib3-instead-of-curl-55f024b7f5.png
+  /journeys/pydantic-models: journey-pydantic-models-82b89db668.png
+  /cases/pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods: case-pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods-af18eeb5eb.png
+  /journeys/grpc-go-connections-2: journey-grpc-go-connections-2-6274cd7f63.png
+  /cases/grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi: case-grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi-a64dee3be3.png
+  /cases/grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than: case-grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-cf7cb71f5c.png
+  /journeys/prometheus-metrics: journey-prometheus-metrics-a11382739a.png
+  /cases/prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory: case-prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory-2d0a00ccfd.png

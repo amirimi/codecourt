@@ -20,5 +20,5 @@ def run_migrations_online() -> None:
 
 
 if context.is_offline_mode():
-    raise RuntimeError("LiCode migrations run online against the configured database.")
+    raise RuntimeError("CodeCourt migrations run online against the configured database.")
 run_migrations_online()

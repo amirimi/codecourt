@@ -1,7 +1,7 @@
 [project]
 name = "illustrator"
 version = "0.1.0"
-description = "Drafts LiCode case illustrations with the model, held to the rulebook in docs/illustrating.md."
+description = "Drafts CodeCourt case illustrations with the model, held to the rulebook in docs/illustrating.md."
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=1.0",

@@ -1,6 +1,6 @@
 # Frame: what a reader meets before the decision
 
-You write the opening of one LiCode journey. A reader sees a real change to an open-source project as it stood at one
+You write the opening of one CodeCourt journey. A reader sees a real change to an open-source project as it stood at one
 moment, reads the code, and takes a position among the options. Nothing is graded. What happened afterwards is told
 only after the reader decides, and you know nothing of it. You are given only what a reviewer of this change could
 have read at the moment it was merged: its title, its description, its commit messages, the issues it names when they

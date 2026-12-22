@@ -1,5 +1,5 @@
-"""The live side of `curator deliver`: git worktrees of the LiCode checkout, the owner's `gh` session, and LiCode's
-checks run from a worktree. Every LiCode path and test comes from the checkout's case contract. The owner's own git
+"""The live side of `curator deliver`: git worktrees of the CodeCourt checkout, the owner's `gh` session, and CodeCourt's
+checks run from a worktree. Every CodeCourt path and test comes from the checkout's case contract. The owner's own git
 configuration and hooks apply to every commit."""
 
 from __future__ import annotations
@@ -11,9 +11,9 @@ from pathlib import Path, PurePosixPath
 
 from pydantic import JsonValue
 
-from curator.adapters.licode_case import LicodeCase
-from curator.adapters.licode_contract import Checkout, open_checkout
-from curator.adapters.licode_environment import EnvironmentFailed, LicodeEnvironment
+from curator.adapters.codecourt_case import CodeCourtCase
+from curator.adapters.codecourt_contract import Checkout, open_checkout
+from curator.adapters.codecourt_environment import EnvironmentFailed, CodeCourtEnvironment
 from curator.domain.contracts import GateResult
 from curator.domain.profile import Profile
 
@@ -117,11 +117,11 @@ def tail(text: str) -> str:
 
 @dataclass(frozen=True)
 class WorktreeChecks:
-    """LiCode's steps run from a worktree with that worktree's own contract and pinned requirements, in an environment
+    """CodeCourt's steps run from a worktree with that worktree's own contract and pinned requirements, in an environment
     kept apart from the owner's. The card renderer borrows the owner's installed frontend packages through a link in
     the worktree, which no commit stages."""
 
-    environment: LicodeEnvironment
+    environment: CodeCourtEnvironment
     checkout: Checkout
 
     def worktree(self, root: Path) -> tuple[Checkout, Path]:
@@ -148,7 +148,7 @@ class WorktreeChecks:
     def check(self, root: Path, profile: Profile) -> tuple[GateResult, ...]:
         worktree, python = self.worktree(root)
         contract = worktree.contract
-        gates = LicodeCase(profile=profile, checkout=worktree, python=python).check(worktree.fixtures())
+        gates = CodeCourtCase(profile=profile, checkout=worktree, python=python).check(worktree.fixtures())
         command = [str(python), "-m", "pytest", "-q", "-p", "no:cacheprovider", "-k", contract.delivery_test_filter, *contract.delivery_tests]
         finished = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=COMMAND_SECONDS, check=False)
         tests = GateResult(id="L3", passed=finished.returncode == 0, detail=tail(finished.stdout or finished.stderr))

@@ -8,14 +8,14 @@
 # the test environment accepts stand-ins for Google and GitHub.
 services:
   oidc:
-    image: licode:${RELEASE:-dev}
+    image: codecourt:${RELEASE:-dev}
     pull_policy: never
     command: ["uvicorn", "tests.support.oidc_provider:app", "--host", "0.0.0.0", "--port", "9400"]
     environment:
       OIDC_PUBLIC_BASE: http://127.0.0.1:9400
       OIDC_INTERNAL_BASE: http://oidc:9400
-      OIDC_CLIENT_ID: licode-test-client
-      OIDC_CLIENT_SECRET: licode-test-secret
+      OIDC_CLIENT_ID: codecourt-test-client
+      OIDC_CLIENT_SECRET: codecourt-test-secret
       OIDC_REDIRECT_URI: http://127.0.0.1:8000/api/auth/callback
     ports:
       - "127.0.0.1:9400:9400"
@@ -33,12 +33,12 @@ services:
       start_interval: 1s
 
   github:
-    image: licode:${RELEASE:-dev}
+    image: codecourt:${RELEASE:-dev}
     pull_policy: never
     command: ["uvicorn", "tests.support.github_provider:app", "--host", "0.0.0.0", "--port", "9500"]
     environment:
-      GITHUB_FAKE_CLIENT_ID: licode-github-client
-      GITHUB_FAKE_CLIENT_SECRET: licode-github-secret
+      GITHUB_FAKE_CLIENT_ID: codecourt-github-client
+      GITHUB_FAKE_CLIENT_SECRET: codecourt-github-secret
       GITHUB_FAKE_REDIRECT_URI: http://127.0.0.1:8000/api/auth/github/callback
     ports:
       - "127.0.0.1:9500:9500"
@@ -57,7 +57,7 @@ services:
 
   migrate:
     environment:
-      LICODE_ENVIRONMENT: test
+      CODECOURT_ENVIRONMENT: test
 
   app:
     depends_on:
@@ -66,19 +66,19 @@ services:
       github:
         condition: service_healthy
     environment:
-      LICODE_ENVIRONMENT: test
-      LICODE_PUBLIC_ORIGIN: http://127.0.0.1:8000
-      GOOGLE_CLIENT_ID: licode-test-client
-      GOOGLE_CLIENT_SECRET: licode-test-secret
-      LICODE_SESSION_SECRET: test-only-session-secret-never-used-in-production
-      LICODE_OIDC_METADATA_URL: http://oidc:9400/.well-known/openid-configuration
-      LICODE_UMAMI_WEBSITE_ID: 00000000-0000-4000-8000-000000000000
+      CODECOURT_ENVIRONMENT: test
+      CODECOURT_PUBLIC_ORIGIN: http://127.0.0.1:8000
+      GOOGLE_CLIENT_ID: codecourt-test-client
+      GOOGLE_CLIENT_SECRET: codecourt-test-secret
+      CODECOURT_SESSION_SECRET: test-only-session-secret-never-used-in-production
+      CODECOURT_OIDC_METADATA_URL: http://oidc:9400/.well-known/openid-configuration
+      CODECOURT_UMAMI_WEBSITE_ID: 00000000-0000-4000-8000-000000000000
       OIDC_PUBLIC_BASE: http://127.0.0.1:9400
       OIDC_INTERNAL_BASE: http://oidc:9400
-      GITHUB_CLIENT_ID: licode-github-client
-      GITHUB_CLIENT_SECRET: licode-github-secret
-      LICODE_GITHUB_PUBLIC_BASE: http://127.0.0.1:9500
-      LICODE_GITHUB_INTERNAL_BASE: http://github:9500
+      GITHUB_CLIENT_ID: codecourt-github-client
+      GITHUB_CLIENT_SECRET: codecourt-github-secret
+      CODECOURT_GITHUB_PUBLIC_BASE: http://127.0.0.1:9500
+      CODECOURT_GITHUB_INTERNAL_BASE: http://github:9500
     tmpfs:
       - /pytest-tmp:size=512m,mode=1777
 

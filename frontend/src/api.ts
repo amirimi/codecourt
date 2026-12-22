@@ -27,8 +27,8 @@ interface Session {
   csrfToken: string | null
 }
 
-const OWNER_HEADER = 'X-LiCode-Owner'
-const TIMEZONE_HEADER = 'X-LiCode-Timezone'
+const OWNER_HEADER = 'X-CodeCourt-Owner'
+const TIMEZONE_HEADER = 'X-CodeCourt-Timezone'
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const session: Session = {ownerRef: null, csrfToken: null}
 const driftListeners = new Set<(drift: Drift) => void>()

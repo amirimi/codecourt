@@ -1,8 +1,8 @@
 key: kombu-messages
-title: How Kombu keeps a connection to its broker
-destination: Review Kombu changes and say when it connects, retries, closes or delivers a message.
-introduction: Changes to the parts of Kombu that connect to a message broker, retry a lost connection and move messages through
-  queues. Each shows the real code with the plumbing cut away.
+title: How Kombu checks an HTTPS certificate
+destination: Say which certificate checks each request makes, and against which certificates.
+introduction: Kombu sends its requests to AWS over HTTPS through an asynchronous client of its own. This change moves that
+  client from curl to urllib3 and passes it the certificates to trust.
 service:
 - name: getresponse
   signature: 'def getresponse(self, callback=None):'
@@ -12,7 +12,7 @@ topics:
 - python
 - celery
 - message-queue
-- redis
+- tls
 next_step:
   label: Review historical changes
   url: /journeys

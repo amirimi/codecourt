@@ -1,8 +1,8 @@
 key: pydantic-models
-title: What a Pydantic model accepts and returns
-destination: Review Pydantic changes and say which values a model accepts and what it writes back out.
-introduction: Changes to the parts of Pydantic that build models, check values and write JSON and its schema. Each shows the
-  real code with the plumbing cut away.
+title: How Pydantic binds a model validator
+destination: Say what each kind of model validator receives as its first argument.
+introduction: Pydantic runs model validators before, around or after it builds a model. This change leaves the ones that run
+  after as instance methods, where every kind had become a class method.
 service:
 - name: dec
   signature: 'def dec(f: Any) -> _decorators.PydanticDescriptorProxy[Any]:'
@@ -16,7 +16,6 @@ topics:
 - python
 - pydantic
 - data-validation
-- json
 next_step:
   label: Review historical changes
   url: /journeys

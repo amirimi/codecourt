@@ -97,7 +97,7 @@ function TopicChoice({payload, account, steps, next}: Props & {payload: TopicsRe
   )
 }
 
-/** Choose topics from the list LiCode offers this account, then return to the page sign-in started from. */
+/** Choose topics from the list CodeCourt offers this account, then return to the page sign-in started from. */
 export function TopicsStep({account, steps, next}: Props) {
   const {data, error, loading, refresh} = useApi<TopicsResponse>('/api/account/topics')
   useFollowPendingRead(data?.dependencies_pending ?? false, refresh)

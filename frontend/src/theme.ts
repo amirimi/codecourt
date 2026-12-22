@@ -7,7 +7,7 @@
 export type ThemeChoice = 'system' | 'light' | 'dark'
 export type Theme = 'light' | 'dark'
 
-export const THEME_KEY = 'licode-theme'
+export const THEME_KEY = 'codecourt-theme'
 export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark']
 export const DARK_QUERY = '(prefers-color-scheme: dark)'
 

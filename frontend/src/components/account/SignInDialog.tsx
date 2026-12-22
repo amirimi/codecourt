@@ -39,7 +39,7 @@ function ProviderButton({provider, opening, buttonRef, onChoose}: ProviderButton
 function Assurance({github}: {github: boolean}) {
   return (
     <div className="sign-in-assurance">
-      {github && <p>LiCode never asks for private code.</p>}
+      {github && <p>CodeCourt never asks for private code.</p>}
       <p>
         <a href="/privacy" target="_blank" rel="noreferrer">
           Privacy
@@ -79,7 +79,7 @@ export function SignInDialog({answer, onClose}: Props) {
     return undefined
   }
 
-  let title = 'Sign in to LiCode'
+  let title = 'Sign in to CodeCourt'
   let lead: ReactNode = <p>Your work follows you to any device.</p>
   if (answer) {
     title = 'Sign in to submit'

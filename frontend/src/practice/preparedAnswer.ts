@@ -37,7 +37,7 @@ export interface PreparedJourneyCall {
   elapsedMs: number
 }
 
-const journeyKey = (caseKey: string) => `licode.prepared-journey.${caseKey}`
+const journeyKey = (caseKey: string) => `codecourt.prepared-journey.${caseKey}`
 
 export function loadPreparedJourney(caseKey: string): PreparedJourneyCall | null {
   const value = read(journeyKey(caseKey))

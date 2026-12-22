@@ -8,8 +8,8 @@ from datetime import date
 from pathlib import Path
 from typing import get_args
 
-from curator.adapters.licode_contract import ContractRefused
-from curator.adapters.licode_environment import EnvironmentFailed
+from curator.adapters.codecourt_contract import ContractRefused
+from curator.adapters.codecourt_environment import EnvironmentFailed
 from curator.commands.build import run_build, run_profile
 from curator.commands.deliver import run_deliver
 from curator.commands.evals import run_eval_command
@@ -26,12 +26,12 @@ def via_argument(command: argparse.ArgumentParser) -> None:
     command.add_argument("--via", choices=get_args(ModelRoute), default="openrouter", help="How live requests reach the model: OpenRouter with OPEN_ROUTER_API_KEY, or the claude binary with CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`.")
 
 
-def licode_argument(command: argparse.ArgumentParser) -> None:
-    command.add_argument("--licode", type=Path, required=True, help="The LiCode checkout whose case contract the cases are rendered and checked by.")
+def codecourt_argument(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--codecourt", type=Path, required=True, help="The CodeCourt checkout whose case contract the cases are rendered and checked by.")
 
 
 def parser() -> argparse.ArgumentParser:
-    commands = argparse.ArgumentParser(prog="curator", description="Reconstruct episodes from public history and render them as LiCode cases.")
+    commands = argparse.ArgumentParser(prog="curator", description="Reconstruct episodes from public history and render them as CodeCourt cases.")
     commands.add_argument("--store", type=Path, default=None, help=f"The store directory. Defaults to ${HOME_VARIABLE}.")
     actions = commands.add_subparsers(dest="command", required=True)
     building = actions.add_parser("build", help="Build every behaviour change of one function that has a consequence, and write the cases that pass into a fixture tree.")
@@ -41,13 +41,13 @@ def parser() -> argparse.ArgumentParser:
     building.add_argument("--live", action="store_true", help="Read GitHub, run Docker and call the model. Without it the build is answered from the store alone.")
     building.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost.")
     via_argument(building)
-    licode_argument(building)
+    codecourt_argument(building)
     running = actions.add_parser("run", help="The development run: search a profile's corrected pairs, then table and build them until the model money is spent.")
     running.add_argument("profile")
     running.add_argument("--tree", type=Path, required=True, help="The fixture directory the cases are written into.")
     running.add_argument("--spend", type=float, default=3.0, help="The most US dollars the model may cost across the run.")
     via_argument(running)
-    licode_argument(running)
+    codecourt_argument(running)
     ranking = actions.add_parser("lineage", help="Rank a profile's functions by the interest of their history, from git alone.")
     ranking.add_argument("profile")
     ranking.add_argument("--path", action="append", default=[], help="Read only this file. Repeat for more.")
@@ -65,15 +65,15 @@ def parser() -> argparse.ArgumentParser:
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
     via_argument(delivering)
-    licode_argument(delivering)
+    codecourt_argument(delivering)
     tabling = actions.add_parser("table", help="Observe one function's behaviour table and the consequence of each change.")
     tabling.add_argument("profile")
     tabling.add_argument("function", help="The function as path::qualified.name, as `curator lineage` prints it, or a pair as `curator search` prints it.")
     tabling.add_argument("--replay", action="store_true", help="Answer from the store alone: no network and no Docker.")
-    licode_argument(tabling)
+    codecourt_argument(tabling)
     replaying = actions.add_parser("replay", help="Rebuild a recorded build from the store alone and check that it writes the same cases byte for byte.")
     replaying.add_argument("run", help="The run's id, as `curator status` prints it.")
-    licode_argument(replaying)
+    codecourt_argument(replaying)
     status = actions.add_parser("status", help="Print every recorded run and eval: its spend, its hashes, and what became of each candidate.")
     status.add_argument("run", nargs="?", default=None, help="Print this run or eval alone.")
     status.add_argument("--bar", action="store_true", help="Check every line of the bar from the run records, and exit 1 when one is not met.")
@@ -85,13 +85,13 @@ def parser() -> argparse.ArgumentParser:
     evaluating.add_argument("--complete", default=None, metavar="EVAL", help="Rebuild only this eval's incomplete builds, at a new --spend.")
     evaluating.add_argument("--against", default=None, metavar="EARLIER", help="Set this earlier eval beside the later one, field by field.")
     evaluating.add_argument("--reports", type=Path, default=Path("evals"), help="The folder the report is also written into as JSON, `curator/evals/` when run from `curator/`.")
-    evaluating.add_argument("--licode", type=Path, default=None, help="The LiCode checkout the builds render and check cases by.")
+    evaluating.add_argument("--codecourt", type=Path, default=None, help="The CodeCourt checkout the builds render and check cases by.")
     via_argument(evaluating)
     recording = actions.add_parser("record", help="Record a frozen build for the offline suite.").add_subparsers(dest="recorded", required=True)
     reference = recording.add_parser("reference", help="Build the reference live into the store, reusing every reply it already holds.")
     reference.add_argument("--spend", type=float, default=1.0, help="The most US dollars the model may cost.")
     via_argument(reference)
-    licode_argument(reference)
+    codecourt_argument(reference)
     return commands
 
 

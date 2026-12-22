@@ -56,8 +56,12 @@ interface Props {
  */
 export function CaseIntro({introduction, level, to}: Props) {
   const Heading = level
-  let heading = <>{introduction.heading}</>
-  if (to) heading = <InternalLink to={to}>{introduction.heading}</InternalLink>
+  let heading = <InlineCode text={introduction.heading} />
+  if (to) heading = (
+    <InternalLink to={to}>
+      <InlineCode text={introduction.heading} />
+    </InternalLink>
+  )
   return (
     <div className="case-intro">
       <p className="case-intro-project">{projectLine(introduction)}</p>

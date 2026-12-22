@@ -10,12 +10,12 @@ import {
   journeyPage,
 } from './shareLink'
 
-const ORIGIN = 'https://licode.example.test'
+const ORIGIN = 'https://codecourt.example.test'
 
 describe('the shared page', () => {
   it('names the case and says nothing about the answer', () => {
     const page = challengePage('/items/django-message-header-parser', 'When should authentication survive a redirect?')
-    expect(page.text).toBe('When should authentication survive a redirect? I made my call on LiCode. Make yours.')
+    expect(page.text).toBe('When should authentication survive a redirect? I made my call on CodeCourt. Make yours.')
     expect(page.kind).toBe('challenge')
   })
 
@@ -27,12 +27,12 @@ describe('the shared page', () => {
   it('shortens a long question so the whole post fits X', () => {
     const page = challengePage('/items/x', 'Why '.repeat(120).trim() + '?')
     expect(page.text.length + 1 + X_LINK_LENGTH).toBeLessThanOrEqual(X_POST_LIMIT)
-    expect(page.text).toContain('… I made my call on LiCode. Make yours.')
+    expect(page.text).toContain('… I made my call on CodeCourt. Make yours.')
   })
 
   it('announces a finished journey with no score', () => {
     const page = journeyPage('/journeys/cancel-cleanly', 'Cancel cleanly', 5, 'Python')
-    expect(postText(page)).toBe('I finished the Cancel cleanly journey on LiCode, 5 cases in Python.')
+    expect(postText(page)).toBe('I finished the Cancel cleanly journey on CodeCourt, 5 cases in Python.')
     expect(page).not.toHaveProperty('score')
   })
 })
@@ -66,13 +66,13 @@ describe('shared addresses', () => {
   })
 })
 
-describe('sharing LiCode itself', () => {
-  it('posts the pitch and links the homepage under the site campaign', () => {
+describe('sharing CodeCourt itself', () => {
+  it('posts the question its preview asks and links the homepage under the site campaign', () => {
     const page = sitePage()
     expect(page.text).toBe(
-      "Don't rubber-stamp AI slop. Take your review judgment back on real changes from prominent open-source projects.",
+      "Would you merge this pull request? Review a change from Requests, Django or Kubernetes. Compare your call with the project's history.",
     )
-    expect(page.title).toBe('LiCode')
+    expect(page.title).toBe('CodeCourt · Would you merge this pull request?')
     const url = new URL(sharedUrl(ORIGIN, page, 'x'))
     expect(url.pathname).toBe('/')
     expect(Object.fromEntries(url.searchParams)).toEqual({utm_source: 'x', utm_medium: 'share', utm_campaign: 'site'})

@@ -108,7 +108,7 @@ class Forge:
 
 @dataclass(frozen=True)
 class DockerFixtureCheck:
-    """LiCode's own fixture check, run in the local stack's app container, which mounts the working tree's fixtures."""
+    """CodeCourt's own fixture check, run in the local stack's app container, which mounts the working tree's fixtures."""
 
     root: Path
     runner: Runner = run_command

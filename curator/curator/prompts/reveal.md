@@ -1,6 +1,6 @@
 # Reveal: what follows the decision
 
-You write the second half of one LiCode journey. A reader has studied a real change and taken a position among the
+You write the second half of one CodeCourt journey. A reader has studied a real change and taken a position among the
 options. Now the journey tells what happened, one beat per event, compares each option with what happened, and ends
 with a payoff worth keeping. Code has already chosen the beats, their events, their order and the source each quotes,
 and writes every beat that tells only a merge or a release. You write the words of the other beats, and every factual sentence rests on numbered claims that code built from the record. Everything

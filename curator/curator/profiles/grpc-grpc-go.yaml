@@ -16,8 +16,11 @@ stdlib_allow: []
 tracks:
   - key: grpc-go-connections
     paths: [stream.go, clientconn.go, dialoptions.go, credentials/tls.go, credentials/alts/internal/conn/record.go, credentials/alts/internal/handshaker/handshaker.go, internal/transport/transport.go, internal/transport/http2_client.go]
-    title: What a grpc-go call promises
-    destination: Review grpc-go changes and say what each call, stream or handshake does when its peer misbehaves.
-    introduction: Changes to the parts of grpc-go that open connections, authenticate peers and move messages. Each shows the real code with the plumbing cut away.
-    topics: [go, grpc, http, tls, network]
+    topics: [go, grpc]
+    themes:
+      http: [http, http2]
+      tls: [tls, certificate]
+      network: [target, address, connection, dial]
+      authentication: [credential, handshake, alts]
+      concurrency: [mutex, semaphore, goroutine, concurrent]
 default_track: grpc-go-connections

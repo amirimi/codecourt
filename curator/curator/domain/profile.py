@@ -19,12 +19,13 @@ Language = Literal["python", "go"]
 
 
 class TrackProfile(Frozen):
+    """Where a repository's cases are grouped, and what a journey of them may be tagged. `topics` hold for every change
+    to the repository. A theme holds only for a change whose own text uses one of the theme's words."""
+
     key: str
     paths: tuple[str, ...]
-    title: str
-    destination: str
-    introduction: str
     topics: tuple[str, ...]
+    themes: dict[str, tuple[str, ...]]
 
 
 class Window(Frozen):

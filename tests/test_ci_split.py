@@ -1,4 +1,4 @@
-"""CI is split by subproduct: a change only under `curator/` runs the curator's suite and neither LiCode's job nor its
+"""CI is split by subproduct: a change only under `curator/` runs the curator's suite and neither CodeCourt's job nor its
 deploy, a change to the case contract runs both, and the production image leaves the curator out."""
 
 import re
@@ -38,7 +38,7 @@ def root(pytestconfig: pytest.Config) -> Path:
 
 
 @pytest.mark.parametrize("event", EVENTS)
-def test_a_change_only_under_curator_runs_the_curator_suite_and_not_licode_s_job_or_deploy(root, event):
+def test_a_change_only_under_curator_runs_the_curator_suite_and_not_codecourt_s_job_or_deploy(root, event):
     changed = ("curator/curator/cli.py", "curator/tests/test_policy.py")
     assert not runs(triggers(root, "ci-cd.yml")[event], changed)
     assert runs(triggers(root, "curator.yml")[event], changed)
@@ -46,12 +46,12 @@ def test_a_change_only_under_curator_runs_the_curator_suite_and_not_licode_s_job
 
 @pytest.mark.parametrize("event", EVENTS)
 def test_a_change_to_the_case_contract_runs_both(root, event):
-    changed = ("curator/curator/adapters/licode_contract.py", "app/case_contract.py")
+    changed = ("curator/curator/adapters/codecourt_contract.py", "app/case_contract.py")
     assert runs(triggers(root, "ci-cd.yml")[event], changed)
     assert runs(triggers(root, "curator.yml")[event], changed)
 
 
-def test_a_delivery_runs_licode_s_job_because_its_cases_ship_in_the_app(root):
+def test_a_delivery_runs_codecourt_s_job_because_its_cases_ship_in_the_app(root):
     changed = ("app/fixtures/cases/requests-4718-strip/case.yaml", "docs/journey-stats.sql")
     assert runs(triggers(root, "ci-cd.yml")["pull_request"], changed)
 

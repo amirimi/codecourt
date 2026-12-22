@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: tenacity-retries
     paths: [tenacity/__init__.py, tenacity/wait.py, tenacity/stop.py, tenacity/retry.py, tenacity/asyncio/__init__.py, tenacity/_asyncio.py]
-    title: How Tenacity retries a call
-    destination: Review Tenacity changes and say when each call is retried and how long it waits.
-    introduction: Changes to the parts of Tenacity that decide whether to retry a call and how long to wait first. Each shows the real code with the plumbing cut away.
     topics: [python, tenacity, retries, error-handling]
+    themes: {}
 default_track: tenacity-retries

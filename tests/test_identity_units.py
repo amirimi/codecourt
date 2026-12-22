@@ -11,8 +11,8 @@ SECRET = "s" * 40
 SIGN_IN = {
     "GOOGLE_CLIENT_ID": "client",
     "GOOGLE_CLIENT_SECRET": "secret",
-    "LICODE_SESSION_SECRET": SECRET,
-    "LICODE_PUBLIC_ORIGIN": "https://licode.example",
+    "CODECOURT_SESSION_SECRET": SECRET,
+    "CODECOURT_PUBLIC_ORIGIN": "https://codecourt.example",
 }
 
 
@@ -23,7 +23,7 @@ def test_production_is_the_default_and_serves_guests_only_without_sign_in_variab
 
 
 def test_a_server_still_configured_with_the_removed_execution_switch_starts():
-    config = load_config({"LICODE_EDITED_CODE_EXECUTION": "disabled"})
+    config = load_config({"CODECOURT_EDITED_CODE_EXECUTION": "disabled"})
     assert config.environment == "production"
 
 
@@ -31,7 +31,7 @@ def test_production_sign_in_uses_google_and_the_exact_public_callback():
     config = load_config(SIGN_IN)
     assert config.sign_in is not None
     assert config.sign_in.metadata_url == GOOGLE_METADATA_URL
-    assert config.sign_in.callback_url == "https://licode.example/api/auth/callback"
+    assert config.sign_in.callback_url == "https://codecourt.example/api/auth/callback"
     assert config.secure_cookies is True
 
 
@@ -48,7 +48,7 @@ def test_production_github_uses_github_and_the_exact_public_callback():
     assert github.authorize_url == "https://github.com/login/oauth/authorize"
     assert github.token_url == "https://github.com/login/oauth/access_token"
     assert github.api_base == "https://api.github.com"
-    assert github.callback_url == "https://licode.example/api/auth/github/callback"
+    assert github.callback_url == "https://codecourt.example/api/auth/github/callback"
 
 
 @pytest.mark.parametrize(
@@ -56,7 +56,7 @@ def test_production_github_uses_github_and_the_exact_public_callback():
     [
         ({**SIGN_IN, "GITHUB_CLIENT_ID": "github-client"}, "GITHUB_CLIENT_SECRET"),
         (GITHUB, "needs Google sign-in"),
-        ({**SIGN_IN, **GITHUB, "LICODE_GITHUB_PUBLIC_BASE": "http://github.test"}, "only in the test"),
+        ({**SIGN_IN, **GITHUB, "CODECOURT_GITHUB_PUBLIC_BASE": "http://github.test"}, "only in the test"),
     ],
 )
 def test_github_fails_closed_on_invalid_settings(environ, message):
@@ -64,7 +64,7 @@ def test_github_fails_closed_on_invalid_settings(environ, message):
         load_config(environ)
 
 
-@pytest.mark.parametrize("missing", ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "LICODE_SESSION_SECRET"])
+@pytest.mark.parametrize("missing", ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "CODECOURT_SESSION_SECRET"])
 def test_a_partly_configured_sign_in_refuses_to_start(missing):
     environ = {name: value for name, value in SIGN_IN.items() if name != missing}
     with pytest.raises(ConfigurationError, match=missing):
@@ -74,12 +74,12 @@ def test_a_partly_configured_sign_in_refuses_to_start(missing):
 @pytest.mark.parametrize(
     ("changes", "message"),
     [
-        ({"LICODE_PUBLIC_ORIGIN": "http://licode.example"}, "https"),
-        ({"LICODE_PUBLIC_ORIGIN": "https://licode.example/app"}, "origin only"),
-        ({"LICODE_PUBLIC_ORIGIN": ""}, "LICODE_PUBLIC_ORIGIN"),
-        ({"LICODE_SESSION_SECRET": "short"}, "at least"),
-        ({"LICODE_OIDC_METADATA_URL": "http://provider.test/.well-known/openid-configuration"}, "only in the test"),
-        ({"LICODE_ENVIRONMENT": "staging"}, "LICODE_ENVIRONMENT"),
+        ({"CODECOURT_PUBLIC_ORIGIN": "http://codecourt.example"}, "https"),
+        ({"CODECOURT_PUBLIC_ORIGIN": "https://codecourt.example/app"}, "origin only"),
+        ({"CODECOURT_PUBLIC_ORIGIN": ""}, "CODECOURT_PUBLIC_ORIGIN"),
+        ({"CODECOURT_SESSION_SECRET": "short"}, "at least"),
+        ({"CODECOURT_OIDC_METADATA_URL": "http://provider.test/.well-known/openid-configuration"}, "only in the test"),
+        ({"CODECOURT_ENVIRONMENT": "staging"}, "CODECOURT_ENVIRONMENT"),
     ],
 )
 def test_production_fails_closed_on_invalid_settings(changes, message):
@@ -89,7 +89,7 @@ def test_production_fails_closed_on_invalid_settings(changes, message):
 
 def test_the_sign_in_client_reaches_the_provider_through_the_configured_proxy_only():
     direct = load_config(SIGN_IN)
-    proxied = load_config({**SIGN_IN, "LICODE_OUTBOUND_PROXY": "http://egress:3128"})
+    proxied = load_config({**SIGN_IN, "CODECOURT_OUTBOUND_PROXY": "http://egress:3128"})
     assert direct.sign_in is not None and proxied.sign_in is not None
     assert "proxy" not in client_options(direct.sign_in)
     assert client_options(proxied.sign_in)["proxy"] == "http://egress:3128"
@@ -97,17 +97,17 @@ def test_the_sign_in_client_reaches_the_provider_through_the_configured_proxy_on
 
 @pytest.mark.parametrize("proxy", ["https://egress:3128", "http://egress", "http://user:pass@egress:3128", "http://egress:3128/x"])
 def test_an_unusable_proxy_setting_refuses_to_start(proxy):
-    with pytest.raises(ConfigurationError, match="LICODE_OUTBOUND_PROXY"):
-        load_config({**SIGN_IN, "LICODE_OUTBOUND_PROXY": proxy})
+    with pytest.raises(ConfigurationError, match="CODECOURT_OUTBOUND_PROXY"):
+        load_config({**SIGN_IN, "CODECOURT_OUTBOUND_PROXY": proxy})
 
 
 def test_only_the_test_environment_accepts_another_provider():
     config = load_config(
         {
             **SIGN_IN,
-            "LICODE_ENVIRONMENT": "test",
-            "LICODE_PUBLIC_ORIGIN": "http://127.0.0.1:8000",
-            "LICODE_OIDC_METADATA_URL": "http://oidc:9400/.well-known/openid-configuration",
+            "CODECOURT_ENVIRONMENT": "test",
+            "CODECOURT_PUBLIC_ORIGIN": "http://127.0.0.1:8000",
+            "CODECOURT_OIDC_METADATA_URL": "http://oidc:9400/.well-known/openid-configuration",
         }
     )
     assert config.sign_in is not None

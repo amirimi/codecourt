@@ -1,6 +1,6 @@
 """Who a request acts for, resolved only from its credential.
 
-A browser holds one opaque token in the `licode_session` cookie. The server stores its SHA-256 in
+A browser holds one opaque token in the `codecourt_session` cookie. The server stores its SHA-256 in
 `auth_sessions`, which names the owner the token acts for and whether it is a guest or an account credential.
 Private endpoints depend on `CurrentAuth` or `OwnerId`, so no handler ever takes an owner from the client.
 Only `/api/me` and the sign-in routes create credentials. Cookies are written by the middleware in `app.main`
@@ -24,7 +24,7 @@ from app.db import AuthSession, Owner, get_db
 
 
 HOME_PATH = "/"
-SESSION_COOKIE = "licode_session"
+SESSION_COOKIE = "codecourt_session"
 AUTH_COOKIE_PATH = "/api/auth"
 GUEST_IDLE = timedelta(days=365)
 ACCOUNT_IDLE = timedelta(days=14)
@@ -84,11 +84,11 @@ def token_hash(token: str) -> str:
 
 def owner_reference(owner_id: str) -> str:
     """A one-way reference the browser can hold. A legacy owner id is also that owner's credential, so it never leaves."""
-    return hashlib.sha256(f"licode-owner:{owner_id}".encode()).hexdigest()[:32]
+    return hashlib.sha256(f"codecourt-owner:{owner_id}".encode()).hexdigest()[:32]
 
 
 def csrf_token(token: str) -> str:
-    return hashlib.sha256(f"licode-csrf:{token}".encode()).hexdigest()
+    return hashlib.sha256(f"codecourt-csrf:{token}".encode()).hexdigest()
 
 
 def parse_kind(value: str) -> Kind:

@@ -80,6 +80,7 @@ PRIVATE_PATHS = frozenset(
 )
 PRIVATE_PATTERNS = (re.compile(r"^/welcome/[^/]+$"),)
 FIXED_MOVES = {
+    "/index.html": "/",
     "/weekly": "/",
     "/archive": "/journeys",
     "/settings/connections": "/settings",
@@ -120,13 +121,17 @@ def without_trailing_slash(path: str) -> str:
 
 
 def address_of(requested: str) -> Address:
+    """What a requested path answers. A known page answers only at its own spelling, so a trailing slash moves to it."""
     path = without_trailing_slash(requested)
-    page = indexable_pages().get(path)
-    if page is not None:
-        return page
-    if is_private(path):
-        return PrivatePage(path)
     moved = move_of(path)
     if moved is not None:
         return Moved(moved)
+    page = indexable_pages().get(path)
+    known = page is not None or is_private(path)
+    if known and path != requested:
+        return Moved(path)
+    if page is not None:
+        return page
+    if known:
+        return PrivatePage(path)
     return Missing(path)

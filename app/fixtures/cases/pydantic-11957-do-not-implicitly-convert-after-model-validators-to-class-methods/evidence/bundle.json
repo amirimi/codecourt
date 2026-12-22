@@ -446,13 +446,13 @@
         ]
       }
     ],
-    "target": "licode_case",
+    "target": "codecourt_case",
     "templated": [
       "R2.tab",
       "R2.title"
     ]
   },
-  "adapter": "licode_case@1",
+  "adapter": "codecourt_case@1",
   "cuts": [
     {
       "schema_version": 1,

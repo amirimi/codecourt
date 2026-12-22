@@ -2,9 +2,9 @@
 
 It speaks GitHub's OAuth web flow with PKCE and answers `/user`, `/user/repos`, the root listing and files of each
 repository, and repository search by topic for the token it issued. The browser meets its authorize page at its
-public base, and LiCode's server reaches its token and API endpoints at an internal base. A test person is named by
+public base, and CodeCourt's server reaches its token and API endpoints at an internal base. A test person is named by
 login. A login starting `repos-down-` gets a failing repository list, one starting `user-down-` gets a failing user,
-and one starting `flaky-` gets a 502 for the first listing of each repository, so tests can prove how LiCode handles
+and one starting `flaky-` gets a 502 for the first listing of each repository, so tests can prove how CodeCourt handles
 each. Search answers a fixed count for each topic.
 
     uvicorn tests.support.github_provider:app --host 0.0.0.0 --port 9500
@@ -28,8 +28,8 @@ from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, R
 from starlette.routing import Route
 
 
-CLIENT_ID = os.environ.get("GITHUB_FAKE_CLIENT_ID", "licode-github-client")
-CLIENT_SECRET = os.environ.get("GITHUB_FAKE_CLIENT_SECRET", "licode-github-secret")
+CLIENT_ID = os.environ.get("GITHUB_FAKE_CLIENT_ID", "codecourt-github-client")
+CLIENT_SECRET = os.environ.get("GITHUB_FAKE_CLIENT_SECRET", "codecourt-github-secret")
 REDIRECT_URI = os.environ.get("GITHUB_FAKE_REDIRECT_URI", "http://127.0.0.1:8000/api/auth/github/callback")
 CODE_LIFETIME = 60
 LOGIN = re.compile(r"^[a-z0-9-]{3,39}$")
@@ -61,7 +61,7 @@ def authorize(request: Request) -> HTMLResponse:
     if params.get("client_id") != CLIENT_ID or params.get("redirect_uri") != REDIRECT_URI:
         return refuse("Unknown client or redirect URI.")
     if params.get("scope"):
-        return refuse("LiCode must ask for no scopes.")
+        return refuse("CodeCourt must ask for no scopes.")
     if params.get("code_challenge_method") != "S256":
         return refuse("PKCE S256 is required.")
     hidden = "".join(
@@ -72,7 +72,7 @@ def authorize(request: Request) -> HTMLResponse:
         "<!doctype html><title>Test GitHub</title><h1>Test GitHub</h1>"
         f'<form method="post" action="/login/oauth/decide">{hidden}'
         '<label>Login <input name="login" aria-label="GitHub login" pattern="[a-z0-9-]{3,39}"></label>'
-        '<button name="choice" value="authorize">Authorize LiCode</button>'
+        '<button name="choice" value="authorize">Authorize CodeCourt</button>'
         '<button name="choice" value="cancel">Cancel</button></form>'
     )
 
@@ -181,7 +181,7 @@ def contents(request: Request) -> JSONResponse | PlainTextResponse:
     if path not in files:
         return JSONResponse({"message": "Not Found"}, status_code=404)
     if request.headers.get("accept") != "application/vnd.github.raw":
-        return JSONResponse({"message": "LiCode must ask for the raw file."}, status_code=415)
+        return JSONResponse({"message": "CodeCourt must ask for the raw file."}, status_code=415)
     return PlainTextResponse(files[path])
 
 
@@ -201,13 +201,13 @@ TOPIC = re.compile(r"^topic:([a-z0-9][a-z0-9-]{0,49})$")
 
 
 def search_repositories(request: Request) -> JSONResponse:
-    """The number of public repositories carrying one topic, with no items, as LiCode asks for it."""
+    """The number of public repositories carrying one topic, with no items, as CodeCourt asks for it."""
     login = bearer_login(request)
     if login is None:
         return JSONResponse({"message": "Bad credentials"}, status_code=401)
     match = TOPIC.match(request.query_params.get("q", ""))
     if match is None or request.query_params.get("per_page") != "1":
-        return JSONResponse({"message": "LiCode must ask for one topic and one result."}, status_code=422)
+        return JSONResponse({"message": "CodeCourt must ask for one topic and one result."}, status_code=422)
     total = TOPIC_COUNTS.get(match.group(1), 2_000)
     return JSONResponse({"total_count": total, "incomplete_results": False, "items": []})
 
@@ -239,7 +239,7 @@ def user_repos(request: Request) -> JSONResponse:
         return JSONResponse({"message": "Bad credentials"}, status_code=401)
     query = request.query_params
     if query.get("type") != "owner" or query.get("sort") != "pushed" or query.get("per_page") != "100":
-        return JSONResponse({"message": "LiCode must ask for owned repositories, most recently pushed, 100 per page."}, status_code=422)
+        return JSONResponse({"message": "CodeCourt must ask for owned repositories, most recently pushed, 100 per page."}, status_code=422)
     if login.startswith("repos-down-"):
         return JSONResponse({"message": "Server Error"}, status_code=502)
     return JSONResponse(repositories(login))

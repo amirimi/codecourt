@@ -2,7 +2,7 @@
 
 Sign-in runs in this order. `POST /api/auth/login` records the return path and the guest credential that asked, and
 returns the provider's authorization URL. Authlib keeps state, nonce and the PKCE
-verifier in the short-lived `licode_oauth` cookie. The provider sends the browser to `GET /api/auth/callback`,
+verifier in the short-lived `codecourt_oauth` cookie. The provider sends the browser to `GET /api/auth/callback`,
 where Authlib exchanges the code and validates the ID token, and `app.accounts.sign_in` claims the guest
 and issues an account credential. The page then reads `GET /api/auth/outcome` once.
 """
@@ -53,9 +53,9 @@ from app.identity import (
 
 
 router = APIRouter(prefix="/api")
-PENDING_KEY = "licode_pending"
-OUTCOME_KEY = "licode_outcome"
-ONE_TAP_NONCE_KEY = "licode_one_tap_nonce"
+PENDING_KEY = "codecourt_pending"
+OUTCOME_KEY = "codecourt_outcome"
+ONE_TAP_NONCE_KEY = "codecourt_one_tap_nonce"
 PROVIDER_NAME = "provider"
 GOOGLE_LEGACY_ISSUER = "accounts.google.com"
 DELETE_CONFIRMATION = "delete my activity"
@@ -366,7 +366,7 @@ def export(auth: CurrentAuth, db: Database) -> JSONResponse:
     now = now_utc()
     return JSONResponse(
         export_activity(db, auth, now),
-        headers={"Content-Disposition": f'attachment; filename="licode-activity-{now:%Y%m%d}.json"'},
+        headers={"Content-Disposition": f'attachment; filename="codecourt-activity-{now:%Y%m%d}.json"'},
     )
 
 

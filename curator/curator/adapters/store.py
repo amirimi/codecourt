@@ -225,7 +225,7 @@ class FileStore:
         return tuple(sorted(found, key=lambda manifest: (manifest.started_at, manifest.id)))
 
 
-LICODE_ENVIRONMENT = "licode-environment"
+CODECOURT_ENVIRONMENT = "codecourt-environment"
 
 
 def is_model_reply(path: Path) -> bool:
@@ -256,7 +256,7 @@ def copy_journal(source: Path, target: Path) -> None:
 def copy_store(source: FileStore, target: Path, keep_replies: bool) -> FileStore:
     """A store at `target` that answers every GitHub, git and sandbox question `source` answers, with its model replies
     only when `keep_replies`. Objects never change once written, so they are linked. Journals and run records are
-    appended to, so they are copied. LiCode's interpreter is linked, and clones, environments and scratch trees stay
+    appended to, so they are copied. CodeCourt's interpreter is linked, and clones, environments and scratch trees stay
     behind, since a replay never reads them."""
     assert not target.exists(), f"{target} already exists"
     if (source.root / "objects").is_dir():
@@ -269,9 +269,9 @@ def copy_store(source: FileStore, target: Path, keep_replies: bool) -> FileStore
         if path.is_file() and (keep_replies or not (path.parent.name == "jobs" and is_model_reply(path))):
             copy_journal(path, target / path.relative_to(source.root))
     target.mkdir(parents=True, exist_ok=True)
-    environment = source.root / LICODE_ENVIRONMENT
+    environment = source.root / CODECOURT_ENVIRONMENT
     if environment.exists():
-        (target / LICODE_ENVIRONMENT).symlink_to(environment.resolve(), target_is_directory=True)
+        (target / CODECOURT_ENVIRONMENT).symlink_to(environment.resolve(), target_is_directory=True)
     return FileStore(target)
 
 

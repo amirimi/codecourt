@@ -12,8 +12,8 @@ ROW = re.compile(r"^\| `(curator [^`]+)` \|")
 PLACEHOLDER_VALUE = "1"
 
 
-def documented(licode: Path) -> list[list[str]]:
-    text = (licode / "docs" / "curator.md").read_text()
+def documented(codecourt: Path) -> list[list[str]]:
+    text = (codecourt / "docs" / "curator.md").read_text()
     section = text[text.index("### Commands\n") : text.index("### Where it runs")]
     return [found.group(1).split()[1:] for line in section.splitlines() if (found := ROW.match(line))]
 
@@ -48,13 +48,13 @@ def command_words(words: list[str]) -> list[str]:
     return named
 
 
-def test_the_docs_list_every_command_the_parser_offers(licode):
-    listed = {words[0] for words in documented(licode.root)}
+def test_the_docs_list_every_command_the_parser_offers(codecourt):
+    listed = {words[0] for words in documented(codecourt.root)}
     assert listed == {"lineage", "table", "build", "run", "replay", "status", "eval", "deliver", "record", "search"}
 
 
-def test_every_documented_row_parses_and_its_help_names_its_flags(licode, capsys):
-    rows = documented(licode.root)
+def test_every_documented_row_parses_and_its_help_names_its_flags(codecourt, capsys):
+    rows = documented(codecourt.root)
     assert rows
     for words in rows:
         argv, flags = argv_for(words)

@@ -12,8 +12,9 @@ import {isWelcome, welcomeEntry} from './welcome'
 import type {Me, Notice, Provider, SignInOutcome} from './types'
 
 export const ME_KEY = ['me'] as const
-const CHANNEL = 'licode-identity'
+const CHANNEL = 'codecourt-identity'
 const SIGN_IN_MARKER = 'signin'
+const CAMPAIGN_PREFIX = 'utm_'
 const LOGIN_PATHS: Record<Provider, string> = {google: '/api/auth/login', github: '/api/auth/github/login'}
 
 export interface Identity {
@@ -61,6 +62,13 @@ function withoutMarker(search: string) {
   const rest = params.toString()
   if (!rest) return ''
   return `?${rest}`
+}
+
+/** Where sign-in returns, without the campaign tags of the visit, which would count the same visit again. */
+function withoutCampaign(search: string) {
+  const kept = [...new URLSearchParams(search)].filter(([name]) => !name.startsWith(CAMPAIGN_PREFIX))
+  if (kept.length === 0) return ''
+  return `?${new URLSearchParams(kept).toString()}`
 }
 
 /**
@@ -138,7 +146,7 @@ export function IdentityProvider({children}: {children: ReactNode}) {
       .finally(() => setSettling(false))
   }, [settling, ownerRef])
 
-  const returnTo = `${location.pathname}${location.search}`
+  const returnTo = `${location.pathname}${withoutCampaign(location.search)}`
   const login = useMutation({
     mutationFn: (provider: Provider) =>
       requestIdentity<{authorize_url: string}>(LOGIN_PATHS[provider], {
@@ -159,8 +167,8 @@ export function IdentityProvider({children}: {children: ReactNode}) {
       requestIdentity<Me>('/api/account/delete', {method: 'POST', body: JSON.stringify({confirm})}),
   })
 
-  if (me.isPending || settling) return <Loading label="Opening LiCode" />
-  if (!current) return <Failure error={me.error ?? new Error('LiCode could not start a session.')} />
+  if (me.isPending || settling) return <Loading label="Opening CodeCourt" />
+  if (!current) return <Failure error={me.error ?? new Error('CodeCourt could not start a session.')} />
   const shown = current
 
   function settle(next: Me) {

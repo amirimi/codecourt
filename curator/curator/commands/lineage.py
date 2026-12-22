@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import UTC, date, datetime
 
-from curator.adapters.licode_contract import open_checkout
+from curator.adapters.codecourt_contract import open_checkout
 from curator.adapters.store import FileStore, WriterLock
 from curator.commands.building import function_lineage
 from curator.commands.wiring import git_over, home, policy_and_profile, standalone_table_builder
@@ -31,7 +31,7 @@ def lineage_line(index: int, lineage: Lineage, horizon: date) -> str:
 
 
 def run_table(arguments: argparse.Namespace) -> int:
-    checkout = open_checkout(arguments.licode)
+    checkout = open_checkout(arguments.codecourt)
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     run_id = f"table-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"

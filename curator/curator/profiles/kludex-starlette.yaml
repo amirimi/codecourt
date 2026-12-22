@@ -16,8 +16,7 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: starlette-requests
     paths: [starlette/datastructures.py, starlette/requests.py, starlette/responses.py, starlette/routing.py, starlette/convertors.py, starlette/formparsers.py, starlette/staticfiles.py, starlette/middleware/cors.py, starlette/middleware/trustedhost.py, starlette/middleware/sessions.py]
-    title: How Starlette reads a request
-    destination: Review Starlette changes and say how each request is parsed, routed and answered.
-    introduction: Changes to the parts of Starlette that parse requests, route them and build responses. Each shows the real code with the plumbing cut away.
-    topics: [python, starlette, http, asgi]
+    topics: [python, starlette, asgi]
+    themes:
+      http: [http, header, request, response]
 default_track: starlette-requests

@@ -99,7 +99,7 @@ def names_pull(line: str, markers: tuple[str, ...]) -> bool:
 
 
 def shown_before(sentence: str, title: str | None) -> bool:
-    """A sentence the case's title already holds, which LiCode shows before the decision."""
+    """A sentence the case's title already holds, which CodeCourt shows before the decision."""
     return title is not None and sentence in title
 
 

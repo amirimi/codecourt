@@ -12,7 +12,7 @@ from pathlib import Path
 
 from curator.adapters.git_objects import ReplayGit
 from curator.adapters.http import ReplayHttp
-from curator.adapters.licode_contract import Checkout
+from curator.adapters.codecourt_contract import Checkout
 from curator.adapters.sandbox import harness_sha256
 from curator.commands.wiring import standalone_table_builder
 from curator.adapters.store import FileStore
@@ -93,24 +93,24 @@ def reference_lineage() -> Lineage:
     return Lineage(path=document["path"], member=document["member"], changes=changes)
 
 
-def reference_finding(policy: Policy, profile: Profile, licode: Checkout) -> Finding:
+def reference_finding(policy: Policy, profile: Profile, codecourt: Checkout) -> Finding:
     """The `should_strip_auth` table replayed from its golden store, and 4718's behaviour change with 4851 as its
     consequence."""
     from_store = FileStore(LINEAGE_REFERENCE / "store")
-    builder = standalone_table_builder(from_store, policy, profile, ReplayGit(from_store, profile.repository), True, "replay", licode.harness())
+    builder = standalone_table_builder(from_store, policy, profile, ReplayGit(from_store, profile.repository), True, "replay", codecourt.harness())
     lineage = reference_lineage()
     table = builder.build(lineage, profile.window.since)
     found = next(item for item in trajectories(table, lineage, policy.lineage.chain, None) if isinstance(item, Consequence))
     return Finding(lineage=lineage, table=table, change=found)
 
 
-def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox, profile: Profile, policy: Policy, licode: Checkout) -> Reference:
+def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox, profile: Profile, policy: Policy, codecourt: Checkout) -> Reference:
     """Assembles the episode from the seed alone, observes the table, and attributes the table's discriminating rows."""
     store = FileStore(scratch / "store")
     shutil.copytree(golden, store.root)
     sources = sources_over(ReplayHttp(store), store, git, policy, profile)
     meter = Meter(limits=policy.budget, price=policy.price(), stopwatch=no_time)
-    assembled = assemble(SEED, reference_finding(policy, profile, licode), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, meter, None)
+    assembled = assemble(SEED, reference_finding(policy, profile, codecourt), REGISTRY.seeded_by("fixed"), store, sandbox, sources, git, profile, policy, meter, None)
     episode = assembled
     if isinstance(assembled, Assembled):
         assert not assembled.stopped, assembled.stopped
@@ -123,5 +123,5 @@ def run_reference(golden: Path, scratch: Path, git: GitObjects, sandbox: Sandbox
     return Reference(episode=episode, table=table, controls=controls)
 
 
-def harness(licode: Checkout) -> str:
-    return harness_sha256(licode.harness())
+def harness(codecourt: Checkout) -> str:
+    return harness_sha256(codecourt.harness())

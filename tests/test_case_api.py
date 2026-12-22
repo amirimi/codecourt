@@ -43,13 +43,13 @@ def submit(browser: Browser, case_key: str, direction: str, attempt_id: str | No
 
 
 def acknowledge(browser: Browser, attempt_id: str, zone: str = "UTC", expected: int = 200) -> dict:
-    response = browser.post(f"/api/attempts/{attempt_id}/seen", headers={"X-LiCode-Timezone": zone})
+    response = browser.post(f"/api/attempts/{attempt_id}/seen", headers={"X-CodeCourt-Timezone": zone})
     assert response.status_code == expected, response.text
     return response.json()
 
 
 def progress(browser: Browser, zone: str = "UTC") -> dict:
-    response = browser.get(f"/api/journeys/{JOURNEY}", headers={"X-LiCode-Timezone": zone})
+    response = browser.get(f"/api/journeys/{JOURNEY}", headers={"X-CodeCourt-Timezone": zone})
     assert response.status_code == 200, response.text
     return response.json()["progress"]
 
@@ -341,12 +341,16 @@ def test_the_export_holds_case_attempts_with_their_note_and_deletion_removes_the
         delete_owners(owner_id)
 
 
-def test_no_payload_names_a_challenge_the_learner_has_not_reached(learner):
+def test_only_the_public_catalog_names_a_challenge_the_learner_has_not_reached(learner):
     unreached = CASES[2:]
-    for path in ("/api/home", "/api/journeys", f"/api/journeys/{JOURNEY}", f"/api/cases/{FIRST}"):
+    for path in ("/api/home", f"/api/journeys/{JOURNEY}", f"/api/cases/{FIRST}"):
         text = learner.get(path).text
         for key in unreached:
             assert key not in text, (path, key)
+    summary = next(entry for entry in learner.get("/api/journeys").json()["journeys"] if entry["key"] == JOURNEY)
+    assert [case["key"] for case in summary["cases"]] == list(CASES)
+    assert "entry_url" not in summary
+    assert [step["key"] for step in summary["progress"]["steps"]] == [FIRST]
     progress = learner.get(f"/api/journeys/{JOURNEY}").json()["progress"]
     assert progress["total"] == len(CASES)
     assert [(step["key"], step["state"]) for step in progress["steps"]] == [(FIRST, "next")]
@@ -359,11 +363,11 @@ def test_no_payload_names_a_challenge_the_learner_has_not_reached(learner):
 
 def test_entering_a_journey_opens_its_first_uncalled_challenge_and_old_addresses_go_nowhere_else(learner):
     summary = next(entry for entry in learner.get("/api/journeys").json()["journeys"] if entry["key"] == JOURNEY)
-    assert summary["entry_url"] == f"/cases/{FIRST}"
+    assert summary["progress"]["next"]["url"] == f"/cases/{FIRST}"
     attempt = submit(learner, FIRST, a_direction(FIRST))["attempt"]
     acknowledge(learner, attempt["id"])
     summary = next(entry for entry in learner.get("/api/journeys").json()["journeys"] if entry["key"] == JOURNEY)
-    assert summary["entry_url"] == f"/cases/{CASES[1]}"
+    assert summary["progress"]["next"]["url"] == f"/cases/{CASES[1]}"
     assert learner.get(f"/api/tracks/{JOURNEY}").status_code == 404
     assert learner.get("/api/archive").status_code == 404
 

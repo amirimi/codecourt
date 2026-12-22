@@ -56,7 +56,7 @@ def drawn_and_changed(store: CaseStore, forge: Forge, records: Records) -> tuple
 
 
 def deliver(store: CaseStore, forge: Forge, check: FixtureCheck, records: Records, today: date) -> str:
-    """Check the fixtures as LiCode does, then commit up to three drawn cases, each on its own, on a branch of their own
+    """Check the fixtures as CodeCourt does, then commit up to three drawn cases, each on its own, on a branch of their own
     from the latest main, and open one pull request. The working tree returns to the branch it started on, holding the
     drafts still to deliver."""
     ready = drawn_and_changed(store, forge, records)

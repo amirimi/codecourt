@@ -19,7 +19,7 @@ function heldNetwork() {
         url,
         answer: async (body, owner, status = 200) => {
           const headers = new Headers()
-          if (owner) headers.set('X-LiCode-Owner', owner)
+          if (owner) headers.set('X-CodeCourt-Owner', owner)
           await act(async () => resolve(new Response(JSON.stringify(body), {status, headers})))
         },
       })

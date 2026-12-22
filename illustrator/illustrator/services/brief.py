@@ -15,7 +15,7 @@ from illustrator.layout.geometry import DETAIL_CHAR, LABEL_CHAR, room, slot_widt
 
 SAVED_SOURCE_CHARACTERS = 4_000
 
-PLAN_INSTRUCTIONS = """You plan the illustration for one LiCode practice case.
+PLAN_INSTRUCTIONS = """You plan the illustration for one CodeCourt practice case.
 
 A learner reads a real code change, steps through your drawing of what the code does, then chooses one of four
 directions for the change. Only after that call does the page reveal the case's Unwind: what became of the change,
@@ -58,7 +58,7 @@ The rulebook follows. Every rule applies.
 
 """
 
-REVIEW_INSTRUCTIONS = """You review the plan for one LiCode practice case's illustration against the rulebook below.
+REVIEW_INSTRUCTIONS = """You review the plan for one CodeCourt practice case's illustration against the rulebook below.
 Another request wrote the plan. You see the case and the plan.
 
 For each of these rules, answer once: {rules}. Answer "yes" when the plan follows the rule, "no" when it breaks it,

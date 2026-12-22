@@ -1,39 +1,118 @@
+about:
+  heading: About CodeCourt
+  sections:
+    - paragraphs:
+        - "CodeCourt is a free, open-source platform for practicing code review. Decide whether you would merge a change, then compare your reasoning with the project's record."
+        - "[Amir Karimi](https://github.com/amirimi) made CodeCourt in 2026 and runs it at codecourt.org. Its [source code](https://github.com/amirimi/codecourt) is public under the MIT License."
+    - heading: Trying it
+      paragraphs:
+        - "Open [a first exercise](/cases/netrc-hostname-lookup) and make your call. A guest can read every case and prepare an answer. Submitting the answer and seeing what happened takes a free Google or GitHub sign-in. No answer is graded."
+        - "The [worked example](/how-to-practice-code-review) shows one review from the contract to the comment."
+    - heading: Where the cases come from
+      paragraphs:
+        - "The cases in [Cancel cleanly](/journeys/cancel-cleanly) and [Keys that cross tenants](/journeys/tenant-profile-cache) use invented services. Every other case adapts a public change from an open-source project, trimmed to the code the decision needs."
+        - "An adapted case links the files its project changed. A quote appears in a case only when an automated check finds the same words in the saved copy of its source. A report on a case goes to Amir."
+how-to-practice-code-review:
+  heading: How to practice code review
+  author: Amir Karimi
+  updated: 2026-12-23
+  sections:
+    - paragraphs:
+        - "Take one small change. Write down what the code must do, decide whether you would merge it, then check that decision with inputs you trace by hand. The helper below is invented for this page."
+    - heading: 1. State the contract
+      paragraphs:
+        - "`call_with_retries(operation, retries)` calls an operation that can time out. The old contract read `retries` as the total number of attempts. The new contract allows one attempt plus `retries` more, and the last timeout reaches the caller."
+    - heading: 2. Read the diff
+      paragraphs:
+        - label: retry.py
+          code: |2
+             def call_with_retries(operation, retries):
+            -    for attempt in range(retries):
+            +    for attempt in range(retries + 1):
+                     try:
+                         return operation()
+                     except TimeoutError:
+            -            if attempt == retries - 1:
+            +            if attempt == retries:
+                             raise
+    - heading: 3. Decide before you read on
+      paragraphs:
+        - "Would you merge it, narrow it, keep the old code or hold it for more evidence? Write one sentence with your reason."
+    - heading: 4. Trace the boundary
+      paragraphs:
+        - "Use an operation that always times out. With `retries=0` the old loop never runs, so the function returns `None` and the caller sees no failure. The new loop runs once and raises."
+        - "With `retries=3` the old code makes three attempts. The new code makes four, which are attempts 0, 1, 2 and 3, and raises on the last. Both edits are needed. Changing only the `range` would raise after the third attempt, and `retries=0` would still return `None`."
+    - heading: 5. Write the test that proves it
+      paragraphs:
+        - label: test_retry.py
+          code: |2
+            @pytest.mark.parametrize("retries, attempts", [(0, 1), (3, 4)])
+            def test_a_failing_operation_runs_once_plus_its_retries(retries, attempts):
+                operation = Mock(side_effect=TimeoutError)
+                with pytest.raises(TimeoutError):
+                    call_with_retries(operation, retries)
+                assert operation.call_count == attempts
+    - heading: 6. Leave a comment someone can act on
+      paragraphs:
+        - "\"The new count matches the contract. With `retries=0` the old code returned `None` without calling the operation, so please add the `(0, 1)` and `(3, 4)` cases before merging. Existing callers will now make one more attempt than they asked for. Do any of them pass a total?\""
+    - heading: What would change the verdict
+      paragraphs:
+        - "If callers rely on `retries` as a hard cap on total attempts, the old name was wrong and the old loop was right. Rename the parameter to `max_attempts` and refuse 0. If the operation charges a card, hold the change until it is safe to repeat."
+    - heading: Try two real changes
+      paragraphs:
+        - "[Requests and `.netrc`](/cases/netrc-hostname-lookup) asks you to follow a value to the server that receives it. [Kubernetes Events](/cases/kubernetes-bounded-event-workers) asks what order a pool of workers can keep."
+    - heading: "Exercise for a class: TaskGroup or gather"
+      anchor: exercise
+      paragraphs:
+        - "This is an authored example, about 12 minutes long, and it needs no sign-in to discuss. Print this page or open [the case](/cases/taskgroup-batch) to see the whole change."
+        - "Requirement C4: a batch that fails stops the rest of its work before it reports the failure."
+        - label: service/batch.py
+          code: |2
+             async def run_batch(workers, audit):
+            -    return await asyncio.gather(*(run_request(worker, audit) for worker in workers))
+            +    async with asyncio.TaskGroup() as group:
+            +        tasks = [group.create_task(run_request(worker, audit)) for worker in workers]
+            +    return [task.result() for task in tasks]
+        - "Read the requirement and the diff for two minutes. Take four minutes to trace a batch of three workers in which the second one fails. Compare your proposals for three minutes, then spend three on the test."
+        - "Question: for each version, what are the other two workers doing when the caller sees the error?"
+        - "My decision, and the line it rests on: ______________________________"
+        - "The test that would fail if I am wrong: ______________________________"
 contact:
   heading: Contact us
   sections:
     - paragraphs:
-        - "Amir Karimi runs LiCode. Write to [licode@agentfolio.cloud](mailto:licode@agentfolio.cloud) about anything, including a security problem."
+        - "Amir Karimi runs CodeCourt. Write to [hello@codecourt.org](mailto:hello@codecourt.org) about anything, including a security problem."
         - "To report a mistake in a case, use the flag on its result."
 privacy:
   heading: Privacy
   updated: 2026-11-27
   sections:
-    - heading: What LiCode keeps
+    - heading: What CodeCourt keeps
       paragraphs:
-        - "For a guest, LiCode keeps steps such as opening a case, under a random cookie. With an account it also keeps calls, notes, reports and chosen topics."
+        - "For a guest, CodeCourt keeps steps such as opening a case, under a random cookie. With an account it also keeps calls, notes, reports and chosen topics."
         - "From Google it keeps your account ID, name, email and the address of your photo. From GitHub it keeps the same, your login, and the names, languages, topics, stars, last push and direct dependencies of your public repositories. It keeps no GitHub token and never asks for private code."
     - heading: Cookies
       paragraphs:
         - "Cookies keep you signed in or remember a guest. Your browser also stores a call you are preparing and your display settings. There are no advertising or tracking cookies."
     - heading: Services involved
       paragraphs:
-        - "Cloudflare carries the traffic. Google and GitHub handle sign-in, and a guest's page can load Google's sign-in prompt. LiCode counts visits without cookies on its own server. Sentry, in the EU, receives error reports without your identity, IP address or answers. Server logs can hold an IP address when a request fails, and old entries are overwritten."
-        - "LiCode does not sell your data."
+        - "Cloudflare carries the traffic. Google and GitHub handle sign-in, and a guest's page can load Google's sign-in prompt. CodeCourt counts visits without cookies on its own server. Sentry, in the EU, receives error reports without your identity, IP address or answers. Server logs can hold an IP address when a request fails, and old entries are overwritten."
+        - "CodeCourt does not sell your data."
     - heading: Your control
       paragraphs:
-        - "Settings, under Data and privacy, downloads your records and deletes them from LiCode's database. For anything else, write to [licode@agentfolio.cloud](mailto:licode@agentfolio.cloud)."
+        - "Settings, under Data and privacy, downloads your records and deletes them from CodeCourt's database. For anything else, write to [hello@codecourt.org](mailto:hello@codecourt.org)."
 terms:
   heading: Terms
   updated: 2026-11-25
   sections:
-    - heading: Using LiCode
+    - heading: Using CodeCourt
       paragraphs:
-        - "LiCode is free and run by Amir Karimi. It is for practice and comes as it is, so it can contain mistakes, change or go offline. Check its content before you rely on it at work."
+        - "CodeCourt is free and run by Amir Karimi. It is for practice and comes as it is, so it can contain mistakes, change or go offline. Check its content before you rely on it at work."
         - "Do not attack it, overload it, or use another person's account."
     - heading: Content
       paragraphs:
-        - "Code and quotes from other projects belong to their authors, under their own licenses. Each adapted case links its source. What you write stays yours, and LiCode stores it so it can show it back to you and handle your reports."
+        - "Code and quotes from other projects belong to their authors, under their own licenses. Each adapted case links its source. What you write stays yours, and CodeCourt stores it so it can show it back to you and handle your reports."
     - heading: Accounts and changes
       paragraphs:
-        - "You can delete your account in Settings at any time. An account used to harm LiCode or other people may be closed. New terms appear on this page with a new date."
-        - "Questions go to [licode@agentfolio.cloud](mailto:licode@agentfolio.cloud)."
+        - "You can delete your account in Settings at any time. An account used to harm CodeCourt or other people may be closed. New terms appear on this page with a new date."
+        - "Questions go to [hello@codecourt.org](mailto:hello@codecourt.org)."

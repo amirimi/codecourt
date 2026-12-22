@@ -1,4 +1,4 @@
-"""The rule behind a person's suggestions, on small examples and against the tags LiCode ships."""
+"""The rule behind a person's suggestions, on small examples and against the tags CodeCourt ships."""
 
 from types import SimpleNamespace
 

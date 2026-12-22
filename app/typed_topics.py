@@ -1,7 +1,7 @@
 """A topic a person types: its canonical tag, or why it is refused, and the known tag a typo most likely meant.
 
 Typed text is trimmed, lowercased and folded through the alias table, exactly as a repository tag is. Text outside
-GitHub's topic format, or a stop word, is refused. A tag LiCode knows is taken as it is. LiCode knows GitHub's featured
+GitHub's topic format, or a stop word, is refused. A tag CodeCourt knows is taken as it is. CodeCourt knows GitHub's featured
 topics, the targets of its alias table and every tag it has counted. Any other tag gets the known tag fewest edits
 away, at most `SUGGESTION_EDITS`, as a suggestion, the first by name on a tie. The person decides between the two.
 Nothing here asks GitHub.

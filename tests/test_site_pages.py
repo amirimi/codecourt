@@ -1,12 +1,18 @@
+from unittest.mock import Mock
+
 import httpx
 import pytest
 
 from app.addresses import CasePage, SitePage, address_of, indexable_pages
+from app.practice import find_case
 from app.search_copy import site_page_title
 from app.search_pages import search_page
 from app.site_pages import (
     CONTACT_ADDRESS,
     SITE_PAGE_KEYS,
+    WRITTEN_KEYS,
+    CodeBlock,
+    Paragraph,
     Segment,
     SitePageError,
     parse_pages,
@@ -15,16 +21,19 @@ from app.site_pages import (
     site_pages,
 )
 from tests.support.browser import BASE_URL
-from tests.support.tags import read
+from tests.support.tags import plain, read
 
 
 WITH_FOOTER = [page.path for page in indexable_pages().values() if not isinstance(page, CasePage)]
 FOOTER_LINKS = ("/about", "/contact", "/privacy", "/terms")
 PERSONAL_MAIL = "gmail.com"
+POLICY_PAGES = ("contact", "privacy", "terms")
+GUIDE = "how-to-practice-code-review"
 
 
 def every_segment(key: str) -> list[Segment]:
-    return [segment for section in site_pages()[key].sections for paragraph in section.paragraphs for segment in paragraph]
+    blocks = [block for section in site_pages()[key].sections for block in section.blocks]
+    return [segment for block in blocks if isinstance(block, Paragraph) for segment in block.segments]
 
 
 @pytest.mark.parametrize("key", SITE_PAGE_KEYS)
@@ -40,12 +49,15 @@ def test_the_server_text_holds_every_word_the_payload_does(key):
     assert payload["heading"] in text
     for section in payload["sections"]:
         assert section["heading"] is None or section["heading"] in text
-        for paragraph in section["paragraphs"]:
-            assert "".join(segment["text"] for segment in paragraph) in text
+        for block in section["blocks"]:
+            if block["kind"] == "paragraph":
+                assert plain("".join(segment["text"] for segment in block["segments"])) in text
+            else:
+                assert plain(block["code"]) in text and block["label"] in text
 
 
-@pytest.mark.parametrize("key", SITE_PAGE_KEYS)
-def test_every_site_page_gives_the_contact_address_and_no_personal_one(key):
+@pytest.mark.parametrize("key", POLICY_PAGES)
+def test_every_policy_page_gives_the_contact_address_and_no_personal_one(key):
     found = every_segment(key)
     assert any(segment.href == f"mailto:{CONTACT_ADDRESS}" for segment in found)
     assert all(PERSONAL_MAIL not in segment.text for segment in found)
@@ -73,11 +85,59 @@ def test_a_link_to_an_unsafe_target_is_refused(target):
 
 
 def test_every_page_must_be_written_and_no_other():
-    written = {"heading": "H", "sections": [{"paragraphs": ["p"]}]}
+    written = {key: {"heading": "H", "sections": [{"paragraphs": ["p"]}]} for key in WRITTEN_KEYS}
+    assert parse_pages(written)["contact"].sections[0].blocks == (Paragraph((Segment("p", None),)),)
     with pytest.raises(SitePageError, match="contact"):
-        parse_pages({"privacy": written, "terms": written})
+        parse_pages({key: page for key, page in written.items() if key != "contact"})
     with pytest.raises(SitePageError, match="extra"):
-        parse_pages({"contact": written, "privacy": written, "terms": written, "extra": written})
+        parse_pages({**written, "extra": written["contact"]})
+
+
+def test_the_guide_shows_a_whole_worked_example_with_its_author_and_date():
+    guide = site_pages()[GUIDE]
+    assert guide.author == "Amir Karimi" and guide.updated is not None
+    diff, test = [block for section in guide.sections for block in section.blocks if isinstance(block, CodeBlock)][:2]
+    assert "+    for attempt in range(retries + 1):" in diff.code
+    assert "(0, 1), (3, 4)" in test.code
+    exercises = {segment.href for segment in every_segment(GUIDE) if segment.href is not None and segment.href.startswith("/cases/")}
+    assert len(exercises) >= 2
+
+
+def patched(diff: str) -> str:
+    return "\n".join(line[1:] for line in diff.splitlines() if not line.startswith("-"))
+
+
+def original(diff: str) -> str:
+    return "\n".join(line[1:] for line in diff.splitlines() if not line.startswith("+"))
+
+
+@pytest.mark.parametrize(
+    "side, retries, calls, raises",
+    [(original, 0, 0, False), (original, 3, 3, True), (patched, 0, 1, True), (patched, 3, 4, True)],
+)
+def test_the_guides_trace_is_what_its_code_does(side, retries, calls, raises):
+    code = next(block.code for section in site_pages()[GUIDE].sections for block in section.blocks if isinstance(block, CodeBlock))
+    names: dict[str, object] = {}
+    exec(side(code), names)
+    operation = Mock(side_effect=TimeoutError)
+    helper = names["call_with_retries"]
+    assert callable(helper)
+    if raises:
+        with pytest.raises(TimeoutError):
+            helper(operation, retries)
+    else:
+        assert helper(operation, retries) is None
+    assert operation.call_count == calls
+
+
+def test_the_class_exercise_has_its_own_address_and_gives_no_answer():
+    exercise = next(section for section in site_pages()[GUIDE].sections if section.anchor == "exercise")
+    case = find_case("taskgroup-batch")
+    assert case is not None
+    words = " ".join(segment.text for block in exercise.blocks if isinstance(block, Paragraph) for segment in block.segments)
+    assert case.lesson not in words
+    assert all(event.text not in words for event in case.unwind)
+    assert 'id="exercise"' in search_page(f"/{GUIDE}").visible
 
 
 @pytest.mark.parametrize("path", WITH_FOOTER)

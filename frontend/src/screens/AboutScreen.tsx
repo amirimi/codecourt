@@ -3,11 +3,10 @@ import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
-import {InlineCode} from '../components/journey/InlineCode'
+import {SitePageSections} from '../components/SitePageSections'
+import {CaseLinks} from '../components/journey/CaseLinks'
 import type {AboutJourney, AboutResponse} from '../types'
 import {ABOUT_TITLE, useDocumentTitle} from '../pageTitle'
-
-const OWNER_URL = 'https://github.com/amirimi'
 
 function JourneyCases({journey}: {journey: AboutJourney}) {
   const headingId = `about-${journey.key}`
@@ -16,20 +15,12 @@ function JourneyCases({journey}: {journey: AboutJourney}) {
       <h2 className="corpus-heading" id={headingId}>
         <InternalLink to={journey.url}>{journey.title}</InternalLink>
       </h2>
-      <ul className="about-cases">
-        {journey.cases.map((entry) => (
-          <li key={entry.key}>
-            <InternalLink to={entry.url}>
-              <InlineCode text={entry.title} />
-            </InternalLink>
-          </li>
-        ))}
-      </ul>
+      <CaseLinks cases={journey.cases} />
     </section>
   )
 }
 
-/** What LiCode is, who made it, and every case by title. No title says how its change turned out. */
+/** What CodeCourt is, who runs it, and every case by title. */
 export function AboutScreen() {
   const {data, error, loading} = useApi<AboutResponse>('/api/about')
   useDocumentTitle(ABOUT_TITLE)
@@ -40,15 +31,9 @@ export function AboutScreen() {
     <PublicationLayout width="large">
       <PageLayout.Content>
         <Stack gap="spacious">
-          <Stack as="header" gap="normal">
-            <h1 className="display display-large">About LiCode</h1>
-            <p className="lede">
-              LiCode is a code review practice site. Each case is a change you read, decide on, and then see the outcome of. Most are real
-              pull requests from open-source projects, and the rest are written for LiCode or adapted from real bugs.
-            </p>
-            <p className="note measure">
-              <a href={OWNER_URL}>Amir Karimi</a> made LiCode in 2026. It is unrelated to Licode, the open-source WebRTC project.
-            </p>
+          <Stack gap="normal">
+            <h1 className="display display-large">{data.page.heading}</h1>
+            <SitePageSections sections={data.page.sections} />
           </Stack>
           {data.journeys.map((journey) => (
             <JourneyCases key={journey.key} journey={journey} />

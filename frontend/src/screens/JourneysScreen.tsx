@@ -2,6 +2,8 @@ import {PageLayout, Stack} from '@primer/react'
 import {useApi} from '../api'
 import {Failure, Loading} from '../components/AsyncState'
 import {PublicationLayout} from '../components/PageShell'
+import {InternalLink} from '../components/InternalLink'
+import {CaseLinks} from '../components/journey/CaseLinks'
 import {JourneyEntry} from '../components/journey/JourneyEntry'
 import type {JourneysResponse} from '../types'
 import {JOURNEYS_TITLE, useDocumentTitle} from '../pageTitle'
@@ -17,8 +19,12 @@ export function JourneysScreen() {
     <PublicationLayout width="xlarge">
       <PageLayout.Header>
         <Stack gap="condensed">
-          <h1 className="display display-hero">Make the call, then see what happened.</h1>
-          <p className="lede">Each journey is a run of related changes, taken one call at a time.</p>
+          <h1 className="display display-hero">Code review exercises</h1>
+          <p className="lede">
+            Each journey is a run of related changes, taken one call at a time.{' '}
+            <InternalLink to="/how-to-practice-code-review">See a worked example</InternalLink> or{' '}
+            <a href="/cases.atom">subscribe to new cases</a>.
+          </p>
         </Stack>
       </PageLayout.Header>
 
@@ -26,7 +32,9 @@ export function JourneysScreen() {
         <Stack gap="normal">
           {data.journeys.map((summary) => (
             <div className="archive-journey" key={summary.key}>
-              <JourneyEntry summary={summary} emphasis="quiet" others={[]} />
+              <JourneyEntry summary={summary} emphasis="quiet" others={[]}>
+                <CaseLinks cases={summary.cases} />
+              </JourneyEntry>
             </div>
           ))}
         </Stack>

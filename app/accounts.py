@@ -1,7 +1,7 @@
 """Accounts, the identities that reach them, and moving a guest's work into one.
 
 An account holds at most one identity per provider. A sign-in finds the account through the identity, creating
-both on a first sign-in, and LiCode never joins accounts by email. A GitHub identity joins an existing account only
+both on a first sign-in, and CodeCourt never joins accounts by email. A GitHub identity joins an existing account only
 through `connect_github`, while that account is signed in.
 
 A sign-in runs as one transaction. It locks the identity row, the account row, then its owner row, then the guest

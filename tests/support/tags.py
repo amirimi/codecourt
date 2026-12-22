@@ -49,6 +49,8 @@ class Document(HTMLParser):
             self.canonicals.append(values["href"])
         if tag == "script":
             self.script_type = values.get("type", "")
+        if tag == "h1":
+            self.headings.append("")
         if tag not in VOID:
             self.stack.append((tag, values.get("class") == "gated"))
         if tag == "a":
@@ -71,8 +73,8 @@ class Document(HTMLParser):
         if tag == "title":
             self.titles.append(data)
             return
-        if tag == "h1":
-            self.headings.append(data)
+        if "h1" in [open_tag for open_tag, _ in self.stack]:
+            self.headings[-1] += data
         if self.gated:
             self.gated_parts.append(data)
         else:

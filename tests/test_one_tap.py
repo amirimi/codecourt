@@ -69,4 +69,4 @@ def test_a_credential_without_this_browsers_nonce_is_refused_and_a_nonce_works_o
 
 
 def test_the_page_learns_whether_one_tap_can_be_offered(guest):
-    assert guest.me["one_tap_client_id"] == "licode-test-client"
+    assert guest.me["one_tap_client_id"] == "codecourt-test-client"

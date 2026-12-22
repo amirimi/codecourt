@@ -199,7 +199,7 @@ def test_the_claude_code_route_stops_when_the_binary_is_not_on_path(policy, monk
 
 
 def test_every_command_that_calls_the_model_takes_via_and_it_defaults_to_openrouter():
-    for command in (["build", "p", "f", "--tree", "t", "--licode", "l"], ["run", "p", "--tree", "t", "--licode", "l"], ["eval", "r"], ["record", "reference", "--licode", "l"]):
+    for command in (["build", "p", "f", "--tree", "t", "--codecourt", "l"], ["run", "p", "--tree", "t", "--codecourt", "l"], ["eval", "r"], ["record", "reference", "--codecourt", "l"]):
         assert parser().parse_args(command).via == "openrouter"
         assert parser().parse_args([*command, "--via", "claude-code"]).via == "claude-code"
 

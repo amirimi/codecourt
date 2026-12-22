@@ -1,8 +1,8 @@
 key: uvicorn-server
-title: How Uvicorn serves a request
-destination: Review Uvicorn changes and say what the server reads, sends or restarts.
-introduction: Changes to the parts of Uvicorn that read requests, send responses and keep the server running. Each shows the
-  real code with the plumbing cut away.
+title: What makes Uvicorn reload
+destination: Say which file changes restart a development server.
+introduction: With reload on, Uvicorn compares the modification times of the files it watches and restarts when one is newer.
+  This change widens the watch from Python files to every file whose name does not start with a dot.
 service:
 - name: should_restart
   signature: 'def should_restart(self):'
@@ -16,7 +16,6 @@ topics:
 - python
 - uvicorn
 - asgi
-- http
 next_step:
   label: Review historical changes
   url: /journeys

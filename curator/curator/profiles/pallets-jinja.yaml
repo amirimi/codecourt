@@ -16,8 +16,6 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: jinja-templates
     paths: [src/jinja2/environment.py, src/jinja2/compiler.py, src/jinja2/lexer.py, src/jinja2/parser.py, src/jinja2/filters.py, src/jinja2/runtime.py]
-    title: How Jinja renders a template
-    destination: Review Jinja changes and say what each template renders.
-    introduction: Changes to the parts of Jinja that read a template, compile it and render it. Each shows the real code with the plumbing cut away.
     topics: [python, jinja, templates]
+    themes: {}
 default_track: jinja-templates

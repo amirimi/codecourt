@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from curator.adapters.go_sandbox import DockerGoRunner, DockerModules, RecordedModules, go_observations, go_run_key
-from curator.adapters.licode_case import loader_language
+from curator.adapters.codecourt_case import loader_language
 from curator.adapters.store import FileStore
 from curator.adapters.tests_sandbox import RecordedTestRunner, SuiteReport, SuiteResult
 from curator.domain.budget import no_time

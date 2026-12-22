@@ -157,9 +157,9 @@ def page_tags(monitoring: Monitoring | None) -> str:
     release = escape(monitoring.release, quote=True)
     environment = escape(monitoring.environment, quote=True)
     return (
-        f'<meta name="licode-monitoring-dsn" content="{dsn}">\n'
-        f'  <meta name="licode-release" content="{release}">\n'
-        f'  <meta name="licode-environment" content="{environment}">'
+        f'<meta name="codecourt-monitoring-dsn" content="{dsn}">\n'
+        f'  <meta name="codecourt-release" content="{release}">\n'
+        f'  <meta name="codecourt-environment" content="{environment}">'
     )
 
 
@@ -234,7 +234,7 @@ async def tunnel(request: Request) -> Response:
         raise HTTPException(status_code=429, detail="Too many reports from this browser.")
     envelope = await read_envelope(request)
     if not same_project(envelope_dsn(envelope), monitoring.web_dsn):
-        raise HTTPException(status_code=403, detail="This report is not addressed to LiCode.")
+        raise HTTPException(status_code=403, detail="This report is not addressed to CodeCourt.")
     try:
         status = await forward(envelope, monitoring)
     except httpx.HTTPError as failure:

@@ -16,8 +16,8 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: aiohttp-connections
     paths: [aiohttp/client_proto.py, aiohttp/client_reqrep.py, aiohttp/_websocket/reader_py.py, aiohttp/_cookie_helpers.py, aiohttp/web_urldispatcher.py]
-    title: What aiohttp sends and reads
-    destination: Review aiohttp changes and say what each side of the connection sends, reads or routes.
-    introduction: Changes to the parts of aiohttp that build requests, read responses and WebSocket frames, and match URLs to handlers. Each shows the real code with the plumbing cut away.
-    topics: [python, aiohttp, asyncio, http, websocket]
+    topics: [python, aiohttp, asyncio]
+    themes:
+      http: [http, header, cookie]
+      websocket: [websocket, frame]
 default_track: aiohttp-connections

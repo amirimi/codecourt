@@ -3,7 +3,7 @@
     python -m app.migrate
 
 A database with an Alembic version upgrades to head. An empty database is created from the baseline and upgraded.
-A database created by an earlier release, with LiCode's tables but no version, first gets the column alignments
+A database created by an earlier release, with CodeCourt's tables but no version, first gets the column alignments
 those releases ran at start, is then compared with the frozen baseline, and is stamped at the baseline only if
 nothing differs. Any difference stops the run with a report and changes nothing further. A PostgreSQL advisory
 lock keeps two migrators from running at once.
@@ -142,9 +142,9 @@ def main() -> None:
     try:
         revision = migrate(engine)
     except BaselineMismatch as mismatch:
-        print(f"licode-migrate: {mismatch}", file=sys.stderr)
+        print(f"codecourt-migrate: {mismatch}", file=sys.stderr)
         raise SystemExit(1) from mismatch
-    print(f"licode-migrate: the database is at {revision}.")
+    print(f"codecourt-migrate: the database is at {revision}.")
 
 
 if __name__ == "__main__":

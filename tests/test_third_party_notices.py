@@ -10,7 +10,7 @@ from app.practice import FIXTURES
 ROOT = Path(__file__).parent.parent
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
 LICENSES = ROOT / "licenses"
-WRITTEN_FOR_LICODE = "example/"
+WRITTEN_FOR_CODECOURT = "example/"
 ROW = re.compile(r"^\| `(?P<repository>[^`]+)` \| (?P<spdx>[^|]+?) \|", re.MULTILINE)
 
 
@@ -20,7 +20,7 @@ def noticed_repositories() -> dict[str, str]:
 
 def copied_repositories() -> frozenset[str]:
     repositories = (yaml.safe_load(path.read_text())["repository"] for path in (FIXTURES / "cases").glob("*/case.yaml"))
-    return frozenset(repository for repository in repositories if not repository.startswith(WRITTEN_FOR_LICODE))
+    return frozenset(repository for repository in repositories if not repository.startswith(WRITTEN_FOR_CODECOURT))
 
 
 def licence_folder(repository: str) -> Path:

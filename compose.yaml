@@ -9,11 +9,11 @@ services:
     logging: *logging
     image: postgres:16
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-licode}
-      POSTGRES_USER: ${POSTGRES_USER:-licode}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-licode}
+      POSTGRES_DB: ${POSTGRES_DB:-codecourt}
+      POSTGRES_USER: ${POSTGRES_USER:-codecourt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codecourt}
     volumes:
-      - licode-data:/var/lib/postgresql/data
+      - codecourt-data:/var/lib/postgresql/data
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
@@ -27,15 +27,15 @@ services:
 
   migrate:
     logging: *logging
-    image: licode:${RELEASE:-dev}
+    image: codecourt:${RELEASE:-dev}
     pull_policy: never
     command: ["python", "-m", "app.migrate"]
     depends_on:
       database:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-licode}:${POSTGRES_PASSWORD:-licode}@database:5432/${POSTGRES_DB:-licode}
-      LICODE_ENVIRONMENT: ${LICODE_ENVIRONMENT:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-codecourt}:${POSTGRES_PASSWORD:-codecourt}@database:5432/${POSTGRES_DB:-codecourt}
+      CODECOURT_ENVIRONMENT: ${CODECOURT_ENVIRONMENT:-production}
     read_only: true
     cap_drop:
       - ALL
@@ -48,25 +48,25 @@ services:
   app:
     logging: *logging
     build: .
-    image: licode:${RELEASE:-dev}
+    image: codecourt:${RELEASE:-dev}
     depends_on:
       database:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-licode}:${POSTGRES_PASSWORD:-licode}@database:5432/${POSTGRES_DB:-licode}
-      LICODE_ENVIRONMENT: ${LICODE_ENVIRONMENT:-production}
-      LICODE_PUBLIC_ORIGIN: ${LICODE_PUBLIC_ORIGIN:-}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-codecourt}:${POSTGRES_PASSWORD:-codecourt}@database:5432/${POSTGRES_DB:-codecourt}
+      CODECOURT_ENVIRONMENT: ${CODECOURT_ENVIRONMENT:-production}
+      CODECOURT_PUBLIC_ORIGIN: ${CODECOURT_PUBLIC_ORIGIN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      LICODE_SESSION_SECRET: ${LICODE_SESSION_SECRET:-}
-      LICODE_UMAMI_WEBSITE_ID: ${LICODE_UMAMI_WEBSITE_ID:-}
-      LICODE_API_DSN: ${LICODE_API_DSN:-}
-      LICODE_WEB_DSN: ${LICODE_WEB_DSN:-}
-      LICODE_RELEASE: ${RELEASE:-dev}
+      CODECOURT_SESSION_SECRET: ${CODECOURT_SESSION_SECRET:-}
+      CODECOURT_UMAMI_WEBSITE_ID: ${CODECOURT_UMAMI_WEBSITE_ID:-}
+      CODECOURT_API_DSN: ${CODECOURT_API_DSN:-}
+      CODECOURT_WEB_DSN: ${CODECOURT_WEB_DSN:-}
+      CODECOURT_RELEASE: ${RELEASE:-dev}
     volumes:
       - ./app/fixtures:/workspace/app/fixtures:ro
     read_only: true
@@ -88,7 +88,7 @@ services:
       start_interval: 1s
 
   # Every request reaches the app through Caddy, which refuses bodies over 256 KB before the app parses them and
-  # stops other sites from framing LiCode's pages. The Caddyfile travels in this file, because a release bundle
+  # stops other sites from framing CodeCourt's pages. The Caddyfile travels in this file, because a release bundle
   # carries only the Compose files. Each environment's file publishes the gateway on a loopback port.
   gateway:
     logging: *logging
@@ -159,9 +159,9 @@ services:
         condition: service_healthy
     environment:
       PGHOST: database
-      PGUSER: ${POSTGRES_USER:-licode}
-      PGPASSWORD: ${POSTGRES_PASSWORD:-licode}
-      PGDATABASE: ${POSTGRES_DB:-licode}
+      PGUSER: ${POSTGRES_USER:-codecourt}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-codecourt}
+      PGDATABASE: ${POSTGRES_DB:-codecourt}
       UMAMI_DB_PASSWORD: ${UMAMI_DB_PASSWORD:-}
     entrypoint:
       - bash
@@ -212,4 +212,4 @@ services:
       start_interval: 2s
 
 volumes:
-  licode-data:
+  codecourt-data:

@@ -5,7 +5,7 @@ import pytest
 
 
 
-GATEWAY_URL = os.environ.get("LICODE_TEST_GATEWAY_URL", "http://gateway:8080")
+GATEWAY_URL = os.environ.get("CODECOURT_TEST_GATEWAY_URL", "http://gateway:8080")
 LIMIT_BYTES = 256 * 1000
 
 

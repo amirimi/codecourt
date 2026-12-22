@@ -1,4 +1,4 @@
-"""Interaction records: the steps people take through a case, kept so LiCode can see where they stop.
+"""Interaction records: the steps people take through a case, kept so CodeCourt can see where they stop.
 
 Each record names its owner, guest or account, so the steps before and after registration form one trail. The page
 records the steps only it sees, and the server records sign-in. Calls already live in their own table and are not
@@ -54,7 +54,7 @@ def record(
     detail: dict[str, object],
     now: datetime,
 ) -> None:
-    """Add one record unless the owner already holds the most LiCode keeps. The caller commits."""
+    """Add one record unless the owner already holds the most CodeCourt keeps. The caller commits."""
     held = db.scalar(select(func.count()).select_from(InteractionRecord).where(InteractionRecord.owner_id == owner_id))
     if (held or 0) >= MAX_RECORDS_PER_OWNER:
         return

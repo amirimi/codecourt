@@ -16,8 +16,7 @@ stdlib_allow: [urllib.parse, re, collections, functools, itertools, posixpath, i
 tracks:
   - key: anyio-concurrency
     paths: [src/anyio/_core/_tasks.py, src/anyio/_core/_synchronization.py, src/anyio/_core/_streams.py, src/anyio/_backends/_asyncio.py, src/anyio/_backends/_trio.py, src/anyio/streams/memory.py]
-    title: How AnyIO runs concurrent work
-    destination: Review AnyIO changes and say what each task group, stream or lock does.
-    introduction: Changes to the parts of AnyIO that start tasks, cancel them and pass data between them. Each shows the real code with the plumbing cut away.
-    topics: [python, anyio, asyncio]
+    topics: [python, anyio]
+    themes:
+      asyncio: [asyncio]
 default_track: anyio-concurrency

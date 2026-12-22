@@ -1,6 +1,6 @@
 # Third-party notices
 
-LiCode's own code is under the [MIT License](LICENSE). Its cases and test fixtures copy files, excerpts and diffs from the open-source projects below, each under that project's licence. The full licence text of each project, and its `NOTICE` file when it has one, is in `licenses/<owner>-<repository>/`. The cases link the commits and pull requests they copy from.
+CodeCourt's own code is under the [MIT License](LICENSE). Its cases and test fixtures copy files, excerpts and diffs from the open-source projects below, each under that project's licence. The full licence text of each project, and its `NOTICE` file when it has one, is in `licenses/<owner>-<repository>/`. The cases link the commits and pull requests they copy from.
 
 | Repository | Licence | Copied into |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ LiCode's own code is under the [MIT License](LICENSE). Its cases and test fixtur
 | `kubernetes/kubernetes` | Apache-2.0 | `app/fixtures/cases/kubernetes-bounded-event-workers/` |
 | `prometheus/client_golang` | Apache-2.0 | `app/fixtures/cases/prometheus-fresh-label-map/` |
 | `psf/requests` | Apache-2.0 | `app/fixtures/cases/netrc-hostname-lookup/`, `app/fixtures/cases/redirect-auth-default-ports/`, `app/fixtures/cases/redirect-auth-root-uri/`, `app/fixtures/cases/requests-6644-trim-excess-leading-path-separators/`, `app/fixtures/cases/requests-7315-preserve-leading-slashes-in-request-path-url/`, `app/fixtures/cases/shared-ssl-context/`, `curator/tests/golden/` |
-| `pypa/packaging` | BSD-2-Clause | `app/fixtures/cases/packaging-607-refactor-generic-api-to-use-ext-suffix/`. The project offers Apache-2.0 or BSD-2-Clause, and LiCode reuses it under BSD-2-Clause |
+| `pypa/packaging` | BSD-2-Clause | `app/fixtures/cases/packaging-607-refactor-generic-api-to-use-ext-suffix/`. The project offers Apache-2.0 or BSD-2-Clause, and CodeCourt reuses it under BSD-2-Clause |
 | `github/explore` | CC-BY-4.0 | `app/fixtures/topic_aliases.json`, with topic names and aliases taken from GitHub's explore topics |
 
 ## Curator profiles

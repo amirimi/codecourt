@@ -94,7 +94,7 @@ def test_unsafe_requests_need_this_credentials_token_and_this_origin(owners):
 
 def test_every_private_response_names_the_owner_it_was_served_for(owners):
     alice, bob = owners["alice"], owners["bob"]
-    assert alice.get("/api/history").headers["x-licode-owner"] == alice.me["owner"]["ref"]
-    assert bob.get("/api/history").headers["x-licode-owner"] == bob.me["owner"]["ref"]
+    assert alice.get("/api/history").headers["x-codecourt-owner"] == alice.me["owner"]["ref"]
+    assert bob.get("/api/history").headers["x-codecourt-owner"] == bob.me["owner"]["ref"]
     assert alice.me["owner"]["ref"] != bob.me["owner"]["ref"]
     assert alice.get("/api/history").headers["cache-control"] == "no-store"

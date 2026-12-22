@@ -1,6 +1,6 @@
 # Illustrator
 
-The illustrator drafts the drawing for a LiCode case that has none. The model plans each drawing, held to the rulebook in [`docs/illustrating.md`](../docs/illustrating.md), and the illustrator checks the plan, has a second request review it, draws the SVG and opens a pull request. The owner reviews each drawing and merges it, edits it or closes the pull request.
+The illustrator drafts the drawing for a CodeCourt case that has none. The model plans each drawing, held to the rulebook in [`docs/illustrating.md`](../docs/illustrating.md), and the illustrator checks the plan, has a second request review it, draws the SVG and opens a pull request. The owner reviews each drawing and merges it, edits it or closes the pull request.
 
 A case goes through these steps, all inside 120 seconds:
 
@@ -10,14 +10,14 @@ A case goes through these steps, all inside 120 seconds:
 4. **Review.** A second request, which never sees the plan request's prompt, grades the rules that need judgement and cites its evidence. Code checks every citation. A `no` sends the plan back once, and an `unsure` goes to the top of the pull request.
 5. **Draw and write.** Code lays the plan out as a flow or a timeline and writes `illustration.svg` and the `illustration` block into the case folder, leaving every other line of `case.yaml` alone.
 
-The illustrator never imports LiCode. It reads and writes the case files, and LiCode's own fixture check decides whether a draft is acceptable.
+The illustrator never imports CodeCourt. It reads and writes the case files, and CodeCourt's own fixture check decides whether a draft is acceptable.
 
 ## Set up
 
-You need [uv](https://docs.astral.sh/uv/), a LiCode checkout with its local stack running, the GitHub CLI signed in as you, and an OpenRouter key in your shell.
+You need [uv](https://docs.astral.sh/uv/), a CodeCourt checkout with its local stack running, the GitHub CLI signed in as you, and an OpenRouter key in your shell.
 
 ```sh
-cd licode
+cd codecourt
 docker compose up --build --wait
 export OPEN_ROUTER_API_KEY=...
 uv run --project illustrator python -m illustrator pick
@@ -34,7 +34,7 @@ Run every command from inside the checkout.
 | `pick` | Lists the cases with no drawing and no open illustrator pull request, in Practice order |
 | `draft <case>...` | Drafts each named case into the working tree |
 | `draft --all` | Drafts every case `pick` lists |
-| `deliver` | Runs LiCode's fixture check in the app container, then commits up to three drawn cases, one commit each, on a branch `illustrator/<date>-<first case>` from the latest main, opens one pull request, and returns to your branch. Run it again for the next three |
+| `deliver` | Runs CodeCourt's fixture check in the app container, then commits up to three drawn cases, one commit each, on a branch `illustrator/<date>-<first case>` from the latest main, opens one pull request, and returns to your branch. Run it again for the next three |
 | `status` | Lists every run with its tokens and seconds per stage, why a first attempt went back, and says whether each drawing from a closed pull request was kept, edited or dropped |
 
 A typical run draws three cases, delivers them, and later reads the verdicts:
@@ -74,7 +74,7 @@ The first real runs, on 7 November 2026, drafted all eight cases. Seven were dra
 | Tokens a case, outside the cached prefix | 4,600 to 26,200 input and 3,700 to 9,500 output |
 | OpenRouter spend | $1.90 for 17 case runs, every retry included, about $0.11 a run |
 
-Replies are cached under `~/.cache/licode-illustrator`, so rerunning an unchanged case costs nothing and returns the same draft.
+Replies are cached under `~/.cache/codecourt-illustrator`, so rerunning an unchanged case costs nothing and returns the same draft.
 
 ## Reviewing a drawing
 

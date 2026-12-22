@@ -25,8 +25,12 @@ The backend splits by responsibility.
 | `app/search_pages.py`, `app/templates/` | The text of every indexable page, with a case's outcome in its gated section |
 | `app/site_pages.py`, `app/site_pages.yaml` | The text of Contact, Privacy and Terms, which the server templates and the screens share |
 | `app/structured_data.py` | The JSON-LD of every indexable page, which declares the gate |
-| `app/crawl_files.py` | `robots.txt`, `sitemap.xml` and `llms.txt` |
+| `app/crawl_files.py` | `robots.txt`, `sitemap.xml`, `llms.txt` and the Atom feed of new cases |
 | `app/page_document.py` | The HTML document for an address, from the built page shell, its head tags and its text |
+| `frontend/src/publicDocument.ts`, `frontend/src/components/TakeOver.tsx` | The hand-over from the server's text to the app, which happens once the screen has something to show |
+| `frontend/src/routeMetadata.ts` | The title, canonical address and preview tags of the page a visitor navigates to |
+| `deploy/host_move.py`, `deploy/host-move.yaml` | The redirects from the former host to `codecourt.org`, as Cloudflare's rules and as a check of the live ones |
+| `deploy/index_notify.py` | What a release tells IndexNow |
 | `app/analytics.py` | The Umami tracker tag, written into every page when analytics is configured |
 | `app/practice.py` | Cases and journeys: the loader and its validation, the order Journeys lists them in, and the diffs built from each case's two versions |
 | `app/case_sources.py` | The check that every quote Unwind shows appears in the source text the author saved |
@@ -39,7 +43,7 @@ The backend splits by responsibility.
 
 `python -m app.migrate` brings the database to the schema this release needs and exits. Compose runs it as the `migrate` service, and the app starts only after it succeeds. The app refuses to serve a database at any other revision.
 
-An empty database is created from the baseline and upgraded. A database created by an earlier release has LiCode's tables but no Alembic version. It first receives the column alignments those releases ran at start and is then compared with the frozen baseline in `app/migrations/baseline.py`. It is stamped at `0001_baseline` only if nothing differs. Any difference stops the run with a report and stamps nothing. A PostgreSQL advisory lock serialises concurrent migrators.
+An empty database is created from the baseline and upgraded. A database created by an earlier release has CodeCourt's tables but no Alembic version. It first receives the column alignments those releases ran at start and is then compared with the frozen baseline in `app/migrations/baseline.py`. It is stamped at `0001_baseline` only if nothing differs. Any difference stops the run with a report and stamps nothing. A PostgreSQL advisory lock serialises concurrent migrators.
 
 ## What a page withholds before a call
 
@@ -47,7 +51,9 @@ A case's diff is built from its before and after files as one hunk per file that
 
 A case's payload carries the diff, context, its two to four directions and, when drawn, the illustration without its after-call parts and with only its before-call scenes. Each direction's echo, the case's Unwind with its quotes and after-call scenes, the whole drawing, the lesson and the provenance exist in the API only in an attempt's response, which requires a kept call.
 
-Every case's HTML also carries its outcome, events, quotes, lesson and provenance in `<section class="gated">` beside `#root`. The stylesheet hides it, so a person reads it on the page only through Unwind. Every client is served the same bytes, and the case's JSON-LD marks `.gated` with `isAccessibleForFree: false`, which is how Google tells a content gate from hidden text. Echoes and after-call drawings stay out of it. A change to what a call shows must keep the two in step, and `tests/test_search_pages.py` compares them.
+The server writes the public text of a page beside an empty `#root`. The app takes its place once its first screen is ready. When the app or its first request fails, the text, its links and a retry stay on the page.
+
+Every case's HTML also carries its outcome, events, quotes, lesson and provenance in `<section class="gated">` beside `#root`. A rule in the document's own head hides it, so it stays hidden when the stylesheet or the app fails to load, and a person reads it on the page only through Unwind. Every client is served the same bytes, and the case's JSON-LD marks `.gated` with `isAccessibleForFree: false`, which is how Google tells a content gate from hidden text. Echoes and after-call drawings stay out of it. A change to what a call shows must keep the two in step, and `tests/test_search_pages.py` compares them.
 
 ## What the tests cover
 

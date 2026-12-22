@@ -1,4 +1,4 @@
-"""The SVG a layout writes. It uses only what LiCode's drawing allowlist accepts: shapes, text, groups and one arrow
+"""The SVG a layout writes. It uses only what CodeCourt's drawing allowlist accepts: shapes, text, groups and one arrow
 marker, with geometry, ids and the classes node, label, detail, wire, wire-head and after-call."""
 
 from __future__ import annotations

@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Copies LiCode's Postgres volume to CodeCourt's and renames the database and its role in the copy.
+#
+#   move-state <original volume> <new volume>
+#
+# Every container on the original must be stopped, and the new volume must not exist. The original is mounted read-only
+# and stays as the way back. The role keeps its password, its tables and its grants, and Umami's database moves
+# unchanged. Every table's row count is compared before and after the rename, and a failure removes the new volume.
+set -euo pipefail
+
+readonly IMAGE=postgres:16
+readonly FORMER=licode
+readonly NAME=codecourt
+readonly MOVER=state_mover
+readonly CONTAINER="codecourt-move-state-$$"
+
+log() {
+    echo "move-state: $*" >&2
+}
+
+refuse() {
+    log "$*"
+    exit 1
+}
+
+check_volumes() {
+    docker volume inspect "$original" >/dev/null 2>&1 || refuse "there is no volume $original"
+    if docker volume inspect "$target" >/dev/null 2>&1; then
+        refuse "the volume $target already exists, and it may hold data"
+    fi
+    if [[ -n $(docker ps --quiet --filter "volume=$original") ]]; then
+        refuse "a running container still uses $original"
+    fi
+    in_volume "$original" test -s /data/PG_VERSION || refuse "$original holds no Postgres data"
+    if in_volume "$original" test -e /data/postmaster.pid; then
+        refuse "Postgres did not shut down cleanly in $original"
+    fi
+}
+
+in_volume() {
+    local volume=$1
+    shift
+    docker run --rm --network none --volume "$volume:/data:ro" --entrypoint "$1" "$IMAGE" "${@:2}"
+}
+
+checksum() {
+    in_volume "$1" bash -c 'set -o pipefail; cd /data && find . -type f -print0 | sort --zero-terminated | xargs --null sha256sum | sha256sum'
+}
+
+copy() {
+    docker volume create \
+        --label "com.docker.compose.project=${target%_*}" --label "com.docker.compose.volume=${target##*_}" "$target" >/dev/null
+    created=yes
+    docker run --rm --network none --volume "$original:/from:ro" --volume "$target:/to" --entrypoint cp "$IMAGE" --archive /from/. /to/
+    [[ $(checksum "$original") == "$(checksum "$target")" ]] || refuse "the copy differs from $original"
+}
+
+start_postgres() {
+    docker run --detach --name "$CONTAINER" --network none --volume "$target:/var/lib/postgresql/data" "$IMAGE" >/dev/null
+    local attempt
+    for attempt in $(seq 1 60); do
+        if docker exec "$CONTAINER" pg_isready --quiet --username "$FORMER" --dbname "$FORMER"; then
+            return
+        fi
+        sleep 1
+    done
+    refuse "Postgres did not start on the copy"
+}
+
+query() {
+    docker exec --interactive "$CONTAINER" psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --username "$1" --dbname "$2"
+}
+
+table_counts() {
+    query "$1" "$2" <<'SQL'
+SELECT format('SELECT %L, count(*) FROM %I.%I', schemaname || '.' || tablename, schemaname, tablename)
+FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1 \gexec
+SQL
+}
+
+counts() {
+    local role=$1 database=$2 other
+    table_counts "$role" "$database"
+    for other in $(query "$role" "$database" <<<"SELECT datname FROM pg_database WHERE datname = 'umami'"); do
+        table_counts "$role" "$other" | sed "s/^/$other:/"
+    done
+}
+
+rename() {
+    query "$FORMER" postgres <<<"CREATE ROLE $MOVER SUPERUSER LOGIN"
+    query "$MOVER" postgres <<SQL
+ALTER DATABASE "$FORMER" RENAME TO "$NAME";
+ALTER ROLE "$FORMER" RENAME TO "$NAME";
+SQL
+    query "$NAME" postgres <<<"DROP ROLE $MOVER"
+}
+
+discard() {
+    local status=$?
+    docker rm --force "$CONTAINER" >/dev/null 2>&1 || true
+    if ((status != 0)) && [[ $created == yes ]]; then
+        docker volume rm "$target" >/dev/null
+        log "removed the unfinished $target, and $original is as it was"
+    fi
+    exit "$status"
+}
+
+main() {
+    if (($# != 2)); then
+        log "usage: move-state <original volume> <new volume>"
+        exit 64
+    fi
+    original=$1
+    target=$2
+    created=no
+    check_volumes
+    trap discard EXIT
+    copy
+    start_postgres
+    local before after
+    before=$(counts "$FORMER" "$FORMER")
+    [[ $before =~ accounts\|[1-9] ]] || refuse "$original holds no account, so it is not the database to move"
+    rename
+    after=$(counts "$NAME" "$NAME")
+    [[ $before == "$after" ]] || refuse "the row counts changed"
+    docker stop --time 60 "$CONTAINER" >/dev/null
+    echo "$after"
+    log "$target holds $(wc -l <<<"$after") tables with unchanged counts, and $original is untouched"
+}
+
+main "$@"

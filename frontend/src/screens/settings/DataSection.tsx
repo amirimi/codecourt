@@ -75,10 +75,10 @@ export function DataSection() {
       <details className="setting-disclosure">
         <summary>What is shared and what is counted</summary>
         <ul className="limits">
-          <li>The export holds every call with its note and report, your topics, and the steps LiCode recorded.</li>
+          <li>The export holds every call with its note and report, your topics, and the steps CodeCourt recorded.</li>
           <li>Calls are never shown to anyone else.</li>
           <li>
-            LiCode counts visits with Umami, a cookieless tool running on LiCode's own server. It sees which pages load and a
+            CodeCourt counts visits with Umami, a cookieless tool running on CodeCourt's own server. It sees which pages load and a
             few steps such as sharing, never who you are or what you answered.
           </li>
         </ul>

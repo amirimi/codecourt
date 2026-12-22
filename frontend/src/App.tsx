@@ -1,4 +1,4 @@
-import {useEffect} from 'react'
+import {useEffect, useRef} from 'react'
 import {Route, Routes, useLocation} from 'react-router-dom'
 import {PageLayout} from '@primer/react'
 import {AppHeader} from './components/AppHeader'
@@ -19,6 +19,8 @@ import {JourneysScreen} from './screens/JourneysScreen'
 import {SitePageScreen} from './screens/SitePageScreen'
 import {WelcomeScreen} from './screens/welcome/WelcomeScreen'
 import {titled, useDocumentTitle} from './pageTitle'
+import {focusMain, takeOver} from './publicDocument'
+import {adoptRouteMetadata, clearRouteMetadata} from './routeMetadata'
 
 function NotFound() {
   useDocumentTitle(titled('Not found'))
@@ -39,14 +41,24 @@ function RouteEffects() {
   const location = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
-    window.requestAnimationFrame(() => {
-      const main = document.querySelector('main')
-      if (!(main instanceof HTMLElement)) return
-      main.tabIndex = -1
-      main.focus({preventScroll: true})
-      main.removeAttribute('tabindex')
-    })
+    window.requestAnimationFrame(focusMain)
   }, [location.pathname])
+  return null
+}
+
+/** The server's document describes the address it was asked for. Moving to another one replaces that description. */
+function RouteMetadata() {
+  const {pathname} = useLocation()
+  const described = useRef(pathname)
+  useEffect(() => {
+    if (described.current === pathname) return
+    described.current = pathname
+    takeOver()
+    clearRouteMetadata()
+    const request = new AbortController()
+    void adoptRouteMetadata(pathname, request.signal)
+    return () => request.abort()
+  }, [pathname])
   return null
 }
 
@@ -54,6 +66,7 @@ export default function App() {
   return (
     <>
       <RouteEffects />
+      <RouteMetadata />
       <AppHeader />
       <IdentityNotice />
       <ShortcutsDialog />
@@ -62,6 +75,7 @@ export default function App() {
         <Route path="/about" element={<AboutScreen />} />
         <Route path="/contact" element={<SitePageScreen pageKey="contact" />} />
         <Route path="/privacy" element={<SitePageScreen pageKey="privacy" />} />
+        <Route path="/how-to-practice-code-review" element={<SitePageScreen pageKey="how-to-practice-code-review" />} />
         <Route path="/terms" element={<SitePageScreen pageKey="terms" />} />
         <Route path="/journeys" element={<JourneysScreen />} />
         <Route path="/journeys/:journeyKey" element={<JourneyScreen />} />

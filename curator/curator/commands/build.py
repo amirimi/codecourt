@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from curator.adapters.licode_contract import open_checkout
+from curator.adapters.codecourt_contract import open_checkout
 from curator.adapters.store import FileStore, WriterLock
 from curator.commands.building import build_function, function_lines
 from curator.commands.records import build_outcome, run_manifest, start_run
@@ -18,7 +18,7 @@ from curator.commands.wiring import (
     policy_and_profile,
     fetched_git,
     home,
-    licode_target,
+    codecourt_target,
     live_adapters,
     published_by,
     recorded_time,
@@ -34,11 +34,11 @@ MODEL_LIMITED_EXIT = 75
 
 
 def run_build(arguments: argparse.Namespace) -> int:
-    checkout = open_checkout(arguments.licode)
+    checkout = open_checkout(arguments.codecourt)
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
-        target = licode_target(store, checkout, profile)
+        target = codecourt_target(store, checkout, profile)
         if arguments.live:
             adapters = live_adapters(store, client, policy, profile, target, fetched_git(store, profile.source), arguments.via)
         else:
@@ -102,11 +102,11 @@ def run_profile(arguments: argparse.Namespace) -> int:
     """The development run: the searched pairs of one profile, most direct link first, each built until the run's
     model money is spent. A run the model's usage limit ended exits with `MODEL_LIMITED_EXIT`, so its driver waits for
     the reset."""
-    checkout = open_checkout(arguments.licode)
+    checkout = open_checkout(arguments.codecourt)
     policy, profile = policy_and_profile(arguments.profile)
     store = FileStore(arguments.store or home())
     with WriterLock(store.root), httpx.Client(follow_redirects=False) as client:
-        adapters = live_adapters(store, client, policy, profile, licode_target(store, checkout, profile), fetched_git(store, profile.source), arguments.via)
+        adapters = live_adapters(store, client, policy, profile, codecourt_target(store, checkout, profile), fetched_git(store, profile.source), arguments.via)
         start = start_run(store, "run", arguments.tree)
         found = searched(store, adapters.http, adapters.token, adapters.git, policy, profile.source, profile.window.since)
         print(f"{profile.repository}\t{len(found.pairs)} pairs to table")

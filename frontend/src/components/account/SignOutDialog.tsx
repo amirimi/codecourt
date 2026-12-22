@@ -24,7 +24,7 @@ export function SignOutDialog({everywhere, onClose}: Props) {
     }
   }
 
-  let title = 'Sign out of LiCode?'
+  let title = 'Sign out of CodeCourt?'
   let scope = 'This browser returns to being a guest.'
   if (everywhere) {
     title = 'Sign out on every device?'

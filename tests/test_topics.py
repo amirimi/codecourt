@@ -154,27 +154,27 @@ def test_tags_that_journeys_use_fill_the_list_and_never_repeat_a_repository_tag(
     assert [(entry.tag, entry.group) for entry in offered.topics] == [
         ("llm", "repositories"),
         ("python", "repositories"),
-        ("asyncio", "licode"),
-        ("concurrency", "licode"),
-        ("requests", "licode"),
-        ("tls", "licode"),
+        ("asyncio", "codecourt"),
+        ("concurrency", "codecourt"),
+        ("requests", "codecourt"),
+        ("tls", "codecourt"),
     ]
 
 
 def test_without_a_snapshot_only_the_tags_journeys_use_are_offered_and_none_start_selected():
     offered = offer(())
     assert tags(offered.topics) == ["python", "asyncio", "concurrency", "requests", "tls"]
-    assert {entry.group for entry in offered.topics} == {"licode"}
+    assert {entry.group for entry in offered.topics} == {"codecourt"}
     assert offered.preselected == ()
-    assert offered.source == "licode"
+    assert offered.source == "codecourt"
 
 
-def test_the_main_list_holds_the_cap_and_the_rest_wait_under_more_with_no_room_for_licode():
+def test_the_main_list_holds_the_cap_and_the_rest_wait_under_more_with_no_room_for_codecourt():
     names = [f"tag-{index:02}" for index in range(CANDIDATE_CAP + 10)]
     offered = offer((repository(None, *names),))
     assert group(offered, "repositories") == names[:CANDIDATE_CAP]
     assert group(offered, "more") == names[CANDIDATE_CAP:]
-    assert group(offered, "licode") == []
+    assert group(offered, "codecourt") == []
 
 
 def test_saved_tags_keep_their_groups_and_those_no_longer_offered_come_last_under_added():
@@ -184,7 +184,7 @@ def test_saved_tags_keep_their_groups_and_those_no_longer_offered_come_last_unde
     assert len(kept) == len(names) + 1
 
 
-def test_the_shipped_table_folds_githubs_aliases_and_licodes_own():
+def test_the_shipped_table_folds_githubs_aliases_and_codecourts_own():
     table = tag_table()
     assert canonical(table, "golang") == "go"
     assert canonical(table, "k8s") == "kubernetes"
@@ -284,7 +284,7 @@ def test_with_nothing_counted_the_list_runs_in_points_order_and_the_strongest_st
     offered = offer((repository("Python", "llm"), repository("Python", days_ago=300)), {})
     assert group(offered, "repositories") == ["python", "llm"]
     assert group(offered, "more") == []
-    assert group(offered, "licode") == ["asyncio", "concurrency", "requests", "tls"]
+    assert group(offered, "codecourt") == ["asyncio", "concurrency", "requests", "tls"]
     assert offered.preselected == ("python", "llm")
     assert offered.source == "github"
 
@@ -294,13 +294,13 @@ def test_with_nothing_counted_the_strongest_fill_the_main_list_and_the_rest_wait
     offered = offer((repository(None, *names),), {})
     assert group(offered, "repositories") == names[:CANDIDATE_CAP]
     assert group(offered, "more") == names[CANDIDATE_CAP:]
-    assert group(offered, "licode") == []
+    assert group(offered, "codecourt") == []
     assert offered.preselected == tuple(names[:PRESELECTED])
 
 
-def test_a_journey_tag_below_the_floor_is_still_offered_on_licode():
+def test_a_journey_tag_below_the_floor_is_still_offered_on_codecourt():
     offered = offer((repository(None, "tls"),), {"tls": 400})
-    assert "tls" in group(offered, "licode")
+    assert "tls" in group(offered, "codecourt")
 
 
 def test_counting_takes_the_highest_points_first_before_any_popularity():

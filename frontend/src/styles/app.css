@@ -140,7 +140,7 @@ body {
 
 /* Primer buttons carry no outcome colour, so the primary action is ink */
 
-body :is([data-component='Button'], [data-component='Dialog.FooterButton'])[data-variant='primary'] {
+body :is([data-component='Button'], [data-component='LinkButton'], [data-component='Dialog.FooterButton'])[data-variant='primary'] {
   --button-primary-bgColor-rest: var(--accent-fill);
   --button-primary-bgColor-hover: var(--accent-fill-hover);
   --button-primary-bgColor-active: var(--accent-fill-hover);
@@ -196,11 +196,6 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   letter-spacing: -0.2px;
   color: var(--text);
   text-decoration: none;
-}
-
-.wordmark span {
-  color: var(--accent);
-  font-weight: 400;
 }
 
 .chrome-nav {
@@ -979,12 +974,12 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
     vertical-align: top;
   }
 
-  .home-specimen .licode-hunk-header td {
+  .home-specimen .codecourt-hunk-header td {
     height: auto;
     line-height: 20px;
   }
 
-  .home-specimen .licode-hunk-header .diff-decoration-content {
+  .home-specimen .codecourt-hunk-header .diff-decoration-content {
     padding-block: 4px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -999,22 +994,112 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   }
 }
 
-.prerender,
-.gated {
+/* The server's page stands in for the app until a screen is ready */
+
+body:has(> .prerender) > #root {
   display: none;
 }
 
-@media (scripting: none) {
-  .prerender {
-    display: block;
-    max-width: 80ch;
-    margin: 0 auto;
-    padding: 24px 16px;
-  }
+.prerender {
+  min-height: 100vh;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+}
 
-  .prerender pre {
-    overflow-x: auto;
-  }
+.prerender a {
+  color: var(--accent);
+}
+
+.prerender-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: var(--header-height);
+  padding: 0 var(--page-gutter);
+  border-bottom: 1px solid var(--rule-ground);
+}
+
+.prerender-header .wordmark {
+  color: var(--text);
+}
+
+.prerender-header nav {
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.prerender-header nav a {
+  color: var(--text-soft);
+  text-decoration: none;
+}
+
+.prerender main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(28px, 4vw, 44px) var(--page-gutter);
+  overflow-wrap: anywhere;
+}
+
+.prerender main > * {
+  max-width: 80ch;
+}
+
+.prerender h1 {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.prerender h2 {
+  font-size: 16px;
+}
+
+.prerender pre {
+  overflow-x: auto;
+  overflow-wrap: normal;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.prerender figure {
+  margin: 0;
+}
+
+.prerender-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px var(--page-gutter) 32px;
+  font-size: 13px;
+}
+
+.public-failure {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px var(--page-gutter);
+  border-top: 1px solid var(--danger-line);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.public-failure p {
+  margin: 0;
 }
 
 .publication-page {
@@ -1109,11 +1194,33 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   line-height: 1.65;
 }
 
+.site-page-code {
+  max-width: 80ch;
+  margin: 0 0 12px;
+}
+
+.site-page-code figcaption {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.site-page-code pre {
+  margin: 4px 0 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 .site-page-date {
   margin: 0;
 }
 
-.about-cases {
+.case-links {
   margin: 8px 0 0;
   padding-left: 20px;
   line-height: 1.8;
@@ -1463,7 +1570,7 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 /*
  * Journeys. The step line is the one figure that carries progress: one mark per case, filled once its feedback has
  * been seen. Counts and the streak sit beneath it in the metadata voice. Marks use ink only, because no colour in
- * LiCode says whether an answer was right.
+ * CodeCourt says whether an answer was right.
  */
 
 .journey-progress {
@@ -3467,3 +3574,22 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   }
 }
 
+
+@media print {
+  .chrome,
+  .prerender-header,
+  .prerender-footer,
+  .site-footer,
+  .public-failure {
+    display: none;
+  }
+
+  .site-page-code pre,
+  .prerender pre {
+    white-space: pre-wrap;
+  }
+
+  .site-page-code {
+    break-inside: avoid;
+  }
+}
