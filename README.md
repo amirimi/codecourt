@@ -2,9 +2,9 @@
 
 # [CodeCourt](https://codecourt.org)
 
-**Practice code review on real open-source changes whose outcome is already public record**
+**AI writes the code. You still answer for it.**
 
-Read a change, decide whether you would merge it, then see whether it was reverted, hotfixed, tied to a CVE, rejected before merge, or merged with no known problem.
+CodeCourt is code review practice on real open-source changes. Read a change, make your call, then see whether it was reverted, hotfixed, tied to a CVE, rejected before merge, or merged with no known problem.
 
 </div>
 

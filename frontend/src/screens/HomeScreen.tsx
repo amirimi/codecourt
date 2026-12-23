@@ -17,7 +17,7 @@ import type {HomeResponse, Specimen, TopicLabel} from '../types'
 import {HOME_TITLE, useDocumentTitle} from '../pageTitle'
 
 const PRACTICE = 'Code review practice on CodeCourt'
-const PROPOSITION = 'Make the call before you know how it ended.'
+const PROPOSITION = 'AI writes the code. You still answer for it.'
 
 const SPECIMEN_LAYOUT: DiffLayoutChoice = {layout: 'unified', splitAvailable: false, choose: () => undefined}
 
@@ -66,7 +66,7 @@ function Introduction({data}: {data: HomeResponse}) {
         <h1 className="display display-hero" id="home-title">
           {PROPOSITION}
         </h1>
-        <p className="lede">Review a change, decide whether to merge it, then see what happened.</p>
+        <p className="lede">Keep your judgment sharp on real changes. Read one, make your call, then see what happened.</p>
         <Stack gap="condensed" align="start">
           <LinkButton variant="primary" size="large" trailingVisual={ArrowRightIcon} href={specimen.url} onClick={openSpecimen}>
             Review this change

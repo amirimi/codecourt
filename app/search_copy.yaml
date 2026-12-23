@@ -2,10 +2,10 @@ catalog_revised: 2026-12-23
 pages:
   home:
     title: "CodeCourt · Code review practice on real open-source changes"
-    description: "Read a real change from Requests, Django or Kubernetes, decide whether you would merge it, then see what happened to it."
+    description: "Keep your code review judgment sharp. Read a real change from Requests, Django or Kubernetes, make your call, then see what happened to it."
     share:
-      title: "CodeCourt · Would you merge this pull request?"
-      description: "Review a change from Requests, Django or Kubernetes. Compare your call with the project's history."
+      title: "CodeCourt · AI writes the code. You still answer for it."
+      description: "Keep your judgment sharp on real changes from Requests, Django and Kubernetes."
   journeys:
     title: Code review exercises on real changes
     description: "Code review exercises on real changes from Requests, Django, Kubernetes, gRPC-Go and more, taken one call at a time."
