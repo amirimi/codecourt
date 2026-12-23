@@ -229,3 +229,20 @@ export async function offeredTopics(page: Page) {
   const {topics} = (await (await page.request.get('/api/account/topics')).json()) as {topics: Array<{group: string}>}
   return topics.filter((topic) => topic.group === 'codecourt').length
 }
+
+/** Where the header's logo sits once its drawing has arrived, and the colour of each tile. */
+export async function homeLogo(page: Page) {
+  const link = page.getByRole('link', {name: 'CodeCourt home'})
+  const logo = link.locator('svg')
+  await expect.poll(() => logo.locator('use').evaluate((use: SVGUseElement) => use.getBBox().width)).toBeGreaterThan(0)
+  const shot = (await logo.screenshot()).toString('base64')
+  const [front, back] = await page.evaluate(async (source) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${source}`
+    await image.decode()
+    const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+    context.drawImage(image, 0, 0)
+    return [[6, 6], [17, 16]].map(([x, y]) => `rgb(${[...context.getImageData(x, y, 1, 1).data].slice(0, 3).join(', ')})`)
+  }, shot)
+  return {box: await logo.boundingBox(), front, back}
+}

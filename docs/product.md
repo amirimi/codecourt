@@ -10,11 +10,11 @@ Every screen must leave the engineer more capable at Monday's work within the se
 
 ## Navigation
 
-The header holds the CodeCourt wordmark, which is the only link Home, then Journeys. Every journey and case route marks Journeys. The account menu holds who is signed in, History, Settings, Share CodeCourt and Sign out, so no destination appears twice.
+The header holds the CodeCourt logo, which is the only link Home, then Journeys. Every journey and case route marks Journeys. The account menu holds who is signed in, History, Settings, Share CodeCourt and Sign out, so no destination appears twice.
 
 | Section | Routes | What it holds |
 | --- | --- | --- |
-| Home, through the wordmark | `/` | For a first visit, what CodeCourt is and the opening of the next case. Once there is saved work, unfinished work first with a resume link, then the journey band |
+| Home, through the logo | `/` | For a first visit, what CodeCourt is and the opening of the next case. Once there is saved work, unfinished work first with a resume link, then the journey band |
 | About | `/about` | What CodeCourt is, who made it, and every case by title |
 | How to practice code review | `/how-to-practice-code-review` | One worked review on an invented helper, from the contract to the comment, and a printable exercise for a class |
 | Contact, Privacy, Terms | `/contact`, `/privacy`, `/terms` | How to write to the owner, what CodeCourt keeps about a person, and the rules of use. The footer links them and About from every page except cases and the onboarding wizard |

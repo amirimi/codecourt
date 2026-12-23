@@ -6,7 +6,7 @@ import {useMoreToTheRight} from '../useMoreToTheRight'
 import {AccountControl} from './account/AccountControl'
 import {useIdentity} from '../identity/IdentityProvider'
 
-/** The places a person deliberately goes. The wordmark is the only way Home, and the account menu holds the rest. */
+/** The places a person deliberately goes. The logo is the only way Home, and the account menu holds the rest. */
 const destinations: Array<{path: string; label: string; section: Section}> = [
   {path: '/journeys', label: 'Journeys', section: 'journeys'},
 ]
@@ -27,8 +27,10 @@ export function AppHeader() {
 
   return (
     <header className={`chrome ${tool ? 'chrome--tool' : 'chrome--publication'}`}>
-      <InternalLink to="/" className="wordmark" label="CodeCourt home">
-        CodeCourt
+      <InternalLink to="/" className="home-link" label="CodeCourt home">
+        <svg width="135" height="20" aria-hidden="true">
+          <use href="/logo.svg#logo" />
+        </svg>
       </InternalLink>
       <nav className="chrome-nav" aria-label="Primary navigation" ref={nav} data-more={moreMarker}>
         {destinations.map(({path, label, section}) => (

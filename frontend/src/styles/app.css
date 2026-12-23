@@ -189,13 +189,14 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
   border-bottom-color: var(--rule-ground);
 }
 
-.wordmark {
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.2px;
+.home-link {
+  display: flex;
+  flex-shrink: 0;
   color: var(--text);
-  text-decoration: none;
+}
+
+.home-link:focus-visible {
+  outline-offset: 4px;
 }
 
 .chrome-nav {
@@ -1022,7 +1023,7 @@ body:has(> .prerender) > #root {
   border-bottom: 1px solid var(--rule-ground);
 }
 
-.prerender-header .wordmark {
+.prerender-header .home-link {
   color: var(--text);
 }
 
@@ -1404,7 +1405,7 @@ body:has(> .prerender) > #root {
 }
 
 /*
- * On a phone the header takes two rows. The wordmark shares the first with the gear and the account button, so both
+ * On a phone the header takes two rows. The logo shares the first with the gear and the account button, so both
  * always stay in view, and the section links get the second. At the narrowest widths the links scroll, and a fade
  * on the right edge shows that more lie past it.
  */
@@ -1423,7 +1424,7 @@ body:has(> .prerender) > #root {
     row-gap: 6px;
   }
 
-  .wordmark {
+  .home-link {
     grid-area: mark;
   }
 
