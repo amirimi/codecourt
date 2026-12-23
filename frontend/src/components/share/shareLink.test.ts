@@ -70,7 +70,7 @@ describe('sharing CodeCourt itself', () => {
   it('posts the headline its preview shows and links the homepage under the site campaign', () => {
     const page = sitePage()
     expect(page.text).toBe(
-      'AI writes the code. You still answer for it. Keep your judgment sharp on real changes from Requests, Django and Kubernetes.',
+      'AI writes the code. You still answer for it. Keep your judgment sharp on real open-source changes.',
     )
     expect(page.title).toBe('CodeCourt · AI writes the code. You still answer for it.')
     const url = new URL(sharedUrl(ORIGIN, page, 'x'))

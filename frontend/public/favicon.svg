@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1f2328"/>
-  <text x="32" y="43" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="32" font-weight="700" fill="#ffffff">CC</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3.5" fill="#4f46e5"/><path d="M6 3H9V9H3V6A3 3 0 0 1 6 3Z" fill="#fff"/><path d="M10 7H13V10A3 3 0 0 1 10 13H7V10H10Z" fill="#fff"/></svg>

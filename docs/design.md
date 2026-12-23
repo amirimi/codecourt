@@ -78,7 +78,18 @@ Below 768px only unified is offered.
 
 ## Link preview cards
 
-A pasted CodeCourt link unfurls into a card in the publication register, laid out at 1200×630 and rendered at 2400×1260 so its text stays sharp after a platform recompresses it. It is drawn in Midnight, with the CodeCourt wordmark, the headline in the serif, and the opening lines of the change on a dark code band in GitHub's dark diff colours. A case card shows the case's title and a journey card shows its title with empty step marks. Every other page shows the site card, "AI writes the code. You still answer for it." No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `CC` in white on an ink tile, readable at 16px on light and dark tabs.
+A pasted CodeCourt link unfurls into a card in the publication register, laid out at 1200×630 and rendered at 2400×1260 so its text stays sharp after a platform recompresses it. It is drawn in Midnight, with the CodeCourt logo, words in Schibsted Grotesk and code in IBM Plex Mono. The template embeds both fonts, so every machine draws the same card. A case card shows the case's title beside the opening lines of the change, on a dark code band in GitHub's dark diff colours. A journey card shows its title with empty step marks. Every other page shows the site card, "AI writes the code. You still answer for it." Beside its headline, a vertical path runs from the change, its caller, a library and the docs to **Your call**, then to the dates of what happened next. The dates come from one case's Unwind, and the card names neither the case nor its events. No card carries an outcome, an answer, a result or anything about the person who shared it.
+
+## Logo
+
+The symbol is two offset tiles. The front one is the change, and the accent one behind it is the engineer who stands behind it. The site icon shows both tiles in white on `#4f46e5`, readable at 16px on light and dark tabs.
+
+`docs/assets/logo/` holds the symbol, the wordmark and the two combined, each for light grounds, for dark grounds and in one colour. Their text is outlined, so no file needs a font. The wordmark is Schibsted Grotesk Bold.
+
+| Ground | Front tile and wordmark | Back tile |
+| --- | --- | --- |
+| Light | `#2a1f24` | `#4f46e5` |
+| Dark | `#e7e9f3` | `#8b93ff` |
 
 ## One diff renderer
 

@@ -12,6 +12,16 @@ CodeCourt's own code is under the [MIT License](LICENSE). Its cases and test fix
 | `pypa/packaging` | BSD-2-Clause | `app/fixtures/cases/packaging-607-refactor-generic-api-to-use-ext-suffix/`. The project offers Apache-2.0 or BSD-2-Clause, and CodeCourt reuses it under BSD-2-Clause |
 | `github/explore` | CC-BY-4.0 | `app/fixtures/topic_aliases.json`, with topic names and aliases taken from GitHub's explore topics |
 
+## Fonts and icons
+
+The link preview cards embed two fonts and four icons. The logo's wordmark is outlined from Schibsted Grotesk.
+
+| Repository | Licence | Copied into |
+| --- | --- | --- |
+| `schibsted/schibsted-grotesk` | OFL-1.1 | `frontend/og/fonts/`, `docs/assets/logo/` |
+| `IBM/plex` | OFL-1.1 | `frontend/og/fonts/` |
+| `primer/octicons` | MIT | `frontend/og/card.html` |
+
 ## Curator profiles
 
 The curator in `curator/` can adapt new cases from these projects. A row here covers the cases it delivers from them.

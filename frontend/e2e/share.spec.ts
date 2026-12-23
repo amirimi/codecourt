@@ -108,7 +108,7 @@ test('a finished journey is shared with no score to add', async ({page}) => {
 })
 
 const SITE_POST =
-  'AI writes the code. You still answer for it. Keep your judgment sharp on real changes from Requests, Django and Kubernetes.'
+  'AI writes the code. You still answer for it. Keep your judgment sharp on real open-source changes.'
 
 test('a returning visitor shares CodeCourt from Home, and a first visit shows no button', async ({page}) => {
   await withoutNativeShare(page)

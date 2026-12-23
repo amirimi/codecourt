@@ -4,7 +4,28 @@
     <meta charset="UTF-8" />
     <title>CodeCourt card</title>
     <style>
+      @font-face {
+        font-family: 'Schibsted Grotesk';
+        src: url('fonts/schibsted-grotesk-400.woff2') format('woff2');
+        font-weight: 400;
+      }
+
+      @font-face {
+        font-family: 'Schibsted Grotesk';
+        src: url('fonts/schibsted-grotesk-500.woff2') format('woff2');
+        font-weight: 500;
+      }
+
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        src: url('fonts/ibm-plex-mono-400.woff2') format('woff2');
+        font-weight: 400;
+      }
+
       :root {
+        --width: 1200px;
+        --height: 630px;
+        --edge: 54px;
         --ink: #e7e9f3;
         --muted: #a4aac3;
         --faint: #8a91b0;
@@ -18,9 +39,19 @@
         --mark-open: #3a4166;
         --accent: #8b93ff;
         --accent-fill: #5b5fe3;
-        --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-        --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-        --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+        --path: #39406a;
+        --sans: 'Schibsted Grotesk';
+        --mono: 'IBM Plex Mono';
+      }
+
+      :root[data-size='repository'] {
+        --width: 1280px;
+        --height: 640px;
+        --edge: 64px;
+      }
+
+      [hidden] {
+        display: none !important;
       }
 
       * {
@@ -29,8 +60,8 @@
 
       html,
       body {
-        width: 1200px;
-        height: 630px;
+        width: var(--width);
+        height: var(--height);
         margin: 0;
         background: var(--canvas);
         color: var(--ink);
@@ -42,18 +73,16 @@
         grid-template-columns: 560px 1fr;
         grid-template-rows: auto 1fr auto;
         gap: 0 48px;
-        width: 1200px;
-        height: 630px;
-        padding: 56px 64px 48px;
+        width: var(--width);
+        height: var(--height);
+        padding: 40px var(--edge) 44px;
       }
 
-      .wordmark {
+      .logo {
         grid-column: 1 / -1;
-        margin: 0 0 36px;
-        font-family: var(--mono);
-        font-size: 32px;
-        font-weight: 700;
-        letter-spacing: -0.5px;
+        display: block;
+        height: 56px;
+        margin: 0 0 32px;
       }
 
       .words {
@@ -66,11 +95,11 @@
 
       .headline {
         margin: 0;
-        font-family: var(--serif);
-        font-size: 56px;
-        font-weight: 400;
+        font-family: var(--sans);
+        font-size: 52px;
+        font-weight: 500;
         line-height: 1.12;
-        letter-spacing: -0.5px;
+        letter-spacing: -1.4px;
         display: -webkit-box;
         -webkit-line-clamp: 5;
         -webkit-box-orient: vertical;
@@ -78,7 +107,8 @@
       }
 
       .card[data-long] .headline {
-        font-size: 46px;
+        font-size: 43px;
+        letter-spacing: -1px;
       }
 
       .subline {
@@ -87,6 +117,7 @@
         font-family: var(--sans);
         font-size: 28px;
         line-height: 1.35;
+        text-wrap: balance;
       }
 
       .band {
@@ -175,19 +206,148 @@
         grid-column: 1 / -1;
         margin: 28px 0 0;
         color: var(--muted);
-        font-family: var(--mono);
-        font-size: 22px;
+        font-family: var(--sans);
+        font-size: 26px;
+        line-height: 1;
+      }
+
+      .card[data-path] {
+        display: block;
+        position: relative;
+      }
+
+      .card[data-path] .words {
+        display: block;
+        position: absolute;
+        top: 196px;
+        left: var(--edge);
+      }
+
+      .card[data-path] .headline {
+        display: block;
+        width: 640px;
+        font-size: 62px;
+        line-height: 1.1;
+        letter-spacing: -1.8px;
+        overflow: visible;
+      }
+
+      .card[data-path] .subline {
+        width: 460px;
+        margin-top: 26px;
+        line-height: 1.4;
+        text-wrap: wrap;
+      }
+
+      .card[data-path] .domain {
+        position: absolute;
+        bottom: 44px;
+        left: var(--edge);
+        margin: 0;
+      }
+
+      .path {
+        position: absolute;
+        top: 46px;
+        right: var(--edge);
+        width: 318px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-family: var(--sans);
+      }
+
+      .path::before {
+        content: '';
+        position: absolute;
+        top: 22px;
+        bottom: 22px;
+        left: 23px;
+        width: 2px;
+        background: var(--path);
+      }
+
+      .path li {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        height: 47px;
+        color: var(--soft);
+        font-size: 26px;
+      }
+
+      .path li > span {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 40px;
+        background: var(--canvas);
+        color: var(--muted);
+      }
+
+      .path li svg {
+        width: 24px;
+        height: 24px;
+        fill: currentColor;
+      }
+
+      .path .call {
+        height: 104px;
+        color: #fff;
+        font-size: 34px;
+        font-weight: 500;
+        letter-spacing: -0.5px;
+      }
+
+      .path .call > span {
+        height: 76px;
+      }
+
+      .path .call img {
+        display: block;
+        width: 48px;
+        height: 48px;
+      }
+
+      .path .next {
+        color: var(--accent);
+        font-size: 24px;
+      }
+
+      .path .next > span {
+        height: 0;
+      }
+
+      .path .date > span {
+        background: none;
+      }
+
+      .path .date i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 6px var(--canvas);
       }
     </style>
   </head>
   <body>
     <main class="card" id="card">
-      <p class="wordmark">CodeCourt</p>
+      <img class="logo" src="../../docs/assets/logo/combined-dark.svg" alt="CodeCourt" />
       <div class="words">
         <h1 class="headline" id="headline"></h1>
         <p class="subline" id="subline"></p>
       </div>
       <div id="figure"></div>
+      <ol class="path" id="path" hidden>
+        <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 6.75a.75.75 0 0 0-1.5 0V9H8.75a.75.75 0 0 0 0 1.5H11v2.25a.75.75 0 0 0 1.5 0V10.5h2.25a.75.75 0 0 0 0-1.5H12.5V6.75ZM8.75 16a.75.75 0 0 0 0 1.5h6a.75.75 0 0 0 0-1.5h-6Z" /><path d="M5 1h9.982a2 2 0 0 1 1.414.586l4.018 4.018A2 2 0 0 1 21 7.018V21a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm-.5 2v18a.5.5 0 0 0 .5.5h14a.5.5 0 0 0 .5-.5V7.018a.5.5 0 0 0-.146-.354l-4.018-4.018a.5.5 0 0 0-.354-.146H5a.5.5 0 0 0-.5.5Z" /></svg></span>Change</li>
+        <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3a2 2 0 0 1 2-2h9.982a2 2 0 0 1 1.414.586l4.018 4.018A2 2 0 0 1 21 7.018V21a2 2 0 0 1-2 2H4.75a.75.75 0 0 1 0-1.5H19a.5.5 0 0 0 .5-.5V8.5h-4a2 2 0 0 1-2-2v-4H5a.5.5 0 0 0-.5.5v6.25a.75.75 0 0 1-1.5 0Zm12-.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 0-.146-.336l-4.018-4.018A.5.5 0 0 0 15 2.5Z" /><path d="M4.53 12.24a.75.75 0 0 1-.039 1.06l-2.639 2.45 2.64 2.45a.75.75 0 1 1-1.022 1.1l-3.23-3a.75.75 0 0 1 0-1.1l3.23-3a.75.75 0 0 1 1.06.04Zm3.979 1.06a.75.75 0 1 1 1.02-1.1l3.231 3a.75.75 0 0 1 0 1.1l-3.23 3a.75.75 0 1 1-1.021-1.1l2.639-2.45-2.64-2.45Z" /></svg></span>Caller</li>
+        <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.876.64V.639l8.25 4.763c.541.313.875.89.875 1.515v9.525a1.75 1.75 0 0 1-.875 1.516l-8.25 4.762a1.748 1.748 0 0 1-1.75 0l-8.25-4.763a1.75 1.75 0 0 1-.875-1.515V6.917c0-.625.334-1.202.875-1.515L11.126.64a1.748 1.748 0 0 1 1.75 0Zm-1 1.298L4.251 6.34l7.75 4.474 7.75-4.474-7.625-4.402a.248.248 0 0 0-.25 0Zm.875 19.123 7.625-4.402a.25.25 0 0 0 .125-.216V7.639l-7.75 4.474ZM3.501 7.64v8.803c0 .09.048.172.125.216l7.625 4.402v-8.947Z" /></svg></span>Library</li>
+        <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 3.75A.75.75 0 0 1 .75 3h7.497c1.566 0 2.945.8 3.751 2.014A4.495 4.495 0 0 1 15.75 3h7.5a.75.75 0 0 1 .75.75v15.063a.752.752 0 0 1-.755.75l-7.682-.052a3 3 0 0 0-2.142.878l-.89.891a.75.75 0 0 1-1.061 0l-.902-.901a2.996 2.996 0 0 0-2.121-.879H.75a.75.75 0 0 1-.75-.75Zm12.75 15.232a4.503 4.503 0 0 1 2.823-.971l6.927.047V4.5h-6.75a3 3 0 0 0-3 3ZM11.247 7.497a3 3 0 0 0-3-2.997H1.5V18h6.947c1.018 0 2.006.346 2.803.98Z" /></svg></span>Docs</li>
+        <li class="call"><span><img src="../../docs/assets/logo/symbol-dark.svg#svgView(viewBox(4,4,56,56))" alt="" /></span>Your call</li>
+        <li class="next"><span></span>What happened next</li>
+      </ol>
       <p class="domain" id="domain"></p>
     </main>
     <script>
@@ -223,18 +383,44 @@
         return steps
       }
 
-      window.renderCard = function renderCard(card, domain) {
-        document.getElementById('headline').textContent = card.headline
-        document.getElementById('subline').textContent = card.subline
-        document.getElementById('domain').textContent = domain
-        const root = document.getElementById('card')
-        if (card.headline.length > 70) root.setAttribute('data-long', '')
+      function dateRow(date) {
+        const row = element('li', 'date')
+        const mark = element('span')
+        mark.append(element('i'))
+        row.append(mark, date)
+        return row
+      }
+
+      function sentences(text) {
+        return text.split(/(?<=\.) /).flatMap((sentence, index) => (index === 0 ? [sentence] : [element('br'), sentence]))
+      }
+
+      function drawPath(card) {
+        document.getElementById('card').setAttribute('data-path', '')
+        document.getElementById('headline').replaceChildren(...sentences(card.headline))
+        document.getElementById('figure').hidden = true
+        const path = document.getElementById('path')
+        path.append(...card.dates.map(dateRow))
+        path.hidden = false
+      }
+
+      function drawFigure(card) {
         const figure = document.getElementById('figure')
         let content = codeBand(card)
         if (card.steps > 0) content = stepMarks(card)
         figure.replaceChildren(content)
         figure.style.alignSelf = 'center'
         figure.style.minWidth = '0'
+      }
+
+      window.renderCard = function renderCard(card, domain, size) {
+        document.documentElement.dataset.size = size
+        document.getElementById('headline').textContent = card.headline
+        document.getElementById('subline').textContent = card.subline
+        document.getElementById('domain').textContent = domain
+        if (card.headline.length > 70) document.getElementById('card').setAttribute('data-long', '')
+        if (card.dates.length > 0) drawPath(card)
+        else drawFigure(card)
       }
     </script>
   </body>
