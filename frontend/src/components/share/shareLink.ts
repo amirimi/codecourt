@@ -1,7 +1,7 @@
 /**
  * What a share sends: a CodeCourt address, tagged for attribution, and a line of text. A challenge quotes the case's
  * question and never an answer. A finished journey names the journey and how many cases it holds, and never a score.
- * Sharing CodeCourt itself sends the homepage with the question its preview asks.
+ * Sharing CodeCourt itself sends the homepage with the headline its preview shows.
  */
 
 export const SHARE_KINDS = ['challenge', 'journey', 'site'] as const
@@ -20,9 +20,9 @@ export interface SharePage {
 export const X_POST_LIMIT = 280
 export const X_LINK_LENGTH = 23
 const CHALLENGE_TAIL = ' I made my call on CodeCourt. Make yours.'
-const SITE_TITLE = 'CodeCourt · Would you merge this pull request?'
+const SITE_TITLE = 'CodeCourt · AI writes the code. You still answer for it.'
 const SITE_POST =
-  "Would you merge this pull request? Review a change from Requests, Django or Kubernetes. Compare your call with the project's history."
+  'AI writes the code. You still answer for it. Keep your judgment sharp on real changes from Requests, Django and Kubernetes.'
 const ELLIPSIS = '…'
 
 function fitted(question: string) {

@@ -78,7 +78,7 @@ Below 768px only unified is offered.
 
 ## Link preview cards
 
-A pasted CodeCourt link unfurls into a card in the publication register, laid out at 1200×630 and rendered at 2400×1260 so its text stays sharp after a platform recompresses it. It is drawn in Midnight, with the CodeCourt wordmark, the headline in the serif, and the opening lines of the change on a dark code band in GitHub's dark diff colours. A case card shows the case's title and a journey card shows its title with empty step marks. Every other page shows the site card, "Would you merge this pull request?" No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `CC` in white on an ink tile, readable at 16px on light and dark tabs.
+A pasted CodeCourt link unfurls into a card in the publication register, laid out at 1200×630 and rendered at 2400×1260 so its text stays sharp after a platform recompresses it. It is drawn in Midnight, with the CodeCourt wordmark, the headline in the serif, and the opening lines of the change on a dark code band in GitHub's dark diff colours. A case card shows the case's title and a journey card shows its title with empty step marks. Every other page shows the site card, "AI writes the code. You still answer for it." No card carries an outcome, an answer, a result or anything about the person who shared it. The site icon is `CC` in white on an ink tile, readable at 16px on light and dark tabs.
 
 ## One diff renderer
 

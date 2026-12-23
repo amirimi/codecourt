@@ -104,8 +104,8 @@ def test_every_site_page_words_its_own_preview_over_the_shared_card():
 
 def test_homes_preview_asks_the_question_a_visitor_answers():
     home = preview_of(indexable_pages()["/"])
-    assert home.title == "CodeCourt · Would you merge this pull request?"
-    assert home.description == "Review a change from Requests, Django or Kubernetes. Compare your call with the project's history."
+    assert home.title == "CodeCourt · AI writes the code. You still answer for it."
+    assert home.description == "Keep your judgment sharp on real changes from Requests, Django and Kubernetes."
 
 
 def card_text(found: Card) -> str:

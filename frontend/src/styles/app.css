@@ -918,7 +918,7 @@ body [data-component='Button'][data-variant='primary'][aria-pressed='true'] {
 }
 
 .home-intro .display-hero {
-  max-width: 16ch;
+  max-width: 18ch;
 }
 
 .home-specimen {

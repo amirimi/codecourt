@@ -1,7 +1,7 @@
 import {type Page} from '@playwright/test'
 import {asReviewer, expect, keepCall, test} from './support'
 
-const HEADLINE = 'Make the call before you know how it ended.'
+const HEADLINE = 'AI writes the code. You still answer for it.'
 
 function specimen(page: Page) {
   return page.locator('figure.home-specimen')

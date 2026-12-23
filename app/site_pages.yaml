@@ -2,7 +2,7 @@ about:
   heading: About CodeCourt
   sections:
     - paragraphs:
-        - "CodeCourt is a free, open-source platform for practicing code review. Decide whether you would merge a change, then compare your reasoning with the project's record."
+        - "CodeCourt is a free, open-source platform for practicing code review. As AI writes more of the code, engineers still answer for what they approve. CodeCourt keeps that judgment in use. Read a real change, make your call, then compare your reasoning with the project's record."
         - "[Amir Karimi](https://github.com/amirimi) made CodeCourt in 2026 and runs it at codecourt.org. Its [source code](https://github.com/amirimi/codecourt) is public under the MIT License."
     - heading: Trying it
       paragraphs:

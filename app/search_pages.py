@@ -39,9 +39,9 @@ TEMPLATES = Path(__file__).parent / "templates"
 INLINE_CODE = re.compile(r"`([^`]*)`")
 FEED_PATH = "/cases.atom"
 FEED_TITLE = "New cases on CodeCourt"
-PROPOSITION = "Make the call before you know how it ended."
+PROPOSITION = "AI writes the code. You still answer for it."
 HOME_EYEBROW = "Code review practice on CodeCourt"
-HOME_LEDE = "Review a change, decide whether to merge it, then see what happened."
+HOME_LEDE = "Keep your judgment sharp on real changes. Read one, make your call, then see what happened."
 JOURNEYS_HEADING = "Code review exercises"
 JOURNEYS_LEDE = "Each journey is a run of related changes, taken one call at a time."
 

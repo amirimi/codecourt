@@ -67,12 +67,12 @@ describe('shared addresses', () => {
 })
 
 describe('sharing CodeCourt itself', () => {
-  it('posts the question its preview asks and links the homepage under the site campaign', () => {
+  it('posts the headline its preview shows and links the homepage under the site campaign', () => {
     const page = sitePage()
     expect(page.text).toBe(
-      "Would you merge this pull request? Review a change from Requests, Django or Kubernetes. Compare your call with the project's history.",
+      'AI writes the code. You still answer for it. Keep your judgment sharp on real changes from Requests, Django and Kubernetes.',
     )
-    expect(page.title).toBe('CodeCourt · Would you merge this pull request?')
+    expect(page.title).toBe('CodeCourt · AI writes the code. You still answer for it.')
     const url = new URL(sharedUrl(ORIGIN, page, 'x'))
     expect(url.pathname).toBe('/')
     expect(Object.fromEntries(url.searchParams)).toEqual({utm_source: 'x', utm_medium: 'share', utm_campaign: 'site'})

@@ -30,7 +30,7 @@ After a first sign-in, a short wizard asks what to practise, then returns the pe
 
 ## Home
 
-Home answers what CodeCourt is before it asks for anything. A visitor with no saved work sees the audience, or their chosen topics in its place with an edit control, the proposition "Make the call before you know how it ended.", one sentence on how a round runs, and **Review this change**, the page's only primary action. A link to every journey sits under it. Beside them sits the opening of the next case in the featured journey. It shows twelve diff lines from just before its first edit in a white tool band, captioned by the case's title and a line naming the project, language and changed lines. A first visit ends with the journey band.
+Home answers what CodeCourt is before it asks for anything. A visitor with no saved work sees the audience, or their chosen topics in its place with an edit control, the proposition "AI writes the code. You still answer for it.", one sentence on how a round runs, and **Review this change**, the page's only primary action. A link to every journey sits under it. Beside them sits the opening of the next case in the featured journey. It shows twelve diff lines from just before its first edit in a white tool band, captioned by the case's title and a line naming the project, language and changed lines. A first visit ends with the journey band.
 
 Once an owner has kept a call, Home leads with a compact masthead and one Continue list instead. It holds every journey in progress apart from the featured one, with its count and a link to its next case. The journey band follows.
 

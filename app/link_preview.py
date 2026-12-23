@@ -28,7 +28,7 @@ IMAGE_WIDTH = 2400
 IMAGE_HEIGHT = 1260
 MAX_IMAGE_BYTES = 300_000
 CODE_LINES = 5
-SITE_HEADLINE = "Would you merge this pull request?"
+SITE_HEADLINE = "AI writes the code. You still answer for it."
 
 CardKind = Literal["site", "journey", "case"]
 
