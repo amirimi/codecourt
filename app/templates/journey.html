@@ -1,5 +1,8 @@
 {% extends "public.html" %}
 {% block main %}
+{% if language_page %}
+<p><a href="{{ language_page.path }}">{{ language_page.link }}</a></p>
+{% endif %}
 <h1>{{ journey.title }}</h1>
 <p>{{ journey.destination }}</p>
 <p>{{ journey.introduction }}</p>

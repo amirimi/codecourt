@@ -154,13 +154,37 @@ def test_a_site_serving_another_release_stops_the_run(state):
     assert edge.sent == [] and read_state(state)[CASE.path] == STALE
 
 
-def test_a_page_the_edge_serves_differently_stops_the_run(state):
-    kept(state, {CASE.path: STALE})
+CHALLENGE = "<html><body>Checking your browser</body></html>"
+
+
+def test_a_page_the_edge_serves_differently_is_withheld_and_the_others_are_sent(state):
+    kept(state, {CASE.path: STALE, "/about": STALE})
     edge = Edge()
-    edge.replaced[CASE.path] = httpx.Response(200, text="<html><body>Checking your browser</body></html>")
-    with pytest.raises(NotifyError, match="not live"):
+    edge.replaced[CASE.path] = httpx.Response(200, text=CHALLENGE)
+    with pytest.raises(NotifyError, match=f"{CASE.path} is not live"):
         run(state, edge)
-    assert edge.sent == []
+    assert edge.urls == [f"{ORIGIN}/about"]
+    assert read_state(state) == {**release_pages(), CASE.path: STALE}
+    recovered = Edge()
+    run(state, recovered)
+    assert recovered.urls == [f"{ORIGIN}{CASE.path}"]
+
+
+def test_an_unchanged_page_the_edge_serves_differently_is_reported(state):
+    kept(state, {})
+    edge = Edge()
+    edge.replaced["/contact"] = httpx.Response(200, text=CHALLENGE)
+    with pytest.raises(NotifyError, match="/contact is not live"):
+        run(state, edge)
+    assert edge.sent == [] and read_state(state) == release_pages()
+
+
+def test_a_baseline_leaves_out_a_page_the_edge_serves_differently(state):
+    edge = Edge()
+    edge.replaced["/contact"] = httpx.Response(200, text=CHALLENGE)
+    with pytest.raises(NotifyError, match="/contact"):
+        run(state, edge)
+    assert edge.sent == [] and set(release_pages()) - set(read_state(state)) == {"/contact"}
 
 
 @pytest.mark.parametrize("path", ["/robots.txt", "/sitemap.xml", f"/{KEY}.txt"])

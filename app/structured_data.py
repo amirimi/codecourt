@@ -11,7 +11,8 @@ from datetime import UTC, date, datetime, time
 from typing import assert_never
 from urllib.parse import urlsplit
 
-from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, SitePage
+from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, LanguagePage, SitePage
+from app.language_pages import language_pages
 from app.link_preview import case_card, image_address, site_card
 from app.practice import Journey
 from app.search_copy import SITE_NAME, search_copy
@@ -116,6 +117,20 @@ def written_page(origin: str, page: SitePage) -> list[dict[str, object]]:
     ]
 
 
+def collection(origin: str, page: LanguagePage) -> dict[str, object]:
+    copy = search_copy().pages[page.key]
+    return {
+        "@context": CONTEXT,
+        "@type": "CollectionPage",
+        "name": copy.title,
+        "description": copy.description,
+        "url": f"{origin}{page.path}",
+        "isPartOf": {"@id": website_id(origin)},
+        "inLanguage": LANGUAGE,
+        "isAccessibleForFree": True,
+    }
+
+
 def structured_data(page: IndexablePage, origin: str) -> list[dict[str, object]]:
     match page:
         case HomePage():
@@ -125,6 +140,9 @@ def structured_data(page: IndexablePage, origin: str) -> list[dict[str, object]]
         case CasePage():
             trail = [*journey_trail(page.journey), (page.case.title, page.path)]
             return [article(origin, page), breadcrumbs(origin, trail)]
+        case LanguagePage():
+            trail = [("Journeys", "/journeys"), (language_pages()[page.key].heading, page.path)]
+            return [collection(origin, page), breadcrumbs(origin, trail)]
         case SitePage():
             return written_page(origin, page)
         case JourneysPage() | AboutPage():

@@ -14,12 +14,13 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.account_topics import owner_profile
 from app.accounts import call_count
 from app.auth import router as auth_router
-from app.case_payloads import about_payload, all_journey_summaries, call_entries, home_journeys
+from app.case_payloads import about_payload, all_journey_summaries, call_entries, home_journeys, language_payload
 from app.case_reports import router as case_report_router
 from app.case_routes import LearnerZone, router as case_router
 from app.github_sign_in import router as github_router
 from app.topic_routes import router as topic_router
 from app.topics import tag_table
+from app.language_pages import LanguageKey, language_pages
 from app.monitoring import MONITORING_PATH, start_api_monitoring
 from app.monitoring import router as monitoring_router
 from app.config import CONFIG
@@ -59,6 +60,7 @@ async def lifespan(_: FastAPI):
     journeys()
     search_copy()
     site_pages()
+    language_pages()
     with SessionLocal() as db:
         retire_stale_calls(db)
         db.commit()
@@ -225,6 +227,11 @@ def about_screen_payload() -> dict[str, object]:
 @app.get("/api/pages/{key}")
 def site_page_screen_payload(key: SitePageKey) -> dict[str, object]:
     return site_page_payload(key, site_page_title(key))
+
+
+@app.get("/api/languages/{key}")
+def language_screen_payload(key: LanguageKey) -> dict[str, object]:
+    return language_payload(key)
 
 
 @app.get("/api/history")

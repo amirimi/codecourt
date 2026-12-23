@@ -60,7 +60,7 @@ how-to-practice-code-review:
         - "If callers rely on `retries` as a hard cap on total attempts, the old name was wrong and the old loop was right. Rename the parameter to `max_attempts` and refuse 0. If the operation charges a card, hold the change until it is safe to repeat."
     - heading: Try two real changes
       paragraphs:
-        - "[Requests and `.netrc`](/cases/netrc-hostname-lookup) asks you to follow a value to the server that receives it. [Kubernetes Events](/cases/kubernetes-bounded-event-workers) asks what order a pool of workers can keep."
+        - "[Requests and `.netrc`](/cases/netrc-hostname-lookup) asks you to follow a value to the server that receives it. [Kubernetes Events](/cases/kubernetes-bounded-event-workers) asks what order a pool of workers can keep. More wait among the [Python exercises](/python-code-review) and the [Go exercises](/go-code-review)."
     - heading: "Exercise for a class: TaskGroup or gather"
       anchor: exercise
       paragraphs:

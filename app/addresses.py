@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
+from app.language_pages import LANGUAGE_KEYS, LanguageKey
 from app.practice import Case, Journey, find_case, find_journey, journeys
 from app.site_pages import SITE_PAGE_KEYS, SitePageKey
 
@@ -32,6 +33,15 @@ class AboutPage:
 @dataclass(frozen=True)
 class SitePage:
     key: SitePageKey
+
+    @property
+    def path(self) -> str:
+        return f"/{self.key}"
+
+
+@dataclass(frozen=True)
+class LanguagePage:
+    key: LanguageKey
 
     @property
     def path(self) -> str:
@@ -72,7 +82,7 @@ class Missing:
     path: str
 
 
-IndexablePage = HomePage | JourneysPage | AboutPage | SitePage | JourneyPage | CasePage
+IndexablePage = HomePage | JourneysPage | AboutPage | SitePage | LanguagePage | JourneyPage | CasePage
 Address = IndexablePage | PrivatePage | Moved | Missing
 
 PRIVATE_PATHS = frozenset(
@@ -92,7 +102,13 @@ FORMER_JOURNEY = re.compile(r"^/tracks/([^/]+)$")
 
 @cache
 def indexable_pages() -> dict[str, IndexablePage]:
-    pages: list[IndexablePage] = [HomePage(), JourneysPage(), AboutPage(), *(SitePage(key) for key in SITE_PAGE_KEYS)]
+    pages: list[IndexablePage] = [
+        HomePage(),
+        JourneysPage(),
+        AboutPage(),
+        *(SitePage(key) for key in SITE_PAGE_KEYS),
+        *(LanguagePage(key) for key in LANGUAGE_KEYS),
+    ]
     for journey in journeys():
         pages.append(JourneyPage(journey))
         pages.extend(CasePage(journey, case) for case in journey.cases)

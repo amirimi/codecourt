@@ -1,7 +1,7 @@
 {% extends "public.html" %}
 {% block main %}
 <p><a href="/journeys/{{ journey.key }}">{{ journey.title }}</a></p>
-<p>{{ case.repository }} · {{ case.language }}</p>
+<p>{{ case.repository }} · {% if language_page %}<a href="{{ language_page.path }}">{{ language_page.link }}</a>{% else %}{{ case.language }}{% endif %}</p>
 <h1>{{ case.title | inline_code }}</h1>
 <p>{{ case.situation | inline_code }}</p>
 {% if case.context %}

@@ -3,6 +3,7 @@ import {BookIcon, ChevronLeftIcon} from '@primer/octicons-react'
 import {Detail} from '../Detail'
 import {InternalLink} from '../InternalLink'
 import {InlineCode} from '../journey/InlineCode'
+import {LanguageName} from '../journey/LanguageName'
 import type {Journey, JourneyCase} from '../../types'
 
 interface Props {
@@ -17,8 +18,8 @@ function plain(text: string) {
 }
 
 function projectLine(journeyCase: JourneyCase) {
-  const {project, version_context: version, language} = journeyCase.introduction
-  return [project, version, language].filter(Boolean).join(' · ')
+  const {project, version_context: version} = journeyCase.introduction
+  return [project, version].filter(Boolean).join(' · ')
 }
 
 /**
@@ -52,7 +53,9 @@ export function CaseHeader({journey, journeyCase, total, action}: Props) {
             </>
           )}
         </p>
-        <p className="case-lede-facts">{projectLine(journeyCase)}</p>
+        <p className="case-lede-facts">
+          {projectLine(journeyCase)} · <LanguageName journey={journey} />
+        </p>
         {intro.question && (
           <Detail icon={BookIcon} label="Background">
             <p className="case-intro-original">Original title: {intro.original_title}</p>

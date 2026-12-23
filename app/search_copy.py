@@ -17,6 +17,7 @@ from typing import Literal
 import yaml
 
 from app.case_contract import MAX_SEARCH_DESCRIPTION, MAX_SEARCH_TITLE
+from app.language_pages import LANGUAGE_KEYS, LanguageKey
 from app.practice import Case, Journey, journeys
 from app.site_pages import WRITTEN_KEYS, WrittenKey
 
@@ -25,8 +26,8 @@ SOURCE = Path(__file__).parent / "search_copy.yaml"
 SITE_NAME = "CodeCourt"
 MAX_TITLE = MAX_SEARCH_TITLE
 MAX_DESCRIPTION = MAX_SEARCH_DESCRIPTION
-PageKey = Literal["home", "journeys"] | WrittenKey
-PAGES: tuple[PageKey, ...] = ("home", "journeys", *WRITTEN_KEYS)
+PageKey = Literal["home", "journeys"] | WrittenKey | LanguageKey
+PAGES: tuple[PageKey, ...] = ("home", "journeys", *WRITTEN_KEYS, *LANGUAGE_KEYS)
 
 
 class SearchCopyError(RuntimeError):
@@ -131,7 +132,7 @@ def case_title(case: Case) -> str:
     return tab_title(search_copy().cases[case.key].page.title)
 
 
-def site_page_title(key: WrittenKey) -> str:
+def site_page_title(key: WrittenKey | LanguageKey) -> str:
     return tab_title(search_copy().pages[key].title)
 
 

@@ -98,6 +98,7 @@ export interface Journey {
   page_title: string
   repository: string
   language: string
+  language_page: {label: string; url: string} | null
   destination: string
   introduction: string
   url: string
@@ -270,6 +271,23 @@ export interface SitePageResponse {
   author: string | null
   updated: string | null
   sections: SitePageSection[]
+}
+
+export interface LanguageJourney extends AboutJourney {
+  destination: string
+}
+
+export interface LanguageGroup {
+  heading: string
+  text: string | null
+  journeys: LanguageJourney[]
+}
+
+export interface LanguageResponse {
+  page_title: string
+  heading: string
+  sections: SitePageSection[]
+  groups: LanguageGroup[]
 }
 
 export interface AboutResponse {

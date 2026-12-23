@@ -18,7 +18,7 @@ from datetime import date
 from html import escape
 from typing import Literal, assert_never
 
-from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, SitePage
+from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, LanguagePage, SitePage
 from app.patches import parse_patch
 from app.practice import Case, Journey, find_case, journey_of, journeys
 from app.search_copy import SITE_NAME, PageCopy, search_copy
@@ -173,7 +173,7 @@ def preview_of(page: IndexablePage) -> Preview:
             return worded(copy.share("journeys"))
         case AboutPage():
             return worded(copy.share("about"))
-        case SitePage():
+        case SitePage() | LanguagePage():
             return worded(copy.share(page.key))
         case JourneyPage():
             return drawn(journey_card(page.journey))

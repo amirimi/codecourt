@@ -1,7 +1,7 @@
 {% extends "public.html" %}
 {% block main %}
 <h1>{{ heading }}</h1>
-<p>{{ lede }} <a href="/how-to-practice-code-review">See a worked example</a> or <a href="/cases.atom">subscribe to new cases</a>.</p>
+<p>{{ lede }} Browse <a href="/python-code-review">Python exercises</a> or <a href="/go-code-review">Go exercises</a>, <a href="/how-to-practice-code-review">see a worked example</a> or <a href="/cases.atom">subscribe to new cases</a>.</p>
 {% for journey in journeys %}
 <section>
   <h2><a href="{{ journey.url }}">{{ journey.title }}</a></h2>

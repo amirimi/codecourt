@@ -129,6 +129,14 @@ def block_payload(block: Block) -> dict[str, object]:
             assert_never(block)
 
 
+def section_payload(section: Section) -> dict[str, object]:
+    return {
+        "heading": section.heading,
+        "anchor": section.anchor,
+        "blocks": [block_payload(block) for block in section.blocks],
+    }
+
+
 def site_page_payload(key: WrittenKey, page_title: str) -> dict[str, object]:
     page = site_pages()[key]
     updated: str | None = None
@@ -139,12 +147,5 @@ def site_page_payload(key: WrittenKey, page_title: str) -> dict[str, object]:
         "heading": page.heading,
         "author": page.author,
         "updated": updated,
-        "sections": [
-            {
-                "heading": section.heading,
-                "anchor": section.anchor,
-                "blocks": [block_payload(block) for block in section.blocks],
-            }
-            for section in page.sections
-        ],
+        "sections": [section_payload(section) for section in page.sections],
     }

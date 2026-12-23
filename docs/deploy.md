@@ -113,7 +113,9 @@ Umami drops visits from browsers that identify as automated, such as headless Ch
 
 ## Index notifications
 
-After the public health check, `python -m deploy.index_notify` compares a fingerprint of every public page with the manifest the last release kept, checks the changed pages on the live site, and sends IndexNow only those. The manifest is the `index-manifest` artifact of the workflow. A failed notification leaves the site up and marks the step with an error.
+After the public health check, `python -m deploy.index_notify` reads every public page on the live site, compares its fingerprint with this release and with the manifest the last release kept, and sends IndexNow only the changed pages. The manifest is the `index-manifest` artifact of the workflow. A page the live site serves differently from this release is withheld and named in an error, and the next release tries it again. The other pages are still sent. A failed notification leaves the site up and marks the step with an error.
+
+Cloudflare rewrites text shaped like an email address, even inside code. `app/page_document.py` wraps every public page in the `email_off` comments that turn this off.
 
 1. Deploy once and confirm `https://codecourt.org/b952d416b26051b991b474645d74d0f7.txt` returns the key.
 2. Set the repository variable `INDEXNOW_ENABLED` to `true`. Leave Cloudflare Crawler Hints off, so one sender remains.

@@ -24,10 +24,12 @@ from app.addresses import (
     IndexablePage,
     JourneyPage,
     JourneysPage,
+    LanguagePage,
     SitePage,
     indexable_pages,
 )
-from app.case_payloads import catalog_listing, specimen_payload, taken_heading, unwind_payload
+from app.case_payloads import catalog_listing, language_groups, specimen_payload, taken_heading, unwind_payload
+from app.language_pages import language_pages, page_for
 from app.patches import patch_summary
 from app.practice import journeys
 from app.search_copy import PageCopy, search_copy, tab_title
@@ -41,7 +43,7 @@ FEED_PATH = "/cases.atom"
 FEED_TITLE = "New cases on CodeCourt"
 PROPOSITION = "AI writes the code. You still answer for it."
 HOME_EYEBROW = "Code review practice on CodeCourt"
-HOME_LEDE = "Keep your judgment sharp on real changes. Read one, make your call, then see what happened."
+HOME_LEDE = "Keep your judgment sharp on real pull requests in Python and Go. Read one, make your call, then see what happened. Free and open source."
 JOURNEYS_HEADING = "Code review exercises"
 JOURNEYS_LEDE = "Each journey is a run of related changes, taken one call at a time."
 
@@ -81,7 +83,7 @@ def copy_of(page: IndexablePage) -> PageCopy:
             return copy.pages["journeys"]
         case AboutPage():
             return copy.pages["about"]
-        case SitePage():
+        case SitePage() | LanguagePage():
             return copy.pages[page.key]
         case JourneyPage():
             return copy.journeys[page.journey.key]
@@ -102,11 +104,19 @@ def visible_text(page: IndexablePage) -> str:
             return render("about.html", {"page": site_pages()["about"], "journeys": catalog_listing()})
         case SitePage():
             return render("site_page.html", {"page": site_pages()[page.key]})
+        case LanguagePage():
+            return render("language.html", {"page": language_pages()[page.key], "groups": language_groups(page.key)})
         case JourneyPage():
-            return render("journey.html", {"journey": page.journey})
+            return render("journey.html", {"journey": page.journey, "language_page": page_for(page.journey.language)})
         case CasePage():
             patch = patch_summary(page.case.files)["patch"]
-            return render("case.html", {"journey": page.journey, "case": page.case, "patch": patch})
+            context = {
+                "journey": page.journey,
+                "case": page.case,
+                "patch": patch,
+                "language_page": page_for(page.case.language),
+            }
+            return render("case.html", context)
         case _:
             assert_never(page)
 
@@ -120,7 +130,7 @@ def gated_text(page: IndexablePage) -> str:
                 "taken_heading": taken_heading(page.case),
             }
             return render("outcome.html", context)
-        case HomePage() | JourneysPage() | AboutPage() | SitePage() | JourneyPage():
+        case HomePage() | JourneysPage() | AboutPage() | SitePage() | LanguagePage() | JourneyPage():
             return ""
         case _:
             assert_never(page)
@@ -149,7 +159,7 @@ def shows_its_subject(page: IndexablePage) -> bool:
     match page:
         case HomePage() | JourneyPage() | CasePage():
             return True
-        case JourneysPage() | AboutPage() | SitePage():
+        case JourneysPage() | AboutPage() | SitePage() | LanguagePage():
             return False
         case _:
             assert_never(page)
@@ -159,7 +169,7 @@ def lists_new_cases(page: IndexablePage) -> bool:
     match page:
         case HomePage() | JourneysPage():
             return True
-        case AboutPage() | SitePage() | JourneyPage() | CasePage():
+        case AboutPage() | SitePage() | LanguagePage() | JourneyPage() | CasePage():
             return False
         case _:
             assert_never(page)
