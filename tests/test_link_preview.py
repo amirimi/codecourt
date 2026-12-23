@@ -229,11 +229,16 @@ def test_the_icons_have_their_sizes_and_the_apple_icon_fills_its_square():
 
 def test_every_logo_file_is_outlined_and_none_needs_a_font():
     assert {path.name for path in LOGO.glob("*.svg")} == LOGO_FILES
-    for path in (*LOGO.glob("*.svg"), PUBLIC / "favicon.svg"):
+    for path in (*LOGO.glob("*.svg"), PUBLIC / "favicon.svg", PUBLIC / "logo.svg"):
         source = path.read_text()
         assert "<text" not in source, path.name
         assert "font" not in source, path.name
     assert png_size(LOGO / "symbol-512.png") == (512, 512)
+
+
+def test_the_header_draws_the_combined_logo():
+    outlines = re.compile(r' d="([^"]+)"')
+    assert outlines.findall((PUBLIC / "logo.svg").read_text()) == outlines.findall((LOGO / "combined-light.svg").read_text())
 
 
 def test_an_image_name_changes_when_its_text_changes():
@@ -280,7 +285,12 @@ def test_the_card_image_is_served_as_a_png():
 
 @pytest.mark.parametrize(
     "path, media",
-    [("/favicon.ico", "image/"), ("/favicon.svg", "image/svg+xml"), ("/apple-touch-icon.png", "image/png")],
+    [
+        ("/favicon.ico", "image/"),
+        ("/favicon.svg", "image/svg+xml"),
+        ("/logo.svg", "image/svg+xml"),
+        ("/apple-touch-icon.png", "image/png"),
+    ],
 )
 def test_the_icons_are_served_as_images(path, media):
     response = httpx.get(f"{BASE_URL}{path}", timeout=10)

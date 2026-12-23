@@ -20,6 +20,8 @@ class Document(HTMLParser):
     headings: list[str] = field(default_factory=list)
     links: list[str] = field(default_factory=list)
     gated_links: list[str] = field(default_factory=list)
+    link_labels: dict[str, str] = field(default_factory=dict)
+    drawings: list[str] = field(default_factory=list)
     json_ld: list[dict] = field(default_factory=list)
     visible_parts: list[str] = field(default_factory=list)
     gated_parts: list[str] = field(default_factory=list)
@@ -57,6 +59,10 @@ class Document(HTMLParser):
             self.links.append(values["href"])
             if self.gated:
                 self.gated_links.append(values["href"])
+            if label := values.get("aria-label"):
+                self.link_labels[values["href"]] = label
+        if tag == "use":
+            self.drawings.append(values["href"])
 
     def handle_endtag(self, tag: str) -> None:
         while self.stack and self.stack.pop()[0] != tag:

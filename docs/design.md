@@ -86,6 +86,8 @@ The symbol is two offset tiles. The front one is the change, and the accent one 
 
 `docs/assets/logo/` holds the symbol, the wordmark and the two combined, each for light grounds, for dark grounds and in one colour. Their text is outlined, so no file needs a font. The wordmark is Schibsted Grotesk Bold.
 
+The header shows the combined logo 20px high from `frontend/public/logo.svg`. Its tiles and wordmark take `--text` and `--accent`, so it follows the theme. The app and the server's HTML each draw the header, and both use that one file.
+
 | Ground | Front tile and wordmark | Back tile |
 | --- | --- | --- |
 | Light | `#2a1f24` | `#4f46e5` |

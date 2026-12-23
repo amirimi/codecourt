@@ -1,10 +1,14 @@
 import type {Page} from '@playwright/test'
-import {expect, hold, sidewaysOverflow, test} from './support'
+import {expect, hold, homeLogo, sidewaysOverflow, test} from './support'
 
 const CASE = '/cases/netrc-hostname-lookup'
 const OTHER_CASE = '/cases/prometheus-fresh-label-map'
 const LESSON = 'Pick credentials by the host the connection actually goes to, never by text cut from the URL.'
 const TEMPLATES = ['/', '/journeys', '/journeys/requests-credentials', '/about', '/how-to-practice-code-review', CASE, OTHER_CASE]
+const LOGO = {
+  light: {front: 'rgb(42, 31, 36)', back: 'rgb(79, 70, 229)'},
+  dark: {front: 'rgb(231, 233, 243)', back: 'rgb(139, 147, 255)'},
+}
 const nav = (page: Page) => page.getByRole('navigation', {name: 'Primary navigation'})
 
 /** One heading, a way home and to the catalog, no outcome and no sideways scroll, for eyes and for a screen reader. */
@@ -29,6 +33,28 @@ for (const width of [375, 1280]) {
         await readable(page)
       }
       await context.close()
+    })
+  }
+}
+
+for (const width of [1280, 375, 320]) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the logo looks the same before and after the app starts at ${width}px in ${colorScheme}`, async ({page}) => {
+      await page.setViewportSize({width, height: 812})
+      await page.emulateMedia({colorScheme})
+      const me = await hold(page, '**/api/me', 'request')
+      await page.goto(CASE)
+      await me.reached
+      const before = await homeLogo(page)
+      expect(before).toMatchObject(LOGO[colorScheme])
+      expect(before.box).toMatchObject({width: 135, height: 20})
+      expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0)
+      await me.deliver()
+      await expect(page.locator('.prerender')).toHaveCount(0)
+      const after = await homeLogo(page)
+      expect(after).toMatchObject(LOGO[colorScheme])
+      expect(after.box).toMatchObject({width: 135, height: 20, x: before.box!.x})
+      expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0)
     })
   }
 }

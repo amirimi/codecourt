@@ -149,7 +149,8 @@ def test_every_case_is_two_clicks_from_home_and_none_depends_on_about():
 def test_every_page_has_a_visible_way_home_and_to_the_catalog(page):
     document = body(page)
     assert {"/", "/journeys"} <= set(document.links)
-    assert "CodeCourt" in document.visible_text
+    assert document.link_labels["/"] == "CodeCourt home"
+    assert "/logo.svg#logo" in document.drawings
 
 
 def test_the_guide_is_linked_from_home_about_and_the_catalog():
