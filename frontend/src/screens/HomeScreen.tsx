@@ -66,13 +66,17 @@ function Introduction({data}: {data: HomeResponse}) {
         <h1 className="display display-hero" id="home-title">
           {PROPOSITION}
         </h1>
-        <p className="lede">Keep your judgment sharp on real changes. Read one, make your call, then see what happened.</p>
+        <p className="lede">
+          Keep your judgment sharp on real pull requests in Python and Go. Read one, make your call, then see what happened. Free and open source.
+        </p>
         <Stack gap="condensed" align="start">
           <LinkButton variant="primary" size="large" trailingVisual={ArrowRightIcon} href={specimen.url} onClick={openSpecimen}>
             Review this change
           </LinkButton>
           <p className="home-more">
             <InternalLink to="/journeys">All journeys</InternalLink> ·{' '}
+            <InternalLink to="/python-code-review">Python exercises</InternalLink> ·{' '}
+            <InternalLink to="/go-code-review">Go exercises</InternalLink> ·{' '}
             <InternalLink to="/how-to-practice-code-review">A worked example</InternalLink>
           </p>
         </Stack>

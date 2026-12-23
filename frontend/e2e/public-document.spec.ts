@@ -4,7 +4,7 @@ import {expect, hold, homeLogo, sidewaysOverflow, test} from './support'
 const CASE = '/cases/netrc-hostname-lookup'
 const OTHER_CASE = '/cases/prometheus-fresh-label-map'
 const LESSON = 'Pick credentials by the host the connection actually goes to, never by text cut from the URL.'
-const TEMPLATES = ['/', '/journeys', '/journeys/requests-credentials', '/about', '/how-to-practice-code-review', CASE, OTHER_CASE]
+const TEMPLATES = ['/', '/journeys', '/journeys/requests-credentials', '/about', '/python-code-review', '/how-to-practice-code-review', CASE, OTHER_CASE]
 const LOGO = {
   light: {front: 'rgb(42, 31, 36)', back: 'rgb(79, 70, 229)'},
   dark: {front: 'rgb(231, 233, 243)', back: 'rgb(139, 147, 255)'},

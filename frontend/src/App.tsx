@@ -16,6 +16,7 @@ import {SettingsLayout} from './screens/settings/SettingsLayout'
 import {TopicsSection} from './screens/settings/TopicsSection'
 import {JourneyScreen} from './screens/JourneyScreen'
 import {JourneysScreen} from './screens/JourneysScreen'
+import {LanguageScreen} from './screens/LanguageScreen'
 import {SitePageScreen} from './screens/SitePageScreen'
 import {WelcomeScreen} from './screens/welcome/WelcomeScreen'
 import {titled, useDocumentTitle} from './pageTitle'
@@ -77,6 +78,8 @@ export default function App() {
         <Route path="/privacy" element={<SitePageScreen pageKey="privacy" />} />
         <Route path="/how-to-practice-code-review" element={<SitePageScreen pageKey="how-to-practice-code-review" />} />
         <Route path="/terms" element={<SitePageScreen pageKey="terms" />} />
+        <Route path="/python-code-review" element={<LanguageScreen key="python" pageKey="python-code-review" />} />
+        <Route path="/go-code-review" element={<LanguageScreen key="go" pageKey="go-code-review" />} />
         <Route path="/journeys" element={<JourneysScreen />} />
         <Route path="/journeys/:journeyKey" element={<JourneyScreen />} />
         <Route path="/cases/:caseKey" element={<CaseScreen />} />

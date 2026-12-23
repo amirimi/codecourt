@@ -7,6 +7,7 @@ import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
 import {ShareButton} from '../components/share/ShareButton'
 import {journeyPage} from '../components/share/shareLink'
+import {LanguageName} from '../components/journey/LanguageName'
 import {ServiceFigure} from '../components/journey/ServiceFigure'
 import {JourneyProgressLine} from '../components/journey/JourneyProgress'
 import {caseCount} from '../components/journey/JourneyEntry'
@@ -96,7 +97,7 @@ export function JourneyScreen() {
         <Stack gap="spacious" className="journey-page">
           <Stack as="header" gap="normal" className="journey-masthead">
             <p className="eyebrow">
-              {journey.language} · {caseCount(progress.total)}
+              <LanguageName journey={journey} /> · {caseCount(progress.total)}
             </p>
             <h1 className="display display-hero">{journey.title}</h1>
             <p className="lede">{journey.destination}</p>

@@ -7,15 +7,16 @@ from xml.etree import ElementTree
 import httpx
 import pytest
 
-from app.addresses import CasePage, HomePage, JourneyPage, JourneysPage, Missing, Moved, PrivatePage, address_of, indexable_pages
+from app.addresses import AboutPage, CasePage, HomePage, JourneyPage, JourneysPage, LanguagePage, Missing, Moved, PrivatePage, address_of, indexable_pages
 from app.case_payloads import attempt_payload
-from app.crawl_files import FEED_LENGTH, entity_tag, feed, llms, names_tag, robots, sitemap
+from app.crawl_files import FEED_LENGTH, entity_tag, feed, llms, modified_on, names_tag, robots, sitemap
 from app.db import CaseAttempt
 from app.link_preview import case_card
+from app.language_pages import LANGUAGE_KEYS, page_for
 from app.practice import Case, journeys
 from app.search_copy import search_copy
 from app.search_pages import FEED_PATH, indexable_head, inline_code, search_page
-from app.site_pages import SITE_PAGE_KEYS
+from app.site_pages import SITE_PAGE_KEYS, site_pages
 from app.structured_data import as_script_text
 from tests.support.browser import BASE_URL, Browser
 from tests.support.tags import Document, plain, read
@@ -63,7 +64,7 @@ def secrets_of(case: Case) -> list[str]:
 
 def test_the_indexable_pages_are_the_site_pages_and_every_journey_and_case():
     cases = sum(len(journey.cases) for journey in journeys())
-    assert len(PAGES) == len(("/", "/journeys", "/about")) + len(SITE_PAGE_KEYS) + len(journeys()) + cases
+    assert len(PAGES) == len(("/", "/journeys", "/about")) + len(SITE_PAGE_KEYS) + len(LANGUAGE_KEYS) + len(journeys()) + cases
 
 
 @pytest.mark.parametrize("page", CASE_PAGES, ids=page_id)
@@ -156,6 +157,14 @@ def test_every_page_has_a_visible_way_home_and_to_the_catalog(page):
 def test_the_guide_is_linked_from_home_about_and_the_catalog():
     for path in ("/", "/about", "/journeys"):
         assert "/how-to-practice-code-review" in body(indexable_pages()[path]).links
+
+
+def test_the_language_pages_are_linked_from_home_the_catalog_the_guide_and_every_case_and_journey():
+    for path in ("/", "/journeys", "/how-to-practice-code-review"):
+        assert {f"/{key}" for key in LANGUAGE_KEYS} <= set(body(indexable_pages()[path]).links)
+    for page in PAGES:
+        if isinstance(page, CasePage | JourneyPage):
+            assert page_for(page.journey.language).path in body(page).links
 
 
 def test_the_website_is_one_entity_every_article_belongs_to():
@@ -270,6 +279,20 @@ def test_the_sitemap_lists_exactly_the_indexable_pages():
     assert listed == [f"{ORIGIN}{page.path}" for page in PAGES]
 
 
+def test_a_page_is_dated_by_what_it_shows_and_undated_when_nothing_records_it():
+    copy = search_copy()
+    newer = replace(copy, cases={**copy.cases, FIRST.case.key: replace(copy.cases[FIRST.case.key], revised=date(2030, 2, 2))})
+    language = indexable_pages()[page_for(FIRST.case.language).path]
+    for page in (FIRST, JourneyPage(FIRST.journey), JourneysPage(), language):
+        assert modified_on(page, newer) == date(2030, 2, 2)
+    other = next(page for page in PAGES if isinstance(page, LanguagePage) and page != language)
+    assert modified_on(other, newer) == modified_on(other, copy)
+    removed = replace(copy, catalog_revised=date(2031, 1, 1))
+    assert modified_on(JourneysPage(), removed) == modified_on(language, removed) == date(2031, 1, 1)
+    assert modified_on(indexable_pages()["/privacy"], copy) == site_pages()["privacy"].updated
+    assert [modified_on(page, copy) for page in (HomePage(), AboutPage(), indexable_pages()["/contact"])] == [None, None, None]
+
+
 def test_robots_allows_everything_and_names_the_sitemap():
     assert robots(ORIGIN) == f"User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n"
     assert "Sitemap" not in robots(None)
@@ -296,6 +319,11 @@ def test_a_served_page_is_whole(page):
     assert document.canonicals == [f"{BASE_URL}{page.path}"]
     assert len(document.headings) == 1
     assert document.meta.get("robots") in (None, "max-image-preview:large")
+    start, end = response.text.index("<!--email_off-->"), response.text.index("<!--/email_off-->")
+    assert start < response.text.index('<div class="prerender">') < end
+    assert "@" not in read(response.text[end:]).visible_text
+    if isinstance(page, CasePage):
+        assert start < response.text.index('<section class="gated">') < end
 
 
 def test_a_served_retired_address_moves_permanently_and_keeps_its_query():

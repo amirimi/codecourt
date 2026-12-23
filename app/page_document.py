@@ -20,6 +20,7 @@ from app.addresses import (
     IndexablePage,
     JourneyPage,
     JourneysPage,
+    LanguagePage,
     Missing,
     Moved,
     PrivatePage,
@@ -35,6 +36,8 @@ from app.search_pages import indexable_head, search_page
 
 
 EMPTY_ROOT = '<div id="root"></div>'
+KEEP_ADDRESSES = "<!--email_off-->"
+END_KEEP_ADDRESSES = "<!--/email_off-->"
 UNINDEXED_HEAD = "\n    ".join(
     (
         f"<title>{escape(SITE_NAME)}</title>",
@@ -61,16 +64,17 @@ class PageDocuments:
                 return HTMLResponse(self.document(UNINDEXED_HEAD, EMPTY_ROOT), status_code=404)
             case PrivatePage():
                 return HTMLResponse(self.document(UNINDEXED_HEAD, EMPTY_ROOT))
-            case HomePage() | JourneysPage() | AboutPage() | SitePage() | JourneyPage() | CasePage():
+            case HomePage() | JourneysPage() | AboutPage() | SitePage() | LanguagePage() | JourneyPage() | CasePage():
                 return HTMLResponse(self.indexable(address))
             case _:
                 assert_never(address)
 
     def indexable(self, page: IndexablePage) -> str:
+        """The page inside the comments that stop Cloudflare rewriting text shaped like an email address, code included."""
         found = search_page(page.path)
         origin = self.config.public_origin
         head = f"{indexable_head(page, origin)}\n    {preview_tags(page, origin)}"
-        return self.document(head, f"{EMPTY_ROOT}\n    {found.visible}\n    {found.gated}")
+        return self.document(head, f"{EMPTY_ROOT}\n    {KEEP_ADDRESSES}{found.visible}\n    {found.gated}{END_KEEP_ADDRESSES}")
 
     def document(self, head: str, body: str) -> str:
         shell = self.shell()

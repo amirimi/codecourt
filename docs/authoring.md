@@ -155,6 +155,10 @@ Every case and journey needs an entry in `app/search_copy.yaml`, and the app ref
 
 The curator does not write this copy. Add it in the same change as a delivered case.
 
+## Language pages
+
+`app/language_pages.yaml` holds the guide and the themes of `/python-code-review` and `/go-code-review`. A journey appears on its language's page under the first theme that names one of its `topics`, and otherwise in the closing group, so a new journey needs no edit there. A new language needs an entry in that file, its key in `app/language_pages.py`, `app/search_copy.yaml` and `frontend/src/screens/LanguageScreen.tsx`, and a route in `frontend/src/App.tsx`.
+
 ## Link preview cards
 
 Every case and journey has a link preview card, and so does the site. `app/link_preview.py` builds each card from what the page shows before an answer, and names its image after a digest of the card. Changing a title, a destination, or the opening lines of a change therefore changes an image name. The site card takes its dates from the Unwind of `shared-ssl-context`, so changing an event's date there changes it too. `tests/test_link_preview.py` fails until the images are rendered again:

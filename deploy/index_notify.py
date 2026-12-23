@@ -2,9 +2,9 @@
 
 After the public health check passes, the release job runs this once with the manifest the last successful run kept.
 Each page has a fingerprint of what a reader or a search engine gets from it, so a new bundle, a release id or a moved
-tag changes nothing. The pages whose fingerprint differs, and the ones that appeared or went, are checked on the live
-site and sent. The manifest then records only what was acknowledged, so an address that could not be sent is found
-again by the next release. With no usable manifest the run records a baseline, sends nothing and says so.
+tag changes nothing. Every public page is read on the live site first. The pages whose fingerprint differs from the
+manifest, and the ones that appeared or went, are then sent, except any the live site does not serve as written. The
+manifest records only what was acknowledged, so an address that was not sent is found again by the next release. With no usable manifest the run records a baseline, sends nothing and says so.
 
     python -m deploy.index_notify --state <manifest file> --release <commit id>
 
@@ -178,22 +178,34 @@ def verify_site(send: Send, release: str, current: dict[str, str]) -> None:
     expect(key.status_code == 200 and key.text.strip() == KEY, "The IndexNow key file is not public.")
 
 
-def verify_changes(send: Send, change: Change, current: dict[str, str]) -> None:
-    """Each changed page is live as written, and each retired one has moved or is gone."""
-    for path in change.present:
-        answer = send("GET", f"{ORIGIN}{path}")
-        expect(answer.status_code == 200 and fingerprint(answer.text) == current[path], f"{path} is not live as this release writes it.")
-    for path in change.retired:
-        answer = send("GET", f"{ORIGIN}{path}")
-        destination = move_of(path)
-        if destination is None:
-            expect(answer.status_code in GONE, f"{path} was removed and still answers {answer.status_code}.")
-            continue
-        location = answer.headers.get("location")
-        expect(
-            answer.status_code in MOVED and location in (destination, f"{ORIGIN}{destination}"),
-            f"{path} should move to {destination} and answers {answer.status_code}.",
-        )
+def present_problem(send: Send, path: str, written: str) -> str | None:
+    answer = send("GET", f"{ORIGIN}{path}")
+    if answer.status_code == 200 and fingerprint(answer.text) == written:
+        return None
+    return f"{path} is not live as this release writes it."
+
+
+def retired_problem(send: Send, path: str) -> str | None:
+    answer = send("GET", f"{ORIGIN}{path}")
+    destination = move_of(path)
+    if destination is None:
+        if answer.status_code in GONE:
+            return None
+        return f"{path} was removed and still answers {answer.status_code}."
+    if answer.status_code in MOVED and answer.headers.get("location") in (destination, f"{ORIGIN}{destination}"):
+        return None
+    return f"{path} should move to {destination} and answers {answer.status_code}."
+
+
+def live_problems(send: Send, current: dict[str, str], retired: tuple[str, ...]) -> dict[str, str]:
+    """What is wrong with each public or retired address the live site does not answer as this release intends."""
+    found = {path: present_problem(send, path, written) for path, written in current.items()}
+    found.update({path: retired_problem(send, path) for path in retired})
+    return {path: problem for path, problem in found.items() if problem is not None}
+
+
+def refuse_problems(problems: dict[str, str]) -> None:
+    expect(not problems, " ".join([*problems.values(), "None of these was sent."]))
 
 
 def submitted(send: Send, wait: Callable[[float], None], paths: tuple[str, ...]) -> bool:
@@ -240,21 +252,24 @@ def notify(state: Path, release: str, send: Send, wait: Callable[[float], None])
     previous = read_state(state)
     verify_site(send, release, current)
     if previous is None:
-        write_state(state, release, current)
-        print(f"No earlier manifest was found, so {len(current)} pages were recorded as a baseline and none was sent.")
+        problems = live_problems(send, current, ())
+        sound = {path: written for path, written in current.items() if path not in problems}
+        write_state(state, release, sound)
+        print(f"No earlier manifest was found, so {len(sound)} pages were recorded as a baseline and none was sent.")
+        refuse_problems(problems)
         return
     change = compare(previous, current)
     print(f"{len(change.present)} pages are new or changed and {len(change.retired)} are retired.")
-    if not change.paths:
-        write_state(state, release, current)
-        return
-    verify_changes(send, change, current)
+    problems = live_problems(send, current, change.retired)
+    ready = tuple(path for path in change.paths if path not in problems)
     known = previous
-    for batch in batches(change.paths):
+    write_state(state, release, known)
+    for batch in batches(ready):
         if not submitted(send, wait, batch):
             raise NotifyError("IndexNow stayed unavailable. The unsent addresses go out with the next release.")
         known = acknowledged(known, current, batch)
         write_state(state, release, known)
+    refuse_problems(problems)
 
 
 def main(argv: list[str]) -> int:

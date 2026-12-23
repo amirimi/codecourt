@@ -24,6 +24,12 @@ pages:
   terms:
     title: Terms
     description: "The short terms for using CodeCourt, a free code review practice site."
+  python-code-review:
+    title: Python code review exercises on real changes
+    description: "Practice Python code review on real changes from Requests, Django, HTTPX and Pydantic. Read the diff, make your call, then see what happened."
+  go-code-review:
+    title: Go code review exercises on real changes
+    description: "Practice Go code review on real changes from Kubernetes, gRPC-Go and Prometheus. Read the diff, make your call, then see what happened."
 journeys:
   requests-credentials:
     title: "Where credentials go: reviewing Python Requests changes"
@@ -132,7 +138,7 @@ cases:
     description: "How suppressing CancelledError hides cancellation from the caller, and how aiohttp-sse 2.2.0 re-raises it."
     published: 2026-10-03
   taskgroup-batch:
-    title: "asyncio TaskGroup instead of gather for a batch"
+    title: "asyncio TaskGroup vs gather when one task fails"
     description: "What happens to the other workers when one in a batch fails, under asyncio.gather and under a TaskGroup."
     published: 2026-10-03
   shutdown-before-cleanup:

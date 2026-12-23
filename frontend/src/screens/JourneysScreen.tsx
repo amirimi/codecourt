@@ -21,8 +21,10 @@ export function JourneysScreen() {
         <Stack gap="condensed">
           <h1 className="display display-hero">Code review exercises</h1>
           <p className="lede">
-            Each journey is a run of related changes, taken one call at a time.{' '}
-            <InternalLink to="/how-to-practice-code-review">See a worked example</InternalLink> or{' '}
+            Each journey is a run of related changes, taken one call at a time. Browse{' '}
+            <InternalLink to="/python-code-review">Python exercises</InternalLink> or{' '}
+            <InternalLink to="/go-code-review">Go exercises</InternalLink>,{' '}
+            <InternalLink to="/how-to-practice-code-review">see a worked example</InternalLink> or{' '}
             <a href="/cases.atom">subscribe to new cases</a>.
           </p>
         </Stack>

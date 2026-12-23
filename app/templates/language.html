@@ -1,0 +1,22 @@
+{% extends "public.html" %}
+{% block main %}
+<h1>{{ page.heading }}</h1>
+{% include "sections.html" %}
+{% for group in groups %}
+<section>
+  <h2>{{ group.heading }}</h2>
+  {% if group.text %}
+  <p>{{ group.text }}</p>
+  {% endif %}
+  {% for journey in group.journeys %}
+  <h3><a href="{{ journey.url }}">{{ journey.title }}</a></h3>
+  <p>{{ journey.destination }}</p>
+  <ul>
+    {% for case in journey.cases %}
+    <li><a href="{{ case.url }}">{{ case.title | inline_code }}</a></li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

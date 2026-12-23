@@ -5,13 +5,17 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, time
+from typing import assert_never
 from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
-from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, SitePage, indexable_pages
+from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, LanguagePage, SitePage, indexable_pages
+from app.language_pages import journeys_in, language_pages
 from app.link_preview import plain
+from app.practice import Case, Journey, journeys
 from app.search_copy import SITE_NAME, SearchCopy, search_copy
 from app.search_pages import FEED_PATH, FEED_TITLE, copy_of
+from app.site_pages import site_pages
 
 
 ATOM = "http://www.w3.org/2005/Atom"
@@ -29,11 +33,39 @@ def robots(origin: str | None) -> str:
     return "\n".join(lines) + "\n"
 
 
+def latest_of(cases: Sequence[Case], copy: SearchCopy) -> date:
+    return max(copy.cases[case.key].modified for case in cases)
+
+
+def latest_listed(listed_journeys: Sequence[Journey], copy: SearchCopy) -> date:
+    """When a list of journeys last changed: its newest case, or a removal the catalog records."""
+    return max([copy.catalog_revised, *(latest_of(journey.cases, copy) for journey in listed_journeys)])
+
+
+def modified_on(page: IndexablePage, copy: SearchCopy) -> date | None:
+    """The day a page's substance last changed, or None where nothing records it."""
+    match page:
+        case CasePage():
+            return copy.cases[page.case.key].modified
+        case JourneyPage():
+            return latest_of(page.journey.cases, copy)
+        case JourneysPage():
+            return latest_listed(journeys(), copy)
+        case LanguagePage():
+            return latest_listed(journeys_in(language_pages()[page.key]), copy)
+        case SitePage():
+            return site_pages()[page.key].updated
+        case HomePage() | AboutPage():
+            return None
+        case _:
+            assert_never(page)
+
+
 def last_modified(page: IndexablePage) -> str:
-    """A case's publication or reviewed edit. No other page records when its substance changed, so none gives a date."""
-    if not isinstance(page, CasePage):
+    modified = modified_on(page, search_copy())
+    if modified is None:
         return ""
-    return f"<lastmod>{search_copy().cases[page.case.key].modified.isoformat()}</lastmod>"
+    return f"<lastmod>{modified.isoformat()}</lastmod>"
 
 
 def sitemap(origin: str) -> str:
@@ -56,7 +88,7 @@ def listed(origin: str, pages: Sequence[IndexablePage]) -> list[str]:
 def llms(origin: str) -> str:
     """A short directory of the public pages, in the words the pages themselves use."""
     pages = list(indexable_pages().values())
-    site = [page for page in pages if isinstance(page, HomePage | JourneysPage | AboutPage | SitePage)]
+    site = [page for page in pages if isinstance(page, HomePage | JourneysPage | AboutPage | SitePage | LanguagePage)]
     lines = [
         f"# {SITE_NAME}",
         "",

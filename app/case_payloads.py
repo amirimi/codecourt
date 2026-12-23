@@ -13,10 +13,11 @@ from app.account_topics import owner_tags, tag_labels
 from app.case_reports import report_on, report_payload
 from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
+from app.language_pages import LanguageKey, grouped, journeys_in, language_pages, page_for
 from app.patches import excerpt, patch_summary
 from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Journey, ViewCitation, find_case, journey_of, journeys
 from app.search_copy import case_title, journey_title, site_page_title
-from app.site_pages import site_page_payload
+from app.site_pages import section_payload, site_page_payload
 from app.suggestions import Profile, by_shared_topics
 
 
@@ -70,6 +71,13 @@ def progress_payload(journey: Journey, summary: Progress) -> dict[str, object]:
     }
 
 
+def language_link(language: str) -> dict[str, str] | None:
+    page = page_for(language)
+    if page is None:
+        return None
+    return {"label": page.link, "url": page.path}
+
+
 def journey_payload(journey: Journey) -> dict[str, object]:
     return {
         "key": journey.key,
@@ -77,6 +85,7 @@ def journey_payload(journey: Journey) -> dict[str, object]:
         "page_title": journey_title(journey),
         "repository": journey.repository,
         "language": journey.language,
+        "language_page": language_link(journey.language),
         "destination": journey.destination,
         "introduction": journey.introduction,
         "url": f"/journeys/{journey.key}",
@@ -366,18 +375,41 @@ def call_entries(db: Session, owner_id: str) -> list[dict[str, object]]:
     return entries
 
 
+def journey_listing(journey: Journey) -> dict[str, object]:
+    """A journey with every case it holds, as the public pages list it."""
+    return {
+        "key": journey.key,
+        "title": journey.title,
+        "destination": journey.destination,
+        "url": f"/journeys/{journey.key}",
+        "cases": case_links(journey),
+    }
+
+
 def catalog_listing() -> list[dict[str, object]]:
-    """Every journey with every case it holds, as the public pages list them."""
+    return [journey_listing(journey) for journey in journeys()]
+
+
+def language_groups(key: LanguageKey) -> list[dict[str, object]]:
+    page = language_pages()[key]
     return [
         {
-            "key": journey.key,
-            "title": journey.title,
-            "destination": journey.destination,
-            "url": f"/journeys/{journey.key}",
-            "cases": case_links(journey),
+            "heading": group.heading,
+            "text": group.text,
+            "journeys": [journey_listing(journey) for journey in group.journeys],
         }
-        for journey in journeys()
+        for group in grouped(page, journeys_in(page))
     ]
+
+
+def language_payload(key: LanguageKey) -> dict[str, object]:
+    page = language_pages()[key]
+    return {
+        "page_title": site_page_title(key),
+        "heading": page.heading,
+        "sections": [section_payload(section) for section in page.sections],
+        "groups": language_groups(key),
+    }
 
 
 def about_payload() -> dict[str, object]:

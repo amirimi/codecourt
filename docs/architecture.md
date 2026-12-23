@@ -24,6 +24,7 @@ The backend splits by responsibility.
 | `app/search_copy.py`, `app/search_copy.yaml` | The title and description of every indexable page, and the rules they must pass |
 | `app/search_pages.py`, `app/templates/` | The text of every indexable page, with a case's outcome in its gated section |
 | `app/site_pages.py`, `app/site_pages.yaml` | The text of Contact, Privacy and Terms, which the server templates and the screens share |
+| `app/language_pages.py`, `app/language_pages.yaml` | The code review page of each language: its guide, and its journeys grouped by theme |
 | `app/structured_data.py` | The JSON-LD of every indexable page, which declares the gate |
 | `app/crawl_files.py` | `robots.txt`, `sitemap.xml`, `llms.txt` and the Atom feed of new cases |
 | `app/page_document.py` | The HTML document for an address, from the built page shell, its head tags and its text |

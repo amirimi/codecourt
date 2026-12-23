@@ -1,0 +1,53 @@
+python-code-review:
+  language: Python
+  link: Python code review
+  heading: Python code review exercises
+  sections:
+    - paragraphs:
+        - "Each exercise is one small Python change with the code around it. Most are adapted from public pull requests to projects such as Requests, Django, HTTPX and Pydantic. Read the diff, make your call, then see what happened. CodeCourt is free and open source."
+        - "New here? Start with [Only use hostname to do netrc lookup instead of netloc](/cases/netrc-hostname-lookup), a change to how Requests picks credentials."
+    - heading: What to look for in a Python change
+      paragraphs:
+        - "`if not value` treats `None`, `0`, an empty string and an empty dictionary alike. Check whether a caller can pass an empty value on purpose."
+        - "A default argument, a module-level dictionary or a cached client is created once and shared. Find everyone who can write to it."
+        - "`asyncio.CancelledError` passes through `except Exception`, and a bare `except` catches it. Ask who still needs to hear that the work stopped."
+        - "Headers, URLs and encodings change where text becomes bytes. Follow one real value from the caller to the wire."
+  themes:
+    - heading: HTTP requests and credentials
+      text: Trace one value from the caller to what goes over the network.
+      topics: [http-client, tls]
+    - heading: Async code and servers
+      text: Follow a request, a task or a server process from start to finish.
+      topics: [asyncio, asgi]
+    - heading: Caching and the cost of a request
+      text: Ask what every request pays for, and who else reads what it stores.
+      topics: [caching, django]
+    - heading: Libraries and tools
+      text: Check which callers rely on the old behavior before you accept the new one.
+      topics: [data-validation, dataclasses, packaging, documentation]
+  others: More Python exercises
+go-code-review:
+  language: Go
+  link: Go code review
+  heading: Go code review exercises
+  sections:
+    - paragraphs:
+        - "Each exercise is one small Go change with the code around it, adapted from public pull requests to projects such as Kubernetes, gRPC-Go and Prometheus. Read the diff, make your call, then see what happened. CodeCourt is free and open source."
+        - "New here? Start with [Return a fresh label map for unpartitioned HTTP metrics](/cases/prometheus-fresh-label-map), a change to one small function."
+    - heading: What to look for in a Go change
+      paragraphs:
+        - "A map returned from a function is still the same map. Find every goroutine that can write to it."
+        - "List the calls made while a `sync.Mutex` is held. The goroutine that holds it can't lock it a second time."
+        - "Work moved to several goroutines can finish in a new order. Name what was sequential before the change and who relied on it."
+        - "Callers check errors with `errors.Is` or read a gRPC status code. A different error is a change in behavior."
+  themes:
+    - heading: Goroutines, locks and shared state
+      text: Ask what runs at the same time, and what order callers counted on.
+      topics: [concurrency, locking]
+    - heading: gRPC clients
+      text: Follow a call from the client's settings to the status it gets back.
+      topics: [grpc]
+    - heading: Metrics and monitoring
+      text: Work out what a monitoring system keeps, and what it can still show.
+      topics: [monitoring, observability]
+  others: More Go exercises
