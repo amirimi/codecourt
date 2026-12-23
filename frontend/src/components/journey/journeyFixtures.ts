@@ -47,7 +47,6 @@ export function aTrack(): Journey {
     introduction: 'Four real changes.',
     url: '/journeys/requests-credentials',
     service: [],
-    next_step: {label: 'Choose another journey', url: '/journeys', note: ''},
   }
 }
 

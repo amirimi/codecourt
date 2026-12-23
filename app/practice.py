@@ -358,13 +358,6 @@ class ServicePart:
 
 
 @dataclass(frozen=True)
-class NextStep:
-    label: str
-    url: str
-    note: str
-
-
-@dataclass(frozen=True)
 class Journey:
     key: str
     title: str
@@ -373,7 +366,6 @@ class Journey:
     destination: str
     introduction: str
     service: tuple[ServicePart, ...]
-    next_step: NextStep
     topics: tuple[str, ...]
     cases: tuple[Case, ...]
 
@@ -931,13 +923,17 @@ def journey_topics(key: str, named: list[str], table: TagTable) -> tuple[str, ..
     return tuple(dict.fromkeys(named))
 
 
+JOURNEY_FIELDS = frozenset({"key", "title", "destination", "introduction", "service", "topics", "cases"})
+
+
 def load_journey(key: str, document: dict, folders: dict[str, Case], table: TagTable) -> Journey:
     if document["key"] != key:
         raise PracticeError(f"journeys/{key}.yaml holds a journey named {document['key']}.")
+    if unknown := sorted(set(document) - JOURNEY_FIELDS):
+        raise PracticeError(f"{key} has the field {unknown[0]!r}, which no journey takes.")
     cases = tuple(folders[case_key] for case_key in document["cases"])
     if not cases:
         raise PracticeError(f"{key} lists no cases.")
-    step = document["next_step"]
     return Journey(
         key=key,
         title=document["title"],
@@ -946,7 +942,6 @@ def load_journey(key: str, document: dict, folders: dict[str, Case], table: TagT
         destination=document["destination"],
         introduction=document["introduction"],
         service=load_service(document["service"], cases, key),
-        next_step=NextStep(label=step["label"], url=step["url"], note=step["note"]),
         topics=journey_topics(key, document["topics"], table),
         cases=cases,
     )

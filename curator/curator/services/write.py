@@ -27,11 +27,6 @@ from curator.domain.profile import Profile, TrackProfile
 MAX_TRACK_CASES = 8
 MAX_SERVICE = 4
 DEF_LINE = re.compile(r"^(?:async\s+)?def\s+(\w+)\s*\(.*:$")
-NEXT_STEP = {
-    "label": "Review historical changes",
-    "url": "/journeys",
-    "note": "Real changes from other projects, with their recorded outcomes.",
-}
 PUBLIC_FIELDS = ("title", "topic", "area", "situation", "context")
 
 
@@ -165,7 +160,6 @@ def create_track(tree: Path, profile: Profile, base: TrackProfile, index: int, k
         "introduction": first["situation"],
         "service": service(tree, keys),
         "topics": list(topics_for(base, held)),
-        "next_step": NEXT_STEP,
         "cases": list(keys),
     }
     save_journey(tree, key, document)

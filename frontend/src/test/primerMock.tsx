@@ -19,7 +19,7 @@ function own(props: Props, ...dropped: string[]) {
   return kept
 }
 
-const BUTTON_ONLY = ['variant', 'leadingVisual', 'trailingVisual', 'loading', 'block', 'size', 'alignContent', 'icon']
+const BUTTON_ONLY = ['variant', 'leadingVisual', 'trailingVisual', 'loading', 'block', 'size', 'alignContent', 'icon', 'labelWrap']
 
 export const Button = forwardRef<HTMLButtonElement, Props>(function Button(props, ref) {
   const children: ReactNode = (props as Props).children
@@ -32,6 +32,10 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(props
 
 export function IconButton(props: Props) {
   return <button type="button" {...own(props, ...BUTTON_ONLY)} />
+}
+
+export function Link(props: Props) {
+  return <a {...own(props, 'muted')} />
 }
 
 export function TextInput(props: Props) {

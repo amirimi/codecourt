@@ -11,6 +11,7 @@ const unwind = (page: Page) => page.locator('.unwind')
 const journeyEntry = (page: Page) => page.getByRole('region', {name: 'Cancel cleanly'})
 const requestsEntry = (page: Page) => page.getByRole('region', {name: 'Where credentials go'})
 const REQUESTS = '/journeys/requests-credentials'
+const AFTER_CANCELLATION = 'Reading WebSocket control frames in aiohttp'
 
 async function shot(page: Page, name: string, fullPage = false) {
   if (!SHOTS) return
@@ -157,16 +158,28 @@ test('a learner starts the journey, keeps a call on each case, leaves, returns a
     }
     if (key !== CASES[CASES.length - 1]) await next.click()
   }
-  await expect(unwind(page)).toContainText('Journey complete.')
+  await expect(unwind(page)).toContainText('Journey complete')
   await expect(unwind(page)).not.toContainText('first time')
   await shot(page, 'exercise-finish')
-  await unwind(page).getByRole('button', {name: 'See the finished journey'}).click()
+  await expect(unwind(page).getByRole('button', {name: `Next: ${AFTER_CANCELLATION}`})).toBeVisible()
+  await unwind(page).getByRole('link', {name: 'Journey complete'}).click()
 
   await expect(page).toHaveURL(new RegExp(`${JOURNEY}$`))
   await expect(page.getByRole('heading', {name: 'Journey complete.'})).toBeVisible()
   await expect(page.getByText(/correct first time/)).toHaveCount(0)
-  await expect(page.getByRole('button', {name: 'Choose another journey'})).toBeVisible()
+  await expect(page.getByRole('button', {name: `Next: ${AFTER_CANCELLATION}`})).toBeVisible()
   await shot(page, 'journey-complete', true)
+  await page.setViewportSize({width: 375, height: 812})
+  await noSidewaysScroll(page)
+  await page.goto(`/cases/${CASES[4]}`)
+  await forward(page)
+  const following = unwind(page).getByRole('button', {name: `Next: ${AFTER_CANCELLATION}`})
+  await following.scrollIntoViewIfNeeded()
+  const box = await following.boundingBox()
+  expect(box!.x + box!.width).toBeLessThanOrEqual(375)
+  await noSidewaysScroll(page)
+  await shot(page, 'mobile-finish')
+  await page.setViewportSize({width: 1280, height: 860})
 
   const calls = await exportedCalls(page)
   expect(calls.map((entry) => entry.case)).toEqual(CASES)
@@ -198,6 +211,25 @@ test('submitting plays one brief submission, then sets the call beside what the 
 })
 
 const DRAWING = /^How a verify=True request reaches its TLS context/
+
+for (const viewport of [{width: 1280, height: 860}, {width: 375, height: 812}]) {
+  test(`a journey of one case leads straight to a case of the next journey at ${viewport.width}px`, async ({page}) => {
+    await page.setViewportSize(viewport)
+    await asReviewer(page)
+    await page.goto('/cases/prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory')
+    await keepWith(page, '1')
+    const more = unwind(page).getByRole('button', {name: 'What happened next'})
+    while ((await more.count()) > 0) await more.click()
+    const next = unwind(page).getByRole('button', {name: 'Next: Shared defaults'})
+    await expect(next).toBeVisible()
+    await noSidewaysScroll(page)
+    await shot(page, `finish-one-${viewport.width}`)
+    await next.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/cases\/prometheus-fresh-label-map$/)
+    await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
+  })
+}
 
 test('the drawing reads first, then points at its line in the code', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 900})

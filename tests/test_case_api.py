@@ -284,7 +284,7 @@ def test_the_day_is_the_learners_and_a_missed_day_resets_only_the_streak(learner
     assert summary["completed"] == 2
 
 
-def test_finishing_the_journey_reports_completion_and_the_next_step_with_no_score(learner):
+def test_finishing_the_journey_reports_completion_and_the_next_journey_with_no_score(learner):
     for case_key in CASES:
         attempt = submit(learner, case_key, a_direction(case_key, 3))["attempt"]
         seen = acknowledge(learner, attempt["id"])
@@ -293,8 +293,22 @@ def test_finishing_the_journey_reports_completion_and_the_next_step_with_no_scor
     assert summary["completed"] == 5
     assert summary["next"] is None
     assert "first_try_correct" not in progress(learner)
-    journey = learner.get(f"/api/journeys/{JOURNEY}").json()["journey"]
-    assert journey["next_step"]["url"] == "/journeys"
+    following = seen["following"]
+    assert following["url"] == "/cases/aiohttp-14007-ignore-rsv1-on-websocket-control-frames"
+    assert learner.get(f"/api/journeys/{JOURNEY}").json()["following"] == following
+    assert learner.get(f"/api/cases/{FIRST}").json()["following"] == following
+
+
+def test_no_journey_follows_until_one_is_finished_nor_after_the_last(learner):
+    assert learner.get(f"/api/journeys/{JOURNEY}").json()["following"] is None
+    held = [case.key for journey in journeys() for case in journey.cases]
+    for case_key in held[:-1]:
+        acknowledge(learner, submit(learner, case_key, a_direction(case_key))["attempt"]["id"])
+    last = journeys()[-1]
+    assert learner.get(f"/api/journeys/{JOURNEY}").json()["following"]["title"] == last.title
+    seen = acknowledge(learner, submit(learner, held[-1], a_direction(held[-1]))["attempt"]["id"])
+    assert seen["following"] is None
+    assert learner.get(f"/api/journeys/{JOURNEY}").json()["following"] is None
 
 
 def test_home_features_the_journey_being_worked_on_and_names_the_others(learner):

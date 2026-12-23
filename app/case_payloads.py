@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.account_topics import owner_tags, tag_labels
+from app.account_topics import owner_profile, owner_tags, tag_labels
 from app.case_reports import report_on, report_payload
 from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
@@ -18,7 +18,7 @@ from app.patches import excerpt, patch_summary
 from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Journey, ViewCitation, find_case, journey_of, journeys
 from app.search_copy import case_title, journey_title, site_page_title
 from app.site_pages import section_payload, site_page_payload
-from app.suggestions import Profile, by_shared_topics
+from app.suggestions import Profile, by_shared_topics, closest
 
 
 StepState = Literal["done", "next"]
@@ -90,7 +90,6 @@ def journey_payload(journey: Journey) -> dict[str, object]:
         "introduction": journey.introduction,
         "url": f"/journeys/{journey.key}",
         "service": [{"name": part.name, "signature": part.signature} for part in journey.service],
-        "next_step": {"label": journey.next_step.label, "url": journey.next_step.url, "note": journey.next_step.note},
     }
 
 
@@ -107,6 +106,32 @@ def summary_payload(journey: Journey, summary: Progress) -> dict[str, object]:
 
 def every_journey(db: Session, owner_id: str, zone: ZoneInfo, now: datetime) -> list[tuple[Journey, Progress]]:
     return [(journey, progress(db, owner_id, journey, zone, now, None)) for journey in journeys()]
+
+
+def following(
+    db: Session, owner_id: str, journey: Journey, summary: Progress, zone: ZoneInfo, now: datetime
+) -> dict[str, object] | None:
+    """The unfinished journey to offer after a finished one, entered at its first open case. None until this journey is
+    finished, and again once every journey is."""
+    if not summary.finished:
+        return None
+    states = {other.key: state for other, state in every_journey(db, owner_id, zone, now)}
+    waiting = [other for other in journeys() if not states[other.key].finished]
+    chosen = closest(journey, waiting, journeys(), owner_profile(db, owner_id))
+    if chosen is None:
+        return None
+    return {"title": chosen.title, "destination": chosen.destination, "url": entry_url(chosen, states[chosen.key])}
+
+
+def journey_standing(
+    db: Session, owner_id: str, journey: Journey, zone: ZoneInfo, now: datetime, current: str | None
+) -> dict[str, object]:
+    """Where the learner stands in a journey and, once it is finished, the journey to take next."""
+    summary = progress(db, owner_id, journey, zone, now, current)
+    return {
+        "progress": progress_payload(journey, summary),
+        "following": following(db, owner_id, journey, summary, zone, now),
+    }
 
 
 def featured(
@@ -349,7 +374,7 @@ def case_screen_payload(db: Session, owner_id: str, case: Case, zone: ZoneInfo, 
         "journey": journey_payload(journey),
         "case": case_payload(journey, case),
         "attempt": kept_payload,
-        "progress": progress_payload(journey, progress(db, owner_id, journey, zone, now, case.key)),
+        **journey_standing(db, owner_id, journey, zone, now, case.key),
     }
 
 

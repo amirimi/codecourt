@@ -8,10 +8,6 @@ topics:
 - go
 - grpc
 - network
-next_step:
-  label: Review historical changes
-  url: /journeys
-  note: Real changes from other projects, with their recorded outcomes.
 cases:
 - grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver
 - grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs

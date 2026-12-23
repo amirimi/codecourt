@@ -7,11 +7,12 @@ import {InternalLink} from '../components/InternalLink'
 import {PublicationLayout} from '../components/PageShell'
 import {ShareButton} from '../components/share/ShareButton'
 import {journeyPage} from '../components/share/shareLink'
+import {AfterJourney} from '../components/journey/AfterJourney'
 import {LanguageName} from '../components/journey/LanguageName'
 import {ServiceFigure} from '../components/journey/ServiceFigure'
 import {JourneyProgressLine} from '../components/journey/JourneyProgress'
 import {caseCount} from '../components/journey/JourneyEntry'
-import type {Journey, JourneyProgress, JourneyResponse, JourneyStep} from '../types'
+import type {FollowingJourney, Journey, JourneyProgress, JourneyResponse, JourneyStep} from '../types'
 import {useDocumentTitle} from '../pageTitle'
 
 function stepNote(step: JourneyStep) {
@@ -57,8 +58,7 @@ function Ahead({progress}: {progress: JourneyProgress}) {
   )
 }
 
-function Finished({journey, progress}: {journey: Journey; progress: JourneyProgress}) {
-  const navigate = useNavigate()
+function Finished({journey, progress, following}: {journey: Journey; progress: JourneyProgress; following: FollowingJourney | null}) {
   return (
     <section className="journey-finished" aria-labelledby="journey-finished-heading">
       <JourneyProgressLine progress={progress} arriving={null} />
@@ -66,10 +66,8 @@ function Finished({journey, progress}: {journey: Journey; progress: JourneyProgr
         Journey complete.
       </h2>
       <Stack direction="horizontal" gap="normal" align="center" wrap="wrap">
-        <Button variant="primary" size="large" trailingVisual={ArrowRightIcon} onClick={() => navigate(journey.next_step.url)}>
-          {journey.next_step.label}
-        </Button>
-        <span className="note">{journey.next_step.note}</span>
+        <AfterJourney following={following} size="large" />
+        {following !== null && <span className="note">{following.destination}</span>}
       </Stack>
       <ShareButton
         page={journeyPage(journey.url, journey.title, progress.total, journey.language)}
@@ -89,7 +87,7 @@ export function JourneyScreen() {
   useDocumentTitle(title)
   if (loading) return <Loading label="Opening the journey" />
   if (error || !data) return <Failure error={error ?? new Error('This journey is unavailable.')} />
-  const {journey, progress} = data
+  const {journey, progress, following} = data
 
   return (
     <PublicationLayout width="large">
@@ -103,7 +101,7 @@ export function JourneyScreen() {
             <p className="lede">{journey.destination}</p>
             <p className="note measure">{journey.introduction}</p>
           </Stack>
-          {progress.finished && <Finished journey={journey} progress={progress} />}
+          {progress.finished && <Finished journey={journey} progress={progress} following={following} />}
           {!progress.finished && <Ahead progress={progress} />}
           <ServiceFigure journey={journey} />
           <ol className="journey-cases" aria-label="Cases in this journey">

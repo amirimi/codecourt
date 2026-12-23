@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.practice import journeys
-from app.suggestions import CHOSEN_STRENGTH, FOUND_STRENGTH, by_shared_topics, profile_of, score
+from app.suggestions import CHOSEN_STRENGTH, FOUND_STRENGTH, by_shared_topics, closest, profile_of, score
 
 
 DJANGO_CACHE = "django-cache-sentinel-header"
@@ -60,3 +60,39 @@ def test_the_shipped_tags_lead_with_the_journey_the_spec_promises(picked, found,
     profile = profile_of(frozenset(picked), frozenset(found))
     standing = [(entry, None) for entry in journeys()]
     assert by_shared_topics(standing, profile)[0][0].key == journey
+
+
+def after(finished: str, *also: str, profile: dict[str, float] | None = None) -> str:
+    held = {journey.key: journey for journey in journeys()}
+    waiting = [journey for key, journey in held.items() if key not in (finished, *also)]
+    following = closest(held[finished], waiting, journeys(), profile or {})
+    assert following is not None
+    return following.key
+
+
+@pytest.mark.parametrize(
+    ("finished", "following"),
+    [
+        (CANCEL, "aiohttp-connections"),
+        (KUBERNETES, "prometheus-fresh-label-map"),
+        ("django-message-header-parser", DJANGO_CACHE),
+        ("tenant-profile-cache", DJANGO_CACHE),
+        ("uvicorn-server", "uvicorn-server-2"),
+    ],
+)
+def test_a_finished_journey_leads_to_the_one_sharing_its_rarest_topics(finished, following):
+    assert after(finished) == following
+    assert after(finished, following) != following
+
+
+def small(language: str, *topics: str) -> SimpleNamespace:
+    return SimpleNamespace(language=language, topics=(language.lower(), *topics))
+
+
+def test_the_profile_then_the_language_then_the_order_decide_between_journeys_equally_close():
+    done, go, python, later, liked = small("Python"), small("Go"), small("Python"), small("Python"), small("Go", "grpc")
+    catalog = [done, go, python, later, liked]
+    assert closest(done, catalog[1:], catalog, chosen("grpc")) is liked
+    assert closest(done, catalog[1:], catalog, {}) is python
+    assert closest(done, [go, liked], catalog, {}) is go
+    assert closest(done, [], catalog, {}) is None

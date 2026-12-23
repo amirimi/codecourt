@@ -4,6 +4,8 @@ import {ArrowLeftIcon, ArrowRightIcon, LightBulbIcon} from '@primer/octicons-rea
 import {useNavigate} from 'react-router-dom'
 import {ShareButton} from '../share/ShareButton'
 import {journeyPage} from '../share/shareLink'
+import {InternalLink} from '../InternalLink'
+import {AfterJourney} from '../journey/AfterJourney'
 import {CaseSource} from '../journey/CaseSource'
 import {Citation} from '../journey/Citation'
 import {Illustration} from '../journey/Illustration'
@@ -12,7 +14,7 @@ import {KeptCall} from '../journey/JourneyCall'
 import {JourneyProgressLine} from '../journey/JourneyProgress'
 import {citeKey} from '../journey/cite'
 import {Glyph, Pictograph, outcomeIcon, sourceIcon} from '../journey/pictographs'
-import type {Journey, JourneyAttempt, JourneyCase, JourneyProgress, UnwindCite, UnwindEvent} from '../../types'
+import type {FollowingJourney, Journey, JourneyAttempt, JourneyCase, JourneyProgress, UnwindCite, UnwindEvent} from '../../types'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -21,6 +23,7 @@ interface Props {
   journeyCase: JourneyCase
   attempt: JourneyAttempt
   progress: JourneyProgress
+  following: FollowingJourney | null
   arriving: string | null
   step: number
   onStep: (index: number) => void
@@ -38,7 +41,7 @@ export function unwindSteps(attempt: JourneyAttempt) {
   return attempt.unwind.events.length + 1
 }
 
-function NextAction({journey, progress}: {journey: Journey; progress: JourneyProgress}) {
+function NextAction({progress, following}: {progress: JourneyProgress; following: FollowingJourney | null}) {
   const navigate = useNavigate()
   if (progress.next) {
     const next = progress.next
@@ -48,11 +51,7 @@ function NextAction({journey, progress}: {journey: Journey; progress: JourneyPro
       </Button>
     )
   }
-  return (
-    <Button variant="primary" trailingVisual={ArrowRightIcon} onClick={() => navigate(journey.url)}>
-      See the finished journey
-    </Button>
-  )
+  return <AfterJourney following={following} size="medium" />
 }
 
 function Story({event, journeyCase, onShowCite}: {event: UnwindEvent; journeyCase: JourneyCase; onShowCite: (cite: UnwindCite) => void}) {
@@ -135,7 +134,7 @@ function EventCard({event, last, attempt, journeyCase, onShowCite}: {event: Unwi
  * so a reader who never clicks still reads them. The last step names the lesson, and its next action takes the place
  * the forward button held, so the primary button never moves.
  */
-export function UnwindPanel({journey, journeyCase, attempt, progress, arriving, step, onStep, onShowCite}: Props) {
+export function UnwindPanel({journey, journeyCase, attempt, progress, following, arriving, step, onStep, onShowCite}: Props) {
   const {unwind} = attempt
   const total = unwindSteps(attempt)
   const last = step === total - 1
@@ -165,14 +164,14 @@ export function UnwindPanel({journey, journeyCase, attempt, progress, arriving, 
             What happened next
           </Button>
         )}
-        {last && <NextAction journey={journey} progress={progress} />}
+        {last && <NextAction progress={progress} following={following} />}
       </div>
       <div className="journey-result-progress">
         <JourneyProgressLine progress={progress} arriving={arriving} size="small" />
         {progress.finished && (
           <>
             <p className="journey-finished-line">
-              <strong>Journey complete.</strong>
+              <InternalLink to={journey.url}>Journey complete</InternalLink>
             </p>
             <ShareButton page={journeyPage(journey.url, journey.title, progress.total, journey.language)} label="Share this journey" text="Share" look="default" />
           </>

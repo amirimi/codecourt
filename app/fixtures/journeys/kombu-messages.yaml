@@ -13,9 +13,5 @@ topics:
 - celery
 - message-queue
 - tls
-next_step:
-  label: Review historical changes
-  url: /journeys
-  note: Real changes from other projects, with their recorded outcomes.
 cases:
 - kombu-2134-feature-urllib3-instead-of-curl
