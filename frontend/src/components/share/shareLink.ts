@@ -22,7 +22,7 @@ export const X_LINK_LENGTH = 23
 const CHALLENGE_TAIL = ' I made my call on CodeCourt. Make yours.'
 const SITE_TITLE = 'CodeCourt · AI writes the code. You still answer for it.'
 const SITE_POST =
-  'AI writes the code. You still answer for it. Keep your judgment sharp on real changes from Requests, Django and Kubernetes.'
+  'AI writes the code. You still answer for it. Keep your judgment sharp on real open-source changes.'
 const ELLIPSIS = '…'
 
 function fitted(question: string) {

@@ -11,6 +11,7 @@ from app.link_preview import (
     IMAGE_HEIGHT,
     IMAGE_WIDTH,
     MAX_IMAGE_BYTES,
+    SITE_PATH_CASE,
     all_cards,
     case_card,
     preview_of,
@@ -19,12 +20,16 @@ from app.link_preview import (
 )
 from app.link_preview import Card
 from app.addresses import CasePage, JourneyPage, indexable_pages
-from app.practice import journeys
+from app.practice import find_case, journeys
 from tests.support.browser import BASE_URL
 
 
-PUBLIC = Path(__file__).parent.parent / "frontend" / "public"
+ROOT = Path(__file__).parent.parent
+PUBLIC = ROOT / "frontend" / "public"
+LOGO = ROOT / "docs" / "assets" / "logo"
+LOGO_FILES = {f"{part}-{ground}.svg" for part in ("symbol", "wordmark", "combined") for ground in ("light", "dark", "mono")}
 ORIGIN = "https://codecourt.example.test"
+PNG_WITHOUT_ALPHA = 2
 
 
 class Tags(HTMLParser):
@@ -88,6 +93,12 @@ def test_a_journey_card_carries_its_title_and_destination():
     assert (found.kind, found.title, found.description) == ("journey", JOURNEY.title, JOURNEY.destination)
 
 
+def test_a_journey_card_counts_one_case_in_the_singular():
+    labels = {len(journey.cases): card(f"/journeys/{journey.key}").code_label for journey in journeys()}
+    assert labels[1].startswith("1 case · ")
+    assert labels[4].startswith("4 cases · ")
+
+
 def test_a_case_card_names_its_title_without_backticks():
     found = card(f"/cases/{JOURNEY_CASE.key}")
     assert found.kind == "case"
@@ -105,11 +116,31 @@ def test_every_site_page_words_its_own_preview_over_the_shared_card():
 def test_homes_preview_asks_the_question_a_visitor_answers():
     home = preview_of(indexable_pages()["/"])
     assert home.title == "CodeCourt · AI writes the code. You still answer for it."
-    assert home.description == "Keep your judgment sharp on real changes from Requests, Django and Kubernetes."
+    assert home.description == "Keep your judgment sharp on real open-source changes."
+
+
+def test_the_site_card_dates_its_path_from_a_real_case_and_shows_no_code():
+    found = site()
+    case = find_case(SITE_PATH_CASE)
+    assert case is not None
+    assert found.dates == ("20 May 2024", "24 May 2024", "29 May 2024", "18 Aug 2025")
+    assert len(found.dates) == len(case.unwind)
+    assert (found.code, found.code_label, found.steps) == ((), "", 0)
+
+
+def test_the_site_cards_path_names_only_context_its_case_holds():
+    case = find_case(SITE_PATH_CASE)
+    assert case is not None
+    assert {view.kind for view in case.views} == {"code", "library", "prose"}
+
+
+def test_only_the_site_card_carries_dates():
+    assert [found.kind for found in all_cards() if found.dates] == ["site"]
 
 
 def card_text(found: Card) -> str:
-    return " ".join((found.title, found.description, found.headline, found.subline, found.image_alt, *found.code))
+    words = (found.title, found.description, found.headline, found.subline, found.image_alt)
+    return " ".join((*words, *found.code, *found.dates))
 
 
 def test_no_case_card_reveals_an_echo_its_unwind_or_its_lesson():
@@ -123,6 +154,14 @@ def test_no_case_card_reveals_an_echo_its_unwind_or_its_lesson():
                 assert event.text not in text
             assert case.lesson not in text
             assert case.provenance.note not in text
+
+
+def test_the_site_card_reveals_nothing_of_the_case_its_dates_come_from():
+    case = find_case(SITE_PATH_CASE)
+    assert case is not None
+    text = card_text(site())
+    for hidden in (case.title, case.lesson, case.repository, *(event.title for event in case.unwind)):
+        assert hidden not in text
 
 
 def test_tags_are_absolute_and_drop_the_query_string():
@@ -173,6 +212,28 @@ def test_every_card_has_a_rendered_image_of_the_right_size_and_weight():
 def test_no_stale_card_images_are_left_behind():
     expected = {found.image_name for found in all_cards()}
     assert {path.name for path in (PUBLIC / "og").glob("*.png")} == expected
+
+
+def test_the_repository_preview_has_the_size_and_weight_github_accepts():
+    image = ROOT / "docs" / "assets" / "repository-preview.png"
+    assert png_size(image) == (1280, 640)
+    assert image.stat().st_size < 1_000_000
+
+
+def test_the_icons_have_their_sizes_and_the_apple_icon_fills_its_square():
+    assert png_size(PUBLIC / "apple-touch-icon.png") == (180, 180)
+    assert (PUBLIC / "favicon.ico").read_bytes()[6:8] == bytes((32, 32))
+    colour_type = (PUBLIC / "apple-touch-icon.png").read_bytes()[25]
+    assert colour_type == PNG_WITHOUT_ALPHA
+
+
+def test_every_logo_file_is_outlined_and_none_needs_a_font():
+    assert {path.name for path in LOGO.glob("*.svg")} == LOGO_FILES
+    for path in (*LOGO.glob("*.svg"), PUBLIC / "favicon.svg"):
+        source = path.read_text()
+        assert "<text" not in source, path.name
+        assert "font" not in source, path.name
+    assert png_size(LOGO / "symbol-512.png") == (512, 512)
 
 
 def test_an_image_name_changes_when_its_text_changes():

@@ -14,21 +14,23 @@ import hashlib
 import json
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
+from datetime import date
 from html import escape
 from typing import Literal, assert_never
 
 from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, SitePage
 from app.patches import parse_patch
-from app.practice import Case, Journey, journey_of, journeys
+from app.practice import Case, Journey, find_case, journey_of, journeys
 from app.search_copy import SITE_NAME, PageCopy, search_copy
 
 
-TEMPLATE_VERSION = 4
+TEMPLATE_VERSION = 5
 IMAGE_WIDTH = 2400
 IMAGE_HEIGHT = 1260
 MAX_IMAGE_BYTES = 300_000
 CODE_LINES = 5
 SITE_HEADLINE = "AI writes the code. You still answer for it."
+SITE_PATH_CASE = "shared-ssl-context"
 
 CardKind = Literal["site", "journey", "case"]
 
@@ -44,6 +46,7 @@ class Card:
     code: tuple[str, ...]
     code_label: str
     steps: int
+    dates: tuple[str, ...]
     image_alt: str
 
     @property
@@ -71,10 +74,23 @@ def opening_lines(files: Sequence[dict[str, str]]) -> tuple[str, ...]:
     return marked([(line.line_type, line.value) for line in lines])
 
 
+def printed_date(iso: str) -> str:
+    """An ISO date as Unwind prints it, such as 20 May 2024."""
+    day = date.fromisoformat(iso)
+    return f"{day.day} {day:%b %Y}"
+
+
+def path_dates() -> tuple[str, ...]:
+    """When each event of the site card's case happened, with nothing about what the events were."""
+    case = find_case(SITE_PATH_CASE)
+    assert case is not None, f"The site card dates its path from {SITE_PATH_CASE}."
+    return tuple(printed_date(event.date) for event in case.unwind if event.date is not None)
+
+
 def site_card() -> Card:
-    """The card every site page shares, in Home's words, with the first journey's first change as its code."""
+    """The card every site page shares, in Home's words, beside the path from a change and its context to a call and
+    the dates of what followed."""
     home = search_copy().share("home")
-    featured = journeys()[0].cases[0]
     return Card(
         kind="site",
         key="site",
@@ -82,11 +98,18 @@ def site_card() -> Card:
         description=home.description,
         headline=SITE_HEADLINE,
         subline=home.description,
-        code=opening_lines(featured.files),
-        code_label=featured.files[0]["path"],
+        code=(),
+        code_label="",
         steps=0,
+        dates=path_dates(),
         image_alt=f"{SITE_NAME}. {SITE_HEADLINE}",
     )
+
+
+def case_count(journey: Journey) -> str:
+    if len(journey.cases) == 1:
+        return "1 case"
+    return f"{len(journey.cases)} cases"
 
 
 def journey_card(journey: Journey) -> Card:
@@ -98,8 +121,9 @@ def journey_card(journey: Journey) -> Card:
         headline=journey.title,
         subline=journey.destination,
         code=(),
-        code_label=f"{len(journey.cases)} cases · {journey.language}",
+        code_label=f"{case_count(journey)} · {journey.language}",
         steps=len(journey.cases),
+        dates=(),
         image_alt=f"CodeCourt journey: {journey.title}",
     )
 
@@ -118,6 +142,7 @@ def case_card(case: Case) -> Card:
         code=opening_lines(case.files),
         code_label=case.files[0]["path"],
         steps=0,
+        dates=(),
         image_alt=f"CodeCourt case: {title}",
     )
 

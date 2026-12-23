@@ -5,7 +5,7 @@ pages:
     description: "Keep your code review judgment sharp. Read a real change from Requests, Django or Kubernetes, make your call, then see what happened to it."
     share:
       title: "CodeCourt · AI writes the code. You still answer for it."
-      description: "Keep your judgment sharp on real changes from Requests, Django and Kubernetes."
+      description: "Keep your judgment sharp on real open-source changes."
   journeys:
     title: Code review exercises on real changes
     description: "Code review exercises on real changes from Requests, Django, Kubernetes, gRPC-Go and more, taken one call at a time."

@@ -157,7 +157,7 @@ The curator does not write this copy. Add it in the same change as a delivered c
 
 ## Link preview cards
 
-Every case and journey has a link preview card, and so does the site. `app/link_preview.py` builds each card from what the page shows before an answer, and names its image after a digest of the card. Changing a title, a destination, or the opening lines of a change therefore changes an image name. The site card shows the first journey's first case, so reordering journeys changes it too, and `tests/test_link_preview.py` fails until the images are rendered again:
+Every case and journey has a link preview card, and so does the site. `app/link_preview.py` builds each card from what the page shows before an answer, and names its image after a digest of the card. Changing a title, a destination, or the opening lines of a change therefore changes an image name. The site card takes its dates from the Unwind of `shared-ssl-context`, so changing an event's date there changes it too. `tests/test_link_preview.py` fails until the images are rendered again:
 
 ```sh
 docker compose exec -T app python -m app.link_preview > /tmp/cards.json
@@ -165,7 +165,7 @@ cd frontend
 node scripts/render-og.mjs /tmp/cards.json
 ```
 
-The script draws every card from `frontend/og/card.html` into `frontend/public/og/`, removes images no card names, redraws the icons from `frontend/public/favicon.svg`, and draws the site card at GitHub's size into `docs/assets/repository-preview.png`. A change to the template's look needs `TEMPLATE_VERSION` in `app/link_preview.py` raised, so every image gets a new name and crawlers fetch it again.
+The script draws every card from `frontend/og/card.html` into `frontend/public/og/`, removes images no card names, redraws the icons and `docs/assets/logo/symbol-512.png` from `frontend/public/favicon.svg`, and draws the site card at GitHub's size into `docs/assets/repository-preview.png`. A change to the template's look needs `TEMPLATE_VERSION` in `app/link_preview.py` raised, so every image gets a new name and crawlers fetch it again.
 
 ## Reload after editing
 
