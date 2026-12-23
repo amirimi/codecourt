@@ -8,9 +8,5 @@ topics:
 - kubernetes
 - concurrency
 - observability
-next_step:
-  label: Choose another journey
-  url: /journeys
-  note: Each journey is a few real changes, with their recorded outcomes.
 cases:
 - kubernetes-bounded-event-workers

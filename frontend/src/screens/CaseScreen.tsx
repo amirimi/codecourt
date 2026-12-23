@@ -24,7 +24,7 @@ import {bringIntoView, fileAnchor, jumpTo, lineAnchor, viewLineAnchor} from '../
 import {submissionPause} from '../motion'
 import {clearPreparedJourney, loadPreparedJourney, savePreparedJourney} from '../practice/preparedAnswer'
 import {useWide} from '../useNarrow'
-import type {CaseResponse, CitedLine, JourneyAttempt, JourneyCase, JourneyProgress, UnwindCite} from '../types'
+import type {CaseResponse, CitedLine, JourneyAttempt, JourneyCase, JourneyProgress, JourneyStanding, UnwindCite} from '../types'
 import {useDocumentTitle} from '../pageTitle'
 
 const CHANGE_VIEW = 'change'
@@ -275,9 +275,9 @@ export function CaseScreen() {
     const attemptId = attempt.id
     seenFor.current = attemptId
     const wasDone = stateOf(data.progress, caseKey) === 'done'
-    requestJson<{progress: JourneyProgress}>(`/api/attempts/${attemptId}/seen`, {method: 'POST'})
+    requestJson<JourneyStanding>(`/api/attempts/${attemptId}/seen`, {method: 'POST'})
       .then((response) => {
-        setData({...data, attempt: {...attempt, seen: true}, progress: response.progress})
+        setData({...data, attempt: {...attempt, seen: true}, ...response})
         if (!wasDone) setArriving(caseKey)
         if (response.progress.finished && !data.progress.finished) journeyEvent({name: 'journey-finished', journey: journeyKey})
       })
@@ -464,7 +464,7 @@ export function CaseScreen() {
 
   if (loading) return <Loading label="Loading the case" />
   if (error || !data) return <Failure error={error ?? new Error('This case is unavailable.')} />
-  const {journey, case: journeyCase, progress} = data
+  const {journey, case: journeyCase, progress, following} = data
 
   let action: ReactNode = (
     <JourneyCall
@@ -492,6 +492,7 @@ export function CaseScreen() {
         journeyCase={journeyCase}
         attempt={attempt}
         progress={progress}
+        following={following}
         arriving={arriving}
         step={step}
         onStep={showStep}

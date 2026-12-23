@@ -61,6 +61,7 @@ Progress follows these rules, all in `app/case_progress.py`.
 - Keeping a call stores it once per case. The page names each submission, so a repeated request returns the stored call and a double click records one. A second call on the same case is refused.
 - A case completes once the page reports that its Unwind was shown. Refreshing before that report shows Unwind and reports it then.
 - Journey progress counts completed cases, and no figure scores a call.
+- A finished journey leads straight to a case of the closest unfinished one, by the rule in `app/suggestions.py`: shared topics with the rarest counting most, then the learner's topics, then the same language, then the catalog's order. Once every journey is finished it leads to the catalog.
 - A streak day is any local date with a completed attempt. The browser sends its IANA timezone with every request, each attempt keeps the date it was completed on, and the streak counts consecutive days ending today or yesterday. A missed day resets only the streak.
 
 `docs/journey-stats.sql` reads starts, calls, completions, the directions chosen, opened context, time to the call, the stage reached before leaving, and drop-off by position straight from the database. A learner may take as long as they like over a call, and a time past two hours is stored as 7,200,001 ms, which reads as over two hours and sorts after every shorter time. CodeCourt has no admin screen.

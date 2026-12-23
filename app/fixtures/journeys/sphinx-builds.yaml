@@ -16,9 +16,5 @@ topics:
 - python
 - sphinx
 - documentation
-next_step:
-  label: Review historical changes
-  url: /journeys
-  note: Real changes from other projects, with their recorded outcomes.
 cases:
 - sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di

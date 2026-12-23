@@ -8,9 +8,5 @@ topics:
 - grpc
 - concurrency
 - locking
-next_step:
-  label: Choose another journey
-  url: /journeys
-  note: Each journey is a few real changes, with their recorded outcomes.
 cases:
 - grpc-close-outside-pool-lock

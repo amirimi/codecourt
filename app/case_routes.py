@@ -14,8 +14,8 @@ from sqlalchemy.exc import IntegrityError
 from app.case_reports import report_on
 from app.db import Owner
 from app.identity import AccountAuth, Database, OwnerId, now_utc
-from app.case_payloads import attempt_payload, case_screen_payload, case_url, progress_payload, journey_payload
-from app.case_progress import AttemptConflict, CallAlreadyKept, Submission, acknowledge, find_attempt, parse_zone, progress, recorded_wait, submit
+from app.case_payloads import attempt_payload, case_screen_payload, case_url, journey_payload, journey_standing
+from app.case_progress import AttemptConflict, CallAlreadyKept, Submission, acknowledge, find_attempt, parse_zone, recorded_wait, submit
 from app.practice import Case, Journey, find_case, find_journey, journey_of
 
 
@@ -87,8 +87,7 @@ def second_call() -> HTTPException:
 @router.get("/journeys/{journey_key}")
 def journey_screen(journey_key: str, db: Database, owner_id: OwnerId, zone: LearnerZone) -> dict[str, object]:
     journey = the_journey(journey_key)
-    summary = progress(db, owner_id, journey, zone, now_utc(), None)
-    return {"journey": journey_payload(journey), "progress": progress_payload(journey, summary)}
+    return {"journey": journey_payload(journey), **journey_standing(db, owner_id, journey, zone, now_utc(), None)}
 
 
 @router.get("/cases/{case_key}")
@@ -131,6 +130,4 @@ def attempt_seen(attempt_id: str, db: Database, auth: AccountAuth, zone: Learner
     now = now_utc()
     acknowledge(attempt, zone, now)
     db.commit()
-    journey = journey_of(case)
-    summary = progress(db, auth.owner_id, journey, zone, now, attempt.case_key)
-    return {"progress": progress_payload(journey, summary)}
+    return journey_standing(db, auth.owner_id, journey_of(case), zone, now, case.key)

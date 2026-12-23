@@ -41,7 +41,6 @@ def test_the_cancellation_journey_holds_five_ordered_cases_from_one_service():
     assert [journey.position(case.key) for case in journey.cases] == [1, 2, 3, 4, 5]
     assert len({case.key for case in journey.cases}) == 5
     assert journey.repository == "example/inference-service"
-    assert journey.next_step.url == "/journeys"
 
 
 def test_practice_lists_its_journeys_in_order_and_every_case_folder_once():
@@ -367,6 +366,13 @@ def test_a_case_two_journeys_list_is_refused(tmp_path):
     root = copy_catalogue(tmp_path)
     rewrite_journey(root, REQUESTS, lambda document: document["cases"].append("taskgroup-batch"))
     with pytest.raises(PracticeError, match="taskgroup-batch is listed more than once"):
+        load_practice(root)
+
+
+def test_a_journey_with_a_field_it_does_not_take_is_refused(tmp_path):
+    root = copy_catalogue(tmp_path)
+    rewrite_journey(root, JOURNEY, lambda document: document.update(next_step={"url": "/journeys"}))
+    with pytest.raises(PracticeError, match="cancel-cleanly has the field 'next_step'"):
         load_practice(root)
 
 

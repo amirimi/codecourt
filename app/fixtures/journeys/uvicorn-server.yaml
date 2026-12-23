@@ -16,9 +16,5 @@ topics:
 - python
 - uvicorn
 - asgi
-next_step:
-  label: Review historical changes
-  url: /journeys
-  note: Real changes from other projects, with their recorded outcomes.
 cases:
 - uvicorn-646-reload-when-other-files-than-py-are-changes-small-test-maintenance

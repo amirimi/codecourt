@@ -17,9 +17,5 @@ topics:
 - uvicorn
 - asgi
 - http
-next_step:
-  label: Review historical changes
-  url: /journeys
-  note: Real changes from other projects, with their recorded outcomes.
 cases:
 - uvicorn-2829-emit-http-disconnect-asgi-receive-event-on-server-shutting-down-for

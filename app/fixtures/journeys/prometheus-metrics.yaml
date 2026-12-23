@@ -8,9 +8,5 @@ topics:
 - go
 - monitoring
 - service-discovery
-next_step:
-  label: Review historical changes
-  url: /journeys
-  note: Real changes from other projects, with their recorded outcomes.
 cases:
 - prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory

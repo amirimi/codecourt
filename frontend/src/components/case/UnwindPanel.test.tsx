@@ -3,11 +3,11 @@ import {MemoryRouter} from 'react-router-dom'
 import {describe, expect, it, vi} from 'vitest'
 import {UnwindPanel, eventDate, unwindSteps} from './UnwindPanel'
 import {anAttempt, aProgress, aTrack, aTrackCase, authoredUnwind} from '../journey/journeyFixtures'
-import type {JourneyAttempt} from '../../types'
+import type {JourneyAttempt, JourneyStanding} from '../../types'
 
 vi.mock('@primer/react', () => import('../../test/primerMock'))
 
-function unwind(step: number, attempt: JourneyAttempt = anAttempt()) {
+function unwind(step: number, attempt: JourneyAttempt = anAttempt(), standing: JourneyStanding = {progress: aProgress(), following: null}) {
   const props = {onStep: vi.fn(), onShowCite: vi.fn()}
   render(
     <MemoryRouter>
@@ -15,7 +15,7 @@ function unwind(step: number, attempt: JourneyAttempt = anAttempt()) {
         journey={aTrack()}
         journeyCase={aTrackCase()}
         attempt={attempt}
-        progress={aProgress()}
+        {...standing}
         arriving={null}
         step={step}
         {...props}
@@ -56,6 +56,18 @@ describe('the Unwind panel', () => {
     const next = screen.getByRole('button', {name: 'Next: case 2'})
     expect(next.closest('.unwind-controls')).not.toBeNull()
     expect(screen.queryByRole('button', {name: 'What happened next'})).toBeNull()
+  })
+
+  it('leads from a finished journey to the next one, and links the finished one', () => {
+    const progress = {...aProgress(), total: 1, finished: true, next: null}
+    unwind(2, anAttempt(), {progress, following: {title: 'Cancel cleanly', destination: 'Say what keeps running.', url: '/cases/shield-keeps-worker'}})
+    expect(screen.getByRole('button', {name: 'Next: Cancel cleanly'}).closest('.unwind-controls')).not.toBeNull()
+    expect(screen.getByRole('link', {name: 'Journey complete'})).toHaveAttribute('href', '/journeys/requests-credentials')
+  })
+
+  it('offers the catalog once every journey is finished', () => {
+    unwind(2, anAttempt(), {progress: {...aProgress(), total: 1, finished: true, next: null}, following: null})
+    expect(screen.getByRole('button', {name: 'All journeys'})).toBeInTheDocument()
   })
 
   it('follows every source link with the words it is quoted for', () => {

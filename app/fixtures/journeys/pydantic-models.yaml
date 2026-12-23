@@ -16,9 +16,5 @@ topics:
 - python
 - pydantic
 - data-validation
-next_step:
-  label: Review historical changes
-  url: /journeys
-  note: Real changes from other projects, with their recorded outcomes.
 cases:
 - pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods

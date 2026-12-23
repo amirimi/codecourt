@@ -12,10 +12,6 @@ service:
   - name: audit
     signature: 'async def write(self, entry: str) -> None:'
 topics: [python, asyncio, concurrency, error-handling]
-next_step:
-  label: Choose another journey
-  url: /journeys
-  note: Each journey is a few real changes, with their recorded outcomes.
 cases:
   - shield-keeps-worker
   - fire-and-forget-audit

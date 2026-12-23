@@ -4,9 +4,5 @@ destination: Review a caching change and say which tenant receives which profile
 introduction: One change to how a service caches profile lookups, the caller that passes the tenant, and the requirement it must keep.
 service: []
 topics: [python, caching, security]
-next_step:
-  label: Choose another journey
-  url: /journeys
-  note: Each journey is a run of related changes, taken one call at a time.
 cases:
   - tenant-profile-cache

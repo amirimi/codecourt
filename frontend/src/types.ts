@@ -103,16 +103,27 @@ export interface Journey {
   introduction: string
   url: string
   service: Array<{name: string; signature: string}>
-  next_step: {label: string; url: string; note: string}
 }
 
 export interface JourneySummary extends Journey {
   progress: JourneyProgress
 }
 
-export interface JourneyResponse {
-  journey: Journey
+/** The journey to take after a finished one. */
+export interface FollowingJourney {
+  title: string
+  destination: string
+  url: string
+}
+
+/** `following` is null until the journey is finished, and again once every journey is. */
+export interface JourneyStanding {
   progress: JourneyProgress
+  following: FollowingJourney | null
+}
+
+export interface JourneyResponse extends JourneyStanding {
+  journey: Journey
 }
 
 export type ViewKind = 'code' | 'library' | 'session' | 'prose' | 'tests'
@@ -295,11 +306,10 @@ export interface AboutResponse {
   journeys: AboutJourney[]
 }
 
-export interface CaseResponse {
+export interface CaseResponse extends JourneyStanding {
   journey: Journey
   case: JourneyCase
   attempt: JourneyAttempt | null
-  progress: JourneyProgress
 }
 
 export type TopicGroup = 'repositories' | 'codecourt' | 'more' | 'added'
