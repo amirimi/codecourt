@@ -81,3 +81,17 @@ test('after the call, J and K step through Unwind and a step brings its cited li
   await page.locator('.case-header').getByRole('button', {name: /^Your call:/}).click()
   await expect(steps(page).first()).toHaveAttribute('aria-current', 'step')
 })
+
+test('a long step name shortens inside the rail and keeps its icon in view', async ({page}) => {
+  await page.setViewportSize({width: 1280, height: 800})
+  await asReviewer(page)
+  await page.goto(CASE)
+  await keepCall(page)
+  await expect(steps(page).filter({hasText: 'A certificate crosses over'})).toBeVisible()
+  expect(await rail(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+  const edge = await rail(page).evaluate((element) => element.getBoundingClientRect().right)
+  for (const icon of await steps(page).locator('svg').all()) {
+    const box = await icon.boundingBox()
+    expect(box!.x + box!.width).toBeLessThan(edge)
+  }
+})
