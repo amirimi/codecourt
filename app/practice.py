@@ -13,10 +13,12 @@ A case may also carry an illustration the curator drew: one SVG and the scenes t
 scenes show the code before and after the change and mark nothing as failing. An after-call scene, such as the path a
 client certificate takes, belongs to exactly one Unwind event. Every step cites the line it depicts.
 
-A journey in `app/fixtures/journeys/` lists case keys in order, all from one repository, and names its topics as
-canonical tags, the same tags a person's repositories yield. `app/fixtures/journeys.yaml`
-lists the journeys in the order Practice shows them, and every case belongs to exactly one journey. A case's key is its
-address, so a case keeps its address and its records whichever journey holds it.
+A journey in `app/fixtures/journeys/` lists case keys in order, all in one language, and names its topics as canonical
+tags, the same tags a person's repositories yield. Its cases may come from several repositories, unless it names the
+parts of one service. `app/fixtures/journeys.yaml` lists the journeys in the order Practice shows them, and every case
+belongs to exactly one journey. A case's key is its address, so a case keeps its address and its records whichever
+journey holds it. A journey's key is its address too, so `moved` in `journeys.yaml` says which journey holds a retired
+one's cases, and that key is never used again.
 
 A case adapted from a real change also carries its historical record: the revisions it was cut from, what became of
 the change, and when the history was last checked. Only its outcome and that date are ever served, and only after a
@@ -358,14 +360,21 @@ class ServicePart:
 
 
 @dataclass(frozen=True)
+class Service:
+    """The parts of one codebase that every case of a journey reuses."""
+
+    repository: str
+    parts: tuple[ServicePart, ...]
+
+
+@dataclass(frozen=True)
 class Journey:
     key: str
     title: str
-    repository: str
     language: str
     destination: str
     introduction: str
-    service: tuple[ServicePart, ...]
+    service: Service | None
     topics: tuple[str, ...]
     cases: tuple[Case, ...]
 
@@ -894,13 +903,15 @@ def shown_lines(case: Case) -> set[str]:
     return viewed | changed
 
 
-def load_service(parts: list[dict[str, str]], cases: tuple[Case, ...], key: str) -> tuple[ServicePart, ...]:
-    service = tuple(ServicePart(name=part["name"], signature=part["signature"]) for part in parts)
+def load_service(entries: list[dict[str, str]], cases: tuple[Case, ...], key: str) -> Service | None:
+    if not entries:
+        return None
+    parts = tuple(ServicePart(name=entry["name"], signature=entry["signature"]) for entry in entries)
     shown = set().union(*(shown_lines(case) for case in cases))
-    unshown = [part.name for part in service if part.signature not in shown]
+    unshown = [part.name for part in parts if part.signature not in shown]
     if unshown:
         raise PracticeError(f"{key} gives {', '.join(unshown)} a signature no case shows.")
-    return service
+    return Service(repository=one_of({case.repository for case in cases}, "repositories", key), parts=parts)
 
 
 def one_of(values: set[str], noun: str, key: str) -> str:
@@ -937,7 +948,6 @@ def load_journey(key: str, document: dict, folders: dict[str, Case], table: TagT
     return Journey(
         key=key,
         title=document["title"],
-        repository=one_of({case.repository for case in cases}, "repositories", key),
         language=one_of({case.language for case in cases}, "languages", key),
         destination=document["destination"],
         introduction=document["introduction"],
@@ -963,8 +973,22 @@ def placed_cases(listed: list[str], documents: dict[str, dict], folders: dict[st
         raise PracticeError(f"No journey lists {unplaced[0]}.")
 
 
+def load_moves(root: Path) -> dict[str, str]:
+    """The key of each retired journey, with the listed journey that holds its cases now."""
+    document = yaml.safe_load((root / "journeys.yaml").read_text())
+    listed = document["journeys"]
+    moved = document.get("moved", {})
+    for retired, current in moved.items():
+        if retired in listed:
+            raise PracticeError(f"journeys.yaml moves {retired}, which it still lists.")
+        if current not in listed:
+            raise PracticeError(f"journeys.yaml moves {retired} to {current}, which it does not list.")
+    return moved
+
+
 def load_practice(root: Path) -> tuple[Journey, ...]:
     """Every journey in the order Practice lists them, with each case loaded once and placed in exactly one journey."""
+    load_moves(root)
     listed = yaml.safe_load((root / "journeys.yaml").read_text())["journeys"]
     files = {path.stem: path for path in (root / "journeys").glob("*.yaml")}
     if len(set(listed)) != len(listed):
@@ -986,6 +1010,12 @@ def load_practice(root: Path) -> tuple[Journey, ...]:
 def journeys() -> tuple[Journey, ...]:
     """Every journey in the order Practice lists them."""
     return load_practice(FIXTURES)
+
+
+@cache
+def journey_moves() -> dict[str, str]:
+    """The key of each retired journey, with the key of the one that holds its cases now."""
+    return load_moves(FIXTURES)
 
 
 def cases() -> tuple[Case, ...]:

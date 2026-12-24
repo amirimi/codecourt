@@ -20,7 +20,7 @@ from curator.commands.wiring import (
     home,
     codecourt_target,
     live_adapters,
-    published_by,
+    closed_by,
     recorded_time,
     replay_adapters,
 )
@@ -42,7 +42,7 @@ def run_build(arguments: argparse.Namespace) -> int:
         if arguments.live:
             adapters = live_adapters(store, client, policy, profile, target, fetched_git(store, profile.source), arguments.via)
         else:
-            adapters = replay_adapters(store, profile, target, recorded_time(store), published_by(target))
+            adapters = replay_adapters(store, profile, target, recorded_time(store), closed_by(target))
         start = start_run(store, "build", arguments.tree)
         report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend, start.id)
         outcome = build_outcome(arguments.profile, arguments.spend, (report,), (), None)

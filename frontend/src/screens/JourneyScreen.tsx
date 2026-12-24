@@ -103,7 +103,7 @@ export function JourneyScreen() {
           </Stack>
           {progress.finished && <Finished journey={journey} progress={progress} following={following} />}
           {!progress.finished && <Ahead progress={progress} />}
-          <ServiceFigure journey={journey} />
+          {journey.service !== null && <ServiceFigure service={journey.service} />}
           <ol className="journey-cases" aria-label="Cases in this journey">
             {progress.steps.map((step) => (
               <CaseRow key={step.key} step={step} />

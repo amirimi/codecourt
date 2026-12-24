@@ -48,7 +48,7 @@ from curator.services.observe import PackageFiles
 from curator.services.ports import Http, Store
 from curator.services.table import RepositoryBudget, TableBuilder
 from curator.services.tests_tier import GoSuite, PythonSuite, SuiteTools, second_tier
-from curator.services.write import published_tracks
+from curator.services.write import closed_tracks
 
 
 CREDENTIALS: dict[ModelRoute, str] = {"openrouter": "OPEN_ROUTER_API_KEY", "claude-code": "CLAUDE_CODE_OAUTH_TOKEN"}
@@ -231,9 +231,9 @@ def recorded_time(store: FileStore) -> datetime:
     return recorded
 
 
-def published_by(target: CodeCourtCase) -> frozenset[str]:
-    """The tracks the CodeCourt checkout has published, which a new build never adds a case to."""
-    return published_tracks(target.checkout.fixtures())
+def closed_by(target: CodeCourtCase) -> frozenset[str]:
+    """The tracks the CodeCourt checkout has published or retired, which a new build never adds a case to."""
+    return closed_tracks(target.checkout.fixtures())
 
 
 def replay_adapters(store: FileStore, profile: Profile, target: CodeCourtCase, at: datetime, closed: frozenset[str]) -> Adapters:
@@ -273,7 +273,7 @@ def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profil
         tests=True,
         live=live_model(policy, via),
         target=target,
-        closed=published_by(target),
+        closed=closed_by(target),
         replayed_at=None,
     )
 

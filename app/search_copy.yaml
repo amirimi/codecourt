@@ -1,4 +1,4 @@
-catalog_revised: 2026-12-23
+catalog_revised: 2026-12-25
 pages:
   home:
     title: "CodeCourt · Code review practice on real open-source changes"
@@ -46,15 +46,9 @@ journeys:
   django-message-header-parser:
     title: "Per-part costs: reviewing Django header parsing"
     description: "Review a Django change to header parameter parsing and say what it costs for every part of a multipart upload."
-  kubernetes-bounded-event-workers:
-    title: "Order under a pool: reviewing Kubernetes Events"
-    description: "Review a Kubernetes client-go change that queues Event writes for shared workers, and say what the pool gives up."
-  grpc-close-outside-pool-lock:
-    title: "Locks across a close: reviewing gRPC-Go"
-    description: "Review a gRPC-Go change to where the xDS client pool releases its lock, and say what a close can call back into."
-  prometheus-fresh-label-map:
-    title: "Shared defaults: reviewing Prometheus client_golang"
-    description: "Review a Prometheus client_golang change to HTTP metric labels, and say who writes to the shared map."
+  what-goroutines-share:
+    title: "What goroutines share: five Go code review exercises"
+    description: "Review five Go changes from Prometheus client_golang, gRPC-Go and Kubernetes, and say who else touches a shared map, lock, queue or slot."
   django-cache-sentinel-header:
     title: "Flags on the wire: reviewing Django cache middleware"
     description: "Review a Django change that marks cached responses with a header, and say who can read and set that flag."
@@ -94,9 +88,6 @@ journeys:
   pydantic-models:
     title: "How Pydantic binds a model validator: a code review"
     description: "Review one Pydantic change to after validators, and say which signatures still work and what each validator receives first."
-  grpc-go-connections-2:
-    title: "When ALTS handshakes reach their limit: grpc-go reviews"
-    description: "Review two grpc-go changes to how ALTS handshakes are limited, and say what a caller sees when no slot is free."
   prometheus-metrics:
     title: "What Prometheus keeps of a dropped target: a review"
     description: "Review one Prometheus change to how dropped targets are stored, and say what the service discovery page can still show."

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from app.language_pages import LANGUAGE_KEYS, LanguageKey
-from app.practice import Case, Journey, find_case, find_journey, journeys
+from app.practice import Case, Journey, find_case, find_journey, journey_moves, journeys
 from app.site_pages import SITE_PAGE_KEYS, SitePageKey
 
 
@@ -97,7 +97,7 @@ FIXED_MOVES = {
     "/settings/stack": "/settings",
 }
 FORMER_CASE = re.compile(r"^/items/([^/]+)(?:/reveal|/carry)?$")
-FORMER_JOURNEY = re.compile(r"^/tracks/([^/]+)$")
+JOURNEY_ADDRESS = re.compile(r"^/(?:journeys|tracks)/([^/]+)$")
 
 
 @cache
@@ -120,16 +120,20 @@ def is_private(path: str) -> bool:
 
 
 def move_of(path: str) -> str | None:
-    """Where a retired address went. A former case or journey moves only when its key still names one."""
+    """Where a retired address went. A former case moves only when its key still names one. A retired journey moves to
+    the one that took its cases."""
     if path in FIXED_MOVES:
         return FIXED_MOVES[path]
     former_case = FORMER_CASE.match(path)
     if former_case is not None and find_case(former_case.group(1)) is not None:
         return f"/cases/{former_case.group(1)}"
-    former_journey = FORMER_JOURNEY.match(path)
-    if former_journey is not None and find_journey(former_journey.group(1)) is not None:
-        return f"/journeys/{former_journey.group(1)}"
-    return None
+    asked = JOURNEY_ADDRESS.match(path)
+    if asked is None:
+        return None
+    current = find_journey(journey_moves().get(asked.group(1), asked.group(1)))
+    if current is None or JourneyPage(current).path == path:
+        return None
+    return JourneyPage(current).path
 
 
 def without_trailing_slash(path: str) -> str:

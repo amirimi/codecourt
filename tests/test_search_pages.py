@@ -13,7 +13,7 @@ from app.crawl_files import FEED_LENGTH, entity_tag, feed, llms, modified_on, na
 from app.db import CaseAttempt
 from app.link_preview import case_card
 from app.language_pages import LANGUAGE_KEYS, page_for
-from app.practice import Case, journeys
+from app.practice import Case, journey_moves, journeys
 from app.search_copy import search_copy
 from app.search_pages import FEED_PATH, indexable_head, inline_code, search_page
 from app.site_pages import SITE_PAGE_KEYS, site_pages
@@ -222,6 +222,7 @@ def test_authored_text_cannot_leave_its_element():
         (f"/items/{FIRST.case.key}/reveal", FIRST.path),
         (f"/items/{FIRST.case.key}/carry", FIRST.path),
         (f"/tracks/{FIRST.journey.key}", f"/journeys/{FIRST.journey.key}"),
+        *((f"/{place}/{retired}", f"/journeys/{current}") for retired, current in journey_moves().items() for place in ("journeys", "tracks")),
     ],
 )
 def test_a_retired_address_moves_once(path, expected):
@@ -327,7 +328,7 @@ def test_a_served_page_is_whole(page):
 
 
 def test_a_served_retired_address_moves_permanently_and_keeps_its_query():
-    for path, expected in ((f"/items/{FIRST.case.key}", FIRST.path), ("/index.html", "/"), ("/journeys/", "/journeys"), ("/archive", "/journeys")):
+    for path, expected in ((f"/items/{FIRST.case.key}", FIRST.path), ("/index.html", "/"), ("/journeys/", "/journeys"), ("/archive", "/journeys"), ("/journeys/grpc-go-connections-2/", "/journeys/what-goroutines-share")):
         for method in ("GET", "HEAD"):
             response = httpx.request(method, f"{BASE_URL}{path}?utm_source=x", timeout=10)
             assert response.status_code == 301

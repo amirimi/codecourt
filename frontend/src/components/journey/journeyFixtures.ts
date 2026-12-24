@@ -40,13 +40,12 @@ export function aTrack(): Journey {
     key: 'requests-credentials',
     title: 'Where credentials go',
     page_title: 'Where credentials go · CodeCourt',
-    repository: 'psf/requests',
     language: 'Python',
     language_page: {label: 'Python code review', url: '/python-code-review'},
     destination: 'Follow credentials to the server that receives them.',
     introduction: 'Four real changes.',
     url: '/journeys/requests-credentials',
-    service: [],
+    service: null,
   }
 }
 

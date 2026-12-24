@@ -1,0 +1,22 @@
+key: what-goroutines-share
+title: What goroutines share
+destination: Say who else touches a shared map, lock, queue or slot, and what the change does to them.
+introduction: Five Go changes to something that concurrent callers share. One returns a map, one moves a call outside a
+  lock, one queues writes for a pool of workers, and two decide whether a handshake without a slot waits or fails.
+service: []
+topics:
+- go
+- concurrency
+- locking
+- kubernetes
+- grpc
+- prometheus
+- observability
+- monitoring
+- authentication
+cases:
+- prometheus-fresh-label-map
+- grpc-close-outside-pool-lock
+- kubernetes-bounded-event-workers
+- grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi
+- grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than

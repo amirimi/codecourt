@@ -3,11 +3,11 @@
 The episode's cases are written in order, each into `cases/<key>/` with its draft's files and its bundle as
 `evidence/bundle.json`. They are then placed together: appended, in order, to the first track whose paths match the
 shown files, or to the profile's default track, each track holding at most eight cases and a full one continuing as
-`<key>-2`, `<key>-3`. The number is part of the key and of nothing a reader sees. A track CodeCourt's `main` already holds is closed, so new cases start the next numbered track and
-the catalogue on `main` is never edited. A missing track is created with words and topics
-taken from the cases it holds, which delivery replaces with the copywriter's, and with a `service` of up to four `def` lines the new
-cases show, most shared first, and added to `journeys.yaml`. A case already placed is left where it is, so writing
-twice changes nothing. `journey_stats` rewrites the two journey lists of CodeCourt's `docs/journey-stats.sql` from the
+`<key>-2`, `<key>-3`. The number is part of the key and of nothing a reader sees. A track CodeCourt's `main` already
+holds or has retired is closed, so new cases start the next numbered track and the catalogue on `main` is never
+edited. A missing track is created with words and topics taken from the cases it holds, which delivery replaces with
+the copywriter's, and with a `service` of up to four `def` lines the new cases show, most shared first, and added to
+`journeys.yaml`. A case already placed is left where it is, so writing twice changes nothing. `journey_stats` rewrites the two journey lists of CodeCourt's `docs/journey-stats.sql` from the
 tree's journeys, which delivery runs on the checkout it commits.
 """
 
@@ -62,6 +62,11 @@ def track_key(base: TrackProfile, index: int) -> str:
 
 def practice_tracks(tree: Path) -> list[str]:
     return list(yaml.safe_load((tree / "journeys.yaml").read_text())["journeys"])
+
+
+def retired_tracks(tree: Path) -> frozenset[str]:
+    """The keys of tracks CodeCourt merged into another. Their addresses move there, so no new track may take one."""
+    return frozenset(yaml.safe_load((tree / "journeys.yaml").read_text()).get("moved", {}))
 
 
 def track_cases(tree: Path, key: str) -> list[str] | None:
@@ -171,7 +176,7 @@ def create_track(tree: Path, profile: Profile, base: TrackProfile, index: int, k
             text += "\n"
         write_file(practice, f"{text}  - {key}\n")
         if practice_tracks(tree) != [*listed, key]:
-            write_file(practice, yaml.safe_dump({"journeys": [*listed, key]}, sort_keys=False))
+            write_file(practice, yaml.safe_dump({**yaml.safe_load(text), "journeys": [*listed, key]}, sort_keys=False))
 
 
 def append_cases(tree: Path, key: str, keys: tuple[str, ...]) -> None:
@@ -195,8 +200,14 @@ def append_cases(tree: Path, key: str, keys: tuple[str, ...]) -> None:
 
 
 def published_tracks(fixtures: Path) -> frozenset[str]:
-    """The tracks a fixture tree lists, which the curator treats as closed when the tree is CodeCourt's own."""
+    """The tracks a fixture tree lists."""
     return frozenset(practice_tracks(fixtures))
+
+
+def closed_tracks(fixtures: Path) -> frozenset[str]:
+    """The track keys no new case may join or take when the tree is CodeCourt's own: those it lists and those it
+    retired."""
+    return published_tracks(fixtures) | retired_tracks(fixtures)
 
 
 def place(tree: Path, profile: Profile, keys: tuple[str, ...], paths: tuple[str, ...], closed: frozenset[str]) -> str:

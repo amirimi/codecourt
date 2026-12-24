@@ -30,7 +30,7 @@ from curator.domain.journey_copy import JourneyDraft, Member, problems, question
 from curator.domain.search_copy import SearchLimits, with_entries
 from curator.services.ports import AppChecks, Copywriter, CopyRefused, DeliveryRepository, PullRequests
 from curator.services.validate import first_failure
-from curator.services.write import case_folder, describe_track, journey_stats, members, place, published_journeys, published_tracks, track_cases
+from curator.services.write import case_folder, closed_tracks, describe_track, journey_stats, members, place, published_journeys, published_tracks, track_cases
 
 
 @dataclass(frozen=True)
@@ -158,7 +158,7 @@ def add_case_copy(root: Path, layout: Layout, candidate: Candidate, copywriter: 
     path.write_text(with_entries(text, {}, {candidate.key: copywriter.case(case_material(root / layout.fixtures, candidate))}, today))
 
 
-def add_journey_copy(root: Path, layout: Layout, tracks: dict[str, Profile], closed: frozenset[str], copywriter: Copywriter, today: date) -> list[str]:
+def add_journey_copy(root: Path, layout: Layout, tracks: dict[str, Profile], copywriter: Copywriter, today: date) -> list[str]:
     """Write each new track's words and search copy, from the track as every chosen case left it, and return what the
     owner should judge about them."""
     path = root / layout.search_copy
@@ -166,9 +166,10 @@ def add_journey_copy(root: Path, layout: Layout, tracks: dict[str, Profile], clo
     text = path.read_text()
     written: dict[str, JourneyDraft] = {}
     asked: list[str] = []
+    waiting = frozenset(tracks)
     for track, profile in tracks.items():
         held = members(fixtures, profile, tuple(track_cases(fixtures, track) or ()))
-        published = published_journeys(fixtures, closed | frozenset(written))
+        published = published_journeys(fixtures, (published_tracks(fixtures) - waiting) | frozenset(written))
         draft = copywriter.journey(journey_material(held), lambda found: problems(found, held, published, layout.search_limits))
         describe_track(fixtures, profile, track, draft)
         written[track] = draft
@@ -214,7 +215,7 @@ def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate],
     """Commit each challenge with its cards and search copy, check that no existing file but the editable ones changed,
     check the checkout, then push and open the pull request when every check passes. A new track's words are
     drafted with the last challenge, once every chosen case has joined it, and goes into that commit."""
-    closed = published_tracks(root / layout.fixtures)
+    closed = closed_tracks(root / layout.fixtures)
     tracks: dict[str, Profile] = {}
     asked: list[str] = []
     for candidate in chosen:
@@ -222,7 +223,7 @@ def opened(delivery: Delivery, root: Path, branch: str, chosen: list[Candidate],
         try:
             add_case_copy(root, layout, candidate, sending.copywriter, today)
             if candidate is chosen[-1]:
-                asked = add_journey_copy(root, layout, tracks, closed, sending.copywriter, today)
+                asked = add_journey_copy(root, layout, tracks, sending.copywriter, today)
         except CopyRefused as refused:
             stop(delivery, chosen, f"search_copy: {refused}")
             return

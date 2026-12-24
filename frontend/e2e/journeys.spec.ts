@@ -220,7 +220,7 @@ for (const viewport of [{width: 1280, height: 860}, {width: 375, height: 812}]) 
     await keepWith(page, '1')
     const more = unwind(page).getByRole('button', {name: 'What happened next'})
     while ((await more.count()) > 0) await more.click()
-    const next = unwind(page).getByRole('button', {name: 'Next: Shared defaults'})
+    const next = unwind(page).getByRole('button', {name: 'Next: What goroutines share'})
     await expect(next).toBeVisible()
     await noSidewaysScroll(page)
     await shot(page, `finish-one-${viewport.width}`)
@@ -334,9 +334,9 @@ async function serviceFits(page: Page, service: ServicePart[]) {
 
 test('every journey introduces its service as one line of code per part at both widths', async ({page}) => {
   for (const screen of await journeyScreens(page)) {
-    const {journey} = (await (await page.request.get(screen.api)).json()) as {journey: {service: ServicePart[]}}
-    const {service} = journey
-    if (service.length === 0) continue
+    const {journey} = (await (await page.request.get(screen.api)).json()) as {journey: {service: {parts: ServicePart[]} | null}}
+    if (journey.service === null) continue
+    const service = journey.service.parts
     for (const [width, height] of [[1280, 860], [375, 812]]) {
       await page.setViewportSize({width, height})
       await page.goto(screen.url)
@@ -345,15 +345,33 @@ test('every journey introduces its service as one line of code per part at both 
   }
 })
 
+test('a journey from several repositories shows no service and lists its first case', async ({page}) => {
+  await asReviewer(page)
+  await page.goto('/journeys/grpc-go-connections-2')
+  await expect(page).toHaveURL(/\/journeys\/what-goroutines-share$/)
+  await expect(page.getByRole('heading', {level: 1, name: 'What goroutines share'})).toBeVisible()
+  await expect(page.getByRole('figure', {name: /The service/})).toHaveCount(0)
+  await expect(page.getByRole('list', {name: 'Cases in this journey'}).getByRole('listitem')).toHaveCount(1)
+  await noSidewaysScroll(page)
+  await shot(page, 'journey-across-repositories')
+})
+
+test('the change that queues handshakes never shows that a later case reverts it', async ({page}) => {
+  await asReviewer(page)
+  await page.goto('/cases/grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi')
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
+  await expect(page.locator('#root')).not.toContainText(/revert/i)
+})
+
 test('a signature longer than any today scrolls inside the band', async ({page}) => {
   const [screen] = await journeyScreens(page)
   const long = `async def run_request(${Array.from({length: 12}, (_, index) => `argument_${index}: int`).join(', ')}) -> str:`
   let service: ServicePart[] = []
   await page.route(`**${screen.api}`, async (route) => {
     const response = await route.fetch()
-    const body = (await response.json()) as {journey: {service: ServicePart[]}}
-    body.journey.service[1].signature = long
-    service = body.journey.service
+    const body = (await response.json()) as {journey: {service: {parts: ServicePart[]}}}
+    body.journey.service.parts[1].signature = long
+    service = body.journey.service.parts
     await route.fulfill({response, json: body})
   })
   for (const [width, height] of [[1280, 860], [375, 812]]) {

@@ -1,7 +1,7 @@
 """Write: the hand-built pair, rendered and written into a scratch copy of the fixtures from which the two hand-written
 redirect cases were removed, passes CodeCourt's fixture check, and writing twice changes nothing. With the hand-written
 cases present, K1 drops both. A track CodeCourt's `main` holds is closed, so new cases start `<key>-2` and the track on
-`main` keeps its bytes. Placement fills a track to eight and continues in the next one, and a missing track is created
+`main` keeps its bytes. A key `main` retired stays closed too. Placement fills a track to eight and continues in the next one, and a missing track is created
 with its `service` and its `journeys.yaml` entry."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from curator.domain.contracts import ZERO_USAGE, Bundle, CaseDraft
 from curator.domain.families import LINEAGE
 from curator.domain.profile import Profile, TrackProfile
 from curator.services.evaluate import signals
-from curator.services.write import place, published_tracks, write, write_case
+from curator.services.write import closed_tracks, place, published_tracks, write, write_case
 from tests.acceptance import edits
 from tests.acceptance.edits import Run
 from tests.acceptance.fixture_tree import HAND_WRITTEN_PAIR, adapter, scratch_tree
@@ -143,4 +143,19 @@ def test_a_missing_track_is_created_with_its_service_and_listed_in_practice(tmp_
     assert all(part["signature"].startswith("def ") for part in created["service"])
     assert yaml.safe_load((tree / "journeys.yaml").read_text())["journeys"][-1] == "requests-redirects"
     fixtures = adapter(codecourt, profile, codecourt_python).check_fixtures(tree)
+    assert fixtures.passed, fixtures.detail
+
+
+def test_a_retired_track_stays_closed_and_its_move_survives_the_next_track(tmp_path, requests_profile, codecourt, codecourt_python):
+    tree = scratch_tree(codecourt, tmp_path, HAND_WRITTEN_PAIR)
+    listing = tree / "journeys.yaml"
+    moved = {"requests-credentials-2": "requests-credentials"}
+    listing.write_text(yaml.safe_dump({**yaml.safe_load(listing.read_text()), "moved": moved}, sort_keys=False))
+    closed = closed_tracks(tree)
+    assert published_tracks(tree) == closed - {"requests-credentials-2"}
+    assert write(episode_cases(codecourt, requests_profile), tree, requests_profile, closed) == "requests-credentials-3"
+    listed = yaml.safe_load(listing.read_text())
+    assert listed["moved"] == moved
+    assert listed["journeys"][-1] == "requests-credentials-3"
+    fixtures = adapter(codecourt, requests_profile, codecourt_python).check_fixtures(tree)
     assert fixtures.passed, fixtures.detail

@@ -1,10 +1,13 @@
+moved:
+  kubernetes-bounded-event-workers: what-goroutines-share
+  grpc-close-outside-pool-lock: what-goroutines-share
+  prometheus-fresh-label-map: what-goroutines-share
+  grpc-go-connections-2: what-goroutines-share
 journeys:
 - requests-credentials
 - cancel-cleanly
 - django-message-header-parser
-- kubernetes-bounded-event-workers
-- grpc-close-outside-pool-lock
-- prometheus-fresh-label-map
+- what-goroutines-share
 - django-cache-sentinel-header
 - tenant-profile-cache
 - packaging-versions
@@ -20,5 +23,4 @@ journeys:
 - grpc-go-connections
 - kombu-messages
 - pydantic-models
-- grpc-go-connections-2
 - prometheus-metrics
