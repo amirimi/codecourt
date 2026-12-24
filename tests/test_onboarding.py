@@ -21,7 +21,7 @@ import pytest
 
 from app import account_topics
 from app.db import Account, SessionLocal
-from app.practice import Journey, journeys
+from app.practice import Journey, find_journey, journeys
 from app.topics import CANDIDATE_CAP, SAVE_CAP, codecourt_tags
 from app.dependency_reader import Reading, keep_dependencies
 from tests.support.browser import Browser, database_url
@@ -33,9 +33,7 @@ REQUESTS_JOURNEY = "requests-credentials"
 REQUESTS_CASE = "netrc-hostname-lookup"
 DJANGO_JOURNEY = "django-message-header-parser"
 DJANGO_CACHE_JOURNEY = "django-cache-sentinel-header"
-KUBERNETES_JOURNEY = "kubernetes-bounded-event-workers"
-GRPC_JOURNEY = "grpc-close-outside-pool-lock"
-PROMETHEUS_JOURNEY = "prometheus-fresh-label-map"
+GO_JOURNEY = "what-goroutines-share"
 TENANT_JOURNEY = "tenant-profile-cache"
 
 
@@ -122,9 +120,9 @@ def test_a_google_account_without_github_is_offered_the_tags_journeys_use_with_n
     assert payload["github_connected"] is False
     assert keys(payload) == codecourt_tags(catalogue_topics(journeys()))[:CANDIDATE_CAP]
     assert codecourt_tags(catalogue_topics(hand_written_journeys())) == [
-        "python", "concurrency", "go", "http", "caching", "django", "observability", "performance", "asyncio", "authentication",
-        "error-handling", "grpc", "http-client", "kubernetes", "locking", "monitoring", "prometheus", "requests", "security",
-        "tls",
+        "python", "http", "authentication", "caching", "concurrency", "django", "performance", "asyncio", "error-handling",
+        "go", "grpc", "http-client", "kubernetes", "locking", "monitoring", "observability", "prometheus", "requests",
+        "security", "tls",
     ]
     assert {topic["group"] for topic in payload["topics"]} == {"codecourt"}
     assert payload["selected"] == []
@@ -146,8 +144,8 @@ def test_a_github_account_is_offered_its_own_tags_first_with_the_strongest_selec
     on_codecourt = [topic["key"] for topic in payload["topics"] if topic["group"] == "codecourt"]
     assert on_codecourt == [tag for tag in codecourt_tags(catalogue_topics(journeys())) if tag not in mine][: CANDIDATE_CAP - len(mine)]
     assert [tag for tag in codecourt_tags(catalogue_topics(hand_written_journeys())) if tag not in mine] == [
-        "concurrency", "caching", "observability", "performance", "authentication", "error-handling", "grpc", "http-client",
-        "kubernetes", "locking", "monitoring", "prometheus", "requests", "security", "tls",
+        "authentication", "caching", "concurrency", "performance", "error-handling", "grpc", "http-client", "kubernetes",
+        "locking", "monitoring", "observability", "prometheus", "requests", "security", "tls",
     ]
 
 
@@ -271,9 +269,7 @@ def test_home_features_the_journey_that_shares_the_most_topics_and_shows_them(br
         DJANGO_JOURNEY,
         DJANGO_CACHE_JOURNEY,
         TENANT_JOURNEY,
-        KUBERNETES_JOURNEY,
-        GRPC_JOURNEY,
-        PROMETHEUS_JOURNEY,
+        GO_JOURNEY,
     ]
     assert page["topics"] == [{"key": "asyncio", "label": "asyncio"}, {"key": "python", "label": "Python"}]
 
@@ -292,9 +288,10 @@ def featured(browser: Browser) -> str:
 
 
 def finish(browser: Browser, journey_key: str) -> None:
-    """Keep a call on the only case of a journey of one and report its Unwind shown, which finishes it."""
-    attempt_id = browser.call(journey_key)
-    assert browser.post(f"/api/attempts/{attempt_id}/seen").status_code == 200
+    """Keep a call on every case of a journey and report each Unwind shown, which finishes it."""
+    for case in find_journey(journey_key).cases:
+        attempt_id = browser.call(case.key)
+        assert browser.post(f"/api/attempts/{attempt_id}/seen").status_code == 200
 
 
 def test_a_person_with_no_topics_and_no_github_keeps_the_catalog_order(browsers):
@@ -304,23 +301,19 @@ def test_a_person_with_no_topics_and_no_github_keeps_the_catalog_order(browsers)
     assert hand_written(others, frozenset(curated_journeys())) == [
         ASYNC_JOURNEY,
         DJANGO_JOURNEY,
-        KUBERNETES_JOURNEY,
-        GRPC_JOURNEY,
-        PROMETHEUS_JOURNEY,
+        GO_JOURNEY,
         DJANGO_CACHE_JOURNEY,
         TENANT_JOURNEY,
     ]
     assert set(curated_journeys()) <= set(others)
 
 
-def test_home_follows_a_chosen_topic_and_moves_on_once_a_journey_of_one_is_finished(browsers):
+def test_home_follows_a_chosen_topic_and_moves_on_once_its_journey_is_finished(browsers):
     browser = google_account(browsers)
     choose(browser, ["go"])
-    assert featured(browser) == KUBERNETES_JOURNEY
-    finish(browser, KUBERNETES_JOURNEY)
-    assert featured(browser) == GRPC_JOURNEY
-    finish(browser, GRPC_JOURNEY)
-    assert featured(browser) == PROMETHEUS_JOURNEY
+    assert featured(browser) == GO_JOURNEY
+    finish(browser, GO_JOURNEY)
+    assert featured(browser) == "grpc-go-connections"
 
 
 def test_tags_found_on_github_count_when_nothing_is_chosen(browsers):
@@ -349,7 +342,7 @@ def test_disconnecting_github_leaves_only_the_chosen_topics(browsers):
     choose(browser, ["go"])
     assert featured(browser) == DJANGO_JOURNEY
     assert browser.post("/api/account/github/disconnect").status_code == 200
-    assert featured(browser) == KUBERNETES_JOURNEY
+    assert featured(browser) == GO_JOURNEY
 
 
 def test_home_never_serves_a_changes_tags(browsers):

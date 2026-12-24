@@ -259,9 +259,9 @@ test('a topic chosen without GitHub moves Home to a matching journey, and Review
   await expect(page).toHaveURL(/\/settings\/topics$/)
   await Promise.all([saved(page), group(page, 'On CodeCourt').getByRole('button', {name: 'Go', exact: true}).click()])
   await page.getByRole('link', {name: 'CodeCourt home'}).click()
-  await expect(specimen).toContainText('kubernetes/kubernetes · Go')
+  await expect(specimen).toContainText('prometheus/client_golang · Go')
   await page.getByRole('link', {name: 'Review this change'}).click()
-  await expect(page).toHaveURL(/\/cases\/kubernetes-bounded-event-workers$/)
+  await expect(page).toHaveURL(/\/cases\/prometheus-fresh-label-map$/)
 })
 
 test('a typed topic lands in the row and saves, a typo offers the tag it most likely meant, and a removed one stays until a reload', async ({page}) => {

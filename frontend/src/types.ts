@@ -92,17 +92,22 @@ export interface JourneyProgress {
   steps: JourneyStep[]
 }
 
+/** The parts of one codebase that every case of a journey reuses. */
+export interface Service {
+  repository: string
+  parts: Array<{name: string; signature: string}>
+}
+
 export interface Journey {
   key: string
   title: string
   page_title: string
-  repository: string
   language: string
   language_page: {label: string; url: string} | null
   destination: string
   introduction: string
   url: string
-  service: Array<{name: string; signature: string}>
+  service: Service | null
 }
 
 export interface JourneySummary extends Journey {

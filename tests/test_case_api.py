@@ -375,6 +375,25 @@ def test_only_the_public_catalog_names_a_challenge_the_learner_has_not_reached(l
     assert [(step["key"], step["state"]) for step in steps] == [(FIRST, "done"), (CASES[1], "next")]
 
 
+def test_a_call_kept_on_a_regrouped_case_counts_in_the_journey_that_holds_it_now(learner):
+    regrouped = "kubernetes-bounded-event-workers"
+    attempt = submit(learner, regrouped, a_direction(regrouped))["attempt"]
+    acknowledge(learner, attempt["id"])
+    found = learner.get("/api/journeys/what-goroutines-share").json()["progress"]
+    assert (found["completed"], found["total"]) == (1, 5)
+    assert [(step["key"], step["state"]) for step in found["steps"]] == [("prometheus-fresh-label-map", "next"), (regrouped, "done")]
+    assert learner.get(f"/api/journeys/{regrouped}").status_code == 404
+
+
+def test_the_journey_names_the_revert_only_once_the_change_it_reverts_is_done(learner):
+    *earlier, queued, revert = [case.key for case in find_journey("what-goroutines-share").cases]
+    for key in earlier:
+        acknowledge(learner, submit(learner, key, a_direction(key))["attempt"]["id"])
+    assert revert not in learner.get("/api/journeys/what-goroutines-share").text
+    acknowledge(learner, submit(learner, queued, a_direction(queued))["attempt"]["id"])
+    assert revert in learner.get("/api/journeys/what-goroutines-share").text
+
+
 def test_entering_a_journey_opens_its_first_uncalled_challenge_and_old_addresses_go_nowhere_else(learner):
     summary = next(entry for entry in learner.get("/api/journeys").json()["journeys"] if entry["key"] == JOURNEY)
     assert summary["progress"]["next"]["url"] == f"/cases/{FIRST}"

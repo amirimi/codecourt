@@ -17,7 +17,7 @@ from curator.commands.building import admitted_seed, seed_for
 from curator.commands.wiring import (
     pipeline_over,
     policy_and_profile,
-    published_by,
+    closed_by,
     recorded_model,
     recorded_time,
     replay_adapters,
@@ -61,7 +61,7 @@ def held(tmp_path_factory, codecourt) -> HeldRun:
     shutil.copytree(FROZEN, store.root)
     policy, profile = policy_and_profile("psf-requests")
     target = CodeCourtCase(profile=profile, checkout=codecourt, python=Path("unused"))
-    adapters = replay_adapters(store, profile, target, recorded_time(store), published_by(target))
+    adapters = replay_adapters(store, profile, target, recorded_time(store), closed_by(target))
     path, _, member = REFERENCE.function.partition("::")
     lineage = next(item for item in lineages(adapters.git, profile.source, adapters.git.head(profile.default_branch), (path,)) if item.member == member)
     sandbox = RecordedSandbox(inner=None, store=store, run_id="held", harness=harness_sha256(codecourt.harness()))

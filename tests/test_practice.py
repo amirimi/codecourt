@@ -14,6 +14,7 @@ from app.practice import (
     find_case,
     find_journey,
     hunks,
+    journey_moves,
     language_of,
     load_practice,
     sentence_count,
@@ -25,13 +26,11 @@ from tests.support.catalogue import copy_catalogue, curated_cases, curated_journ
 
 JOURNEY = "cancel-cleanly"
 REQUESTS = "requests-credentials"
-JOURNEYS_OF_ONE = [
-    "django-message-header-parser",
-    "kubernetes-bounded-event-workers",
-    "grpc-close-outside-pool-lock",
-    "prometheus-fresh-label-map",
-    "django-cache-sentinel-header",
-]
+GO_CONCURRENCY = "what-goroutines-share"
+DJANGO_PARSER = "django-message-header-parser"
+DJANGO_CACHE = "django-cache-sentinel-header"
+JOURNEYS_OF_ONE = [DJANGO_PARSER, DJANGO_CACHE]
+RETIRED_JOURNEYS = ["kubernetes-bounded-event-workers", "grpc-close-outside-pool-lock", "prometheus-fresh-label-map", "grpc-go-connections-2"]
 AUTHORED_JOURNEYS_OF_ONE = ["tenant-profile-cache"]
 
 
@@ -40,11 +39,11 @@ def test_the_cancellation_journey_holds_five_ordered_cases_from_one_service():
     assert journey is not None
     assert [journey.position(case.key) for case in journey.cases] == [1, 2, 3, 4, 5]
     assert len({case.key for case in journey.cases}) == 5
-    assert journey.repository == "example/inference-service"
+    assert journey.service is not None and journey.service.repository == "example/inference-service"
 
 
 def test_practice_lists_its_journeys_in_order_and_every_case_folder_once():
-    assert [journey.key for journey in journeys()] == [REQUESTS, JOURNEY, *JOURNEYS_OF_ONE, *AUTHORED_JOURNEYS_OF_ONE, *curated_journeys()]
+    assert [journey.key for journey in journeys()] == [REQUESTS, JOURNEY, DJANGO_PARSER, GO_CONCURRENCY, DJANGO_CACHE, *AUTHORED_JOURNEYS_OF_ONE, *curated_journeys()]
     keys = [case.key for case in cases()]
     assert keys == [case.key for journey in journeys() for case in journey.cases]
     assert sorted(keys) == sorted(path.name for path in (FIXTURES / "cases").iterdir() if path.is_dir())
@@ -60,14 +59,35 @@ def test_each_rewritten_change_is_a_case_alone_in_its_own_journey(key):
     assert case.record is not None
 
 
+def test_the_go_concurrency_journey_orders_five_cases_from_three_repositories():
+    journey = find_journey(GO_CONCURRENCY)
+    assert journey is not None
+    assert [case.key for case in journey.cases] == [
+        "prometheus-fresh-label-map",
+        "grpc-close-outside-pool-lock",
+        "kubernetes-bounded-event-workers",
+        "grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi",
+        "grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than",
+    ]
+    assert {case.repository for case in journey.cases} == {"prometheus/client_golang", "grpc/grpc-go", "kubernetes/kubernetes"}
+    assert journey.service is None
+
+
+def test_every_retired_journey_moves_to_one_practice_lists():
+    assert journey_moves() == dict.fromkeys(RETIRED_JOURNEYS, GO_CONCURRENCY)
+    assert all(find_journey(key) is None for key in journey_moves())
+
+
 def test_go_sources_are_read_as_go():
     assert language_of("prometheus/promhttp/instrument_server.go") == "go"
     assert {case.language for case in cases() if case.files[0]["path"].endswith(".go")} == {"Go"}
 
 
-def test_every_case_names_the_repository_and_language_of_its_journey():
+def test_every_case_names_the_language_of_its_journey_and_the_repository_of_its_service():
     for journey in journeys():
-        assert {(case.repository, case.language) for case in journey.cases} == {(journey.repository, journey.language)}
+        assert {case.language for case in journey.cases} == {journey.language}
+        if journey.service is not None:
+            assert {case.repository for case in journey.cases} == {journey.service.repository}
 
 
 def test_every_hand_written_case_offers_four_directions_and_a_curated_one_two_to_four_each_with_an_echo():
@@ -132,7 +152,7 @@ def test_adaptations_link_their_source_and_authored_cases_link_a_reference():
 def test_the_requests_journey_adapts_four_real_changes_and_records_what_became_of_each():
     journey = find_journey(REQUESTS)
     assert journey is not None
-    assert journey.repository == "psf/requests"
+    assert journey.service is not None and journey.service.repository == "psf/requests"
     outcomes = [case.record.outcome for case in journey.cases if case.record is not None]
     assert outcomes == ["merged", "merged_then_fixed", "merged", "merged_then_reverted"]
     for case in journey.cases:
@@ -391,6 +411,29 @@ def test_a_journey_whose_cases_disagree_on_their_codebase_is_refused(tmp_path, f
         load_practice(root)
 
 
+def test_a_journey_without_a_service_may_span_repositories(tmp_path):
+    root = copy_catalogue(tmp_path)
+    rewrite_case(root, "taskgroup-batch", lambda document: document.update(repository="example/other-service"))
+    rewrite_journey(root, JOURNEY, lambda document: document.update(service=[]))
+    journey = next(journey for journey in load_practice(root) if journey.key == JOURNEY)
+    assert journey.service is None
+    assert len({case.repository for case in journey.cases}) == 2
+
+
+@pytest.mark.parametrize(
+    ("moved", "message"),
+    [
+        ({REQUESTS: JOURNEY}, f"moves {REQUESTS}, which it still lists"),
+        ({"former": "no-such-journey"}, "moves former to no-such-journey, which it does not list"),
+    ],
+)
+def test_a_move_from_a_listed_journey_or_to_an_unlisted_one_is_refused(tmp_path, moved, message):
+    root = copy_catalogue(tmp_path)
+    rewrite(root / "journeys.yaml", lambda document: document.update(moved=moved))
+    with pytest.raises(PracticeError, match=message):
+        load_practice(root)
+
+
 def test_every_journey_names_its_topics_from_the_vocabulary():
     assert find_journey(JOURNEY).topics == ("python", "asyncio", "concurrency", "error-handling")
     assert find_journey(REQUESTS).topics == ("python", "requests", "http", "http-client", "authentication", "tls")
@@ -437,7 +480,7 @@ def test_every_service_part_shows_a_line_of_code_in_place_of_a_role(key):
     document = yaml.safe_load((FIXTURES / "journeys" / f"{key}.yaml").read_text())
     assert len(document["service"]) == 4
     assert all(set(part) == {"name", "signature"} for part in document["service"])
-    assert [part.signature for part in find_journey(key).service] == [part["signature"] for part in document["service"]]
+    assert [part.signature for part in find_journey(key).service.parts] == [part["signature"] for part in document["service"]]
 
 
 def test_a_signature_no_case_shows_is_refused(tmp_path):

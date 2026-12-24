@@ -6,6 +6,7 @@ import pytest
 
 from app.addresses import CasePage, Moved, address_of, indexable_pages
 from app.link_preview import all_cards
+from app.practice import journey_moves
 from deploy.host_move import (
     ORIGIN,
     SENSITIVE_PARAMETERS,
@@ -24,12 +25,16 @@ OLD = "licode.agentfolio.cloud"
 FIRST = next(page for page in indexable_pages().values() if isinstance(page, CasePage))
 
 
-def test_every_page_the_old_site_served_still_has_a_page_of_its_own():
+def test_every_page_the_old_site_served_keeps_its_address_or_joined_another_journey():
     assert OLD in manifest().retired_hosts
     assert len(manifest().pages) == len(set(manifest().pages)) > 50
     for path in manifest().pages:
-        assert moves()[path] == path
-        assert path in indexable_pages()
+        retired = path.removeprefix("/journeys/")
+        if path.startswith("/journeys/") and retired in journey_moves():
+            assert moves()[path] == f"/journeys/{journey_moves()[retired]}"
+        else:
+            assert moves()[path] == path
+        assert moves()[path] in indexable_pages()
 
 
 def test_every_old_preview_image_goes_to_the_image_its_page_shows_now():

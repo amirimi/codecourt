@@ -15,7 +15,7 @@ from app.case_progress import Progress, kept_call, progress
 from app.db import CaseAttempt, CaseReport
 from app.language_pages import LanguageKey, grouped, journeys_in, language_pages, page_for
 from app.patches import excerpt, patch_summary
-from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Journey, ViewCitation, find_case, journey_of, journeys
+from app.practice import Case, Citation, DiffCitation, Event, Illustration, Scene, Journey, Service, ViewCitation, find_case, journey_of, journeys
 from app.search_copy import case_title, journey_title, site_page_title
 from app.site_pages import section_payload, site_page_payload
 from app.suggestions import Profile, by_shared_topics, closest
@@ -78,18 +78,26 @@ def language_link(language: str) -> dict[str, str] | None:
     return {"label": page.link, "url": page.path}
 
 
+def service_payload(service: Service | None) -> dict[str, object] | None:
+    if service is None:
+        return None
+    return {
+        "repository": service.repository,
+        "parts": [{"name": part.name, "signature": part.signature} for part in service.parts],
+    }
+
+
 def journey_payload(journey: Journey) -> dict[str, object]:
     return {
         "key": journey.key,
         "title": journey.title,
         "page_title": journey_title(journey),
-        "repository": journey.repository,
         "language": journey.language,
         "language_page": language_link(journey.language),
         "destination": journey.destination,
         "introduction": journey.introduction,
         "url": f"/journeys/{journey.key}",
-        "service": [{"name": part.name, "signature": part.signature} for part in journey.service],
+        "service": service_payload(journey.service),
     }
 
 

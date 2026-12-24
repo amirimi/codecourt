@@ -31,8 +31,8 @@ def direction(case_key: str, index: int = 0) -> str:
     return find_journey(JOURNEY).case(case_key).directions[index].key
 
 
-def step(browser: Browser, kind: str, case_key: str, **detail) -> None:
-    response = browser.post("/api/interactions", json={"kind": kind, "subject": case_key, "detail": {"journey": JOURNEY, **detail}})
+def step(browser: Browser, kind: str, case_key: str, journey_key: str = JOURNEY, **detail) -> None:
+    response = browser.post("/api/interactions", json={"kind": kind, "subject": case_key, "detail": {"journey": journey_key, **detail}})
     assert response.status_code == 204, response.text
 
 
@@ -107,6 +107,16 @@ def test_every_figure_matches_what_the_learners_did(learners):
     assert row(results["journey_summary"], JOURNEY)[1:] == (3, 1)
     completed = [entry[3] for entry in results["dropoff_by_position"] if entry[0] == JOURNEY]
     assert completed == [2, 2, 1, 1, 1]
+
+
+def test_a_case_opened_under_a_retired_journey_counts_as_a_start_of_the_journey_that_holds_it_now():
+    retired = "kubernetes-bounded-event-workers"
+    visitor = Browser()
+    try:
+        step(visitor, "journey_case_opened", retired, journey_key=retired)
+        assert row(run([visitor.owner_id])["journey_summary"], "what-goroutines-share")[1:] == (1, 0)
+    finally:
+        delete_owners(visitor.owner_id)
 
 
 def test_the_stats_file_keeps_every_journey_in_fixture_order():

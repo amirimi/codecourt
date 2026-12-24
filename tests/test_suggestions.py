@@ -9,7 +9,7 @@ from app.suggestions import CHOSEN_STRENGTH, FOUND_STRENGTH, by_shared_topics, c
 
 
 DJANGO_CACHE = "django-cache-sentinel-header"
-KUBERNETES = "kubernetes-bounded-event-workers"
+GO_CONCURRENCY = "what-goroutines-share"
 REQUESTS = "requests-credentials"
 CANCEL = "cancel-cleanly"
 
@@ -44,12 +44,12 @@ def test_journeys_sharing_more_come_first_and_equals_keep_their_order():
     ("picked", "found", "journey"),
     [
         ((), (), REQUESTS),
-        (("go",), (), KUBERNETES),
+        (("go",), (), GO_CONCURRENCY),
         (("python",), ("go",), REQUESTS),
-        (("go",), ("python",), KUBERNETES),
+        (("go",), ("python",), GO_CONCURRENCY),
         (("python",), ("go", "concurrency"), CANCEL),
-        ((), ("go", "kubernetes"), KUBERNETES),
-        (("go", "kubernetes"), (), KUBERNETES),
+        ((), ("go", "kubernetes"), GO_CONCURRENCY),
+        (("go", "kubernetes"), (), GO_CONCURRENCY),
         (("caching",), (), DJANGO_CACHE),
         (("asyncio",), (), CANCEL),
         (("typescript", "react"), (), REQUESTS),
@@ -74,7 +74,9 @@ def after(finished: str, *also: str, profile: dict[str, float] | None = None) ->
     ("finished", "following"),
     [
         (CANCEL, "aiohttp-connections"),
-        (KUBERNETES, "prometheus-fresh-label-map"),
+        (GO_CONCURRENCY, "grpc-go-connections"),
+        ("grpc-go-connections", GO_CONCURRENCY),
+        ("prometheus-metrics", GO_CONCURRENCY),
         ("django-message-header-parser", DJANGO_CACHE),
         ("tenant-profile-cache", DJANGO_CACHE),
         ("uvicorn-server", "uvicorn-server-2"),

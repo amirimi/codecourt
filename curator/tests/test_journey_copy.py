@@ -96,7 +96,7 @@ def test_every_published_journey_s_title_and_topics_hold_against_its_own_cases(c
         public = "\n".join(member.public for member in members(fixtures, owner, cases))
         assert not names_another_subject(journey.title, public), key
         checked += 1
-    assert checked >= 15
+    assert checked >= 14
 
 
 def test_cases_with_no_shared_subject_are_put_to_the_owner(codecourt_main, requests_profile):

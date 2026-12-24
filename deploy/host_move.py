@@ -25,8 +25,9 @@ from urllib.parse import urlsplit
 import httpx
 import yaml
 
-from app.addresses import FIXED_MOVES, PRIVATE_PATHS, CasePage, JourneyPage, indexable_pages
+from app.addresses import FIXED_MOVES, PRIVATE_PATHS, CasePage, JourneyPage, indexable_pages, move_of
 from app.link_preview import preview_of
+from app.practice import journey_moves
 
 
 ORIGIN = "https://codecourt.org"
@@ -80,12 +81,15 @@ def page_moves() -> Iterator[tuple[str, str]]:
                 yield from ((spelling, page.path) for spelling in with_slash(retired))
         if isinstance(page, JourneyPage):
             yield from ((spelling, page.path) for spelling in with_slash(f"/tracks/{page.journey.key}"))
+    for retired, current in journey_moves().items():
+        for former in (f"/journeys/{retired}", f"/tracks/{retired}"):
+            yield from ((spelling, f"/journeys/{current}") for spelling in with_slash(former))
 
 
 def image_moves(old: Manifest) -> Iterator[tuple[str, str]]:
     """Each old preview image goes to the image its page shows now."""
     for path, name in old.card_images.items():
-        page = indexable_pages().get(path)
+        page = indexable_pages().get(move_of(path) or path)
         if page is None:
             raise HostMoveError(f"The image of {path} has no page to follow.")
         yield f"/og/{name}", f"/og/{preview_of(page).card.image_name}"
@@ -146,7 +150,7 @@ def refusal_expression() -> str:
 
 def upgrade_expression() -> str:
     """A plain HTTP request for an address that does not move. The list handles the ones that do."""
-    fixed = quoted_set(tuple(FIXED_MOVES))
+    fixed = quoted_set((*FIXED_MOVES, *(f"/journeys/{retired}" for retired in journey_moves())))
     return (
         f'(http.host eq "{urlsplit(ORIGIN).netloc}") and not ssl and http.request.method in {{"GET" "HEAD"}} '
         f"and not http.request.uri.path in {fixed} "

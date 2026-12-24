@@ -119,9 +119,11 @@ WITH members (journey_key, case_key) AS (
         ('cancel-cleanly', 'taskgroup-batch'),
         ('cancel-cleanly', 'shutdown-before-cleanup'),
         ('django-message-header-parser', 'django-message-header-parser'),
-        ('kubernetes-bounded-event-workers', 'kubernetes-bounded-event-workers'),
-        ('grpc-close-outside-pool-lock', 'grpc-close-outside-pool-lock'),
-        ('prometheus-fresh-label-map', 'prometheus-fresh-label-map'),
+        ('what-goroutines-share', 'prometheus-fresh-label-map'),
+        ('what-goroutines-share', 'grpc-close-outside-pool-lock'),
+        ('what-goroutines-share', 'kubernetes-bounded-event-workers'),
+        ('what-goroutines-share', 'grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi'),
+        ('what-goroutines-share', 'grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than'),
         ('django-cache-sentinel-header', 'django-cache-sentinel-header'),
         ('tenant-profile-cache', 'tenant-profile-cache'),
         ('packaging-versions', 'packaging-607-refactor-generic-api-to-use-ext-suffix'),
@@ -138,15 +140,14 @@ WITH members (journey_key, case_key) AS (
         ('grpc-go-connections', 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
         ('kombu-messages', 'kombu-2134-feature-urllib3-instead-of-curl'),
         ('pydantic-models', 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
-        ('grpc-go-connections-2', 'grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi'),
-        ('grpc-go-connections-2', 'grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than'),
         ('prometheus-metrics', 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
 ),
 started AS (
-    SELECT session_id, detail ->> 'journey' AS journey_key FROM interaction_records WHERE kind = 'journey_case_opened'
+    SELECT r.session_id, m.journey_key FROM interaction_records r JOIN members m ON m.case_key = r.subject
+    WHERE r.kind = 'journey_case_opened'
     UNION
     SELECT a.session_id, m.journey_key FROM case_attempts a JOIN members m ON m.case_key = a.case_key
 ),
@@ -185,9 +186,11 @@ WITH positions (journey_key, position, case_key) AS (
         ('cancel-cleanly', 4, 'taskgroup-batch'),
         ('cancel-cleanly', 5, 'shutdown-before-cleanup'),
         ('django-message-header-parser', 1, 'django-message-header-parser'),
-        ('kubernetes-bounded-event-workers', 1, 'kubernetes-bounded-event-workers'),
-        ('grpc-close-outside-pool-lock', 1, 'grpc-close-outside-pool-lock'),
-        ('prometheus-fresh-label-map', 1, 'prometheus-fresh-label-map'),
+        ('what-goroutines-share', 1, 'prometheus-fresh-label-map'),
+        ('what-goroutines-share', 2, 'grpc-close-outside-pool-lock'),
+        ('what-goroutines-share', 3, 'kubernetes-bounded-event-workers'),
+        ('what-goroutines-share', 4, 'grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi'),
+        ('what-goroutines-share', 5, 'grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than'),
         ('django-cache-sentinel-header', 1, 'django-cache-sentinel-header'),
         ('tenant-profile-cache', 1, 'tenant-profile-cache'),
         ('packaging-versions', 1, 'packaging-607-refactor-generic-api-to-use-ext-suffix'),
@@ -204,8 +207,6 @@ WITH positions (journey_key, position, case_key) AS (
         ('grpc-go-connections', 2, 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
         ('kombu-messages', 1, 'kombu-2134-feature-urllib3-instead-of-curl'),
         ('pydantic-models', 1, 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
-        ('grpc-go-connections-2', 1, 'grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi'),
-        ('grpc-go-connections-2', 2, 'grpc-go-6903-revert-alts-queue-alts-handshakes-once-limit-is-reached-rather-than'),
         ('prometheus-metrics', 1, 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory')
 )
 SELECT
