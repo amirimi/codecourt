@@ -103,23 +103,44 @@ def test_a_guardian_breach_is_sent_back_once_with_the_cap_named(repository):
     assert model.plan_briefs[1].previous == overdetailed().plan.model_dump_json(indent=2)
 
 
-def test_a_second_breach_drops_the_case_with_its_reasons(repository):
-    outcome = run(repository, Model(clock=Clock(), plans=[overdetailed(), overdetailed()]))
+def test_a_third_breach_drops_the_case_with_its_reasons(repository):
+    outcome = run(repository, Model(clock=Clock(), plans=[overdetailed()] * 3))
     assert outcome.kind == "dropped"
     assert any("guardian" in reason for reason in outcome.reasons)
 
 
-def test_a_review_no_sends_the_plan_back_and_a_second_no_drops_it(repository):
+def test_a_review_no_sends_the_plan_back_and_a_second_no_with_no_time_left_drops_it(repository):
     refusing = ReviewAnswers(answers=(RuleAnswer(rule="R4", verdict="no", reason="Every request shares it.", cites=()),))
     model = Model(clock=Clock(), plans=[planned(), planned()], reviews=[refusing, refusing])
     outcome = run(repository, model)
     assert outcome.kind == "dropped"
-    assert outcome.reasons == ("R4: Every request shares it.",)
+    assert outcome.reasons == ("R4: Every request shares it.", "no time left for a retry")
     assert model.plan_briefs[1].feedback == ("R4: Every request shares it.",)
     assert outcome.sent_back == ("R4: Every request shares it.",)
     lines = stage_lines(Record(rulebook=3, outcome=outcome))
     assert [line.split(":")[0].strip() for line in lines] == ["plan attempt 1", "review attempt 1", "sent back", "plan attempt 2", "review attempt 2"]
     assert lines[2] == "    sent back: R4: Every request shares it."
+
+
+def test_a_third_plan_is_drawn_when_the_first_two_are_refused_early(repository):
+    model = Model(clock=Clock(), plans=[overdetailed(), overdetailed(), planned()])
+    outcome = run(repository, model)
+    assert (outcome.kind, len(model.plan_briefs)) == ("drawn", 3)
+    assert outcome.sent_back == model.plan_briefs[1].feedback + model.plan_briefs[2].feedback
+
+
+def test_a_broken_reply_keeps_the_refused_plan_and_its_reasons_for_the_next_attempt(repository):
+    broken = RequestFailed("bad json", "schema_broken", None)
+    model = Model(clock=Clock(), plans=[overdetailed(), broken, planned()])
+    assert run(repository, model).kind == "drawn"
+    second, third = model.plan_briefs[1:]
+    assert (third.previous, third.feedback) == (second.previous, second.feedback + ("output: bad json",))
+
+
+def test_a_review_that_cannot_be_read_is_asked_for_once_more(repository):
+    model = Model(clock=Clock(), plans=[planned()], reviews=[RequestFailed("bad json", "schema_broken", None), yes_to_everything()])
+    outcome = run(repository, model)
+    assert (outcome.kind, len(model.plan_briefs), len(model.review_briefs)) == ("drawn", 1, 2)
 
 
 def test_an_unsure_finding_keeps_the_draft(repository):
@@ -147,10 +168,14 @@ def test_a_declined_plan_drops_the_case_with_no_second_attempt(repository):
     assert (outcome.kind, len(model.plan_briefs)) == ("dropped", 1)
 
 
-@pytest.mark.parametrize("kind", ["refused", "truncated", "schema_broken", "connection_lost", "unavailable", "unreadable"])
-def test_a_review_with_no_usable_reply_drops_the_case(repository, kind):
-    outcome = run(repository, Model(clock=Clock(), plans=[planned()], reviews=[RequestFailed("no reply", kind, None)]))
-    assert (outcome.kind, "no reply" in outcome.reasons[0]) == ("dropped", True)
+@pytest.mark.parametrize(
+    ("kind", "requests"),
+    [("refused", 1), ("truncated", 2), ("schema_broken", 2), ("connection_lost", 2), ("unavailable", 2), ("unreadable", 2)],
+)
+def test_a_review_with_no_usable_reply_drops_the_case(repository, kind, requests):
+    model = Model(clock=Clock(), plans=[planned()], reviews=[RequestFailed("no reply", kind, None)] * 2)
+    outcome = run(repository, model)
+    assert (outcome.kind, "no reply" in outcome.reasons[0], len(model.review_briefs)) == ("dropped", True, requests)
 
 
 def test_a_retry_starts_only_when_seventy_seconds_remain(repository):

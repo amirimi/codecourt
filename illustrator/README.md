@@ -6,8 +6,8 @@ A case goes through these steps, all inside 120 seconds:
 
 1. **Brief.** The illustrator reads the case folder: the change's diff, the context views, the directions, the provenance note on how the case adapts its sources, the Unwind events and their saved sources. It adds the rulebook.
 2. **Plan.** Claude Sonnet 5.5, on your Claude subscription, returns a structured plan of boxes, wires, scenes and steps, each step citing one line. It may instead leave the case undrawn and name the rule that stops it.
-3. **Guard and check.** Code refuses a plan past any guardian, then any plan that breaks a rule code can check. A refused plan goes back once with its reasons.
-4. **Review.** A second request, which never sees the plan request's prompt, grades the rules that need judgement and cites its evidence. Code checks every citation. A `no` sends the plan back once, and an `unsure` goes to the top of the pull request.
+3. **Guard and check.** Code refuses a plan past any guardian, then any plan that breaks a rule code can check. A refused plan goes back with its reasons, up to twice.
+4. **Review.** A second request, which never sees the plan request's prompt, grades the rules that need judgement and cites its evidence. Code checks every citation. A `no` sends the plan back in the same way, and an `unsure` goes to the top of the pull request.
 5. **Draw and write.** Code lays the plan out as a flow or a timeline and writes `illustration.svg` and the `illustration` block into the case folder, leaving every other line of `case.yaml` alone.
 
 The illustrator never imports CodeCourt. It reads and writes the case files, and CodeCourt's own fixture check decides whether a draft is acceptable.
@@ -37,7 +37,7 @@ Run every command from inside the checkout.
 | `draft <case>...` | Drafts each named case into the working tree |
 | `draft --all` | Drafts every case `pick` lists |
 | `deliver` | Runs CodeCourt's fixture check in the app container, then commits up to three drawn cases, one commit each, on a branch `illustrator/<date>-<first case>` from the latest main, opens one pull request, and returns to your branch. Run it again for the next three |
-| `status` | Lists every run with its tokens and seconds per stage, why a first attempt went back, and says whether each drawing from a closed pull request was kept, edited or dropped |
+| `status` | Lists every run with its tokens and seconds per stage, why earlier attempts went back, and says whether each drawing from a closed pull request was kept, edited or dropped |
 
 A typical run draws three cases, delivers them, and later reads the verdicts:
 
@@ -62,7 +62,7 @@ Code enforces these on every plan, whatever the rules of thumb say:
 | Label, detail | 28 and 36 characters, and no more than the slot holds at the fixed type size |
 | Step title, step text | 60 and 160 characters, and the text in two sentences at most |
 | Drawing | 24 KB |
-| Time | 120 seconds a case. The plan gets at most 45 seconds and 8,000 output tokens, and the review 25 seconds and 3,000. A stage also ends 5 seconds before the case does, because stopping a request takes that long. A retry starts only when 70 seconds remain |
+| Time | 120 seconds a case. The plan gets at most 45 seconds and 8,000 output tokens, and the review 25 seconds and 3,000. A stage also ends 5 seconds before the case does, because stopping a request takes that long. A plan gets up to two retries, and each starts only when 70 seconds remain. A review whose reply cannot be read is asked for once more |
 
 ## Cost
 
