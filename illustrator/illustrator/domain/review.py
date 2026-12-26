@@ -1,4 +1,5 @@
-"""The review: a second request grades the rules code cannot check, and code checks every citation it gives."""
+"""The review: a second request grades the rules code cannot check, and code checks every citation it gives.
+The model often leaves a field out where it means null or none, so those fields have defaults."""
 
 from __future__ import annotations
 
@@ -21,18 +22,18 @@ Verdict = Literal["yes", "no", "unsure"]
 
 class ReviewCite(Frozen):
     kind: Literal["line", "source"]
-    path: str | None = Field(description="For a line in the diff, the changed file's path, or null.")
-    side: Literal["old", "new"] | None = Field(description="For a line in the diff, old or new, or null.")
-    view: str | None = Field(description="For a line in a code view, the view's key, or null.")
-    text: str | None = Field(description="For a line, its exact text, or null.")
-    url: str | None = Field(description="For a source, its URL exactly as the case gives it, or null.")
+    path: str | None = Field(default=None, description="For a line in the diff, the changed file's path, or null.")
+    side: Literal["old", "new"] | None = Field(default=None, description="For a line in the diff, old or new, or null.")
+    view: str | None = Field(default=None, description="For a line in a code view, the view's key, or null.")
+    text: str | None = Field(default=None, description="For a line, its exact text, or null.")
+    url: str | None = Field(default=None, description="For a source, its URL exactly as the case gives it, or null.")
 
 
 class RuleAnswer(Frozen):
     rule: RuleId
     verdict: Verdict
     reason: str
-    cites: tuple[ReviewCite, ...]
+    cites: tuple[ReviewCite, ...] = ()
 
 
 class ReviewAnswers(Frozen):

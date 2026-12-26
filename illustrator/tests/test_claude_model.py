@@ -7,7 +7,7 @@ from inference.contracts import RequestFailed
 from inference.fake_claude import fake_claude, reply
 
 from illustrator.adapters.cache import CachedReply, ResponseCache
-from illustrator.adapters.claude_model import ClaudeModel, plan_parts, reply_key, review_parts
+from illustrator.adapters.claude_model import ClaudeModel, plan_parts, read_plan, reply_key, review_parts
 from illustrator.adapters.policy import load_policy
 from illustrator.domain.budget import PLAN_MAX_TOKENS, REVIEW_MAX_TOKENS
 from illustrator.domain.outcome import Record
@@ -112,3 +112,16 @@ def test_an_undrawn_answer_keeps_its_rule_and_a_half_filled_one_holds_nothing():
     assert NO_DRAWING.answer() == PlanAnswer(kind="undrawn", plan=None, undrawn=Undrawn(rule="R11", reason="A recursion."))
     assert NO_DRAWING.model_copy(update={"rule": None}).answer().undrawn is None
     assert FLAT.model_copy(update={"layout": None}).answer().plan is None
+
+
+def test_a_field_left_out_reads_as_null_or_none(signed_in, tmp_path):
+    """Live reviews left `url` out of a line's citation, and broke the schema for it."""
+    cite = {"kind": "line", "path": "a.py", "side": "new", "text": "x = 1"}
+    signed_in(reply(json.dumps({"answers": [{"rule": "R3", "verdict": "yes", "reason": "Holds.", "cites": [cite]}, {"rule": "R4", "verdict": "yes", "reason": "Holds."}]})))
+    first, second = model(tmp_path).review(REVIEW, 25.0).answers.answers
+    assert (first.cites[0].url, first.cites[0].view, second.cites) == (None, None, ())
+
+
+def test_an_undrawn_reply_may_hold_its_rule_and_reason_alone_and_an_empty_plan_is_none():
+    assert read_plan('{"kind": "undrawn", "rule": "R11", "reason": "A recursion."}') == NO_DRAWING.answer()
+    assert read_plan('{"kind": "plan", "layout": "flow", "label": "Nothing"}').plan is None
