@@ -56,7 +56,7 @@ def build_state(ran: BuildRun) -> tuple[BuildState, str]:
     if ran.missed is not None:
         return "store_miss", ran.missed
     if ran.limited is not None:
-        return "model_limited", f"the model's usage limit resets {ran.limited}"
+        return "model_limited", f"the model's usage limit is reached until {ran.limited}"
     assert ran.manifest is not None, f"the build {ran.run} finished with a manifest"
     stopped = [journey for journey in ran.manifest.journeys if journey.stopped == SPENT_OUT]
     if stopped:

@@ -8,6 +8,8 @@ from datetime import date
 from pathlib import Path
 from typing import get_args
 
+from inference.contracts import SignInRefused
+
 from curator.adapters.codecourt_contract import ContractRefused
 from curator.adapters.codecourt_environment import EnvironmentFailed
 from curator.commands.build import run_build, run_profile
@@ -19,11 +21,11 @@ from curator.commands.replay import run_replay
 from curator.commands.search import run_search
 from curator.commands.status import run_status
 from curator.commands.wiring import HOME_VARIABLE, CommandStopped
-from curator.domain.contracts import ModelRoute
+from curator.domain.contracts import Subscription
 
 
 def via_argument(command: argparse.ArgumentParser) -> None:
-    command.add_argument("--via", choices=get_args(ModelRoute), default="openrouter", help="How live requests reach the model: OpenRouter with OPEN_ROUTER_API_KEY, or the claude binary with CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`.")
+    command.add_argument("--via", choices=get_args(Subscription), default="claude-code", help="The subscription live requests use: Claude through the claude binary, with CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`.")
 
 
 def codecourt_argument(command: argparse.ArgumentParser) -> None:
@@ -121,7 +123,7 @@ def main(argv: list[str]) -> int:
                 return run_eval_command(arguments)
             case other:
                 raise CommandStopped(f"unknown command {other}")
-    except (CommandStopped, ContractRefused, EnvironmentFailed) as stopped:
+    except (CommandStopped, ContractRefused, EnvironmentFailed, SignInRefused) as stopped:
         print(stopped, file=sys.stderr)
         return 2
 

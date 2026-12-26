@@ -7,12 +7,13 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
+from inference.contracts import FailureKind
+
 from curator.domain.contracts import Frozen, ModelRoute, Usage
 
 RunCommand = Literal["build", "run", "replay", "record reference", "deliver"]
 RunMode = Literal["live", "replay", "live_model"]
 TraceStage = Literal["table", "seed", "build", "written"]
-FailureKind = Literal["refused", "truncated", "schema_broken", "timed_out", "connection_lost", "unavailable", "unreadable"]
 
 
 class CandidateRecord(Frozen):

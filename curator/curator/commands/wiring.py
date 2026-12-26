@@ -23,7 +23,7 @@ from curator.adapters.http import LiveHttp, ReplayHttp, resolve_host, utc_now
 from curator.adapters.codecourt_case import CodeCourtCase, catalogue
 from curator.adapters.codecourt_contract import Checkout
 from curator.adapters.codecourt_environment import CodeCourtEnvironment
-from curator.adapters.model import ClaudeCodeModel, Exchanger, OpenRouterModel, RecordedModel, openrouter_client
+from curator.adapters.model import ClaudeSubscription, Exchanger, RecordedModel
 from curator.adapters.package_data import policy_file, profile_file
 from curator.adapters.sandbox import DockerSandbox, RecordedSandbox, harness_sha256
 from curator.adapters.store import CODECOURT_ENVIRONMENT, FileStore
@@ -37,7 +37,7 @@ from curator.adapters.tests_sandbox import (
     python_runner_sha256,
 )
 from curator.domain.budget import Meter, no_time
-from curator.domain.contracts import ModelRoute
+from curator.domain.contracts import Subscription
 from curator.domain.families import REGISTRY
 from curator.domain.policy import GoSandboxPolicy, Policy, SuiteSandboxPolicy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, Source, load_profile
@@ -51,7 +51,7 @@ from curator.services.tests_tier import GoSuite, PythonSuite, SuiteTools, second
 from curator.services.write import closed_tracks
 
 
-CREDENTIALS: dict[ModelRoute, str] = {"openrouter": "OPEN_ROUTER_API_KEY", "claude-code": "CLAUDE_CODE_OAUTH_TOKEN"}
+CREDENTIALS: dict[Subscription, str] = {"claude-code": "CLAUDE_CODE_OAUTH_TOKEN"}
 HOME_VARIABLE = "CURATOR_HOME"
 RATE_WAIT = timedelta(minutes=5)
 
@@ -92,27 +92,24 @@ def rest_over(http: Http, store: Store, token: str) -> GitHubRest:
     return GitHubRest(http=http, store=store, token=token, clock=utc_now, wait=sleep_until, max_wait=RATE_WAIT)
 
 
-def live_model(policy: Policy, via: ModelRoute) -> Exchanger | None:
-    """The model by the chosen route when that route's credential is in the shell. Without it, only recorded replies
-    are answered."""
-    secret = os.environ.get(CREDENTIALS[via], "")
-    if not secret:
+def live_model(policy: Policy, via: Subscription) -> Exchanger | None:
+    """The model on the chosen subscription when its credential is in the shell. Without it, only recorded replies are
+    answered."""
+    if not os.environ.get(CREDENTIALS[via], ""):
         return None
     match via:
-        case "openrouter":
-            return OpenRouterModel(client=openrouter_client(secret, policy.model.base_url), policy=policy.model, routing=policy.routing, price=policy.price(), clock=time.monotonic)
         case "claude-code":
-            return claude_code_model(policy, secret)
+            return claude_subscription(policy)
         case _:
             assert_never(via)
 
 
-def claude_code_model(policy: Policy, token: str) -> ClaudeCodeModel:
+def claude_subscription(policy: Policy) -> ClaudeSubscription:
+    """The binary runs from a folder of its own, where a relative PATH entry would find nothing."""
     binary = shutil.which("claude")
-    if binary is None:
-        raise CommandStopped("--via claude-code runs the claude binary, and none is on PATH")
-    search_path = os.environ.get("PATH", "")
-    return ClaudeCodeModel(binary=Path(binary).absolute(), token=token, model=policy.routes.claude_code.model, policy=policy.model, price=policy.price(), search_path=search_path, clock=time.monotonic)
+    if binary is None or not Path(binary).is_absolute():
+        raise CommandStopped("--via claude-code runs the claude binary, and no absolute PATH entry holds one")
+    return ClaudeSubscription(model=policy.routes.claude_code.model, effort=policy.model.effort, price=policy.price(), clock=time.monotonic)
 
 
 def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | None) -> RecordedModel:
@@ -263,7 +260,7 @@ def pinned_git(store: FileStore, source: Source) -> RecordingGit:
     return RecordingGit(live=LiveGit(clone), store=store, repository=source.repository)
 
 
-def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: CodeCourtCase, git: RecordingGit, via: ModelRoute) -> Adapters:
+def live_adapters(store: FileStore, client: httpx.Client, policy: Policy, profile: Profile, target: CodeCourtCase, git: RecordingGit, via: Subscription) -> Adapters:
     return Adapters(
         store=store,
         http=LiveHttp(store=store, client=client, clock=utc_now, pause=time.sleep),

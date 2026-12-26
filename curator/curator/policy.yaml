@@ -4,9 +4,6 @@ model:
   id: anthropic/claude-sonnet-5.5
   effort: medium
   base_url: https://openrouter.ai/api
-routing:
-  order: [anthropic]
-  allow_fallbacks: true
 routes:
   claude_code:
     model: claude-sonnet-5-5

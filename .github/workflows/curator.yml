@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "curator/**"
+      - "inference/**"
       - "app/case_contract.py"
       - "docs/curator.md"
       - "app/evidence_harness.py"
@@ -13,6 +14,7 @@ on:
     branches: [main]
     paths:
       - "curator/**"
+      - "inference/**"
       - "app/case_contract.py"
       - "docs/curator.md"
       - "app/evidence_harness.py"
@@ -35,6 +37,10 @@ jobs:
 
       - name: Install uv
         run: python3 -m pip install --user --quiet uv==0.13.6
+
+      - name: Inference tests
+        working-directory: inference
+        run: uv run --frozen pytest -q
 
       - name: Curator tests
         working-directory: curator

@@ -25,7 +25,7 @@ from curator.commands.wiring import (
     replay_adapters,
     stored_world_adapters,
 )
-from curator.domain.contracts import ModelRoute
+from curator.domain.contracts import Subscription
 from curator.domain.evals import EvalInputs, EvalRefused, EvalReport, against
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, load_policy
@@ -76,7 +76,7 @@ def current_inputs(source: str, runs: int, live: bool, policy: Policy) -> EvalIn
     )
 
 
-def eval_model(live: bool, policy: Policy, via: ModelRoute) -> Exchanger | None:
+def eval_model(live: bool, policy: Policy, via: Subscription) -> Exchanger | None:
     """The live model for a live eval, or none for a replayed one. A live eval without the route's credential in the
     shell stops."""
     if not live:

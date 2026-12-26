@@ -46,7 +46,7 @@ class FrozenReplies:
     asked: list[tuple[str, str]] = field(default_factory=list)
     requests: list[ModelRequest] = field(default_factory=list)
     given: set[str] = field(default_factory=set)
-    route: ClassVar[ModelRoute] = "openrouter"
+    route: ClassVar[ModelRoute] = "claude-code"
 
     def exchange(self, request: ModelRequest, output: type[BaseModel]) -> Exchange:
         key = request_key(request, output, self.model_policy_sha256, self.model_id)

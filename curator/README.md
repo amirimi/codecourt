@@ -13,7 +13,7 @@ The rulebook is [docs/curator.md](../docs/curator.md), and section 20 records wh
 
 ## Set up
 
-You need [uv](https://docs.astral.sh/uv/), Docker, the GitHub CLI signed in, and a CodeCourt checkout. Live builds also need a credential for the route the model is reached by, which every live command chooses with `--via`.
+You need [uv](https://docs.astral.sh/uv/), Docker, the GitHub CLI signed in, and a CodeCourt checkout. Live builds also need the `claude` binary and a Claude subscription.
 
 ```sh
 cd codecourt/curator
@@ -21,25 +21,22 @@ uv sync
 docker build -f curator/sandbox/Dockerfile -t curator-sandbox ..
 docker build -f curator/sandbox/tier2/Dockerfile -t curator-tier2 ..
 docker build -f curator/sandbox/go/Dockerfile -t curator-go ..
-export OPEN_ROUTER_API_KEY=...
 ```
 
-### Model routes
+### The model
 
-`--via openrouter` is the default. It reads `OPEN_ROUTER_API_KEY` and is billed by OpenRouter.
-
-`--via claude-code` runs Claude through your Claude subscription. It needs the `claude` binary on `PATH` and a token from `claude setup-token` in `CLAUDE_CODE_OAUTH_TOKEN`:
+Every model request runs on your subscription, and no API key is ever read. `--via` names the subscription, and `claude-code` is the default and the only one so far. It needs the `claude` binary on `PATH` and a token from `claude setup-token` in `CLAUDE_CODE_OAUTH_TOKEN`:
 
 ```sh
 claude setup-token
 export CLAUDE_CODE_OAUTH_TOKEN=...
 ```
 
-The curator runs the unmodified binary once per request. The stage's rules replace its system prompt, and tools, settings, MCP servers and sessions are all off. The binary runs in an empty home of its own and sees the token and `PATH` alone, so no other secret of your shell and none of your Claude Code settings or memory reach it. Requests go one at a time and count against your plan's usage limits. A request that meets a limit ends `build`, `run`, `eval` and `record reference` with the reset time and exit code 75, after their record is written. An eval keeps its finished builds, and `eval --complete` builds the rest. Every reply already answered replays from the store when you run the command again after the limit resets. Status and eval reports price these requests at list price and mark them as not billed.
+The curator runs the unmodified binary once per request, through [Pydantic AI](https://ai.pydantic.dev) and a launcher script in `../inference`. The stage's rules replace its system prompt, and tools, settings, MCP servers and sessions are all off. The binary runs in an empty home of its own and sees the token, `PATH` and the launcher's fixed settings alone, so no other secret of your shell and none of your Claude Code settings or memory reach it. Requests go one at a time and count against your plan's usage limits. A request that meets a limit ends `build`, `run`, `eval` and `record reference` with the reset time and exit code 75, after their record is written. An eval keeps its finished builds, and `eval --complete` builds the rest. Every reply already answered replays from the store when you run the command again after the limit resets. Status and eval reports price these requests at list price and mark them as not billed. If you have turned on extra usage in your Claude account, Claude bills it after the limit, and the curator cannot see that. Turn it off to be sure a run never costs money.
 
-Anthropic permits subscription credentials only through Claude Code itself, for your own use ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)). Anyone else who runs the curator signs in with their own subscription or uses their own key.
+Anthropic permits subscription credentials only through Claude Code itself, for your own use ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)). Anyone else who runs the curator signs in with their own subscription.
 
-A recorded reply answers whichever route recorded it, because the route is not part of the job key.
+Replies recorded through OpenRouter, which the curator used before, still replay, because the route is not part of the job key.
 Both images are pinned by their digests in `curator/policy.yaml`, under `sandbox` and `tests_sandbox`. Rebuilding one changes its digest, and the policy must name the new one. The second tier keeps installed environments under the store's `environments/`, at most 30 GiB, and a full clone of each repository under `clones/`.
 
 ## The CodeCourt checkout
