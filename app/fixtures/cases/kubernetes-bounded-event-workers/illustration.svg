@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 604">
+  <title>Event write path from Eventf through the cache to a goroutine or queue and workers, then the sink</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="recorder" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">Eventf</text>
+    <text class="detail" x="60" y="47">caller emits an Event</text>
+  </g>
+  <g id="sinkfn" class="node">
+    <rect x="48" y="92" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="114">recordToSink</text>
+    <text class="detail" x="60" y="131">copies the Event</text>
+  </g>
+  <g id="cache" class="node">
+    <rect x="48" y="176" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="198">e.eventCache</text>
+    <text class="detail" x="60" y="215">counts identical Events in order</text>
+  </g>
+  <g id="gofunc" class="node">
+    <rect x="48" y="260" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="282">go func()</text>
+    <text class="detail" x="60" y="299">one goroutine per Event</text>
+  </g>
+  <g id="queue" class="node">
+    <rect x="48" y="260" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="282">e.eventQueue</text>
+    <text class="detail" x="60" y="299">shared buffered channel</text>
+  </g>
+  <g id="worker" class="node">
+    <rect x="48" y="344" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="366">recordingWorker</text>
+    <text class="detail" x="60" y="383">drains the queue</text>
+    <text id="worker-after" class="detail after-call" x="60" y="398">two workers can hold the two writes</text>
+  </g>
+  <g id="attempt" class="node">
+    <rect x="48" y="444" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="466">attemptRecording</text>
+    <text class="detail" x="60" y="483">writes one Event</text>
+    <text id="attempt-after" class="detail after-call" x="60" y="498">series update may land first</text>
+  </g>
+  <g id="sink" class="node">
+    <rect x="48" y="544" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="566">EventSinkImpl</text>
+    <text class="detail" x="60" y="583">reaches the API server</text>
+  </g>
+  <path id="w-rec-fn" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="w-fn-cache" class="wire" d="M180,144 L180,172" marker-end="url(#arrow)"/>
+  <path id="w-cache-go" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w-cache-q" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w-q-worker" class="wire" d="M180,312 L180,340" marker-end="url(#arrow)"/>
+  <path id="w-go-att" class="wire" d="M180,312 L180,440" marker-end="url(#arrow)"/>
+  <path id="w-worker-att" class="wire" d="M180,412 L180,440" marker-end="url(#arrow)"/>
+  <path id="w-att-sink" class="wire" d="M180,512 L180,540" marker-end="url(#arrow)"/>
+</svg>
