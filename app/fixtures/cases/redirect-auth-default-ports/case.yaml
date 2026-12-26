@@ -68,6 +68,9 @@ illustration:
     when: before_call
     hide:
     - rule-new
+    - w6
+    - w7
+    - w9
     steps:
     - title: A redirect asks should_strip_auth
       text: When the request carries Authorization, rebuild_auth passes the old and new URLs to should_strip_auth.
@@ -111,6 +114,9 @@ illustration:
     when: before_call
     hide:
     - rule-old
+    - w4
+    - w5
+    - w8
     steps:
     - title: A table names each scheme's default port
       text: The new code looks up the old scheme's default port and pairs it with None.

@@ -67,6 +67,7 @@ illustration:
     when: before_call
     hide:
     - create-task
+    - w-task
     steps:
     - title: The handler awaits the audit write
       text: The answer path waits here until audit.write returns, and only then goes on to return the answer.
@@ -104,6 +105,7 @@ illustration:
     when: before_call
     hide:
     - await-write
+    - w-await
     steps:
     - title: The handler schedules the write as a task
       text: create_task schedules audit.write and returns at once, so the answer goes back without waiting for it.
@@ -141,6 +143,7 @@ illustration:
     when: after_call
     hide:
     - await-write
+    - w-await
     steps:
     - title: The task result is thrown away
       text: The Task that create_task returns is not stored anywhere. The event loop keeps only a weak reference to it.

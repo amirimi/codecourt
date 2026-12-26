@@ -78,6 +78,8 @@ illustration:
     when: before_call
     hide:
     - host-new
+    - w4
+    - w6
     steps:
     - title: The session asks for netrc credentials
       text: prepare_request passes the request URL to get_netrc_auth when no auth is set.
@@ -127,6 +129,8 @@ illustration:
     when: before_call
     hide:
     - host-old
+    - w3
+    - w5
     steps:
     - title: The session asks for netrc credentials
       text: 'The caller is unchanged: it passes the request URL to get_netrc_auth.'
@@ -176,6 +180,8 @@ illustration:
     when: after_call
     hide:
     - host-new
+    - w4
+    - w6
     steps:
     - title: The hand-split host feeds the lookup
       text: For crafted URLs, the piece cut from netloc is not the host the request goes to, so credentials for another machine

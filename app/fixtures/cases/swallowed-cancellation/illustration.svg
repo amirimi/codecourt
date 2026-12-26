@@ -34,5 +34,5 @@
   <path id="w-server-stream" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
   <path id="w-stream-run" class="wire" d="M180,160 L180,188" marker-end="url(#arrow)"/>
   <path id="w-run-task" class="wire" d="M180,260 L180,288" marker-end="url(#arrow)"/>
-  <path id="w-run-audit" class="wire" d="M180,260 L180,372" marker-end="url(#arrow)"/>
+  <path id="w-run-audit" class="wire" d="M312,226 L328,226 L328,394 L316,394" marker-end="url(#arrow)"/>
 </svg>

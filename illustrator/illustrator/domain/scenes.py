@@ -27,12 +27,15 @@ def shown_in_slot(scene: Scene, slot: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def hidden(plan: Plan, scene: Scene) -> tuple[str, ...]:
-    """The parts a scene hides: in every slot of alternatives, all but the one its steps touch."""
+    """What a scene hides: in every slot of alternatives, all but the one its steps touch. A hidden part takes its
+    wires with it, or they would seem to join the part shown in its place."""
     hide: list[str] = []
     for slot in alternatives(plan):
         shown = shown_in_slot(scene, slot)
         hide.extend(part for part in slot if part not in shown)
-    return tuple(hide)
+    marks = touched(scene)
+    loose = (wire.id for wire in plan.wires if wire.id not in marks and (wire.source in hide or wire.target in hide))
+    return (*hide, *loose)
 
 
 def with_details(plan: Plan, scene: Scene, names: tuple[str, ...]) -> tuple[str, ...]:

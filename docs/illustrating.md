@@ -46,7 +46,7 @@ Draw only the callers, tasks or requests the code actually affects, and no more.
 
 ## R5. Before the call, show the change as its author meant it.
 
-Draw exactly two before-call scenes, the code before the change and the code after it, keyed `before` and `after`. Use the same parts in both, and put two parts that take turns in one slot.
+Draw exactly two before-call scenes, the code before the change and the code after it, keyed `before` and `after`. Use the same parts in both, and put two parts that take turns in one slot. The scene that hides a part hides its wires too.
 
 - **Why:** the learner compares the two versions before deciding, so the two scenes must line up.
 - **Good:** a context per connection before, and one shared context after, in the same slot.

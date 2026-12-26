@@ -7,7 +7,8 @@ from xml.sax.saxutils import escape, quoteattr
 
 from illustrator.domain.plan import Part, Plan, Wire
 from illustrator.domain.scenes import after_id
-from illustrator.layout.geometry import FIRST_BASELINE, LINE, PAD, WIDTH, Box, wire_ends
+from illustrator.layout.geometry import FIRST_BASELINE, LINE, PAD, WIDTH, Box
+from illustrator.layout.route import Route
 
 
 MARKER = (
@@ -48,16 +49,16 @@ def node(part: Part, box: Box) -> str:
     return out + "  </g>\n"
 
 
-def wire(item: Wire, boxes: dict[str, Box]) -> str:
-    x1, y1, x2, y2 = wire_ends(boxes[item.source], boxes[item.target])
-    return f'  <path id={quoteattr(item.id)} class="wire" d="M{number(x1)},{number(y1)} L{number(x2)},{number(y2)}" marker-end="url(#arrow)"/>\n'
+def wire(item: Wire, route: Route) -> str:
+    way = " L".join(f"{number(x)},{number(y)}" for x, y in route)
+    return f'  <path id={quoteattr(item.id)} class="wire" d="M{way}" marker-end="url(#arrow)"/>\n'
 
 
 def guide(x: float, top: float, bottom: float) -> str:
     return f'  <path class="wire" d="M{number(x)},{number(top)} L{number(x)},{number(bottom)}"/>\n'
 
 
-def document(plan: Plan, boxes: dict[str, Box], height: float, guides: str) -> str:
+def document(plan: Plan, boxes: dict[str, Box], ways: dict[str, Route], height: float, guides: str) -> str:
     parts = {part.id: part for part in plan.parts}
     out = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {number(height)}">\n'
     out += f"  <title>{escape(plan.label)}</title>\n"
@@ -68,5 +69,5 @@ def document(plan: Plan, boxes: dict[str, Box], height: float, guides: str) -> s
             for name in slot:
                 out += node(parts[name], boxes[name])
     for item in plan.wires:
-        out += wire(item, boxes)
+        out += wire(item, ways[item.id])
     return out + "</svg>\n"

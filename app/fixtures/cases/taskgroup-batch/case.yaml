@@ -63,6 +63,9 @@ illustration:
     when: before_call
     hide:
     - group
+    - b-t
+    - t-w1
+    - t-w2
     steps:
     - title: gather runs one worker per request
       text: run_batch hands every worker to asyncio.gather and awaits the results.
@@ -95,6 +98,9 @@ illustration:
     when: before_call
     hide:
     - gather
+    - b-g
+    - g-w1
+    - g-w2
     steps:
     - title: run_batch opens a TaskGroup
       text: The batch now runs inside an async with block on a TaskGroup.
@@ -136,6 +142,9 @@ illustration:
     when: after_call
     hide:
     - gather
+    - b-g
+    - g-w1
+    - g-w2
     steps:
     - title: One task in the group fails
       text: The first worker raises ModelError while the second is still generating.

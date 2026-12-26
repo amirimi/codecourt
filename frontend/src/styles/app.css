@@ -2210,6 +2210,20 @@ body:has(> .prerender) > #root {
   flex-wrap: wrap;
 }
 
+/* The control has one fixed height, so a scene label that wraps would spill out of it. */
+.illustration-head [data-size='small'] {
+  height: auto;
+  min-height: 28px;
+}
+
+.illustration-head [data-size='small'] li {
+  display: flex;
+}
+
+.illustration-head [data-size='small'] button {
+  height: auto;
+}
+
 .illustration-scene {
   font-size: 13px;
   font-weight: 600;

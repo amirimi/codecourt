@@ -9,9 +9,8 @@ from illustrator.services.commands import deliver, draft, pick, verdicts
 from illustrator.services.illustrate import illustrate
 from illustrator.services.ports import ClosedPull
 from illustrator.services.write import written_case
-from tests.conftest import recorded_plan
 from tests.fakes import FakeCheck, FakeForge, MemoryRecords, Store, UndrawnStore
-from tests.test_illustrate import Clock, Model, planned, yes_to_everything
+from tests.test_illustrate import Clock, Model, planned
 
 
 SHARED = "shared-ssl-context"
