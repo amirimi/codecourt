@@ -44,6 +44,7 @@ unwind:
     file: review-approved.md
     quote: Before I merge this, I saw in the ticket that it mentions how ticket-15855 should be resolved before this change
 - date: '2024-08-24'
+  scene: unwound
   kind: reviewed
   tab: A maintainer refuses
   title: The header must not reach the client.
@@ -58,6 +59,121 @@ unwind:
     file: review-2258951704.md
     quote: Returning a header to the client is no option, the suggested heaader is not a standard header and even if it were
       we do not want to expose such an information to the requesting client.
+illustration:
+  file: illustration.svg
+  label: A response passes through the middleware and its cache key is built.
+  scenes:
+  - key: before
+    label: Before the change
+    when: before_call
+    hide: []
+    steps:
+    - title: The decorator wraps the view in the middleware
+      text: cache_page builds its decorator from CacheMiddleware, so the view's responses reach the middleware.
+      cite:
+        view: caller
+        text: return decorator_from_middleware_with_args(CacheMiddleware)(
+      lit:
+      - decorator
+      - process
+      - w-call
+      warn: []
+    - title: The cache key is built from the response
+      text: learn_cache_key receives the request and response and gives back the key.
+      cite:
+        path: django/middleware/cache.py
+        side: old
+        text: request, response, timeout, self.key_prefix, cache=self.cache
+      lit:
+      - process
+      - key
+      - w-key
+      warn: []
+    - title: The response is stored under that key
+      text: The lambda passed to the post-render callback calls self.cache.set with the key.
+      cite:
+        path: django/middleware/cache.py
+        side: old
+        text: 'lambda r: self.cache.set(cache_key, r, timeout)'
+      lit:
+      - key
+      - set
+      - w-set
+      warn: []
+  - key: after
+    label: After the change
+    when: before_call
+    hide: []
+    steps:
+    - title: The key is built as before
+      text: learn_cache_key still gives the key for the response.
+      cite:
+        path: django/middleware/cache.py
+        side: new
+        text: request, response, timeout, self.key_prefix, cache=self.cache
+      lit:
+      - process
+      - key
+      - w-key
+      warn: []
+    - title: A response that has the header returns early
+      text: If the response already has x-successive-cache, the middleware returns it without storing it again.
+      cite:
+        path: django/middleware/cache.py
+        side: new
+        text: 'if response.has_header("x-successive-cache"):'
+      lit:
+      - process
+      - header
+      - w-header
+      warn: []
+    - title: Otherwise the header is set to the key
+      text: The response gets x-successive-cache with the cache key as its value.
+      cite:
+        path: django/middleware/cache.py
+        side: new
+        text: response["x-successive-cache"] = cache_key
+      lit:
+      - header
+      - key
+      - w-header
+      warn: []
+    - title: The response is stored under that key
+      text: The lambda passed to the post-render callback calls self.cache.set with the key.
+      cite:
+        path: django/middleware/cache.py
+        side: new
+        text: 'lambda r: self.cache.set(cache_key, r, timeout)'
+      lit:
+      - header
+      - set
+      - w-set
+      warn: []
+  - key: unwound
+    label: The header goes out
+    when: after_call
+    hide: []
+    steps:
+    - title: The header is set on the outgoing response
+      text: The change writes x-successive-cache onto the response object, so the header travels with the response to the
+        client.
+      cite:
+        path: django/middleware/cache.py
+        side: new
+        text: response["x-successive-cache"] = cache_key
+      lit:
+      - header
+      - set
+      - client
+      - w-set
+      - w-client
+      - header-after
+      - client-after
+      warn:
+      - header
+      - client
+      - header-after
+      - client-after
 provenance:
   kind: adapted
   source_label: django/django pull request 18297
