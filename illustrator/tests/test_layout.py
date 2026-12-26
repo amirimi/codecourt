@@ -5,6 +5,8 @@ import yaml
 
 from illustrator.domain.scenes import AFTER, hidden, with_details
 from illustrator.layout.draw import draw, fits
+from illustrator.layout.geometry import place
+from illustrator.layout.route import routes
 from tests.conftest import recorded_plan
 
 
@@ -45,3 +47,17 @@ def test_text_too_wide_for_its_slot_is_refused(shared_plan):
     first = shared_plan.parts[0].model_copy(update={"detail": shared_plan.parts[0].detail.model_copy(update={"words": "x" * 30})})
     plan = shared_plan.model_copy(update={"parts": (first,) + shared_plan.parts[1:]})
     assert any(f"fit: the detail of r1, '{'x' * 30}', needs 30 characters, and its slot holds" in failure and "Cut it by" in failure for failure in fits(plan))
+
+
+def test_a_hidden_part_takes_its_wires_with_it(shared_plan):
+    for scene in shared_plan.scenes:
+        hide = hidden(shared_plan, scene)
+        lit = {name for step in scene.steps for name in (*step.lit, *step.warn)}
+        for wire in shared_plan.wires:
+            if wire.source in hide or wire.target in hide:
+                assert wire.id in hide or wire.id in lit
+
+
+def test_a_timeline_wire_runs_straight_past_the_boxes_in_its_lane():
+    plan = recorded_plan("shutdown-before-cleanup")
+    assert {len(way) for way in routes(plan, place(plan, centred=False)).values()} == {2}
