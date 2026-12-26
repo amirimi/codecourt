@@ -30,6 +30,7 @@ directions:
 taken: carry
 unwind:
 - date: '2023-05-15'
+  scene: unwind
   kind: broke
   tab: Concurrent writes reported
   title: Every handler writes into one map.
@@ -71,6 +72,88 @@ unwind:
     file: pull-2000.md
     quote: Either `go test -race` or the runtime's concurrent-map-writes detector will fire if the shared-empty-map regression
       returns.
+illustration:
+  file: illustration.svg
+  label: A handler calls labels, which returns a shared map before the change and a new map after it
+  scenes:
+  - key: before
+    label: 'Before: shared map'
+    when: before_call
+    hide:
+    - map-new
+    steps:
+    - title: The handler asks labels for a map
+      text: On each request the handler calls labels and keeps the returned map as l.
+      cite:
+        view: caller
+        text: l := labels(code, method, r.Method, 0, hOpts.extraMethods...)
+      lit:
+      - handler
+      - labels
+      - w-call
+      warn: []
+    - title: labels returns the package-level map
+      text: When code and method are both false, labels returns emptyLabels, the same map on every call.
+      cite:
+        path: prometheus/promhttp/instrument_server.go
+        side: old
+        text: return emptyLabels
+      lit:
+      - labels
+      - map-old
+      - w-old
+      warn: []
+  - key: after
+    label: 'After: new map'
+    when: before_call
+    hide:
+    - map-old
+    steps:
+    - title: labels builds a map first
+      text: labels now creates a new prometheus.Labels map at the top of every call.
+      cite:
+        path: prometheus/promhttp/instrument_server.go
+        side: new
+        text: labels := prometheus.Labels{}
+      lit:
+      - labels
+      - map-new
+      - w-new
+      warn: []
+    - title: The handler gets that map
+      text: The handler's call to labels receives the map created for that call.
+      cite:
+        view: caller
+        text: l := labels(code, method, r.Method, 0, hOpts.extraMethods...)
+      lit:
+      - handler
+      - labels
+      - w-call
+      - map-new
+      warn: []
+  - key: unwind
+    label: Handlers share one map
+    when: after_call
+    hide:
+    - map-new
+    steps:
+    - title: Every handler gets emptyLabels
+      text: Before the change, each call with code and method false returns the same map, and handlers then write context
+        labels into it.
+      cite:
+        path: prometheus/promhttp/instrument_server.go
+        side: old
+        text: return emptyLabels
+      lit:
+      - handler
+      - labels
+      - map-old
+      - w-call
+      - w-old
+      - map-old-after
+      warn:
+      - map-old
+      - map-old-after
 provenance:
   kind: adapted
   source_label: prometheus/client_golang pull request 1318

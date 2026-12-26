@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 252">
+  <title>A handler calls labels, which returns a shared map before the change and a new map after it</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="handler" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">InstrumentHandlerDuration</text>
+    <text class="detail" x="60" y="47">request handler</text>
+  </g>
+  <g id="labels" class="node">
+    <rect x="48" y="92" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="114">labels</text>
+    <text class="detail" x="60" y="131">code and method both false</text>
+  </g>
+  <g id="map-old" class="node">
+    <rect x="48" y="176" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="198">emptyLabels</text>
+    <text class="detail" x="60" y="215">one map for every request</text>
+    <text id="map-old-after" class="detail after-call" x="60" y="230">written by each handler</text>
+  </g>
+  <g id="map-new" class="node">
+    <rect x="48" y="176" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="198">prometheus.Labels{}</text>
+    <text class="detail" x="60" y="215">new map per call</text>
+  </g>
+  <path id="w-call" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="w-old" class="wire" d="M180,144 L180,172" marker-end="url(#arrow)"/>
+  <path id="w-new" class="wire" d="M180,144 L180,172" marker-end="url(#arrow)"/>
+</svg>
