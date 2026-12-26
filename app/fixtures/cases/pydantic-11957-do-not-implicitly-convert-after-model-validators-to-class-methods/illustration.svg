@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 404">
+  <title>A decorated after-mode method passes through the model_validator decorator to the descriptor proxy</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="fn" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">val_model</text>
+    <text class="detail" x="60" y="47">the decorated method</text>
+  </g>
+  <g id="dec" class="node">
+    <rect x="48" y="92" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="114">dec</text>
+    <text class="detail" x="60" y="131">inner decorator function</text>
+  </g>
+  <g id="check" class="node">
+    <rect x="48" y="176" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="198">mode != 'after'</text>
+    <text class="detail" x="60" y="215">mode check</text>
+  </g>
+  <g id="deco" class="node">
+    <rect x="48" y="260" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="282">_decorators</text>
+    <text class="detail" x="60" y="299">classmethod by signature</text>
+  </g>
+  <g id="proxy" class="node">
+    <rect x="48" y="344" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="366">PydanticDescriptorProxy</text>
+    <text class="detail" x="60" y="383">wraps f with mode info</text>
+  </g>
+  <path id="w-fn-dec" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="w-dec-check" class="wire" d="M180,144 L180,172" marker-end="url(#arrow)"/>
+  <path id="w-check-deco" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w-check-proxy" class="wire" d="M312,202 L328,202 L328,370 L316,370" marker-end="url(#arrow)"/>
+  <path id="w-deco-proxy" class="wire" d="M180,312 L180,340" marker-end="url(#arrow)"/>
+</svg>

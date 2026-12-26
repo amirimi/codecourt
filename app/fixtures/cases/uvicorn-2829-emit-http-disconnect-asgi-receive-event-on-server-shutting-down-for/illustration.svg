@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 420">
+  <title>Server shutdown flags the request cycle, and receive() hands the streaming app a disconnect or waits.</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="proto" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">HttpToolsProtocol</text>
+    <text class="detail" x="60" y="47">shutdown reaches the open cycle</text>
+  </g>
+  <g id="ka" class="node">
+    <rect x="8" y="92" width="164" height="52" rx="6"/>
+    <text class="label" x="20" y="114">cycle.keep_alive</text>
+    <text class="detail" x="20" y="131">cleared on shutdown</text>
+  </g>
+  <g id="sd" class="node">
+    <rect x="188" y="92" width="164" height="52" rx="6"/>
+    <text class="label" x="200" y="114">cycle.shutting_down</text>
+    <text class="detail" x="200" y="131">set by the change</text>
+  </g>
+  <g id="ev" class="node">
+    <rect x="48" y="176" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="198">message_event</text>
+    <text class="detail" x="60" y="215">wakes a waiting receive()</text>
+  </g>
+  <g id="recv" class="node">
+    <rect x="48" y="260" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="282">receive()</text>
+    <text class="detail" x="60" y="299">returns a message to the app</text>
+  </g>
+  <g id="app" class="node">
+    <rect x="48" y="344" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="366">Streaming ASGI app</text>
+    <text class="detail" x="60" y="383">awaits receive() mid-stream</text>
+    <text id="app-after" class="detail after-call" x="60" y="398">test sees no disconnect</text>
+  </g>
+  <path id="w-ka" class="wire" d="M180,60 L90,88" marker-end="url(#arrow)"/>
+  <path id="w-sd" class="wire" d="M180,60 L270,88" marker-end="url(#arrow)"/>
+  <path id="w-ev" class="wire" d="M270,144 L180,172" marker-end="url(#arrow)"/>
+  <path id="w-recv" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w-app" class="wire" d="M180,312 L180,340" marker-end="url(#arrow)"/>
+</svg>
