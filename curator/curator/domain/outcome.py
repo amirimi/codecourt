@@ -40,6 +40,7 @@ StopReason = Literal[
     "model_limited",
     "model_refused",
     "review_refused_twice",
+    "editorial_unread",
 ]
 Reason = GateId | StopReason
 GATE_IDS: tuple[str, ...] = get_args(GateId)

@@ -33,6 +33,7 @@ from curator.domain.contracts import (
     Excerpt,
     FamilySpec,
     GateResult,
+    JourneyPlan,
     Observation,
     Probe,
     QualitySignals,
@@ -59,7 +60,7 @@ from curator.services.compose.session import Composer
 from curator.services.cuts import cut, gather_code
 from curator.services.evaluate import editorial_read, signals
 from curator.services.observe import PackageFiles
-from curator.services.ports import CaseAdapter, GitObjects, Model, ProbeRun, Sandbox, SourceReader, Store
+from curator.services.ports import CaseAdapter, GitObjects, Model, ModelFailed, ProbeRun, Sandbox, SourceReader, Store
 from curator.services.validate import first_failure, validate
 from curator.services.tests_tier import SecondTier, SuiteTools, observe_probes, second_tier
 from curator.services.write import write
@@ -364,6 +365,15 @@ def bundle_of(journey: Journey, family: FamilySpec, pipeline: Pipeline, usage: U
     )
 
 
+def read_as_editor(pipeline: Pipeline, journey: Journey, plan: JourneyPlan, evidence: Evidence) -> None:
+    """The editorial flags of a journey whose gates passed. A read that failed stops the journey, because its flags are
+    unknown, and the next run replays every other reply and asks for this one alone."""
+    try:
+        journey.flags, _ = editorial_read(plan, evidence, pipeline.model)
+    except ModelFailed as failed:
+        journey.stopped = Abstain(reason="editorial_unread", stage="editorial", detail=str(failed))
+
+
 def build_journey(pipeline: Pipeline, episode: Episode, family: FamilySpec, record: Cut, codes: dict[str, CodeInputs], composer: Composer, passed: frozenset[str]) -> Journey:
     journey = Journey(family=family.key, cut=record)
     texts = episode_texts(episode, pipeline.store)
@@ -396,7 +406,7 @@ def build_journey(pipeline: Pipeline, episode: Episode, family: FamilySpec, reco
     journey.stopped = first_failure(journey.gates)
     journey.quality = signals(composed.plan, journey.evidence)
     if journey.stopped is None:
-        journey.flags, _ = editorial_read(composed.plan, journey.evidence, pipeline.model)
+        read_as_editor(pipeline, journey, composed.plan, journey.evidence)
     return journey
 
 

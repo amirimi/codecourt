@@ -12,7 +12,7 @@ import httpx
 from curator.adapters.codecourt_contract import open_checkout
 from curator.adapters.store import FileStore, WriterLock
 from curator.commands.building import build_function, function_lines
-from curator.commands.records import build_outcome, run_manifest, start_run
+from curator.commands.records import at_calls_cost, build_outcome, run_manifest, start_run
 from curator.commands.search import searched
 from curator.commands.wiring import (
     policy_and_profile,
@@ -25,7 +25,7 @@ from curator.commands.wiring import (
     replay_adapters,
 )
 from curator.domain.consequence import STRENGTH, Trajectory
-from curator.domain.runs import CandidateRecord
+from curator.domain.runs import CandidateRecord, RunManifest
 from curator.services.funnel import FunctionReport, funnel_lines
 from curator.services.ports import ModelLimited
 from curator.services.table import RepositoryBudgetSpent
@@ -44,18 +44,13 @@ def run_build(arguments: argparse.Namespace) -> int:
         else:
             adapters = replay_adapters(store, profile, target, recorded_time(store), closed_by(target))
         start = start_run(store, "build", arguments.tree)
-        report = build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend, start.id)
-        outcome = build_outcome(arguments.profile, arguments.spend, (report,), (), None)
-        store.write_manifest(run_manifest(start, outcome, adapters.mode(), adapters.replayed_at, policy, checkout, arguments.tree, store.calls(start.id), adapters.closed))
-    print("\n".join(function_lines(report)))
+        ran = build_one(arguments.function, lambda: build_function(adapters, arguments.profile, arguments.function, arguments.tree, arguments.spend, start.id))
+        outcome = build_outcome(arguments.profile, arguments.spend, ran.reports, ran.paused, None)
+        manifest = run_manifest(start, outcome, adapters.mode(), adapters.replayed_at, policy, checkout, arguments.tree, store.calls(start.id), adapters.closed)
+        store.write_manifest(ran.recorded(manifest))
+    print("\n".join(ran.lines()))
     print(f"recorded as run {start.id}")
-    return exit_code(report)
-
-
-def exit_code(report: FunctionReport) -> int:
-    if any(build_report.passed for build_report in report.builds):
-        return 0
-    return 1
+    return ran.exit_code()
 
 
 @dataclass(frozen=True)
@@ -67,8 +62,35 @@ class Ran:
     paused: tuple[CandidateRecord, ...]
     limited: str | None
 
-    def spent(self) -> float:
-        return sum(report.cost() for report in self.reports)
+    def recorded(self, manifest: RunManifest) -> RunManifest:
+        """The run's record. The function the usage limit stopped has no report, so its spend is read from its calls."""
+        if self.limited is None:
+            return manifest
+        return at_calls_cost(manifest)
+
+    def lines(self) -> list[str]:
+        built = [line for report in self.reports for line in function_lines(report)]
+        return [*built, *(f"{record.function}\t{record.outcome}\t{record.reason}" for record in self.paused)]
+
+    def exit_code(self) -> int:
+        """0 when a case was written, 1 when none was, and `MODEL_LIMITED_EXIT` when the usage limit ended the run."""
+        if self.limited is not None:
+            return MODEL_LIMITED_EXIT
+        if any(build.passed for report in self.reports for build in report.builds):
+            return 0
+        return 1
+
+
+def model_limited(key: str, limited: ModelLimited) -> CandidateRecord:
+    return CandidateRecord(function=key, subject=key, outcome="model_limited", reason=str(limited))
+
+
+def build_one(key: str, build: Callable[[], FunctionReport]) -> Ran:
+    """One function's build, or its record when the model's usage limit stopped it."""
+    try:
+        return Ran(reports=(build(),), paused=(), limited=None)
+    except ModelLimited as limited:
+        return Ran(reports=(), paused=(model_limited(key, limited),), limited=limited.resets)
 
 
 def run_functions(build: Callable[[str, float], FunctionReport], keys: tuple[str, ...], spend: float) -> Ran:
@@ -89,7 +111,7 @@ def run_functions(build: Callable[[str, float], FunctionReport], keys: tuple[str
             print(f"{key}\tbudget_paused\t{stopped}")
             break
         except ModelLimited as limited:
-            paused.append(CandidateRecord(function=key, subject=key, outcome="model_limited", reason=str(limited)))
+            paused.append(model_limited(key, limited))
             print(f"{key}\tmodel_limited\t{limited}")
             return Ran(reports=tuple(reports), paused=tuple(paused), limited=limited.resets)
         reports.append(report)
@@ -117,11 +139,12 @@ def run_profile(arguments: argparse.Namespace) -> int:
         ran = run_functions(build, tuple(pair.key for pair in found.pairs), arguments.spend)
         outcome = build_outcome(arguments.profile, arguments.spend, ran.reports, ran.paused, None)
         manifest = run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id), adapters.closed)
+        manifest = ran.recorded(manifest)
         store.write_manifest(manifest)
     counted: Counter[Trajectory] = Counter(trajectory for report in ran.reports for trajectory in report.trajectories)
     print("\n".join(funnel_lines((manifest,))))
     print(f"{profile.repository}\ttrajectories\t{trajectory_counts(counted)}")
-    print(f"{profile.repository}\tspent {ran.spent():.2f} US dollars on the model")
+    print(f"{profile.repository}\tspent {manifest.spent_usd:.2f} US dollars on the model")
     print(f"recorded as run {start.id}")
     if ran.limited is not None:
         print(f"{profile.repository}\tmodel limited until {ran.limited}")

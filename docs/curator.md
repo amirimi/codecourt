@@ -132,7 +132,7 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator status --bar` | Checks every line of the bar from the run records and eval reports: the latest live eval on the current policy and prompts agrees on outcome, option roles, kept hunks and beats; three delivered challenges from two repositories under one policy and prompts hash, a byte-for-byte replay, their cost, and no cache miss whose prefix changed or that nothing explains. Exits 1 when a line is not met |
 | `curator eval <run> --runs <count> --spend <dollars> --codecourt <checkout>` | Rebuilds a recorded build `--runs` times, 3 by default, each from its own copy of the store, replaying the recorded replies at no cost, and compares the builds |
 | `curator eval <run> --runs <count> --spend <dollars> --codecourt <checkout> --live` | The same eval with the model called afresh in every build and everything else answered from the copies. Each build may cost at most `--spend` over `--runs` US dollars |
-| `curator eval --complete <eval> --spend <dollars> --codecourt <checkout>` | Rebuilds only the eval's builds that spent out or missed the store, at an equal share of a new spend, refusing when the policy, prompts or model changed |
+| `curator eval --complete <eval> --spend <dollars> --codecourt <checkout>` | Rebuilds only the eval's builds that spent out, missed the store or met the model's usage limit, at an equal share of a new spend, refusing when the policy, prompts or model changed |
 | `curator eval --against <earlier> <later>` | Sets two evals of one recorded build side by side, marking each field stable, moved or unsettled, and names the inputs that differ. With either eval incomplete the comparison is marked partial |
 | `curator deliver --tree <fixtures> --via claude-code --codecourt <checkout>` | Opens one pull request with the two oldest challenges in the tree that are not yet on `main` or in an open curator pull request, with model-drafted search copy, after CodeCourt's checks pass in a worktree. Nothing merges |
 | `curator record reference --codecourt <checkout> --spend <dollars>` | Builds the reference live into the store, reusing every reply it already holds and reading the store's full clone as it stands. The store is then frozen into `tests/golden/reference-build` |
@@ -145,7 +145,7 @@ Code matches every element across builds by an identity fixed before the model a
 
 | Report part | What it holds |
 | --- | --- |
-| Builds | Each build's state, its attempt, its run, its spend, its cost and cache figures by stage, and its cache misses with their causes. A build is complete, spent out with the stage it stopped at, or a store miss with the question the store could not answer |
+| Builds | Each build's state, its attempt, its run, its spend, its cost and cache figures by stage, and its cache misses with their causes. A build is complete, spent out with the stage it stopped at, a store miss with the question the store could not answer, or limited with the time the model's usage limit resets. No build starts after a limited one |
 | Differences | Each difference with its build, its field, its kind (`added`, `removed`, `changed`, `reordered`, `narrowed`, `widened`), both values, and whether it decides the verdict |
 | Quality | Per build, the templated slots, the editorial flags, the refusals by gate or review rule, and the model requests by stage |
 | Inputs | The source run, N, whether the model was live, the policy and prompt hashes, and the model |
@@ -184,7 +184,7 @@ The store is reached through one protocol with five operations: `put_object(byte
 
 ### Jobs and replay
 
-A job key is the SHA-256 of the stage name, the hashes of its inputs in a canonical order, the hash of `policy.yaml`'s `model` section, the prompt file's hash and the model identifier. A stage first looks for its key under any run and reuses the stored result. A model reply is stored as the bytes received. Every request sent to the live model is journalled with the block its cached prefix holds, that prefix's SHA-256, the time it was sent, the provider that served it and its cache reads and writes, and the run's manifest carries the journal. A request that times out after it was sent is journalled as possibly billed. A run that stops resumes from the last committed job, and `replay` needs nothing but the store.
+A job key is the SHA-256 of the stage name, the hashes of its inputs in a canonical order, the hash of `policy.yaml`'s `model` section, the prompt file's hash and the model identifier. A stage first looks for its key under any run and reuses the stored result. A model reply is stored as the bytes received. Every request sent to the live model is journalled with the block its cached prefix holds, that prefix's SHA-256, the time it was sent, the provider that served it and its cache reads and writes, and the run's manifest carries the journal. A request that fails after it was sent is journalled with how it failed. It is charged at the usage its reply reported, or at its reservation when the reply reported none, as a timeout does. The charge counts against the episode's budget and `--spend`. A run that stops resumes from the last committed job, and `replay` needs nothing but the store.
 
 ## 5. Contracts
 
@@ -896,7 +896,7 @@ Five rules of rulebook 1 are no longer gates. The project's approval and its own
 
 ### Reasons that are not a gate
 
-A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, the trajectories `changed_again` and `unknown`, `held` when the selection rule refuses the change, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_limited` when the model route's usage limit ends the run, `model_refused`, `review_refused_twice`. Delivery refuses a challenge with `case_exists` or stops a branch with `search_copy` or `touches_catalogue`, under [section 13](#13-publication-audit-and-withdrawal).
+A candidate can also stop before any gate is reached. These reasons are stored and counted the same way: `family_not_enabled`, the trajectories `changed_again` and `unknown`, `held` when the selection rule refuses the change, `fix_without_introducer`, `no_discriminating_probe`, `unharnessable`, `environment_unresolved`, `no_report`, `no_admissible_report`, `over_capacity`, `source_gap` with the missing version, `budget_paused`, `model_limited` when the model route's usage limit ends the run, `model_refused`, `review_refused_twice`, `editorial_unread` when the editorial read of a journey whose gates passed gives no usable reply. Delivery refuses a challenge with `case_exists` or stops a branch with `search_copy` or `touches_catalogue`, under [section 13](#13-publication-audit-and-withdrawal).
 
 ## 11. Journey quality
 

@@ -29,16 +29,13 @@ from curator.domain.plan import Skeleton
 from curator.domain.policy import Policy
 from curator.domain.rules import rule_ids
 from curator.services.briefs import Brief, Located, Material
-from curator.services.ports import Model, ModelRefused, ModelRequest, Partials
+from curator.services.charging import failed_usage, reserved_tokens
+from curator.services.ports import Model, ModelOutputInvalid, ModelRefused, ModelRequest, Partials
 from curator.services.rulebook import prompt
 from curator.services.slots import Refusals
 
 
 STAGE_SECONDS = 240.0
-
-
-EXPECTED_OUTPUT_SHARE = 4
-CHARACTERS_PER_TOKEN = 3
 
 
 ENTRY_SLOTS = ("topic", "area", "situation", "context")
@@ -101,21 +98,27 @@ class Session:
     attempts: int = 0
 
     def ask(self, stage: str, system: str, brief: Brief, tail: str, output: type[Answer], max_tokens: int) -> Answer:
-        estimate = (len(system) + len(brief.content) + len(tail)) // CHARACTERS_PER_TOKEN
-        try:
-            self.composer.meter.reserve_model(estimate, max_tokens // EXPECTED_OUTPUT_SHARE)
-        except BudgetExhausted as spent:
-            raise Stopped(Abstain(reason="budget_paused", stage=stage, detail=str(spent))) from spent
-        self.manifests.append(InputManifest(stage=stage, cut=self.material.cut.id, versions=brief.versions, excerpts=brief.excerpts, rulebook_sha256=sha256_text(system)))
         cached = stage in REPAIRED_STAGES
         request = ModelRequest(stage=stage, system=system, content=brief.content, tail=tail, cached=cached, block=self.block(stage, cached), max_tokens=max_tokens, seconds=STAGE_SECONDS)
         try:
+            self.composer.meter.reserve_model(*reserved_tokens(request))
+        except BudgetExhausted as spent:
+            raise Stopped(Abstain(reason="budget_paused", stage=stage, detail=str(spent))) from spent
+        self.manifests.append(InputManifest(stage=stage, cut=self.material.cut.id, versions=brief.versions, excerpts=brief.excerpts, rulebook_sha256=sha256_text(system)))
+        try:
             answer, usage = self.composer.model.ask(request, output)
         except ModelRefused as refused:
+            self.charge(failed_usage(self.composer.meter.price, request, refused))
             raise Stopped(Abstain(reason="model_refused", stage=stage, detail=str(refused))) from refused
+        except ModelOutputInvalid as invalid:
+            self.charge(failed_usage(self.composer.meter.price, request, invalid))
+            raise
+        self.charge(usage)
+        return answer
+
+    def charge(self, usage: Usage) -> None:
         self.composer.meter.charge_model(usage)
         self.usages.append(usage)
-        return answer
 
     def block(self, stage: str, cached: bool) -> str:
         """What the request's cached prefix holds: the stage's rules alone, or with the brief of this plan's cut and

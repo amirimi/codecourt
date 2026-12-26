@@ -13,7 +13,7 @@ from curator.adapters.codecourt_contract import open_checkout
 from curator.adapters.codecourt_environment import CodeCourtEnvironment
 from curator.adapters.package_data import policy_file, profile_files
 from curator.adapters.store import FileStore, WriterLock
-from curator.commands.records import RunOutcome, calls_cost, run_manifest, start_run
+from curator.commands.records import RunOutcome, at_calls_cost, run_manifest, start_run
 from curator.commands.wiring import CREDENTIALS, CommandStopped, home, live_model, recorded_model
 from curator.domain.families import REGISTRY
 from curator.domain.policy import load_policy
@@ -57,7 +57,7 @@ def run_deliver(arguments: argparse.Namespace) -> int:
             raise CommandStopped(str(failed)) from failed
         outcome = RunOutcome(profile=None, functions=(), cap=0.0, candidates=tuple(delivery.candidates), reports=(), replays=None)
         manifest = run_manifest(start, outcome, "live", None, policy, checkout, arguments.tree, store.calls(start.id), frozenset())
-        store.write_manifest(manifest.model_copy(update={"spent_usd": calls_cost(manifest.requests)}))
+        store.write_manifest(at_calls_cost(manifest))
     print("\n".join(delivery.lines()))
     print(f"recorded as run {start.id}")
     if delivery.failed:

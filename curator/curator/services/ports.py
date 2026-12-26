@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, Unresolved
 from curator.domain.go_modules import GoModules, ModuleLock
 from curator.domain.profile import Profile
-from curator.domain.runs import ModelCall
+from curator.domain.runs import FailureKind, ModelCall
 from curator.domain.journey_copy import JourneyDraft
 from curator.domain.search_copy import SearchEntry
 
@@ -250,11 +250,21 @@ class CopyRefused(RuntimeError):
     """The model gave no search entry within the contract's limits, with the reason."""
 
 
-class ModelRefused(RuntimeError):
-    pass
+class ModelFailed(RuntimeError):
+    """A request that was sent and gave no usable reply: how it failed, and the usage the reply reported, if any."""
+
+    def __init__(self, detail: str, failure: FailureKind, usage: Usage | None = None) -> None:
+        super().__init__(detail)
+        self.failure = failure
+        self.usage = usage
 
 
-class ModelOutputInvalid(RuntimeError):
+class ModelRefused(ModelFailed):
+    def __init__(self, detail: str, usage: Usage | None = None) -> None:
+        super().__init__(detail, "refused", usage)
+
+
+class ModelOutputInvalid(ModelFailed):
     pass
 
 

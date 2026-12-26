@@ -116,7 +116,7 @@ def claude_code_model(policy: Policy, token: str) -> ClaudeCodeModel:
 
 
 def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | None) -> RecordedModel:
-    return RecordedModel(store=store, live=live, run_id=run_id, model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id, now=utc_now)
+    return RecordedModel(store=store, live=live, run_id=run_id, model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id, price=policy.price(), now=utc_now)
 
 
 def python_suite(store: FileStore, run_id: str, policy: SuiteSandboxPolicy, profile: Profile, live: bool) -> PythonSuite:

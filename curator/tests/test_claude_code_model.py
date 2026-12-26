@@ -121,7 +121,7 @@ def test_the_usage_limit_raises_model_limited_with_its_reset_time_and_records_no
         model(binary, policy).exchange(REQUEST, BlindReview)
     assert raised.value.resets == "4:20am"
     store = FileStore(tmp_path / "store")
-    recorded = RecordedModel(store=store, live=model(binary, policy), run_id="run", model_policy_sha256="p", model_id="m", now=lambda: SENT)
+    recorded = RecordedModel(store=store, live=model(binary, policy), run_id="run", model_policy_sha256="p", model_id="m", price=policy.price(), now=lambda: SENT)
     with pytest.raises(ModelLimited):
         recorded.ask(REQUEST, BlindReview)
     assert store.calls("run") == ()
@@ -131,6 +131,26 @@ def test_a_reply_that_breaks_its_schema_is_invalid(tmp_path, policy):
     binary = fake_claude(tmp_path, result(structured_output={"findings": "none"}))
     with pytest.raises(ModelOutputInvalid, match="BlindReview"):
         model(binary, policy).exchange(REQUEST, BlindReview)
+
+
+@pytest.mark.parametrize(
+    ("fields", "failure"),
+    [
+        ({"structured_output": {"findings": "none"}}, "schema_broken"),
+        ({"structured_output": None, "is_error": True, "subtype": "error_max_structured_output_retries"}, "schema_broken"),
+        ({"structured_output": None, "stop_reason": "max_tokens"}, "truncated"),
+        ({"structured_output": None, "stop_reason": "max_tokens", "is_error": True}, "truncated"),
+        ({"structured_output": None, "is_error": True, "result": "API Error: 529"}, "unavailable"),
+        ({"structured_output": None}, "schema_broken"),
+    ],
+)
+def test_a_failed_reply_names_its_kind_and_reports_the_usage_the_binary_counted(tmp_path, policy, fields, failure):
+    binary = fake_claude(tmp_path, result(**fields))
+    with pytest.raises(ModelOutputInvalid) as raised:
+        model(binary, policy).exchange(REQUEST, BlindReview)
+    assert raised.value.failure == failure
+    assert raised.value.usage is not None
+    assert raised.value.usage.cost_usd == round(reply_cost(policy.price(), 12, 3000, 400, 80), 6)
 
 
 def test_a_run_with_no_json_result_names_the_binary_s_error_output(tmp_path, policy):
@@ -153,12 +173,12 @@ class ViaClaudeCode:
         return Exchange(raw=REPLY.model_dump_json(), usage=Usage(requests=1, bytes=10, input_tokens=5, output_tokens=5, seconds=1.0, sandbox_seconds=0.0, cost_usd=0.001, provider="anthropic"))
 
 
-def test_each_journalled_call_names_its_route_and_a_reply_replays_whichever_route_recorded_it(tmp_path):
+def test_each_journalled_call_names_its_route_and_a_reply_replays_whichever_route_recorded_it(tmp_path, policy):
     store = FileStore(tmp_path)
-    recording = RecordedModel(store=store, live=ViaClaudeCode(), run_id="run1", model_policy_sha256="p" * 64, model_id="anthropic/claude-sonnet-5.5", now=lambda: SENT)
+    recording = RecordedModel(store=store, live=ViaClaudeCode(), run_id="run1", model_policy_sha256="p" * 64, model_id="anthropic/claude-sonnet-5.5", price=policy.price(), now=lambda: SENT)
     recording.ask(REQUEST, BlindReview)
     assert [call.route for call in store.calls("run1")] == ["claude-code"]
-    replaying = RecordedModel(store=FileStore(tmp_path), live=None, run_id="run2", model_policy_sha256="p" * 64, model_id="anthropic/claude-sonnet-5.5", now=lambda: SENT)
+    replaying = RecordedModel(store=FileStore(tmp_path), live=None, run_id="run2", model_policy_sha256="p" * 64, model_id="anthropic/claude-sonnet-5.5", price=policy.price(), now=lambda: SENT)
     assert replaying.ask(REQUEST, BlindReview)[0] == REPLY
 
 
