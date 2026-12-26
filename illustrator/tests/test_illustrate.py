@@ -103,15 +103,15 @@ def test_a_guardian_breach_is_sent_back_once_with_the_cap_named(repository):
     assert model.plan_briefs[1].previous == overdetailed().plan.model_dump_json(indent=2)
 
 
-def test_a_third_breach_drops_the_case_with_its_reasons(repository):
-    outcome = run(repository, Model(clock=Clock(), plans=[overdetailed()] * 3))
+def test_a_fourth_breach_drops_the_case_with_its_reasons(repository):
+    outcome = run(repository, Model(clock=Clock(), plans=[overdetailed()] * 4))
     assert outcome.kind == "dropped"
     assert any("guardian" in reason for reason in outcome.reasons)
 
 
 def test_a_review_no_sends_the_plan_back_and_a_second_no_with_no_time_left_drops_it(repository):
     refusing = ReviewAnswers(answers=(RuleAnswer(rule="R4", verdict="no", reason="Every request shares it.", cites=()),))
-    model = Model(clock=Clock(), plans=[planned(), planned()], reviews=[refusing, refusing])
+    model = Model(clock=Clock(), plans=[planned(), planned()], reviews=[refusing, refusing], plan_seconds=26.0)
     outcome = run(repository, model)
     assert outcome.kind == "dropped"
     assert outcome.reasons == ("R4: Every request shares it.", "no time left for a retry")
@@ -178,8 +178,8 @@ def test_a_review_with_no_usable_reply_drops_the_case(repository, kind, requests
     assert (outcome.kind, "no reply" in outcome.reasons[0], len(model.review_briefs)) == ("dropped", True, requests)
 
 
-def test_a_retry_starts_only_when_seventy_seconds_remain(repository):
-    model = Model(clock=Clock(), plans=[overdetailed(), planned()], plan_seconds=55.0)
+def test_a_retry_starts_only_when_fifty_seconds_remain(repository):
+    model = Model(clock=Clock(), plans=[overdetailed(), planned()], plan_seconds=71.0)
     outcome = run(repository, model)
     assert outcome.kind == "dropped"
     assert outcome.reasons[-1] == "no time left for a retry"

@@ -1,6 +1,6 @@
 """One case from brief to drawing, inside the time guardian. The model plans, code checks the guardians and the
-checked rules, a second request reviews the rest, and code draws the SVG. A plan gets up to two
-retries, each only when 70 of the case's 120 seconds remain. A review whose reply cannot be read is asked for once more."""
+checked rules, a second request reviews the rest, and code draws the SVG. A plan gets up to three
+retries, each only when 50 of the case's 120 seconds remain. A review whose reply cannot be read is asked for once more."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from illustrator.layout.draw import draw, fits
 from illustrator.services.brief import plan_brief, review_brief
 
 
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 4
 MAX_REVIEW_REQUESTS = 2
 
 

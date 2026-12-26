@@ -40,12 +40,14 @@ class Reply:
 
 
 class RequestFailed(RuntimeError):
-    """A request that was sent and gave no usable reply, with the tokens it used when the reply counted them."""
+    """A request that was sent and gave no usable reply, with the tokens it used when the reply counted them, and the
+    text of a reply that broke its schema."""
 
-    def __init__(self, detail: str, kind: FailureKind, tokens: Tokens | None) -> None:
+    def __init__(self, detail: str, kind: FailureKind, tokens: Tokens | None, raw: str | None = None) -> None:
         super().__init__(detail)
         self.kind = kind
         self.tokens = tokens
+        self.raw = raw
 
 
 class PlanLimited(RuntimeError):

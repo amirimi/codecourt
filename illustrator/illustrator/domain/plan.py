@@ -25,10 +25,11 @@ class Text(Frozen):
 
 class Part(Frozen):
     id: PartId
-    label: Text = Field(description="At most 28 characters.")
-    detail: Text | None = Field(default=None, description="One line under the label, at most 36 characters, or null.")
+    label: Text = Field(description="One to three short words or one name, at most 28 characters.")
+    detail: Text | None = Field(default=None, description="Two or three short words under the label, at most 36 characters, or null.")
     after_call_detail: Text | None = Field(
-        default=None, description="Words shown only after the call, such as what the failure needs, at most 36 characters, or null."
+        default=None, description="Two or three short words shown only after the call, such as what the failure needs, at most 36 "
+        "characters, or null."
     )
 
 
@@ -62,7 +63,7 @@ class Step(Frozen):
 
 class Scene(Frozen):
     key: SceneKey = Field(description="before and after for the two before-call scenes.")
-    label: str = Field(description="At most 32 characters.")
+    label: str = Field(description="Two to four short words, at most 32 characters.")
     when: When
     event: int | None = Field(default=None, description="For an after-call scene, the Unwind event's position, counting from 1.")
     steps: tuple[Step, ...]
@@ -96,7 +97,7 @@ class FlatPlanAnswer(Frozen):
 
     kind: Literal["plan", "undrawn"]
     layout: Layout | None = None
-    label: str | None = Field(default=None, description="Names the drawing for a screen reader, at most 120 characters.")
+    label: str | None = Field(default=None, description="Names the drawing for a screen reader in at most 14 words and 120 characters.")
     parts: tuple[Part, ...] = Field(default=(), description="The boxes, at most 15.")
     rows: tuple[Row, ...] = ()
     wires: tuple[Wire, ...] = Field(default=(), description="At most 18.")

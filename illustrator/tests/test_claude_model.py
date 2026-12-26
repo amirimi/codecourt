@@ -89,7 +89,7 @@ def test_a_reply_cached_through_openrouter_still_answers(tmp_path):
 
 
 def test_a_reply_that_breaks_its_schema_fails_once_and_is_not_cached(signed_in, tmp_path):
-    fake = signed_in(reply('{"kind": "plan"}'))
+    fake = signed_in(reply('{"kind": "perhaps"}'))
     with pytest.raises(RequestFailed) as raised:
         model(tmp_path).plan(PLAN, 45.0)
     assert (raised.value.kind, fake.attempts(), (tmp_path / "cache").exists()) == ("schema_broken", 1, False)
@@ -125,3 +125,12 @@ def test_a_field_left_out_reads_as_null_or_none(signed_in, tmp_path):
 def test_an_undrawn_reply_may_hold_its_rule_and_reason_alone_and_an_empty_plan_is_none():
     assert read_plan('{"kind": "undrawn", "rule": "R11", "reason": "A recursion."}') == NO_DRAWING.answer()
     assert read_plan('{"kind": "plan", "layout": "flow", "label": "Nothing"}').plan is None
+
+
+def test_a_review_whose_list_lost_its_last_bracket_is_read_and_cached_whole(signed_in, tmp_path):
+    answers = '[{"rule": "R4", "verdict": "yes", "reason": "It says `a[0]` and \\"{\\".", "cites": []}'
+    fake = signed_in(reply(json.dumps({"answers": answers})))
+    first = model(tmp_path).review(REVIEW, 25.0)
+    again = model(tmp_path).review(REVIEW, 25.0)
+    assert first.answers.answers[0].reason == 'It says `a[0]` and "{".'
+    assert (first.usage.output_tokens, again.answers, fake.attempts()) == (80, first.answers, 1)

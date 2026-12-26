@@ -12,9 +12,10 @@ from dataclasses import dataclass
 from typing import TypeVar
 
 from inference.claude_code import claude_code_reply
-from inference.contracts import StructuredRequest
+from inference.contracts import Reply, RequestFailed, StructuredRequest
 from pydantic import BaseModel
 
+from illustrator.adapters.brackets import mended
 from illustrator.adapters.cache import CachedReply, ResponseCache, digest
 from illustrator.domain.budget import PLAN_MAX_TOKENS, REVIEW_MAX_TOKENS
 from illustrator.domain.plan import FlatPlanAnswer, PlanAnswer
@@ -82,8 +83,20 @@ class ClaudeModel:
             return kept.model_validate_json(cached.output), Usage(input_tokens=0, output_tokens=0, seconds=0.0)
         started = self.clock()
         request = StructuredRequest(system=system, prompt="\n\n".join(parts), max_tokens=max_tokens, seconds=seconds)
-        reply = claude_code_reply(self.policy.routes.claude_code.model, self.policy.model.effort, request, asked)
+        reply = self.whole_reply(request, asked)
         answer = read(reply.raw)
         usage = Usage(input_tokens=reply.tokens.sent(), output_tokens=reply.tokens.output, seconds=self.clock() - started)
         self.cache.put(key, CachedReply(output=answer.model_dump_json(), input_tokens=usage.input_tokens, output_tokens=usage.output_tokens))
         return answer, usage
+
+    def whole_reply(self, request: StructuredRequest, asked: type[BaseModel]) -> Reply:
+        """The reply, with any closing bracket it lost put back."""
+        try:
+            return claude_code_reply(self.policy.routes.claude_code.model, self.policy.model.effort, request, asked)
+        except RequestFailed as failed:
+            if failed.raw is None or failed.tokens is None:
+                raise
+            whole = mended(failed.raw, asked)
+            if whole is None:
+                raise
+            return Reply(raw=whole, tokens=failed.tokens)

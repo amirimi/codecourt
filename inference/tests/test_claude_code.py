@@ -159,4 +159,6 @@ def test_a_limit_with_no_reset_time_says_so():
 
 def test_a_reply_that_breaks_its_schema_names_the_field(scripted):
     scripted(reply('{"verdict": 3}'))
-    assert "Answer schema at verdict: Input should be a valid string" in str(failed())
+    found = failed()
+    assert "Answer schema at verdict: Input should be a valid string" in str(found)
+    assert found.raw == '{"verdict": 3}'

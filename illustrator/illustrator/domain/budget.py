@@ -1,5 +1,6 @@
 """The time guardian. A case has 120 seconds from its brief to its written files, and every stage runs inside what
-is left. Stopping a request takes the `claude` binary a few seconds, so a stage ends that much before the case does."""
+is left. Stopping a request takes the `claude` binary a few seconds, so a stage ends that much before the case does. A retry
+mends a plan in 9 to 24 seconds and a review takes up to 21, so a retry starts only when 50 seconds remain."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ TOTAL_SECONDS = 120.0
 PLAN_SECONDS = 45.0
 REVIEW_SECONDS = 25.0
 STOP_SECONDS = 5.0
-RETRY_FLOOR_SECONDS = 70.0
+RETRY_FLOOR_SECONDS = 50.0
 PLAN_MAX_TOKENS = 8_000
 REVIEW_MAX_TOKENS = 3_000
 
