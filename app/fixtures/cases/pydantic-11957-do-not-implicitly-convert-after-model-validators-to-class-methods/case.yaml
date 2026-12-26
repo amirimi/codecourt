@@ -72,6 +72,79 @@ unwind:
     file: HISTORY-v2.13.0b1.md
     quote: This is the first beta release of the 2.13 version, mainly providing bug fixes and performance improvements for
       validation and serialization.
+illustration:
+  file: illustration.svg
+  label: A decorated after-mode method passes through the model_validator decorator to the descriptor proxy
+  scenes:
+  - key: before
+    label: Before the change
+    when: before_call
+    hide: []
+    steps:
+    - title: Every mode goes through the signature helper
+      text: The old decorator passes f to the helper that applies classmethod based on the signature. This happens whatever
+        the mode is.
+      cite:
+        path: pydantic/functional_validators.py
+        side: old
+        text: f = _decorators.ensure_classmethod_based_on_signature(f)
+      lit:
+      - fn
+      - dec
+      - deco
+      - w-fn-dec
+      - w-deco-proxy
+      warn: []
+    - title: The result is wrapped in the proxy
+      text: The returned f is wrapped with the mode info in a descriptor proxy.
+      cite:
+        path: pydantic/functional_validators.py
+        side: old
+        text: return _decorators.PydanticDescriptorProxy(f, dec_info)
+      lit:
+      - deco
+      - proxy
+      - w-deco-proxy
+      warn: []
+  - key: after
+    label: After the change
+    when: before_call
+    hide: []
+    steps:
+    - title: A mode check comes first
+      text: The new decorator compares mode with 'after' before touching f.
+      cite:
+        path: pydantic/functional_validators.py
+        side: new
+        text: 'if mode != ''after'':'
+      lit:
+      - dec
+      - check
+      - w-dec-check
+      warn: []
+    - title: Other modes still use the helper
+      text: Only when the mode is not 'after' does f go through the signature helper.
+      cite:
+        path: pydantic/functional_validators.py
+        side: new
+        text: f = _decorators.ensure_classmethod_based_on_signature(f)
+      lit:
+      - check
+      - deco
+      - w-check-deco
+      - w-deco-proxy
+      warn: []
+    - title: An after-mode method skips the helper
+      text: An after-mode method like this one, taking self, reaches the proxy as it was written.
+      cite:
+        view: tests
+        text: 'def val_model(self, info: ValidationInfo) -> Model:'
+      lit:
+      - fn
+      - check
+      - proxy
+      - w-check-proxy
+      warn: []
 provenance:
   kind: adapted
   source_label: pydantic/pydantic pull request 11957
