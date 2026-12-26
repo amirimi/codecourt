@@ -1,16 +1,14 @@
 """The recording model stores each reply under its section 4 job key and replays it with no live model."""
 
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from types import SimpleNamespace
 
 import pytest
 
-from curator.adapters.model import Exchange, OpenRouterModel, RecordedModel, content_blocks, job_key, prefix_sha256, reply_cost, reply_provider, request_key
+from curator.adapters.model import Exchange, RecordedModel, job_key, prefix_sha256, reply_cost, request_key
 from curator.adapters.store import FileStore
 from curator.domain.contracts import Usage
 from curator.domain.drafts import BlindFinding, BlindReview
-from curator.domain.policy import Price
+from curator.domain.policy import Price, model_policy_sha256
 from curator.services.ports import ModelOutputInvalid, ModelRequest, ReplayMiss
 
 
@@ -21,7 +19,7 @@ SENT = datetime(2026, 11, 21, 9, tzinfo=UTC)
 
 
 class OneReply:
-    route = "openrouter"
+    route = "claude-code"
 
     def __init__(self) -> None:
         self.calls = 0
@@ -32,7 +30,7 @@ class OneReply:
 
 
 class Failing:
-    route = "openrouter"
+    route = "claude-code"
 
     def exchange(self, request, output):
         raise ModelOutputInvalid("the stage passed its 10 seconds", "timed_out")
@@ -85,7 +83,6 @@ def test_the_job_key_holds_the_content_and_tail_as_one_text_so_splitting_them_ke
     whole = ModelRequest(stage="frame", system="rules", content="brief\n\nrepair", tail="", cached=False, block="frame", max_tokens=100, seconds=10.0)
     split = ModelRequest(stage="frame", system="rules", content="brief", tail="\n\nrepair", cached=True, block="frame c1 lineage", max_tokens=100, seconds=10.0)
     assert request_key(whole, BlindReview, "p", "m") == request_key(split, BlindReview, "p", "m")
-    assert content_blocks(split) == [{"type": "text", "text": "brief", "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": "\n\nrepair"}]
 
 
 def test_each_live_request_is_journalled_with_its_block_prefix_time_and_figures_and_a_replay_journals_none(tmp_path):
@@ -105,64 +102,5 @@ def test_the_cached_prefix_holds_the_content_only_when_the_request_caches_it():
     assert prefix_sha256(brief) == prefix_sha256(repair) != prefix_sha256(uncached) == prefix_sha256(other)
 
 
-def test_the_provider_is_read_from_the_reply_s_id():
-    assert reply_provider("msg_01XFDUDYJgAACzvnptvVoYEL") == "anthropic"
-    assert reply_provider("msg_vrtx_01Hb3c") == "google-vertex"
-    assert reply_provider("msg_bdrk_01Hb3c") == "amazon-bedrock"
-    assert reply_provider("gen-1732186000-abc") == "other"
-
-
-@dataclass
-class Stream:
-    """A finished stream that yields no events and returns one message."""
-
-    message: object
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *raised):
-        return False
-
-    def __iter__(self):
-        return iter(())
-
-    def get_final_message(self):
-        return self.message
-
-
-@dataclass
-class Client:
-    """Stands in for the Anthropic client: keeps each stream's arguments and answers with one message."""
-
-    message: object
-    sent: list[dict] = field(default_factory=list)
-
-    def with_options(self, timeout, max_retries):
-        return self
-
-    @property
-    def beta(self):
-        return self
-
-    @property
-    def messages(self):
-        return self
-
-    def stream(self, **arguments):
-        self.sent.append(arguments)
-        return Stream(self.message)
-
-
-def message(message_id: str) -> SimpleNamespace:
-    usage = SimpleNamespace(input_tokens=900, output_tokens=80, cache_read_input_tokens=26_034, cache_creation_input_tokens=0)
-    text = SimpleNamespace(type="text", text=REPLY.model_dump_json())
-    return SimpleNamespace(id=message_id, usage=usage, content=[text], stop_reason="end_turn")
-
-
-def test_every_request_names_anthropic_first_with_fallback_and_each_reply_records_its_provider_and_cache(policy):
-    client = Client(message=message("msg_vrtx_01Hb3c"))
-    live = OpenRouterModel(client=client, policy=policy.model, routing=policy.routing, price=policy.price(), clock=lambda: 0.0)
-    found = live.exchange(REQUEST, BlindReview)
-    assert client.sent[0]["extra_body"] == {"provider": {"order": ["anthropic"], "allow_fallbacks": True}}
-    assert (found.usage.provider, found.usage.cache_read_tokens, found.usage.cache_write_tokens, found.usage.input_tokens) == ("google-vertex", 26_034, 0, 26_934)
+def test_the_model_section_keeps_the_identity_every_recorded_reply_was_keyed_by(policy):
+    assert model_policy_sha256(policy) == "7e7d9c776745f2f28ccd5a2a2cb8ac7709c98652afaae49fdecd7682d5a5605b"

@@ -26,32 +26,29 @@ class Price(Frozen):
     cache_write_per_million: float
 
 
+Effort = Literal["low", "medium", "high"]
+
+
 class ModelPolicy(Frozen):
+    """The model every Claude reply is recorded under. The hash of this section is part of each job key, so it keeps
+    the id and the address the first replies were recorded with. Nothing connects to `base_url`."""
+
     id: str
-    effort: Literal["low", "medium", "high"]
+    effort: Effort
     base_url: str
 
 
 class ClaudeCodeRoute(Frozen):
-    """The model the Claude Code route names to the `claude` binary, the same model `model.id` names to OpenRouter."""
+    """The name the `claude` binary knows the model of `model.id` by."""
 
     model: str
 
 
 class Routes(Frozen):
-    """What each route beside OpenRouter needs. It sits apart from `model`, so choosing a route never changes a job
-    key, and a reply recorded by one route answers the other."""
+    """What each subscription needs. It sits apart from `model`, so editing it leaves every recorded reply
+    answering."""
 
     claude_code: ClaudeCodeRoute
-
-
-class RoutingPolicy(Frozen):
-    """The providers OpenRouter tries first, in order, and whether it may fall back to another when they fail. It sits
-    apart from `model` because it changes who serves a request, never what the request asks, so editing it leaves
-    every recorded reply answering."""
-
-    order: tuple[str, ...]
-    allow_fallbacks: bool
 
 
 class EpisodeBudget(Frozen):
@@ -148,7 +145,6 @@ class DeliveryPolicy(Frozen):
 class Policy(Frozen):
     rulebook: int
     model: ModelPolicy
-    routing: RoutingPolicy
     routes: Routes
     prices: dict[str, Price]
     budget: EpisodeBudget

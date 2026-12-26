@@ -11,12 +11,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Protocol, TypeVar
 
+from inference.contracts import FailureKind
 from pydantic import BaseModel
 
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, Unresolved
 from curator.domain.go_modules import GoModules, ModuleLock
 from curator.domain.profile import Profile
-from curator.domain.runs import FailureKind, ModelCall
+from curator.domain.runs import ModelCall
 from curator.domain.journey_copy import JourneyDraft
 from curator.domain.search_copy import SearchEntry
 

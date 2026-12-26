@@ -155,7 +155,7 @@ def test_a_build_the_usage_limit_stops_partway_keeps_its_spend_and_the_eval_star
     assert [build.state for build in report.builds] == ["complete", "model_limited", "model_limited"]
     assert [(journey.outcome, journey.stopped, journey.stage) for journey in unread.journeys] == [("stopped", "editorial_unread", "editorial")]
     assert any(stage.stage == "editorial:possibly_billed" and stage.cost_usd > 0 for stage in unread.stages)
-    assert limited.detail == "the model's usage limit resets 4:20am" and limited.run is not None and limited.spent_usd > 0
+    assert limited.detail == "the model's usage limit is reached until 4:20am" and limited.run is not None and limited.spent_usd > 0
     assert unstarted.run is None and unstarted.detail.startswith("not started")
 
 
