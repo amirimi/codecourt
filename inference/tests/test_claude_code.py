@@ -155,3 +155,8 @@ def test_a_refused_sign_in_stops_rather_than_counting_as_a_failed_reply(scripted
 
 def test_a_limit_with_no_reset_time_says_so():
     assert PlanLimited(None).reset_text() == UNKNOWN_RESET
+
+
+def test_a_reply_that_breaks_its_schema_names_the_field(scripted):
+    scripted(reply('{"verdict": 3}'))
+    assert "Answer schema at verdict: Input should be a valid string" in str(failed())
