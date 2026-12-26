@@ -48,6 +48,7 @@ unwind:
     file: release-notes-0.43.0.md
     quote: Emit `http.disconnect` ASGI `receive()` event on server shutting down for streaming responses (#2829)
 - date: '2026-04-21'
+  scene: revert
   kind: broke
   tab: Revert opened
   title: The disconnect on shutdown was reverted
@@ -77,6 +78,108 @@ unwind:
     url: https://github.com/encode/uvicorn/blob/2c423bd82be169459ea254a61476de34767e0326/docs/release-notes.md
     file: release-notes-0.45.0.md
     quote: Revert "Emit `http.disconnect` on server shutdown for streaming responses" (#2913)
+illustration:
+  file: illustration.svg
+  label: Server shutdown flags the request cycle, and receive() hands the streaming app a disconnect or waits.
+  scenes:
+  - key: before
+    label: 'Before: only keep_alive cleared'
+    when: before_call
+    hide: []
+    steps:
+    - title: Shutdown clears keep_alive
+      text: On shutdown with a request in flight, the protocol sets keep_alive to False on the cycle. Nothing else on the
+        cycle changes.
+      cite:
+        path: uvicorn/protocols/http/httptools_impl.py
+        side: old
+        text: self.cycle.keep_alive = False
+      lit:
+      - proto
+      - ka
+      - w-ka
+      warn: []
+    - title: receive() checks only two flags
+      text: receive() returns http.disconnect only if the client disconnected or the response is complete.
+      cite:
+        path: uvicorn/protocols/http/httptools_impl.py
+        side: old
+        text: 'if self.disconnected or self.response_complete:'
+      lit:
+      - recv
+      - app
+      - w-app
+      warn: []
+  - key: after
+    label: 'After: shutting_down is set'
+    when: before_call
+    hide: []
+    steps:
+    - title: Shutdown still clears keep_alive
+      text: The protocol still sets keep_alive to False on the cycle.
+      cite:
+        path: uvicorn/protocols/http/httptools_impl.py
+        side: new
+        text: self.cycle.keep_alive = False
+      lit:
+      - proto
+      - ka
+      - w-ka
+      warn: []
+    - title: Shutdown sets shutting_down
+      text: The change also sets shutting_down to True on the cycle.
+      cite:
+        path: uvicorn/protocols/http/httptools_impl.py
+        side: new
+        text: self.cycle.shutting_down = True
+      lit:
+      - proto
+      - sd
+      - w-sd
+      warn: []
+    - title: Shutdown sets message_event
+      text: Setting the event wakes a receive() that is waiting on message_event.
+      cite:
+        path: uvicorn/protocols/http/httptools_impl.py
+        side: new
+        text: self.cycle.message_event.set()
+      lit:
+      - sd
+      - ev
+      - w-ev
+      - recv
+      - w-recv
+      warn: []
+    - title: receive() checks shutting_down too
+      text: With shutting_down set, receive() returns http.disconnect to the app.
+      cite:
+        path: uvicorn/protocols/http/httptools_impl.py
+        side: new
+        text: 'if self.disconnected or self.response_complete or self.shutting_down:'
+      lit:
+      - recv
+      - app
+      - w-app
+      warn: []
+  - key: revert
+    label: 'Unwind 2: the test at PR 2913'
+    when: after_call
+    hide: []
+    steps:
+    - title: The streaming test asserts the disconnect
+      text: 'At the head of pull request 2913, the test for disconnect during streaming failed with AssertionError: assert
+        False.'
+      cite:
+        view: tests
+        text: assert got_disconnect_event
+      lit:
+      - recv
+      - app
+      - w-app
+      - app-after
+      warn:
+      - app
+      - app-after
 provenance:
   kind: adapted
   source_label: encode/uvicorn pull request 2829
