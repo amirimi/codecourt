@@ -39,6 +39,7 @@ directions:
 taken: narrow
 unwind:
 - title: Two tenants share one cache entry.
+  scene: unwind-1
   text: The cache is keyed by user id alone, and user ids repeat across tenants. When globex asks for user 7 after acme did, it gets acme's profile from memory, which breaks T1.
   cites:
   - path: service/lookup.py
@@ -49,6 +50,116 @@ unwind:
     url: https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html
     file: owasp-multi-tenant.md
     quote: Include the tenant identifier in every cache key whose value or authorization varies by tenant.
+illustration:
+  file: illustration.svg
+  label: A profile lookup passes through get_profile to PROFILE_CACHE and STORE, before and after the change.
+  scenes:
+  - key: before
+    label: 'Before: each lookup reads store'
+    when: before_call
+    hide: []
+    steps:
+    - title: The caller hands the cache and store to get_profile
+      text: profile_for passes PROFILE_CACHE, STORE and the request's tenant_id and user_id into get_profile.
+      cite:
+        view: caller
+        text: return get_profile(PROFILE_CACHE, STORE, request.tenant_id, request.user_id)
+      lit:
+      - caller
+      - lookup
+      - w-call
+      warn: []
+    - title: get_profile loads from the store
+      text: The old body returns store.load with the tenant id and user id, so the cache argument goes unused.
+      cite:
+        path: service/lookup.py
+        side: old
+        text: return store.load(tenant_id, user_id)
+      lit:
+      - lookup
+      - store
+      - w-store
+      warn: []
+  - key: after
+    label: 'After: profiles kept in memory'
+    when: before_call
+    hide: []
+    steps:
+    - title: The cache is checked by user_id
+      text: get_profile first asks whether the cache holds the user_id.
+      cite:
+        path: service/lookup.py
+        side: new
+        text: 'if user_id in cache:'
+      lit:
+      - lookup
+      - cache
+      - w-cache
+      warn: []
+    - title: A hit returns the cached value
+      text: When the user_id is present, the stored value is returned without touching the store.
+      cite:
+        path: service/lookup.py
+        side: new
+        text: return cache[user_id]
+      lit:
+      - lookup
+      - cache
+      - w-cache
+      warn: []
+    - title: A miss loads from the store
+      text: Otherwise the store is read with tenant_id and user_id.
+      cite:
+        path: service/lookup.py
+        side: new
+        text: profile = store.load(tenant_id, user_id)
+      lit:
+      - lookup
+      - store
+      - w-store
+      warn: []
+    - title: The loaded profile is saved
+      text: The profile is written into the cache under user_id.
+      cite:
+        path: service/lookup.py
+        side: new
+        text: cache[user_id] = profile
+      lit:
+      - lookup
+      - cache
+      - w-cache
+      warn: []
+  - key: unwind-1
+    label: Tenants share one cache entry
+    when: after_call
+    hide: []
+    steps:
+    - title: The first tenant's profile is stored by user_id
+      text: After acme loads user 7, the entry is written under the key user_id with no tenant in it.
+      cite:
+        path: service/lookup.py
+        side: new
+        text: cache[user_id] = profile
+      lit:
+      - lookup
+      - cache
+      - w-cache
+      - cache-after
+      warn: []
+    - title: The second tenant hits that entry
+      text: When globex asks for user 7, the user_id is present, so acme's profile is returned from memory.
+      cite:
+        path: service/lookup.py
+        side: new
+        text: return cache[user_id]
+      lit:
+      - lookup
+      - cache
+      - w-cache
+      - cache-after
+      warn:
+      - cache
+      - cache-after
 provenance:
   kind: authored
   note: Built to exercise one caching path, and it reconstructs no incident.

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 356">
+  <title>evolve builds changes, checks nested values with has, then calls cls with them</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="caller" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">Caller</text>
+    <text class="detail" x="60" y="47">passes keyword changes</text>
+  </g>
+  <g id="evolve" class="node">
+    <rect x="48" y="92" width="264" height="36" rx="6"/>
+    <text class="label" x="60" y="114">evolve</text>
+  </g>
+  <g id="has" class="node">
+    <rect x="48" y="160" width="264" height="36" rx="6"/>
+    <text class="label" x="60" y="182">has</text>
+  </g>
+  <g id="changes" class="node">
+    <rect x="48" y="228" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="250">changes[init_name]</text>
+    <text id="changes-after" class="detail after-call" x="60" y="265">TypeError: not a mapping</text>
+  </g>
+  <g id="cls" class="node">
+    <rect x="48" y="312" width="264" height="36" rx="6"/>
+    <text class="label" x="60" y="334">cls(**changes)</text>
+  </g>
+  <path id="w1" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="w2" class="wire" d="M180,128 L180,156" marker-end="url(#arrow)"/>
+  <path id="w3" class="wire" d="M180,196 L180,224" marker-end="url(#arrow)"/>
+  <path id="w4" class="wire" d="M180,280 L180,308" marker-end="url(#arrow)"/>
+</svg>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 236">
+  <title>A profile lookup passes through get_profile to PROFILE_CACHE and STORE, before and after the change.</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="caller" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">profile_for</text>
+    <text class="detail" x="60" y="47">passes tenant_id and user_id</text>
+  </g>
+  <g id="lookup" class="node">
+    <rect x="48" y="92" width="264" height="36" rx="6"/>
+    <text class="label" x="60" y="114">get_profile</text>
+  </g>
+  <g id="cache" class="node">
+    <rect x="8" y="160" width="164" height="68" rx="6"/>
+    <text class="label" x="20" y="182">PROFILE_CACHE</text>
+    <text class="detail" x="20" y="199">unused before</text>
+    <text id="cache-after" class="detail after-call" x="20" y="214">keyed by user_id</text>
+  </g>
+  <g id="store" class="node">
+    <rect x="188" y="160" width="164" height="68" rx="6"/>
+    <text class="label" x="200" y="182">STORE</text>
+    <text class="detail" x="200" y="199">read on every lookup</text>
+  </g>
+  <path id="w-call" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="w-cache" class="wire" d="M180,128 L90,156" marker-end="url(#arrow)"/>
+  <path id="w-store" class="wire" d="M180,128 L270,156" marker-end="url(#arrow)"/>
+</svg>
