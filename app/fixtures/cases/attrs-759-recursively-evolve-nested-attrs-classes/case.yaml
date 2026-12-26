@@ -42,6 +42,7 @@ unwind:
     file: CHANGELOG-21.1.0.md
     quote: '``attrs.evolve()`` now works recursively with nested ``attrs`` classes.'
 - date: '2021-05-06'
+  scene: unwind-2
   kind: broke
   tab: Regression reported
   title: A nested attrs value broke plain evolve
@@ -69,6 +70,108 @@ unwind:
     url: https://github.com/python-attrs/attrs/blob/83d3cd70f90a3f4d19ee8b508e58d1c58821c0ad/CHANGELOG.rst
     file: CHANGELOG-21.2.0.md
     quote: We had to revert the recursive feature for ``attr.evolve()`` because it broke some use-cases -- sorry!
+illustration:
+  file: illustration.svg
+  label: evolve builds changes, checks nested values with has, then calls cls with them
+  scenes:
+  - key: before
+    label: Before the change
+    when: before_call
+    hide: []
+    steps:
+    - title: Unchanged fields are copied in
+      text: For each field not in the changes, the old value is read from the instance and stored in the changes.
+      cite:
+        path: src/attr/_funcs.py
+        side: old
+        text: changes[init_name] = getattr(inst, attr_name)
+      lit:
+      - evolve
+      - changes
+      - w3
+      warn: []
+    - title: The changes go to the class
+      text: The class is called with the changes as given, so a supplied value replaces the field value as it is.
+      cite:
+        path: src/attr/_funcs.py
+        side: old
+        text: return cls(**changes)
+      lit:
+      - changes
+      - cls
+      - w4
+      warn: []
+  - key: after
+    label: After the change
+    when: before_call
+    hide: []
+    steps:
+    - title: The old value is read first
+      text: The current field value is now read before the check on the changes.
+      cite:
+        path: src/attr/_funcs.py
+        side: new
+        text: value = getattr(inst, attr_name)
+      lit:
+      - evolve
+      - caller
+      - w1
+      warn: []
+    - title: A supplied change meets has
+      text: When the field is in the changes, has checks whether the current value is an attrs instance.
+      cite:
+        path: src/attr/_funcs.py
+        side: new
+        text: 'elif has(value):'
+      lit:
+      - evolve
+      - has
+      - w2
+      warn: []
+    - title: Nested value is evolved
+      text: The supplied change is unpacked with ** into a recursive evolve on the current value, and the result is stored.
+      cite:
+        path: src/attr/_funcs.py
+        side: new
+        text: changes[init_name] = evolve(value, **changes[init_name])
+      lit:
+      - has
+      - changes
+      - w3
+      warn: []
+    - title: The class is called
+      text: The class is called with the changes, now holding evolved nested values.
+      cite:
+        path: src/attr/_funcs.py
+        side: new
+        text: return cls(**changes)
+      lit:
+      - changes
+      - cls
+      - w4
+      warn: []
+  - key: unwind-2
+    label: Nested instance passed
+    when: after_call
+    hide: []
+    steps:
+    - title: The ** unpacking gets a non-mapping
+      text: When the change for a field is itself an attrs instance, has(value) is true and ** is applied to it. The test
+        failed with a TypeError.
+      cite:
+        path: src/attr/_funcs.py
+        side: new
+        text: changes[init_name] = evolve(value, **changes[init_name])
+      lit:
+      - evolve
+      - has
+      - changes
+      - w2
+      - w3
+      - changes-after
+      warn:
+      - changes
+      - changes-after
 provenance:
   kind: adapted
   source_label: python-attrs/attrs pull request 759
