@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 336">
+  <title>Flow of a request path through request_url, with and without the leading // rewrite</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="test" class="node">
+    <rect x="48" y="8" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="30">a.request_url(p, {})</text>
+    <text class="detail" x="60" y="47">test with url ending //v:h</text>
+    <text id="test-after" class="detail after-call" x="60" y="62">same test failed at newest change</text>
+  </g>
+  <g id="path" class="node">
+    <rect x="48" y="108" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="130">request.path_url</text>
+    <text class="detail" x="60" y="147">path of the prepared request</text>
+  </g>
+  <g id="rewrite" class="node">
+    <rect x="48" y="192" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="214">url.startswith("//")</text>
+    <text class="detail" x="60" y="231">leading // check in request_url</text>
+  </g>
+  <g id="url" class="node">
+    <rect x="48" y="276" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="298">url</text>
+    <text class="detail" x="60" y="315">value request_url goes on with</text>
+  </g>
+  <path id="w-test-path" class="wire" d="M180,76 L180,104" marker-end="url(#arrow)"/>
+  <path id="w-path-rewrite" class="wire" d="M180,160 L180,188" marker-end="url(#arrow)"/>
+  <path id="w-rewrite-url" class="wire" d="M180,244 L180,272" marker-end="url(#arrow)"/>
+</svg>

@@ -43,6 +43,7 @@ unwind:
     quote: 'Fixes issue #6711 where S3 presigned URLs with keys starting with ''/'' were incorrectly modified, breaking URL
       signatures.'
 - date: '2026-05-11'
+  scene: unwind-2
   kind: released
   tab: Released
   title: Released in Requests 2.34.0
@@ -53,6 +54,110 @@ unwind:
     url: https://github.com/psf/requests/blob/0b401c76b6e80a4eecf3c690085b2553f6e261ca/HISTORY.md
     file: HISTORY-v2.34.0.md
     quote: (#7315)
+illustration:
+  file: illustration.svg
+  label: Flow of a request path through request_url, with and without the leading // rewrite
+  scenes:
+  - key: before
+    label: 'Before: leading // is rewritten'
+    when: before_call
+    hide: []
+    steps:
+    - title: The test calls request_url
+      text: The test prepares a request whose path starts with //v:h. It passes that to request_url.
+      cite:
+        view: tests
+        text: assert "//v:h" == a.request_url(p, {})
+      lit:
+      - test
+      - w-test-path
+      warn: []
+    - title: url starts as request.path_url
+      text: request_url reads the path of the prepared request into url.
+      cite:
+        path: src/requests/adapters.py
+        side: old
+        text: url = request.path_url
+      lit:
+      - path
+      - url
+      - w-test-path
+      warn: []
+    - title: A leading // is checked for
+      text: The old code tests whether url starts with two slashes.
+      cite:
+        path: src/requests/adapters.py
+        side: old
+        text: 'if url.startswith("//"):  # Don''t confuse urllib3'
+      lit:
+      - path
+      - rewrite
+      - w-path-rewrite
+      warn: []
+    - title: The slashes are reduced to one
+      text: When the check matches, url is rebuilt with a single leading slash.
+      cite:
+        path: src/requests/adapters.py
+        side: old
+        text: url = f"/{url.lstrip('/')}"
+      lit:
+      - rewrite
+      - url
+      - w-rewrite-url
+      warn: []
+  - key: after
+    label: 'After: path_url unchanged'
+    when: before_call
+    hide: []
+    steps:
+    - title: The test calls request_url
+      text: The test prepares a request whose path starts with //v:h. It passes that to request_url.
+      cite:
+        view: tests
+        text: assert "//v:h" == a.request_url(p, {})
+      lit:
+      - test
+      - w-test-path
+      warn: []
+    - title: url is still request.path_url
+      text: request_url reads the path of the prepared request into url.
+      cite:
+        path: src/requests/adapters.py
+        side: new
+        text: url = request.path_url
+      lit:
+      - path
+      - url
+      - w-test-path
+      warn: []
+    - title: The //-check is gone
+      text: The two removed lines were the check and the rewrite, so url keeps the path as written.
+      cite:
+        path: src/requests/adapters.py
+        side: old
+        text: 'if url.startswith("//"):  # Don''t confuse urllib3'
+      lit:
+      - path
+      - url
+      warn: []
+  - key: unwind-2
+    label: Released in Requests 2.34.0
+    when: after_call
+    hide: []
+    steps:
+    - title: The test expects //v:h back
+      text: The test asserts that request_url returns //v:h. At the newest change to the function, the same test failed.
+      cite:
+        view: tests
+        text: assert "//v:h" == a.request_url(p, {})
+      lit:
+      - test
+      - path
+      - url
+      - test-after
+      warn:
+      - test
+      - test-after
 provenance:
   kind: adapted
   source_label: psf/requests pull request 7315
