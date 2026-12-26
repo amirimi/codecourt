@@ -1,5 +1,8 @@
 """The plan and the review on the owner's Claude subscription. The rulebook and instructions are the system prompt, and
-structured output holds each reply to its schema. A reply already in the cache is never asked for again."""
+structured output holds each reply to its schema. A reply already in the cache is never asked for again.
+
+Claude Code checks a reply against its schema only once it is written. Asked for the plan as one nested object, the model
+often left out that object's last brace, so it is asked for the plan's fields at the top level."""
 
 from __future__ import annotations
 
@@ -14,7 +17,7 @@ from pydantic import BaseModel
 
 from illustrator.adapters.cache import CachedReply, ResponseCache, digest
 from illustrator.domain.budget import PLAN_MAX_TOKENS, REVIEW_MAX_TOKENS
-from illustrator.domain.plan import PlanAnswer
+from illustrator.domain.plan import FlatPlanAnswer, PlanAnswer
 from illustrator.domain.policy import Policy
 from illustrator.domain.protocols import PlanBrief, PlanReply, ReviewBrief, ReviewReply, Usage
 from illustrator.domain.review import ReviewAnswers
@@ -44,6 +47,10 @@ def review_parts(brief: ReviewBrief) -> tuple[str, ...]:
     return brief.case, f"<plan>\n{brief.plan}\n</plan>"
 
 
+def read_plan(raw: str) -> PlanAnswer:
+    return FlatPlanAnswer.model_validate_json(raw).answer()
+
+
 def reply_key(policy: Policy, system: str, parts: tuple[str, ...], output: type[BaseModel], max_tokens: int) -> str:
     """The parts are hashed as the content blocks they were first sent in, so replies cached then still answer."""
     content = json.dumps([{"type": "text", "text": part} for part in parts], sort_keys=True)
@@ -59,21 +66,24 @@ class ClaudeModel:
     clock: Callable[[], float]
 
     def plan(self, brief: PlanBrief, seconds: float) -> PlanReply:
-        answer, usage = self.ask(brief.system, plan_parts(brief), PlanAnswer, PLAN_MAX_TOKENS, seconds)
+        answer, usage = self.ask(brief.system, plan_parts(brief), PlanAnswer, FlatPlanAnswer, read_plan, PLAN_MAX_TOKENS, seconds)
         return PlanReply(answer=answer, usage=usage)
 
     def review(self, brief: ReviewBrief, seconds: float) -> ReviewReply:
-        answers, usage = self.ask(brief.system, review_parts(brief), ReviewAnswers, REVIEW_MAX_TOKENS, seconds)
+        answers, usage = self.ask(brief.system, review_parts(brief), ReviewAnswers, ReviewAnswers, ReviewAnswers.model_validate_json, REVIEW_MAX_TOKENS, seconds)
         return ReviewReply(answers=answers, usage=usage)
 
-    def ask(self, system: str, parts: tuple[str, ...], output: type[Answer], max_tokens: int, seconds: float) -> tuple[Answer, Usage]:
-        key = reply_key(self.policy, system, parts, output, max_tokens)
+    def ask(self, system: str, parts: tuple[str, ...], kept: type[Answer], asked: type[BaseModel], read: Callable[[str], Answer], max_tokens: int, seconds: float) -> tuple[Answer, Usage]:
+        """The reply as `kept`, which names it in the cache. The model is asked for `asked`, and `read` turns one into
+        the other."""
+        key = reply_key(self.policy, system, parts, kept, max_tokens)
         cached = self.cache.get(key)
         if cached is not None:
-            return output.model_validate_json(cached.output), Usage(input_tokens=0, output_tokens=0, seconds=0.0)
+            return kept.model_validate_json(cached.output), Usage(input_tokens=0, output_tokens=0, seconds=0.0)
         started = self.clock()
         request = StructuredRequest(system=system, prompt="\n\n".join(parts), max_tokens=max_tokens, seconds=seconds)
-        reply = claude_code_reply(self.policy.routes.claude_code.model, self.policy.model.effort, request, output)
+        reply = claude_code_reply(self.policy.routes.claude_code.model, self.policy.model.effort, request, asked)
+        answer = read(reply.raw)
         usage = Usage(input_tokens=reply.tokens.sent(), output_tokens=reply.tokens.output, seconds=self.clock() - started)
-        self.cache.put(key, CachedReply(output=reply.raw, input_tokens=usage.input_tokens, output_tokens=usage.output_tokens))
-        return output.model_validate_json(reply.raw), usage
+        self.cache.put(key, CachedReply(output=answer.model_dump_json(), input_tokens=usage.input_tokens, output_tokens=usage.output_tokens))
+        return answer, usage

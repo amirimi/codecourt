@@ -87,3 +87,26 @@ class PlanAnswer(Frozen):
     kind: Literal["plan", "undrawn"]
     plan: Plan | None
     undrawn: Undrawn | None
+
+
+class FlatPlanAnswer(Frozen):
+    """What the model returns: a plan, or the reason no drawing can follow the rules. Kind plan fills every field but
+    rule and reason. Kind undrawn fills rule and reason, and leaves the lists empty and the rest null."""
+
+    kind: Literal["plan", "undrawn"]
+    layout: Layout | None
+    label: str | None = Field(description="Names the drawing for a screen reader, at most 120 characters.")
+    parts: tuple[Part, ...] = Field(description="The boxes, at most 15.")
+    rows: tuple[Row, ...]
+    wires: tuple[Wire, ...] = Field(description="At most 18.")
+    scenes: tuple[Scene, ...]
+    rule: RuleId | None = Field(description="The rule that stops the drawing.")
+    reason: str | None
+
+    def answer(self) -> PlanAnswer:
+        plan, undrawn = None, None
+        if self.kind == "plan" and self.layout is not None and self.label is not None:
+            plan = Plan(layout=self.layout, label=self.label, parts=self.parts, rows=self.rows, wires=self.wires, scenes=self.scenes)
+        if self.kind == "undrawn" and self.rule is not None and self.reason is not None:
+            undrawn = Undrawn(rule=self.rule, reason=self.reason)
+        return PlanAnswer(kind=self.kind, plan=plan, undrawn=undrawn)
