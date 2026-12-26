@@ -10,6 +10,7 @@ from curator.adapters.codecourt_contract import Checkout, open_checkout
 from curator.adapters.model import Exchanger
 from curator.adapters.package_data import policy_file
 from curator.adapters.store import FileStore, WriterLock
+from curator.commands.build import MODEL_LIMITED_EXIT
 from curator.commands.building import build_function
 from curator.commands.records import build_outcome, current_hashes, run_manifest, start_run_from
 from curator.commands.wiring import (
@@ -25,13 +26,13 @@ from curator.commands.wiring import (
     stored_world_adapters,
 )
 from curator.domain.contracts import ModelRoute
-from curator.domain.evals import EvalInputs, EvalRefused, against
+from curator.domain.evals import EvalInputs, EvalRefused, EvalReport, against
 from curator.domain.families import REGISTRY
 from curator.domain.policy import Policy, load_policy
 from curator.domain.runs import RunManifest
 from curator.services.eval import BuildRun, Builder, EvalPlan, against_lines, complete_eval, eval_lines, run_eval
 from curator.services.funnel import FunctionReport
-from curator.services.ports import ReplayMiss
+from curator.services.ports import ModelLimited, ReplayMiss
 
 
 def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, model: Exchanger | None) -> Builder:
@@ -53,10 +54,12 @@ def eval_builder(checkout: Checkout, policy: Policy, original: RunManifest, mode
             for function in original.functions:
                 reports.append(build_function(adapters, profile_key, function, tree, cap - sum(report.cost() for report in reports), start.id))
         except ReplayMiss as missed:
-            return BuildRun(run=start.id, manifest=None, missed=str(missed))
+            return BuildRun(run=start.id, manifest=None, missed=str(missed), limited=None)
+        except ModelLimited as limited:
+            return BuildRun(run=start.id, manifest=None, missed=None, limited=limited.resets)
         manifest = run_manifest(start, build_outcome(profile_key, cap, tuple(reports), (), None), adapters.mode(), at, policy, checkout, tree, store.calls(start.id), adapters.closed)
         store.write_manifest(manifest)
-        return BuildRun(run=start.id, manifest=manifest, missed=None)
+        return BuildRun(run=start.id, manifest=manifest, missed=None, limited=None)
 
     return build
 
@@ -118,6 +121,13 @@ def build_target(store: FileStore, run_id: str) -> str:
     return f"{manifest.profile} {', '.join(manifest.functions)}"
 
 
+def eval_exit(report: EvalReport) -> int:
+    """`MODEL_LIMITED_EXIT` when the model's usage limit left builds for `--complete`."""
+    if any(build.state == "model_limited" for build in report.builds):
+        return MODEL_LIMITED_EXIT
+    return 0
+
+
 def run_complete(store: FileStore, arguments: argparse.Namespace) -> int:
     if arguments.spend is None:
         raise CommandStopped("--complete spends money beyond the eval's cap, so give it --spend <dollars>")
@@ -128,7 +138,7 @@ def run_complete(store: FileStore, arguments: argparse.Namespace) -> int:
         plan = eval_plan(store, arguments, report.inputs.source, report.inputs.runs, report.inputs.live)
         completed = complete_eval(plan, report, arguments.spend)
     print("\n".join(eval_lines(completed)))
-    return 0
+    return eval_exit(completed)
 
 
 def run_new_eval(store: FileStore, arguments: argparse.Namespace) -> int:
@@ -143,7 +153,7 @@ def run_new_eval(store: FileStore, arguments: argparse.Namespace) -> int:
             spend = plan.original.cap_usd * arguments.runs
         report = run_eval(plan, store.new_eval_id(utc_now()), spend, utc_now())
     print("\n".join(eval_lines(report)))
-    return 0
+    return eval_exit(report)
 
 
 def run_eval_command(arguments: argparse.Namespace) -> int:

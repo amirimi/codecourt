@@ -10,6 +10,7 @@ from curator.adapters.model import Exchange, OpenRouterModel, RecordedModel, con
 from curator.adapters.store import FileStore
 from curator.domain.contracts import Usage
 from curator.domain.drafts import BlindFinding, BlindReview
+from curator.domain.policy import Price
 from curator.services.ports import ModelOutputInvalid, ModelRequest, ReplayMiss
 
 
@@ -34,11 +35,14 @@ class Failing:
     route = "openrouter"
 
     def exchange(self, request, output):
-        raise ModelOutputInvalid("the stage passed its 10 seconds")
+        raise ModelOutputInvalid("the stage passed its 10 seconds", "timed_out")
+
+
+PRICE = Price(input_per_million=2.0, output_per_million=10.0, cache_read_per_million=0.1, cache_write_per_million=2.5)
 
 
 def recorded(store, live):
-    return RecordedModel(store=store, live=live, run_id="run1", model_policy_sha256="p" * 64, model_id="anthropic/claude-sonnet-5.5", now=lambda: SENT)
+    return RecordedModel(store=store, live=live, run_id="run1", model_policy_sha256="p" * 64, model_id="anthropic/claude-sonnet-5.5", price=PRICE, now=lambda: SENT)
 
 
 def test_a_reply_is_recorded_once_and_replayed_from_the_store_alone(tmp_path):

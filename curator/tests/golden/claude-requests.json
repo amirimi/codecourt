@@ -1,0 +1,775 @@
+{
+ "editorial": {
+  "effort": "medium",
+  "environment": [
+   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+   "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+   "CLAUDE_CODE_MAX_RETRIES",
+   "CLAUDE_CODE_OAUTH_TOKEN",
+   "CLAUDE_CONFIG_DIR",
+   "HOME",
+   "MAX_STRUCTURED_OUTPUT_RETRIES",
+   "PATH"
+  ],
+  "max_tokens": "2000",
+  "model": "claude-sonnet-5-5",
+  "schema": {
+   "$defs": {
+    "EditorialFlag": {
+     "additionalProperties": false,
+     "properties": {
+      "flag": {
+       "enum": [
+        "question_unclear",
+        "answer_given_away",
+        "options_overlap",
+        "no_stake",
+        "payoff_restates",
+        "incoherent_order"
+       ],
+       "title": "Flag"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      },
+      "text": {
+       "title": "Text",
+       "type": "string"
+      }
+     },
+     "required": [
+      "flag",
+      "text"
+     ],
+     "title": "EditorialFlag",
+     "type": "object"
+    }
+   },
+   "additionalProperties": false,
+   "properties": {
+    "flags": {
+     "items": {
+      "$ref": "#/$defs/EditorialFlag"
+     },
+     "title": "Flags",
+     "type": "array"
+    },
+    "schema_version": {
+     "const": 1,
+     "description": "{default: 1}",
+     "title": "Schema Version"
+    }
+   },
+   "required": [
+    "flags"
+   ],
+   "title": "EditorialAnswer",
+   "type": "object"
+  },
+  "system": "the rules of editorial",
+  "user": "the brief of editorial\n\n\n\nthe repair"
+ },
+ "frame": {
+  "effort": "medium",
+  "environment": [
+   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+   "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+   "CLAUDE_CODE_MAX_RETRIES",
+   "CLAUDE_CODE_OAUTH_TOKEN",
+   "CLAUDE_CONFIG_DIR",
+   "HOME",
+   "MAX_STRUCTURED_OUTPUT_RETRIES",
+   "PATH"
+  ],
+  "max_tokens": "12000",
+  "model": "claude-sonnet-5-5",
+  "schema": {
+   "$defs": {
+    "FrameDraftOption": {
+     "additionalProperties": false,
+     "description": "One option as the frame stage returns it: three labels and three details, best first, for a role code offered.\nCode supplies the hunks a narrower option keeps and the words a request quotes.",
+     "properties": {
+      "cites": {
+       "items": {
+        "$ref": "#/$defs/LineCite"
+       },
+       "title": "Cites",
+       "type": "array"
+      },
+      "details": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Details",
+       "type": "array"
+      },
+      "grounding": {
+       "enum": [
+        "proposed_change",
+        "existing_code",
+        "participant",
+        "counterfactual"
+       ],
+       "title": "Grounding"
+      },
+      "labels": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Labels",
+       "type": "array"
+      },
+      "role": {
+       "title": "Role",
+       "type": "string"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      }
+     },
+     "required": [
+      "role",
+      "labels",
+      "details",
+      "grounding",
+      "cites"
+     ],
+     "title": "FrameDraftOption",
+     "type": "object"
+    },
+    "LineCite": {
+     "additionalProperties": false,
+     "properties": {
+      "excerpt": {
+       "description": "The excerpt's label exactly as its code block's label attribute gives it, such as a file's short name or a view's name. Never the line's text.",
+       "title": "Excerpt",
+       "type": "string"
+      },
+      "line": {
+       "description": "The line number printed at the start of the cited line.",
+       "title": "Line",
+       "type": "integer"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      },
+      "side": {
+       "description": "before or after, as the code block's side attribute gives it. A view has only after.",
+       "enum": [
+        "before",
+        "after"
+       ],
+       "title": "Side"
+      }
+     },
+     "required": [
+      "excerpt",
+      "side",
+      "line"
+     ],
+     "title": "LineCite",
+     "type": "object"
+    }
+   },
+   "additionalProperties": false,
+   "description": "What the frame stage returns: three candidates for every slot, best first, and the options. Code keeps the first\ncandidate of each slot that passes its checks.",
+   "properties": {
+    "areas": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Areas",
+     "type": "array"
+    },
+    "contexts": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Contexts",
+     "type": "array"
+    },
+    "options": {
+     "items": {
+      "$ref": "#/$defs/FrameDraftOption"
+     },
+     "title": "Options",
+     "type": "array"
+    },
+    "schema_version": {
+     "const": 1,
+     "description": "{default: 1}",
+     "title": "Schema Version"
+    },
+    "situations": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Situations",
+     "type": "array"
+    },
+    "topics": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Topics",
+     "type": "array"
+    }
+   },
+   "required": [
+    "topics",
+    "areas",
+    "situations",
+    "contexts",
+    "options"
+   ],
+   "title": "FrameReply",
+   "type": "object"
+  },
+  "system": "the rules of frame",
+  "user": "the brief of frame\n\n\n\nthe repair"
+ },
+ "journey_copy": {
+  "effort": "medium",
+  "environment": [
+   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+   "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+   "CLAUDE_CODE_MAX_RETRIES",
+   "CLAUDE_CODE_OAUTH_TOKEN",
+   "CLAUDE_CONFIG_DIR",
+   "HOME",
+   "MAX_STRUCTURED_OUTPUT_RETRIES",
+   "PATH"
+  ],
+  "max_tokens": "4000",
+  "model": "claude-sonnet-5-5",
+  "schema": {
+   "additionalProperties": false,
+   "properties": {
+    "destination": {
+     "title": "Destination",
+     "type": "string"
+    },
+    "introduction": {
+     "title": "Introduction",
+     "type": "string"
+    },
+    "schema_version": {
+     "const": 1,
+     "description": "{default: 1}",
+     "title": "Schema Version"
+    },
+    "search_description": {
+     "title": "Search Description",
+     "type": "string"
+    },
+    "search_title": {
+     "title": "Search Title",
+     "type": "string"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    }
+   },
+   "required": [
+    "title",
+    "destination",
+    "introduction",
+    "search_title",
+    "search_description"
+   ],
+   "title": "JourneyDraft",
+   "type": "object"
+  },
+  "system": "the rules of journey_copy",
+  "user": "the brief of journey_copy\n\n\n\nthe repair"
+ },
+ "reveal": {
+  "effort": "medium",
+  "environment": [
+   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+   "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+   "CLAUDE_CODE_MAX_RETRIES",
+   "CLAUDE_CODE_OAUTH_TOKEN",
+   "CLAUDE_CONFIG_DIR",
+   "HOME",
+   "MAX_STRUCTURED_OUTPUT_RETRIES",
+   "PATH"
+  ],
+  "max_tokens": "16000",
+  "model": "claude-sonnet-5-5",
+  "schema": {
+   "$defs": {
+    "DraftSentence": {
+     "additionalProperties": false,
+     "properties": {
+      "claims": {
+       "items": {
+        "type": "integer"
+       },
+       "title": "Claims",
+       "type": "array"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      },
+      "template": {
+       "title": "Template",
+       "type": "string"
+      }
+     },
+     "required": [
+      "template",
+      "claims"
+     ],
+     "title": "DraftSentence",
+     "type": "object"
+    },
+    "LineCite": {
+     "additionalProperties": false,
+     "properties": {
+      "excerpt": {
+       "description": "The excerpt's label exactly as its code block's label attribute gives it, such as a file's short name or a view's name. Never the line's text.",
+       "title": "Excerpt",
+       "type": "string"
+      },
+      "line": {
+       "description": "The line number printed at the start of the cited line.",
+       "title": "Line",
+       "type": "integer"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      },
+      "side": {
+       "description": "before or after, as the code block's side attribute gives it. A view has only after.",
+       "enum": [
+        "before",
+        "after"
+       ],
+       "title": "Side"
+      }
+     },
+     "required": [
+      "excerpt",
+      "side",
+      "line"
+     ],
+     "title": "LineCite",
+     "type": "object"
+    },
+    "RevealBeat": {
+     "additionalProperties": false,
+     "properties": {
+      "aside": {
+       "items": {
+        "$ref": "#/$defs/DraftSentence"
+       },
+       "title": "Aside",
+       "type": "array"
+      },
+      "beat": {
+       "title": "Beat",
+       "type": "string"
+      },
+      "cites": {
+       "items": {
+        "$ref": "#/$defs/LineCite"
+       },
+       "title": "Cites",
+       "type": "array"
+      },
+      "quote_first": {
+       "title": "Quote First",
+       "type": "integer"
+      },
+      "quote_last": {
+       "title": "Quote Last",
+       "type": "integer"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      },
+      "tab": {
+       "items": {
+        "$ref": "#/$defs/DraftSentence"
+       },
+       "title": "Tab",
+       "type": "array"
+      },
+      "text": {
+       "items": {
+        "$ref": "#/$defs/DraftSentence"
+       },
+       "title": "Text",
+       "type": "array"
+      },
+      "title": {
+       "items": {
+        "$ref": "#/$defs/DraftSentence"
+       },
+       "title": "Title",
+       "type": "array"
+      }
+     },
+     "required": [
+      "beat",
+      "tab",
+      "title",
+      "text",
+      "aside",
+      "quote_first",
+      "quote_last",
+      "cites"
+     ],
+     "title": "RevealBeat",
+     "type": "object"
+    },
+    "RevealResponse": {
+     "additionalProperties": false,
+     "properties": {
+      "role": {
+       "title": "Role",
+       "type": "string"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      },
+      "sentences": {
+       "items": {
+        "$ref": "#/$defs/DraftSentence"
+       },
+       "title": "Sentences",
+       "type": "array"
+      }
+     },
+     "required": [
+      "role",
+      "sentences"
+     ],
+     "title": "RevealResponse",
+     "type": "object"
+    }
+   },
+   "additionalProperties": false,
+   "properties": {
+    "beats": {
+     "items": {
+      "$ref": "#/$defs/RevealBeat"
+     },
+     "title": "Beats",
+     "type": "array"
+    },
+    "payoff": {
+     "items": {
+      "$ref": "#/$defs/DraftSentence"
+     },
+     "title": "Payoff",
+     "type": "array"
+    },
+    "responses": {
+     "items": {
+      "$ref": "#/$defs/RevealResponse"
+     },
+     "title": "Responses",
+     "type": "array"
+    },
+    "schema_version": {
+     "const": 1,
+     "description": "{default: 1}",
+     "title": "Schema Version"
+    }
+   },
+   "required": [
+    "beats",
+    "responses",
+    "payoff"
+   ],
+   "title": "RevealAnswer",
+   "type": "object"
+  },
+  "system": "the rules of reveal",
+  "user": "the brief of reveal\n\n\n\nthe repair"
+ },
+ "review_blind": {
+  "effort": "medium",
+  "environment": [
+   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+   "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+   "CLAUDE_CODE_MAX_RETRIES",
+   "CLAUDE_CODE_OAUTH_TOKEN",
+   "CLAUDE_CONFIG_DIR",
+   "HOME",
+   "MAX_STRUCTURED_OUTPUT_RETRIES",
+   "PATH"
+  ],
+  "max_tokens": "6000",
+  "model": "claude-sonnet-5-5",
+  "schema": {
+   "$defs": {
+    "BlindFinding": {
+     "additionalProperties": false,
+     "properties": {
+      "cites": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Cites",
+       "type": "array"
+      },
+      "note": {
+       "title": "Note",
+       "type": "string"
+      },
+      "rule": {
+       "enum": [
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5"
+       ],
+       "title": "Rule"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      },
+      "verdict": {
+       "enum": [
+        "yes",
+        "no",
+        "unsure"
+       ],
+       "title": "Verdict"
+      }
+     },
+     "required": [
+      "rule",
+      "verdict",
+      "cites",
+      "note"
+     ],
+     "title": "BlindFinding",
+     "type": "object"
+    }
+   },
+   "additionalProperties": false,
+   "properties": {
+    "findings": {
+     "items": {
+      "$ref": "#/$defs/BlindFinding"
+     },
+     "title": "Findings",
+     "type": "array"
+    },
+    "schema_version": {
+     "const": 1,
+     "description": "{default: 1}",
+     "title": "Schema Version"
+    }
+   },
+   "required": [
+    "findings"
+   ],
+   "title": "BlindReview",
+   "type": "object"
+  },
+  "system": "the rules of review_blind",
+  "user": "the brief of review_blind\n\n\n\nthe repair"
+ },
+ "review_reveal": {
+  "effort": "medium",
+  "environment": [
+   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+   "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+   "CLAUDE_CODE_MAX_RETRIES",
+   "CLAUDE_CODE_OAUTH_TOKEN",
+   "CLAUDE_CONFIG_DIR",
+   "HOME",
+   "MAX_STRUCTURED_OUTPUT_RETRIES",
+   "PATH"
+  ],
+  "max_tokens": "8000",
+  "model": "claude-sonnet-5-5",
+  "schema": {
+   "$defs": {
+    "RevealFinding": {
+     "additionalProperties": false,
+     "properties": {
+      "cites": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Cites",
+       "type": "array"
+      },
+      "note": {
+       "title": "Note",
+       "type": "string"
+      },
+      "rule": {
+       "enum": [
+        "U1",
+        "U2",
+        "U3",
+        "U4",
+        "U5"
+       ],
+       "title": "Rule"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      },
+      "verdict": {
+       "enum": [
+        "yes",
+        "no",
+        "unsure"
+       ],
+       "title": "Verdict"
+      }
+     },
+     "required": [
+      "rule",
+      "verdict",
+      "cites",
+      "note"
+     ],
+     "title": "RevealFinding",
+     "type": "object"
+    },
+    "SentenceVerdict": {
+     "additionalProperties": false,
+     "properties": {
+      "claims": {
+       "items": {
+        "type": "integer"
+       },
+       "title": "Claims",
+       "type": "array"
+      },
+      "note": {
+       "title": "Note",
+       "type": "string"
+      },
+      "schema_version": {
+       "const": 1,
+       "description": "{default: 1}",
+       "title": "Schema Version"
+      },
+      "sentence": {
+       "description": "The sentence's label exactly as listed, such as S3. Never the sentence's text.",
+       "title": "Sentence",
+       "type": "string"
+      },
+      "verdict": {
+       "enum": [
+        "yes",
+        "no",
+        "unsure"
+       ],
+       "title": "Verdict"
+      }
+     },
+     "required": [
+      "sentence",
+      "verdict",
+      "claims",
+      "note"
+     ],
+     "title": "SentenceVerdict",
+     "type": "object"
+    }
+   },
+   "additionalProperties": false,
+   "properties": {
+    "findings": {
+     "items": {
+      "$ref": "#/$defs/RevealFinding"
+     },
+     "title": "Findings",
+     "type": "array"
+    },
+    "schema_version": {
+     "const": 1,
+     "description": "{default: 1}",
+     "title": "Schema Version"
+    },
+    "sentences": {
+     "items": {
+      "$ref": "#/$defs/SentenceVerdict"
+     },
+     "title": "Sentences",
+     "type": "array"
+    }
+   },
+   "required": [
+    "sentences",
+    "findings"
+   ],
+   "title": "RevealReview",
+   "type": "object"
+  },
+  "system": "the rules of review_reveal",
+  "user": "the brief of review_reveal\n\n\n\nthe repair"
+ },
+ "search_copy": {
+  "effort": "medium",
+  "environment": [
+   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+   "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+   "CLAUDE_CODE_MAX_RETRIES",
+   "CLAUDE_CODE_OAUTH_TOKEN",
+   "CLAUDE_CONFIG_DIR",
+   "HOME",
+   "MAX_STRUCTURED_OUTPUT_RETRIES",
+   "PATH"
+  ],
+  "max_tokens": "4000",
+  "model": "claude-sonnet-5-5",
+  "schema": {
+   "additionalProperties": false,
+   "properties": {
+    "description": {
+     "title": "Description",
+     "type": "string"
+    },
+    "schema_version": {
+     "const": 1,
+     "description": "{default: 1}",
+     "title": "Schema Version"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    }
+   },
+   "required": [
+    "title",
+    "description"
+   ],
+   "title": "SearchEntry",
+   "type": "object"
+  },
+  "system": "the rules of search_copy",
+  "user": "the brief of search_copy\n\n\n\nthe repair"
+ }
+}

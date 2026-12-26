@@ -18,7 +18,7 @@ from typing import Literal
 from curator.domain.contracts import Frozen
 from curator.domain.runs import CitationRecord, JourneyRecord, RunManifest, SlotRecord
 
-BuildState = Literal["complete", "spent_out", "store_miss"]
+BuildState = Literal["complete", "spent_out", "store_miss", "model_limited"]
 DifferenceKind = Literal["added", "removed", "changed", "reordered", "narrowed", "widened"]
 Verdict = Literal["agree", "disagree", "incomplete"]
 Standing = Literal["stable", "moved", "unsettled"]

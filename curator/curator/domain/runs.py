@@ -12,6 +12,7 @@ from curator.domain.contracts import Frozen, ModelRoute, Usage
 RunCommand = Literal["build", "run", "replay", "record reference", "deliver"]
 RunMode = Literal["live", "replay", "live_model"]
 TraceStage = Literal["table", "seed", "build", "written"]
+FailureKind = Literal["refused", "truncated", "schema_broken", "timed_out", "connection_lost", "unavailable", "unreadable"]
 
 
 class CandidateRecord(Frozen):
@@ -94,8 +95,9 @@ class JourneyRecord(Frozen):
 class ModelCall(Frozen):
     """One request sent to the live model: its stage, the block its cached prefix holds and that prefix's SHA-256, when
     it was sent, the route it went by, and what it cost with its cache figures and provider. `answered` is false for a
-    request that failed after it was sent and may still be billed. A request recorded before routes went by
-    OpenRouter."""
+    request that failed after it was sent, and `failure` names how. Its usage is what the reply reported, or the
+    request's reservation when it reported none. A request recorded before routes went by OpenRouter, and a failure
+    recorded before failures were named has no kind and no cost."""
 
     stage: str
     block: str
@@ -104,6 +106,7 @@ class ModelCall(Frozen):
     answered: bool
     usage: Usage
     route: ModelRoute = "openrouter"
+    failure: FailureKind | None = None
 
 
 class CaseRecord(Frozen):

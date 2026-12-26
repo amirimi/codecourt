@@ -20,6 +20,7 @@ from curator.domain.families import REGISTRY
 from curator.adapters.package_data import policy_file
 from curator.domain.runs import RunManifest
 from curator.services.eval import BuildRun, EvalPlan, run_eval
+from curator.services.ports import ModelLimited, ModelOutputInvalid
 from curator.services.reference import REFERENCE, reference_tree
 from tests.acceptance.test_reference_build import FROZEN
 from tests.stub_model import FrozenReplies, Edit, unchanged
@@ -129,6 +130,33 @@ def test_a_stub_model_that_differs_by_build_makes_the_report_name_each_differenc
     assert ("outcome", "changed") in second and ("decisions", "removed") in second
     assert {(field, kind) for field, kind, _, _ in third} == {("slot option:accept.response claims", "added"), ("slot option:accept.response claims", "removed")}
     assert report.spent_usd > 0 and report.attempts[0].cap_usd == 0.75
+
+
+def raising(at: str, failed: Exception) -> Edit:
+    def edit(stage: str, raw: str) -> str:
+        if stage == at:
+            raise failed
+        return raw
+
+    return edit
+
+
+def test_a_build_the_usage_limit_stops_partway_keeps_its_spend_and_the_eval_starts_no_other(source, tmp_path):
+    policy = load_policy(policy_file(), REGISTRY)
+    edits: dict[int, Edit] = {1: raising("editorial", ModelOutputInvalid("the editorial stage passed its 60 seconds", "timed_out")), 2: raising("reveal", ModelLimited("4:20am"))}
+
+    def builder(number: int, store: FileStore, tree: Path, cap: float) -> BuildRun:
+        stub = FrozenReplies(source=FileStore(FROZEN), model_policy_sha256=model_policy_sha256(policy), model_id=policy.model.id, edit=edits[number])
+        return eval_builder(source.codecourt, policy, source.run, stub)(number, store, tree, cap)
+
+    plan = EvalPlan(source=source.store, original=source.run, inputs=current_inputs(source.run.id, 3, True, policy), builder=builder, reports=tmp_path)
+    report = run_eval(plan, "eval-limited", 0.75, CREATED)
+    unread, limited, unstarted = report.builds
+    assert [build.state for build in report.builds] == ["complete", "model_limited", "model_limited"]
+    assert [(journey.outcome, journey.stopped, journey.stage) for journey in unread.journeys] == [("stopped", "editorial_unread", "editorial")]
+    assert any(stage.stage == "editorial:possibly_billed" and stage.cost_usd > 0 for stage in unread.stages)
+    assert limited.detail == "the model's usage limit resets 4:20am" and limited.run is not None and limited.spent_usd > 0
+    assert unstarted.run is None and unstarted.detail.startswith("not started")
 
 
 def test_complete_refuses_without_a_spend(source, replayed, capsys):

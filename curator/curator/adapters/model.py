@@ -12,7 +12,7 @@ cache reads and writes included, and record its cache reads, cache writes and pr
 price is the list price of plan quota, never a bill. The recording adapter keys each request as section
 4 says, by stage, input hashes, policy hash, prompt hash and model id, stores the reply's bytes as received under that
 key, and answers a repeated request from the store alone, so replay needs no network. Every request it sends to the
-live model is journalled with its cached block, when it was sent and what it cost.
+live model is journalled with its cached block, when it was sent and what it cost, and a failed one with how it failed.
 """
 
 from __future__ import annotations
@@ -34,16 +34,18 @@ from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 
 from curator.domain.contracts import Frozen, ModelProvider, ModelRoute, Usage
 from curator.domain.policy import ModelPolicy, Price, RoutingPolicy
-from curator.domain.runs import ModelCall
-from curator.services.ports import Answer, ModelLimited, ModelOutputInvalid, ModelRefused, ModelRequest, ReplayMiss, Store
+from curator.domain.runs import FailureKind, ModelCall
+from curator.services.charging import failed_usage
+from curator.services.ports import Answer, ModelFailed, ModelLimited, ModelOutputInvalid, ModelRefused, ModelRequest, ReplayMiss, Store
 
 
 CONNECT_SECONDS = 10.0
 SILENCE_SECONDS = 60.0
 TRANSIENT_STATUS = 500
 USAGE_LIMIT = re.compile(r"hit your .*?limit\W+resets (?P<resets>[^(\n]+)")
+TRUNCATED = re.compile(r"exceeded the .*output token maximum")
+RETRIES_SPENT = "error_max_structured_output_retries"
 PROVIDER_PREFIXES: tuple[tuple[str, ModelProvider], ...] = (("msg_vrtx_", "google-vertex"), ("msg_bdrk_", "amazon-bedrock"), ("msg_", "anthropic"))
-POSSIBLY_BILLED = Usage(requests=1, bytes=0, input_tokens=0, output_tokens=0, seconds=0.0, sandbox_seconds=0.0, cost_usd=0.0)
 
 
 class Exchange(Frozen):
@@ -120,20 +122,19 @@ def reply_text(message: ParsedBetaMessage[Answer]) -> str:
     return "".join(block.text for block in message.content if block.type == "text")
 
 
-def checked(message: ParsedBetaMessage[Answer], output: type[Answer]) -> str:
+def check_message(message: ParsedBetaMessage[Answer], raw: str, output: type[Answer], usage: Usage) -> None:
     if message.stop_reason == "refusal":
-        raise ModelRefused("the model declined the request")
+        raise ModelRefused("the model declined the request", usage)
     if message.stop_reason == "max_tokens":
-        raise ModelOutputInvalid("the reply ran out of tokens before it was complete")
-    return valid(reply_text(message), output)
+        raise ModelOutputInvalid("the reply ran out of tokens before it was complete", "truncated", usage)
+    check_schema(raw, output, usage)
 
 
-def valid(raw: str, output: type[Answer]) -> str:
+def check_schema(raw: str, output: type[Answer], usage: Usage) -> None:
     try:
         output.model_validate_json(raw)
     except ValidationError as invalid:
-        raise ModelOutputInvalid(f"the reply broke its {output.__name__} schema: {invalid.errors()[0]['msg']}") from invalid
-    return raw
+        raise ModelOutputInvalid(f"the reply broke its {output.__name__} schema: {invalid.errors()[0]['msg']}", "schema_broken", usage) from invalid
 
 
 @dataclass(frozen=True)
@@ -148,12 +149,14 @@ class OpenRouterModel:
     def exchange(self, request: ModelRequest, output: type[Answer]) -> Exchange:
         started = self.clock()
         message = self.stream(request, output, started)
-        usage = message.usage
-        raw = checked(message, output)
+        raw = reply_text(message)
         seconds = self.clock() - started
-        cache_read = usage.cache_read_input_tokens or 0
-        cache_write = usage.cache_creation_input_tokens or 0
-        return Exchange(raw=raw, usage=priced(self.price, raw, usage.input_tokens, cache_read, cache_write, usage.output_tokens, seconds, reply_provider(message.id)))
+        counted = message.usage
+        cache_read = counted.cache_read_input_tokens or 0
+        cache_write = counted.cache_creation_input_tokens or 0
+        usage = priced(self.price, raw, counted.input_tokens, cache_read, cache_write, counted.output_tokens, seconds, reply_provider(message.id))
+        check_message(message, raw, output, usage)
+        return Exchange(raw=raw, usage=usage)
 
     def stream(self, request: ModelRequest, output: type[Answer], started: float) -> ParsedBetaMessage[Answer]:
         timeout = anthropic.Timeout(request.seconds, read=SILENCE_SECONDS, connect=CONNECT_SECONDS)
@@ -169,18 +172,18 @@ class OpenRouterModel:
             ) as stream:
                 for _event in stream:
                     if self.clock() - started > request.seconds:
-                        raise ModelOutputInvalid(f"the {request.stage} stage passed its {request.seconds:.0f} seconds")
+                        raise ModelOutputInvalid(f"the {request.stage} stage passed its {request.seconds:.0f} seconds", "timed_out")
                 return stream.get_final_message()
         except anthropic.APITimeoutError as silent:
-            raise ModelOutputInvalid(f"the stream sent nothing for {SILENCE_SECONDS:.0f} seconds") from silent
+            raise ModelOutputInvalid(f"the stream sent nothing for {SILENCE_SECONDS:.0f} seconds", "timed_out") from silent
         except anthropic.APIConnectionError as lost:
-            raise ModelOutputInvalid(f"the connection failed: {lost}") from lost
+            raise ModelOutputInvalid(f"the connection failed: {lost}", "connection_lost") from lost
         except anthropic.APIStatusError as error:
             if error.status_code == 429 or error.status_code >= TRANSIENT_STATUS:
-                raise ModelOutputInvalid(f"the API answered {error.status_code}") from error
+                raise ModelOutputInvalid(f"the API answered {error.status_code}", "unavailable") from error
             raise
         except ValidationError as invalid:
-            raise ModelOutputInvalid(f"the reply broke its schema: {invalid.errors()[0]['msg']}") from invalid
+            raise ModelOutputInvalid(f"the reply broke its schema: {invalid.errors()[0]['msg']}", "schema_broken") from invalid
 
     def ask(self, request: ModelRequest, output: type[Answer]) -> tuple[Answer, Usage]:
         found = self.exchange(request, output)
@@ -216,21 +219,37 @@ def cli_result(finished: subprocess.CompletedProcess[str]) -> CliResult:
         return CliResult.model_validate_json(finished.stdout)
     except ValidationError as unreadable:
         said = finished.stderr.strip()[:300] or "no result"
-        raise ModelOutputInvalid(f"claude exited {finished.returncode} with no JSON result: {said}") from unreadable
+        raise ModelOutputInvalid(f"claude exited {finished.returncode} with no JSON result: {said}", "unreadable") from unreadable
 
 
-def structured(found: CliResult, output: type[Answer]) -> str:
+def structured_text(found: CliResult) -> str:
+    if found.structured_output is None:
+        return ""
+    return json.dumps(found.structured_output, ensure_ascii=False)
+
+
+def error_kind(found: CliResult, said: str) -> FailureKind:
+    if TRUNCATED.search(said) is not None:
+        return "truncated"
+    if found.subtype == RETRIES_SPENT:
+        return "schema_broken"
+    return "unavailable"
+
+
+def check_result(found: CliResult, raw: str, output: type[Answer], usage: Usage) -> None:
     if found.stop_reason == "refusal":
-        raise ModelRefused("the model declined the request")
+        raise ModelRefused("the model declined the request", usage)
     limit = USAGE_LIMIT.search(found.result)
     if found.is_error and limit is not None:
         raise ModelLimited(limit["resets"].strip())
+    if found.stop_reason == "max_tokens":
+        raise ModelOutputInvalid("the reply ran out of tokens before it was complete", "truncated", usage)
     if found.is_error:
         said = "; ".join(found.errors) or found.result
-        raise ModelOutputInvalid(f"claude answered {found.subtype}: {said[:300]}")
+        raise ModelOutputInvalid(f"claude answered {found.subtype}: {said[:300]}", error_kind(found, said), usage)
     if found.structured_output is None:
-        raise ModelOutputInvalid("the reply carried no structured output")
-    return valid(json.dumps(found.structured_output, ensure_ascii=False), output)
+        raise ModelOutputInvalid("the reply carried no structured output", "schema_broken", usage)
+    check_schema(raw, output, usage)
 
 
 def prompt_text(request: ModelRequest) -> str:
@@ -255,10 +274,12 @@ class ClaudeCodeModel:
         started = self.clock()
         with tempfile.TemporaryDirectory(prefix="curator-claude-") as scratch:
             found = cli_result(self.run(request, output, Path(scratch)))
-        raw = structured(found, output)
-        usage = found.usage
+        raw = structured_text(found)
         seconds = self.clock() - started
-        return Exchange(raw=raw, usage=priced(self.price, raw, usage.input_tokens, usage.cache_read_input_tokens, usage.cache_creation_input_tokens, usage.output_tokens, seconds, "anthropic"))
+        counted = found.usage
+        usage = priced(self.price, raw, counted.input_tokens, counted.cache_read_input_tokens, counted.cache_creation_input_tokens, counted.output_tokens, seconds, "anthropic")
+        check_result(found, raw, output, usage)
+        return Exchange(raw=raw, usage=usage)
 
     def run(self, request: ModelRequest, output: type[Answer], scratch: Path) -> subprocess.CompletedProcess[str]:
         home, workdir = scratch / "home", scratch / "work"
@@ -278,7 +299,7 @@ class ClaudeCodeModel:
                 check=False,
             )
         except subprocess.TimeoutExpired as late:
-            raise ModelOutputInvalid(f"the {request.stage} stage passed its {request.seconds:.0f} seconds") from late
+            raise ModelOutputInvalid(f"the {request.stage} stage passed its {request.seconds:.0f} seconds", "timed_out") from late
 
     def arguments(self, output: type[Answer], rules: Path) -> list[str]:
         return [
@@ -339,14 +360,16 @@ def request_key(request: ModelRequest, output: type[Answer], model_policy_sha256
 @dataclass(frozen=True)
 class RecordedModel:
     """Answers a request recorded under its job key from the store, and otherwise asks the live model, when there is
-    one, and records the reply before returning it. A replay with no live model refuses an unrecorded request. `now`
-    stamps each request sent to the live model with the wall-clock time, which the cache's lifetime is measured in."""
+    one, and records the reply before returning it. A failed request is journalled at the usage it reported, or at its
+    reservation at `price`. A replay with no live model refuses an unrecorded request. `now` stamps each request sent to
+    the live model with the wall-clock time, which the cache's lifetime is measured in."""
 
     store: Store
     live: Exchanger | None
     run_id: str
     model_policy_sha256: str
     model_id: str
+    price: Price
     now: Callable[[], datetime]
 
     def ask(self, request: ModelRequest, output: type[Answer]) -> tuple[Answer, Usage]:
@@ -361,13 +384,13 @@ class RecordedModel:
         route = self.live.route
         try:
             exchanged = self.live.exchange(request, output)
-        except ModelOutputInvalid:
-            self.store.record_call(self.run_id, self.call(request, route, started, False, POSSIBLY_BILLED))
+        except ModelFailed as failed:
+            self.store.record_call(self.run_id, self.call(request, route, started, failed_usage(self.price, request, failed), failed.failure))
             raise
         stored = StoredReply(stage=request.stage, model=self.model_id, schema_name=output.__name__, raw=exchanged.raw, usage=exchanged.usage)
         self.store.commit_job(self.run_id, key, stored.model_dump_json())
-        self.store.record_call(self.run_id, self.call(request, route, started, True, exchanged.usage))
+        self.store.record_call(self.run_id, self.call(request, route, started, exchanged.usage, None))
         return output.model_validate_json(exchanged.raw), exchanged.usage
 
-    def call(self, request: ModelRequest, route: ModelRoute, started: datetime, answered: bool, usage: Usage) -> ModelCall:
-        return ModelCall(stage=request.stage, block=request.block, prefix_sha256=prefix_sha256(request), started_at=started, answered=answered, usage=usage, route=route)
+    def call(self, request: ModelRequest, route: ModelRoute, started: datetime, usage: Usage, failure: FailureKind | None) -> ModelCall:
+        return ModelCall(stage=request.stage, block=request.block, prefix_sha256=prefix_sha256(request), started_at=started, answered=failure is None, usage=usage, route=route, failure=failure)

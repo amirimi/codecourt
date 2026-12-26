@@ -36,15 +36,16 @@ class StageCost(Frozen):
 
 
 class EvalBuild(Frozen):
-    """One build of the eval as its latest attempt left it. `detail` names the stage a spent-out build stopped at, or
-    the question a store-miss build could not have answered. `misses` holds every prompt-cache miss among the build's
+    """One build of the eval as its latest attempt left it. `detail` names the stage a spent-out build stopped at,
+    the question a store-miss build could not have answered, or when the model's usage limit resets. A build the limit
+    kept from starting has no run. `misses` holds every prompt-cache miss among the build's
     live requests, with its cause."""
 
     build: int
     attempt: int
     state: BuildState
     detail: str
-    run: str
+    run: str | None
     spent_usd: float
     stages: tuple[StageCost, ...]
     journeys: tuple[JourneyRecord, ...]

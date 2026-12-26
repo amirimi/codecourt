@@ -3,7 +3,8 @@
 Each build copies the source store under `evals/<eval>/build-<n>/attempt-<k>/`, without its model replies when the
 model is live, restores the run's starting fixture tree beside the copy, and runs the run's build at a cap of the
 attempt's spend over its builds. A build that needed an answer the store lacks is a store miss, one that hit its cap is
-spent out, and any other is complete. The report goes into the source store and, as JSON, into the reports folder.
+spent out, one the model's usage limit stopped is limited, and any other is complete. No build starts after a
+limited one. The report goes into the source store and, as JSON, into the reports folder.
 `complete` reruns only the builds that did not complete, at a spend the owner gives again.
 """
 
@@ -28,12 +29,13 @@ SPENT_OUT = "budget_paused"
 
 @dataclass(frozen=True)
 class BuildRun:
-    """What one build left: the run it recorded, its manifest when it finished, and the question it could not have
-    answered when it stopped on a store miss."""
+    """What one build left: the run it recorded, its manifest when it finished, the question it could not have
+    answered when it stopped on a store miss, and when the model's usage limit resets when it stopped there."""
 
     run: str
     manifest: RunManifest | None
     missed: str | None
+    limited: str | None
 
 
 Builder = Callable[[int, FileStore, Path, float], BuildRun]
@@ -53,6 +55,8 @@ class EvalPlan:
 def build_state(ran: BuildRun) -> tuple[BuildState, str]:
     if ran.missed is not None:
         return "store_miss", ran.missed
+    if ran.limited is not None:
+        return "model_limited", f"the model's usage limit resets {ran.limited}"
     assert ran.manifest is not None, f"the build {ran.run} finished with a manifest"
     stopped = [journey for journey in ran.manifest.journeys if journey.stopped == SPENT_OUT]
     if stopped:
@@ -107,11 +111,24 @@ def eval_build(plan: EvalPlan, folder: Path, number: int, attempt: int, cap: flo
     return EvalBuild(build=number, attempt=attempt, state=state, detail=detail, run=ran.run, spent_usd=spent, stages=stages, journeys=journeys, misses=cache_misses(calls))
 
 
+def unstarted_build(number: int, attempt: int, limited: EvalBuild) -> EvalBuild:
+    """A build left for `--complete`, because the build before it met the model's usage limit."""
+    detail = limited.detail
+    if limited.run is not None:
+        detail = f"not started, {limited.detail}"
+    return EvalBuild(build=number, attempt=attempt, state="model_limited", detail=detail, run=None, spent_usd=0.0, stages=(), journeys=(), misses=())
+
+
 def attempt_builds(plan: EvalPlan, eval_id: str, numbers: tuple[int, ...], attempt: int, spend: float) -> tuple[tuple[EvalBuild, ...], EvalAttempt]:
     cap = spend / len(numbers)
     folder = plan.source.root / "evals" / eval_id
-    builds = tuple(eval_build(plan, folder, number, attempt, cap) for number in numbers)
-    return builds, EvalAttempt(attempt=attempt, builds=numbers, cap_usd=spend, spent_usd=sum(build.spent_usd for build in builds))
+    builds: list[EvalBuild] = []
+    for number in numbers:
+        if builds and builds[-1].state == "model_limited":
+            builds.append(unstarted_build(number, attempt, builds[-1]))
+            continue
+        builds.append(eval_build(plan, folder, number, attempt, cap))
+    return tuple(builds), EvalAttempt(attempt=attempt, builds=numbers, cap_usd=spend, spent_usd=sum(build.spent_usd for build in builds))
 
 
 def save(plan: EvalPlan, report: EvalReport) -> EvalReport:
@@ -158,7 +175,7 @@ def eval_lines(report: EvalReport) -> list[str]:
         detail = ""
         if build.detail:
             detail = f": {build.detail}"
-        lines.append(f"  build {build.build}\t{build.state}{detail}\t{build.spent_usd:.4f} US dollars\t{build.run}")
+        lines.append(f"  build {build.build}\t{build.state}{detail}\t{build.spent_usd:.4f} US dollars\t{build.run or 'no run'}")
     for build in report.builds:
         lines.extend(stage_line(build.build, stage) for stage in build.stages)
         lines.extend(f"  build {build.build} {miss_line(miss)}" for miss in build.misses)

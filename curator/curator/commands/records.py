@@ -81,6 +81,11 @@ def run_manifest(start: RunStart, outcome: RunOutcome, mode: RunMode, clock: dat
     )
 
 
+def at_calls_cost(manifest: RunManifest) -> RunManifest:
+    """The run's record with its fresh calls' cost as its spend, for a run whose functions do not report all of it."""
+    return manifest.model_copy(update={"spent_usd": calls_cost(manifest.requests)})
+
+
 def start_run_from(store: FileStore, command: RunCommand, snapshot: str) -> RunStart:
     started = utc_now()
     return RunStart(id=store.new_run_id(command, started), command=command, started_at=started, tree=snapshot)
