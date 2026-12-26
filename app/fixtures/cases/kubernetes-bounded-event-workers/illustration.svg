@@ -52,7 +52,7 @@
   <path id="w-cache-go" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
   <path id="w-cache-q" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
   <path id="w-q-worker" class="wire" d="M180,312 L180,340" marker-end="url(#arrow)"/>
-  <path id="w-go-att" class="wire" d="M180,312 L180,440" marker-end="url(#arrow)"/>
+  <path id="w-go-att" class="wire" d="M312,286 L328,286 L328,478 L316,478" marker-end="url(#arrow)"/>
   <path id="w-worker-att" class="wire" d="M180,412 L180,440" marker-end="url(#arrow)"/>
   <path id="w-att-sink" class="wire" d="M180,512 L180,540" marker-end="url(#arrow)"/>
 </svg>

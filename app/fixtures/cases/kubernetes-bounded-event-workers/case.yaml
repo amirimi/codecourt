@@ -85,6 +85,8 @@ illustration:
     when: before_call
     hide:
     - queue
+    - w-cache-q
+    - w-q-worker
     steps:
     - title: Each Event is copied
       text: recordToSink takes a deep copy of the Event before anything else, since there could be multiple listeners.
@@ -128,6 +130,8 @@ illustration:
     when: before_call
     hide:
     - gofunc
+    - w-cache-go
+    - w-go-att
     steps:
     - title: The cache runs inline
       text: recordToSink now runs the cache function directly and keeps the Event it returns in record.
@@ -180,6 +184,8 @@ illustration:
     when: after_call
     hide:
     - gofunc
+    - w-cache-go
+    - w-go-att
     steps:
     - title: The first Event is queued
       text: The cache has no match, so it returns a copy of the first Event, and that copy goes into the queue.

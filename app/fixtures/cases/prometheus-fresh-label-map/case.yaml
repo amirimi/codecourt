@@ -81,6 +81,7 @@ illustration:
     when: before_call
     hide:
     - map-new
+    - w-new
     steps:
     - title: The handler asks labels for a map
       text: On each request the handler calls labels and keeps the returned map as l.
@@ -108,6 +109,7 @@ illustration:
     when: before_call
     hide:
     - map-old
+    - w-old
     steps:
     - title: labels builds a map first
       text: labels now creates a new prometheus.Labels map at the top of every call.
@@ -136,6 +138,7 @@ illustration:
     when: after_call
     hide:
     - map-new
+    - w-new
     steps:
     - title: Every handler gets emptyLabels
       text: Before the change, each call with code and method false returns the same map, and handlers then write context
