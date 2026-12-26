@@ -4,10 +4,13 @@ version = "0.1.0"
 description = "Drafts CodeCourt case illustrations with the model, held to the rulebook in docs/illustrating.md."
 requires-python = ">=3.12"
 dependencies = [
-    "anthropic>=1.0",
-    "pydantic>=2.9",
+    "inference",
+    "pydantic>=2.14",
     "pyyaml>=6.0",
 ]
+
+[tool.uv.sources]
+inference = { path = "../inference", editable = true }
 
 [dependency-groups]
 dev = ["pytest>=8.3"]

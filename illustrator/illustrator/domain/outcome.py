@@ -53,7 +53,7 @@ class OutOfTime(Frozen):
     kind: Literal["out_of_time"] = "out_of_time"
     case: str
     stage: Stage
-    silent: bool
+    silent: bool = Field(default=False, description="Whether the stream sent nothing for 15 seconds. Only runs on OpenRouter were stopped for that.")
     timings: tuple[Timing, ...]
     sent_back: tuple[str, ...] = Field(description="Why the first attempt went back for a retry, or empty.")
 

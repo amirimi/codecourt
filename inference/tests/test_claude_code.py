@@ -11,7 +11,7 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from inference.claude_code import claude_code_reply
-from inference.contracts import PlanLimited, RequestFailed, SignInRefused, StructuredRequest, Tokens
+from inference.contracts import UNKNOWN_RESET, PlanLimited, RequestFailed, SignInRefused, StructuredRequest, Tokens
 from inference.fake_claude import fake_claude, refusal, rejected, reply, result
 
 SECRETS = ("OPEN_ROUTER_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "OPENAI_API_KEY", "GH_TOKEN")
@@ -151,3 +151,7 @@ def test_a_refused_sign_in_stops_rather_than_counting_as_a_failed_reply(scripted
     scripted([{"type": "assistant", "parent_tool_use_id": None, "error": "authentication_failed", "message": {"model": "m", "content": [{"type": "text", "text": "Invalid token"}]}}, result(is_error=True, result="Invalid token", api_error_status=401)])
     with pytest.raises(SignInRefused, match="Invalid token"):
         ask()
+
+
+def test_a_limit_with_no_reset_time_says_so():
+    assert PlanLimited(None).reset_text() == UNKNOWN_RESET

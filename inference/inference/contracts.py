@@ -8,6 +8,8 @@ from datetime import datetime
 from typing import Literal
 
 FailureKind = Literal["refused", "truncated", "schema_broken", "timed_out", "connection_lost", "unavailable", "unreadable"]
+Effort = Literal["low", "medium", "high"]
+UNKNOWN_RESET = "a time the route did not give"
 
 
 @dataclass(frozen=True)
@@ -26,6 +28,9 @@ class Tokens:
     cache_read: int
     cache_write: int
     output: int
+
+    def sent(self) -> int:
+        return self.fresh + self.cache_read + self.cache_write
 
 
 @dataclass(frozen=True)
@@ -49,6 +54,11 @@ class PlanLimited(RuntimeError):
     def __init__(self, resets_at: datetime | None) -> None:
         super().__init__("the subscription's usage limit is reached")
         self.resets_at = resets_at
+
+    def reset_text(self) -> str:
+        if self.resets_at is None:
+            return UNKNOWN_RESET
+        return self.resets_at.astimezone().strftime("%Y-%m-%d %H:%M %Z")
 
 
 class SignInRefused(RuntimeError):

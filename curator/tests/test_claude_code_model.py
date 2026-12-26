@@ -4,10 +4,10 @@ way of failing into the Model port's own. What the binary sees of the shell is h
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from inference.contracts import SignInRefused
+from inference.contracts import PlanLimited, SignInRefused
 from inference.fake_claude import fake_claude, refusal, rejected, reply, result
 
-from curator.adapters.model import UNKNOWN_RESET, ClaudeSubscription, Exchange, RecordedModel, reply_cost, reset_text
+from curator.adapters.model import ClaudeSubscription, Exchange, RecordedModel, reply_cost
 from curator.adapters.store import FileStore
 from curator.cli import main, parser
 from curator.commands.evals import eval_model
@@ -82,12 +82,8 @@ def test_the_usage_limit_raises_model_limited_with_its_reset_time_and_records_no
     recorded = RecordedModel(store=store, live=model(policy), run_id="run", model_policy_sha256="p", model_id="m", price=policy.price(), now=lambda: SENT)
     with pytest.raises(ModelLimited) as raised:
         recorded.ask(REQUEST, BlindReview)
-    assert raised.value.resets in {reset_text(resets), reset_text(resets + timedelta(minutes=1)), reset_text(resets - timedelta(minutes=1))}
+    assert raised.value.resets in {PlanLimited(resets + timedelta(minutes=shift)).reset_text() for shift in (-1, 0, 1)}
     assert store.calls("run") == ()
-
-
-def test_a_limit_with_no_reset_time_says_so():
-    assert reset_text(None) == UNKNOWN_RESET
 
 
 class ViaClaudeCode:

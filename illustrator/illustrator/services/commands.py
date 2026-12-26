@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 
 import yaml
+from inference.contracts import PlanLimited, SignInRefused
 
 from illustrator.domain.outcome import Drawn, Outcome, Record
 from illustrator.domain.protocols import Planner, Reviewer
@@ -19,6 +21,14 @@ BRANCH_PREFIX = "illustrator/"
 CASES_PER_PULL = 3
 
 
+@dataclass(frozen=True)
+class Drafted:
+    """The cases that ran, and what stopped the rest when the subscription would answer no more."""
+
+    outcomes: tuple[Outcome, ...]
+    stopped: PlanLimited | SignInRefused | None
+
+
 def pick(store: CaseStore, forge: Forge) -> tuple[str, ...]:
     """Cases on main with no drawing and no open illustrator pull request, in Practice order."""
     waiting = forge.cases_in_open_pulls()
@@ -29,20 +39,24 @@ def branch_for(today: date, first: str) -> str:
     return f"{BRANCH_PREFIX}{today.isoformat()}-{first}"
 
 
-def draft(keys: tuple[str, ...], store: CaseStore, planner: Planner, reviewer: Reviewer, records: Records, clock: Callable[[], float]) -> tuple[Outcome, ...]:
-    """Illustrate each named case into the working tree. A drawn case is written, and every outcome is recorded."""
+def draft(keys: tuple[str, ...], store: CaseStore, planner: Planner, reviewer: Reviewer, records: Records, clock: Callable[[], float]) -> Drafted:
+    """Illustrate each named case into the working tree. A drawn case is written, and every outcome is recorded. A usage
+    limit or a refused sign-in ends the draft, and the case it met is left as it was."""
     rulebook = store.rulebook()
     outcomes: list[Outcome] = []
     for key in keys:
         case = store.read_case(key)
         if case.illustrated:
             continue
-        outcome = illustrate(case, rulebook, planner, reviewer, clock)
+        try:
+            outcome = illustrate(case, rulebook, planner, reviewer, clock)
+        except (PlanLimited, SignInRefused) as stopped:
+            return Drafted(outcomes=tuple(outcomes), stopped=stopped)
         if isinstance(outcome, Drawn):
             store.write_case(key, written_case(store.case_yaml(key), outcome.plan), outcome.svg)
         records.save(Record(rulebook=rulebook.version, outcome=outcome))
         outcomes.append(outcome)
-    return tuple(outcomes)
+    return Drafted(outcomes=tuple(outcomes), stopped=None)
 
 
 def drawn_and_changed(store: CaseStore, forge: Forge, records: Records) -> tuple[Record, ...]:

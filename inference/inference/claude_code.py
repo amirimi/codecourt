@@ -5,19 +5,24 @@ fixed list of settings. Nothing else of the shell reaches it, so it can never pi
 
 from __future__ import annotations
 
+import shutil
 import tempfile
 from pathlib import Path
-from typing import Literal
 
 from pydantic import BaseModel
 from pydantic_ai.models.claude_agent import ClaudeAgentModel, ClaudeAgentModelSettings
 from pydantic_ai.providers.claude_agent import ClaudeAgentProvider
 
-from inference.contracts import Reply, StructuredRequest
+from inference.contracts import Effort, Reply, StructuredRequest
 from inference.structured import structured_reply
 
 LAUNCHER = Path(__file__).with_name("claude-launcher.sh")
-Effort = Literal["low", "medium", "high"]
+
+
+def claude_installed() -> bool:
+    """The binary runs from a folder of its own, where a relative PATH entry would find nothing."""
+    binary = shutil.which("claude")
+    return binary is not None and Path(binary).is_absolute()
 
 
 def claude_code_reply(model: str, effort: Effort, request: StructuredRequest, output: type[BaseModel]) -> Reply:
