@@ -45,6 +45,7 @@ unwind:
     quote: Under high rates of scheduling failures, kube-scheduler can accumulate goroutines continuously and eventually experience
       significant memory growth or OOM.
 - date: '2026-07-23'
+  scene: race
   kind: broke
   tab: A race test fails
   title: Two identical Events no longer make a series.
@@ -75,6 +76,171 @@ unwind:
     url: https://github.com/kubernetes/kubernetes/pull/140990
     file: pull-140990.md
     quote: 'Reverts #140448 because the follow-up fix requires risky rework too close to the release candidates.'
+illustration:
+  file: illustration.svg
+  label: Event write path from Eventf through the cache to a goroutine or queue and workers, then the sink
+  scenes:
+  - key: before
+    label: 'Before: goroutine per Event'
+    when: before_call
+    hide:
+    - queue
+    - w-cache-q
+    - w-q-worker
+    steps:
+    - title: Each Event is copied
+      text: recordToSink takes a deep copy of the Event before anything else, since there could be multiple listeners.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: old
+        text: eventCopy := event.DeepCopy()
+      lit:
+      - recorder
+      - sinkfn
+      - w-rec-fn
+      warn: []
+    - title: The cache is consulted
+      text: Inside the goroutine, a function under the lock checks the cache and returns the Event to record, or nil.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: old
+        text: evToRecord := func() *eventsv1.Event {
+      lit:
+      - sinkfn
+      - cache
+      - w-fn-cache
+      warn: []
+    - title: The same goroutine writes it
+      text: When the cache returns an Event, the goroutine started for it calls attemptRecording itself.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: old
+        text: e.attemptRecording(ctx, evToRecord)
+      lit:
+      - cache
+      - gofunc
+      - attempt
+      - sink
+      - w-cache-go
+      - w-go-att
+      - w-att-sink
+      warn: []
+  - key: after
+    label: 'After: queue and workers'
+    when: before_call
+    hide:
+    - gofunc
+    - w-cache-go
+    - w-go-att
+    steps:
+    - title: The cache runs inline
+      text: recordToSink now runs the cache function directly and keeps the Event it returns in record.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: new
+        text: if record != nil {
+      lit:
+      - sinkfn
+      - cache
+      - w-fn-cache
+      warn: []
+    - title: The Event joins the queue
+      text: A non-nil record is sent into e.eventQueue. A full queue drops it with an error log.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: new
+        text: 'case e.eventQueue <- record:'
+      lit:
+      - cache
+      - queue
+      - w-cache-q
+      warn: []
+    - title: Workers start with recording
+      text: startRecordingEvents launches recordingWorker goroutines, which all read from the same queue.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: new
+        text: for range recordWorkers {
+      lit:
+      - queue
+      - worker
+      - w-q-worker
+      warn: []
+    - title: A worker writes it
+      text: Each worker takes a record from the queue and calls attemptRecording with it.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: new
+        text: e.attemptRecording(ctx, record)
+      lit:
+      - worker
+      - attempt
+      - sink
+      - w-worker-att
+      - w-att-sink
+      warn: []
+  - key: race
+    label: Two identical Events race
+    when: after_call
+    hide:
+    - gofunc
+    - w-cache-go
+    - w-go-att
+    steps:
+    - title: The first Event is queued
+      text: The cache has no match, so it returns a copy of the first Event, and that copy goes into the queue.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: new
+        text: return eventCopy.DeepCopy()
+      lit:
+      - cache
+      - queue
+      - w-cache-q
+      warn: []
+    - title: The series update is queued
+      text: The second identical Event makes the cache return a copy carrying a Series. That copy is queued behind the first.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: new
+        text: return isomorphicEvent.DeepCopy()
+      lit:
+      - cache
+      - queue
+      - w-cache-q
+      warn: []
+    - title: Different workers take them
+      text: Workers read from one queue, so each write can go to a different worker, and either can reach attemptRecording
+        first.
+      cite:
+        path: staging/src/k8s.io/client-go/tools/events/event_broadcaster.go
+        side: new
+        text: 'case record := <-e.eventQueue:'
+      lit:
+      - queue
+      - worker
+      - attempt
+      - w-q-worker
+      - w-worker-att
+      - worker-after
+      - attempt-after
+      warn:
+      - worker
+      - attempt
+      - worker-after
+      - attempt-after
+    - title: The test never sees a Series
+      text: The test polls until one Event has a Series. That condition did not hold in the failing runs.
+      cite:
+        view: test
+        text: if events.Items[0].Series == nil {
+      lit:
+      - attempt
+      - sink
+      - w-att-sink
+      - attempt-after
+      warn:
+      - sink
 provenance:
   kind: adapted
   source_label: kubernetes/kubernetes pull request 140448

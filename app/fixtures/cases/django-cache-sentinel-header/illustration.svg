@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 520">
+  <title>A response passes through the middleware and its cache key is built.</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="wire-head" d="M0,0 L6,3 L0,6 z"/>
+    </marker>
+  </defs>
+  <g id="decorator" class="node">
+    <rect x="48" y="8" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="30">cache_page</text>
+    <text class="detail" x="60" y="47">wraps a view in the middleware</text>
+  </g>
+  <g id="process" class="node">
+    <rect x="48" y="92" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="114">CacheMiddleware</text>
+    <text class="detail" x="60" y="131">runs on each response</text>
+  </g>
+  <g id="key" class="node">
+    <rect x="48" y="176" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="198">learn_cache_key</text>
+    <text class="detail" x="60" y="215">builds the cache key</text>
+  </g>
+  <g id="header" class="node">
+    <rect x="48" y="260" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="282">x-successive-cache</text>
+    <text class="detail" x="60" y="299">checked and set by the change</text>
+    <text id="header-after" class="detail after-call" x="60" y="314">stays on the response sent out</text>
+  </g>
+  <g id="set" class="node">
+    <rect x="48" y="360" width="264" height="52" rx="6"/>
+    <text class="label" x="60" y="382">self.cache.set</text>
+    <text class="detail" x="60" y="399">stores the response</text>
+  </g>
+  <g id="client" class="node">
+    <rect x="48" y="444" width="264" height="68" rx="6"/>
+    <text class="label" x="60" y="466">Client or proxy</text>
+    <text class="detail" x="60" y="483">receives the response</text>
+    <text id="client-after" class="detail after-call" x="60" y="498">can see and send the header</text>
+  </g>
+  <path id="w-call" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
+  <path id="w-key" class="wire" d="M180,144 L180,172" marker-end="url(#arrow)"/>
+  <path id="w-header" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
+  <path id="w-set" class="wire" d="M180,328 L180,356" marker-end="url(#arrow)"/>
+  <path id="w-client" class="wire" d="M180,412 L180,440" marker-end="url(#arrow)"/>
+</svg>
