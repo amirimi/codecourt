@@ -33,6 +33,6 @@
   <path id="w-fn-dec" class="wire" d="M180,60 L180,88" marker-end="url(#arrow)"/>
   <path id="w-dec-check" class="wire" d="M180,144 L180,172" marker-end="url(#arrow)"/>
   <path id="w-check-deco" class="wire" d="M180,228 L180,256" marker-end="url(#arrow)"/>
-  <path id="w-check-proxy" class="wire" d="M180,228 L180,340" marker-end="url(#arrow)"/>
+  <path id="w-check-proxy" class="wire" d="M312,202 L328,202 L328,370 L316,370" marker-end="url(#arrow)"/>
   <path id="w-deco-proxy" class="wire" d="M180,312 L180,340" marker-end="url(#arrow)"/>
 </svg>
