@@ -8,6 +8,7 @@ from importlib.resources.abc import Traversable
 from typing import Literal
 
 import yaml
+from inference.contracts import Effort
 from pydantic import field_validator
 
 from curator.domain.contracts import Frozen, Use
@@ -24,9 +25,6 @@ class Price(Frozen):
     output_per_million: float
     cache_read_per_million: float
     cache_write_per_million: float
-
-
-Effort = Literal["low", "medium", "high"]
 
 
 class ModelPolicy(Frozen):

@@ -9,15 +9,20 @@ import time
 from datetime import date
 from pathlib import Path
 
-from illustrator.adapters.anthropic_model import AnthropicPlanner, AnthropicReviewer, Streamer, openrouter_client
+from inference.claude_code import claude_installed
+from inference.contracts import PlanLimited, SignInRefused
+
 from illustrator.adapters.cache import ResponseCache, RunRecords
+from illustrator.adapters.claude_model import ClaudeModel
 from illustrator.adapters.forge import DockerFixtureCheck, Forge
+from illustrator.adapters.policy import load_policy
 from illustrator.adapters.repository import Repository, repository_root
-from illustrator.services.commands import deliver, draft, pick, verdicts
+from illustrator.services.commands import Drafted, deliver, draft, pick, verdicts
 from illustrator.services.report import stage_lines, status_line
 
 
-KEY_VARIABLE = "OPEN_ROUTER_API_KEY"
+TOKEN_VARIABLE = "CLAUDE_CODE_OAUTH_TOKEN"
+MODEL_LIMITED_EXIT = 75
 
 
 def parser() -> argparse.ArgumentParser:
@@ -35,9 +40,11 @@ def parser() -> argparse.ArgumentParser:
 
 
 def run_draft(arguments: argparse.Namespace, repository: Repository, forge: Forge, records: RunRecords) -> int:
-    key = os.environ.get(KEY_VARIABLE, "")
-    if not key:
-        print(f"Set {KEY_VARIABLE} in your shell to draft.", file=sys.stderr)
+    if not os.environ.get(TOKEN_VARIABLE):
+        print(f"Set {TOKEN_VARIABLE} in your shell to draft. `claude setup-token` prints one.", file=sys.stderr)
+        return 2
+    if not claude_installed():
+        print("Drafting runs the claude binary, and no absolute PATH entry holds one.", file=sys.stderr)
         return 2
     keys = tuple(arguments.cases)
     if arguments.all:
@@ -45,14 +52,26 @@ def run_draft(arguments: argparse.Namespace, repository: Repository, forge: Forg
     if not keys:
         print("Name the cases to draft, or give --all.", file=sys.stderr)
         return 2
-    streamer = Streamer(client=openrouter_client(key), cache=ResponseCache(arguments.cache), clock=time.monotonic)
-    outcomes = draft(keys, repository, AnthropicPlanner(streamer), AnthropicReviewer(streamer), records, time.monotonic)
-    for outcome in outcomes:
+    model = ClaudeModel(policy=load_policy(), cache=ResponseCache(arguments.cache), clock=time.monotonic)
+    drafted = draft(keys, repository, model, model, records, time.monotonic)
+    for outcome in drafted.outcomes:
         record = records.get(outcome.case)
         if record is not None:
             print(status_line(record))
             print("\n".join(stage_lines(record)))
-    return 0
+    return draft_exit(drafted)
+
+
+def draft_exit(drafted: Drafted) -> int:
+    match drafted.stopped:
+        case None:
+            return 0
+        case PlanLimited() as limited:
+            print(f"The model's usage limit is reached until {limited.reset_text()}. Run the same command then for the rest.", file=sys.stderr)
+            return MODEL_LIMITED_EXIT
+        case SignInRefused() as refused:
+            print(f"Claude refused the sign-in: {refused}", file=sys.stderr)
+            return 2
 
 
 def main(argv: list[str]) -> int:

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import httpx
 import os
-import shutil
 import subprocess
 import time
 from collections.abc import Callable
@@ -14,6 +13,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import assert_never
+
+from inference.claude_code import claude_installed
 
 from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, full_clone
 from curator.adapters.github_graphql import GitHubGraphql
@@ -105,9 +106,7 @@ def live_model(policy: Policy, via: Subscription) -> Exchanger | None:
 
 
 def claude_subscription(policy: Policy) -> ClaudeSubscription:
-    """The binary runs from a folder of its own, where a relative PATH entry would find nothing."""
-    binary = shutil.which("claude")
-    if binary is None or not Path(binary).is_absolute():
+    if not claude_installed():
         raise CommandStopped("--via claude-code runs the claude binary, and no absolute PATH entry holds one")
     return ClaudeSubscription(model=policy.routes.claude_code.model, effort=policy.model.effort, price=policy.price(), clock=time.monotonic)
 

@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
 
 import pytest
+from inference.contracts import RequestFailed
 
-from illustrator.domain.errors import ModelOutputInvalid, ModelSilent, ModelTimedOut
 from illustrator.domain.outcome import Record
 from illustrator.domain.plan import PlanAnswer, Text, Undrawn
 from illustrator.domain.protocols import PlanBrief, PlanReply, ReviewBrief, ReviewReply, Usage
@@ -103,23 +103,44 @@ def test_a_guardian_breach_is_sent_back_once_with_the_cap_named(repository):
     assert model.plan_briefs[1].previous == overdetailed().plan.model_dump_json(indent=2)
 
 
-def test_a_second_breach_drops_the_case_with_its_reasons(repository):
-    outcome = run(repository, Model(clock=Clock(), plans=[overdetailed(), overdetailed()]))
+def test_a_fourth_breach_drops_the_case_with_its_reasons(repository):
+    outcome = run(repository, Model(clock=Clock(), plans=[overdetailed()] * 4))
     assert outcome.kind == "dropped"
     assert any("guardian" in reason for reason in outcome.reasons)
 
 
-def test_a_review_no_sends_the_plan_back_and_a_second_no_drops_it(repository):
+def test_a_review_no_sends_the_plan_back_and_a_second_no_with_no_time_left_drops_it(repository):
     refusing = ReviewAnswers(answers=(RuleAnswer(rule="R4", verdict="no", reason="Every request shares it.", cites=()),))
-    model = Model(clock=Clock(), plans=[planned(), planned()], reviews=[refusing, refusing])
+    model = Model(clock=Clock(), plans=[planned(), planned()], reviews=[refusing, refusing], plan_seconds=26.0)
     outcome = run(repository, model)
     assert outcome.kind == "dropped"
-    assert outcome.reasons == ("R4: Every request shares it.",)
+    assert outcome.reasons == ("R4: Every request shares it.", "no time left for a retry")
     assert model.plan_briefs[1].feedback == ("R4: Every request shares it.",)
     assert outcome.sent_back == ("R4: Every request shares it.",)
     lines = stage_lines(Record(rulebook=3, outcome=outcome))
     assert [line.split(":")[0].strip() for line in lines] == ["plan attempt 1", "review attempt 1", "sent back", "plan attempt 2", "review attempt 2"]
     assert lines[2] == "    sent back: R4: Every request shares it."
+
+
+def test_a_third_plan_is_drawn_when_the_first_two_are_refused_early(repository):
+    model = Model(clock=Clock(), plans=[overdetailed(), overdetailed(), planned()])
+    outcome = run(repository, model)
+    assert (outcome.kind, len(model.plan_briefs)) == ("drawn", 3)
+    assert outcome.sent_back == model.plan_briefs[1].feedback + model.plan_briefs[2].feedback
+
+
+def test_a_broken_reply_keeps_the_refused_plan_and_its_reasons_for_the_next_attempt(repository):
+    broken = RequestFailed("bad json", "schema_broken", None)
+    model = Model(clock=Clock(), plans=[overdetailed(), broken, planned()])
+    assert run(repository, model).kind == "drawn"
+    second, third = model.plan_briefs[1:]
+    assert (third.previous, third.feedback) == (second.previous, second.feedback + ("output: bad json",))
+
+
+def test_a_review_that_cannot_be_read_is_asked_for_once_more(repository):
+    model = Model(clock=Clock(), plans=[planned()], reviews=[RequestFailed("bad json", "schema_broken", None), yes_to_everything()])
+    outcome = run(repository, model)
+    assert (outcome.kind, len(model.plan_briefs), len(model.review_briefs)) == ("drawn", 1, 2)
 
 
 def test_an_unsure_finding_keeps_the_draft(repository):
@@ -136,30 +157,45 @@ def test_the_model_may_leave_a_case_undrawn_under_a_rule(repository):
     assert (outcome.kind, outcome.rule) == ("undrawn", "R11")
 
 
-@pytest.mark.parametrize(("error", "silent"), [(ModelTimedOut("45 s"), False), (ModelSilent("15 s"), True)])
-def test_a_stage_that_runs_out_writes_nothing_and_says_where(repository, error, silent):
-    outcome = run(repository, Model(clock=Clock(), plans=[error]))
-    assert (outcome.kind, outcome.stage, outcome.silent) == ("out_of_time", "plan", silent)
+def test_a_stage_that_runs_out_writes_nothing_and_says_where(repository):
+    outcome = run(repository, Model(clock=Clock(), plans=[RequestFailed("past 45 s", "timed_out", None)]))
+    assert (outcome.kind, outcome.stage) == ("out_of_time", "plan")
 
 
-def test_a_retry_starts_only_when_seventy_seconds_remain(repository):
-    model = Model(clock=Clock(), plans=[overdetailed(), planned()], plan_seconds=55.0)
+def test_a_declined_plan_drops_the_case_with_no_second_attempt(repository):
+    model = Model(clock=Clock(), plans=[RequestFailed("the model declined the request", "refused", None)])
+    outcome = run(repository, model)
+    assert (outcome.kind, len(model.plan_briefs)) == ("dropped", 1)
+
+
+@pytest.mark.parametrize(
+    ("kind", "requests"),
+    [("refused", 1), ("truncated", 2), ("schema_broken", 2), ("connection_lost", 2), ("unavailable", 2), ("unreadable", 2)],
+)
+def test_a_review_with_no_usable_reply_drops_the_case(repository, kind, requests):
+    model = Model(clock=Clock(), plans=[planned()], reviews=[RequestFailed("no reply", kind, None)] * 2)
+    outcome = run(repository, model)
+    assert (outcome.kind, "no reply" in outcome.reasons[0], len(model.review_briefs)) == ("dropped", True, requests)
+
+
+def test_a_retry_starts_only_when_fifty_seconds_remain(repository):
+    model = Model(clock=Clock(), plans=[overdetailed(), planned()], plan_seconds=71.0)
     outcome = run(repository, model)
     assert outcome.kind == "dropped"
     assert outcome.reasons[-1] == "no time left for a retry"
     assert len(model.plan_briefs) == 1
 
 
-def test_the_review_gets_only_what_is_left_of_the_case(repository):
-    model = Model(clock=Clock(), plans=[ModelOutputInvalid("bad json"), planned()], plan_seconds=48.0)
+def test_the_review_gets_what_is_left_of_the_case_less_the_time_to_stop_it(repository):
+    model = Model(clock=Clock(), plans=[RequestFailed("bad json", "schema_broken", None), planned()], plan_seconds=48.0)
     outcome = run(repository, model)
     assert outcome.kind == "drawn"
-    assert model.allowed == [45.0, 45.0, 24.0]
+    assert model.allowed == [45.0, 45.0, 19.0]
     assert model.plan_briefs[1].previous is None
 
 
 def test_a_review_past_the_deadline_is_out_of_time(repository):
-    model = Model(clock=Clock(), plans=[planned()], plan_seconds=119.5, reviews=[ModelTimedOut("past")])
+    model = Model(clock=Clock(), plans=[planned()], plan_seconds=119.5, reviews=[RequestFailed("past", "timed_out", None)])
     outcome = run(repository, model)
     assert (outcome.kind, outcome.stage) == ("out_of_time", "review")
 

@@ -44,6 +44,14 @@ def tokens_of(response: ModelResponse) -> Tokens:
     )
 
 
+def breach(invalid: ValidationError) -> str:
+    """The first field that broke, by its path, and why."""
+    first = invalid.errors()[0]
+    if not first["loc"]:
+        return f": {first['msg']}"
+    return f" at {'.'.join(str(step) for step in first['loc'])}: {first['msg']}"
+
+
 def checked(response: ModelResponse, output: type[BaseModel], max_tokens: int) -> Reply:
     """The reply, held to its schema. The Claude route reports a structured reply cut at its token limit as finished,
     so a broken reply that used every token it had is named truncated."""
@@ -56,7 +64,7 @@ def checked(response: ModelResponse, output: type[BaseModel], max_tokens: int) -
     except ValidationError as invalid:
         if response.finish_reason == "length" or tokens.output >= max_tokens:
             raise RequestFailed("the reply ran out of tokens before it was complete", "truncated", tokens) from invalid
-        raise RequestFailed(f"the reply broke its {output.__name__} schema: {invalid.errors()[0]['msg']}", "schema_broken", tokens) from invalid
+        raise RequestFailed(f"the reply broke its {output.__name__} schema{breach(invalid)}", "schema_broken", tokens, raw) from invalid
     return Reply(raw=raw, tokens=tokens)
 
 

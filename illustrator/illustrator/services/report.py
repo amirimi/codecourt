@@ -64,7 +64,7 @@ def timing_line(timing: Timing) -> str:
 
 
 def stage_lines(record: Record) -> tuple[str, ...]:
-    """Each stage's seconds and tokens in order, with the reasons the first attempt went back between the attempts."""
+    """Each stage's seconds and tokens in order, with the reasons earlier attempts went back after the first."""
     outcome = record.outcome
     first = [timing_line(timing) for timing in outcome.timings if timing.attempt == 1]
     later = [timing_line(timing) for timing in outcome.timings if timing.attempt > 1]

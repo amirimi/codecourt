@@ -19,16 +19,13 @@ from datetime import datetime
 from typing import ClassVar, Protocol
 
 from inference.claude_code import claude_code_reply
-from inference.contracts import FailureKind, PlanLimited, RequestFailed, StructuredRequest, Tokens
+from inference.contracts import Effort, FailureKind, PlanLimited, RequestFailed, StructuredRequest, Tokens
 
 from curator.domain.contracts import Frozen, ModelProvider, ModelRoute, Usage
-from curator.domain.policy import Effort, Price
+from curator.domain.policy import Price
 from curator.domain.runs import ModelCall
 from curator.services.charging import failed_usage
 from curator.services.ports import Answer, ModelFailed, ModelLimited, ModelOutputInvalid, ModelRefused, ModelRequest, ReplayMiss, Store
-
-
-UNKNOWN_RESET = "a time the route did not give"
 
 
 class Exchange(Frozen):
@@ -66,7 +63,7 @@ def priced(price: Price, raw: str, tokens: Tokens, seconds: float, provider: Mod
     return Usage(
         requests=1,
         bytes=len(raw.encode()),
-        input_tokens=tokens.fresh + tokens.cache_read + tokens.cache_write,
+        input_tokens=tokens.sent(),
         output_tokens=tokens.output,
         seconds=round(seconds, 3),
         sandbox_seconds=0.0,
@@ -79,12 +76,6 @@ def priced(price: Price, raw: str, tokens: Tokens, seconds: float, provider: Mod
 
 def prompt_text(request: ModelRequest) -> str:
     return "\n\n".join(part for part in (request.content, request.tail) if part)
-
-
-def reset_text(resets_at: datetime | None) -> str:
-    if resets_at is None:
-        return UNKNOWN_RESET
-    return resets_at.astimezone().strftime("%Y-%m-%d %H:%M %Z")
 
 
 @dataclass(frozen=True)
@@ -104,7 +95,7 @@ class ClaudeSubscription:
         try:
             reply = claude_code_reply(self.model, self.effort, asked, output)
         except PlanLimited as limited:
-            raise ModelLimited(reset_text(limited.resets_at)) from limited
+            raise ModelLimited(limited.reset_text()) from limited
         except RequestFailed as failed:
             raise self.failure(failed, self.clock() - started) from failed
         return Exchange(raw=reply.raw, usage=priced(self.price, reply.raw, reply.tokens, self.clock() - started, "anthropic"))

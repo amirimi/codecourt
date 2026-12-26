@@ -1,0 +1,8 @@
+# The model that plans and reviews, and the name each subscription calls it by. `model` is part of every cached reply's
+# key, so changing it asks the model afresh for every case.
+model:
+  id: anthropic/claude-sonnet-5.5
+  effort: medium
+routes:
+  claude_code:
+    model: claude-sonnet-5-5
