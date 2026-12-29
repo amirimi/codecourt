@@ -109,8 +109,9 @@ def cell_of(observation: Observation, repeats: int, packages: frozenset[str]) ->
     code, as the build reads it, so it is left unobserved. A method's instance skips `__init__` in the harness and
     raises `AttributeError` there for that reason. A test that cannot import a name from the revision's own tree, or a
     module of the project's own `packages`, is a failure, and one the environment cannot satisfy is unobserved. A Go
-    test file that does not compile at the revision is a failure in the same way. A failing test names its exception,
-    so a change from one failure to another shows. A cell run fewer times than the policy's repeats is unobserved too."""
+    test file that does not compile at the revision is a failure in the same way. A failing test names its exception
+    and its message, so a change from one failure to another shows. A repeat counts only when it gave the same message,
+    and a cell with fewer repeats than the policy asks is unobserved too."""
     if observation.repeats < repeats:
         return None
     if observation.outcome == "errored" and observation.exception == BUILD_FAILURE:
@@ -126,10 +127,37 @@ def cell_of(observation: Observation, repeats: int, packages: frozenset[str]) ->
             if signature_error(observation):
                 return None
             if observation.outcome == "failed":
-                return " ".join(part for part in ("failed", observation.exception) if part)
+                return failure_text(observation)
             return f"raises {observation.exception}"
         case "unharnessable" | "harness_error" | "timeout" | "errored":
             return None
+
+
+def failure_text(observation: Observation) -> str:
+    named = " ".join(part for part in ("failed", observation.exception) if part)
+    if observation.detail:
+        return f"{named}: {observation.detail}"
+    return named
+
+
+def lacks_interface(observation: Observation, repeats: int) -> bool:
+    """Whether every run of a test failed because the revision has no name or argument the test uses."""
+    return observation.outcome == "failed" and observation.repeats >= repeats and signature_error(observation)
+
+
+def absent_before(revisions: tuple[str, ...], parents: dict[str, str], cells: dict[tuple[str, str], str | None], lacking: frozenset[tuple[str, str]]) -> dict[tuple[str, str], str]:
+    """The cells that read `absent`: a test that lacks its interface at a change's parent, was observed at no earlier
+    column, and is observed at the change. The change brought what the test calls, so its behaviour began there, as it
+    does for a harness row whose function the change created. A test observed earlier only lost its interface, as a
+    rename makes it, and stays unobserved."""
+    found: dict[tuple[str, str], str] = {}
+    for revision, parent in parents.items():
+        earlier = revisions[:revisions.index(revision)]
+        for row, at in lacking:
+            seen = any(cells.get((row, column)) is not None for column in earlier)
+            if at == parent and not seen and cells.get((row, revision)) is not None:
+                found[(row, parent)] = "absent"
+    return found
 
 
 def flipped_cells(table: Table) -> int:
