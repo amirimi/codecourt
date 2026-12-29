@@ -57,14 +57,14 @@ def loss_text(reason: LossReason) -> str:
             return "the two edit no function in common"
         case "over_sixty_lines":
             return "one side changes more than 60 lines in every shared function's file"
-        case "no_named_test":
-            return "it edits no test line that names a shared function"
+        case "no_edited_test":
+            return "neither edits a test"
         case _:
             assert_never(reason)
 
 
 def loss_lines(source: Source, found: Searched) -> list[str]:
-    """One line for each mention that made no pair, then how many each rule dropped."""
+    """One line for each link that made no pair, then how many each rule dropped."""
     lines = [f"{source.repository}\tdropped\t{loss.reason}\t#{loss.link.earlier}\t#{loss.link.later}\t{loss.link.evidence}" for loss in found.losses]
     counts = Counter(loss.reason for loss in found.losses)
     mentions = found.paired_pulls + len(found.losses)
@@ -75,7 +75,10 @@ def loss_lines(source: Source, found: Searched) -> list[str]:
 
 def search_lines(source: Source, found: Searched) -> list[str]:
     lines: list[str] = []
+    dropped = {(loss.link.earlier, loss.link.later) for loss in found.losses}
     for link in found.links:
+        if (link.earlier, link.later) in dropped:
+            continue
         issue = "-"
         if link.issue is not None:
             issue = f"#{link.issue}"

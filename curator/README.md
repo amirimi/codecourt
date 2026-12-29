@@ -53,7 +53,7 @@ Run from `curator/`, where `--codecourt ..` names the checkout around it. `--sto
 | --- | --- |
 | `uv run python -m curator lineage <profile>` | Ranks every function of the profile's package by the interest of its history, from git alone. `--path` reads one file |
 | `uv run python -m curator table <profile> <path>::<function> --codecourt ..` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its trajectory, and for a fix or a revert its chain to today |
-| `uv run python -m curator search <profile>` | Finds the profile's pairs of merged pull requests where the later one fixes or reverts the earlier, both small and the fix tested, and says why every other mention of an earlier pull request was dropped |
+| `uv run python -m curator search <profile>` | Finds the profile's pairs of merged pull requests where the later one fixes or reverts the earlier, both small and either one tested, and says why every other mention of an earlier pull request was dropped |
 | `uv run python -m curator search --repository pallets/flask --branch main --package-root src/flask --package-root flask --test-root tests --since 2019-01-01` | Searches a repository with no profile yet the same way |
 | `uv run python -m curator search --repository spf13/cobra --branch main --package-root . --language go --since 2020-01-01` | Searches a Go repository with no profile yet |
 | `uv run python -m curator build <profile> <path>::<function> --tree <fixtures> --codecourt ..` | Tables one function, then builds each behaviour change with a consequence from the store alone, and writes the cases that pass every gate into a fixture tree |

@@ -71,6 +71,28 @@ def test_a_named_correction_of_a_small_change_by_a_small_tested_fix_is_a_pair():
     assert (found.pulls, found.on_branch, found.fixes) == (2, 2, 1)
 
 
+UNNAMED_TEST = ("", "def test_a_request_keeps_its_path():\n    assert get('/a/') == 'a/'\n")
+
+
+@pytest.mark.parametrize("tests", [{"mb": UNNAMED_TEST}, {"ma": UNNAMED_TEST}, {"ma": FIX_TEST}])
+def test_a_text_link_makes_a_pair_when_either_change_edits_any_test(tests):
+    git = history(tests=tests)
+    found = search(git, Texts(pulls=(EARLIER, LATER)), SOURCE, HORIZON)
+    assert [(pair.link.earlier, pair.link.later) for pair in found.pairs] == [(12, 40)]
+    assert found.losses == ()
+    lineage = pair_lineage(git, SOURCE, "pkg/mod.py", "strip", ("ma", "mb"))
+    assert lineage is not None
+    assert {change.sha for change in lineage.changes if change.tested} == set(tests)
+    assert found.pairs[0].lineage() == lineage
+
+
+def test_a_fix_whose_test_names_the_function_leaves_the_earlier_change_as_it_was():
+    git = history(tests={"ma": UNNAMED_TEST, "mb": FIX_TEST})
+    lineage = pair_lineage(git, SOURCE, "pkg/mod.py", "strip", ("ma", "mb"))
+    assert lineage is not None
+    assert [(change.sha, change.tested) for change in lineage.changes] == [("ma", False), ("mb", True)]
+
+
 def test_an_untested_fix_is_no_candidate_and_its_issues_are_never_read():
     texts = Texts(pulls=(EARLIER, merged(40, "mb", 30, "Keep the slash", "Fixes #99")))
     found = search(history(tests={}), texts, SOURCE, HORIZON)
@@ -160,7 +182,7 @@ ELSEWHERE = BASE + "\ndef join(a, b):\n    return a + b\n"
         (BranchGit(texts={"base": BASE, "ma": BASE, "mb": FIXED}, tests={}, order=("base", "ma", "mb")), 30, "earlier_edits_no_function"),
         (BranchGit(texts={"base": BASE, "ma": ELSEWHERE, "mb": ELSEWHERE.replace("return url", "return url.lstrip('/')")}, tests={}, order=("base", "ma", "mb")), 30, "no_shared_function"),
         (history(broken=LARGE), 30, "over_sixty_lines"),
-        (history(tests={}), 30, "no_named_test"),
+        (history(tests={}), 30, "no_edited_test"),
     ],
 )
 def test_a_mention_that_makes_no_pair_is_dropped_for_the_first_rule_it_fails(git, later_days, reason):
@@ -173,15 +195,15 @@ def test_a_mention_that_makes_no_pair_is_dropped_for_the_first_rule_it_fails(git
 def test_a_pair_named_twice_is_one_dropped_mention_that_keeps_its_most_direct_link():
     later = merged(40, "mb", 30, "Revert the strip from #12", "Reverts example/pkg#12")
     found = search(history(tests={}), Texts(pulls=(EARLIER, later)), SOURCE, HORIZON)
-    assert [(loss.link.kind, loss.reason) for loss in found.losses] == [("revert", "no_named_test")]
+    assert [(loss.link.kind, loss.reason) for loss in found.losses] == [("revert", "no_edited_test")]
 
 
 def test_the_report_says_how_many_mentions_each_rule_dropped():
     found = search(history(tests={}), Texts(pulls=(EARLIER, LATER)), SOURCE, HORIZON)
     assert search_lines(SOURCE, found)[:3] == [
-        "example/pkg\tdropped\tno_named_test\t#12\t#40\tThis fixes a regression from #12.",
+        "example/pkg\tdropped\tno_edited_test\t#12\t#40\tThis fixes a regression from #12.",
         "example/pkg\t1 mentions of an earlier pull request, 0 paired, 1 dropped",
-        "example/pkg\t1 dropped because it edits no test line that names a shared function",
+        "example/pkg\t1 dropped because neither edits a test",
     ]
 
 
