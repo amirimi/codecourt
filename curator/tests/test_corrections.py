@@ -2,11 +2,14 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from curator.domain.corrections import (
     Link,
     MergedPull,
     PullIndex,
     cited,
+    copied_from,
     issue_links,
     mentioned_issues,
     named_links,
@@ -76,6 +79,45 @@ def test_an_issue_links_the_fix_to_the_pull_its_text_blames():
 
 def test_an_issue_that_names_a_pull_without_blaming_it_links_nothing():
     assert issue_links(pull(40, 30), 6711, "See #12 for background.", INDEX, REPOSITORY) == ()
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "[PR #12/a47a63e0 backport][3.14] Strip slashes",
+        "Backport #12 from `main` to `stable` branch",
+        "Strip slashes (#12)",
+        "Strip slashes (#12) (#40)",
+    ],
+)
+def test_a_pull_is_a_copy_when_its_title_names_an_earlier_merged_pull_and_backports_or_repeats_it(title):
+    earlier = pull(12, 0, "Strip slashes")
+    later = pull(40, 1, title)
+    assert copied_from(later, PullIndex(pulls=(earlier, later))) == (12,)
+
+
+@pytest.mark.parametrize("title", ["Backport #99 from `main`", "Revert \"Strip slashes\" (#12)", "Strip slashes", "Strip slashes again (#12)", "Fix the backport of the parser"])
+def test_a_pull_is_no_copy_when_its_original_never_merged_or_its_title_says_something_else(title):
+    earlier = pull(12, 0, "Strip slashes")
+    later = pull(40, 1, title)
+    assert copied_from(later, PullIndex(pulls=(earlier, later))) == ()
+
+
+def test_a_backported_revert_copies_the_revert_and_not_the_change_it_undoes():
+    undone, revert = pull(12, 0, "Strip slashes"), pull(20, 1, "Undo the slash change")
+    copy = pull(40, 2, '[Backport #20] Revert "Strip slashes (#12)"')
+    assert copied_from(copy, PullIndex(pulls=(undone, revert, copy))) == (20,)
+
+
+def test_a_revert_of_a_backport_is_no_copy():
+    original = pull(12, 0, "Strip slashes")
+    later = pull(40, 1, 'Revert "[PR #12/a47a63e0 backport][3.14] Strip slashes"')
+    assert copied_from(later, PullIndex(pulls=(original, later))) == ()
+
+
+def test_an_original_is_no_copy_of_a_pull_merged_after_it():
+    first, second = pull(12, 0, "Strip slashes"), pull(40, 1, "Strip slashes (#12)")
+    assert copied_from(first, PullIndex(pulls=(first, second))) == ()
 
 
 def test_a_pair_key_names_the_function_and_both_commits_and_reads_back():

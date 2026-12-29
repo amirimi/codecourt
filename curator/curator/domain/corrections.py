@@ -23,6 +23,8 @@ CORRECTION_WORD = re.compile(r"\b(regress\w*|revert\w*|broke|broken|breaking|int
 NUMBER = re.compile(r"(?<![\w/#])(?:(?P<repository>[\w.-]+/[\w.-]+))?#(?P<number>\d+)\b")
 URL = re.compile(r"github\.com/(?P<repository>[\w.-]+/[\w.-]+)/(?:pull|issues)/(?P<number>\d+)")
 SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
+BACKPORT = re.compile(r"\bbackport\b", re.IGNORECASE)
+TRAILING_NUMBERS = re.compile(r"(?:\s*\(#\d+\))+\s*$")
 GITHUB_REVERT = re.compile(r"^Reverts (?P<repository>[\w.-]+/[\w.-]+)#(?P<number>\d+)", re.MULTILINE)
 
 
@@ -49,6 +51,25 @@ class PullIndex:
 
     def by_sha(self, sha: str) -> int | None:
         return next((pull.number for pull in self.pulls if pull.merge_commit.startswith(sha) or pull.head.startswith(sha)), None)
+
+
+def bare_title(title: str) -> str:
+    return TRAILING_NUMBERS.sub("", title).strip()
+
+
+def copied_from(later: MergedPull, index: PullIndex) -> tuple[int, ...]:
+    """The pull requests merged before the later one that it copies to another branch. A backport's title names the
+    original first, and any later number can be the change the original corrects. Another copy repeats the original's
+    title and adds its number. A title that opens with a revert undoes the change it names."""
+    if later.title.startswith("Revert"):
+        return ()
+    named = [int(found.group("number")) for found in NUMBER.finditer(later.title)]
+    backport = BACKPORT.search(later.title) is not None
+    if backport:
+        named = named[:1]
+    title = bare_title(later.title)
+    earlier = (pull for pull in index.pulls if pull.number in named and pull.merged_at < later.merged_at)
+    return tuple(pull.number for pull in earlier if backport or bare_title(pull.title) == title)
 
 
 @dataclass(frozen=True)

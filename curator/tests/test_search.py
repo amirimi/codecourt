@@ -192,6 +192,29 @@ def test_a_mention_that_makes_no_pair_is_dropped_for_the_first_rule_it_fails(git
     assert [(loss.reason, loss.link.earlier, loss.link.later) for loss in found.losses] == [(reason, 12, 40)]
 
 
+def test_a_copied_fix_makes_no_pair_while_the_fix_it_copies_does():
+    git = BranchGit(texts={"base": BASE, "ma": BROKEN, "mb": FIXED, "mc": BROKEN, "md": FIXED}, tests={"mb": FIX_TEST, "md": FIX_TEST}, order=("base", "ma", "mb", "mc", "md"))
+    copy = merged(41, "md", 31, "[PR #40/mb backport][1.2] Keep the trailing slash", "This fixes a regression from #12.")
+    found = search(git, Texts(pulls=(EARLIER, LATER, copy)), SOURCE, HORIZON)
+    assert {(pair.link.earlier, pair.link.later) for pair in found.pairs} == {(12, 40)}
+    assert [(loss.link.earlier, loss.link.later, loss.reason) for loss in found.losses] == [(12, 41, "copied_fix")]
+
+
+def test_a_copy_of_the_earlier_change_itself_makes_no_pair():
+    copy = merged(40, "mb", 30, "Backport #12 to 1.2", "Fixes the regression as #12 did.")
+    found = search(history(), Texts(pulls=(EARLIER, copy)), SOURCE, HORIZON)
+    assert found.pairs == ()
+    assert [loss.reason for loss in found.losses] == ["copied_fix"]
+
+
+def test_a_copy_that_holds_the_only_link_to_the_change_it_corrects_makes_the_pair():
+    git = BranchGit(texts={"base": BASE, "ma": BROKEN, "mb": FIXED, "mc": BROKEN, "md": FIXED}, tests={"mb": FIX_TEST, "md": FIX_TEST}, order=("base", "ma", "mb", "mc", "md"))
+    original = merged(40, "mb", 30, "Keep the trailing slash")
+    copy = merged(41, "md", 31, "[PR #40/mb backport][1.2] Keep the trailing slash", "This fixes a regression from #12.")
+    found = search(git, Texts(pulls=(EARLIER, original, copy)), SOURCE, HORIZON)
+    assert {(pair.link.earlier, pair.link.later) for pair in found.pairs} == {(12, 41)}
+
+
 def test_a_pair_named_twice_is_one_dropped_mention_that_keeps_its_most_direct_link():
     later = merged(40, "mb", 30, "Revert the strip from #12", "Reverts example/pkg#12")
     found = search(history(tests={}), Texts(pulls=(EARLIER, later)), SOURCE, HORIZON)

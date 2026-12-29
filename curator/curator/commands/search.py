@@ -59,6 +59,8 @@ def loss_text(reason: LossReason) -> str:
             return "one side changes more than 60 lines in every shared function's file"
         case "no_edited_test":
             return "neither edits a test"
+        case "copied_fix":
+            return "it copies to another branch a fix that needs no second pair"
         case _:
             assert_never(reason)
 
