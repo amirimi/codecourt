@@ -646,6 +646,7 @@ The report counts every mention, which is one pull request linked to an earlier 
 | `no_shared_function` | The two edit no function in common |
 | `over_sixty_lines` | In every shared function's file, one side changes more than 60 lines |
 | `no_edited_test` | Neither pull request edits a test |
+| `copied_fix` | The later pull request copies to another branch the earlier one itself, or a fix that already makes a pair with the earlier one. A copy's title calls itself a backport and names the original first, or repeats the original's title with its number |
 
 A pair's key is `<path>::<function>@<earlier merge commit>..<later merge commit>`. `curator table` and `curator build` take it in place of a function, and table only the two merge commits after the earlier one's parent. A change that held in a pair's table builds nothing, since the pair exists for its correction. In a pair's table the later commit fixes the earlier one whenever it flips back a row that began there, even a row the earlier change's own tests brought, because the link already names the correction. A function's own table keeps the rule in item 6 of [Lineage and tables](#lineage-and-tables). The reference pair is #6644 then #7315 in Requests, linked through issue #6711, whose body names #6644 as the change that introduced the break.
 
@@ -1271,6 +1272,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 8, C2 | A line both revisions hold is shown on both sides of an excerpt or on neither, and C2 checks it | Gate E7 adds members that only ran differently, and they reached the after side alone. Four cases on `main` showed unchanged functions as added code, and the false additions stopped a 12-line change at 112 lines |
 | 8 | A failing test's cell holds its message as well as its exception, and a test whose name or argument a change brought reads `absent` before it | Sphinx #12514 turned one failing assertion into another, and the table read both as `failed AssertionError`. Of 62 pairs lost at the tests, 7 show their correction under this rule |
 | 8 | A pair qualifies when either pull request edits any test, where the fix had to edit a test line naming the function | The name check dropped 165 of 783 mentions, because a test can reach a function through a public call. Over 21 repositories the pairs of pull requests rise from 80 to 216. Of 20 new ones drawn at random, 8 showed their correction in the sandbox |
+| 8 | A fix copied to another branch makes no pair when it copies the earlier change itself, or a fix that already makes the same pair | Over 21 repositories this drops 30 of 216 pairs of pull requests, 29 of them in aiohttp, and saves their sandbox time. A copy that holds the only link to the change it corrects still makes a pair |
 
 ### Feasibility answers
 

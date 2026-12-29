@@ -4,6 +4,7 @@ Git reads what every merged pull request since the horizon changed, function by 
 text is read for correction links. A later pull request is a candidate fix when it makes a small tested change to a
 function an earlier pull request changed in a small way, and only the issues a candidate names are fetched and read for
 links. A link becomes a pair for each function both pull requests changed within the limits, when either edits a test.
+A fix copied to another branch makes no pair when the fix it copies makes the same one.
 
 The report says why each link that made no pair was dropped."""
 
@@ -20,6 +21,7 @@ from curator.domain.corrections import (
     MergedPull,
     Pair,
     PullIndex,
+    copied_from,
     issue_links,
     mentioned_issues,
     named_links,
@@ -42,6 +44,7 @@ LossReason = Literal[
     "no_shared_function",
     "over_sixty_lines",
     "no_edited_test",
+    "copied_fix",
 ]
 LOSS_ORDER: tuple[LossReason, ...] = (
     "not_earlier",
@@ -50,6 +53,7 @@ LOSS_ORDER: tuple[LossReason, ...] = (
     "no_shared_function",
     "over_sixty_lines",
     "no_edited_test",
+    "copied_fix",
 )
 
 
@@ -226,8 +230,8 @@ def pairs_of(links: tuple[Link, ...], landed: tuple[MergedPull, ...], edits: Edi
     return tuple(sorted(kept.values(), key=lambda pair: (LINK_ORDER.index(pair.link.kind), -by_number[pair.link.later].merged_at.timestamp(), pair.key)))
 
 
-def loss_reason(earlier: MergedPull, later: MergedPull, edits: Edits) -> LossReason | None:
-    """The first rule a link fails, in the order of `LOSS_ORDER`, or None when it makes a pair."""
+def unfit(earlier: MergedPull, later: MergedPull, edits: Edits) -> LossReason | None:
+    """The first rule two linked pull requests fail, in the order of `LOSS_ORDER`, or None when they fit a pair."""
     if earlier.merged_at >= later.merged_at:
         return "not_earlier"
     broke = edits.of(earlier.merge_commit)
@@ -247,7 +251,21 @@ def loss_reason(earlier: MergedPull, later: MergedPull, edits: Edits) -> LossRea
     return None
 
 
-def losses_of(links: tuple[Link, ...], landed: tuple[MergedPull, ...], edits: Edits) -> tuple[Loss, ...]:
+def copied_links(links: tuple[Link, ...], landed: tuple[MergedPull, ...], index: PullIndex, edits: Edits) -> frozenset[tuple[int, int]]:
+    """The links whose later pull request copies a fix that needs no second pair: it copies the earlier pull request
+    itself, or the fix it copies is linked to the same earlier one and fits a pair with it. Any other copy stays, since
+    it can hold the only link to the change it corrects."""
+    by_number = {pull.number: pull for pull in landed}
+    linked = {(link.earlier, link.later) for link in links}
+    found: set[tuple[int, int]] = set()
+    for earlier, later in linked:
+        for original in copied_from(by_number[later], index):
+            if original == earlier or ((earlier, original) in linked and unfit(by_number[earlier], by_number[original], edits) is None):
+                found.add((earlier, later))
+    return frozenset(found)
+
+
+def losses_of(links: tuple[Link, ...], landed: tuple[MergedPull, ...], copies: frozenset[tuple[int, int]], edits: Edits) -> tuple[Loss, ...]:
     """Each two pull requests the links name that made no pair, once, by reason and then newest fix first."""
     by_number = {pull.number: pull for pull in landed}
     first: dict[tuple[int, int], Link] = {}
@@ -255,7 +273,9 @@ def losses_of(links: tuple[Link, ...], landed: tuple[MergedPull, ...], edits: Ed
         first.setdefault((link.earlier, link.later), link)
     found: list[Loss] = []
     for link in first.values():
-        reason = loss_reason(by_number[link.earlier], by_number[link.later], edits)
+        reason = unfit(by_number[link.earlier], by_number[link.later], edits)
+        if reason is None and (link.earlier, link.later) in copies:
+            reason = "copied_fix"
         if reason is not None:
             found.append(Loss(link=link, reason=reason))
     return tuple(sorted(found, key=lambda loss: (LOSS_ORDER.index(loss.reason), -loss.link.later, loss.link.earlier)))
@@ -272,6 +292,7 @@ def search(git: GitObjects, texts: PullTexts, source: Source, horizon: date) -> 
     named = tuple(link for pull in landed for link in text_links(pull, history.commit(pull.merge_commit).message, index, source.repository))
     blamed = tuple(link for later in fixes for link in blamed_in_issues(later, history.commit(later.merge_commit).message, index, issues, source.repository))
     links = (*named, *blamed)
+    copies = copied_links(links, landed, index, edits)
     return Searched(
         horizon=horizon,
         pulls=len(pulls),
@@ -279,8 +300,8 @@ def search(git: GitObjects, texts: PullTexts, source: Source, horizon: date) -> 
         fixes=len(fixes),
         issues=len(issues.read),
         links=links,
-        pairs=pairs_of(links, landed, edits),
-        losses=losses_of(links, landed, edits),
+        pairs=pairs_of(tuple(link for link in links if (link.earlier, link.later) not in copies), landed, edits),
+        losses=losses_of(links, landed, copies, edits),
     )
 
 
