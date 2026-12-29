@@ -271,7 +271,7 @@ def test_every_cases_image_is_served_at_its_size(found):
 
 
 @pytest.mark.parametrize("path", ["/history", "/nowhere", "/cases/no-such-case"])
-def test_a_page_not_for_search_previews_only_the_sites_name(path):
+def test_a_page_not_for_search_is_served_with_only_the_sites_name(path):
     tags = parsed(httpx.get(f"{BASE_URL}{path}", timeout=10).text)
     assert tags.meta["og:title"] == "CodeCourt"
     assert {"og:url", "og:image", "og:description", "twitter:image"}.isdisjoint(tags.meta)
