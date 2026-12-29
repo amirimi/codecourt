@@ -7,7 +7,7 @@ from curator.domain.consequence import Consequence, Held, Link, NoConsequence, t
 from curator.domain.contracts import Observation
 from curator.domain.lineage import FunctionChange, Lineage
 from curator.domain.budget import BudgetExhausted
-from curator.domain.table import Row, Table, barren, cell_of
+from curator.domain.table import Row, Table, absent_before, barren, cell_of, lacks_interface
 from curator.services.table import observed_while_budget_lasts
 
 NO_PACKAGES: frozenset[str] = frozenset()
@@ -29,8 +29,34 @@ def test_a_test_failing_with_a_type_error_about_its_arguments_is_unobserved_and_
     arguments = observation("failed", exception="TypeError", detail="strip() takes 1 positional argument but 2 were given")
     data = observation("failed", exception="TypeError", detail="a bytes-like object is required, not 'str'")
     assert cell_of(arguments, 2, NO_PACKAGES) is None
-    assert cell_of(data, 2, NO_PACKAGES) == "failed TypeError"
-    assert cell_of(observation("failed", exception="Failed", detail="DID NOT RAISE <class 'SystemError'>"), 2, NO_PACKAGES) == "failed Failed"
+    assert cell_of(data, 2, NO_PACKAGES) == "failed TypeError: a bytes-like object is required, not 'str'"
+    assert cell_of(observation("failed", exception="Failed", detail="DID NOT RAISE <class 'SystemError'>"), 2, NO_PACKAGES) == "failed Failed: DID NOT RAISE <class 'SystemError'>"
+
+
+def test_a_test_that_fails_for_a_new_reason_has_a_new_value():
+    before = cell_of(observation("failed", exception="AssertionError", detail="assert True is False"), 2, NO_PACKAGES)
+    after = cell_of(observation("failed", exception="AssertionError", detail="assert False is True"), 2, NO_PACKAGES)
+    assert before != after
+    assert cell_of(observation("failed"), 2, NO_PACKAGES) == "failed"
+
+
+def test_a_test_lacks_the_interface_only_when_every_run_failed_on_a_missing_name_or_argument():
+    missing = observation("failed", exception="TypeError", detail="ensure() got an unexpected keyword argument 'retry_errors'")
+    assert lacks_interface(missing, 2)
+    assert not lacks_interface(observation("failed", exception="AttributeError", repeats=1), 2)
+    assert not lacks_interface(observation("raised", exception="AttributeError"), 2)
+    assert not lacks_interface(observation("failed", exception="AssertionError"), 2)
+
+
+def test_a_row_is_absent_before_the_change_that_brought_the_interface_its_test_calls():
+    cells = {("a", "r0"): None, ("a", "r1"): "passed", ("b", "r0"): None, ("b", "r1"): None, ("c", "r0"): "passed", ("c", "r1"): None}
+    lacking = frozenset({("a", "r0"), ("b", "r0"), ("b", "r1"), ("c", "r1")})
+    assert absent_before(("r0", "r1"), {"r1": "r0"}, cells, lacking) == {("a", "r0"): "absent"}
+
+
+def test_a_test_that_only_lost_its_interface_for_a_while_is_never_absent():
+    cells = {("a", "r0"): "passed", ("a", "r1"): None, ("a", "r2"): "passed"}
+    assert absent_before(("r0", "r1", "r2"), {"r1": "r0", "r2": "r1"}, cells, frozenset({("a", "r1")})) == {}
 
 
 def test_a_cell_run_fewer_times_than_the_policy_asks_or_that_the_harness_could_not_run_is_unobserved():

@@ -23,7 +23,7 @@ from curator.domain.policy import LineagePolicy
 from curator.domain.profile import Profile
 from curator.domain.proposal import added_lines
 from curator.domain.readers import reader_for
-from curator.domain.table import Row, Table, cell_of
+from curator.domain.table import Row, Table, absent_before, cell_of, lacks_interface
 from curator.services.lineage import decoded, is_test_path
 from curator.services.observe import PackageFiles, observe, probe_id
 from curator.services.ports import GitObjects, Sandbox
@@ -145,6 +145,7 @@ class TableBuilder:
     budget: RepositoryBudget
     rows: list[Row] = field(default_factory=list)
     cells: dict[tuple[str, str], str | None] = field(default_factory=dict)
+    lacking: set[tuple[str, str]] = field(default_factory=set)
 
     def timed(self, observed: tuple[Observation, ...], started: float) -> tuple[Observation, ...]:
         self.budget.charge(time.perf_counter() - started)
@@ -199,7 +200,10 @@ class TableBuilder:
         for probe in probes:
             self.rows.append(Row(key=probe.id, label=probe.target, introduced_by=change.sha, tier="tests", args=(), test=probe))
         for observation in observed:
-            self.cells[(observation.probe_id, observation.revision)] = cell_of(observation, self.repeats, self.profile.packages)
+            cell = (observation.probe_id, observation.revision)
+            self.cells[cell] = cell_of(observation, self.repeats, self.profile.packages)
+            if self.cells[cell] is None and lacks_interface(observation, self.repeats):
+                self.lacking.add(cell)
 
     def build(self, lineage: Lineage, horizon: date) -> Table:
         found = columns(self.git, lineage, horizon, self.limits.revisions)
@@ -209,7 +213,8 @@ class TableBuilder:
         if self.tier is not None:
             observed_while_budget_lasts(self.unobserved_changes(found, chosen), lambda change: self.observe_tests(change, found))
         tested = tuple(change.sha for change in found.changes if change.tested)
-        return Table(lineage=lineage.key, revisions=found.revisions, parents=found.parents, paths=found.paths, tested=tested, rows=tuple(self.rows), cells=dict(self.cells))
+        cells = {**self.cells, **absent_before(found.revisions, found.parents, self.cells, frozenset(self.lacking))}
+        return Table(lineage=lineage.key, revisions=found.revisions, parents=found.parents, paths=found.paths, tested=tested, rows=tuple(self.rows), cells=cells)
 
 
 def observed_while_budget_lasts(changes: tuple[FunctionChange, ...], observe: Callable[[FunctionChange], None]) -> tuple[FunctionChange, ...]:
