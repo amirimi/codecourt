@@ -628,15 +628,15 @@ Rulebook 4 draws challenges from one function's history. `curator lineage` reads
 
 ### Correction search
 
-`curator search` finds the pairs a run builds. GitHub lists the repository's merged pull requests, git reads what each one changed, the candidate fixes are read for links to an earlier pull request, and git keeps the links whose two changes fit a challenge.
+`curator search` finds the pairs a run builds. GitHub lists the repository's merged pull requests, git reads what each one changed, their text and the issues the candidate fixes name are read for links to an earlier pull request, and git keeps the links whose two changes fit a challenge.
 
 1. GitHub lists every closed pull request oldest first, and the search keeps those merged since the profile's `window.since` whose merge commit sits on the default branch.
 2. Git reads each merge commit against its first parent. Every function under the package roots whose syntax tree it creates or changes is an edit, with the lines the commit changes in the function's file. An edit is tested when the commit edits a test line that names the function.
 3. A pull request is a candidate fix when it makes a tested edit of at most 60 changed lines to a function that an earlier pull request edited within 60 lines.
-4. Each candidate fix is read for links to an earlier pull request. A revert link is git's `This reverts commit` naming the earlier merge or head commit, or the `Reverts <repository>#N` body GitHub writes. A named link is a line of the fix's title, body or merge message that names the earlier pull request by number, URL or sha beside a correction word: `regression`, `revert`, `broke`, `broken`, `breaking`, `introduced` or `caused by`, in any form. An issue link is the same line inside an issue the fix names, and only issues a candidate fix names are fetched.
-5. A link becomes a pair for each function both pull requests edited within 60 lines where the fix's edit is tested. A pair several links give keeps the most direct, and pairs come revert first, then named, then issue, newest fix first.
+4. Every merged pull request is read for links to an earlier one. A revert link is git's `This reverts commit` naming the earlier merge or head commit, or the `Reverts <repository>#N` body GitHub writes. A named link is a line of the fix's title, body or merge message that names the earlier pull request by number, URL or sha beside a correction word: `regression`, `revert`, `broke`, `broken`, `breaking`, `introduced` or `caused by`, in any form. An issue link is the same line inside an issue the fix names, and only issues a candidate fix names are fetched.
+5. A link becomes a pair for each function both pull requests edited within 60 lines, when either edits a test. When the fix edits a test that names the function, the pair's table takes its rows from the tests that name it. Otherwise it takes them from every test either change edited, since a test can reach a function without naming it, and the run shows which ones did. A pair several links give keeps the most direct, and pairs come revert first, then named, then issue, newest fix first.
 
-The report also counts every mention, which is an earlier pull request named beside a correction word in the text of any later one, or in an issue a candidate fix names. A mention that makes no pair is listed as `dropped` with the first of these rules it fails:
+The report counts every mention, which is one pull request linked to an earlier one however many links say so. A mention that makes no pair is listed as `dropped` with the first of these rules it fails:
 
 | Reason | Meaning |
 | --- | --- |
@@ -645,7 +645,7 @@ The report also counts every mention, which is an earlier pull request named bes
 | `earlier_edits_no_function` | The earlier pull request edits no function of the package |
 | `no_shared_function` | The two edit no function in common |
 | `over_sixty_lines` | In every shared function's file, one side changes more than 60 lines |
-| `no_named_test` | The later pull request edits no test line that names a shared function |
+| `no_edited_test` | Neither pull request edits a test |
 
 A pair's key is `<path>::<function>@<earlier merge commit>..<later merge commit>`. `curator table` and `curator build` take it in place of a function, and table only the two merge commits after the earlier one's parent. A change that held in a pair's table builds nothing, since the pair exists for its correction. In a pair's table the later commit fixes the earlier one whenever it flips back a row that began there, even a row the earlier change's own tests brought, because the link already names the correction. A function's own table keeps the rule in item 6 of [Lineage and tables](#lineage-and-tables). The reference pair is #6644 then #7315 in Requests, linked through issue #6711, whose body names #6644 as the change that introduced the break.
 

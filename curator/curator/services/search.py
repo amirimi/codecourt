@@ -1,12 +1,11 @@
 """`curator search`: a repository's pairs of merged pull requests where the later one corrects the earlier.
 
-Git reads what every merged pull request since the horizon changed, function by function. A later pull request is a
-candidate fix when it makes a small tested change to a function an earlier pull request changed in a small way. Only
-the candidate fixes are read for correction links, so an issue is fetched only when a candidate names it. A link
-becomes a pair for each function both pull requests changed within the limits.
+Git reads what every merged pull request since the horizon changed, function by function, and every pull request's own
+text is read for correction links. A later pull request is a candidate fix when it makes a small tested change to a
+function an earlier pull request changed in a small way, and only the issues a candidate names are fetched and read for
+links. A link becomes a pair for each function both pull requests changed within the limits, when either edits a test.
 
-The report also counts every mention of an earlier pull request beside a correction word, in any merged pull request's
-own text or in an issue a candidate names, and says why each one that made no pair was dropped."""
+The report says why each link that made no pair was dropped."""
 
 from __future__ import annotations
 
@@ -24,9 +23,10 @@ from curator.domain.corrections import (
     issue_links,
     mentioned_issues,
     named_links,
+    paired_changes,
     revert_links,
 )
-from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, function_change
+from curator.domain.lineage import ChangeKind, FunctionChange, Lineage, SuiteEdit, function_change
 from curator.domain.profile import Source
 from curator.domain.readers import reader_for
 from curator.domain.source_shape import SourceReader
@@ -41,7 +41,7 @@ LossReason = Literal[
     "earlier_edits_no_function",
     "no_shared_function",
     "over_sixty_lines",
-    "no_named_test",
+    "no_edited_test",
 ]
 LOSS_ORDER: tuple[LossReason, ...] = (
     "not_earlier",
@@ -49,7 +49,7 @@ LOSS_ORDER: tuple[LossReason, ...] = (
     "earlier_edits_no_function",
     "no_shared_function",
     "over_sixty_lines",
-    "no_named_test",
+    "no_edited_test",
 )
 
 
@@ -66,6 +66,7 @@ class Edit:
     change: FunctionChange
     member: str
     lines: int
+    suite: SuiteEdit
 
     @property
     def function(self) -> str:
@@ -77,7 +78,7 @@ class Edit:
 
 @dataclass(frozen=True)
 class Loss:
-    """A mention of an earlier pull request beside a correction word that made no pair, with the first rule it failed."""
+    """A link to an earlier pull request that made no pair, with the first rule it failed."""
 
     link: Link
     reason: LossReason
@@ -141,8 +142,9 @@ class Edits:
             if not package_path(path, self.source):
                 continue
             for member, kind in changed_members(self.git, reader_for(self.source.language), sha, parent, path).items():
-                change = function_change(sha, path, kind, info.committed_at, info.message, member, self.history.suite_edit(sha))
-                edit = Edit(change=change, member=member, lines=self.sizes.size(sha, path))
+                suite = self.history.suite_edit(sha)
+                change = function_change(sha, path, kind, info.committed_at, info.message, member, suite)
+                edit = Edit(change=change, member=member, lines=self.sizes.size(sha, path), suite=suite)
                 found[edit.function] = edit
         return found
 
@@ -184,8 +186,8 @@ def text_links(later: MergedPull, message: str, index: PullIndex, repository: st
     return (*revert_links(later, message, index, repository), *named_links(later, message, index, repository))
 
 
-def links_of(later: MergedPull, message: str, index: PullIndex, issues: Issues, repository: str) -> tuple[Link, ...]:
-    found = [*text_links(later, message, index, repository)]
+def blamed_in_issues(later: MergedPull, message: str, index: PullIndex, issues: Issues, repository: str) -> tuple[Link, ...]:
+    found: list[Link] = []
     for number in mentioned_issues(later, message, index, repository):
         text = issues.text(number)
         if text is not None:
@@ -193,8 +195,18 @@ def links_of(later: MergedPull, message: str, index: PullIndex, issues: Issues, 
     return tuple(found)
 
 
+def observed_changes(broke: Edit, fix: Edit) -> tuple[FunctionChange, FunctionChange] | None:
+    """The two changes a pair holds, or None when one is too large or no test of either could observe them."""
+    if not broke.small() or not fix.small():
+        return None
+    earlier, later = paired_changes(broke.change, broke.suite, fix.change, fix.suite)
+    if not earlier.tested and not later.tested:
+        return None
+    return earlier, later
+
+
 def pairs_of(links: tuple[Link, ...], landed: tuple[MergedPull, ...], edits: Edits) -> tuple[Pair, ...]:
-    """A pair for each function both pull requests of a link changed within the limits, the later one tested. A pair
+    """A pair for each function both pull requests of a link changed within the limits, with a test to observe it. A pair
     that several links give keeps the most direct one, and pairs come most direct first, then newest fix first."""
     by_number = {pull.number: pull for pull in landed}
     kept: dict[tuple[int, int, str], Pair] = {}
@@ -205,14 +217,17 @@ def pairs_of(links: tuple[Link, ...], landed: tuple[MergedPull, ...], edits: Edi
         broke_edits = edits.of(earlier.merge_commit)
         for function, fix in edits.of(later.merge_commit).items():
             broke = broke_edits.get(function)
-            if broke is None or not broke.small() or not fix.small() or not fix.change.tested:
+            if broke is None:
                 continue
-            kept.setdefault((link.earlier, link.later, function), Pair(link=link, path=fix.change.path, member=fix.member, earlier=broke.change, later=fix.change, earlier_lines=broke.lines, later_lines=fix.lines))
+            changes = observed_changes(broke, fix)
+            if changes is None:
+                continue
+            kept.setdefault((link.earlier, link.later, function), Pair(link=link, path=fix.change.path, member=fix.member, earlier=changes[0], later=changes[1], earlier_lines=broke.lines, later_lines=fix.lines))
     return tuple(sorted(kept.values(), key=lambda pair: (LINK_ORDER.index(pair.link.kind), -by_number[pair.link.later].merged_at.timestamp(), pair.key)))
 
 
 def loss_reason(earlier: MergedPull, later: MergedPull, edits: Edits) -> LossReason | None:
-    """The first rule a mention fails, in the order of `LOSS_ORDER`, or None when it makes a pair."""
+    """The first rule a link fails, in the order of `LOSS_ORDER`, or None when it makes a pair."""
     if earlier.merged_at >= later.merged_at:
         return "not_earlier"
     broke = edits.of(earlier.merge_commit)
@@ -227,16 +242,16 @@ def loss_reason(earlier: MergedPull, later: MergedPull, edits: Edits) -> LossRea
     small = [function for function in shared if broke[function].small() and fixed[function].small()]
     if not small:
         return "over_sixty_lines"
-    if not any(fixed[function].change.tested for function in small):
-        return "no_named_test"
+    if all(observed_changes(broke[function], fixed[function]) is None for function in small):
+        return "no_edited_test"
     return None
 
 
-def losses_of(mentions: tuple[Link, ...], landed: tuple[MergedPull, ...], edits: Edits) -> tuple[Loss, ...]:
-    """Each pair of pull requests the mentions name that made no pair, once, by reason and then newest fix first."""
+def losses_of(links: tuple[Link, ...], landed: tuple[MergedPull, ...], edits: Edits) -> tuple[Loss, ...]:
+    """Each two pull requests the links name that made no pair, once, by reason and then newest fix first."""
     by_number = {pull.number: pull for pull in landed}
     first: dict[tuple[int, int], Link] = {}
-    for link in sorted(mentions, key=lambda found: LINK_ORDER.index(found.kind)):
+    for link in sorted(links, key=lambda found: LINK_ORDER.index(found.kind)):
         first.setdefault((link.earlier, link.later), link)
     found: list[Loss] = []
     for link in first.values():
@@ -254,8 +269,9 @@ def search(git: GitObjects, texts: PullTexts, source: Source, horizon: date) -> 
     index = PullIndex(pulls=landed)
     fixes = tuple(pull for pull in landed if candidate(pull, landed, edits))
     issues = Issues(texts=texts)
-    links = tuple(link for later in fixes for link in links_of(later, history.commit(later.merge_commit).message, index, issues, source.repository))
-    mentions = tuple(link for pull in landed for link in text_links(pull, history.commit(pull.merge_commit).message, index, source.repository))
+    named = tuple(link for pull in landed for link in text_links(pull, history.commit(pull.merge_commit).message, index, source.repository))
+    blamed = tuple(link for later in fixes for link in blamed_in_issues(later, history.commit(later.merge_commit).message, index, issues, source.repository))
+    links = (*named, *blamed)
     return Searched(
         horizon=horizon,
         pulls=len(pulls),
@@ -264,7 +280,7 @@ def search(git: GitObjects, texts: PullTexts, source: Source, horizon: date) -> 
         issues=len(issues.read),
         links=links,
         pairs=pairs_of(links, landed, edits),
-        losses=losses_of((*mentions, *links), landed, edits),
+        losses=losses_of(links, landed, edits),
     )
 
 
@@ -272,13 +288,19 @@ def pair_lineage(git: GitObjects, source: Source, path: str, member: str, span: 
     """The function's lineage of the pair's two merge commits, or None when either commit leaves the function as it was
     or without it."""
     history = History(git=git, source=source)
-    changes: list[FunctionChange] = []
-    for sha in span:
-        info = history.commit(sha)
-        if not info.parents:
-            return None
-        kind = changed_members(git, reader_for(source.language), sha, info.parents[0], path).get(member)
-        if kind is None:
-            return None
-        changes.append(function_change(sha, path, kind, info.committed_at, info.message, member, history.suite_edit(sha)))
-    return Lineage(path=path, member=member, changes=tuple(changes))
+    earlier = commit_change(git, history, source, path, member, span[0])
+    later = commit_change(git, history, source, path, member, span[1])
+    if earlier is None or later is None:
+        return None
+    changes = paired_changes(earlier, history.suite_edit(span[0]), later, history.suite_edit(span[1]))
+    return Lineage(path=path, member=member, changes=changes)
+
+
+def commit_change(git: GitObjects, history: History, source: Source, path: str, member: str, sha: str) -> FunctionChange | None:
+    info = history.commit(sha)
+    if not info.parents:
+        return None
+    kind = changed_members(git, reader_for(source.language), sha, info.parents[0], path).get(member)
+    if kind is None:
+        return None
+    return function_change(sha, path, kind, info.committed_at, info.message, member, history.suite_edit(sha))

@@ -2,16 +2,16 @@
 
 A later pull request corrects an earlier one when it reverts it, when its own text names it beside a correction word,
 or when an issue it names blames it the same way. Git then decides which links become pairs: both changes small, the
-same function, and the later change tested."""
+same function, and a test edited by either change."""
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Literal
 
-from curator.domain.lineage import FunctionChange, Lineage, reverted_commit
+from curator.domain.lineage import FunctionChange, Lineage, SuiteEdit, reverted_commit
 
 SMALL_CHANGE = 60
 EVIDENCE_CHARACTERS = 200
@@ -151,6 +151,15 @@ class Pair:
 
     def lineage(self) -> Lineage:
         return Lineage(path=self.path, member=self.member, changes=(self.earlier, self.later))
+
+
+def paired_changes(earlier: FunctionChange, earlier_suite: SuiteEdit, later: FunctionChange, later_suite: SuiteEdit) -> tuple[FunctionChange, FunctionChange]:
+    """The pair's two changes, marked with whose tests observe them. A fix that edits a test naming the function keeps
+    both marks as git read them. Otherwise each change is tested when it edits any test, since a test can reach the
+    function without naming it, and the tests that run decide whether one did."""
+    if later.tested:
+        return earlier, later
+    return replace(earlier, tested=earlier_suite.any()), replace(later, tested=later_suite.any())
 
 
 def pair_key(path: str, member: str, earlier: str, later: str) -> str:

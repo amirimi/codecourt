@@ -29,6 +29,9 @@ class SuiteEdit:
     removed: tuple[str, ...]
     added: tuple[str, ...]
 
+    def any(self) -> bool:
+        return bool(self.removed or self.added)
+
 
 def suite_edit(pairs: tuple[tuple[str | None, str | None], ...]) -> SuiteEdit:
     """The edit across test files, each given as its text before and after the commit."""
