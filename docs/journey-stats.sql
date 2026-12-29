@@ -140,7 +140,8 @@ WITH members (journey_key, case_key) AS (
         ('grpc-go-connections', 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
         ('kombu-messages', 'kombu-2134-feature-urllib3-instead-of-curl'),
         ('pydantic-models', 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
-        ('prometheus-metrics', 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory')
+        ('prometheus-metrics', 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory'),
+        ('pydantic-models-2', 'pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -207,7 +208,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('grpc-go-connections', 2, 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
         ('kombu-messages', 1, 'kombu-2134-feature-urllib3-instead-of-curl'),
         ('pydantic-models', 1, 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
-        ('prometheus-metrics', 1, 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory')
+        ('prometheus-metrics', 1, 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory'),
+        ('pydantic-models-2', 1, 'pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types')
 )
 SELECT
     p.journey_key,

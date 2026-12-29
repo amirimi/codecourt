@@ -1,0 +1,3686 @@
+{
+  "schema_version": 1,
+  "rulebook": 4,
+  "family": "lineage",
+  "case": "pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types",
+  "function": "pydantic/types.py::SecretStr.__eq__",
+  "revision": 1,
+  "plan": {
+    "schema_version": 1,
+    "id": "plan_c35a732ac45f80b7",
+    "family": "lineage",
+    "episode": "ep_7d14bbdf9a71d826",
+    "cuts": [
+      "cut_31aae165c87ccf75"
+    ],
+    "exhibits": [
+      {
+        "schema_version": 1,
+        "id": "exhibit_1fb5c7bd48ddc948",
+        "kind": "code",
+        "ref": "xc_602ef7acd1ff0896",
+        "disclose": "entry",
+        "available_by": "2026-07-29T09:25:34Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_18d467e10c01039d",
+        "kind": "event",
+        "ref": "ev_786beaf6084a1096",
+        "disclose": "after_decision",
+        "available_by": "2026-07-29T09:25:43Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_df0ebd1f50e0f31a",
+        "kind": "event",
+        "ref": "ev_96feaa60716f00f5",
+        "disclose": "after_decision",
+        "available_by": "2026-07-29T12:26:25Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_459a66be6f4df3dc",
+        "kind": "event",
+        "ref": "ev_4deb9dfe1205e410",
+        "disclose": "after_decision",
+        "available_by": "2026-08-06T00:00:00Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_cb2fddd3ffc10e33",
+        "kind": "quote",
+        "ref": "fef3ea0f51de5f41925d0a0fc86f95891b6d637f204eee8c89d58c86f4288081",
+        "disclose": "after_decision",
+        "available_by": "2026-07-27T10:04:26Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_ebb63311fe910879",
+        "kind": "quote",
+        "ref": "fe1652c6130c605ed8ba742c383dcf435e84636e901683c1d951f2f7d7314727",
+        "disclose": "after_decision",
+        "available_by": "2026-07-29T12:26:25Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_068ff9143185ba4c",
+        "kind": "quote",
+        "ref": "859bd7d1c633189627b718fa6155e4acfafca4cc90b414b58164c55b5222b1f5",
+        "disclose": "after_decision",
+        "available_by": null
+      }
+    ],
+    "quotes": [
+      {
+        "schema_version": 1,
+        "version_id": "av_ea6633a4b97bfc49",
+        "start": 168,
+        "end": 225,
+        "sha256": "fef3ea0f51de5f41925d0a0fc86f95891b6d637f204eee8c89d58c86f4288081"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_2cced2bcad8d46e1",
+        "start": 393,
+        "end": 611,
+        "sha256": "fe1652c6130c605ed8ba742c383dcf435e84636e901683c1d951f2f7d7314727"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_a7643f1e5d03efb9",
+        "start": 281,
+        "end": 407,
+        "sha256": "859bd7d1c633189627b718fa6155e4acfafca4cc90b414b58164c55b5222b1f5"
+      }
+    ],
+    "beats": [
+      {
+        "schema_version": 1,
+        "id": "cut_31aae165c87ccf75:entry",
+        "phase": "entry",
+        "exhibits": [
+          "exhibit_1fb5c7bd48ddc948"
+        ],
+        "prose": {
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Use constant-time comparison for `SecretStr` and `SecretBytes` types",
+              "rendered": "Use constant-time comparison for `SecretStr` and `SecretBytes` types",
+              "claims": []
+            }
+          ],
+          "topic": [
+            {
+              "schema_version": 1,
+              "template": "Secret equality",
+              "rendered": "Secret equality",
+              "claims": []
+            }
+          ],
+          "area": [
+            {
+              "schema_version": 1,
+              "template": "Secret types",
+              "rendered": "Secret types",
+              "claims": []
+            }
+          ],
+          "situation": [
+            {
+              "schema_version": 1,
+              "template": "`SecretStr` and `SecretBytes` had no own equality check; the change adds `__eq__` using `secrets.compare_digest`.",
+              "rendered": "`SecretStr` and `SecretBytes` had no own equality check; the change adds `__eq__` using `secrets.compare_digest`.",
+              "claims": []
+            }
+          ],
+          "context": [
+            {
+              "schema_version": 1,
+              "template": "These types wrap secrets in model fields; comparing instances uses `__eq__`.",
+              "rendered": "These types wrap secrets in model fields; comparing instances uses `__eq__`.",
+              "claims": []
+            }
+          ]
+        },
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_31aae165c87ccf75:decide",
+        "phase": "decide",
+        "exhibits": [],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": "decision_a68b58b1d546e9af"
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_31aae165c87ccf75:reveal:ev_786beaf6084a1096",
+        "phase": "reveal",
+        "exhibits": [
+          "exhibit_18d467e10c01039d",
+          "exhibit_cb2fddd3ffc10e33"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Merged",
+              "rendered": "Merged",
+              "claims": [
+                "claim_e11ead7aea42d98a"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Merged on {date:E1}",
+              "rendered": "Merged on 29 July 2026",
+              "claims": [
+                "claim_e11ead7aea42d98a"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{pr:13518} was merged on {date:E1}.",
+              "rendered": "Pull request 13518 was merged on 29 July 2026.",
+              "claims": [
+                "claim_e11ead7aea42d98a"
+              ]
+            }
+          ]
+        },
+        "event": "ev_786beaf6084a1096",
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_31aae165c87ccf75:after:ev_96feaa60716f00f5",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_df0ebd1f50e0f31a",
+          "exhibit_ebb63311fe910879"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "The correction opened",
+              "rendered": "The correction opened",
+              "claims": [
+                "claim_25026635053ba184"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "A follow-up pull request was opened",
+              "rendered": "A follow-up pull request was opened",
+              "claims": [
+                "claim_25026635053ba184"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{pr:13537} was opened on {date:E2}, and its report says encoding the secret values to bytes restores equality for any string value.",
+              "rendered": "Pull request 13537 was opened on 29 July 2026, and its report says encoding the secret values to bytes restores equality for any string value.",
+              "claims": [
+                "claim_25026635053ba184",
+                "claim_1ad496884c841c1a"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "At its base, `test_secretstr_equality` failed with TypeError: comparing strings with non-ASCII characters is not supported.",
+              "rendered": "At its base, `test_secretstr_equality` failed with TypeError: comparing strings with non-ASCII characters is not supported.",
+              "claims": [
+                "claim_0cb68efd99ac6f61"
+              ]
+            }
+          ]
+        },
+        "event": "ev_96feaa60716f00f5",
+        "cites": [
+          {
+            "schema_version": 1,
+            "version_id": "av_e08f2b24ce3b541f",
+            "start": 1894,
+            "end": 1894,
+            "sha256": "a4b2ca0413616b13ec4aa66550840aee6a2e58e9abd87b8cfd15726aecec1269"
+          }
+        ],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_31aae165c87ccf75:after:ev_4deb9dfe1205e410",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_459a66be6f4df3dc",
+          "exhibit_068ff9143185ba4c"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Released",
+              "rendered": "Released",
+              "claims": [
+                "claim_2c09ad354f0c21e4"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Released in {release:v2.14.0b1}",
+              "rendered": "Released in Pydantic 2.14.0b1",
+              "claims": [
+                "claim_2c09ad354f0c21e4"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{release:v2.14.0b1} shipped it on {date:E4}.",
+              "rendered": "Pydantic 2.14.0b1 shipped it on 6 August 2026.",
+              "claims": [
+                "claim_2c09ad354f0c21e4"
+              ]
+            }
+          ],
+          "aside": [
+            {
+              "schema_version": 1,
+              "template": "At the newest change to the function, the same test passed.",
+              "rendered": "At the newest change to the function, the same test passed.",
+              "claims": [
+                "claim_a0c4468828feb314"
+              ]
+            }
+          ]
+        },
+        "event": "ev_4deb9dfe1205e410",
+        "cites": [],
+        "decision": null
+      }
+    ],
+    "decisions": [
+      {
+        "schema_version": 1,
+        "id": "decision_a68b58b1d546e9af",
+        "cut": "cut_31aae165c87ccf75",
+        "question": null,
+        "options": [
+          {
+            "schema_version": 1,
+            "role": "accept",
+            "label": "Add constant-time `__eq__`",
+            "detail": "Both types compare values with `secrets.compare_digest`, as the docstrings now state.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_e08f2b24ce3b541f",
+                "start": 8,
+                "end": 8,
+                "sha256": "aac950ab8470d652f9c08e3c34c11f7ab206db9e4da148fe9616c5b415709f35"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_e08f2b24ce3b541f",
+                "start": 1824,
+                "end": 1824,
+                "sha256": "6b55736d997c7214dab25e4cbe24ea92903978fd700733885427eec5da470aae"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_e08f2b24ce3b541f",
+                "start": 1903,
+                "end": 1903,
+                "sha256": "4bd4dea09d4c49bd911d348d78e0f1c1dce915656875a4f6df498f18d4595518"
+              }
+            ],
+            "grounding": "proposed_change",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "Shipping it, `test_secretstr_equality` fails with `TypeError`; after {pr:13537}, the same test passed.",
+                "rendered": "Shipping it, `test_secretstr_equality` fails with `TypeError`; after pull request 13537, the same test passed.",
+                "claims": [
+                  "claim_085c3e881290b136",
+                  "claim_21714389aabdb855"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          },
+          {
+            "schema_version": 1,
+            "role": "keep_existing",
+            "label": "Keep existing equality",
+            "detail": "Neither type defines its own `__eq__` or `__hash__`, so the inherited behavior stays.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_bff2433aa0564b93",
+                "start": 1875,
+                "end": 1875,
+                "sha256": "f582c69cbb619ebf09c2ea5e568e0eb796cf5a37eab1a331a5f961e0dbfe3db4"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_bff2433aa0564b93",
+                "start": 1876,
+                "end": 1876,
+                "sha256": "a4b2ca0413616b13ec4aa66550840aee6a2e58e9abd87b8cfd15726aecec1269"
+              }
+            ],
+            "grounding": "existing_code",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "Keeping the old code, `test_secretstr_equality` passes.",
+                "rendered": "Keeping the old code, `test_secretstr_equality` passes.",
+                "claims": [
+                  "claim_ced1674ea35e08a3"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          }
+        ]
+      }
+    ],
+    "central_claim": "claim_085c3e881290b136",
+    "payoff": [
+      {
+        "schema_version": 1,
+        "template": "When you make secret comparison constant-time, test it with non-ASCII text.",
+        "rendered": "When you make secret comparison constant-time, test it with non-ASCII text.",
+        "claims": [
+          "claim_8ba4c4fc27c7ac80",
+          "claim_0cb68efd99ac6f61"
+        ]
+      },
+      {
+        "schema_version": 1,
+        "template": "A comparison routine can raise an error on such input instead of returning a result.",
+        "rendered": "A comparison routine can raise an error on such input instead of returning a result.",
+        "claims": [
+          "claim_8ba4c4fc27c7ac80",
+          "claim_0cb68efd99ac6f61"
+        ]
+      }
+    ],
+    "target": "codecourt_case",
+    "templated": [
+      "accept.response",
+      "keep_existing.response"
+    ]
+  },
+  "adapter": "codecourt_case@1",
+  "cuts": [
+    {
+      "schema_version": 1,
+      "id": "cut_31aae165c87ccf75",
+      "family": "lineage",
+      "subject": "av_ea6633a4b97bfc49",
+      "subject_title": "Use constant-time comparison for `SecretStr` and `SecretBytes` types",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "ae9ad4a4a061c801c7f2729da41942e575a7785b",
+        "base": "a187a65467a588ccc00761d80f325b45381ca819",
+        "teaching_base": "a187a65467a588ccc00761d80f325b45381ca819"
+      },
+      "boundary": "2026-07-29T09:25:43Z",
+      "boundary_basis": "ev_786beaf6084a1096",
+      "admitted": [
+        "av_17008187991faa07",
+        "av_3ca75d7281b32589",
+        "av_900f7c89dec1efac",
+        "av_bff2433aa0564b93",
+        "av_d0c5f7b2ccb7e52d",
+        "av_d3e046e806a502d7",
+        "av_e08f2b24ce3b541f",
+        "av_ea6633a4b97bfc49",
+        "av_f0f9f00d2cc33c88"
+      ],
+      "excluded": [],
+      "prerequisite": null
+    },
+    {
+      "schema_version": 1,
+      "id": "cut_61bcf6b661cdb90a",
+      "family": "lineage",
+      "subject": "av_2cced2bcad8d46e1",
+      "subject_title": "Fix `SecretStr` equality comparison raising `TypeError` on non-ASCII values",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "38bfb0771ea83ee327f786f97198db0bc2e36913",
+        "base": "a54529f06204ecb8f940d2506ff66dd1521917c8",
+        "teaching_base": "a54529f06204ecb8f940d2506ff66dd1521917c8"
+      },
+      "boundary": "2026-07-29T14:06:52Z",
+      "boundary_basis": "ev_fab769d730b18abd",
+      "admitted": [
+        "av_038959984e68d697",
+        "av_2cced2bcad8d46e1",
+        "av_45586324355ea14c",
+        "av_516f3429f767181b",
+        "av_82fd4ecbcf84051d",
+        "av_8ab1e9c3374d2470",
+        "av_8ade3a1fef555302",
+        "av_b226f0340f9b5491",
+        "av_b5a2db459bf63518",
+        "av_c5a9265dc3f0b907",
+        "av_c9d38c6a0542c2c1",
+        "av_e6d8e53e6e53fae8",
+        "av_ea6633a4b97bfc49",
+        "av_f8d5294f4fbe0b45"
+      ],
+      "excluded": [],
+      "prerequisite": "cut_31aae165c87ccf75"
+    }
+  ],
+  "versions": [
+    {
+      "schema_version": 1,
+      "id": "av_2cced2bcad8d46e1",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "pull",
+      "native_id": "13537",
+      "version_key": "9d4fe6ec06b0aabd2d2797df8ac154ca90fb18b31f608a0432af54077b40b148",
+      "url": "https://github.com/pydantic/pydantic/pull/13537",
+      "author": "Bishwas-py",
+      "agent": "unknown",
+      "object_sha256": "4ad47910f8ac2fcf3cab65b60a9839a35b0ff79fdcc2765ebb6edf68493f4eac",
+      "text_sha256": "9d4fe6ec06b0aabd2d2797df8ac154ca90fb18b31f608a0432af54077b40b148",
+      "created_at": "2026-07-29T12:26:25Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T12:26:25Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8ade3a1fef555302",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "review",
+      "native_id": "4808429838",
+      "version_key": "95fe4b4402e91aed16760e30434b273cfbda7e55adb14072f258ab5f4cb54d7e",
+      "url": "https://github.com/pydantic/pydantic/pull/13537#pullrequestreview-4808429838",
+      "author": "Viicos",
+      "agent": "unknown",
+      "object_sha256": "a20ebbeff2fac09d4180136e45cdb04c9d55805b23dc57250aca5fa382115715",
+      "text_sha256": "95fe4b4402e91aed16760e30434b273cfbda7e55adb14072f258ab5f4cb54d7e",
+      "created_at": "2026-07-29T12:59:38Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T12:59:38Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_45586324355ea14c",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "review",
+      "native_id": "4808604251",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/pydantic/pydantic/pull/13537#pullrequestreview-4808604251",
+      "author": "Viicos",
+      "agent": "unknown",
+      "object_sha256": "a20ebbeff2fac09d4180136e45cdb04c9d55805b23dc57250aca5fa382115715",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2026-07-29T13:15:24Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T13:15:24Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b226f0340f9b5491",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "review",
+      "native_id": "4808608766",
+      "version_key": "70a0008f68681e261a0a634fe78d2fd5c300636aa34e87fcc9e8f1aebc3b544e",
+      "url": "https://github.com/pydantic/pydantic/pull/13537#pullrequestreview-4808608766",
+      "author": "copilot-pull-request-reviewer[bot]",
+      "agent": "platform_agent",
+      "object_sha256": "a20ebbeff2fac09d4180136e45cdb04c9d55805b23dc57250aca5fa382115715",
+      "text_sha256": "70a0008f68681e261a0a634fe78d2fd5c300636aa34e87fcc9e8f1aebc3b544e",
+      "created_at": "2026-07-29T13:15:48Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T13:15:48Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_038959984e68d697",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "review",
+      "native_id": "4808736071",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/pydantic/pydantic/pull/13537#pullrequestreview-4808736071",
+      "author": "Viicos",
+      "agent": "unknown",
+      "object_sha256": "a20ebbeff2fac09d4180136e45cdb04c9d55805b23dc57250aca5fa382115715",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2026-07-29T13:26:49Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T13:26:49Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_82fd4ecbcf84051d",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "review_comment",
+      "native_id": "3674583864",
+      "version_key": "9628d9900e864fcbd9d937a4015d2c39d720299894550f44c570b47e1a5d7b60",
+      "url": "https://github.com/pydantic/pydantic/pull/13537#discussion_r3674583864",
+      "author": "Viicos",
+      "agent": "unknown",
+      "object_sha256": "06a683a2742b02eac6aa2845531d3a02c59c0d018faeb7565c858447581d671f",
+      "text_sha256": "9628d9900e864fcbd9d937a4015d2c39d720299894550f44c570b47e1a5d7b60",
+      "created_at": "2026-07-29T13:15:24Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T13:15:24Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8ab1e9c3374d2470",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "review_comment",
+      "native_id": "3674680376",
+      "version_key": "f7904e06744d8c959a4390a1201e9ebb65b26f2c15d0d6cc290e9c5b51c4ea6a",
+      "url": "https://github.com/pydantic/pydantic/pull/13537#discussion_r3674680376",
+      "author": "Viicos",
+      "agent": "unknown",
+      "object_sha256": "06a683a2742b02eac6aa2845531d3a02c59c0d018faeb7565c858447581d671f",
+      "text_sha256": "f7904e06744d8c959a4390a1201e9ebb65b26f2c15d0d6cc290e9c5b51c4ea6a",
+      "created_at": "2026-07-29T13:26:49Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T13:26:49Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f8d5294f4fbe0b45",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "issue_comment",
+      "native_id": "5117721409",
+      "version_key": "fcd92249d156db7ab58b21412f539fa5942b8bce211df3f0b48853d151102781",
+      "url": "https://github.com/pydantic/pydantic/pull/13537#issuecomment-5117721409",
+      "author": "Bishwas-py",
+      "agent": "unknown",
+      "object_sha256": "3948b0a745297d962e0ef99371b76acc00f150e47b23711b32d2a33565b75825",
+      "text_sha256": "fcd92249d156db7ab58b21412f539fa5942b8bce211df3f0b48853d151102781",
+      "created_at": "2026-07-29T12:26:31Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T12:26:31Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c9d38c6a0542c2c1",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "issue_comment",
+      "native_id": "5117831040",
+      "version_key": "c0d909f9f24e3958dcf2d422a7fe9445922f7467e52c5be20cc2c8898754de86",
+      "url": "https://github.com/pydantic/pydantic/pull/13537#issuecomment-5117831040",
+      "author": "codspeed[bot]",
+      "agent": "platform_agent",
+      "object_sha256": "3948b0a745297d962e0ef99371b76acc00f150e47b23711b32d2a33565b75825",
+      "text_sha256": "c0d909f9f24e3958dcf2d422a7fe9445922f7467e52c5be20cc2c8898754de86",
+      "created_at": "2026-07-29T12:37:14Z",
+      "edited_at": "2026-07-29T13:25:58Z",
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T13:25:58Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_516f3429f767181b",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "issue_comment",
+      "native_id": "5117872203",
+      "version_key": "673d4b0b39c94e6336d10ec62ee8fcf0fbc8cc3aee005db8145e792fd6ceb1bc",
+      "url": "https://github.com/pydantic/pydantic/pull/13537#issuecomment-5117872203",
+      "author": "github-actions[bot]",
+      "agent": "platform_agent",
+      "object_sha256": "3948b0a745297d962e0ef99371b76acc00f150e47b23711b32d2a33565b75825",
+      "text_sha256": "673d4b0b39c94e6336d10ec62ee8fcf0fbc8cc3aee005db8145e792fd6ceb1bc",
+      "created_at": "2026-07-29T12:41:07Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T12:41:07Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ea6633a4b97bfc49",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "pull",
+      "native_id": "13518",
+      "version_key": "9135dab554379c14e08b470858beb118658e5e82a0fdb346f598ea23902e7417",
+      "url": "https://github.com/pydantic/pydantic/pull/13518",
+      "author": "Viicos",
+      "agent": "unknown",
+      "object_sha256": "2baa8f13532c513aeb77f0fdfcd21cf04236ff0b51bea18b939f4c696bcdec98",
+      "text_sha256": "9135dab554379c14e08b470858beb118658e5e82a0fdb346f598ea23902e7417",
+      "created_at": "2026-07-27T10:04:26Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-27T10:04:26Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f0f9f00d2cc33c88",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "review",
+      "native_id": "4787509632",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/pydantic/pydantic/pull/13518#pullrequestreview-4787509632",
+      "author": "Viicos",
+      "agent": "unknown",
+      "object_sha256": "6627e2c37abc75faf4e109c9b5a54901ee07f58062c3ff875e3806efd79c84b7",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2026-07-27T13:30:17Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-27T13:30:17Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_900f7c89dec1efac",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "review",
+      "native_id": "4806331885",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/pydantic/pydantic/pull/13518#pullrequestreview-4806331885",
+      "author": "davidhewitt",
+      "agent": "unknown",
+      "object_sha256": "6627e2c37abc75faf4e109c9b5a54901ee07f58062c3ff875e3806efd79c84b7",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2026-07-29T09:25:34Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T09:25:34Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_17008187991faa07",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "review_comment",
+      "native_id": "3657590262",
+      "version_key": "b9ef9ec820342a2b775e4793a9795ddfa9a92d7f26c4c6bf160eb3db0597f81a",
+      "url": "https://github.com/pydantic/pydantic/pull/13518#discussion_r3657590262",
+      "author": "Viicos",
+      "agent": "unknown",
+      "object_sha256": "ae0be90af97bf59eb5528ba8e6d5819a85b424ee7058bc8d0062f9b6991bef59",
+      "text_sha256": "b9ef9ec820342a2b775e4793a9795ddfa9a92d7f26c4c6bf160eb3db0597f81a",
+      "created_at": "2026-07-27T13:30:17Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-27T13:30:17Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d0c5f7b2ccb7e52d",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "issue_comment",
+      "native_id": "5089997292",
+      "version_key": "f9f1169a5ea3b5617a7a4bf39b1b3fdbce916575f0b2fb2c2f3c6e7b9b8fcf0a",
+      "url": "https://github.com/pydantic/pydantic/pull/13518#issuecomment-5089997292",
+      "author": "cloudflare-workers-and-pages[bot]",
+      "agent": "platform_agent",
+      "object_sha256": "52b6d0c11208dfa738791642a8b60661211178efa60b5c23fd8e760fb3907353",
+      "text_sha256": "f9f1169a5ea3b5617a7a4bf39b1b3fdbce916575f0b2fb2c2f3c6e7b9b8fcf0a",
+      "created_at": "2026-07-27T10:06:15Z",
+      "edited_at": "2026-07-27T13:32:32Z",
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-27T13:32:32Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d3e046e806a502d7",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "issue_comment",
+      "native_id": "5090077572",
+      "version_key": "61ca423876331efffd28f841dd742e5bbc2d96c6d97cdf16e656c667fd9871bb",
+      "url": "https://github.com/pydantic/pydantic/pull/13518#issuecomment-5090077572",
+      "author": "codspeed[bot]",
+      "agent": "platform_agent",
+      "object_sha256": "52b6d0c11208dfa738791642a8b60661211178efa60b5c23fd8e760fb3907353",
+      "text_sha256": "61ca423876331efffd28f841dd742e5bbc2d96c6d97cdf16e656c667fd9871bb",
+      "created_at": "2026-07-27T10:14:35Z",
+      "edited_at": "2026-07-27T13:40:53Z",
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-27T13:40:53Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3ca75d7281b32589",
+      "provider": "github",
+      "repository": "pydantic/pydantic",
+      "kind": "issue_comment",
+      "native_id": "5090942328",
+      "version_key": "9a2492ba837876f84e3ace96a73f65fe9c85154ec3db479d51e474f23a6cf65b",
+      "url": "https://github.com/pydantic/pydantic/pull/13518#issuecomment-5090942328",
+      "author": "github-actions[bot]",
+      "agent": "platform_agent",
+      "object_sha256": "52b6d0c11208dfa738791642a8b60661211178efa60b5c23fd8e760fb3907353",
+      "text_sha256": "9a2492ba837876f84e3ace96a73f65fe9c85154ec3db479d51e474f23a6cf65b",
+      "created_at": "2026-07-27T11:52:46Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-27T11:52:46Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a838c46600763f51",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "commit",
+      "native_id": "d0ffa0951e47fd7349032e4b2ea9a54dc28fd435",
+      "version_key": "2b9de4b6656989bc501bbe48659780d64d3a0df466f119ab0b906390ebcbe5b2",
+      "url": "https://github.com/pydantic/pydantic/commit/d0ffa0951e47fd7349032e4b2ea9a54dc28fd435",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "2b9de4b6656989bc501bbe48659780d64d3a0df466f119ab0b906390ebcbe5b2",
+      "text_sha256": "2b9de4b6656989bc501bbe48659780d64d3a0df466f119ab0b906390ebcbe5b2",
+      "created_at": "2026-07-29T09:25:43Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T09:25:43Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_ea6633a4b97bfc49"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_aad972ec04e5e53b",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "commit",
+      "native_id": "35b8d94c1435a3e78fc919cfdb439a1ef85a8d6f",
+      "version_key": "cedff5f147c0c536383be14bac3bea12f80e31517771222fa2c234a608ec99e6",
+      "url": "https://github.com/pydantic/pydantic/commit/35b8d94c1435a3e78fc919cfdb439a1ef85a8d6f",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "cedff5f147c0c536383be14bac3bea12f80e31517771222fa2c234a608ec99e6",
+      "text_sha256": "cedff5f147c0c536383be14bac3bea12f80e31517771222fa2c234a608ec99e6",
+      "created_at": "2026-07-29T14:06:51Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": "2026-07-29T14:06:52Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_2cced2bcad8d46e1"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6420fa2f9f36e739",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "tag",
+      "native_id": "v2.14.0b1",
+      "version_key": "45f00a91802c5cd22f0cc0584c4eff4bdc129d7e74d2c2612f08556825801b77",
+      "url": "https://github.com/pydantic/pydantic/releases/tag/v2.14.0b1",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "45f00a91802c5cd22f0cc0584c4eff4bdc129d7e74d2c2612f08556825801b77",
+      "text_sha256": "45f00a91802c5cd22f0cc0584c4eff4bdc129d7e74d2c2612f08556825801b77",
+      "created_at": "2026-08-06T13:25:34Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a7643f1e5d03efb9",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d",
+      "version_key": "f53be0f15b1628c76ec1cda013bad876904c2732e8facd2cdc20645aaa77761b",
+      "url": "https://github.com/pydantic/pydantic/blob/5922459fcf33d9a8767fd0fd25a982bbf0d7668d/HISTORY.md",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "f53be0f15b1628c76ec1cda013bad876904c2732e8facd2cdc20645aaa77761b",
+      "text_sha256": "f53be0f15b1628c76ec1cda013bad876904c2732e8facd2cdc20645aaa77761b",
+      "created_at": "2026-08-06T13:25:34Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:43:22.354331Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_bff2433aa0564b93",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "pydantic/types.py@a187a65467a588ccc00761d80f325b45381ca819",
+      "version_key": "2c1503cd0a2b0134dae5d56c76a188fbad40442cc1b56615d0847280796a611d",
+      "url": "https://github.com/pydantic/pydantic/blob/a187a65467a588ccc00761d80f325b45381ca819/pydantic/types.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "2c1503cd0a2b0134dae5d56c76a188fbad40442cc1b56615d0847280796a611d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:16.477316Z",
+      "available_by": "2026-07-29T09:25:34Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_5f24c992ef63e76b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e08f2b24ce3b541f",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "pydantic/types.py@ae9ad4a4a061c801c7f2729da41942e575a7785b",
+      "version_key": "99fe975aef19720731e7c7e69cda932e85f6894edc8495d600b37a2226bf30d5",
+      "url": "https://github.com/pydantic/pydantic/blob/ae9ad4a4a061c801c7f2729da41942e575a7785b/pydantic/types.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "99fe975aef19720731e7c7e69cda932e85f6894edc8495d600b37a2226bf30d5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:16.482733Z",
+      "available_by": "2026-07-29T09:25:34Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_5f24c992ef63e76b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_478a32d0d5e84c9a",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "tests/conftest.py@a187a65467a588ccc00761d80f325b45381ca819",
+      "version_key": "00f4e55d70702ab7bc0e10cd549f43924ef807674cfbca50637a955bf287ac2d",
+      "url": "https://github.com/pydantic/pydantic/blob/a187a65467a588ccc00761d80f325b45381ca819/tests/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "00f4e55d70702ab7bc0e10cd549f43924ef807674cfbca50637a955bf287ac2d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:16.487291Z",
+      "available_by": "2026-07-29T09:25:34Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_5f24c992ef63e76b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_be46ac5ff027339a",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "tests/conftest.py@ae9ad4a4a061c801c7f2729da41942e575a7785b",
+      "version_key": "00f4e55d70702ab7bc0e10cd549f43924ef807674cfbca50637a955bf287ac2d",
+      "url": "https://github.com/pydantic/pydantic/blob/ae9ad4a4a061c801c7f2729da41942e575a7785b/tests/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "00f4e55d70702ab7bc0e10cd549f43924ef807674cfbca50637a955bf287ac2d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:16.492500Z",
+      "available_by": "2026-07-29T09:25:34Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_5f24c992ef63e76b"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f8400c62ef8c7160",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "tests/test_types.py@35b8d94c1435a3e78fc919cfdb439a1ef85a8d6f",
+      "version_key": "d844eead9d4a89e387682748427e28b73ef9df06e52d9d769a9441cdb48feb22",
+      "url": "https://github.com/pydantic/pydantic/blob/35b8d94c1435a3e78fc919cfdb439a1ef85a8d6f/tests/test_types.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d844eead9d4a89e387682748427e28b73ef9df06e52d9d769a9441cdb48feb22",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:16.498094Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c5a9265dc3f0b907",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "pydantic/types.py@38bfb0771ea83ee327f786f97198db0bc2e36913",
+      "version_key": "2d87a4387c7cb7b30ee2e286ea27f44c715935e529d6eec843a9b029133385a5",
+      "url": "https://github.com/pydantic/pydantic/blob/38bfb0771ea83ee327f786f97198db0bc2e36913/pydantic/types.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "2d87a4387c7cb7b30ee2e286ea27f44c715935e529d6eec843a9b029133385a5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:24.546610Z",
+      "available_by": "2026-07-29T14:06:52Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d71d2365422ce974"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_b5a2db459bf63518",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "pydantic/types.py@a54529f06204ecb8f940d2506ff66dd1521917c8",
+      "version_key": "99fe975aef19720731e7c7e69cda932e85f6894edc8495d600b37a2226bf30d5",
+      "url": "https://github.com/pydantic/pydantic/blob/a54529f06204ecb8f940d2506ff66dd1521917c8/pydantic/types.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "99fe975aef19720731e7c7e69cda932e85f6894edc8495d600b37a2226bf30d5",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:24.552619Z",
+      "available_by": "2026-07-29T14:06:52Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d71d2365422ce974"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_c5d28c8019e0e385",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "tests/conftest.py@38bfb0771ea83ee327f786f97198db0bc2e36913",
+      "version_key": "00f4e55d70702ab7bc0e10cd549f43924ef807674cfbca50637a955bf287ac2d",
+      "url": "https://github.com/pydantic/pydantic/blob/38bfb0771ea83ee327f786f97198db0bc2e36913/tests/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "00f4e55d70702ab7bc0e10cd549f43924ef807674cfbca50637a955bf287ac2d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:24.558033Z",
+      "available_by": "2026-07-29T14:06:52Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d71d2365422ce974"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_76693ab077299367",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "tests/conftest.py@a54529f06204ecb8f940d2506ff66dd1521917c8",
+      "version_key": "00f4e55d70702ab7bc0e10cd549f43924ef807674cfbca50637a955bf287ac2d",
+      "url": "https://github.com/pydantic/pydantic/blob/a54529f06204ecb8f940d2506ff66dd1521917c8/tests/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "00f4e55d70702ab7bc0e10cd549f43924ef807674cfbca50637a955bf287ac2d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:24.565266Z",
+      "available_by": "2026-07-29T14:06:52Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d71d2365422ce974"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_e6d8e53e6e53fae8",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "tests/test_types.py@38bfb0771ea83ee327f786f97198db0bc2e36913",
+      "version_key": "d844eead9d4a89e387682748427e28b73ef9df06e52d9d769a9441cdb48feb22",
+      "url": "https://github.com/pydantic/pydantic/blob/38bfb0771ea83ee327f786f97198db0bc2e36913/tests/test_types.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d844eead9d4a89e387682748427e28b73ef9df06e52d9d769a9441cdb48feb22",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:24.575467Z",
+      "available_by": "2026-07-29T14:06:52Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d71d2365422ce974"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_fe593434141208e2",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "tests/test_types.py@a54529f06204ecb8f940d2506ff66dd1521917c8",
+      "version_key": "fec771b63995afa2f27e42899f7f1ec4d3fffab53d58d1aa05631b2cd0e865f6",
+      "url": "https://github.com/pydantic/pydantic/blob/a54529f06204ecb8f940d2506ff66dd1521917c8/tests/test_types.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "fec771b63995afa2f27e42899f7f1ec4d3fffab53d58d1aa05631b2cd0e865f6",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:24.585474Z",
+      "available_by": "2026-07-29T14:06:52Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d71d2365422ce974"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5cb444b35b80b756",
+      "provider": "git",
+      "repository": "pydantic/pydantic",
+      "kind": "blob",
+      "native_id": "tests/test_types.py@ae9ad4a4a061c801c7f2729da41942e575a7785b",
+      "version_key": "fec771b63995afa2f27e42899f7f1ec4d3fffab53d58d1aa05631b2cd0e865f6",
+      "url": "https://github.com/pydantic/pydantic/blob/ae9ad4a4a061c801c7f2729da41942e575a7785b/tests/test_types.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "fec771b63995afa2f27e42899f7f1ec4d3fffab53d58d1aa05631b2cd0e865f6",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-29T22:44:24.595743Z",
+      "available_by": "2026-07-29T14:06:52Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_d71d2365422ce974"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "MIT"
+    }
+  ],
+  "excerpts": [
+    {
+      "schema_version": 1,
+      "id": "xc_602ef7acd1ff0896",
+      "kind": "change",
+      "path": "pydantic/types.py",
+      "name": "types",
+      "view": null,
+      "before": {
+        "schema_version": 1,
+        "revision": "a187a65467a588ccc00761d80f325b45381ca819",
+        "blob_version": "av_bff2433aa0564b93",
+        "kept": [
+          [
+            1547,
+            1547
+          ],
+          [
+            1567,
+            1569
+          ],
+          [
+            1580,
+            1686
+          ],
+          [
+            1740,
+            1743
+          ],
+          [
+            1810,
+            1867
+          ],
+          [
+            1874,
+            1900
+          ]
+        ],
+        "markers": [],
+        "sha256": "9b40b330a54e116ad89c215d9c60d2c2a5f601c3949d45de257fd663062214c9"
+      },
+      "after": {
+        "schema_version": 1,
+        "revision": "ae9ad4a4a061c801c7f2729da41942e575a7785b",
+        "blob_version": "av_e08f2b24ce3b541f",
+        "kept": [
+          [
+            8,
+            8
+          ],
+          [
+            1546,
+            1548
+          ],
+          [
+            1568,
+            1570
+          ],
+          [
+            1581,
+            1692
+          ],
+          [
+            1746,
+            1749
+          ],
+          [
+            1816,
+            1876
+          ],
+          [
+            1883,
+            1920
+          ],
+          [
+            1927,
+            1935
+          ]
+        ],
+        "markers": [],
+        "sha256": "3627fc87810a4c973812f78eaffccf12d1dba4c6e3e411e8771bc67e9564df59"
+      },
+      "members": [
+        "Secret.<docstring>",
+        "SecretBytes.<docstring>",
+        "SecretBytes.__eq__",
+        "SecretBytes.__hash__",
+        "SecretStr.<docstring>",
+        "SecretStr.__eq__",
+        "SecretStr.__hash__",
+        "SecretStr._display",
+        "_SecretBase.__repr__",
+        "_secret_display",
+        "import secrets"
+      ],
+      "left_out": [],
+      "marked": []
+    }
+  ],
+  "relationships": [
+    {
+      "schema_version": 1,
+      "source": "av_ea6633a4b97bfc49",
+      "target": "av_a838c46600763f51",
+      "kind": "contains",
+      "state": "explicit",
+      "method": "ancestry",
+      "basis": [
+        "av_ea6633a4b97bfc49"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_ea6633a4b97bfc49",
+      "target": "av_a838c46600763f51",
+      "kind": "introduces",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_5dc021be38c1008b",
+        "ob_4ccb6c9981c7f472"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_2cced2bcad8d46e1",
+      "target": "av_a838c46600763f51",
+      "kind": "corrects",
+      "state": "corroborated",
+      "method": "behaviour",
+      "basis": [
+        "ob_5dc021be38c1008b",
+        "ob_4ccb6c9981c7f472"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_2cced2bcad8d46e1",
+      "target": "av_ea6633a4b97bfc49",
+      "kind": "references",
+      "state": "explicit",
+      "method": "timeline",
+      "basis": [
+        "av_2cced2bcad8d46e1"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_6420fa2f9f36e739",
+      "target": "av_aad972ec04e5e53b",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_6420fa2f9f36e739"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_6420fa2f9f36e739",
+      "target": "av_2cced2bcad8d46e1",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_6420fa2f9f36e739",
+        "av_aad972ec04e5e53b"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_a7643f1e5d03efb9",
+      "target": "av_2cced2bcad8d46e1",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_6420fa2f9f36e739",
+        "av_aad972ec04e5e53b"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_6420fa2f9f36e739",
+      "target": "av_a838c46600763f51",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_6420fa2f9f36e739"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_6420fa2f9f36e739",
+      "target": "av_ea6633a4b97bfc49",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_6420fa2f9f36e739",
+        "av_a838c46600763f51"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_a7643f1e5d03efb9",
+      "target": "av_ea6633a4b97bfc49",
+      "kind": "releases",
+      "state": "explicit",
+      "method": "tag_contains",
+      "basis": [
+        "av_6420fa2f9f36e739",
+        "av_a838c46600763f51"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev_786beaf6084a1096",
+      "kind": "merged",
+      "at": "2026-07-29T09:25:43Z",
+      "at_basis": "api_event",
+      "subject": "av_ea6633a4b97bfc49",
+      "number": 13518,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_96feaa60716f00f5",
+      "kind": "reported",
+      "at": "2026-07-29T12:26:25Z",
+      "at_basis": "api_event",
+      "subject": "av_2cced2bcad8d46e1",
+      "number": 13537,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_fab769d730b18abd",
+      "kind": "merged",
+      "at": "2026-07-29T14:06:52Z",
+      "at_basis": "api_event",
+      "subject": "av_2cced2bcad8d46e1",
+      "number": 13537,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_4deb9dfe1205e410",
+      "kind": "released",
+      "at": "2026-08-06T00:00:00Z",
+      "at_basis": "tag_notes",
+      "subject": "av_a7643f1e5d03efb9",
+      "number": null,
+      "release": "v2.14.0b1"
+    }
+  ],
+  "probes": [
+    {
+      "schema_version": 1,
+      "id": "pt_e1861cd26f1f8839",
+      "tier": "tests",
+      "target": "tests/test_types.py::test_secretstr_equality",
+      "args": [],
+      "self_attrs": {},
+      "read": "outcome",
+      "asserted": null,
+      "origin": "test_diff",
+      "origin_ref": {
+        "schema_version": 1,
+        "version_id": "av_f8400c62ef8c7160",
+        "start": 4461,
+        "end": 4468,
+        "sha256": "4d8c0b68910056f8831b45a4b378a13a5729aeb674debf70a5ae0420431300b4"
+      },
+      "overlay": {
+        "schema_version": 1,
+        "revision": "35b8d94c1435a3e78fc919cfdb439a1ef85a8d6f",
+        "paths": [
+          "tests/test_types.py"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "schema_version": 1,
+      "id": "ob_5dc021be38c1008b",
+      "probe_id": "pt_e1861cd26f1f8839",
+      "revision": "a54529f06204ecb8f940d2506ff66dd1521917c8",
+      "outcome": "failed",
+      "value": null,
+      "exception": "TypeError",
+      "detail": "comparing strings with non-ASCII characters is not supported",
+      "lines": [],
+      "used": {
+        "pydantic/types.py": [
+          [
+            1550,
+            1550
+          ],
+          [
+            1558,
+            1558
+          ],
+          [
+            1570,
+            1570
+          ],
+          [
+            1749,
+            1749
+          ],
+          [
+            1888,
+            1889
+          ],
+          [
+            1891,
+            1891
+          ],
+          [
+            1894,
+            1894
+          ]
+        ],
+        "tests/conftest.py": [
+          [
+            63,
+            63
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            191,
+            191
+          ]
+        ]
+      },
+      "harness_sha256": "ef2fe93a39bdee24a38ce62193eb7f62f899d023ed120d1c29c00d96053c5163",
+      "image": "sha256:5684c25c2653f7315ccabe7f4cfac4089018f9c370cf9c7836cfa0a30b3e00cf",
+      "environment": "env_c21884a97bd17f4a",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_4ccb6c9981c7f472",
+      "probe_id": "pt_e1861cd26f1f8839",
+      "revision": "38bfb0771ea83ee327f786f97198db0bc2e36913",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "pydantic/types.py": [
+          [
+            1550,
+            1550
+          ],
+          [
+            1558,
+            1558
+          ],
+          [
+            1888,
+            1889
+          ],
+          [
+            1892,
+            1894
+          ]
+        ],
+        "tests/conftest.py": [
+          [
+            63,
+            63
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            191,
+            191
+          ]
+        ]
+      },
+      "harness_sha256": "ef2fe93a39bdee24a38ce62193eb7f62f899d023ed120d1c29c00d96053c5163",
+      "image": "sha256:5684c25c2653f7315ccabe7f4cfac4089018f9c370cf9c7836cfa0a30b3e00cf",
+      "environment": "env_c21884a97bd17f4a",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_f49c88fbf0264143",
+      "probe_id": "pt_e1861cd26f1f8839",
+      "revision": "35b8d94c1435a3e78fc919cfdb439a1ef85a8d6f",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "pydantic/types.py": [
+          [
+            1550,
+            1550
+          ],
+          [
+            1558,
+            1558
+          ],
+          [
+            1888,
+            1889
+          ],
+          [
+            1892,
+            1894
+          ]
+        ],
+        "tests/conftest.py": [
+          [
+            63,
+            63
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            191,
+            191
+          ]
+        ]
+      },
+      "harness_sha256": "ef2fe93a39bdee24a38ce62193eb7f62f899d023ed120d1c29c00d96053c5163",
+      "image": "sha256:5684c25c2653f7315ccabe7f4cfac4089018f9c370cf9c7836cfa0a30b3e00cf",
+      "environment": "env_c21884a97bd17f4a",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_dcfbf91edcd5d849",
+      "probe_id": "pt_e1861cd26f1f8839",
+      "revision": "a187a65467a588ccc00761d80f325b45381ca819",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "pydantic/types.py": [
+          [
+            1549,
+            1549
+          ],
+          [
+            1557,
+            1557
+          ],
+          [
+            1560,
+            1560
+          ]
+        ],
+        "tests/conftest.py": [
+          [
+            63,
+            63
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            191,
+            191
+          ]
+        ]
+      },
+      "harness_sha256": "ef2fe93a39bdee24a38ce62193eb7f62f899d023ed120d1c29c00d96053c5163",
+      "image": "sha256:5684c25c2653f7315ccabe7f4cfac4089018f9c370cf9c7836cfa0a30b3e00cf",
+      "environment": "env_c21884a97bd17f4a",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_3b062099940eecd6",
+      "probe_id": "pt_e1861cd26f1f8839",
+      "revision": "ae9ad4a4a061c801c7f2729da41942e575a7785b",
+      "outcome": "failed",
+      "value": null,
+      "exception": "TypeError",
+      "detail": "comparing strings with non-ASCII characters is not supported",
+      "lines": [],
+      "used": {
+        "pydantic/types.py": [
+          [
+            1550,
+            1550
+          ],
+          [
+            1558,
+            1558
+          ],
+          [
+            1570,
+            1570
+          ],
+          [
+            1749,
+            1749
+          ],
+          [
+            1888,
+            1889
+          ],
+          [
+            1891,
+            1891
+          ],
+          [
+            1894,
+            1894
+          ]
+        ],
+        "tests/conftest.py": [
+          [
+            63,
+            63
+          ],
+          [
+            170,
+            170
+          ],
+          [
+            172,
+            172
+          ],
+          [
+            175,
+            175
+          ],
+          [
+            177,
+            177
+          ],
+          [
+            191,
+            191
+          ]
+        ]
+      },
+      "harness_sha256": "ef2fe93a39bdee24a38ce62193eb7f62f899d023ed120d1c29c00d96053c5163",
+      "image": "sha256:5684c25c2653f7315ccabe7f4cfac4089018f9c370cf9c7836cfa0a30b3e00cf",
+      "environment": "env_c21884a97bd17f4a",
+      "repeats": 2
+    }
+  ],
+  "attribution": {
+    "schema_version": 1,
+    "result": "regressed",
+    "commit": "d0ffa0951e47fd7349032e4b2ea9a54dc28fd435",
+    "pull": 13518,
+    "probes": [
+      "pt_e1861cd26f1f8839"
+    ],
+    "probed": 3,
+    "path": [
+      "ec80ed3e1b941c1edabe7d9e5a2053a1b0580383",
+      "d0ffa0951e47fd7349032e4b2ea9a54dc28fd435",
+      "35b8d94c1435a3e78fc919cfdb439a1ef85a8d6f"
+    ]
+  },
+  "claims": [
+    {
+      "schema_version": 1,
+      "id": "claim_e11ead7aea42d98a",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 13518, at 2026-07-29T09:25:43+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_786beaf6084a1096",
+      "query": null,
+      "available_by": "2026-07-29T09:25:43Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_25026635053ba184",
+      "kind": "recorded_fact",
+      "text": "Event opened: pull request 13537, at 2026-07-29T12:26:25+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_96feaa60716f00f5",
+      "query": null,
+      "available_by": "2026-07-29T12:26:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ca32efdbf74c48ff",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 13537, at 2026-07-29T14:06:52+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_fab769d730b18abd",
+      "query": null,
+      "available_by": "2026-07-29T14:06:52Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2c09ad354f0c21e4",
+      "kind": "recorded_fact",
+      "text": "Event released: release v2.14.0b1, at 2026-08-06T00:00:00+00:00 (tag_notes).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_4deb9dfe1205e410",
+      "query": null,
+      "available_by": "2026-08-06T00:00:00Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4def778954efd786",
+      "kind": "recorded_fact",
+      "text": "pull request 13518 introduces commit d0ffa095 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6744a73f491cf7ca",
+      "kind": "recorded_fact",
+      "text": "pull request 13537 corrects commit d0ffa095 (corroborated, by behaviour).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7a00e30cbf8519f2",
+      "kind": "recorded_fact",
+      "text": "pull request 13537 references pull request 13518 (explicit, by timeline).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_37728b0b5545e61a",
+      "kind": "recorded_fact",
+      "text": "v2.14.0b1 releases commit 35b8d94c (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_376a0e5fc8f26b66",
+      "kind": "recorded_fact",
+      "text": "v2.14.0b1 releases pull request 13537 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ea807774368f7e23",
+      "kind": "recorded_fact",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d releases pull request 13537 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_290d9bc04c4d6913",
+      "kind": "recorded_fact",
+      "text": "v2.14.0b1 releases commit d0ffa095 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_014570f9ec7ad0f3",
+      "kind": "recorded_fact",
+      "text": "v2.14.0b1 releases pull request 13518 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_91ec08e2056871ab",
+      "kind": "recorded_fact",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d releases pull request 13518 (explicit, by tag_contains).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a0c4468828feb314",
+      "kind": "observation",
+      "text": "At the newest change to the function, the correction's test `test_secretstr_equality` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_f8400c62ef8c7160",
+          "start": 4461,
+          "end": 4468,
+          "sha256": "4d8c0b68910056f8831b45a4b378a13a5729aeb674debf70a5ae0420431300b4"
+        }
+      ],
+      "observations": [
+        "ob_f49c88fbf0264143"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_21714389aabdb855",
+      "kind": "observation",
+      "text": "At the head of pull request 13537 as merged, the correction's test `test_secretstr_equality` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_f8400c62ef8c7160",
+          "start": 4461,
+          "end": 4468,
+          "sha256": "4d8c0b68910056f8831b45a4b378a13a5729aeb674debf70a5ae0420431300b4"
+        }
+      ],
+      "observations": [
+        "ob_4ccb6c9981c7f472"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ced1674ea35e08a3",
+      "kind": "observation",
+      "text": "At the base of pull request 13518, the correction's test `test_secretstr_equality` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_f8400c62ef8c7160",
+          "start": 4461,
+          "end": 4468,
+          "sha256": "4d8c0b68910056f8831b45a4b378a13a5729aeb674debf70a5ae0420431300b4"
+        }
+      ],
+      "observations": [
+        "ob_dcfbf91edcd5d849"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0cb68efd99ac6f61",
+      "kind": "observation",
+      "text": "At the base of pull request 13537, the correction's test `test_secretstr_equality` failed with TypeError: comparing strings with non-ASCII characters is not supported.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_f8400c62ef8c7160",
+          "start": 4461,
+          "end": 4468,
+          "sha256": "4d8c0b68910056f8831b45a4b378a13a5729aeb674debf70a5ae0420431300b4"
+        }
+      ],
+      "observations": [
+        "ob_5dc021be38c1008b"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_085c3e881290b136",
+      "kind": "observation",
+      "text": "At the head of pull request 13518 as merged, the correction's test `test_secretstr_equality` failed with TypeError: comparing strings with non-ASCII characters is not supported.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_f8400c62ef8c7160",
+          "start": 4461,
+          "end": 4468,
+          "sha256": "4d8c0b68910056f8831b45a4b378a13a5729aeb674debf70a5ae0420431300b4"
+        }
+      ],
+      "observations": [
+        "ob_3b062099940eecd6"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4fa78aa09874fc62",
+      "kind": "attributed_position",
+      "text": "pull request 13518 says: Replaces https://github.com/pydantic/pydantic/pull/13497.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ea6633a4b97bfc49",
+          "start": 168,
+          "end": 225,
+          "sha256": "fef3ea0f51de5f41925d0a0fc86f95891b6d637f204eee8c89d58c86f4288081"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-27T10:04:26Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ac9c65628d4bb1d8",
+      "kind": "attributed_position",
+      "text": "pull request 13518 says: [ ] The pull request title is a good summary of the changes - it will be used in the changelog",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ea6633a4b97bfc49",
+          "start": 427,
+          "end": 521,
+          "sha256": "67747e4d554a94129aa4d4bd269fd0d4aaf2a89e01f7bff2463f00f97c7ef182"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-27T10:04:26Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3163e30af941534f",
+      "kind": "attributed_position",
+      "text": "pull request 13518 says: [ ] Unit tests for the changes exist",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ea6633a4b97bfc49",
+          "start": 524,
+          "end": 560,
+          "sha256": "f6253ce880ba698b0bd8d7cf1ccd7a7020f9a3e052b95f20cfd9441f725727c9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-27T10:04:26Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0efa518b3ca95159",
+      "kind": "attributed_position",
+      "text": "pull request 13518 says: [ ] Tests pass on CI",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ea6633a4b97bfc49",
+          "start": 563,
+          "end": 583,
+          "sha256": "efeae01b9c743fb134eead88854a6d7a6bf1bc4fb5d4c7623b7db279531d6c4d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-27T10:04:26Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_cb379a8567f7378b",
+      "kind": "attributed_position",
+      "text": "pull request 13518 says: [ ] Documentation reflects the changes where applicable",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ea6633a4b97bfc49",
+          "start": 586,
+          "end": 641,
+          "sha256": "ce98842d63214918594c7ff4fea88b6b22eeb754d8ec312f27ada34c658a42d6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-27T10:04:26Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0c0f951d224aea4d",
+      "kind": "attributed_position",
+      "text": "pull request 13518 says: [ ] My PR is ready to review, **please add a comment including the phrase \"please review\" to assign reviewers**",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_ea6633a4b97bfc49",
+          "start": 644,
+          "end": 755,
+          "sha256": "7f033d3ffeb038a63c79b4f217b44853415b8d3f66a91c8abb546c7caf36349c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-27T10:04:26Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1ad496884c841c1a",
+      "kind": "attributed_position",
+      "text": "pull request 13537 says: Encoding the secret values to bytes before the comparison keeps the constant-time property and restores equality for any string value.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2cced2bcad8d46e1",
+          "start": 393,
+          "end": 527,
+          "sha256": "c2c5c32f9effebdc02eb8cf11a43df998ca1bb57dc63a51761f708487e7819e4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-29T12:26:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7b32a3d7472d49f4",
+      "kind": "attributed_position",
+      "text": "pull request 13537 says: `SecretBytes` is unaffected, as `secrets.compare_digest()` accepts arbitrary bytes.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2cced2bcad8d46e1",
+          "start": 528,
+          "end": 611,
+          "sha256": "cc3e421d5eb11652c52556256dde9372cc640a5241ccb2e1156b62024aeaa177"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-29T12:26:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_bb140d3e874e7ae6",
+      "kind": "attributed_position",
+      "text": "pull request 13537 says: N/A, regression from #13518, found while reading that commit.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2cced2bcad8d46e1",
+          "start": 638,
+          "end": 699,
+          "sha256": "d876dac1288d2e0fccadf97bf2e2975d6df524660397bb4f1d3f0d9d10ee32ef"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-29T12:26:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7354f1190ae09817",
+      "kind": "attributed_position",
+      "text": "pull request 13537 says: [x] The pull request title is a good summary of the changes - it will be used in the changelog",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2cced2bcad8d46e1",
+          "start": 717,
+          "end": 811,
+          "sha256": "1762239116f2f4f51470b5a924203d88e200eece7bf431e89664e5ca0ddcbe7d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-29T12:26:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_1411f2ebb32a243d",
+      "kind": "attributed_position",
+      "text": "pull request 13537 says: [x] Unit tests for the changes exist",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2cced2bcad8d46e1",
+          "start": 814,
+          "end": 850,
+          "sha256": "e6ebdad1a793429bce5ac36006fb087393b3a5945304ee9dcf1e758833237b88"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-29T12:26:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d2f271dedc2b105c",
+      "kind": "attributed_position",
+      "text": "pull request 13537 says: [x] Tests pass on CI",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2cced2bcad8d46e1",
+          "start": 853,
+          "end": 873,
+          "sha256": "aafb80e5a45ffc8813258eaada5a6fc0251ce37c7257da6d31e38e34dfd7c529"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-29T12:26:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7fa23b59f9ab5d84",
+      "kind": "attributed_position",
+      "text": "pull request 13537 says: [ ] Documentation reflects the changes where applicable <!-- not applicable -->",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2cced2bcad8d46e1",
+          "start": 876,
+          "end": 955,
+          "sha256": "a14e9e8fec31d0822ee51ca40aaca8a5eae1233f33f94dce3376665dd71a08cf"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-29T12:26:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_36a57ecb280ef9d7",
+      "kind": "attributed_position",
+      "text": "pull request 13537 says: [x] My PR is ready to review, **please add a comment including the phrase \"please review\" to assign reviewers**",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_2cced2bcad8d46e1",
+          "start": 958,
+          "end": 1069,
+          "sha256": "d133088a9412cd209bbf213bbb0a27a6797f784e7f1679fa9bf5d56c49e767f6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-07-29T12:26:25Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3c0c88d5555b60fd",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: [GitHub release](https://github.com/pydantic/pydantic/releases/tag/v2.14.0b1)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 182,
+          "end": 259,
+          "sha256": "0aafd3de25923715f40fd474a42736e02bca84a8876a4ee5566550590a2a1611"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_17bed4998ddf4a3e",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: This is the first beta release of the 2.14 version, providing some new features and performance improvements for model builds.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 281,
+          "end": 407,
+          "sha256": "859bd7d1c633189627b718fa6155e4acfafca4cc90b414b58164c55b5222b1f5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c9ca4eac47fac966",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: This release is the first to provide initial support for Python 3.15, although not all 3.15 specific features are supported yet.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 409,
+          "end": 537,
+          "sha256": "44f7a8a4383c2124fc0697fe3796b4df71604660a0cdb2923d7ee2887b7b2bfc"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_4a3660833234fb68",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Add agent skills",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 557,
+          "end": 573,
+          "sha256": "bccb6bb7b0eca77a07c35d13d472e1d41eed962fbc5521fb098a0e8ad0bfa2e7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a59f810f78a196b9",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Add support for `EllipsisType`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 668,
+          "end": 698,
+          "sha256": "6ebb927d9cb8f6eaea1c6bc8ec2f8265f19ceae8c5f6cfed09d0e5d98a2ccb24"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_450eb0b33525d7e5",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Add initial support for Python 3.15",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 773,
+          "end": 808,
+          "sha256": "86e14cf4f5c7695cd84abe1825b7cad26c6518fb6e43b1a3573372f0ad5c9ce0"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_33cdb4da3195994a",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Populate `__slots__` from generic class during parameterization",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 898,
+          "end": 961,
+          "sha256": "fd63463d81ef61d0c026c44d61f699986c12697eca315b0bedb59e7c4d65d6ad"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_59689098426619a3",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Avoid using explicit `Any` in the Mypy plugin",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 1036,
+          "end": 1081,
+          "sha256": "706948393628e1ae5a97a40abdb921e16d22dfcd780a7a3c2139810d7d72cd36"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_27850eedcb9dcf3b",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Support `Fraction` type in `pydantic-core`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 1156,
+          "end": 1198,
+          "sha256": "4be57fc9173989e5c48e07ccc64de2357ab7c370dbf649291f55685e81307e0b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0a6dc817d6d65fe2",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Use constant-time comparison for `SecretStr` and `SecretBytes` types",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 1273,
+          "end": 1341,
+          "sha256": "5f33d5c6a28d55281cb21c116b78acf85c407e1b6c1d9c79ae3dc28d006759e5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_35811f737379d107",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Fix application of constraints in pipeline API",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 1416,
+          "end": 1462,
+          "sha256": "59e1319fa3eef6c14735a012e6f1a9aad1719332060c6c465cf16dbb5600a5e4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_604327d963fcc699",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Optimize type lookup logic in core schema generation",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 1537,
+          "end": 1589,
+          "sha256": "b5025ad12245b89804b54fe9abc3cb66c7075f7fc58f68fc3ab42520671df666"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b9eb3601d195a12c",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Add a `named-tuple` core schema",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 1664,
+          "end": 1695,
+          "sha256": "fc03374e6d520112bda832702358e0f0c3b1c38e3e4b93080372a7b53e0a706c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e7bbe90341f900fb",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Raise explicit `TypeError` on invalid `index_key` serialization wrap handler",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 1770,
+          "end": 1846,
+          "sha256": "31960073889a8f51fbf9a8a59b8924c0ae81d4c1797dfef8e78533dc51ec641c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c9bd4297f74514ca",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Cache `ModelPrivateAttr.default_factory_takes_validated_data` property",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 1940,
+          "end": 2010,
+          "sha256": "0600e0ade3cae5b4e6f81749e9d1669a65e7a067c5c0afe7b644b85983b61c06"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_830d3e400a9d87a9",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Introduce micro-optimizations for model class building",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 2085,
+          "end": 2139,
+          "sha256": "80e226ecaa49f5b4035e80b269fea68a08499d061b766cf20ad4d3b21c1e07a8"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_46dc7802ad6b64bf",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Try `Format.VALUE` before `FORWARDREF` when evaluating annotations in `ModelMetaclass`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 2216,
+          "end": 2302,
+          "sha256": "93308a23a23923f26687efc340f3b94472c051f8af4ddc1aca86db3d89c15de5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_abaa3df65b6817c9",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Optimize type lookup logic in core schema generation",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 2377,
+          "end": 2429,
+          "sha256": "b5025ad12245b89804b54fe9abc3cb66c7075f7fc58f68fc3ab42520671df666"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_99833255cca9864c",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Avoid exponential core schema traversal in `gather_schemas_for_cleaning()`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 2504,
+          "end": 2578,
+          "sha256": "90a60b931db925cd79ea007f1eadc64035c53764185515c31ae848c06644b043"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_156f6af014161efb",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Validate falsy `AliasGenerator` outputs",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 2668,
+          "end": 2707,
+          "sha256": "c7e38c790f17478f95e302a4eddf57785697a56ccda95e4add1a43a2a573bc62"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_989f301e13e61d3f",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Do not resolve recursive `'definitions-ref'` schemas in schema cleaning",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 2787,
+          "end": 2858,
+          "sha256": "192ea1d56801dda4af1023fc39eb5a687a6dca1e48e2d2f291ba21da7c3b20fb"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_506a58ab312798ca",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Fix missing `max_length` check on lazy iteration validation",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 2933,
+          "end": 2992,
+          "sha256": "6c228318eac9e2c5121d46fbb19084191dbaeeae5746decf6610c7a7a28aca03"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d3340b05ba1c7ed5",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Handle missing errors with default factories taking validated data",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 3072,
+          "end": 3138,
+          "sha256": "d235e63d7b811ea863ab6cf6c3a653a3eef48b6b1930fb0d7ac2d58ee7b99922"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8f64fcfa16d9840e",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Recognise `WindowsPath` as a schema type",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 3213,
+          "end": 3253,
+          "sha256": "191094d0bbd522cc63fd4a08097bf341d4d768a9553dfaceb4f81c13740fa251"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_67564963d74bb1ac",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Fix application of nested operators in pipeline API",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 3333,
+          "end": 3384,
+          "sha256": "75622282509d49d4912b0cc2a8ec617be285a4bf0a71c247a0cd2a01fa382baf"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_75d6b334dca3a3c4",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Fix type variable substitution in `__pydantic_extra__`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 3459,
+          "end": 3513,
+          "sha256": "b4c0fcae5db12c7f2dfbbfa26808d9e9499bd9e0caf7688c654ca37d3a1083d2"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_ed1d3ea6be021c76",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Fix `json_schema_extra` dict being dropped when a callable follows it in `Annotated`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 3588,
+          "end": 3672,
+          "sha256": "f5630ec96f94186fc074e0f1335888d52a2715099c9f56663530a3df17a2e358"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3a0f445badfe36d7",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Skip `RootModel.__init__()` in Mypy plugin",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 3751,
+          "end": 3793,
+          "sha256": "528a45094c81d71baa093b9c8e68c005dd97779f31d36b6d9b97d829c9f64aa7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5b9916fabe5dbf0e",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Defer placeholders in Mypy plugin",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 3868,
+          "end": 3901,
+          "sha256": "348776642f343d96bb35c827122761ffc7775c2ba29bc5532ac74438d71a17e7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5b9f220d5892400f",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Do not ignore timezone offset when using `'seconds'/'milliseconds'` `temporal_mode`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 3976,
+          "end": 4059,
+          "sha256": "118db33eac18a9b131f93ef9460831e0cd0b962278af0875357d99914ad5c7e9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_50bb83adc0be0b36",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Make model rebuilding logic thread safe",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 4134,
+          "end": 4173,
+          "sha256": "350af353492f4e2f426008780e4e0351ddd20aafeae5fdfbbba62589400f11f3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_9cf4fd5dc1d01dcc",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Fix `Interval` zero bounds silently dropped in pipeline API",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 4248,
+          "end": 4307,
+          "sha256": "88ff18f5c0f2af10bae975870294e078f5c27e06bd37c91da54bae3aeb527d0e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5d9301b6f7016fb3",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Sync `RootModel.model_dump()` signature with its parent",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 4387,
+          "end": 4442,
+          "sha256": "9cbac488b4c1e84541fa6b7d08250088971bde45ca481ddd082f1a0340464f6b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_94550f93c9ac58e0",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Return `NotImplemented` from URL ordering comparisons with foreign types",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 4517,
+          "end": 4589,
+          "sha256": "3f7e08a7b42f957dc0239534462d11d568ffa66479191be2e5512ff097cfd074"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_004f74b63f573aa4",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Don't error on unhashable generic arguments on generic Pydantic models",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 4672,
+          "end": 4742,
+          "sha256": "b539d267a1f6431386ce19df21483b0f8361ee7dbf8e76563ee980c352e0883b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3ac92df9e8b9855d",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Fix population of `SerializationInfo.exclude_computed_fields`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 4817,
+          "end": 4878,
+          "sha256": "aaaed8ff2c21a6c702aaf113e57f2197dfb23ea88cadf54f54cf43a7ecf61fe9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3a47dc1f973565a5",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Fix serialization of `ValidateAs`",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 4953,
+          "end": 4986,
+          "sha256": "75407a5d523a844c5f6b4c0febb61460fdd06c11effff717c97a1ae4df63e85e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_67e52fea043369a0",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Allow reuse of validators when plugins are set",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 5061,
+          "end": 5107,
+          "sha256": "2f67c06ba81645c9d61a5a2da83a3bd27313d4f4984564fc9210808dbd0791f7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0a458e09ed81c87f",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Avoid double-wrapping polymorphism trampoline for model serializers",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 5182,
+          "end": 5249,
+          "sha256": "c16e5df3a25111b1ad0d830f5d5909c4124f564e9e007fb859080472c986786b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e3b939ef6939dbac",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: Add `AllowInfNan` type to the field metadata gathering",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 5329,
+          "end": 5383,
+          "sha256": "546ddce08fba1b9db4e2edce14f9ea9e8195b27ed0aabd49fd05d56d859b9a6c"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_19cb4866f7bb78ad",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: @jiyujie2006 made their first contribution in [#13248](https://github.com/pydantic/pydantic/pull/13248)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 5485,
+          "end": 5588,
+          "sha256": "70f94d387d896a7b28b12d6a90d6a634e029158883e321ad2c8737e0fd7ffe37"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8486d36ea5f9893c",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: @pctablet505 made their first contribution in [#13452](https://github.com/pydantic/pydantic/pull/13452)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 5591,
+          "end": 5694,
+          "sha256": "dd5ae2c879d7ab96822428bf6b9941a818d7b2e450de4faabed455a214e3e4de"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7b8e30a3963e095e",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: @LuShadowX made their first contribution in [#13503](https://github.com/pydantic/pydantic/pull/13503)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 5697,
+          "end": 5798,
+          "sha256": "3ea6d62b14465ed301bb162bf3d712062762b6359e11eca0d1faf484beb947e9"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_241c53d74ce4ee10",
+      "kind": "attributed_position",
+      "text": "HISTORY.md@5922459fcf33d9a8767fd0fd25a982bbf0d7668d says: @mberdyshev made their first contribution in [#13586](https://github.com/pydantic/pydantic/pull/13586)",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_a7643f1e5d03efb9",
+          "start": 5801,
+          "end": 5903,
+          "sha256": "b33f77336031ea7c976defd51ca942e71174a11ba207ded296a6c96c55db104f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8ba4c4fc27c7ac80",
+      "kind": "interpretation",
+      "text": "The lesson the journey draws from its central claim. Allowed only in the payoff.",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    }
+  ],
+  "gates": [
+    {
+      "schema_version": 1,
+      "id": "W1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "W2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P9",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P10",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P11",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "K1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "R1",
+      "passed": true,
+      "detail": "holds"
+    }
+  ],
+  "review": [
+    {
+      "schema_version": 1,
+      "rule": "B1",
+      "verdict": "yes",
+      "cites": [
+        "Keep existing equality"
+      ],
+      "note": "Nothing names a failure, a correction or a later outcome. The options are neutral descriptions of the two behaviours."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B2",
+      "verdict": "yes",
+      "cites": [
+        "`SecretStr` and `SecretBytes` had no own equality check; the change adds `__eq__` using `secrets.compare_digest`."
+      ],
+      "note": "The shown before lines define no `__eq__` on either class. The after lines add `__eq__` that calls `secrets.compare_digest`."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B3",
+      "verdict": "yes",
+      "cites": [
+        "Both types compare values with `secrets.compare_digest`",
+        "Neither type defines its own `__eq__` or `__hash__`"
+      ],
+      "note": "Both options are things a reviewer could do: accept the change or leave the code as it was. Each detail matches the before and after code."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B4",
+      "verdict": "yes",
+      "cites": [
+        "Add constant-time `__eq__`",
+        "Keep existing equality"
+      ],
+      "note": "The two options are shipping the change and keeping the old code. They are different committed positions."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B5",
+      "verdict": "yes",
+      "cites": [
+        "These types wrap secrets in model fields; comparing instances uses `__eq__`."
+      ],
+      "note": "The context and situation say what the types are for and that the change makes comparison use a constant-time check. A newcomer can follow the decision from that."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S1",
+      "verdict": "yes",
+      "cites": [
+        "2"
+      ],
+      "note": "Opening of a pull request is recorded."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S2",
+      "verdict": "yes",
+      "cites": [
+        "2"
+      ],
+      "note": "Supported."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S3",
+      "verdict": "yes",
+      "cites": [
+        "2",
+        "25"
+      ],
+      "note": "Date and attributed report claim are supported."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S4",
+      "verdict": "yes",
+      "cites": [
+        "17"
+      ],
+      "note": "Matches claim 17."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S7",
+      "verdict": "yes",
+      "cites": [
+        "77",
+        "17"
+      ],
+      "note": "General lesson from central claim."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S8",
+      "verdict": "yes",
+      "cites": [
+        "77",
+        "17"
+      ],
+      "note": "General lesson supported by TypeError observation."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U1",
+      "verdict": "yes",
+      "cites": [
+        "its report says encoding the secret values to bytes restores equality"
+      ],
+      "note": "Non-payoff sentences are supported by their claims."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U2",
+      "verdict": "yes",
+      "cites": [],
+      "note": "Every sentence it refused took a template: accept.response, keep_existing.response."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U3",
+      "verdict": "yes",
+      "cites": [
+        "test it with non-ASCII text"
+      ],
+      "note": "Follows from the central claim."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U4",
+      "verdict": "yes",
+      "cites": [
+        "When you make secret comparison constant-time, test it with non-ASCII text."
+      ],
+      "note": "Actionable elsewhere."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U5",
+      "verdict": "yes",
+      "cites": [],
+      "note": "Every sentence it refused took a template: keep_existing.response."
+    }
+  ],
+  "quality": {
+    "schema_version": 1,
+    "accepted_by_project": null,
+    "approved_by_other": null,
+    "own_tests_agree": null,
+    "input_untested": false,
+    "independent_report": false,
+    "days_to_report": null,
+    "review_comments": 1,
+    "reviewers": 1,
+    "lines_at_entry": 231,
+    "lines_on_request": 0,
+    "changed_lines": 43,
+    "options_from_participants": 0,
+    "options_counterfactual": 0,
+    "mechanism_shown": 0.2727,
+    "templated_slots": [
+      "accept.response",
+      "keep_existing.response"
+    ],
+    "missing": {
+      "accepted_by_project": "no stored review record names the pull request",
+      "approved_by_other": "no stored review record names the pull request",
+      "own_tests_agree": "no probe carries what its test asserts",
+      "days_to_report": "no release held the change before the report"
+    }
+  },
+  "flags": [],
+  "usage": {
+    "schema_version": 1,
+    "requests": 75,
+    "bytes": 34904,
+    "input_tokens": 88063,
+    "output_tokens": 7800,
+    "seconds": 67.39300000000001,
+    "sandbox_seconds": 0.1790197110021836,
+    "cost_usd": 0.273834,
+    "cache_read_tokens": 10132,
+    "cache_write_tokens": 77917,
+    "provider": null
+  },
+  "model": "anthropic/claude-sonnet-5.5",
+  "horizon": "2026-12-29"
+}

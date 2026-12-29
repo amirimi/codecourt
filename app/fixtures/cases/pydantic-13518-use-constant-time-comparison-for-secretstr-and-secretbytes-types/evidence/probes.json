@@ -1,0 +1,37 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_e1861cd26f1f8839",
+      "target": "tests/test_types.py::test_secretstr_equality"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "a187a65467a588ccc00761d80f325b45381ca819",
+      "files": {
+        "types.before.py": "9b40b330a54e116ad89c215d9c60d2c2a5f601c3949d45de257fd663062214c9"
+      },
+      "results": {
+        "pt_e1861cd26f1f8839": {
+          "outcome": "passed",
+          "exception": null,
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "ae9ad4a4a061c801c7f2729da41942e575a7785b",
+      "files": {
+        "types.after.py": "3627fc87810a4c973812f78eaffccf12d1dba4c6e3e411e8771bc67e9564df59"
+      },
+      "results": {
+        "pt_e1861cd26f1f8839": {
+          "outcome": "failed",
+          "exception": "TypeError",
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

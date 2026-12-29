@@ -1,0 +1,24 @@
+key: pydantic-models-2
+title: Equality for Pydantic secret types
+destination: Decide whether giving SecretStr and SecretBytes their own constant-time equality check is the right way to compare
+  secret values.
+introduction: Pydantic offers secret types such as SecretStr and SecretBytes, which wrap sensitive values in model fields
+  and hide them from repr and str output. Comparing two instances relies on the equality method of the type. This change adds
+  an __eq__ to both types that compares the wrapped values with secrets.compare_digest, and it updates the docstrings to say
+  so.
+service:
+- name: __repr__
+  signature: 'def __repr__(self) -> str:'
+- name: __hash__
+  signature: 'def __hash__(self) -> int:'
+- name: __eq__
+  signature: 'def __eq__(self, other: Any) -> bool:'
+- name: _display
+  signature: 'def _display(self) -> str:'
+topics:
+- python
+- pydantic
+- data-validation
+- json
+cases:
+- pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types
