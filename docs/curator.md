@@ -1270,6 +1270,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 7 | Runs of a Go test agree on their outcome and exception, and `used` keeps the lines every agreeing run covered | Concurrent code covers different lines in each run |
 | 8, C2 | A line both revisions hold is shown on both sides of an excerpt or on neither, and C2 checks it | Gate E7 adds members that only ran differently, and they reached the after side alone. Four cases on `main` showed unchanged functions as added code, and the false additions stopped a 12-line change at 112 lines |
 | 8 | A failing test's cell holds its message as well as its exception, and a test whose name or argument a change brought reads `absent` before it | Sphinx #12514 turned one failing assertion into another, and the table read both as `failed AssertionError`. Of 62 pairs lost at the tests, 7 show their correction under this rule |
+| 8 | A pair qualifies when either pull request edits any test, where the fix had to edit a test line naming the function | The name check dropped 165 of 783 mentions, because a test can reach a function through a public call. Over 21 repositories the pairs of pull requests rise from 80 to 216. Of 20 new ones drawn at random, 8 showed their correction in the sandbox |
 
 ### Feasibility answers
 
