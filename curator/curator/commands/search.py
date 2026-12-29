@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import argparse
 import time
+from collections import Counter
 from datetime import date
+from typing import assert_never
 
 import httpx
 
@@ -21,7 +23,7 @@ from curator.domain.policy import Policy, load_policy
 from curator.domain.profile import Profile, Source, load_profile
 from curator.services.fetch import GitHubPullTexts, PullsUnread, SourceDeferred
 from curator.services.ports import Http
-from curator.services.search import Searched, search
+from curator.services.search import LOSS_ORDER, LossReason, Searched, search
 
 
 def search_meter(policy: Policy) -> Meter:
@@ -43,6 +45,34 @@ def searched(store: FileStore, http: Http, token: str, git: ReplayGit | Recordin
         raise CommandStopped(f"the search of {source.repository} stopped because {spent}. Raise search in policy.yaml to read further.") from spent
 
 
+def loss_text(reason: LossReason) -> str:
+    match reason:
+        case "not_earlier":
+            return "the pull request it names merged at the same time or later"
+        case "fix_edits_no_function":
+            return "it edits no function of the package"
+        case "earlier_edits_no_function":
+            return "the earlier pull request edits no function of the package"
+        case "no_shared_function":
+            return "the two edit no function in common"
+        case "over_sixty_lines":
+            return "one side changes more than 60 lines in every shared function's file"
+        case "no_named_test":
+            return "it edits no test line that names a shared function"
+        case _:
+            assert_never(reason)
+
+
+def loss_lines(source: Source, found: Searched) -> list[str]:
+    """One line for each mention that made no pair, then how many each rule dropped."""
+    lines = [f"{source.repository}\tdropped\t{loss.reason}\t#{loss.link.earlier}\t#{loss.link.later}\t{loss.link.evidence}" for loss in found.losses]
+    counts = Counter(loss.reason for loss in found.losses)
+    mentions = found.paired_pulls + len(found.losses)
+    lines.append(f"{source.repository}\t{mentions} mentions of an earlier pull request, {found.paired_pulls} paired, {len(found.losses)} dropped")
+    lines.extend(f"{source.repository}\t{counts[reason]} dropped because {loss_text(reason)}" for reason in LOSS_ORDER if counts[reason])
+    return lines
+
+
 def search_lines(source: Source, found: Searched) -> list[str]:
     lines: list[str] = []
     for link in found.links:
@@ -56,7 +86,7 @@ def search_lines(source: Source, found: Searched) -> list[str]:
         f"{found.pulls} merged pull requests, {found.on_branch} on {source.default_branch} since {found.horizon.isoformat()}, "
         f"{found.fixes} candidate fixes, {found.issues} issues read, {len(found.links)} links, {len(found.pairs)} pairs"
     )
-    return [*lines, f"{source.repository}\t{counts}"]
+    return [*lines, *loss_lines(source, found), f"{source.repository}\t{counts}"]
 
 
 def searched_source(arguments: argparse.Namespace, profile: Profile | None) -> tuple[Source, date]:
