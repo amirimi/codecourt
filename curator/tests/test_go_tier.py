@@ -59,8 +59,8 @@ def test_a_test_that_passes_once_and_fails_once_agrees_with_nothing():
     ("errored", "build", "failed build"),
     ("errored", "Skipped", None),
     ("harness_error", None, None),
-    ("failed", None, "failed"),
-    ("failed", "panic", "failed panic"),
+    ("failed", None, "failed: detail"),
+    ("failed", "panic", "failed panic: detail"),
     ("passed", None, "passed"),
     ("absent", None, "absent"),
 ])
