@@ -122,7 +122,7 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | --- | --- |
 | `curator lineage <profile> --path <file> --limit <count>` | Ranks the profile's functions by the interest of their history, from git alone. `--path` reads one file and may repeat. `--replay` answers from the store |
 | `curator table <profile> <path>::<function> --codecourt <checkout>` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its trajectory. `--replay` answers from the store |
-| `curator search <profile>` | Finds the profile's pairs of merged pull requests where the later one fixes or reverts the earlier, as [the correction search](#correction-search) describes, and prints each link, each pair and the count at each stage. `--replay` answers from the store |
+| `curator search <profile>` | Finds the profile's pairs of merged pull requests where the later one fixes or reverts the earlier, as [the correction search](#correction-search) describes, and prints each link, each pair, each mention it dropped with the reason, and the count at each stage. `--replay` answers from the store |
 | `curator search --repository <owner/name> --branch <branch> --package-root <dir> --test-root <dir> --language python --since 2019-01-01` | Searches a repository with no profile yet the same way. `--language go` reads a Go repository, to see whether a profile is worth writing. `--package-root` and `--test-root` may repeat, so a package that moved under `src/` can name both its roots |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout>` | Builds each behaviour change of one function that has a consequence, from the store alone, and writes the cases that pass every gate into the fixture tree. Given a pair as `curator search` prints it, the build tables only the pair's two merge commits and builds only the correction |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
@@ -475,7 +475,7 @@ A path in `paths` matches with and without each package root's `src/` prefix. An
 | Edit state | GraphQL: `lastEditedAt`, `includesCreatedEdit` and `userContentEdits` for each body and comment the journey uses | Fetched only for text that will be shown or quoted |
 | Advisories | REST: the repository's published security advisories | |
 | Release notes | The release's own section of the history file at each tag's commit | Never the default branch's copy, and never another release's section |
-| External documents | Only a URL that an admitted or quoted source links, on a host in `policy.yaml` | Fetched once, at most 256 KB of text, redirects to private addresses refused. Always after-call evidence |
+| External documents | A reader exists for a URL on a host in `policy.yaml`. No build calls it yet, so no case holds an external document | Fetched once, at most 256 KB of text, redirects to private addresses refused. Always after-call evidence |
 
 Requests to GitHub are serial. A response with an `ETag` is revalidated, `Retry-After` and the rate-limit reset are obeyed and the next attempt time is stored, and a search that reports incomplete results or reaches 1,000 is split by date.
 
@@ -635,6 +635,17 @@ Rulebook 4 draws challenges from one function's history. `curator lineage` reads
 3. A pull request is a candidate fix when it makes a tested edit of at most 60 changed lines to a function that an earlier pull request edited within 60 lines.
 4. Each candidate fix is read for links to an earlier pull request. A revert link is git's `This reverts commit` naming the earlier merge or head commit, or the `Reverts <repository>#N` body GitHub writes. A named link is a line of the fix's title, body or merge message that names the earlier pull request by number, URL or sha beside a correction word: `regression`, `revert`, `broke`, `broken`, `breaking`, `introduced` or `caused by`, in any form. An issue link is the same line inside an issue the fix names, and only issues a candidate fix names are fetched.
 5. A link becomes a pair for each function both pull requests edited within 60 lines where the fix's edit is tested. A pair several links give keeps the most direct, and pairs come revert first, then named, then issue, newest fix first.
+
+The report also counts every mention, which is an earlier pull request named beside a correction word in the text of any later one, or in an issue a candidate fix names. A mention that makes no pair is listed as `dropped` with the first of these rules it fails:
+
+| Reason | Meaning |
+| --- | --- |
+| `not_earlier` | The pull request it names merged at the same time or later |
+| `fix_edits_no_function` | The later pull request edits no function of the package |
+| `earlier_edits_no_function` | The earlier pull request edits no function of the package |
+| `no_shared_function` | The two edit no function in common |
+| `over_sixty_lines` | In every shared function's file, one side changes more than 60 lines |
+| `no_named_test` | The later pull request edits no test line that names a shared function |
 
 A pair's key is `<path>::<function>@<earlier merge commit>..<later merge commit>`. `curator table` and `curator build` take it in place of a function, and table only the two merge commits after the earlier one's parent. A change that held in a pair's table builds nothing, since the pair exists for its correction. In a pair's table the later commit fixes the earlier one whenever it flips back a row that began there, even a row the earlier change's own tests brought, because the link already names the correction. A function's own table keeps the rule in item 6 of [Lineage and tables](#lineage-and-tables). The reference pair is #6644 then #7315 in Requests, linked through issue #6711, whose body names #6644 as the change that introduced the break.
 

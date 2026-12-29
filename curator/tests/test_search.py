@@ -136,13 +136,52 @@ def test_the_report_lists_links_then_pairs_then_the_counts():
     assert search_lines(SOURCE, found) == [
         "example/pkg\tlink\tnamed\t#12\t#40\t-\tThis fixes a regression from #12.",
         f"example/pkg\tpair\tnamed\t#12\t#40\t{pair_key('pkg/mod.py', 'strip', 'ma', 'mb')}\t2 and 2 lines",
+        "example/pkg\t1 mentions of an earlier pull request, 1 paired, 0 dropped",
         "example/pkg\t2 merged pull requests, 2 on main since 2019-01-01, 1 candidate fixes, 0 issues read, 1 links, 1 pairs",
     ]
 
 
 def test_an_empty_search_reports_only_its_counts():
-    assert search_lines(SOURCE, Searched(horizon=HORIZON, pulls=0, on_branch=0, fixes=0, issues=0, links=(), pairs=())) == [
+    assert search_lines(SOURCE, Searched(horizon=HORIZON, pulls=0, on_branch=0, fixes=0, issues=0, links=(), pairs=(), losses=())) == [
+        "example/pkg\t0 mentions of an earlier pull request, 0 paired, 0 dropped",
         "example/pkg\t0 merged pull requests, 0 on main since 2019-01-01, 0 candidate fixes, 0 issues read, 0 links, 0 pairs",
+    ]
+
+
+LARGE = "def strip(url):\n" + "".join(f"    url = url  # {index}\n" for index in range(70)) + "    return url.strip('/')\n"
+ELSEWHERE = BASE + "\ndef join(a, b):\n    return a + b\n"
+
+
+@pytest.mark.parametrize(
+    ("git", "later_days", "reason"),
+    [
+        (history(), 0, "not_earlier"),
+        (BranchGit(texts={"base": BASE, "ma": BROKEN, "mb": BROKEN}, tests={}, order=("base", "ma", "mb")), 30, "fix_edits_no_function"),
+        (BranchGit(texts={"base": BASE, "ma": BASE, "mb": FIXED}, tests={}, order=("base", "ma", "mb")), 30, "earlier_edits_no_function"),
+        (BranchGit(texts={"base": BASE, "ma": ELSEWHERE, "mb": ELSEWHERE.replace("return url", "return url.lstrip('/')")}, tests={}, order=("base", "ma", "mb")), 30, "no_shared_function"),
+        (history(broken=LARGE), 30, "over_sixty_lines"),
+        (history(tests={}), 30, "no_named_test"),
+    ],
+)
+def test_a_mention_that_makes_no_pair_is_dropped_for_the_first_rule_it_fails(git, later_days, reason):
+    later = merged(40, "mb", later_days, "Keep the trailing slash", "This fixes a regression from #12.")
+    found = search(git, Texts(pulls=(EARLIER, later)), SOURCE, HORIZON)
+    assert found.pairs == ()
+    assert [(loss.reason, loss.link.earlier, loss.link.later) for loss in found.losses] == [(reason, 12, 40)]
+
+
+def test_a_pair_named_twice_is_one_dropped_mention_that_keeps_its_most_direct_link():
+    later = merged(40, "mb", 30, "Revert the strip from #12", "Reverts example/pkg#12")
+    found = search(history(tests={}), Texts(pulls=(EARLIER, later)), SOURCE, HORIZON)
+    assert [(loss.link.kind, loss.reason) for loss in found.losses] == [("revert", "no_named_test")]
+
+
+def test_the_report_says_how_many_mentions_each_rule_dropped():
+    found = search(history(tests={}), Texts(pulls=(EARLIER, LATER)), SOURCE, HORIZON)
+    assert search_lines(SOURCE, found)[:3] == [
+        "example/pkg\tdropped\tno_named_test\t#12\t#40\tThis fixes a regression from #12.",
+        "example/pkg\t1 mentions of an earlier pull request, 0 paired, 1 dropped",
+        "example/pkg\t1 dropped because it edits no test line that names a shared function",
     ]
 
 
