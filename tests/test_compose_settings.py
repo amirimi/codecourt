@@ -97,3 +97,30 @@ def test_only_the_owners_google_account_opens_grafana():
     assert settings["GF_AUTH_ANONYMOUS_ENABLED"] == "false"
     assert settings["GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION"] == "true"
     assert production["grafana"]["environment"]["HTTPS_PROXY"] == "http://egress:3128"
+
+
+METRICS = ("prometheus", "node-exporter", "postgres-exporter")
+
+
+def test_the_metrics_containers_have_no_way_out_and_no_way_in():
+    base, production = services("compose.yaml", "deploy/compose.production.yaml")
+    networks = yaml.load((ROOT / "deploy" / "compose.production.yaml").read_text(), Loader=ComposeLoader)["networks"]
+    for name in METRICS:
+        assert base[name]["profiles"] == ["metrics"]
+        assert "@sha256:" in base[name]["image"]
+        assert "ports" not in base[name] and "ports" not in production[name]
+        assert all(networks[network].get("internal") is True for network in production[name]["networks"])
+
+
+def test_no_container_holds_docker_s_socket_or_the_server_s_files():
+    for file in services("compose.yaml", "deploy/compose.production.yaml"):
+        mounts = [str(mount) for service in file.values() for mount in service.get("volumes") or []]
+        assert not [mount for mount in mounts if "docker.sock" in mount or mount.startswith(("/:", "/run", "/var/run", "/proc", "/sys"))]
+    (base,) = services("compose.yaml")
+    assert base["node-exporter"]["volumes"] == ["${CODECOURT_FIGURES:-/var/lib/codecourt-figures}:/figures:ro"]
+
+
+def test_the_gateway_publishes_neither_its_figures_nor_its_health_listener():
+    base, production = services("compose.yaml", "deploy/compose.production.yaml")
+    assert "127.0.0.1:8083" in base["gateway"]["healthcheck"]["test"][-1]
+    assert not [port for port in production["gateway"]["ports"] if port.endswith((":8083", ":9180"))]

@@ -29,8 +29,11 @@ Cloudflare's single rate limiting rule allows 10 requests per 10 s from one IP o
 | `/opt/codecourt/releases/<commit>/` | The Compose files of the three newest releases |
 | `/opt/codecourt/current` | A link to the live release |
 | `/usr/local/bin/codecourt-deploy` | The only command the `deploy` key can run |
+| `/usr/local/bin/codecourt-server-report` | The minute-by-minute report on the server, run by the systemd timer of the same name |
+| `/etc/codecourt-server-report.env` | The Sentry address that report goes to |
+| `/var/lib/codecourt-figures/containers.prom` | The containers' figures, which `node-exporter` reads |
 
-The source of `codecourt-deploy` is `deploy/codecourt-deploy` in this repository. `deploy/compose.production.yaml` publishes the gateway on `127.0.0.1:3001` and adds the egress proxy and the internal networks on top of `compose.yaml`.
+The source of `codecourt-deploy` is `deploy/codecourt-deploy` in this repository, and `codecourt-server-report` is in `deploy/host/`. A deploy updates neither, so install a changed one by hand. `deploy/compose.production.yaml` publishes the gateway on `127.0.0.1:3001` and adds the egress proxy and the internal networks on top of `compose.yaml`.
 
 ## Release order
 
@@ -149,6 +152,46 @@ Google sign-in is the only way into Grafana. It refuses every account except `GR
 The role can select from the views and the catalogue and from nothing else. No view returns an email, a name, a photo, a login or a note. Activity before 6 November 2026 is left out, because it was almost all the owner's own. The owner's guest activity can't be told apart, so guests are always counted on their own. Umami and CodeCourt share no identifier, so no dashboard follows one person from a visit to a call.
 
 To change a dashboard, edit its file in `deploy/grafana/dashboards/` and deploy. Grafana can't save a provisioned dashboard, and it keeps nothing of its own. Each deploy starts it afresh, so you sign in again.
+
+## System dashboards setup
+
+Every minute a timer on the server writes each container's figures to a file and tells Sentry whether the server is within its limits. Prometheus reads that file, the host, the gateway and PostgreSQL every 30 seconds, and Grafana draws them. Grafana shows figures and sends no alert. Sentry sends every alert.
+
+The three containers run with the `metrics` Compose profile, which needs `dashboards` too. They join only internal networks and publish no port.
+
+1. On the server, run `free -m`. The three may use 384 MB together, so go on only with more than 2.5 GB available.
+2. Copy the three files in `deploy/host/` to the server and install them. The timer starts writing figures at once, and reports to Sentry only after step 3:
+
+   ```sh
+   install -m 755 server_report.py /usr/local/bin/codecourt-server-report
+   install -m 644 codecourt-server-report.service codecourt-server-report.timer /etc/systemd/system/
+   systemctl daemon-reload && systemctl enable --now codecourt-server-report.timer
+   ```
+
+3. Give the report the address the app already uses. The first report creates the `codecourt-server` monitor in Sentry, along with its alert rule. Every Sentry plan includes one cron monitor, and this is the one:
+
+   ```sh
+   (umask 077 && grep '^CODECOURT_API_DSN=' /opt/codecourt/.env > /etc/codecourt-server-report.env)
+   ```
+
+4. Pull the images named under `prometheus`, `node-exporter` and `postgres-exporter` in `/opt/codecourt/current/compose.yaml`, so the deploy doesn't wait for the download.
+5. Set these lines in `/opt/codecourt/.env`, generating the password with `openssl rand -hex 32`:
+
+   ```sh
+   COMPOSE_PROFILES=analytics,dashboards,metrics
+   METRICS_DB_PASSWORD=<generated>
+   ```
+
+6. Deploy any release. The Server, Containers, Requests and Database dashboards appear under System.
+7. Run `free -m` again an hour later. With less than 2 GB available, take `metrics` out of `COMPOSE_PROFILES`, delete `METRICS_DB_PASSWORD`, run `docker rm --force codecourt-prometheus-1 codecourt-node-exporter-1 codecourt-postgres-exporter-1`, and deploy.
+
+Sentry alerts after five bad or missing reports in a row. A report is bad when the disk is over 85% full, less than 500 MB of memory is available, or any container is unhealthy or restarting. The alert doesn't say which, so read `journalctl -u codecourt-server-report` or the Containers dashboard. When the server is down the reports stop, and Sentry alerts from outside.
+
+No container holds Docker's socket, because it would give that container root on the server. The report runs as root outside any container, without capabilities, and may write only to its own folder. Its file holds container, project and image names and numbers.
+
+The Requests dashboard counts what arrives at the gateway's port 8080, which includes static files and Umami's tracker. The gateway's own health check uses port 8083 and is not counted. Route names need Sentry's tracing, which is off.
+
+Prometheus keeps 30 days, or less once it holds 2 GB. Its figures survive a deploy in the `prometheus-data` volume.
 
 ## Index notifications
 

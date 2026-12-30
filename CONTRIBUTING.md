@@ -85,10 +85,12 @@ The defaults need no `.env` file and serve guests only, because `production` is 
 | `CODECOURT_UMAMI_WEBSITE_ID` | The website's UUID from the Umami dashboard. Setting it adds the tracker to every page and needs `CODECOURT_PUBLIC_ORIGIN`. The test overlay sets a placeholder, so journeys can check events against a stub tracker. |
 | `CODECOURT_API_DSN`, `CODECOURT_WEB_DSN` | The Sentry DSNs of `codecourt-api` and `codecourt-web`. Set both or neither. With both, the API reports its errors and the page reports through `/api/monitoring`. |
 | `CODECOURT_RELEASE` | The release monitoring reports. Compose sets it from `RELEASE`, the image tag, so it is never set by hand. |
-| `COMPOSE_PROFILES` | `analytics` starts Umami and its database setup, and `dashboards` starts Grafana and its setup. Separate two with a comma. Without a profile its containers never run. |
+| `COMPOSE_PROFILES` | `analytics` starts Umami and its database setup, `dashboards` starts Grafana and its setup, and `metrics` starts Prometheus and its two exporters. Separate them with commas. `metrics` needs `dashboards`. Without a profile its containers never run. |
 | `UMAMI_DB_PASSWORD`, `UMAMI_APP_SECRET` | Umami's database password and its token secret, each from `openssl rand -hex 32`. Needed only with the `analytics` profile. |
 | `GRAFANA_DB_PASSWORD` | The password of Grafana's database role, from `openssl rand -hex 32`. Needed only with the `dashboards` profile. |
 | `GRAFANA_OWNER_EMAIL` | The one Google account that can open Grafana. Needed only with the `dashboards` profile, along with the Google client. |
+| `METRICS_DB_PASSWORD` | The password of the PostgreSQL exporter's role, from `openssl rand -hex 32`. Needed only with the `metrics` profile. Setting it adds the system dashboards to Grafana. |
+| `CODECOURT_FIGURES` | The folder `deploy/host/server_report.py` writes to and `node-exporter` reads. It defaults to `/var/lib/codecourt-figures`. |
 
 With none of the three sign-in variables set, the server serves guests only and `POST /api/auth/login` answers 503. The app and the migrator both refuse to start on a partial sign-in set, an HTTP origin in production, a short secret, or a metadata override outside the test environment. Without the two GitHub variables the server offers Google only, and every GitHub route answers 404. Setting one without the other, or setting them without Google sign-in, stops the app from starting. The [deployment guide](docs/deploy.md#google-sign-in-setup) walks through the Google client and GitHub app setup.
 
