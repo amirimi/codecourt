@@ -3,7 +3,7 @@
     python -m app.grafana_setup
 
 It creates or updates the `grafana_reader` role, which can select from the reporting views and the catalogue and
-nothing else, and copies the data source and dashboard files into the volume Grafana mounts read-only.
+nothing else. It builds the visit views over Umami's tables, and copies the data source and dashboard files into the volume Grafana mounts read-only.
 """
 
 from __future__ import annotations
@@ -16,10 +16,11 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from psycopg import sql
-from sqlalchemy import Connection, text
+from sqlalchemy import Connection, create_engine, text
 
 from app.db import engine
-from app.reporting import CATALOGUE, SCHEMA, SCOPE, view_names
+from app.reporting import CATALOGUE, SCHEMA, SCOPE, execute, view_names
+from app.traffic import UMAMI, allow_reading, rebuild_traffic, umami_exists
 
 
 READER = "grafana_reader"
@@ -29,10 +30,6 @@ SOURCE = Path(__file__).resolve().parent.parent / "deploy" / "grafana"
 VOLUME = Path("/grafana")
 REQUIRED = ("GRAFANA_DB_PASSWORD", "GRAFANA_OWNER_EMAIL")
 PLAIN_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+")
-
-
-def execute(connection: Connection, statement: sql.Composed) -> None:
-    connection.exec_driver_sql(statement.as_string(None))
 
 
 def readable(connection: Connection) -> list[str]:
@@ -54,6 +51,17 @@ def prepare_reader(connection: Connection, password: str) -> None:
     execute(connection, sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(sql.Identifier(SCHEMA), role))
     for name in readable(connection):
         execute(connection, sql.SQL("GRANT SELECT ON {} TO {}").format(sql.Identifier(SCHEMA, name), role))
+
+
+def connect_umami(connection: Connection) -> None:
+    """Build the visit views, over Umami's tables where this server has them. The caller commits."""
+    present = umami_exists(connection)
+    if present:
+        umami_engine = create_engine(engine.url.set(database=UMAMI))
+        with umami_engine.begin() as umami:
+            allow_reading(umami)
+        umami_engine.dispose()
+    rebuild_traffic(connection, from_umami=present)
 
 
 def publish(source: Path, volume: Path) -> None:
@@ -82,6 +90,7 @@ def main() -> int:
         print(f"codecourt-grafana: {problem}", file=sys.stderr)
         return 1
     with engine.begin() as connection:
+        connect_umami(connection)
         prepare_reader(connection, os.environ["GRAFANA_DB_PASSWORD"])
     publish(SOURCE, VOLUME)
     print("codecourt-grafana: the reader and the dashboards are ready.")

@@ -48,7 +48,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 6,
+        "w": 5,
         "h": 4
       },
       "targets": [
@@ -92,9 +92,9 @@
         "uid": "codecourt"
       },
       "gridPos": {
-        "x": 6,
+        "x": 5,
         "y": 0,
-        "w": 6,
+        "w": 5,
         "h": 4
       },
       "targets": [
@@ -139,9 +139,9 @@
         "uid": "codecourt"
       },
       "gridPos": {
-        "x": 12,
+        "x": 10,
         "y": 0,
-        "w": 6,
+        "w": 5,
         "h": 4
       },
       "targets": [
@@ -175,10 +175,57 @@
         "colorMode": "none",
         "graphMode": "none"
       },
-      "description": "Browsers that never signed in. The owner's own guest visits can't be told apart, so they count here."
+      "description": "Browsers that opened a case without signing in. Many are automated, and the owner's own guest visits count too."
     },
     {
       "id": 4,
+      "title": "Engaged guests",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(DISTINCT learner) AS learners FROM reporting.steps WHERE kind = 'guest' AND stage > 1 AND $__timeFilter(at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "description": "Guests who opened context or chose a direction."
+    },
+    {
+      "id": 5,
       "title": "Calls kept",
       "type": "stat",
       "datasource": {
@@ -186,9 +233,9 @@
         "uid": "codecourt"
       },
       "gridPos": {
-        "x": 18,
+        "x": 20,
         "y": 0,
-        "w": 6,
+        "w": 4,
         "h": 4
       },
       "targets": [
@@ -224,7 +271,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "title": "New accounts by week",
       "type": "timeseries",
       "datasource": {
@@ -247,7 +294,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT date_trunc('week', joined_at) AS time, COUNT(*) AS \"Accounts\"\nFROM reporting.accounts\nWHERE $__timeFilter(joined_at)\nGROUP BY 1\nORDER BY 1"
+          "rawSql": "WITH weeks AS (\n    SELECT generate_series(date_trunc('week', $__timeFrom()::timestamptz), $__timeTo()::timestamptz, interval '1 week') AS week\n)\nSELECT weeks.week AS time, COUNT(a.learner) AS \"Accounts\"\nFROM weeks\nLEFT JOIN reporting.accounts a ON date_trunc('week', a.joined_at) = weeks.week AND $__timeFilter(a.joined_at)\nGROUP BY weeks.week\nORDER BY weeks.week"
         }
       ],
       "fieldConfig": {
@@ -279,7 +326,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "title": "Active learners by week",
       "type": "timeseries",
       "datasource": {
@@ -302,7 +349,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT date_trunc('week', at) AS time,\n    COUNT(DISTINCT learner) FILTER (WHERE kind = 'account') AS \"Accounts\",\n    COUNT(DISTINCT learner) FILTER (WHERE kind = 'guest') AS \"Guests\"\nFROM reporting.steps\nWHERE $__timeFilter(at)\nGROUP BY 1\nORDER BY 1"
+          "rawSql": "WITH weeks AS (\n    SELECT generate_series(date_trunc('week', $__timeFrom()::timestamptz), $__timeTo()::timestamptz, interval '1 week') AS week\n)\nSELECT weeks.week AS time,\n    COUNT(DISTINCT s.learner) FILTER (WHERE s.kind = 'account') AS \"Accounts\",\n    COUNT(DISTINCT s.learner) FILTER (WHERE s.kind = 'guest' AND s.stage > 1) AS \"Engaged guests\",\n    COUNT(DISTINCT s.learner) FILTER (WHERE s.kind = 'guest')\n        - COUNT(DISTINCT s.learner) FILTER (WHERE s.kind = 'guest' AND s.stage > 1) AS \"Guests who only opened a case\"\nFROM weeks\nLEFT JOIN reporting.steps s ON date_trunc('week', s.at) = weeks.week AND $__timeFilter(s.at)\nGROUP BY weeks.week\nORDER BY weeks.week"
         }
       ],
       "fieldConfig": {
@@ -334,7 +381,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "title": "Accounts that came back",
       "type": "timeseries",
       "datasource": {
@@ -357,7 +404,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "WITH weeks AS (\n    SELECT DISTINCT learner, date_trunc('week', at) AS week FROM reporting.steps WHERE kind = 'account'\n),\nfirsts AS (\n    SELECT learner, MIN(week) AS first_week FROM weeks GROUP BY learner\n)\nSELECT w.week AS time, COUNT(*) AS \"Accounts\"\nFROM weeks w\nJOIN firsts f ON f.learner = w.learner AND w.week > f.first_week\nWHERE $__timeFilter(w.week)\nGROUP BY 1\nORDER BY 1"
+          "rawSql": "WITH weeks AS (\n    SELECT generate_series(date_trunc('week', $__timeFrom()::timestamptz), $__timeTo()::timestamptz, interval '1 week') AS week\n),\nactive AS (\n    SELECT DISTINCT learner, date_trunc('week', at) AS week FROM reporting.steps WHERE kind = 'account'\n),\nfirsts AS (\n    SELECT learner, MIN(week) AS first_week FROM active GROUP BY learner\n)\nSELECT weeks.week AS time, COUNT(f.learner) AS \"Accounts\"\nFROM weeks\nLEFT JOIN active a ON a.week = weeks.week\nLEFT JOIN firsts f ON f.learner = a.learner AND f.first_week < a.week\nGROUP BY weeks.week\nORDER BY weeks.week"
         }
       ],
       "fieldConfig": {
@@ -390,7 +437,7 @@
       "description": "Accounts active in a week later than their first."
     },
     {
-      "id": 8,
+      "id": 9,
       "title": "Accounts by sign-in method",
       "type": "barchart",
       "datasource": {

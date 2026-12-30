@@ -127,19 +127,26 @@ Grafana shows how learners move through CodeCourt and what the catalogue covers.
    GRAFANA_OWNER_EMAIL=<yours>
    ```
 
-5. Leave out your own accounts, with `docker exec -it codecourt-database-1 psql -U codecourt -d codecourt`:
+5. Leave out your own accounts and past visits, with `docker exec -it codecourt-database-1 psql -U codecourt -d codecourt`:
 
    ```sql
    INSERT INTO reporting.excluded_accounts SELECT id FROM accounts WHERE email IN ('<yours>') ON CONFLICT DO NOTHING;
+   INSERT INTO reporting.excluded_devices VALUES ('Linux', '2560x1440') ON CONFLICT DO NOTHING;
    ```
+
+   A device is an operating system and a screen size, as Umami records them. A real visitor with the same pair is left out too, so list only uncommon ones.
 
 6. Deploy any release.
 7. From your machine, run `ssh -L 3003:127.0.0.1:3003 <server>` and open `http://localhost:3003`. Google asks for your account. The address must be exactly this one, because Google refuses `127.0.0.1` or another port.
 8. Run `free -m` again an hour later. With less than 2 GB available, take `dashboards` out of `COMPOSE_PROFILES` and run `docker rm --force codecourt-grafana-1`.
 
+To keep Umami from counting your later visits, open CodeCourt in each browser you use and run `localStorage.setItem('umami.disabled', '1')` in its console.
+
+With the `analytics` profile, Grafana also shows Umami's visits. Umami keeps them in its own database on the same PostgreSQL server. `dashboards-setup` waits for Umami, then lets CodeCourt's database read the few columns the dashboards need through foreign tables. Without the profile those panels are empty. Umami's own dashboard stays on port 3002 for its login and website settings.
+
 Google sign-in is the only way into Grafana. It refuses every account except `GRAFANA_OWNER_EMAIL`, and it has no password login. To hand access to another account, change that line and deploy.
 
-The role can select from the views and the catalogue and from nothing else. No view returns an email, a name, a photo, a login or a note. Activity before 6 November 2026 is left out, because it was almost all the owner's own. The owner's guest visits can't be told apart, so guests are always counted on their own.
+The role can select from the views and the catalogue and from nothing else. No view returns an email, a name, a photo, a login or a note. Activity before 6 November 2026 is left out, because it was almost all the owner's own. The owner's guest activity can't be told apart, so guests are always counted on their own. Umami and CodeCourt share no identifier, so no dashboard follows one person from a visit to a call.
 
 To change a dashboard, edit its file in `deploy/grafana/dashboards/` and deploy. Grafana can't save a provisioned dashboard, and it keeps nothing of its own. Each deploy starts it afresh, so you sign in again.
 

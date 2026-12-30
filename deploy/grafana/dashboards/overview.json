@@ -1,0 +1,442 @@
+{
+  "uid": "codecourt-overview",
+  "title": "Overview",
+  "description": "Every headline figure, against the period of the same length before it.",
+  "tags": [
+    "codecourt"
+  ],
+  "timezone": "utc",
+  "editable": false,
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "codecourt"
+      ],
+      "title": "Dashboards",
+      "asDropdown": false,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Engaged visitors",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(DISTINCT visitor) AS visitors FROM reporting.visits WHERE engaged AND $__timeFilter(started_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "description": "Visitors who saw more than one page or did something the site records. Umami counts them, and a person who returns in another month counts again."
+    },
+    {
+      "id": 2,
+      "title": "Accounts opened",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS accounts FROM reporting.accounts WHERE $__timeFilter(joined_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Calls made",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS calls FROM reporting.calls WHERE $__timeFilter(kept_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Journeys finished",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS journeys FROM reporting.finished_journeys WHERE $__timeFilter(finished_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Against the period before",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH range AS (\n    SELECT $__timeFrom()::timestamptz AS starts, $__timeTo()::timestamptz AS ends\n),\nperiods AS (\n    SELECT 'now' AS period, starts, ends FROM range\n    UNION ALL\n    SELECT 'before', starts - (ends - starts), starts FROM range\n),\nfigures AS (\n    SELECT 1 AS position, 'Engaged visitors' AS figure, p.period, COUNT(DISTINCT v.visitor) AS value\n    FROM periods p LEFT JOIN reporting.visits v ON v.engaged AND v.started_at >= p.starts AND v.started_at < p.ends GROUP BY p.period\n    UNION ALL\n    SELECT 2, 'All visitors', p.period, COUNT(DISTINCT v.visitor)\n    FROM periods p LEFT JOIN reporting.visits v ON v.started_at >= p.starts AND v.started_at < p.ends GROUP BY p.period\n    UNION ALL\n    SELECT 3, 'New accounts', p.period, COUNT(a.learner)\n    FROM periods p LEFT JOIN reporting.accounts a ON a.joined_at >= p.starts AND a.joined_at < p.ends GROUP BY p.period\n    UNION ALL\n    SELECT 4, 'People who opened context or went further', p.period, COUNT(DISTINCT s.learner)\n    FROM periods p LEFT JOIN reporting.steps s ON s.stage > 1 AND s.at >= p.starts AND s.at < p.ends GROUP BY p.period\n    UNION ALL\n    SELECT 5, 'Calls kept', p.period, COUNT(k.learner)\n    FROM periods p LEFT JOIN reporting.calls k ON k.kept_at >= p.starts AND k.kept_at < p.ends GROUP BY p.period\n    UNION ALL\n    SELECT 6, 'Journeys finished', p.period, COUNT(f.learner)\n    FROM periods p LEFT JOIN reporting.finished_journeys f ON f.finished_at >= p.starts AND f.finished_at < p.ends GROUP BY p.period\n    UNION ALL\n    SELECT 7, 'Reports sent', p.period, COUNT(r.learner)\n    FROM periods p LEFT JOIN reporting.reports r ON r.reported_at >= p.starts AND r.reported_at < p.ends GROUP BY p.period\n)\nSELECT\n    figure AS \"Figure\",\n    MAX(value) FILTER (WHERE period = 'now') AS \"This period\",\n    MAX(value) FILTER (WHERE period = 'before') AS \"Period before\",\n    MAX(value) FILTER (WHERE period = 'now') - MAX(value) FILTER (WHERE period = 'before') AS \"Change\"\nFROM figures\nGROUP BY position, figure\nORDER BY position"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing in this time range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "This period"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Period before"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 0
+                    },
+                    {
+                      "color": "green",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Visits and learners are counted apart. No figure here follows one person from a visit to a call. Nothing before 6 November 2026 is counted, so a long range compares against an empty period."
+    },
+    {
+      "id": 6,
+      "title": "Engaged visitors by week",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH weeks AS (\n    SELECT generate_series(date_trunc('week', $__timeFrom()::timestamptz), $__timeTo()::timestamptz, interval '1 week') AS week\n)\nSELECT weeks.week AS time, COUNT(DISTINCT v.visitor) AS \"Visitors\"\nFROM weeks\nLEFT JOIN reporting.visits v ON v.engaged AND date_trunc('week', v.started_at) = weeks.week AND $__timeFilter(v.started_at)\nGROUP BY weeks.week\nORDER BY weeks.week"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "barAlignment": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Calls by week",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH weeks AS (\n    SELECT generate_series(date_trunc('week', $__timeFrom()::timestamptz), $__timeTo()::timestamptz, interval '1 week') AS week\n)\nSELECT weeks.week AS time, COUNT(k.learner) AS \"Calls\"\nFROM weeks\nLEFT JOIN reporting.calls k ON date_trunc('week', k.kept_at) = weeks.week AND $__timeFilter(k.kept_at)\nGROUP BY weeks.week\nORDER BY weeks.week"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "barAlignment": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}

@@ -37,6 +37,7 @@ The backend splits by responsibility.
 | `app/case_sources.py` | The check that every quote Unwind shows appears in the source text the author saved |
 | `app/illustration.py` | The allowlist a curator's SVG must pass, and its copy without after-call parts for before the call |
 | `app/reporting.py`, `app/reporting.sql` | The `reporting` schema the owner's dashboards read, rebuilt with the catalogue on every deploy |
+| `app/traffic.py`, `app/traffic.sql` | Umami's visits in the `reporting` schema, read through foreign tables |
 | `app/grafana_setup.py`, `deploy/grafana/` | Grafana's database role with its grants, its data source and its dashboards |
 | `app/check_fixtures.py` | Loads every case and journey as startup does, with no database, for the illustrator, the curator and anyone editing fixtures |
 | `app/case_progress.py` | One call per case, idempotent submission, acknowledgement, completion and streak days |
@@ -48,7 +49,7 @@ The backend splits by responsibility.
 
 An empty database is created from the baseline and upgraded. A database created by an earlier release has CodeCourt's tables but no Alembic version. It first receives the column alignments those releases ran at start and is then compared with the frozen baseline in `app/migrations/baseline.py`. It is stamped at `0001_baseline` only if nothing differs. Any difference stops the run with a report and stamps nothing. A PostgreSQL advisory lock serialises concurrent migrators.
 
-Every migration run first drops the views in the `reporting` schema, so a view never holds back a column change. The `migrate` service creates them again from `app/reporting.sql` and loads the catalogue from the fixtures. A change to a view therefore needs no migration, and a release that only changes views can still be rolled back. A manual downgrade leaves the views out until the next deploy.
+Every migration run first drops the views in the `reporting` schema, so a view never holds back a column change. The `migrate` service creates them again from `app/reporting.sql` and loads the catalogue from the fixtures. A change to a view therefore needs no migration, and a release that only changes views can still be rolled back. A manual downgrade leaves the views out until the next deploy. The visit views are created later in a deploy, by `dashboards-setup`, because Umami makes its tables when it starts.
 
 ## What a page withholds before a call
 

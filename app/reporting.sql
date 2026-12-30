@@ -86,3 +86,12 @@ SELECT
     MIN(at) AS started_at
 FROM reporting.steps
 GROUP BY learner, kind, case_key;
+
+-- One row per person and journey, once they have completed every case the journey holds now.
+CREATE VIEW reporting.finished_journeys AS
+SELECT k.learner, c.journey_key, MAX(k.completed_at) AS finished_at
+FROM reporting.calls k
+JOIN reporting.catalogue_cases c ON c.case_key = k.case_key
+WHERE k.completed_at IS NOT NULL
+GROUP BY k.learner, c.journey_key
+HAVING COUNT(DISTINCT k.case_key) = (SELECT COUNT(*) FROM reporting.catalogue_cases all_cases WHERE all_cases.journey_key = c.journey_key);

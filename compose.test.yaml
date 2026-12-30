@@ -82,6 +82,16 @@ services:
     tmpfs:
       - /pytest-tmp:size=512m,mode=1777
 
+  # Umami runs here only with the `analytics` profile, so the dashboards' visit figures are checked against its own.
+  analytics-setup:
+    environment:
+      UMAMI_DB_PASSWORD: test-only-umami-password
+
+  umami:
+    environment:
+      DATABASE_URL: postgresql://umami:test-only-umami-password@database:5432/umami
+      APP_SECRET: test-only-umami-secret
+
   # Grafana runs here only with the `dashboards` profile. The provider stands in for Google, and alice is the owner.
   dashboards-setup:
     environment:

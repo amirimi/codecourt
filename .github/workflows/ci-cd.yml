@@ -55,7 +55,7 @@ jobs:
 
       - name: Dashboard sign-in and panels
         run: |
-          docker compose --profile dashboards -f compose.yaml -f compose.test.yaml up --detach --no-build --wait --wait-timeout 180 grafana
+          docker compose --profile dashboards --profile analytics -f compose.yaml -f compose.test.yaml up --detach --no-build --wait --wait-timeout 180 grafana
           docker compose -f compose.yaml -f compose.test.yaml exec -T app python -m pytest -m dashboards --basetemp=/pytest-tmp/dashboards
 
       - name: Illustrator tests
@@ -81,7 +81,7 @@ jobs:
 
       - name: Stack logs
         if: failure()
-        run: docker compose --profile dashboards -f compose.yaml -f compose.test.yaml logs --no-color
+        run: docker compose --profile dashboards --profile analytics -f compose.yaml -f compose.test.yaml logs --no-color
 
       - name: Bundle the release
         if: env.DEPLOYS == 'true'
