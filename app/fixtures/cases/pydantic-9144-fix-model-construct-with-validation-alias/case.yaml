@@ -1,0 +1,98 @@
+key: pydantic-9144-fix-model-construct-with-validation-alias
+repository: pydantic/pydantic
+language: Python
+title: fix `model_construct` with `validation_alias`
+topic: Construct with validation alias
+lesson: When a lookup key can be a structured object, exercise every key form the API accepts. A branch that works for plain
+  strings can still fail on keys that cannot be hashed.
+area: Model construction
+situation: '`model_construct` ignored `validation_alias`. It now takes the value under that key.'
+context: '`model_construct` builds a model instance without validating input, copying given values into the instance''s fields.
+  Callers pass keyword values, which are matched to fields by alias or by name. `construct` calls it.'
+files:
+- path: pydantic/main.py
+  before: main.before.py
+  after: main.after.py
+views:
+- key: caller
+  label: Caller
+  path: pydantic/main.py
+  file: caller.py
+- key: tests
+  label: Tests
+  path: tests/test_construction.py
+  file: tests.py
+directions:
+- key: carry
+  label: Match validation_alias too
+  detail: Adds an `elif` branch that reads a value under the field's `validation_alias`.
+  echo: It would have shipped the `validation_alias` branch as pull request 9144 merged it. The alias choices test failed
+    with TypeError, not AttributeError; pull request 9223 made it pass.
+- key: keep
+  label: Keep alias and name only
+  detail: Keeps `model_construct` matching only `field.alias` or the field name.
+  echo: Keeping the old code, `test_model_construct_with_alias_choices` fails with `AttributeError`.
+taken: carry
+unwind:
+- date: '2024-04-03'
+  kind: released
+  tab: Released
+  title: Released in Pydantic 2.7.0b1
+  text: Pydantic 2.7.0b1 shipped it on 3 April 2024.
+  sources:
+  - label: Release notes
+    url: https://github.com/pydantic/pydantic/blob/d294244e2d7d8d395de503203d8924f937bb4f4d/HISTORY.md
+    file: HISTORY-v2.7.0b1.md
+    quote: Reorganize `pyproject.toml` sections
+- date: '2024-04-11'
+  kind: broke
+  tab: Issue reported
+  title: Issue 9216 was reported
+  text: 'Issue 9216 reported on 11 April 2024 that `model_construct` with `AliasChoices` as the `validation_alias` raised
+    a TypeError. At the merged head of pull request 9144, the alias choices test failed with TypeError: unhashable type: ''AliasChoices''.'
+  sources:
+  - label: Issue 9216
+    url: https://github.com/pydantic/pydantic/issues/9216
+    file: issue-9216.md
+    quote: Using `model_construct` on a model that has a field with AliasChoices for the `validation_alias` throws a TypeError
+      exception.
+  cites:
+  - path: pydantic/main.py
+    side: new
+    text: 'elif field.validation_alias is not None and field.validation_alias in values:'
+- date: '2024-04-23'
+  kind: released
+  tab: Released
+  title: Released in Pydantic 2.7.1
+  text: Pydantic 2.7.1 shipped it on 23 April 2024.
+  aside: At the newest change to the function, the same test passed.
+  sources:
+  - label: Release notes
+    url: https://github.com/pydantic/pydantic/blob/26129479a06960af9d02d3a948e51985fe59ed4b/HISTORY.md
+    file: HISTORY-v2.7.1.md
+    quote: Fix `validation_alias` behavior with `model_construct` for `AliasChoices` and `AliasPath`
+provenance:
+  kind: adapted
+  source_label: pydantic/pydantic pull request 9144
+  source_url: https://github.com/pydantic/pydantic/pull/9144
+  note: 'Cut from `pydantic/main.py` at 8128821b and a20b693d. Shown: `__repr__`, `__repr_args__`, `model_construct`. Shown
+    by its changed lines, with marked gaps: `BaseModel.__repr_args__`, `BaseModel.model_construct`.'
+record:
+  outcome: merged_then_fixed
+  base: 8128821b864db533b7c5c0c75589777c10d5cda7
+  reviewed: a20b693d5eae5701a6911aadc30dbcbdc42acfe1
+  checked_through: '2026-12-30'
+  review_notes: []
+  later:
+  - date: '2024-04-03'
+    summary: Pydantic v2.7.0b1 is released.
+    url: https://github.com/pydantic/pydantic/blob/d294244e2d7d8d395de503203d8924f937bb4f4d/HISTORY.md
+  - date: '2024-04-11'
+    summary: Issue 9216 is reported.
+    url: https://github.com/pydantic/pydantic/issues/9216
+  - date: '2024-04-12'
+    summary: Pull request 9223 is merged.
+    url: https://github.com/pydantic/pydantic/pull/9223
+  - date: '2024-04-23'
+    summary: Pydantic v2.7.1 is released.
+    url: https://github.com/pydantic/pydantic/blob/26129479a06960af9d02d3a948e51985fe59ed4b/HISTORY.md

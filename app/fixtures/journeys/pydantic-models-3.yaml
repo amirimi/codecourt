@@ -1,0 +1,24 @@
+key: pydantic-models-3
+title: Constructing a Pydantic model with aliases
+destination: Decide whether model_construct should match a field's validation_alias when copying keyword values into a model
+  instance without validation.
+introduction: Pydantic models normally validate their input, but model_construct builds an instance without validating and
+  copies the given keyword values into its fields. Values are matched to fields by alias or by field name, and the deprecated
+  construct method calls model_construct. This change adds a branch so a value given under a field's validation_alias is also
+  taken, and it comes with a test for that case.
+service:
+- name: test_simple_construct
+  signature: 'def test_simple_construct():'
+- name: test_construct_misuse
+  signature: 'def test_construct_misuse():'
+- name: test_construct_fields_set
+  signature: 'def test_construct_fields_set():'
+- name: test_construct_allow_extra
+  signature: 'def test_construct_allow_extra():'
+topics:
+- python
+- pydantic
+- data-validation
+- json
+cases:
+- pydantic-9144-fix-model-construct-with-validation-alias
