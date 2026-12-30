@@ -38,7 +38,8 @@ The backend splits by responsibility.
 | `app/illustration.py` | The allowlist a curator's SVG must pass, and its copy without after-call parts for before the call |
 | `app/reporting.py`, `app/reporting.sql` | The `reporting` schema the owner's dashboards read, rebuilt with the catalogue on every deploy |
 | `app/traffic.py`, `app/traffic.sql` | Umami's visits in the `reporting` schema, read through foreign tables |
-| `app/grafana_setup.py`, `deploy/grafana/` | Grafana's database role with its grants, its data source and its dashboards |
+| `app/grafana_setup.py`, `deploy/grafana/` | Grafana's database role with its grants, its data source and its dashboards. `deploy/grafana/system/` holds the ones that read Prometheus |
+| `deploy/host/server_report.py` | The report a timer on the server runs each minute: the containers' figures for Prometheus and the server's state for Sentry |
 | `app/check_fixtures.py` | Loads every case and journey as startup does, with no database, for the illustrator, the curator and anyone editing fixtures |
 | `app/case_progress.py` | One call per case, idempotent submission, acknowledgement, completion and streak days |
 | `app/case_payloads.py`, `app/case_routes.py` | Case and journey response shapes, which withhold echoes and Unwind until a call is kept, and their routes |

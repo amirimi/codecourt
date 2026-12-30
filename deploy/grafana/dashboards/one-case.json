@@ -55,6 +55,20 @@
       "icon": "external link",
       "tooltip": "",
       "url": ""
+    },
+    {
+      "type": "dashboards",
+      "tags": [
+        "codecourt-system"
+      ],
+      "title": "System",
+      "asDropdown": true,
+      "keepTime": false,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
     }
   ],
   "panels": [

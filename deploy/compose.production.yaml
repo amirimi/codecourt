@@ -116,6 +116,23 @@ services:
       - outbound
     restart: unless-stopped
 
+  # The three below reach only the internal networks. Nothing publishes them, and Grafana is the one reader.
+  prometheus:
+    networks:
+      - backend
+      - front
+    restart: unless-stopped
+
+  node-exporter:
+    networks:
+      - backend
+    restart: unless-stopped
+
+  postgres-exporter:
+    networks:
+      - backend
+    restart: unless-stopped
+
 networks:
   backend:
     internal: true

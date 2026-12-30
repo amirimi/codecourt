@@ -1,0 +1,24 @@
+[Unit]
+Description=Write container figures for Grafana and report the server's state to Sentry
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/codecourt-server-report --output /var/lib/codecourt-figures/containers.prom
+EnvironmentFile=-/etc/codecourt-server-report.env
+StateDirectory=codecourt-figures
+StateDirectoryMode=0755
+TimeoutStartSec=50
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=128M

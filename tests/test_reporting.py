@@ -17,12 +17,12 @@ from psycopg.errors import InsufficientPrivilege, ReadOnlySqlTransaction
 from sqlalchemy import Connection, text
 
 from app.db import engine
-from app.grafana_setup import READER, REQUIRED, prepare_reader, publish, setting_problem
+from app.grafana_setup import MONITOR, READER, REQUIRED, prepare_monitor, prepare_reader, publish, setting_problem
 from app.practice import find_journey, journeys
 from app.reporting import rebuild_reporting
 from app.traffic import rebuild_traffic
 from tests.support.browser import Browser, delete_owners
-from tests.support.dashboards import DASHBOARDS, boards, over, panels
+from tests.support.dashboards import DASHBOARDS, SYSTEM, boards, over, panels
 
 
 JOURNEY = "cancel-cleanly"
@@ -317,9 +317,38 @@ def test_publishing_replaces_what_an_earlier_release_left(tmp_path):
     volume = tmp_path / "volume"
     (volume / "dashboards").mkdir(parents=True)
     (volume / "dashboards" / "retired.json").write_text("{}")
-    publish(DASHBOARDS.parent, volume)
+    publish(DASHBOARDS.parent, volume, with_system=False)
     assert {path.stem for path in (volume / "dashboards").iterdir()} == set(boards())
-    assert (volume / "provisioning" / "datasources" / "codecourt.yaml").is_file()
+    assert [path.name for path in (volume / "provisioning" / "datasources").iterdir()] == ["codecourt.yaml"]
+
+
+def test_the_system_dashboards_come_and_go_with_the_figures_they_read(tmp_path):
+    publish(DASHBOARDS.parent, tmp_path, with_system=True)
+    assert {path.stem for path in (tmp_path / "dashboards").iterdir()} == {*boards(), "server", "containers", "requests", "database"}
+    assert {path.name for path in (tmp_path / "provisioning" / "datasources").iterdir()} == {"codecourt.yaml", "prometheus.yaml"}
+    publish(DASHBOARDS.parent, tmp_path, with_system=False)
+    assert {path.stem for path in (tmp_path / "dashboards").iterdir()} == set(boards())
+    assert [path.name for path in (tmp_path / "provisioning" / "datasources").iterdir()] == ["codecourt.yaml"]
+
+
+def test_every_system_panel_reads_prometheus_and_marks_deploys():
+    everything = [*boards().values(), *boards(SYSTEM).values()]
+    assert len({board["uid"] for board in everything}) == len(everything)
+    for board in boards(SYSTEM).values():
+        assert board["editable"] is False
+        assert [mark["name"] for mark in board["annotations"]["list"]] == ["Deploys"]
+        assert {panel["datasource"]["uid"] for panel in board["panels"]} == {"prometheus"}
+
+
+def test_the_exporter_s_role_reads_statistics_and_no_table():
+    with engine.connect() as connection:
+        prepare_monitor(connection, "a-password-for-this-test")
+        connection.exec_driver_sql(f"SET LOCAL ROLE {MONITOR}")
+        assert connection.exec_driver_sql("SELECT pg_database_size(current_database())").scalar_one() > 0
+        with pytest.raises(Exception) as refused:
+            connection.exec_driver_sql("SELECT * FROM public.accounts")
+        assert isinstance(refused.value.__cause__, InsufficientPrivilege)
+        connection.rollback()
 
 
 def grafana_settings() -> dict[str, str]:

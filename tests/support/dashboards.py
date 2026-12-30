@@ -12,6 +12,7 @@ from app.practice import journeys
 
 
 DASHBOARDS = Path(__file__).parent.parent.parent / "deploy" / "grafana" / "dashboards"
+SYSTEM = DASHBOARDS.parent / "system" / "dashboards"
 TIME_FILTER = re.compile(r"\$__timeFilter\(([a-z_.]+)\)")
 VARIABLE = re.compile(r"\$\{([a-z]+)\}")
 
@@ -25,8 +26,8 @@ class Panel:
     target: dict
 
 
-def boards() -> dict[str, dict]:
-    return {path.stem: json.loads(path.read_text()) for path in sorted(DASHBOARDS.glob("*.json"))}
+def boards(folder: Path = DASHBOARDS) -> dict[str, dict]:
+    return {path.stem: json.loads(path.read_text()) for path in sorted(folder.glob("*.json"))}
 
 
 def with_variables(query: str, board: dict, case_key: str) -> str:

@@ -98,6 +98,11 @@ services:
       CODECOURT_ENVIRONMENT: test
       GRAFANA_DB_PASSWORD: test-only-reader-password
       GRAFANA_OWNER_EMAIL: alice@example.test
+      METRICS_DB_PASSWORD: test-only-metrics-password
+
+  postgres-exporter:
+    environment:
+      DATA_SOURCE_PASS: test-only-metrics-password
 
   grafana:
     depends_on:
