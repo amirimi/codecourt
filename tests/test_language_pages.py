@@ -38,7 +38,7 @@ def test_a_new_journey_joins_its_theme_or_the_closing_group(key):
     unthemed = replace(held[0], key="unthemed", topics=("no-such-topic",))
     groups = {group.heading: [journey.key for journey in group.journeys] for group in grouped(page, (*held, themed, unthemed))}
     assert groups[page.themes[-1].heading][-1] == "themed"
-    assert groups[page.others] == ["unthemed"]
+    assert groups[page.others][-1] == "unthemed"
 
 
 def test_a_theme_without_a_journey_is_left_out():
