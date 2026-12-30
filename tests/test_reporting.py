@@ -37,7 +37,7 @@ def figures(connection: Connection) -> dict[str, Rows]:
     """Every panel over the last 90 days and the next 30, so activity a test moves forward still counts."""
     now = datetime.now(UTC)
     starts, ends = now - timedelta(days=90), now + timedelta(days=30)
-    return {panel.title: [tuple(row) for row in connection.exec_driver_sql(over(panel.query, starts, ends).replace("%", "%%"))] for panel in panels()}
+    return {panel.title: [tuple(row) for row in connection.exec_driver_sql(over(panel.query, starts, ends).replace("%", "%%"))] for panel in panels(FIRST.key)}
 
 
 def busy(found: Rows) -> Rows:
@@ -137,6 +137,55 @@ def test_every_learner_figure_matches_what_the_learners_did(learners):
     assert rows(found["Directions people took"], FIRST.title) == [("Carry", 1, 0.5), ("Narrow", 1, 0.5)]
     assert found["Context opened before the call"] == [(FIRST.title, "Caller", 1)]
     assert found["Reports by reason"] == [(FIRST.title, "The record is wrong", 1)]
+    assert found["Signed in"] == [(2,)]
+    assert found["Sign-ins by method"] == [("Google", 2)]
+    assert sum(row[1] for row in found["What happened to guest work"]) == 2
+    assert busy(found["One Tap and sign-ins by week"]) == [(0, 2)]
+
+
+def test_the_case_picker_shows_only_that_case(learners):
+    found = figures_for(list(learners))
+    assert [row[2:4] for row in found["The case"]] == [(FIRST.repository, FIRST.language)]
+    assert found["Opened it"] == [(3,)]
+    assert found["Went past opening"] == [(3,)]
+    assert found["Kept a call"] == [(2,)]
+    assert found["Completed it"] == [(2,)]
+    assert found["Median time to a call"] == [(10,)]
+    assert busy(found["Opens and calls by week"]) == [(2, 1)]
+    assert found["Where people stopped"] == [("Chose a direction", 1), ("Completed", 2)]
+    assert found["Directions on this case"] == [("Carry", 1), ("Narrow", 1)]
+    assert found["Context read on this case"] == [("Caller", 1)]
+    assert found["Reports on this case"] == [("The record is wrong", 1)]
+
+
+def test_a_person_who_only_saw_google_s_prompt_counts_once():
+    visitor = Browser()
+    try:
+        for _ in range(2):
+            shown = visitor.post("/api/interactions", json={"kind": "one_tap_shown"})
+            assert shown.status_code == 204, shown.text
+        found = figures_for([visitor.owner_id])
+        assert found["Saw Google One Tap"] == [(1,)]
+        assert found["Signed in"] == [(0,)]
+    finally:
+        delete_owners(visitor.owner_id)
+
+
+def test_coverage_gaps_lists_popular_topics_without_two_cases():
+    covered = next(topic for journey in journeys() for topic in journey.topics if len(journey.cases) > 1)
+    with engine.connect() as connection:
+        rebuild_traffic(connection, from_umami=False)
+        connection.execute(text("DELETE FROM topic_counts"))
+        connection.execute(
+            text("INSERT INTO topic_counts (tag, repositories, counted_at) VALUES ('no-such-topic', 900, now()), (:covered, 5000, now())"), {"covered": covered}
+        )
+        found = figures(connection)
+        connection.rollback()
+    assert found["Topics with one case or none"] == [("no-such-topic", 900, 0)]
+    assert [row[0] for row in found["Journeys with one or two cases"]] == [
+        journey.title for journey in sorted(journeys(), key=lambda journey: len(journey.cases)) if len(journey.cases) < 3
+    ]
+    assert sum(row[1] for row in found["Languages by what happened"]) == sum(len(journey.cases) for journey in journeys())
 
 
 def test_an_account_active_in_a_later_week_counts_as_come_back(learners):
