@@ -1,0 +1,39 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_ebe5880765d9edb4",
+      "target": "tests/test_extensions/test_ext_intersphinx.py::test_intersphinx_cache_limit"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "f0365cda38629fb4b92cf4cce9e06143c9ba4af9",
+      "files": {
+        "load.before.py": "d4ce8289f07630e8aade2704fdb3ab1711b8ce7290f9a811a7190d9472f4d2e1"
+      },
+      "results": {
+        "pt_ebe5880765d9edb4": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "detail": "assert True is False",
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "3ed862de8aac859149786f952e5966c7bc20f795",
+      "files": {
+        "load.after.py": "a91ce2ec14563e1398838fc23574e7ae9e4a5e0d42ff6affea9d5a277e36d606"
+      },
+      "results": {
+        "pt_ebe5880765d9edb4": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "detail": "assert False is True",
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

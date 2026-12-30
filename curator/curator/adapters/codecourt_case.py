@@ -548,6 +548,11 @@ def harness_document(rendering: Rendering, probes: tuple[Probe, ...]) -> dict:
     return {"tier": "harness", "stdlib_allow": list(rendering.profile.stdlib_allow), "probes": [probe_entry(probe) for probe in probes], "sides": sides}
 
 
+def recorded_result(found: Observation) -> dict:
+    """What `evidence/check.py` compares between the two sides, with the runs that agreed on it."""
+    return {"outcome": found.outcome, "exception": found.exception, "detail": found.detail, "repeats": found.repeats}
+
+
 def tests_side(rendering: Rendering, sides: list[tuple[Excerpt, ExcerptSide, str]], probes: tuple[Probe, ...]) -> dict:
     evidence = rendering.evidence
     revision = sides[0][1].revision
@@ -560,7 +565,7 @@ def tests_side(rendering: Rendering, sides: list[tuple[Excerpt, ExcerptSide, str
     for probe in probes:
         found = next((item for item in evidence.episode.observations if item.probe_id == probe.id and item.revision == revision), None)
         assert found is not None, f"the test {probe.target} was not observed at {revision[:8]}"
-        results[probe.id] = {"outcome": found.outcome, "exception": found.exception, "repeats": found.repeats}
+        results[probe.id] = recorded_result(found)
     return {"revision": revision, "files": files, "results": results}
 
 

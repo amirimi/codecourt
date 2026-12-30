@@ -141,6 +141,7 @@ WITH members (journey_key, case_key) AS (
         ('kombu-messages', 'kombu-2134-feature-urllib3-instead-of-curl'),
         ('pydantic-models', 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
         ('prometheus-metrics', 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory'),
+        ('sphinx-builds-2', 'sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati'),
         ('pydantic-models-2', 'pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types')
 ),
 journeys AS (
@@ -209,6 +210,7 @@ WITH positions (journey_key, position, case_key) AS (
         ('kombu-messages', 1, 'kombu-2134-feature-urllib3-instead-of-curl'),
         ('pydantic-models', 1, 'pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods'),
         ('prometheus-metrics', 1, 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory'),
+        ('sphinx-builds-2', 1, 'sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati'),
         ('pydantic-models-2', 1, 'pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types')
 )
 SELECT
