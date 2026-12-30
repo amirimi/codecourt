@@ -18,7 +18,7 @@ from psycopg.errors import InsufficientPrivilege, ReadOnlySqlTransaction
 from sqlalchemy import Connection, text
 
 from app.db import engine
-from app.grafana_setup import READER, prepare_reader, publish
+from app.grafana_setup import READER, REQUIRED, prepare_reader, publish, setting_problem
 from app.practice import find_journey, journeys
 from app.reporting import rebuild_reporting
 from tests.support.browser import Browser, delete_owners
@@ -254,3 +254,19 @@ def test_publishing_replaces_what_an_earlier_release_left(tmp_path):
     publish(DASHBOARDS.parent, volume)
     assert {path.stem for path in (volume / "dashboards").iterdir()} == set(boards())
     assert (volume / "provisioning" / "datasources" / "codecourt.yaml").is_file()
+
+
+def grafana_settings() -> dict[str, str]:
+    return {**dict.fromkeys(REQUIRED, "given"), "GRAFANA_OWNER_EMAIL": "owner@example.test"}
+
+
+@pytest.mark.parametrize("name", REQUIRED)
+def test_grafana_does_not_start_without_a_setting_and_the_message_names_it(name):
+    assert setting_problem(grafana_settings()) is None
+    problem = setting_problem({**grafana_settings(), name: ""})
+    assert problem is not None and name in problem
+
+
+def test_an_owner_email_that_could_change_the_role_expression_is_refused():
+    problem = setting_problem({**grafana_settings(), "GRAFANA_OWNER_EMAIL": "x' || 'Admin"})
+    assert problem == "GRAFANA_OWNER_EMAIL is not a plain email address."

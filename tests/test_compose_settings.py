@@ -74,7 +74,7 @@ def test_grafana_runs_only_with_its_profile_and_is_published_on_loopback_through
     for name in ("dashboards-setup", "grafana"):
         assert base[name]["profiles"] == ["dashboards"]
         assert "ports" not in base[name] and "ports" not in production[name]
-        assert set(production[name]["networks"]) <= {"backend", "front"}
+        assert set(production[name]["networks"]) <= {"backend", "front", "outbound"}
     assert "@sha256:" in base["grafana"]["image"]
     assert "slim" not in base["grafana"]["image"], "The slim image has no PostgreSQL data source."
     assert "127.0.0.1:3003:8082" in production["gateway"]["ports"]
@@ -84,3 +84,16 @@ def test_grafana_runs_only_with_its_profile_and_is_published_on_loopback_through
 def test_grafana_starts_afresh_with_each_release_so_a_changed_data_source_is_read():
     (base,) = services("compose.yaml")
     assert "RELEASE" in base["grafana"]["environment"]["GRAFANA_RELEASE"]
+
+
+def test_only_the_owners_google_account_opens_grafana():
+    base, production = services("compose.yaml", "deploy/compose.production.yaml")
+    settings = base["grafana"]["environment"]
+    assert settings["GF_AUTH_GOOGLE_ROLE_ATTRIBUTE_PATH"] == "email=='${GRAFANA_OWNER_EMAIL:-}' && 'Admin'"
+    assert settings["GF_AUTH_GOOGLE_ROLE_ATTRIBUTE_STRICT"] == "true"
+    assert settings["GF_AUTH_GOOGLE_SKIP_ORG_ROLE_SYNC"] == "false"
+    assert settings["GF_AUTH_DISABLE_LOGIN_FORM"] == "true"
+    assert settings["GF_AUTH_BASIC_ENABLED"] == "false"
+    assert settings["GF_AUTH_ANONYMOUS_ENABLED"] == "false"
+    assert settings["GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION"] == "true"
+    assert production["grafana"]["environment"]["HTTPS_PROXY"] == "http://egress:3128"

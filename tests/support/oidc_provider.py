@@ -32,7 +32,7 @@ PUBLIC_BASE = os.environ.get("OIDC_PUBLIC_BASE", "http://127.0.0.1:9400")
 INTERNAL_BASE = os.environ.get("OIDC_INTERNAL_BASE", PUBLIC_BASE)
 CLIENT_ID = os.environ.get("OIDC_CLIENT_ID", "codecourt-test-client")
 CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "codecourt-test-secret")
-REDIRECT_URI = os.environ.get("OIDC_REDIRECT_URI", "http://127.0.0.1:8000/api/auth/callback")
+REDIRECT_URIS = os.environ.get("OIDC_REDIRECT_URIS", "http://127.0.0.1:8000/api/auth/callback").split()
 CODE_LIFETIME = 60
 CUSTOM_SUBJECT = re.compile(r"^[a-z0-9-]{3,40}$")
 PHOTOS = "https://photos.example.test"
@@ -105,7 +105,7 @@ def refuse(message: str, status: int = 400) -> HTMLResponse:
 
 def authorize(request: Request) -> HTMLResponse:
     params = request.query_params
-    if params.get("client_id") != CLIENT_ID or params.get("redirect_uri") != REDIRECT_URI:
+    if params.get("client_id") != CLIENT_ID or params.get("redirect_uri") not in REDIRECT_URIS:
         return refuse("Unknown client or redirect URI.")
     if params.get("response_type") != "code" or params.get("code_challenge_method") != "S256":
         return refuse("Only the authorization-code flow with PKCE S256 is supported.")
@@ -140,7 +140,7 @@ def custom_person(subject: str, picture: str) -> Person:
 async def decide(request: Request) -> RedirectResponse | HTMLResponse:
     form = await request.form()
     redirect_uri = str(form.get("redirect_uri", ""))
-    if redirect_uri != REDIRECT_URI:
+    if redirect_uri not in REDIRECT_URIS:
         return refuse("Unknown redirect URI.")
     state = str(form.get("state", ""))
     choice = str(form.get("person", ""))

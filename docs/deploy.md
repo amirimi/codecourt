@@ -8,7 +8,7 @@ A request reaches the app in four hops. Cloudflare terminates TLS and sends it t
 
 The gateway is Caddy, defined once in `compose.yaml` with its Caddyfile inline, so development, CI and production run the same configuration. It refuses a request body over 256 KB with 413 before the app parses it, so a large body cannot stall other users. It adds `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` to every response. The header loads account photos from Google's and GitHub's image hosts, so any future `img-src` directive must allow `https://*.googleusercontent.com` and `https://avatars.githubusercontent.com`. The page's first script is inline in `frontend/index.html` and sets the theme before the first frame, so any future `script-src` directive must list that script's SHA-256 hash. Each environment's Compose file publishes the gateway on loopback: `compose.override.yaml` on port 8000 for a plain `docker compose up`, the test overlay on 8000, and production on 3001.
 
-Sign-in and monitoring are the two exceptions. Both go through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `github.com`, `api.github.com` and the Sentry organisation's ingest host. They reach it through `CODECOURT_OUTBOUND_PROXY`. The app makes no other outbound request.
+Sign-in and monitoring are the two exceptions. Both go through the `egress` container, a Squid proxy pinned by digest that allows HTTPS CONNECT only to `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, `github.com`, `api.github.com` and the Sentry organisation's ingest host. The app reaches it through `CODECOURT_OUTBOUND_PROXY` and makes no other outbound request. Grafana reaches it through `HTTPS_PROXY`, for its Google sign-in.
 
 Each project on the host publishes one port on 127.0.0.1 and gets one route on the tunnel.
 
@@ -118,27 +118,30 @@ Grafana shows how learners move through CodeCourt and what the catalogue covers.
 
 1. On the server, run `free -m`. Grafana may use 512 MB, so go on only with more than 2.5 GB available.
 2. Pull the image named under `grafana` in `/opt/codecourt/current/compose.yaml`, so the deploy doesn't wait for the download.
-3. Add these lines to `/opt/codecourt/.env`, generating each secret with `openssl rand -hex 32`:
+3. Add `http://localhost:3003/login/google` to the authorized redirect URIs of the Google client CodeCourt uses.
+4. Set these lines in `/opt/codecourt/.env`, generating the password with `openssl rand -hex 32`. The email is the one Google account that may open Grafana:
 
    ```sh
    COMPOSE_PROFILES=analytics,dashboards
    GRAFANA_DB_PASSWORD=<generated>
-   GRAFANA_ADMIN_PASSWORD=<generated>
+   GRAFANA_OWNER_EMAIL=<yours>
    ```
 
-4. Leave out your own accounts, with `docker exec -it codecourt-database-1 psql -U codecourt -d codecourt`:
+5. Leave out your own accounts, with `docker exec -it codecourt-database-1 psql -U codecourt -d codecourt`:
 
    ```sql
    INSERT INTO reporting.excluded_accounts SELECT id FROM accounts WHERE email IN ('<yours>') ON CONFLICT DO NOTHING;
    ```
 
-5. Deploy any release.
-6. From your machine, run `ssh -L 3003:127.0.0.1:3003 <server>`, open `http://localhost:3003` and log in as `admin`.
-7. Run `free -m` again an hour later. With less than 2 GB available, take `dashboards` out of `COMPOSE_PROFILES` and run `docker rm --force codecourt-grafana-1`.
+6. Deploy any release.
+7. From your machine, run `ssh -L 3003:127.0.0.1:3003 <server>` and open `http://localhost:3003`. Google asks for your account. The address must be exactly this one, because Google refuses `127.0.0.1` or another port.
+8. Run `free -m` again an hour later. With less than 2 GB available, take `dashboards` out of `COMPOSE_PROFILES` and run `docker rm --force codecourt-grafana-1`.
+
+Google sign-in is the only way into Grafana. It refuses every account except `GRAFANA_OWNER_EMAIL`, and it has no password login. To hand access to another account, change that line and deploy.
 
 The role can select from the views and the catalogue and from nothing else. No view returns an email, a name, a photo, a login or a note. Activity before 6 November 2026 is left out, because it was almost all the owner's own. The owner's guest visits can't be told apart, so guests are always counted on their own.
 
-To change a dashboard, edit its file in `deploy/grafana/dashboards/` and deploy. Grafana can't save a provisioned dashboard, and it keeps nothing of its own. Each deploy starts it afresh, so you log in again.
+To change a dashboard, edit its file in `deploy/grafana/dashboards/` and deploy. Grafana can't save a provisioned dashboard, and it keeps nothing of its own. Each deploy starts it afresh, so you sign in again.
 
 ## Index notifications
 

@@ -9,8 +9,10 @@ nothing else, and copies the data source and dashboard files into the volume Gra
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 from psycopg import sql
@@ -25,6 +27,8 @@ READER_CONNECTIONS = 5
 READER_TIMEOUT = "15s"
 SOURCE = Path(__file__).resolve().parent.parent / "deploy" / "grafana"
 VOLUME = Path("/grafana")
+REQUIRED = ("GRAFANA_DB_PASSWORD", "GRAFANA_OWNER_EMAIL")
+PLAIN_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+")
 
 
 def execute(connection: Connection, statement: sql.Composed) -> None:
@@ -61,16 +65,24 @@ def publish(source: Path, volume: Path) -> None:
         shutil.copytree(source / folder, target)
 
 
+def setting_problem(settings: Mapping[str, str]) -> str | None:
+    """What would leave Grafana without its data or its owner. A quote in the email would change who the role
+    expression admits, so only a plain address passes."""
+    missing = [name for name in REQUIRED if not settings.get(name)]
+    if missing:
+        return f"set {', '.join(missing)} before starting the dashboards."
+    if PLAIN_EMAIL.fullmatch(settings["GRAFANA_OWNER_EMAIL"]) is None:
+        return "GRAFANA_OWNER_EMAIL is not a plain email address."
+    return None
+
+
 def main() -> int:
-    password = os.environ.get("GRAFANA_DB_PASSWORD")
-    if not password:
-        print("codecourt-grafana: GRAFANA_DB_PASSWORD is not set.", file=sys.stderr)
-        return 1
-    if not os.environ.get("GRAFANA_ADMIN_PASSWORD"):
-        print("codecourt-grafana: GRAFANA_ADMIN_PASSWORD is not set.", file=sys.stderr)
+    problem = setting_problem(os.environ)
+    if problem is not None:
+        print(f"codecourt-grafana: {problem}", file=sys.stderr)
         return 1
     with engine.begin() as connection:
-        prepare_reader(connection, password)
+        prepare_reader(connection, os.environ["GRAFANA_DB_PASSWORD"])
     publish(SOURCE, VOLUME)
     print("codecourt-grafana: the reader and the dashboards are ready.")
     return 0

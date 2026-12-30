@@ -20,8 +20,8 @@ services:
       - outbound
     restart: unless-stopped
 
-  # The app has no route to the internet. Sign-in reaches Google through this proxy, which allows only HTTPS
-  # CONNECT to Google's three OAuth hosts. Nothing else in the app is configured to use it.
+  # The app and Grafana have no route to the internet. Sign-in and monitoring go through this proxy, which allows only
+  # HTTPS CONNECT to the hosts listed here.
   egress:
     logging:
       driver: json-file
@@ -105,12 +105,15 @@ services:
     networks:
       - backend
 
-  # Grafana reaches only Postgres and the gateway, and has no route to the internet. It is published on 127.0.0.1:3003
+  # Grafana reaches Postgres and the gateway, and Google through the egress proxy. It is published on 127.0.0.1:3003
   # through the gateway, so it opens only through an SSH tunnel.
   grafana:
+    environment:
+      HTTPS_PROXY: http://egress:3128
     networks:
       - backend
       - front
+      - outbound
     restart: unless-stopped
 
 networks:
