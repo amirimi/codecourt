@@ -217,7 +217,8 @@ services:
   # The owner's dashboards run only with the `dashboards` profile. The setup step gives Grafana's role its password and
   # its grants on the `reporting` schema, and copies this release's dashboards into the volume, because a release bundle
   # carries no other files. Grafana keeps nothing of its own, so each start builds it again from those files. It is
-  # reached only through the gateway's :8082.
+  # reached only through the gateway's :8082. The slim image has no PostgreSQL data source and still reports healthy, so
+  # the full one is pinned.
   dashboards-setup:
     logging: *logging
     profiles: [dashboards]
@@ -246,7 +247,7 @@ services:
   grafana:
     logging: *logging
     profiles: [dashboards]
-    image: grafana/grafana:13.4.1-slim@sha256:71d6021847b5a4699e9cc1559a90325e978189fff475cd5008d8e7be248dfe91
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     depends_on:
       dashboards-setup:
         condition: service_completed_successfully

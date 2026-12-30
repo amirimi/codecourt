@@ -76,6 +76,7 @@ def test_grafana_runs_only_with_its_profile_and_is_published_on_loopback_through
         assert "ports" not in base[name] and "ports" not in production[name]
         assert set(production[name]["networks"]) <= {"backend", "front"}
     assert "@sha256:" in base["grafana"]["image"]
+    assert "slim" not in base["grafana"]["image"], "The slim image has no PostgreSQL data source."
     assert "127.0.0.1:3003:8082" in production["gateway"]["ports"]
     assert all(port.startswith("127.0.0.1:") for port in production["gateway"]["ports"])
 
