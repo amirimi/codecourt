@@ -3,7 +3,7 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
-from app.addresses import CasePage, SitePage, address_of, indexable_pages
+from app.addresses import CasePage, Missing, Moved, SitePage, address_of, indexable_pages
 from app.practice import find_case
 from app.search_copy import site_page_title
 from app.search_pages import search_page
@@ -54,6 +54,12 @@ def test_the_server_text_holds_every_word_the_payload_does(key):
                 assert plain("".join(segment["text"] for segment in block["segments"])) in text
             else:
                 assert plain(block["code"]) in text and block["label"] in text
+
+
+@pytest.mark.parametrize("key", SITE_PAGE_KEYS)
+def test_a_site_page_links_the_address_a_page_has_now(key):
+    linked = [segment.href for segment in every_segment(key) if segment.href is not None and segment.href.startswith("/")]
+    assert [href for href in linked if isinstance(address_of(href), (Moved, Missing))] == []
 
 
 @pytest.mark.parametrize("key", POLICY_PAGES)

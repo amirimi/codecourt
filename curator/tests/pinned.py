@@ -1,12 +1,13 @@
 """The CodeCourt checkout the suite reads, pinned to the catalogue its frozen builds read. Every file links to the real
-checkout except the fixtures, which are a copy without any track after a family's first and without that track's
-cases, and the journey stats, rewritten for that copy. A challenge the curator delivers to `main` then changes no
+checkout except the fixtures, which are a copy without any track after a family's first, without that track's cases and
+without the move of one CodeCourt has retired, and the journey stats, rewritten for that copy. A challenge the curator delivers to `main` then changes no
 expectation of the suite."""
 
 from __future__ import annotations
 
 import re
 import shutil
+from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 
 import yaml
@@ -18,21 +19,22 @@ from curator.services.write import journey_stats
 LATER_TRACK = re.compile(r"^(?P<family>.+)-(?P<number>[2-9]|[1-9][0-9]+)$")
 
 
-def later_tracks(tree: Path) -> tuple[str, ...]:
-    """The tracks whose key is another listed track's key with a number of 2 or more after it."""
-    listed = yaml.safe_load((tree / "journeys.yaml").read_text())["journeys"]
-    return tuple(key for key in listed if (found := LATER_TRACK.match(key)) is not None and found["family"] in listed)
+def later_tracks(keys: Iterable[str], listed: list[str]) -> tuple[str, ...]:
+    """The keys that are a listed track's key with a number of 2 or more after it."""
+    return tuple(key for key in keys if (found := LATER_TRACK.match(key)) is not None and found["family"] in listed)
 
 
 def without_later_tracks(tree: Path) -> None:
-    later = later_tracks(tree)
+    listing = tree / "journeys.yaml"
+    document = yaml.safe_load(listing.read_text())
+    listed, moved = document["journeys"], document["moved"]
+    later, retired = later_tracks(listed, listed), later_tracks(moved, listed)
     cases = tuple(key for track in later for key in yaml.safe_load((tree / "journeys" / f"{track}.yaml").read_text())["cases"])
     without_cases(tree, cases)
     for track in later:
         (tree / "journeys" / f"{track}.yaml").unlink()
-    listing = tree / "journeys.yaml"
-    document = yaml.safe_load(listing.read_text())
-    document["journeys"] = [key for key in document["journeys"] if key not in later]
+    document["journeys"] = [key for key in listed if key not in later]
+    document["moved"] = {key: current for key, current in moved.items() if key not in retired}
     listing.write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
 
 

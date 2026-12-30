@@ -1,4 +1,4 @@
-catalog_revised: 2026-12-25
+catalog_revised: 2026-12-30
 pages:
   home:
     title: "CodeCourt · Code review practice on real open-source changes"
@@ -34,12 +34,9 @@ journeys:
   requests-credentials:
     title: "Where credentials go: reviewing Python Requests changes"
     description: "Review four psf/requests changes to netrc lookup, redirects and TLS, and say which server receives which credentials."
-  requests-credentials-2:
-    title: "Extra slashes in a Requests path: reviewing the trim"
-    description: "Review a Python Requests change to leading slashes and trace what a rewrite does to a signed URL."
-  requests-credentials-3:
-    title: "Sending a Requests path as written: a review exercise"
-    description: "Review the Python Requests change that stopped collapsing a leading double slash, and judge it by the right test."
+  what-a-request-sends:
+    title: "What a request sends: reviewing HTTPX and Requests"
+    description: "Review three Python HTTP client changes to Content-Length and leading slashes, and say what the server receives from each request."
   cancel-cleanly:
     title: "Cancel cleanly: reviewing asyncio cancellation"
     description: "Review five asyncio changes to shield, background tasks, TaskGroup and shutdown, and say what keeps running after a cancel."
@@ -49,57 +46,33 @@ journeys:
   what-goroutines-share:
     title: "What goroutines share: five Go code review exercises"
     description: "Review five Go changes from Prometheus client_golang, gRPC-Go and Kubernetes, and say who else touches a shared map, lock, queue or slot."
-  django-cache-sentinel-header:
-    title: "Flags on the wire: reviewing Django cache middleware"
-    description: "Review a Django change that marks cached responses with a header, and say who can read and set that flag."
-  tenant-profile-cache:
-    title: "Keys that cross tenants: reviewing a profile cache"
-    description: "Review a caching change in a multi-tenant service and say which tenant receives which profile."
-  packaging-versions:
-    title: "How packaging names an ABI: reviewing pypa/packaging"
-    description: "Review a pypa/packaging change that builds the ABI tag from EXT_SUFFIX, and say which tag each interpreter gets."
-  attrs-classes:
-    title: "Evolving nested attrs objects: a code review exercise"
-    description: "Review an attrs change that evolves nested instances from dicts, and say which values callers already pass that it would read differently."
-  httpx-requests:
-    title: "What HTTPX sends for an empty body: a review exercise"
-    description: "Review one HTTPX change to the Content-Length header of an empty byte body, and say what each kind of request sends."
+  what-a-cache-shares:
+    title: "What a cache shares: two Python code review exercises"
+    description: "Review a profile cache and a Django cache middleware change, and say who can read or set what each one stores or sends."
+  what-a-setting-means:
+    title: "What each setting value means: three Python reviews"
+    description: "Review two Sphinx changes and one pypa/packaging change, and say what the code does with every value a setting can hold."
+  forms-a-caller-can-pass:
+    title: "Every form a caller can pass: attrs and Pydantic reviews"
+    description: "Review one attrs change and three Pydantic changes, and say what each does with every form of input the code accepts."
   uvicorn-server:
     title: "What makes Uvicorn reload: reviewing its file watcher"
     description: "Review one Uvicorn change to which files the reloader watches, and say what a save to each kind of file now does."
-  requests-credentials-4:
-    title: "Decoding a Requests response: a UTF-8 BOM"
-    description: "Review one Python Requests change to how response bytes become text, and say what a caller reads when the body opens with a byte-order mark."
+  what-a-reader-accepts:
+    title: "What a reader accepts: two Python code review exercises"
+    description: "Review an aiohttp change to a WebSocket flag bit and a Requests change to a byte-order mark, and say what each caller gets."
   uvicorn-server-2:
     title: "How Uvicorn ends a stream at shutdown: a review"
     description: "Review one Uvicorn change to graceful shutdown, and say what an application in the middle of a streaming response receives."
-  aiohttp-connections:
-    title: "WebSocket control frames in aiohttp: a review exercise"
-    description: "Review one aiohttp change to how control frames treat the RSV1 bit, and say what the reader does with each frame it is sent."
-  sphinx-builds:
-    title: "Which redirects Sphinx reports: reviewing link checks"
-    description: "Review one Sphinx change to the link checker's redirect setting, and say what an unset, an empty and a filled setting each report."
   grpc-go-connections:
     title: "Targets and statuses in a grpc-go client: two reviews"
     description: "Review two grpc-go changes, to a connection's target string and to a call that ends without its response, and say what callers read back."
   kombu-messages:
     title: "How Kombu checks an HTTPS certificate: a code review"
     description: "Review a Kombu change that moves its HTTP client from curl to urllib3, and say which certificate checks each request makes."
-  pydantic-models:
-    title: "How Pydantic binds a model validator: a code review"
-    description: "Review one Pydantic change to after validators, and say which signatures still work and what each validator receives first."
   prometheus-metrics:
     title: "What Prometheus keeps of a dropped target: a review"
     description: "Review one Prometheus change to how dropped targets are stored, and say what the service discovery page can still show."
-  sphinx-builds-2:
-    title: "Intersphinx inventory cache expiry: a negative limit"
-    description: "Review one change from Sphinx about how intersphinx expires cached inventories for a negative limit, then decide whether to approve the branch."
-  pydantic-models-2:
-    title: "Equality for Pydantic secret types: review a code change"
-    description: "Review one change from pydantic about equality on SecretStr and SecretBytes, then decide whether the new constant-time comparison should stand."
-  pydantic-models-3:
-    title: "Constructing a Pydantic model with aliases: model_construct"
-    description: "Review one change from pydantic about model_construct and validation_alias, then say whether you would approve how values are matched to fields."
   kombu-messages-2:
     title: "Locking a Connection default channel: review a kombu change"
     description: "Review one change from the kombu project that adds a lock around default channel creation, then choose to merge it, keep it lock-free or send it back."

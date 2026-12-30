@@ -1,5 +1,6 @@
 import {CheckIcon, FlameIcon} from '@primer/octicons-react'
 import {Pictograph} from './pictographs'
+import {plainText} from '../../inlineCode'
 import type {JourneyProgress, JourneyStepState} from '../../types'
 
 export function completedLabel(progress: JourneyProgress) {
@@ -53,7 +54,7 @@ export function JourneyProgressLine({progress, arriving, size = 'large'}: Props)
             className={stepClass(step.key, arriving)}
             data-state={step.state}
             aria-label={`Case ${step.position}, ${stateLabel(step.state)}`}
-            title={step.title}
+            title={plainText(step.title)}
           >
             <span className="journey-step-mark" aria-hidden="true" />
           </li>

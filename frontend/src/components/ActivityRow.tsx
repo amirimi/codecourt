@@ -2,6 +2,7 @@ import {Button} from '@primer/react'
 import {ArrowRightIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {InternalLink} from './InternalLink'
+import {InlineCode} from './journey/InlineCode'
 import type {CallEntry, OtherJourney} from '../types'
 
 function when(iso: string) {
@@ -35,9 +36,13 @@ export function CallRow({entry}: {entry: CallEntry}) {
       <div className="activity-main">
         <p className="activity-kind">{entry.journey}</p>
         <p className="activity-title">
-          <InternalLink to={entry.url}>{entry.title}</InternalLink>
+          <InternalLink to={entry.url}>
+            <InlineCode text={entry.title} />
+          </InternalLink>
         </p>
-        <p className="activity-stage">Your call: {entry.direction}</p>
+        <p className="activity-stage">
+          Your call: <InlineCode text={entry.direction} />
+        </p>
       </div>
       <div className="activity-side">
         <span className="mono">{when(entry.at)}</span>
