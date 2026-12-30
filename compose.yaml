@@ -217,7 +217,8 @@ services:
   # The owner's dashboards run only with the `dashboards` profile. The setup step gives Grafana's role its password and
   # its grants on the `reporting` schema, and copies this release's dashboards into the volume, because a release bundle
   # carries no other files. Grafana keeps nothing of its own, so each start builds it again from those files. It is
-  # reached only through the gateway's :8082. The slim image has no PostgreSQL data source and still reports healthy, so
+  # reached only through the gateway's :8082. With the `analytics` profile the setup step waits for Umami, whose tables
+  # the visit panels read. The slim image has no PostgreSQL data source and still reports healthy, so
   # the full one is pinned.
   #
   # Google sign-in is the only way in. The role expression gives a role to the owner's email alone, and strict mode
@@ -231,6 +232,9 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      umami:
+        condition: service_healthy
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-codecourt}:${POSTGRES_PASSWORD:-codecourt}@database:5432/${POSTGRES_DB:-codecourt}
       CODECOURT_ENVIRONMENT: ${CODECOURT_ENVIRONMENT:-production}
@@ -272,7 +276,7 @@ services:
       GF_SECURITY_DISABLE_GRAVATAR: "true"
       GF_SERVER_ROOT_URL: http://localhost:3003/
       GF_PATHS_PROVISIONING: /grafana/provisioning
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /grafana/dashboards/learners.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /grafana/dashboards/overview.json
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"

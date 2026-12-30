@@ -2,7 +2,8 @@
 
 A migration run drops the views first, so they never hold back a column change. After the migrations,
 `rebuild_reporting` creates them again from `app/reporting.sql` and loads the catalogue from the fixtures.
-`reporting.excluded_accounts` is the one table that keeps its rows, because the owner fills it by hand.
+`excluded_accounts` and `excluded_devices` keep their rows, because the owner fills them by hand. `app/traffic.py` adds
+Umami's visits when Grafana starts.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
+from psycopg import sql
 from sqlalchemy import Column, Connection, Integer, MetaData, String, Table, Text, insert, inspect
 from sqlalchemy.dialects.postgresql import ARRAY
 
@@ -23,6 +25,13 @@ NO_HISTORY = "No recorded history"
 
 metadata = MetaData(schema=SCHEMA)
 excluded_accounts = Table("excluded_accounts", metadata, Column("account_id", String(36), primary_key=True))
+excluded_devices = Table(
+    "excluded_devices",
+    metadata,
+    Column("os", Text, primary_key=True),
+    Column("screen", Text, primary_key=True),
+)
+EXCLUSIONS = (excluded_accounts, excluded_devices)
 catalogue_journeys = Table(
     "catalogue_journeys",
     metadata,
@@ -53,6 +62,10 @@ def view_names(connection: Connection) -> list[str]:
 def drop_views(connection: Connection) -> None:
     for name in view_names(connection):
         connection.exec_driver_sql(f'DROP VIEW IF EXISTS {SCHEMA}."{name}" CASCADE')
+
+
+def execute(connection: Connection, statement: sql.Composed) -> None:
+    connection.exec_driver_sql(statement.as_string(None))
 
 
 def run_script(connection: Connection, script: str) -> None:
@@ -95,7 +108,7 @@ def rebuild_reporting(connection: Connection, journeys: Sequence[Journey]) -> No
     assert journeys, "The catalogue holds at least one journey."
     connection.exec_driver_sql(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}")
     drop_views(connection)
-    excluded_accounts.create(connection, checkfirst=True)
+    metadata.create_all(connection, tables=EXCLUSIONS)
     metadata.drop_all(connection, tables=CATALOGUE)
     metadata.create_all(connection, tables=CATALOGUE)
     connection.execute(insert(catalogue_journeys), journey_rows(journeys))
