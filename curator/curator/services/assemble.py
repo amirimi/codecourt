@@ -53,6 +53,7 @@ from curator.domain.consequence import Consequence, Finding, Held
 from curator.domain.relations import correcting_changes
 from curator.domain.release_notes import release_date, release_section
 from curator.domain.outcome import Abstain
+from curator.domain.observed import repeated
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.services.observe import MeteredSandbox, PackageFiles, classify
@@ -452,14 +453,15 @@ def follow_chain(context: Context, assembly: Assembly, consequence: Consequence)
 
 
 def observe_newest(context: Context, assembly: Assembly) -> None:
-    """The discriminating probes observed at the newest change to the function, where its file then lay."""
+    """The discriminating probes observed at the newest change to the function, where its file then lay. A result too
+    few runs agreed on is left out, so no ending rests on it."""
     assert assembly.newest is not None, "the newest change is set before it is observed"
     if not assembly.discriminating:
         return
     path = context.finding.table.paths[assembly.newest]
     probes = tuple(at_path(probe, path) for probe in assembly.discriminating)
     found = observe_probes(probes, (assembly.newest,), context.sandbox, context.files, context.tier)
-    assembly.observations = (*assembly.observations, *found)
+    assembly.observations = (*assembly.observations, *repeated(found, context.policy.sandbox.repeats))
 
 
 def at_path(probe: Probe, path: str) -> Probe:
