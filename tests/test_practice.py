@@ -30,10 +30,38 @@ JOURNEY = "cancel-cleanly"
 REQUESTS = "requests-credentials"
 GO_CONCURRENCY = "what-goroutines-share"
 DJANGO_PARSER = "django-message-header-parser"
-DJANGO_CACHE = "django-cache-sentinel-header"
-JOURNEYS_OF_ONE = [DJANGO_PARSER, DJANGO_CACHE]
-RETIRED_JOURNEYS = ["kubernetes-bounded-event-workers", "grpc-close-outside-pool-lock", "prometheus-fresh-label-map", "grpc-go-connections-2"]
-AUTHORED_JOURNEYS_OF_ONE = ["tenant-profile-cache"]
+CACHE = "what-a-cache-shares"
+CASES_BY_CONCERN = {
+    CACHE: ["tenant-profile-cache", "django-cache-sentinel-header"],
+    "what-a-setting-means": [
+        "sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati",
+        "sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di",
+        "packaging-607-refactor-generic-api-to-use-ext-suffix",
+    ],
+    "what-a-request-sends": [
+        "httpx-866-add-content-length-header-for-empty-bytestream",
+        "requests-6644-trim-excess-leading-path-separators",
+        "requests-7315-preserve-leading-slashes-in-request-path-url",
+    ],
+    "forms-a-caller-can-pass": [
+        "attrs-759-recursively-evolve-nested-attrs-classes",
+        "pydantic-9144-fix-model-construct-with-validation-alias",
+        "pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types",
+        "pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods",
+    ],
+    "what-a-reader-accepts": [
+        "aiohttp-14007-ignore-rsv1-on-websocket-control-frames",
+        "requests-4976-fix-for-response-with-utf-8-bom",
+    ],
+}
+RETIRED_JOURNEYS = {
+    GO_CONCURRENCY: ["kubernetes-bounded-event-workers", "grpc-close-outside-pool-lock", "prometheus-fresh-label-map", "grpc-go-connections-2"],
+    CACHE: ["django-cache-sentinel-header", "tenant-profile-cache"],
+    "what-a-setting-means": ["packaging-versions", "sphinx-builds", "sphinx-builds-2"],
+    "what-a-request-sends": ["requests-credentials-2", "requests-credentials-3", "httpx-requests"],
+    "forms-a-caller-can-pass": ["attrs-classes", "pydantic-models", "pydantic-models-2", "pydantic-models-3"],
+    "what-a-reader-accepts": ["requests-credentials-4", "aiohttp-connections"],
+}
 
 
 def test_the_cancellation_journey_holds_five_ordered_cases_from_one_service():
@@ -45,7 +73,7 @@ def test_the_cancellation_journey_holds_five_ordered_cases_from_one_service():
 
 
 def test_practice_lists_its_journeys_in_order_and_every_case_folder_once():
-    assert [journey.key for journey in journeys()] == [REQUESTS, JOURNEY, DJANGO_PARSER, GO_CONCURRENCY, DJANGO_CACHE, *AUTHORED_JOURNEYS_OF_ONE, *curated_journeys()]
+    assert [journey.key for journey in journeys()] == [REQUESTS, JOURNEY, DJANGO_PARSER, GO_CONCURRENCY, CACHE, *curated_journeys()]
     keys = [case.key for case in cases()]
     assert keys == [case.key for journey in journeys() for case in journey.cases]
     assert sorted(keys) == sorted(path.name for path in (FIXTURES / "cases").iterdir() if path.is_dir())
@@ -59,14 +87,21 @@ def test_every_outcome_a_record_may_hold_has_its_own_label():
     assert len(set(labels.values())) == len(OUTCOME_KINDS)
 
 
-@pytest.mark.parametrize("key", JOURNEYS_OF_ONE)
-def test_each_rewritten_change_is_a_case_alone_in_its_own_journey(key):
-    journey = find_journey(key)
-    case = find_case(key)
+def test_the_django_parser_change_is_a_case_alone_in_its_own_journey():
+    journey = find_journey(DJANGO_PARSER)
+    case = find_case(DJANGO_PARSER)
     assert journey is not None and case is not None
-    assert [entry.key for entry in journey.cases] == [key]
+    assert [entry.key for entry in journey.cases] == [DJANGO_PARSER]
     assert case.provenance.kind == "adapted"
     assert case.record is not None
+
+
+@pytest.mark.parametrize(("key", "held"), CASES_BY_CONCERN.items())
+def test_a_journey_grouped_by_concern_orders_its_cases_and_draws_no_service(key, held):
+    journey = find_journey(key)
+    assert journey is not None
+    assert [case.key for case in journey.cases] == held
+    assert journey.service is None
 
 
 def test_the_go_concurrency_journey_orders_five_cases_from_three_repositories():
@@ -84,7 +119,7 @@ def test_the_go_concurrency_journey_orders_five_cases_from_three_repositories():
 
 
 def test_every_retired_journey_moves_to_one_practice_lists():
-    assert journey_moves() == dict.fromkeys(RETIRED_JOURNEYS, GO_CONCURRENCY)
+    assert journey_moves() == {retired: current for current, keys in RETIRED_JOURNEYS.items() for retired in keys}
     assert all(find_journey(key) is None for key in journey_moves())
 
 

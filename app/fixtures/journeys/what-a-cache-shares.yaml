@@ -1,0 +1,16 @@
+key: what-a-cache-shares
+title: What a cache shares
+destination: Say who can read or set what each change stores or sends.
+introduction: Two changes that save work with a cache. One keeps loaded profiles in memory, and one marks a response so
+  that Django stores it once.
+service: []
+topics:
+- python
+- caching
+- security
+- django
+- http
+- performance
+cases:
+- tenant-profile-cache
+- django-cache-sentinel-header

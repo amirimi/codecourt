@@ -1,0 +1,18 @@
+key: what-a-reader-accepts
+title: What a reader accepts
+destination: Say what each reader does with a mark or flag in the bytes, and what its caller gets.
+introduction: Two changes to code that reads bytes sent by another machine. One reads a flag bit on WebSocket control
+  frames, and one decodes text that opens with a byte-order mark.
+service: []
+topics:
+- python
+- requests
+- http
+- http-client
+- unicode
+- aiohttp
+- asyncio
+- websocket
+cases:
+- aiohttp-14007-ignore-rsv1-on-websocket-control-frames
+- requests-4976-fix-for-response-with-utf-8-bom

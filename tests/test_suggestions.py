@@ -8,7 +8,7 @@ from app.practice import journeys
 from app.suggestions import CHOSEN_STRENGTH, FOUND_STRENGTH, by_shared_topics, closest, profile_of, score
 
 
-DJANGO_CACHE = "django-cache-sentinel-header"
+CACHE = "what-a-cache-shares"
 GO_CONCURRENCY = "what-goroutines-share"
 REQUESTS = "requests-credentials"
 CANCEL = "cancel-cleanly"
@@ -50,7 +50,8 @@ def test_journeys_sharing_more_come_first_and_equals_keep_their_order():
         (("python",), ("go", "concurrency"), CANCEL),
         ((), ("go", "kubernetes"), GO_CONCURRENCY),
         (("go", "kubernetes"), (), GO_CONCURRENCY),
-        (("caching",), (), DJANGO_CACHE),
+        (("caching",), (), CACHE),
+        (("pydantic",), (), "forms-a-caller-can-pass"),
         (("asyncio",), (), CANCEL),
         (("typescript", "react"), (), REQUESTS),
         (("llm", "microservice", "python"), ("go", "http"), REQUESTS),
@@ -73,12 +74,12 @@ def after(finished: str, *also: str, profile: dict[str, float] | None = None) ->
 @pytest.mark.parametrize(
     ("finished", "following"),
     [
-        (CANCEL, "aiohttp-connections"),
+        (CANCEL, "what-a-reader-accepts"),
         (GO_CONCURRENCY, "grpc-go-connections"),
         ("grpc-go-connections", GO_CONCURRENCY),
         ("prometheus-metrics", GO_CONCURRENCY),
-        ("django-message-header-parser", DJANGO_CACHE),
-        ("tenant-profile-cache", DJANGO_CACHE),
+        ("django-message-header-parser", CACHE),
+        (CACHE, "django-message-header-parser"),
         ("uvicorn-server", "uvicorn-server-2"),
     ],
 )

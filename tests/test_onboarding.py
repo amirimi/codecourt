@@ -32,9 +32,8 @@ ASYNC_JOURNEY = "cancel-cleanly"
 REQUESTS_JOURNEY = "requests-credentials"
 REQUESTS_CASE = "netrc-hostname-lookup"
 DJANGO_JOURNEY = "django-message-header-parser"
-DJANGO_CACHE_JOURNEY = "django-cache-sentinel-header"
+CACHE_JOURNEY = "what-a-cache-shares"
 GO_JOURNEY = "what-goroutines-share"
-TENANT_JOURNEY = "tenant-profile-cache"
 
 
 @pytest.fixture
@@ -120,7 +119,7 @@ def test_a_google_account_without_github_is_offered_the_tags_journeys_use_with_n
     assert payload["github_connected"] is False
     assert keys(payload) == codecourt_tags(catalogue_topics(journeys()))[:CANDIDATE_CAP]
     assert codecourt_tags(catalogue_topics(hand_written_journeys())) == [
-        "python", "http", "authentication", "caching", "concurrency", "django", "performance", "asyncio", "error-handling",
+        "python", "http", "authentication", "concurrency", "django", "performance", "asyncio", "caching", "error-handling",
         "go", "grpc", "http-client", "kubernetes", "locking", "monitoring", "observability", "prometheus", "requests",
         "security", "tls",
     ]
@@ -144,7 +143,7 @@ def test_a_github_account_is_offered_its_own_tags_first_with_the_strongest_selec
     on_codecourt = [topic["key"] for topic in payload["topics"] if topic["group"] == "codecourt"]
     assert on_codecourt == [tag for tag in codecourt_tags(catalogue_topics(journeys())) if tag not in mine][: CANDIDATE_CAP - len(mine)]
     assert [tag for tag in codecourt_tags(catalogue_topics(hand_written_journeys())) if tag not in mine] == [
-        "authentication", "caching", "concurrency", "performance", "error-handling", "grpc", "http-client", "kubernetes",
+        "authentication", "concurrency", "performance", "caching", "error-handling", "grpc", "http-client", "kubernetes",
         "locking", "monitoring", "observability", "prometheus", "requests", "security", "tls",
     ]
 
@@ -267,8 +266,7 @@ def test_home_features_the_journey_that_shares_the_most_topics_and_shows_them(br
     assert hand_written([other["key"] for other in page["other_journeys"]], frozenset(curated_journeys())) == [
         REQUESTS_JOURNEY,
         DJANGO_JOURNEY,
-        DJANGO_CACHE_JOURNEY,
-        TENANT_JOURNEY,
+        CACHE_JOURNEY,
         GO_JOURNEY,
     ]
     assert page["topics"] == [{"key": "asyncio", "label": "asyncio"}, {"key": "python", "label": "Python"}]
@@ -302,8 +300,7 @@ def test_a_person_with_no_topics_and_no_github_keeps_the_catalog_order(browsers)
         ASYNC_JOURNEY,
         DJANGO_JOURNEY,
         GO_JOURNEY,
-        DJANGO_CACHE_JOURNEY,
-        TENANT_JOURNEY,
+        CACHE_JOURNEY,
     ]
     assert set(curated_journeys()) <= set(others)
 
@@ -322,7 +319,7 @@ def test_tags_found_on_github_count_when_nothing_is_chosen(browsers):
     choose(browser, [])
     assert featured(browser) == DJANGO_JOURNEY
     finish(browser, DJANGO_JOURNEY)
-    assert featured(browser) == DJANGO_CACHE_JOURNEY
+    assert featured(browser) == CACHE_JOURNEY
 
 
 def test_choosing_a_tag_tips_an_even_match_and_removing_it_tips_it_back(browsers):
@@ -331,7 +328,7 @@ def test_choosing_a_tag_tips_an_even_match_and_removing_it_tips_it_back(browsers
     choose(browser, [])
     assert featured(browser) == DJANGO_JOURNEY
     choose(browser, ["caching"])
-    assert featured(browser) == DJANGO_CACHE_JOURNEY
+    assert featured(browser) == CACHE_JOURNEY
     choose(browser, [])
     assert featured(browser) == DJANGO_JOURNEY
 

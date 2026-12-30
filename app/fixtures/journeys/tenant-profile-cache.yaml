@@ -1,8 +1,0 @@
-key: tenant-profile-cache
-title: Keys that cross tenants
-destination: Review a caching change and say which tenant receives which profile.
-introduction: One change to how a service caches profile lookups, the caller that passes the tenant, and the requirement it must keep.
-service: []
-topics: [python, caching, security]
-cases:
-  - tenant-profile-cache

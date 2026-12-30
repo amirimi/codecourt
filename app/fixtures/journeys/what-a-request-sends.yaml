@@ -1,0 +1,16 @@
+key: what-a-request-sends
+title: What a request sends
+destination: Say which header or path the server receives before and after each change.
+introduction: Three changes to how a Python HTTP client writes a request. One sets a header for an empty body, and two
+  decide how many slashes open the path.
+service: []
+topics:
+- python
+- httpx
+- requests
+- http
+- http-client
+cases:
+- httpx-866-add-content-length-header-for-empty-bytestream
+- requests-6644-trim-excess-leading-path-separators
+- requests-7315-preserve-leading-slashes-in-request-path-url

@@ -11,7 +11,7 @@ const unwind = (page: Page) => page.locator('.unwind')
 const journeyEntry = (page: Page) => page.getByRole('region', {name: 'Cancel cleanly'})
 const requestsEntry = (page: Page) => page.getByRole('region', {name: 'Where credentials go'})
 const REQUESTS = '/journeys/requests-credentials'
-const AFTER_CANCELLATION = 'Reading WebSocket control frames in aiohttp'
+const AFTER_CANCELLATION = 'What a reader accepts'
 
 async function shot(page: Page, name: string, fullPage = false) {
   if (!SHOTS) return
@@ -347,13 +347,18 @@ test('every journey introduces its service as one line of code per part at both 
 
 test('a journey from several repositories shows no service and lists its first case', async ({page}) => {
   await asReviewer(page)
-  await page.goto('/journeys/grpc-go-connections-2')
-  await expect(page).toHaveURL(/\/journeys\/what-goroutines-share$/)
-  await expect(page.getByRole('heading', {level: 1, name: 'What goroutines share'})).toBeVisible()
-  await expect(page.getByRole('figure', {name: /The service/})).toHaveCount(0)
-  await expect(page.getByRole('list', {name: 'Cases in this journey'}).getByRole('listitem')).toHaveCount(1)
-  await noSidewaysScroll(page)
-  await shot(page, 'journey-across-repositories')
+  for (const {retired, current, title} of [
+    {retired: 'grpc-go-connections-2', current: 'what-goroutines-share', title: 'What goroutines share'},
+    {retired: 'attrs-classes', current: 'forms-a-caller-can-pass', title: 'Every form a caller can pass'},
+  ]) {
+    await page.goto(`/journeys/${retired}`)
+    await expect(page).toHaveURL(new RegExp(`/journeys/${current}$`))
+    await expect(page.getByRole('heading', {level: 1, name: title})).toBeVisible()
+    await expect(page.getByRole('figure', {name: /The service/})).toHaveCount(0)
+    await expect(page.getByRole('list', {name: 'Cases in this journey'}).getByRole('listitem')).toHaveCount(1)
+    await noSidewaysScroll(page)
+    await shot(page, `journey-${current}`)
+  }
 })
 
 test('the change that queues handshakes never shows that a later case reverts it', async ({page}) => {
@@ -361,6 +366,13 @@ test('the change that queues handshakes never shows that a later case reverts it
   await page.goto('/cases/grpc-go-6884-alts-queue-alts-handshakes-once-limit-is-reached-rather-than-droppi')
   await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
   await expect(page.locator('#root')).not.toContainText(/revert/i)
+})
+
+test('the change that trims slashes never shows the later case that keeps them', async ({page}) => {
+  await asReviewer(page)
+  await page.goto('/cases/requests-6644-trim-excess-leading-path-separators')
+  await expect(page.getByRole('button', {name: 'Make your call'})).toBeVisible()
+  await expect(page.locator('#root')).not.toContainText(/preserve leading slashes/i)
 })
 
 test('a signature longer than any today scrolls inside the band', async ({page}) => {

@@ -109,12 +109,18 @@ def test_every_figure_matches_what_the_learners_did(learners):
     assert completed == [2, 2, 1, 1, 1]
 
 
-def test_a_case_opened_under_a_retired_journey_counts_as_a_start_of_the_journey_that_holds_it_now():
-    retired = "kubernetes-bounded-event-workers"
+@pytest.mark.parametrize(
+    ("opened", "retired", "current"),
+    [
+        ("kubernetes-bounded-event-workers", "kubernetes-bounded-event-workers", "what-goroutines-share"),
+        ("requests-4976-fix-for-response-with-utf-8-bom", "requests-credentials-4", "what-a-reader-accepts"),
+    ],
+)
+def test_a_case_opened_under_a_retired_journey_counts_as_a_start_of_the_journey_that_holds_it_now(opened, retired, current):
     visitor = Browser()
     try:
-        step(visitor, "journey_case_opened", retired, journey_key=retired)
-        assert row(run([visitor.owner_id])["journey_summary"], "what-goroutines-share")[1:] == (1, 0)
+        step(visitor, "journey_case_opened", opened, journey_key=retired)
+        assert row(run([visitor.owner_id])["journey_summary"], current)[1:] == (1, 0)
     finally:
         delete_owners(visitor.owner_id)
 
