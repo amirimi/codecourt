@@ -417,10 +417,7 @@ RULES: tuple[Rule, ...] = (
     Rule(
         id="L3",
         group="adapter",
-        requires=(
-            "The fixture tests the case contract names pass in the delivery's worktree, among them the check that "
-            "the lists in `docs/journey-stats.sql` match the fixtures"
-        ),
+        requires="The fixture tests the case contract names pass in the delivery's worktree",
         by=("check",),
         prompts={},
     ),

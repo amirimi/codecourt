@@ -46,7 +46,6 @@ def test_the_contract_names_files_the_checkout_holds(pytestconfig: pytest.Config
     for module in (case_contract.CHECK_MODULE, case_contract.CARDS_MODULE):
         assert (root / Path(*module.split("."))).with_suffix(".py").is_file()
     assert (root / case_contract.FIXTURES / "journeys.yaml").is_file()
-    assert (root / case_contract.JOURNEY_STATS).is_file()
     assert (root / case_contract.SEARCH_COPY).is_file()
     assert (root / case_contract.FRONTEND / case_contract.CARDS_RENDERER).is_file()
     for test in case_contract.DELIVERY_TESTS:

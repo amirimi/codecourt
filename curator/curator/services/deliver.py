@@ -4,10 +4,10 @@ The challenges builds wrote into a fixture tree are listed oldest first. One alr
 carried by an open curator pull request, is skipped, and one whose key the base holds with another bundle is blocked
 with `case_exists`, because the curator adds to the catalogue and never edits it. Editorial flags and templated slots
 block nothing: the pull request body lists them first for the owner. The policy's number of challenges goes onto a new
-branch from the base, one commit each, placed as `write` places them outside every track the base holds, with the stats
-file's journey lists rewritten and the link-preview cards rendered. A new track's words are written from the cases it
+branch from the base, one commit each, placed as `write` places them outside every track the base holds, with the
+link-preview cards rendered. A new track's words are written from the cases it
 holds, once every chosen one has joined it, and stand only when `journey_copy.problems` finds nothing. The branch may change no existing file besides the
-journey list and the stats file, and `touches_catalogue` stops it otherwise. CodeCourt's own checks and the tests that
+journey list and the search copy, and `touches_catalogue` stops it otherwise. CodeCourt's own checks and the tests that
 read fixtures then run on that checkout, and a failure discards the branch before anything is pushed. Otherwise the
 branch is pushed and one pull request is opened, which the owner merges or closes. The local worktree and branch are
 removed either way. Nothing here merges."""
@@ -30,21 +30,20 @@ from curator.domain.journey_copy import JourneyDraft, Member, problems, question
 from curator.domain.search_copy import SearchLimits, with_entries
 from curator.services.ports import AppChecks, Copywriter, CopyRefused, DeliveryRepository, PullRequests
 from curator.services.validate import first_failure
-from curator.services.write import case_folder, closed_tracks, describe_track, journey_stats, members, place, published_journeys, published_tracks, track_cases
+from curator.services.write import case_folder, closed_tracks, describe_track, members, place, published_journeys, published_tracks, track_cases
 
 
 @dataclass(frozen=True)
 class Layout:
-    """Where the checkout keeps its fixture tree, its stats file and its search copy, as its case contract names them."""
+    """Where the checkout keeps its fixture tree and its search copy, as its case contract names them."""
 
     fixtures: PurePosixPath
-    stats: PurePosixPath
     search_copy: PurePosixPath
     search_limits: SearchLimits
 
     def editable(self) -> frozenset[str]:
-        """The existing files a delivery may change: the journey list, the stats file and the search copy."""
-        return frozenset({str(self.fixtures / "journeys.yaml"), str(self.stats), str(self.search_copy)})
+        """The existing files a delivery may change: the journey list and the search copy."""
+        return frozenset({str(self.fixtures / "journeys.yaml"), str(self.search_copy)})
 
 
 @dataclass(frozen=True)
@@ -133,13 +132,11 @@ def title(chosen: list[Candidate]) -> str:
 
 
 def lay(root: Path, candidate: Candidate, layout: Layout, closed: frozenset[str]) -> str:
-    """Copy one challenge into the checkout's fixtures, place it in a track the base does not hold, list it in the
-    stats file, and return the track."""
+    """Copy one challenge into the checkout's fixtures, place it in a track the base does not hold, and
+    return the track."""
     fixtures = root / layout.fixtures
     shutil.copytree(candidate.folder, case_folder(fixtures, candidate.key))
-    track = place(fixtures, candidate.profile, (candidate.key,), candidate.paths(), closed)
-    journey_stats(fixtures, root / layout.stats)
-    return track
+    return place(fixtures, candidate.profile, (candidate.key,), candidate.paths(), closed)
 
 
 def journey_material(held: tuple[Member, ...]) -> str:

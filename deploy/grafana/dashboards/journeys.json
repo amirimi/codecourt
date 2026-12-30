@@ -1,0 +1,245 @@
+{
+  "uid": "codecourt-journeys",
+  "title": "Journeys",
+  "description": "Which journeys people start and finish, and where they leave.",
+  "tags": [
+    "codecourt"
+  ],
+  "timezone": "utc",
+  "editable": false,
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "codecourt"
+      ],
+      "title": "Dashboards",
+      "asDropdown": false,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Started and finished by journey",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH sizes AS (\n    SELECT journey_key, COUNT(*) AS cases FROM reporting.catalogue_cases GROUP BY journey_key\n),\npeople AS (\n    SELECT p.learner, c.journey_key, COUNT(*) FILTER (WHERE p.stage = 5) AS completed\n    FROM reporting.case_progress p\n    JOIN reporting.catalogue_cases c ON c.case_key = p.case_key\n    WHERE $__timeFilter(p.started_at)\n    GROUP BY p.learner, c.journey_key\n)\nSELECT\n    j.title AS \"Journey\",\n    s.cases AS \"Cases\",\n    COUNT(p.learner) AS \"Started\",\n    COUNT(p.learner) FILTER (WHERE p.completed = s.cases) AS \"Finished\"\nFROM reporting.catalogue_journeys j\nJOIN sizes s ON s.journey_key = j.journey_key\nLEFT JOIN people p ON p.journey_key = j.journey_key\nGROUP BY j.position, j.title, s.cases\nORDER BY j.position"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing in this time range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cases"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Finished"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Starts are best effort, because the page records at most 2,000 steps a person."
+    },
+    {
+      "id": 2,
+      "title": "Where people stop (best effort)",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT c.title AS \"Case\", p.reached AS \"Furthest stage\", COUNT(*) AS \"People\"\nFROM reporting.case_progress p\nJOIN reporting.catalogue_cases c ON c.case_key = p.case_key\nWHERE p.stage < 5 AND $__timeFilter(p.started_at)\nGROUP BY c.title, p.stage, p.reached\nORDER BY 3 DESC, c.title, p.stage"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing in this time range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Furthest stage"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "People"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "People who opened a case and never completed it, by the furthest stage they reached."
+    },
+    {
+      "id": 3,
+      "title": "Completions by position",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n    j.title AS \"Journey\",\n    c.position AS \"Position\",\n    c.title AS \"Case\",\n    COUNT(k.learner) AS \"Completed\"\nFROM reporting.catalogue_journeys j\nJOIN reporting.catalogue_cases c ON c.journey_key = j.journey_key\nLEFT JOIN reporting.calls k ON k.case_key = c.case_key AND k.completed_at IS NOT NULL AND $__timeFilter(k.completed_at)\nGROUP BY j.position, j.title, c.position, c.title\nORDER BY j.position, c.position"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing in this time range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Position"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Completed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "The drop between two rows of a journey is where it loses people."
+    }
+  ]
+}

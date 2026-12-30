@@ -85,8 +85,9 @@ The defaults need no `.env` file and serve guests only, because `production` is 
 | `CODECOURT_UMAMI_WEBSITE_ID` | The website's UUID from the Umami dashboard. Setting it adds the tracker to every page and needs `CODECOURT_PUBLIC_ORIGIN`. The test overlay sets a placeholder, so journeys can check events against a stub tracker. |
 | `CODECOURT_API_DSN`, `CODECOURT_WEB_DSN` | The Sentry DSNs of `codecourt-api` and `codecourt-web`. Set both or neither. With both, the API reports its errors and the page reports through `/api/monitoring`. |
 | `CODECOURT_RELEASE` | The release monitoring reports. Compose sets it from `RELEASE`, the image tag, so it is never set by hand. |
-| `COMPOSE_PROFILES` | `analytics` starts Umami and its database setup. Without it no analytics container runs. |
+| `COMPOSE_PROFILES` | `analytics` starts Umami and its database setup, and `dashboards` starts Grafana and its setup. Separate two with a comma. Without a profile its containers never run. |
 | `UMAMI_DB_PASSWORD`, `UMAMI_APP_SECRET` | Umami's database password and its token secret, each from `openssl rand -hex 32`. Needed only with the `analytics` profile. |
+| `GRAFANA_DB_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | The password of Grafana's database role and of its `admin` login, each from `openssl rand -hex 32`. Needed only with the `dashboards` profile. |
 
 With none of the three sign-in variables set, the server serves guests only and `POST /api/auth/login` answers 503. The app and the migrator both refuse to start on a partial sign-in set, an HTTP origin in production, a short secret, or a metadata override outside the test environment. Without the two GitHub variables the server offers Google only, and every GitHub route answers 404. Setting one without the other, or setting them without Google sign-in, stops the app from starting. The [deployment guide](docs/deploy.md#google-sign-in-setup) walks through the Google client and GitHub app setup.
 
@@ -128,7 +129,7 @@ The backend runs Python 3.12 with FastAPI, SQLAlchemy and PostgreSQL 16. The fro
 | [Authoring cases](docs/authoring.md) | The case and journey formats and the rules startup enforces |
 | [Curator rulebook](docs/curator.md) | How the curator builds a case from a project's history, its gates, its commands and its case contract with CodeCourt |
 | [Curator history](docs/curator-history.md) | The decisions that shaped the curator's rulebook and the checks it was written against |
-| [Journey statistics](docs/journey-stats.sql) | One query per figure about how people move through a journey |
+| [Dashboards](docs/deploy.md#dashboards-setup) | The owner's Grafana dashboards, how to change one and how to open them |
 | [Deployment](docs/deploy.md) | CI/CD, the request path through Cloudflare, the server layout, release order, Google sign-in setup and rollback |
 
 ## Planned and not built

@@ -149,8 +149,6 @@ When a case's Unwind claims a behaviour of its code, add `evidence/check.py` to 
 
 The app loads every case and journey when it starts and refuses to start unless each case offers two to four directions with unique keys, `carry` and `keep` among them, each within its limits and with an echo. Every event must have a source, every quote must appear in its saved source, and every citation's text must appear exactly once where it points. An adapted case's events must be dated and in date order, an authored case must have exactly one undated event, and every link must use HTTPS. Startup also refuses a field it does not know, such as a leftover `hint` or `answers`, a changed file that is the same in both versions, a case folder that no journey or two journeys list, a journey file `journeys.yaml` leaves out, a journey whose cases name two languages, or two repositories when it has a service, a `moved` entry that breaks the rules above, and an illustration that breaks a rule under [Illustration](#illustration).
 
-After adding a journey or adding or reordering cases, update the `members` list in `journey_summary` and the `positions` list in `dropoff_by_position` in `docs/journey-stats.sql`. A test fails until they list every journey and case in order.
-
 ## Search copy
 
 Every case and journey needs an entry in `app/search_copy.yaml`, and the app refuses to start without one. A title has at most 60 characters and never names an outcome, because the browser tab shows it before a call. A description has at most 155 characters and may. A case whose repository is made up never names its source in the title. Every CVE, pull request number and version must appear in the case's `case.yaml` or saved sources.

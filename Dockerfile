@@ -27,7 +27,8 @@ WORKDIR /workspace
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN useradd --system --uid 10001 --no-create-home codecourt
+RUN useradd --system --uid 10001 --no-create-home codecourt \
+    && install --directory --owner=codecourt /grafana
 
 COPY . .
 COPY --from=frontend /frontend/dist /workspace/frontend/dist

@@ -43,7 +43,6 @@ def run_deliver(arguments: argparse.Namespace) -> int:
     limits = SearchLimits(title=checkout.contract.max_search_title, description=checkout.contract.max_search_description)
     layout = Layout(
         fixtures=PurePosixPath(checkout.contract.fixtures),
-        stats=PurePosixPath(checkout.contract.journey_stats),
         search_copy=PurePosixPath(checkout.contract.search_copy),
         search_limits=limits,
     )
