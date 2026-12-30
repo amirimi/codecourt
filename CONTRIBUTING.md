@@ -87,7 +87,8 @@ The defaults need no `.env` file and serve guests only, because `production` is 
 | `CODECOURT_RELEASE` | The release monitoring reports. Compose sets it from `RELEASE`, the image tag, so it is never set by hand. |
 | `COMPOSE_PROFILES` | `analytics` starts Umami and its database setup, and `dashboards` starts Grafana and its setup. Separate two with a comma. Without a profile its containers never run. |
 | `UMAMI_DB_PASSWORD`, `UMAMI_APP_SECRET` | Umami's database password and its token secret, each from `openssl rand -hex 32`. Needed only with the `analytics` profile. |
-| `GRAFANA_DB_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | The password of Grafana's database role and of its `admin` login, each from `openssl rand -hex 32`. Needed only with the `dashboards` profile. |
+| `GRAFANA_DB_PASSWORD` | The password of Grafana's database role, from `openssl rand -hex 32`. Needed only with the `dashboards` profile. |
+| `GRAFANA_OWNER_EMAIL` | The one Google account that can open Grafana. Needed only with the `dashboards` profile, along with the Google client. |
 
 With none of the three sign-in variables set, the server serves guests only and `POST /api/auth/login` answers 503. The app and the migrator both refuse to start on a partial sign-in set, an HTTP origin in production, a short secret, or a metadata override outside the test environment. Without the two GitHub variables the server offers Google only, and every GitHub route answers 404. Setting one without the other, or setting them without Google sign-in, stops the app from starting. The [deployment guide](docs/deploy.md#google-sign-in-setup) walks through the Google client and GitHub app setup.
 

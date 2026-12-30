@@ -219,6 +219,9 @@ services:
   # carries no other files. Grafana keeps nothing of its own, so each start builds it again from those files. It is
   # reached only through the gateway's :8082. The slim image has no PostgreSQL data source and still reports healthy, so
   # the full one is pinned.
+  #
+  # Google sign-in is the only way in. The role expression gives a role to the owner's email alone, and strict mode
+  # refuses an account without one. Both need the role sync, which Google sign-in skips by default.
   dashboards-setup:
     logging: *logging
     profiles: [dashboards]
@@ -232,7 +235,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-codecourt}:${POSTGRES_PASSWORD:-codecourt}@database:5432/${POSTGRES_DB:-codecourt}
       CODECOURT_ENVIRONMENT: ${CODECOURT_ENVIRONMENT:-production}
       GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-}
-      GRAFANA_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GRAFANA_OWNER_EMAIL: ${GRAFANA_OWNER_EMAIL:-}
     volumes:
       - grafana-files:/grafana
     read_only: true
@@ -255,7 +258,17 @@ services:
       GRAFANA_RELEASE: ${RELEASE:-dev}
       GRAFANA_DB_NAME: ${POSTGRES_DB:-codecourt}
       GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_GOOGLE_ENABLED: "true"
+      GF_AUTH_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GF_AUTH_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GF_AUTH_GOOGLE_AUTO_LOGIN: "true"
+      GF_AUTH_GOOGLE_ALLOW_SIGN_UP: "true"
+      GF_AUTH_GOOGLE_ROLE_ATTRIBUTE_PATH: "email=='${GRAFANA_OWNER_EMAIL:-}' && 'Admin'"
+      GF_AUTH_GOOGLE_ROLE_ATTRIBUTE_STRICT: "true"
+      GF_AUTH_GOOGLE_SKIP_ORG_ROLE_SYNC: "false"
       GF_SECURITY_DISABLE_GRAVATAR: "true"
       GF_SERVER_ROOT_URL: http://localhost:3003/
       GF_PATHS_PROVISIONING: /grafana/provisioning

@@ -16,7 +16,7 @@ services:
       OIDC_INTERNAL_BASE: http://oidc:9400
       OIDC_CLIENT_ID: codecourt-test-client
       OIDC_CLIENT_SECRET: codecourt-test-secret
-      OIDC_REDIRECT_URI: http://127.0.0.1:8000/api/auth/callback
+      OIDC_REDIRECT_URIS: http://127.0.0.1:8000/api/auth/callback http://localhost:3003/login/google
     ports:
       - "127.0.0.1:9400:9400"
     read_only: true
@@ -81,6 +81,25 @@ services:
       CODECOURT_GITHUB_INTERNAL_BASE: http://github:9500
     tmpfs:
       - /pytest-tmp:size=512m,mode=1777
+
+  # Grafana runs here only with the `dashboards` profile. The provider stands in for Google, and alice is the owner.
+  dashboards-setup:
+    environment:
+      CODECOURT_ENVIRONMENT: test
+      GRAFANA_DB_PASSWORD: test-only-reader-password
+      GRAFANA_OWNER_EMAIL: alice@example.test
+
+  grafana:
+    depends_on:
+      oidc:
+        condition: service_healthy
+    environment:
+      GRAFANA_DB_PASSWORD: test-only-reader-password
+      GF_AUTH_GOOGLE_CLIENT_ID: codecourt-test-client
+      GF_AUTH_GOOGLE_CLIENT_SECRET: codecourt-test-secret
+      GF_AUTH_GOOGLE_AUTH_URL: http://127.0.0.1:9400/authorize
+      GF_AUTH_GOOGLE_TOKEN_URL: http://oidc:9400/token
+      GF_AUTH_GOOGLE_ROLE_ATTRIBUTE_PATH: "email=='alice@example.test' && 'Admin'"
 
   gateway:
     ports:
