@@ -1,0 +1,17 @@
+key: sphinx-builds-2
+title: Intersphinx inventory cache expiry
+destination: Decide whether a negative intersphinx_cache_limit should change how cache_time is set when Sphinx chooses to
+  reread a remote inventory.
+introduction: Intersphinx lets Sphinx link to the documentation of other projects by loading their inventories. A function
+  named _fetch_inventory_group reads a remote inventory only if its cache entry is older than cache_time, which comes from
+  the intersphinx_cache_limit setting. The change adds a branch for negative limits, which are documented to cache inventories
+  for unlimited time, and comes with a test.
+service:
+- name: test_intersphinx_cache_limit
+  signature: 'def test_intersphinx_cache_limit(app):'
+topics:
+- python
+- sphinx
+- documentation
+cases:
+- sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati
