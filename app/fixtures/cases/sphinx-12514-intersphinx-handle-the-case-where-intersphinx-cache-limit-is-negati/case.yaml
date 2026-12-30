@@ -1,0 +1,93 @@
+key: sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati
+repository: sphinx-doc/sphinx
+language: Python
+title: 'intersphinx: Handle the case where intersphinx_cache_limit is negative'
+topic: Inventory cache expiry
+lesson: Test the behaviour a branch should change, not only a return value. A test that cannot tell a refresh attempt from
+  a skipped one passes while the logic is flipped.
+area: Intersphinx
+situation: '`cache_time` used one formula before; now it branches on `intersphinx_cache_limit < 0`.'
+context: '`_fetch_inventory_group` loads the inventories of one project. It reads a remote one only if its cache entry is
+  older than `cache_time`. The pull request says a negative `intersphinx_cache_limit` is documented to cache inventories for
+  unlimited time.'
+files:
+- path: sphinx/ext/intersphinx/_load.py
+  before: load.before.py
+  after: load.after.py
+views:
+- key: tests
+  label: Tests
+  path: tests/test_extensions/test_ext_intersphinx.py
+  file: tests.py
+directions:
+- key: carry
+  label: Branch on a negative limit
+  detail: Negative limit uses the old formula; otherwise `cache_time` is set to 0.
+  echo: It would have shipped the branch aimed at negative limits that always expired inventories. But pull request 12905
+    says positive values then always kept the cache and negative ones always refreshed it.
+- key: keep
+  label: Keep the single formula
+  detail: Keeps `cache_time` as `now - config.intersphinx_cache_limit * 86400` for every value.
+  echo: It would have kept the single formula for every limit value. Pull request 12514 says negative limits then always expired
+    inventories, so that bug stayed.
+taken: carry
+unwind:
+- date: '2024-07-31'
+  kind: merged
+  tab: Merged
+  title: Merged on 31 July 2024
+  text: Pull request 12514 was merged on 31 July 2024.
+  sources:
+  - label: Pull request 12514
+    url: https://github.com/sphinx-doc/sphinx/pull/12514
+    file: pull-12514.md
+    quote: 'Subject: intersphinx: Handle the case where intersphinx_cache_limit is negative'
+- date: '2024-09-20'
+  kind: broke
+  tab: Follow-up opened
+  title: A follow-up pull request was opened
+  text: Pull request 12905 was opened on 20 September 2024. Its description says the cache was always kept for positive values
+    and always refreshed for negative values.
+  aside: It referenced pull request 12514.
+  sources:
+  - label: Pull request 12905
+    url: https://github.com/sphinx-doc/sphinx/pull/12905
+    file: pull-12905.md
+    quote: The consequence was that the cache was always kept for positive values, and always refreshed for negative values.
+  cites:
+  - path: sphinx/ext/intersphinx/_load.py
+    side: new
+    text: 'if config.intersphinx_cache_limit < 0:'
+- date: '2024-10-10'
+  kind: released
+  tab: Released
+  title: Released in Sphinx 8.1.0
+  text: Sphinx 8.1.0 shipped it on 10 October 2024.
+  aside: At the newest change to the function, the same test passed.
+  sources:
+  - label: Release notes
+    url: https://github.com/sphinx-doc/sphinx/blob/2f1d775dfda9e4f81dfff6cfbe9edf7731e32a97/CHANGES.rst
+    file: CHANGES-v8.1.0.md
+    quote: '#12514: intersphinx: fix the meaning of a negative value for :confval:`intersphinx_cache_limit`.'
+provenance:
+  kind: adapted
+  source_label: sphinx-doc/sphinx pull request 12514
+  source_url: https://github.com/sphinx-doc/sphinx/pull/12514
+  note: 'Cut from `sphinx/ext/intersphinx/_load.py` at f0365cda and 3ed862de. Shown: `_fetch_inventory_group`, `validate_intersphinx_mapping`.
+    Shown by its changed lines, with marked gaps: `_fetch_inventory_group`, `validate_intersphinx_mapping`.'
+record:
+  outcome: merged_then_fixed
+  base: f0365cda38629fb4b92cf4cce9e06143c9ba4af9
+  reviewed: 3ed862de8aac859149786f952e5966c7bc20f795
+  checked_through: '2026-12-30'
+  review_notes: []
+  later:
+  - date: '2024-09-20'
+    summary: Pull request 12905 is reported.
+    url: https://github.com/sphinx-doc/sphinx/pull/12905
+  - date: '2024-10-07'
+    summary: Pull request 12905 is merged.
+    url: https://github.com/sphinx-doc/sphinx/pull/12905
+  - date: '2024-10-10'
+    summary: Sphinx v8.1.0 is released.
+    url: https://github.com/sphinx-doc/sphinx/blob/2f1d775dfda9e4f81dfff6cfbe9edf7731e32a97/CHANGES.rst

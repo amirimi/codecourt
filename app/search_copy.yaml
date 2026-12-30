@@ -91,6 +91,9 @@ journeys:
   prometheus-metrics:
     title: "What Prometheus keeps of a dropped target: a review"
     description: "Review one Prometheus change to how dropped targets are stored, and say what the service discovery page can still show."
+  sphinx-builds-2:
+    title: "Intersphinx inventory cache expiry: a negative limit"
+    description: "Review one change from Sphinx about how intersphinx expires cached inventories for a negative limit, then decide whether to approve the branch."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -220,3 +223,7 @@ cases:
     title: "Prometheus PR 12647: limit detail kept on dropped targets"
     description: "This change caps how many dropped targets Sync stores with full labels and counts the rest. You decide whether to accept it or keep every dropped target."
     published: 2026-12-21
+  sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati:
+    title: "Sphinx PR 12514: handle negative intersphinx cache limit"
+    description: "Adds a branch on a negative intersphinx_cache_limit when computing cache_time for inventories. Decide whether the branch and its tests are right."
+    published: 2026-12-30
