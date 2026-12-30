@@ -1,0 +1,3979 @@
+{
+  "schema_version": 1,
+  "rulebook": 4,
+  "family": "revised",
+  "case": "kombu-2873-fix-connection-create-default-channel-only-once-under-concurrent-firs",
+  "function": "kombu/connection.py::Connection.revive",
+  "revision": 1,
+  "plan": {
+    "schema_version": 1,
+    "id": "plan_e282ad4270fdd983",
+    "family": "revised",
+    "episode": "ep_0743f56f6082da63",
+    "cuts": [
+      "cut_c702500a8767b541"
+    ],
+    "exhibits": [
+      {
+        "schema_version": 1,
+        "id": "exhibit_7a5f08806095ded7",
+        "kind": "code",
+        "ref": "xc_e2d6e832df61659c",
+        "disclose": "entry",
+        "available_by": "2026-11-25T16:25:32Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_39b49bb0fe3e3e3e",
+        "kind": "view",
+        "ref": "xc_4698dc7d43b151f1",
+        "disclose": "on_request",
+        "available_by": "2026-11-25T16:25:32Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_e6f0c5134b8a2242",
+        "kind": "view",
+        "ref": "xc_7aa8b49446d655f7",
+        "disclose": "on_request",
+        "available_by": "2026-11-25T16:25:32Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_7fb6a6dd1c6ad2a9",
+        "kind": "event",
+        "ref": "ev_867ee0a1ec294202",
+        "disclose": "after_decision",
+        "available_by": "2026-11-25T16:25:32Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_c03b7403b6069bd9",
+        "kind": "event",
+        "ref": "ev_79fa42c7f2873deb",
+        "disclose": "after_decision",
+        "available_by": "2026-11-30T07:59:00Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_64341a56c1919f0c",
+        "kind": "quote",
+        "ref": "36ead3ce3f8abb672b615c7db9c20dbf389b1ca991e63898e48afbf68e4fd1c2",
+        "disclose": "after_decision",
+        "available_by": "2026-11-25T16:25:32Z"
+      },
+      {
+        "schema_version": 1,
+        "id": "exhibit_6cf85ab5843fccc7",
+        "kind": "quote",
+        "ref": "efb6dc5b0288fd7ed676136a998d95cb8776406463cfa3f16460f7f0a931fe34",
+        "disclose": "after_decision",
+        "available_by": "2026-11-20T23:45:10Z"
+      }
+    ],
+    "quotes": [
+      {
+        "schema_version": 1,
+        "version_id": "av_597916d3408ada59",
+        "start": 229,
+        "end": 459,
+        "sha256": "36ead3ce3f8abb672b615c7db9c20dbf389b1ca991e63898e48afbf68e4fd1c2"
+      },
+      {
+        "schema_version": 1,
+        "version_id": "av_242d793a35419073",
+        "start": 0,
+        "end": 12,
+        "sha256": "efb6dc5b0288fd7ed676136a998d95cb8776406463cfa3f16460f7f0a931fe34"
+      }
+    ],
+    "beats": [
+      {
+        "schema_version": 1,
+        "id": "cut_c702500a8767b541:entry",
+        "phase": "entry",
+        "exhibits": [
+          "exhibit_7a5f08806095ded7"
+        ],
+        "prose": {
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "fix(connection): create default_channel only once under concurrent first access",
+              "rendered": "fix(connection): create default_channel only once under concurrent first access",
+              "claims": []
+            }
+          ],
+          "topic": [
+            {
+              "schema_version": 1,
+              "template": "Default channel lock",
+              "rendered": "Default channel lock",
+              "claims": []
+            }
+          ],
+          "area": [
+            {
+              "schema_version": 1,
+              "template": "Connection",
+              "rendered": "Connection",
+              "claims": []
+            }
+          ],
+          "situation": [
+            {
+              "schema_version": 1,
+              "template": "`default_channel` checked `None` with no lock before `channel()`; the change adds a lock around it.",
+              "rendered": "`default_channel` checked `None` with no lock before `channel()`; the change adds a lock around it.",
+              "claims": []
+            }
+          ],
+          "context": [
+            {
+              "schema_version": 1,
+              "template": "`default_channel` is a property on `Connection` that returns one lazily created channel, after `_ensure_connection` runs. `revive` clears that stored channel when the connection is re-established.",
+              "rendered": "`default_channel` is a property on `Connection` that returns one lazily created channel, after `_ensure_connection` runs. `revive` clears that stored channel when the connection is re-established.",
+              "claims": []
+            }
+          ]
+        },
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_c702500a8767b541:explore",
+        "phase": "explore",
+        "exhibits": [
+          "exhibit_39b49bb0fe3e3e3e",
+          "exhibit_e6f0c5134b8a2242"
+        ],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_c702500a8767b541:decide",
+        "phase": "decide",
+        "exhibits": [],
+        "prose": {},
+        "event": null,
+        "cites": [],
+        "decision": "decision_4e554324bb36ca03"
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_c702500a8767b541:reveal:ev_867ee0a1ec294202",
+        "phase": "reveal",
+        "exhibits": [
+          "exhibit_7fb6a6dd1c6ad2a9",
+          "exhibit_64341a56c1919f0c"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Review comment",
+              "rendered": "Review comment",
+              "claims": [
+                "claim_104e84479bf8739e"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Review found `revive` dropping the channel",
+              "rendered": "Review found `revive` dropping the channel",
+              "claims": [
+                "claim_3164c0ccc58563cd"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "The review on {date:E1} said that `revive` called with the current default channel drops the reference without closing it.",
+              "rendered": "The review on 25 November 2026 said that `revive` called with the current default channel drops the reference without closing it.",
+              "claims": [
+                "claim_104e84479bf8739e",
+                "claim_3164c0ccc58563cd"
+              ]
+            },
+            {
+              "schema_version": 1,
+              "template": "At that commit, `test_revive_when_default_channel_is_same_channel` failed with AssertionError: assert None is a channel object.",
+              "rendered": "At that commit, `test_revive_when_default_channel_is_same_channel` failed with AssertionError: assert None is a channel object.",
+              "claims": [
+                "claim_d5a28495f3014d53"
+              ]
+            }
+          ],
+          "aside": [
+            {
+              "schema_version": 1,
+              "template": "The review said `ensure()` calls `revive` with the default channel after reconnecting.",
+              "rendered": "The review said `ensure()` calls `revive` with the default channel after reconnecting.",
+              "claims": [
+                "claim_75323f49683edded"
+              ]
+            }
+          ]
+        },
+        "event": "ev_867ee0a1ec294202",
+        "cites": [
+          {
+            "schema_version": 1,
+            "version_id": "av_4846a876d778dccc",
+            "start": 556,
+            "end": 556,
+            "sha256": "a53b8e3a72274c86f30c2f3c18a076d88b5a9dd83c96fcb35929de48e54fdaef"
+          }
+        ],
+        "decision": null
+      },
+      {
+        "schema_version": 1,
+        "id": "cut_c702500a8767b541:after:ev_79fa42c7f2873deb",
+        "phase": "after",
+        "exhibits": [
+          "exhibit_c03b7403b6069bd9",
+          "exhibit_6cf85ab5843fccc7"
+        ],
+        "prose": {
+          "tab": [
+            {
+              "schema_version": 1,
+              "template": "Merged",
+              "rendered": "Merged",
+              "claims": [
+                "claim_a5de377f88501784"
+              ]
+            }
+          ],
+          "title": [
+            {
+              "schema_version": 1,
+              "template": "Merged on {date:E2}",
+              "rendered": "Merged on 30 November 2026",
+              "claims": [
+                "claim_a5de377f88501784"
+              ]
+            }
+          ],
+          "text": [
+            {
+              "schema_version": 1,
+              "template": "{pr:2873} was merged on {date:E2}.",
+              "rendered": "Pull request 2873 was merged on 30 November 2026.",
+              "claims": [
+                "claim_a5de377f88501784"
+              ]
+            }
+          ],
+          "aside": [
+            {
+              "schema_version": 1,
+              "template": "In the merged version, the same test passed.",
+              "rendered": "In the merged version, the same test passed.",
+              "claims": [
+                "claim_170c888631c6aaeb"
+              ]
+            }
+          ]
+        },
+        "event": "ev_79fa42c7f2873deb",
+        "cites": [],
+        "decision": null
+      }
+    ],
+    "decisions": [
+      {
+        "schema_version": 1,
+        "id": "decision_4e554324bb36ca03",
+        "cut": "cut_c702500a8767b541",
+        "question": null,
+        "options": [
+          {
+            "schema_version": 1,
+            "role": "accept",
+            "label": "Merge the lock as written",
+            "detail": "Adds `_default_channel_lock`, used in `default_channel` and `revive`, plus a test.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_4846a876d778dccc",
+                "start": 290,
+                "end": 290,
+                "sha256": "281c1c913a4adb71e72df563e7e243b260c9d25064e7512317e635018a71be90"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_4846a876d778dccc",
+                "start": 1061,
+                "end": 1061,
+                "sha256": "f9c6195852b3c2c4a6972951319926e6b7eaab27e9c357f070f79de7f6bbb2be"
+              }
+            ],
+            "grounding": "proposed_change",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "It would have let the second caller reuse the first channel, but `revive` would have cleared the current one.",
+                "rendered": "It would have let the second caller reuse the first channel, but `revive` would have cleared the current one.",
+                "claims": [
+                  "claim_6a2da6cb9a87d99c",
+                  "claim_3164c0ccc58563cd"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "The same-channel test failed there with None.",
+                "rendered": "The same-channel test failed there with None.",
+                "claims": [
+                  "claim_d5a28495f3014d53"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          },
+          {
+            "schema_version": 1,
+            "role": "keep_existing",
+            "label": "Keep creation without a lock",
+            "detail": "Keeps the `None` check then `self.channel()` in `default_channel`, with no lock.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_672caa98f7c3b575",
+                "start": 1056,
+                "end": 1056,
+                "sha256": "82d6066a5ece5017b572acf1939e8f3e39b50af4d354eba11f4befb1f8b9c313"
+              }
+            ],
+            "grounding": "existing_code",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "The old code passed the same-channel `revive` test at the base, but two threads could each create a channel.",
+                "rendered": "The old code passed the same-channel `revive` test at the base, but two threads could each create a channel.",
+                "claims": [
+                  "claim_5818110b334f4ab2",
+                  "claim_b9734d9a121069d6"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "The issue said one of them is orphaned.",
+                "rendered": "The issue said one of them is orphaned.",
+                "claims": [
+                  "claim_640b2d1a7a8e9361"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          },
+          {
+            "schema_version": 1,
+            "role": "request",
+            "label": "Send it back for changes",
+            "detail": "Returns `__init__`, `revive` and `default_channel` to the author for changes.",
+            "cites": [
+              {
+                "schema_version": 1,
+                "version_id": "av_4846a876d778dccc",
+                "start": 290,
+                "end": 290,
+                "sha256": "281c1c913a4adb71e72df563e7e243b260c9d25064e7512317e635018a71be90"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_4846a876d778dccc",
+                "start": 556,
+                "end": 556,
+                "sha256": "a53b8e3a72274c86f30c2f3c18a076d88b5a9dd83c96fcb35929de48e54fdaef"
+              },
+              {
+                "schema_version": 1,
+                "version_id": "av_4846a876d778dccc",
+                "start": 1061,
+                "end": 1061,
+                "sha256": "f9c6195852b3c2c4a6972951319926e6b7eaab27e9c357f070f79de7f6bbb2be"
+              }
+            ],
+            "grounding": "counterfactual",
+            "response": [
+              {
+                "schema_version": 1,
+                "template": "It would have waited for main's condition to be kept inside the lock, while the unlocked first access stayed live.",
+                "rendered": "It would have waited for main's condition to be kept inside the lock, while the unlocked first access stayed live.",
+                "claims": [
+                  "claim_2f14a45192ab4fe1",
+                  "claim_b9734d9a121069d6"
+                ]
+              },
+              {
+                "schema_version": 1,
+                "template": "The head as merged passed the same-channel test.",
+                "rendered": "The head as merged passed the same-channel test.",
+                "claims": [
+                  "claim_170c888631c6aaeb"
+                ]
+              }
+            ],
+            "hunks": [],
+            "request": ""
+          }
+        ]
+      }
+    ],
+    "central_claim": "claim_d5a28495f3014d53",
+    "payoff": [
+      {
+        "schema_version": 1,
+        "template": "When a fix moves a reset under a lock, run the case where the new value is the one already stored.",
+        "rendered": "When a fix moves a reset under a lock, run the case where the new value is the one already stored.",
+        "claims": [
+          "claim_937810e13c2db352"
+        ]
+      },
+      {
+        "schema_version": 1,
+        "template": "A reset that used to be a no-op can silently drop a live resource.",
+        "rendered": "A reset that used to be a no-op can silently drop a live resource.",
+        "claims": [
+          "claim_937810e13c2db352"
+        ]
+      }
+    ],
+    "target": "codecourt_case",
+    "templated": []
+  },
+  "adapter": "codecourt_case@1",
+  "cuts": [
+    {
+      "schema_version": 1,
+      "id": "cut_c702500a8767b541",
+      "family": "revised",
+      "subject": "av_242d793a35419073",
+      "subject_title": "fix(connection): create default_channel only once under concurrent first access",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+        "base": "82619ff1bf141193c72fd412bc3494dbac3d58b2",
+        "teaching_base": "82619ff1bf141193c72fd412bc3494dbac3d58b2"
+      },
+      "boundary": "2026-11-25T16:25:32Z",
+      "boundary_basis": "ev_867ee0a1ec294202",
+      "admitted": [
+        "av_242d793a35419073",
+        "av_24443d77d9f0b24f",
+        "av_4846a876d778dccc",
+        "av_672caa98f7c3b575",
+        "av_776e45edfd71e953",
+        "av_8a4c96e954c9b485"
+      ],
+      "excluded": [
+        [
+          "av_2326ec8cd4934983",
+          "available only from 2026-11-30T07:43:15+00:00"
+        ],
+        [
+          "av_3d6a6e3b3846502c",
+          "part of the review the decision turns on"
+        ],
+        [
+          "av_45b260064d6ddb77",
+          "available only from 2026-11-26T21:45:19+00:00"
+        ],
+        [
+          "av_597916d3408ada59",
+          "part of the review the decision turns on"
+        ],
+        [
+          "av_5a5f3e1fae703119",
+          "available only from 2026-11-30T06:54:20+00:00"
+        ],
+        [
+          "av_6698609b0a1fbb0a",
+          "available only from 2026-11-26T22:36:04+00:00"
+        ],
+        [
+          "av_726f1ebfe141bc39",
+          "available only from 2026-11-26T22:33:03+00:00"
+        ],
+        [
+          "av_7be7ae20af034c25",
+          "available only from 2026-11-30T07:47:01+00:00"
+        ],
+        [
+          "av_9ac9c28351bb1d27",
+          "available only from 2026-11-30T07:56:53+00:00"
+        ],
+        [
+          "av_ccf14e56214360e5",
+          "available only from 2026-11-26T22:33:26+00:00"
+        ],
+        [
+          "av_d835100418ea1a48",
+          "available only from 2026-11-26T22:36:04+00:00"
+        ]
+      ],
+      "prerequisite": null
+    },
+    {
+      "schema_version": 1,
+      "id": "cut_5068b235ad21c1a1",
+      "family": "revised",
+      "subject": "av_242d793a35419073",
+      "subject_title": "fix(connection): create default_channel only once under concurrent first access",
+      "code": {
+        "schema_version": 1,
+        "reviewed": "651a5e498fca9dd65113ec2ccd4026e08acd3130",
+        "base": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+        "teaching_base": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014"
+      },
+      "boundary": "2026-11-30T07:59:00Z",
+      "boundary_basis": "ev_79fa42c7f2873deb",
+      "admitted": [
+        "av_088e015580b77330",
+        "av_2326ec8cd4934983",
+        "av_242d793a35419073",
+        "av_3d6a6e3b3846502c",
+        "av_45b260064d6ddb77",
+        "av_4846a876d778dccc",
+        "av_597916d3408ada59",
+        "av_5a5f3e1fae703119",
+        "av_6698609b0a1fbb0a",
+        "av_726f1ebfe141bc39",
+        "av_776e45edfd71e953",
+        "av_7be7ae20af034c25",
+        "av_85308d1cf06b65dd",
+        "av_8a4c96e954c9b485",
+        "av_977097e670a45fe3",
+        "av_9ac9c28351bb1d27",
+        "av_ccf14e56214360e5",
+        "av_d835100418ea1a48"
+      ],
+      "excluded": [
+        [
+          "av_fe8eff995e6fd3d1",
+          "availability unknown"
+        ]
+      ],
+      "prerequisite": "cut_c702500a8767b541"
+    }
+  ],
+  "versions": [
+    {
+      "schema_version": 1,
+      "id": "av_242d793a35419073",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "pull",
+      "native_id": "2873",
+      "version_key": "63fc9b5a9f2e526c71f6325726024b74ecba265b7c1adf497fb3d55667f49169",
+      "url": "https://github.com/celery/kombu/pull/2873",
+      "author": "tony1233200",
+      "agent": "unknown",
+      "object_sha256": "96d7330e73340df8627cda7a94903d134528f42176beff07ab9c8f1ad1864ab4",
+      "text_sha256": "63fc9b5a9f2e526c71f6325726024b74ecba265b7c1adf497fb3d55667f49169",
+      "created_at": "2026-11-20T23:45:10Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-20T23:45:10Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_60fdcd6271fcbc72",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "issue",
+      "native_id": "671",
+      "version_key": "2f8812aa07596912d6e753f7d512a65b93e291ef3d97835c15d2fc817cc235af",
+      "url": "https://github.com/celery/kombu/issues/671",
+      "author": "NicolasLM",
+      "agent": "unknown",
+      "object_sha256": "a96d834a54833304660ba198bacf8e8ad873b79b0d04494ff9596063ea2790b2",
+      "text_sha256": "2f8812aa07596912d6e753f7d512a65b93e291ef3d97835c15d2fc817cc235af",
+      "created_at": "2016-12-13T10:46:21Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2016-12-13T10:46:21Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8a4c96e954c9b485",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "issue",
+      "native_id": "2869",
+      "version_key": "a2b58ebed9a68053b5bf1ce954f889b28067626fd8a456bacb1b225adf08877f",
+      "url": "https://github.com/celery/kombu/issues/2869",
+      "author": "ashitpatel",
+      "agent": "unknown",
+      "object_sha256": "0a0d0f1518388542fd9c3a198c3917777ee31b28245f08e77a682801f3a2800d",
+      "text_sha256": "a2b58ebed9a68053b5bf1ce954f889b28067626fd8a456bacb1b225adf08877f",
+      "created_at": "2026-11-20T22:50:50Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-20T22:50:50Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_3d6a6e3b3846502c",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "review",
+      "native_id": "6061122951",
+      "version_key": "72ba61869a866e2db3ca575d8356a472d56cac111378d2a5b0b42ddddd869804",
+      "url": "https://github.com/celery/kombu/pull/2873#pullrequestreview-6061122951",
+      "author": "MehrazRumman",
+      "agent": "unknown",
+      "object_sha256": "9dbeef21904eadbe3d0b77af0ca2c11181663c277edb82255f769e2af385cdbf",
+      "text_sha256": "72ba61869a866e2db3ca575d8356a472d56cac111378d2a5b0b42ddddd869804",
+      "created_at": "2026-11-25T16:25:32Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_726f1ebfe141bc39",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "review",
+      "native_id": "6081152993",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/celery/kombu/pull/2873#pullrequestreview-6081152993",
+      "author": "tony1233200",
+      "agent": "unknown",
+      "object_sha256": "9dbeef21904eadbe3d0b77af0ca2c11181663c277edb82255f769e2af385cdbf",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2026-11-26T22:33:03Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-26T22:33:03Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d835100418ea1a48",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "review",
+      "native_id": "6081170968",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/celery/kombu/pull/2873#pullrequestreview-6081170968",
+      "author": "tony1233200",
+      "agent": "unknown",
+      "object_sha256": "9dbeef21904eadbe3d0b77af0ca2c11181663c277edb82255f769e2af385cdbf",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2026-11-26T22:36:04Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-26T22:36:04Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_9ac9c28351bb1d27",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "review",
+      "native_id": "6108555545",
+      "version_key": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "url": "https://github.com/celery/kombu/pull/2873#pullrequestreview-6108555545",
+      "author": "auvipy",
+      "agent": "unknown",
+      "object_sha256": "9dbeef21904eadbe3d0b77af0ca2c11181663c277edb82255f769e2af385cdbf",
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created_at": "2026-11-30T07:56:53Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_597916d3408ada59",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "review_comment",
+      "native_id": "4697675836",
+      "version_key": "36c15511784a32b1719d373258429cc2790a711737ed148aaad61e93aefbdee2",
+      "url": "https://github.com/celery/kombu/pull/2873#discussion_r4697675836",
+      "author": "MehrazRumman",
+      "agent": "unknown",
+      "object_sha256": "986e09327ba0119812a5ee171848aa68d541203a0a0468532cd0bd62bedd2b72",
+      "text_sha256": "36c15511784a32b1719d373258429cc2790a711737ed148aaad61e93aefbdee2",
+      "created_at": "2026-11-25T16:25:32Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ccf14e56214360e5",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "review_comment",
+      "native_id": "4713876721",
+      "version_key": "6a33bb353c3ea81da5cedbc09ce279d03af9eecbfe2b294cd995fbc8baaf5687",
+      "url": "https://github.com/celery/kombu/pull/2873#discussion_r4713876721",
+      "author": "tony1233200",
+      "agent": "unknown",
+      "object_sha256": "986e09327ba0119812a5ee171848aa68d541203a0a0468532cd0bd62bedd2b72",
+      "text_sha256": "6a33bb353c3ea81da5cedbc09ce279d03af9eecbfe2b294cd995fbc8baaf5687",
+      "created_at": "2026-11-26T22:33:03Z",
+      "edited_at": "2026-11-26T22:33:26Z",
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-26T22:33:26Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6698609b0a1fbb0a",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "review_comment",
+      "native_id": "4713892246",
+      "version_key": "d4b63efd0db7b399f5581d668f9a0aa7c93b6a660ed801140d29f763e335d06a",
+      "url": "https://github.com/celery/kombu/pull/2873#discussion_r4713892246",
+      "author": "tony1233200",
+      "agent": "unknown",
+      "object_sha256": "986e09327ba0119812a5ee171848aa68d541203a0a0468532cd0bd62bedd2b72",
+      "text_sha256": "d4b63efd0db7b399f5581d668f9a0aa7c93b6a660ed801140d29f763e335d06a",
+      "created_at": "2026-11-26T22:36:04Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-26T22:36:04Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_7be7ae20af034c25",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "issue_comment",
+      "native_id": "7056253849",
+      "version_key": "2c10907283f8a57171249dfd4263f0cfaa259a2cd03c51ca2428e8e19fa10a78",
+      "url": "https://github.com/celery/kombu/pull/2873#issuecomment-7056253849",
+      "author": "codecov[bot]",
+      "agent": "platform_agent",
+      "object_sha256": "2cec9fd652ba4795556353fe011a1a7a3c3349e26dfc69b66b8c3bcdcc78f2a1",
+      "text_sha256": "2c10907283f8a57171249dfd4263f0cfaa259a2cd03c51ca2428e8e19fa10a78",
+      "created_at": "2026-11-21T02:55:27Z",
+      "edited_at": "2026-11-30T07:47:01Z",
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-30T07:47:01Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_776e45edfd71e953",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "issue_comment",
+      "native_id": "7154641343",
+      "version_key": "a4bc85b9ab92307d5b0168bff5459407066c1f6602b09d79aa3d6132b4c32ce5",
+      "url": "https://github.com/celery/kombu/pull/2873#issuecomment-7154641343",
+      "author": "auvipy",
+      "agent": "unknown",
+      "object_sha256": "2cec9fd652ba4795556353fe011a1a7a3c3349e26dfc69b66b8c3bcdcc78f2a1",
+      "text_sha256": "a4bc85b9ab92307d5b0168bff5459407066c1f6602b09d79aa3d6132b4c32ce5",
+      "created_at": "2026-11-25T06:17:37Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-25T06:17:37Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_45b260064d6ddb77",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "issue_comment",
+      "native_id": "7204017336",
+      "version_key": "b8c43fafcd10e218e475dda1cc280e54980a51ff68ba3325ae09beffa9520886",
+      "url": "https://github.com/celery/kombu/pull/2873#issuecomment-7204017336",
+      "author": "tony1233200",
+      "agent": "unknown",
+      "object_sha256": "2cec9fd652ba4795556353fe011a1a7a3c3349e26dfc69b66b8c3bcdcc78f2a1",
+      "text_sha256": "b8c43fafcd10e218e475dda1cc280e54980a51ff68ba3325ae09beffa9520886",
+      "created_at": "2026-11-26T21:44:39Z",
+      "edited_at": "2026-11-26T21:45:19Z",
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-26T21:45:19Z",
+      "availability_basis": "edit_history",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5a5f3e1fae703119",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "issue_comment",
+      "native_id": "7271137685",
+      "version_key": "e3678e8c5ea4d3162b66a399f2a421fcc0c711c09fe81fa082664728e4bd10a0",
+      "url": "https://github.com/celery/kombu/pull/2873#issuecomment-7271137685",
+      "author": "auvipy",
+      "agent": "unknown",
+      "object_sha256": "2cec9fd652ba4795556353fe011a1a7a3c3349e26dfc69b66b8c3bcdcc78f2a1",
+      "text_sha256": "e3678e8c5ea4d3162b66a399f2a421fcc0c711c09fe81fa082664728e4bd10a0",
+      "created_at": "2026-11-30T06:54:20Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-30T06:54:20Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2326ec8cd4934983",
+      "provider": "github",
+      "repository": "celery/kombu",
+      "kind": "issue_comment",
+      "native_id": "7272047593",
+      "version_key": "68d6f4edd7875bfbf4eb55caddebc492c323f3e4ad771a3397718f7308525df5",
+      "url": "https://github.com/celery/kombu/pull/2873#issuecomment-7272047593",
+      "author": "tony1233200",
+      "agent": "unknown",
+      "object_sha256": "2cec9fd652ba4795556353fe011a1a7a3c3349e26dfc69b66b8c3bcdcc78f2a1",
+      "text_sha256": "68d6f4edd7875bfbf4eb55caddebc492c323f3e4ad771a3397718f7308525df5",
+      "created_at": "2026-11-30T07:43:15Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-30T07:43:15Z",
+      "availability_basis": "never_edited",
+      "availability_refs": [],
+      "complete": true,
+      "use": "quote",
+      "license": "discussion"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_6f7ce2c3c367c58d",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "commit",
+      "native_id": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "7120f95235eb48a85f084f28ea6fbb6d47f617c162dc8caf79c1ebcce06158c0",
+      "url": "https://github.com/celery/kombu/commit/1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "7120f95235eb48a85f084f28ea6fbb6d47f617c162dc8caf79c1ebcce06158c0",
+      "text_sha256": "7120f95235eb48a85f084f28ea6fbb6d47f617c162dc8caf79c1ebcce06158c0",
+      "created_at": "2026-11-23T16:56:46Z",
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:04:42.926294Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_597916d3408ada59"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ba0c22152db754a2",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "conftest.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "4967b996cda9458fe174c17e2efd0f00ddfb9424ec621572eb1d77c9726d14c3",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "4967b996cda9458fe174c17e2efd0f00ddfb9424ec621572eb1d77c9726d14c3",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.942553Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_013e74daf72b9f8b",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "conftest.py@82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "version_key": "4967b996cda9458fe174c17e2efd0f00ddfb9424ec621572eb1d77c9726d14c3",
+      "url": "https://github.com/celery/kombu/blob/82619ff1bf141193c72fd412bc3494dbac3d58b2/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "4967b996cda9458fe174c17e2efd0f00ddfb9424ec621572eb1d77c9726d14c3",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.947523Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_4846a876d778dccc",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/connection.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "11f317102bf6a90a7faee90ea2f9be5b1ab38a2a87ee143e751b327a43f344e9",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/kombu/connection.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "11f317102bf6a90a7faee90ea2f9be5b1ab38a2a87ee143e751b327a43f344e9",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.952995Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_672caa98f7c3b575",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/connection.py@82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "version_key": "847644f68a6663f0f94e47bf3c59a180739cadf846a889dffd23585cce86e971",
+      "url": "https://github.com/celery/kombu/blob/82619ff1bf141193c72fd412bc3494dbac3d58b2/kombu/connection.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "847644f68a6663f0f94e47bf3c59a180739cadf846a889dffd23585cce86e971",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.958461Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a5360b9d485da0db",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/transport/base.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "a09b07d6e197fbe775a5637eb4d23eaba18e2d1610cf45fca4f63a5576eaed6a",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/kombu/transport/base.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a09b07d6e197fbe775a5637eb4d23eaba18e2d1610cf45fca4f63a5576eaed6a",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.963869Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_12a1308b6639e5e8",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/transport/base.py@82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "version_key": "a09b07d6e197fbe775a5637eb4d23eaba18e2d1610cf45fca4f63a5576eaed6a",
+      "url": "https://github.com/celery/kombu/blob/82619ff1bf141193c72fd412bc3494dbac3d58b2/kombu/transport/base.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a09b07d6e197fbe775a5637eb4d23eaba18e2d1610cf45fca4f63a5576eaed6a",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.968915Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_64fe10f5de314acb",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/utils/functional.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "37f7e59ea1b2e86fc6c5b411853223e7dc9fdae65c31fc567fe9dbf82734204d",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/kombu/utils/functional.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "37f7e59ea1b2e86fc6c5b411853223e7dc9fdae65c31fc567fe9dbf82734204d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.973959Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_a9a520ad12ba97d8",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/utils/functional.py@82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "version_key": "37f7e59ea1b2e86fc6c5b411853223e7dc9fdae65c31fc567fe9dbf82734204d",
+      "url": "https://github.com/celery/kombu/blob/82619ff1bf141193c72fd412bc3494dbac3d58b2/kombu/utils/functional.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "37f7e59ea1b2e86fc6c5b411853223e7dc9fdae65c31fc567fe9dbf82734204d",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.978875Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2ee8c6f5ffbad815",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/utils/objects.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "17a97fb2798cece69d722c11d204313674e0dd0fbaf8c961261c482486c09222",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/kombu/utils/objects.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "17a97fb2798cece69d722c11d204313674e0dd0fbaf8c961261c482486c09222",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.983754Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_d0a56e7787356653",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/utils/objects.py@82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "version_key": "17a97fb2798cece69d722c11d204313674e0dd0fbaf8c961261c482486c09222",
+      "url": "https://github.com/celery/kombu/blob/82619ff1bf141193c72fd412bc3494dbac3d58b2/kombu/utils/objects.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "17a97fb2798cece69d722c11d204313674e0dd0fbaf8c961261c482486c09222",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.988383Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_8f3a886bdc9caf34",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/utils/url.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "ab0027cb6662d9a11b20ca4dbbb74db7fdcb23356ea8bf9e0d70928c42eab494",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/kombu/utils/url.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "ab0027cb6662d9a11b20ca4dbbb74db7fdcb23356ea8bf9e0d70928c42eab494",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.992968Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2ddd25c4fcf9376d",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/utils/url.py@82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "version_key": "ab0027cb6662d9a11b20ca4dbbb74db7fdcb23356ea8bf9e0d70928c42eab494",
+      "url": "https://github.com/celery/kombu/blob/82619ff1bf141193c72fd412bc3494dbac3d58b2/kombu/utils/url.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "ab0027cb6662d9a11b20ca4dbbb74db7fdcb23356ea8bf9e0d70928c42eab494",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:10.997557Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_ec1e17c4aa0a7a14",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/mocks.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "015d85b78fe4cf8e297b85b53ca7cc44743d7b5986089d81e599577edf4bce78",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/t/mocks.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "015d85b78fe4cf8e297b85b53ca7cc44743d7b5986089d81e599577edf4bce78",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:11.002273Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_df1f243c32a77af3",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/mocks.py@82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "version_key": "015d85b78fe4cf8e297b85b53ca7cc44743d7b5986089d81e599577edf4bce78",
+      "url": "https://github.com/celery/kombu/blob/82619ff1bf141193c72fd412bc3494dbac3d58b2/t/mocks.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "015d85b78fe4cf8e297b85b53ca7cc44743d7b5986089d81e599577edf4bce78",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:11.006481Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1e164296dbf1f3a9",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/unit/conftest.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "8d8aaac3bdefa5bce543fcd8552e51db25b09691db5a719a4e076ca8f26cc48e",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/t/unit/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "8d8aaac3bdefa5bce543fcd8552e51db25b09691db5a719a4e076ca8f26cc48e",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:11.010781Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_1ac5542d3674e678",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/unit/conftest.py@82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "version_key": "8d8aaac3bdefa5bce543fcd8552e51db25b09691db5a719a4e076ca8f26cc48e",
+      "url": "https://github.com/celery/kombu/blob/82619ff1bf141193c72fd412bc3494dbac3d58b2/t/unit/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "8d8aaac3bdefa5bce543fcd8552e51db25b09691db5a719a4e076ca8f26cc48e",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:11.015681Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_24443d77d9f0b24f",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/unit/test_connection.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "1bad37c53bcf42dbd6727b62af82d62fe5b709186129bb5bb3e557d93f1b00b1",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/t/unit/test_connection.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "1bad37c53bcf42dbd6727b62af82d62fe5b709186129bb5bb3e557d93f1b00b1",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:11.020539Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5db0d2767d1614b5",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/unit/test_connection.py@82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "version_key": "d412eed05ee86a6c357d51f00075fce9c687b4e3cf0c8bf82fd79fef006beb2e",
+      "url": "https://github.com/celery/kombu/blob/82619ff1bf141193c72fd412bc3494dbac3d58b2/t/unit/test_connection.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "d412eed05ee86a6c357d51f00075fce9c687b4e3cf0c8bf82fd79fef006beb2e",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:11.025448Z",
+      "available_by": "2026-11-25T16:25:32Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_6f7ce2c3c367c58d"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_fe8eff995e6fd3d1",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/unit/test_connection.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "a38a40ef9741c03af476a04f698c881c5d584284352af86defda1d712bf0d353",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/t/unit/test_connection.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a38a40ef9741c03af476a04f698c881c5d584284352af86defda1d712bf0d353",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:11.030094Z",
+      "available_by": null,
+      "availability_basis": "unknown",
+      "availability_refs": [],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_0f71c949992ddc5a",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "conftest.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "4967b996cda9458fe174c17e2efd0f00ddfb9424ec621572eb1d77c9726d14c3",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "4967b996cda9458fe174c17e2efd0f00ddfb9424ec621572eb1d77c9726d14c3",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.709823Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_977097e670a45fe3",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/connection.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "78a3ec1f29bfadff6d7e99d5994531e6ef091926d20c7d4ede2c3c1a2cbab7bc",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/kombu/connection.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "78a3ec1f29bfadff6d7e99d5994531e6ef091926d20c7d4ede2c3c1a2cbab7bc",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.714727Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f7943b4f66c19d07",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/transport/base.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "a09b07d6e197fbe775a5637eb4d23eaba18e2d1610cf45fca4f63a5576eaed6a",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/kombu/transport/base.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "a09b07d6e197fbe775a5637eb4d23eaba18e2d1610cf45fca4f63a5576eaed6a",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.719632Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_feaa46c310ddc985",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/utils/functional.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "54fcc55dfc65b6e05e45ab3aefb4d598ec467de32fd2a456ff1024ba86e63cb1",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/kombu/utils/functional.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "54fcc55dfc65b6e05e45ab3aefb4d598ec467de32fd2a456ff1024ba86e63cb1",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.724731Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_f0f8ccfc00f20d65",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/utils/objects.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "17a97fb2798cece69d722c11d204313674e0dd0fbaf8c961261c482486c09222",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/kombu/utils/objects.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "17a97fb2798cece69d722c11d204313674e0dd0fbaf8c961261c482486c09222",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.729485Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_5935785c14a7b21d",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "kombu/utils/url.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "ab0027cb6662d9a11b20ca4dbbb74db7fdcb23356ea8bf9e0d70928c42eab494",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/kombu/utils/url.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "ab0027cb6662d9a11b20ca4dbbb74db7fdcb23356ea8bf9e0d70928c42eab494",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.734447Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_85308d1cf06b65dd",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/integration/common.py@1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "version_key": "56ca8243fe3d9fabd81cf6757339cdfabcd086963d88c42c745cbe2e2d5c7561",
+      "url": "https://github.com/celery/kombu/blob/1c9cef9aae88c3d998ce9c02f76d57c926c1d014/t/integration/common.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "56ca8243fe3d9fabd81cf6757339cdfabcd086963d88c42c745cbe2e2d5c7561",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.739603Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_088e015580b77330",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/integration/common.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "4630593e75c1d4bbfcca229e522e0278410dd2afa4395c263308a1287edc8c14",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/t/integration/common.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "4630593e75c1d4bbfcca229e522e0278410dd2afa4395c263308a1287edc8c14",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.744327Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_2738e9d05f19ce49",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/mocks.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "015d85b78fe4cf8e297b85b53ca7cc44743d7b5986089d81e599577edf4bce78",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/t/mocks.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "015d85b78fe4cf8e297b85b53ca7cc44743d7b5986089d81e599577edf4bce78",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.749217Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "schema_version": 1,
+      "id": "av_af4a9873d87dfc2b",
+      "provider": "git",
+      "repository": "celery/kombu",
+      "kind": "blob",
+      "native_id": "t/unit/conftest.py@651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "version_key": "8d8aaac3bdefa5bce543fcd8552e51db25b09691db5a719a4e076ca8f26cc48e",
+      "url": "https://github.com/celery/kombu/blob/651a5e498fca9dd65113ec2ccd4026e08acd3130/t/unit/conftest.py",
+      "author": null,
+      "agent": "none",
+      "object_sha256": "8d8aaac3bdefa5bce543fcd8552e51db25b09691db5a719a4e076ca8f26cc48e",
+      "text_sha256": null,
+      "created_at": null,
+      "edited_at": null,
+      "fetched_at": "2026-12-30T10:05:18.754272Z",
+      "available_by": "2026-11-30T07:56:53Z",
+      "availability_basis": "git_object_at_event",
+      "availability_refs": [
+        "av_db3c5305ededdc33"
+      ],
+      "complete": true,
+      "use": "excerpt",
+      "license": "BSD-3-Clause"
+    }
+  ],
+  "excerpts": [
+    {
+      "schema_version": 1,
+      "id": "xc_e2d6e832df61659c",
+      "kind": "change",
+      "path": "kombu/connection.py",
+      "name": "connection",
+      "view": null,
+      "before": {
+        "schema_version": 1,
+        "revision": "82619ff1bf141193c72fd412bc3494dbac3d58b2",
+        "blob_version": "av_672caa98f7c3b575",
+        "kept": [
+          [
+            89,
+            89
+          ],
+          [
+            209,
+            215
+          ],
+          [
+            285,
+            288
+          ],
+          [
+            550,
+            555
+          ],
+          [
+            751,
+            792
+          ],
+          [
+            798,
+            804
+          ],
+          [
+            817,
+            832
+          ],
+          [
+            962,
+            964
+          ],
+          [
+            1037,
+            1039
+          ],
+          [
+            1053,
+            1057
+          ]
+        ],
+        "markers": [
+          [
+            216,
+            284
+          ],
+          [
+            805,
+            816
+          ],
+          [
+            1040,
+            1052
+          ]
+        ],
+        "sha256": "b0b9210c9bd48b1bcfec18878c69e2bb43cb581c49d41bc0ac1bf86d40939229"
+      },
+      "after": {
+        "schema_version": 1,
+        "revision": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+        "blob_version": "av_4846a876d778dccc",
+        "kept": [
+          [
+            8,
+            8
+          ],
+          [
+            88,
+            90
+          ],
+          [
+            210,
+            216
+          ],
+          [
+            286,
+            290
+          ],
+          [
+            552,
+            558
+          ],
+          [
+            754,
+            795
+          ],
+          [
+            801,
+            807
+          ],
+          [
+            820,
+            835
+          ],
+          [
+            965,
+            967
+          ],
+          [
+            1040,
+            1042
+          ],
+          [
+            1056,
+            1062
+          ]
+        ],
+        "markers": [
+          [
+            217,
+            285
+          ],
+          [
+            808,
+            819
+          ],
+          [
+            1043,
+            1055
+          ]
+        ],
+        "sha256": "4e277a3edc0a0a54879ebf3a8ffafc3612395e0ee998a0f50652863933adaa00"
+      },
+      "members": [
+        "Connection.__init__",
+        "Connection.__repr__",
+        "Connection._info",
+        "Connection.as_uri",
+        "Connection.default_channel",
+        "Connection.info",
+        "Connection.revive",
+        "import threading"
+      ],
+      "left_out": [],
+      "marked": [
+        "Connection.__init__",
+        "Connection.as_uri",
+        "Connection.default_channel"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_4698dc7d43b151f1",
+      "kind": "view",
+      "path": "kombu/connection.py",
+      "name": "caller",
+      "view": "caller",
+      "before": null,
+      "after": {
+        "schema_version": 1,
+        "revision": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+        "blob_version": "av_4846a876d778dccc",
+        "kept": [
+          [
+            90,
+            90
+          ],
+          [
+            679,
+            736
+          ]
+        ],
+        "markers": [],
+        "sha256": "6defcb8b97a95435d0a527da49bf4929dd10084617af206076c34946361dedbe"
+      },
+      "members": [
+        "Connection.autoretry"
+      ],
+      "left_out": [],
+      "marked": []
+    },
+    {
+      "schema_version": 1,
+      "id": "xc_7aa8b49446d655f7",
+      "kind": "view",
+      "path": "t/unit/test_connection.py",
+      "name": "tests",
+      "view": "tests",
+      "before": null,
+      "after": {
+        "schema_version": 1,
+        "revision": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+        "blob_version": "av_24443d77d9f0b24f",
+        "kept": [
+          [
+            227,
+            227
+          ],
+          [
+            538,
+            577
+          ],
+          [
+            593,
+            600
+          ],
+          [
+            727,
+            742
+          ],
+          [
+            774,
+            785
+          ]
+        ],
+        "markers": [],
+        "sha256": "1f87106822872fc57e6b854a1e2ade278f73796ccd64b1fe8cf4e10e9c95a337"
+      },
+      "members": [
+        "test_Connection.test_auto_reconnect_default_channel",
+        "test_Connection.test_default_channel_created_once_under_concurrency",
+        "test_Connection.test_revive_when_default_channel",
+        "test_Connection.test_SimpleQueue",
+        "test_Connection.test_SimpleBuffer",
+        "test_Connection.test_Producer",
+        "test_Connection.test_Consumer"
+      ],
+      "left_out": [],
+      "marked": []
+    }
+  ],
+  "relationships": [
+    {
+      "schema_version": 1,
+      "source": "av_242d793a35419073",
+      "target": "av_60fdcd6271fcbc72",
+      "kind": "references",
+      "state": "explicit",
+      "method": "timeline",
+      "basis": [
+        "av_242d793a35419073"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_242d793a35419073",
+      "target": "av_8a4c96e954c9b485",
+      "kind": "closes",
+      "state": "explicit",
+      "method": "closing_keyword",
+      "basis": [
+        "av_242d793a35419073"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "source": "av_242d793a35419073",
+      "target": "av_6f7ce2c3c367c58d",
+      "kind": "contains",
+      "state": "explicit",
+      "method": "timeline",
+      "basis": [
+        "av_597916d3408ada59"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "schema_version": 1,
+      "id": "ev_867ee0a1ec294202",
+      "kind": "reviewed",
+      "at": "2026-11-25T16:25:32Z",
+      "at_basis": "api_event",
+      "subject": "av_597916d3408ada59",
+      "number": 2873,
+      "release": null
+    },
+    {
+      "schema_version": 1,
+      "id": "ev_79fa42c7f2873deb",
+      "kind": "merged",
+      "at": "2026-11-30T07:59:00Z",
+      "at_basis": "api_event",
+      "subject": "av_242d793a35419073",
+      "number": 2873,
+      "release": null
+    }
+  ],
+  "probes": [
+    {
+      "schema_version": 1,
+      "id": "pt_0c2a8502aecc794f",
+      "tier": "tests",
+      "target": "t/unit/test_connection.py::test_Connection::test_revive_when_default_channel_is_same_channel",
+      "args": [],
+      "self_attrs": {},
+      "read": "outcome",
+      "asserted": null,
+      "origin": "test_diff",
+      "origin_ref": {
+        "schema_version": 1,
+        "version_id": "av_fe8eff995e6fd3d1",
+        "start": 602,
+        "end": 611,
+        "sha256": "32abbbaf0ee74b8a495b65be6c99d34e397dd14571e3fa71adf328dd4e1b7f45"
+      },
+      "overlay": {
+        "schema_version": 1,
+        "revision": "651a5e498fca9dd65113ec2ccd4026e08acd3130",
+        "paths": [
+          "t/unit/test_connection.py"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "schema_version": 1,
+      "id": "ob_97e6ebd3b78ca3a3",
+      "probe_id": "pt_0c2a8502aecc794f",
+      "revision": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "outcome": "failed",
+      "value": null,
+      "exception": "AssertionError",
+      "detail": "assert None is <t.mocks.Channel object at 0x?>",
+      "lines": [],
+      "used": {
+        "conftest.py": [
+          [
+            28,
+            29
+          ]
+        ],
+        "kombu/connection.py": [
+          [
+            217,
+            217
+          ],
+          [
+            219,
+            225
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            232,
+            233
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            259,
+            259
+          ],
+          [
+            265,
+            265
+          ],
+          [
+            268,
+            268
+          ],
+          [
+            272,
+            275
+          ],
+          [
+            279,
+            281
+          ],
+          [
+            283,
+            283
+          ],
+          [
+            286,
+            286
+          ],
+          [
+            289,
+            290
+          ],
+          [
+            323,
+            324
+          ],
+          [
+            326,
+            326
+          ],
+          [
+            332,
+            343
+          ],
+          [
+            349,
+            349
+          ],
+          [
+            362,
+            364
+          ],
+          [
+            368,
+            368
+          ],
+          [
+            502,
+            502
+          ],
+          [
+            505,
+            505
+          ],
+          [
+            520,
+            521
+          ],
+          [
+            523,
+            528
+          ],
+          [
+            536,
+            537
+          ],
+          [
+            555,
+            557
+          ],
+          [
+            739,
+            739
+          ],
+          [
+            743,
+            744
+          ],
+          [
+            746,
+            746
+          ],
+          [
+            756,
+            760
+          ],
+          [
+            762,
+            762
+          ],
+          [
+            768,
+            768
+          ],
+          [
+            770,
+            770
+          ],
+          [
+            773,
+            789
+          ],
+          [
+            791,
+            791
+          ],
+          [
+            795,
+            795
+          ],
+          [
+            806,
+            807
+          ],
+          [
+            820,
+            820
+          ],
+          [
+            825,
+            828
+          ],
+          [
+            832,
+            834
+          ],
+          [
+            958,
+            961
+          ],
+          [
+            967,
+            967
+          ],
+          [
+            991,
+            993
+          ],
+          [
+            1009,
+            1009
+          ],
+          [
+            1014,
+            1016
+          ],
+          [
+            1027,
+            1028
+          ],
+          [
+            1032,
+            1032
+          ],
+          [
+            1035,
+            1039
+          ],
+          [
+            1055,
+            1056
+          ],
+          [
+            1058,
+            1062
+          ],
+          [
+            1071,
+            1073
+          ],
+          [
+            1096,
+            1098
+          ],
+          [
+            1103,
+            1103
+          ],
+          [
+            1120,
+            1120
+          ],
+          [
+            1125,
+            1125
+          ]
+        ],
+        "kombu/transport/base.py": [
+          [
+            188,
+            188
+          ],
+          [
+            221,
+            221
+          ],
+          [
+            257,
+            257
+          ]
+        ],
+        "kombu/utils/functional.py": [
+          [
+            317,
+            319
+          ],
+          [
+            321,
+            325
+          ],
+          [
+            328,
+            331
+          ]
+        ],
+        "kombu/utils/objects.py": [
+          [
+            39,
+            40
+          ]
+        ],
+        "kombu/utils/url.py": [
+          [
+            87,
+            89
+          ],
+          [
+            91,
+            93
+          ],
+          [
+            96,
+            101
+          ]
+        ],
+        "t/mocks.py": [
+          [
+            84,
+            89
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            190,
+            190
+          ],
+          [
+            196,
+            196
+          ],
+          [
+            199,
+            199
+          ]
+        ],
+        "t/unit/conftest.py": [
+          [
+            48,
+            49
+          ],
+          [
+            125,
+            126
+          ],
+          [
+            206,
+            206
+          ]
+        ]
+      },
+      "harness_sha256": "ef2fe93a39bdee24a38ce62193eb7f62f899d023ed120d1c29c00d96053c5163",
+      "image": "sha256:5684c25c2653f7315ccabe7f4cfac4089018f9c370cf9c7836cfa0a30b3e00cf",
+      "environment": "env_69928d553703545e",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_7a230c16e8ae3b2a",
+      "probe_id": "pt_0c2a8502aecc794f",
+      "revision": "651a5e498fca9dd65113ec2ccd4026e08acd3130",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "conftest.py": [
+          [
+            28,
+            29
+          ]
+        ],
+        "kombu/connection.py": [
+          [
+            217,
+            217
+          ],
+          [
+            219,
+            225
+          ],
+          [
+            228,
+            228
+          ],
+          [
+            232,
+            233
+          ],
+          [
+            237,
+            237
+          ],
+          [
+            245,
+            245
+          ],
+          [
+            259,
+            259
+          ],
+          [
+            265,
+            265
+          ],
+          [
+            268,
+            268
+          ],
+          [
+            272,
+            275
+          ],
+          [
+            279,
+            281
+          ],
+          [
+            283,
+            283
+          ],
+          [
+            286,
+            286
+          ],
+          [
+            289,
+            290
+          ],
+          [
+            323,
+            324
+          ],
+          [
+            326,
+            326
+          ],
+          [
+            332,
+            343
+          ],
+          [
+            349,
+            349
+          ],
+          [
+            362,
+            364
+          ],
+          [
+            368,
+            368
+          ],
+          [
+            502,
+            502
+          ],
+          [
+            505,
+            505
+          ],
+          [
+            520,
+            521
+          ],
+          [
+            523,
+            528
+          ],
+          [
+            536,
+            537
+          ],
+          [
+            555,
+            558
+          ],
+          [
+            741,
+            741
+          ],
+          [
+            745,
+            746
+          ],
+          [
+            748,
+            748
+          ],
+          [
+            960,
+            963
+          ],
+          [
+            993,
+            995
+          ],
+          [
+            1011,
+            1011
+          ],
+          [
+            1016,
+            1018
+          ],
+          [
+            1029,
+            1030
+          ],
+          [
+            1034,
+            1034
+          ],
+          [
+            1037,
+            1041
+          ],
+          [
+            1057,
+            1058
+          ],
+          [
+            1060,
+            1064
+          ],
+          [
+            1073,
+            1075
+          ],
+          [
+            1098,
+            1100
+          ],
+          [
+            1105,
+            1105
+          ],
+          [
+            1122,
+            1122
+          ],
+          [
+            1127,
+            1127
+          ]
+        ],
+        "kombu/transport/base.py": [
+          [
+            188,
+            188
+          ],
+          [
+            221,
+            221
+          ]
+        ],
+        "kombu/utils/functional.py": [
+          [
+            351,
+            353
+          ],
+          [
+            355,
+            359
+          ],
+          [
+            362,
+            365
+          ]
+        ],
+        "kombu/utils/objects.py": [
+          [
+            39,
+            40
+          ]
+        ],
+        "t/mocks.py": [
+          [
+            84,
+            89
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            190,
+            190
+          ],
+          [
+            196,
+            196
+          ],
+          [
+            199,
+            199
+          ]
+        ],
+        "t/unit/conftest.py": [
+          [
+            48,
+            49
+          ],
+          [
+            125,
+            126
+          ],
+          [
+            206,
+            206
+          ]
+        ]
+      },
+      "harness_sha256": "ef2fe93a39bdee24a38ce62193eb7f62f899d023ed120d1c29c00d96053c5163",
+      "image": "sha256:5684c25c2653f7315ccabe7f4cfac4089018f9c370cf9c7836cfa0a30b3e00cf",
+      "environment": "env_956d79e2ab0999cd",
+      "repeats": 2
+    },
+    {
+      "schema_version": 1,
+      "id": "ob_9f38ecc639288d95",
+      "probe_id": "pt_0c2a8502aecc794f",
+      "revision": "82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "outcome": "passed",
+      "value": null,
+      "exception": null,
+      "detail": null,
+      "lines": [],
+      "used": {
+        "conftest.py": [
+          [
+            28,
+            29
+          ]
+        ],
+        "kombu/connection.py": [
+          [
+            216,
+            216
+          ],
+          [
+            218,
+            224
+          ],
+          [
+            227,
+            227
+          ],
+          [
+            231,
+            232
+          ],
+          [
+            236,
+            236
+          ],
+          [
+            244,
+            244
+          ],
+          [
+            258,
+            258
+          ],
+          [
+            264,
+            264
+          ],
+          [
+            267,
+            267
+          ],
+          [
+            271,
+            274
+          ],
+          [
+            278,
+            280
+          ],
+          [
+            282,
+            282
+          ],
+          [
+            285,
+            285
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            321,
+            322
+          ],
+          [
+            324,
+            324
+          ],
+          [
+            330,
+            341
+          ],
+          [
+            347,
+            347
+          ],
+          [
+            360,
+            362
+          ],
+          [
+            366,
+            366
+          ],
+          [
+            500,
+            500
+          ],
+          [
+            503,
+            503
+          ],
+          [
+            518,
+            519
+          ],
+          [
+            521,
+            526
+          ],
+          [
+            534,
+            535
+          ],
+          [
+            553,
+            553
+          ],
+          [
+            736,
+            736
+          ],
+          [
+            740,
+            741
+          ],
+          [
+            743,
+            743
+          ],
+          [
+            955,
+            958
+          ],
+          [
+            988,
+            990
+          ],
+          [
+            1006,
+            1006
+          ],
+          [
+            1011,
+            1013
+          ],
+          [
+            1024,
+            1025
+          ],
+          [
+            1029,
+            1029
+          ],
+          [
+            1032,
+            1036
+          ],
+          [
+            1052,
+            1053
+          ],
+          [
+            1055,
+            1057
+          ],
+          [
+            1066,
+            1068
+          ],
+          [
+            1091,
+            1093
+          ],
+          [
+            1098,
+            1098
+          ],
+          [
+            1115,
+            1115
+          ],
+          [
+            1120,
+            1120
+          ]
+        ],
+        "kombu/transport/base.py": [
+          [
+            188,
+            188
+          ],
+          [
+            221,
+            221
+          ]
+        ],
+        "kombu/utils/functional.py": [
+          [
+            317,
+            319
+          ],
+          [
+            321,
+            325
+          ],
+          [
+            328,
+            331
+          ]
+        ],
+        "kombu/utils/objects.py": [
+          [
+            39,
+            40
+          ]
+        ],
+        "t/mocks.py": [
+          [
+            84,
+            89
+          ],
+          [
+            187,
+            187
+          ],
+          [
+            190,
+            190
+          ],
+          [
+            196,
+            196
+          ],
+          [
+            199,
+            199
+          ]
+        ],
+        "t/unit/conftest.py": [
+          [
+            48,
+            49
+          ],
+          [
+            125,
+            126
+          ],
+          [
+            206,
+            206
+          ]
+        ]
+      },
+      "harness_sha256": "ef2fe93a39bdee24a38ce62193eb7f62f899d023ed120d1c29c00d96053c5163",
+      "image": "sha256:5684c25c2653f7315ccabe7f4cfac4089018f9c370cf9c7836cfa0a30b3e00cf",
+      "environment": "env_69928d553703545e",
+      "repeats": 2
+    }
+  ],
+  "attribution": {
+    "schema_version": 1,
+    "result": "regressed",
+    "commit": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+    "pull": 2873,
+    "probes": [
+      "pt_0c2a8502aecc794f"
+    ],
+    "probed": 3,
+    "path": [
+      "82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "651a5e498fca9dd65113ec2ccd4026e08acd3130"
+    ]
+  },
+  "claims": [
+    {
+      "schema_version": 1,
+      "id": "claim_104e84479bf8739e",
+      "kind": "recorded_fact",
+      "text": "Event reviewed: 4697675836, at 2026-11-25T16:25:32+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_867ee0a1ec294202",
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a5de377f88501784",
+      "kind": "recorded_fact",
+      "text": "Event merged: pull request 2873, at 2026-11-30T07:59:00+00:00 (api_event).",
+      "refs": [],
+      "observations": [],
+      "event": "ev_79fa42c7f2873deb",
+      "query": null,
+      "available_by": "2026-11-30T07:59:00Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e5a3644a8d73202e",
+      "kind": "recorded_fact",
+      "text": "pull request 2873 references issue 671 (explicit, by timeline).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_97411073e9cbb472",
+      "kind": "recorded_fact",
+      "text": "pull request 2873 closes issue 2869 (explicit, by closing_keyword).",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d5a28495f3014d53",
+      "kind": "observation",
+      "text": "At the commit of pull request 2873 the reviewer saw, the merged version's test `test_revive_when_default_channel_is_same_channel` failed with AssertionError: assert None is <t.mocks.Channel object at 0x?>.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_fe8eff995e6fd3d1",
+          "start": 602,
+          "end": 611,
+          "sha256": "32abbbaf0ee74b8a495b65be6c99d34e397dd14571e3fa71adf328dd4e1b7f45"
+        }
+      ],
+      "observations": [
+        "ob_97e6ebd3b78ca3a3"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_170c888631c6aaeb",
+      "kind": "observation",
+      "text": "At the head of pull request 2873 as merged, the merged version's test `test_revive_when_default_channel_is_same_channel` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_fe8eff995e6fd3d1",
+          "start": 602,
+          "end": 611,
+          "sha256": "32abbbaf0ee74b8a495b65be6c99d34e397dd14571e3fa71adf328dd4e1b7f45"
+        }
+      ],
+      "observations": [
+        "ob_7a230c16e8ae3b2a"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5818110b334f4ab2",
+      "kind": "observation",
+      "text": "At the base of pull request 2873, the merged version's test `test_revive_when_default_channel_is_same_channel` passed.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_fe8eff995e6fd3d1",
+          "start": 602,
+          "end": 611,
+          "sha256": "32abbbaf0ee74b8a495b65be6c99d34e397dd14571e3fa71adf328dd4e1b7f45"
+        }
+      ],
+      "observations": [
+        "ob_9f38ecc639288d95"
+      ],
+      "event": null,
+      "query": null,
+      "available_by": null
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b53aa7ea0d197476",
+      "kind": "attributed_position",
+      "text": "4697675836 says: This clears `_default_channel` even when `new_channel is default_channel`.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_597916d3408ada59",
+          "start": 0,
+          "end": 74,
+          "sha256": "30b3307c1e8f7f34c76bdd586e5665a281b9ac885dc9b2cf8a70af6c4efa4bce"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d551417495b8c88c",
+      "kind": "attributed_position",
+      "text": "4697675836 says: On main, that case was a no-op: the condition `self._default_channel and new_channel is not self._default_channel` guarded both the close and the reset.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_597916d3408ada59",
+          "start": 75,
+          "end": 227,
+          "sha256": "2aeb50c52e29ff273113612283b06ecf95072d323de9aca21963ff11771a14c7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_3164c0ccc58563cd",
+      "kind": "attributed_position",
+      "text": "4697675836 says: Now `revive(conn.default_channel)` drops the reference without closing the channel.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_597916d3408ada59",
+          "start": 229,
+          "end": 312,
+          "sha256": "4a57235f4ddf148456ee4a8cb0b7dc12288903a023e3fa5088bfd43fdc8b89c7"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_001a00c13aa930db",
+      "kind": "attributed_position",
+      "text": "4697675836 says: The next access to `conn.default_channel` then opens a second channel, and the first one stays open with nothing on the connection pointing to it.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_597916d3408ada59",
+          "start": 313,
+          "end": 459,
+          "sha256": "0b226cc131fa2f9a3f286c865bc854dd3329e5f25ba727681161a93aedc7fda5"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_75323f49683edded",
+      "kind": "attributed_position",
+      "text": "4697675836 says: `ensure()` calls `obj.revive(channel)` with `channel = self.default_channel` after reconnecting.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_597916d3408ada59",
+          "start": 461,
+          "end": 557,
+          "sha256": "417a682a65316202a2f21d07951d88992958e72a857413d28cd8d105e701e016"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_873533051cd11b56",
+      "kind": "attributed_position",
+      "text": "4697675836 says: So `conn.ensure(conn, fun)` takes exactly this path.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_597916d3408ada59",
+          "start": 558,
+          "end": 610,
+          "sha256": "a0b847711a5dafdd98019c757f17c99f2681513aa36b663a1509d5958895262f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_2f14a45192ab4fe1",
+      "kind": "attributed_position",
+      "text": "4697675836 says: Keeping main's condition inside the lock would avoid it:",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_597916d3408ada59",
+          "start": 612,
+          "end": 668,
+          "sha256": "52ac3eefa41e9ef47fad981ac410bd05d8c679bfb8b0f8f542f4a55660aff850"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_da5fd9bda1369d76",
+      "kind": "attributed_position",
+      "text": "4697675836 says: A test like `defchan = conn.default_channel; conn.revive(defchan); assert conn._default_channel is defchan` would pin it.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_597916d3408ada59",
+          "start": 970,
+          "end": 1091,
+          "sha256": "e4f9891e55ebff13d3da40b437ab4927d26a93380a45d3ca82d978f5b4928518"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5135d64ba38f082d",
+      "kind": "attributed_position",
+      "text": "4697675836 says: `test_revive_when_default_channel` only covers the different-channel case.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_597916d3408ada59",
+          "start": 1092,
+          "end": 1166,
+          "sha256": "9b9194f76bcc616a1bac8698356c505aa835dd467493d83ae9974b25d5d1a37e"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-25T16:25:32Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_d8659ab0dac5aabb",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: Fixes #2869.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 0,
+          "end": 12,
+          "sha256": "efb6dc5b0288fd7ed676136a998d95cb8776406463cfa3f16460f7f0a931fe34"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6a2da6cb9a87d99c",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: This change guards the lazy creation with a lock (double-checked locking), so the second caller reuses the channel created by the first.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 340,
+          "end": 476,
+          "sha256": "8b3cc83f785146d830bc1bad325e65809cb9afb465a57ffc2e9ac12b29ac36c6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a219ab35ea4677f3",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: The same lock guards `revive()`, which clears the field, so a revive cannot drop a channel created concurrently.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 477,
+          "end": 589,
+          "sha256": "fe446929781111aba39849994ba1efad9a2bca340856be9845672b63995d76c4"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_95f8a3cac5dbead9",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: Note on scope: whether a `Connection` may be shared across threads is currently undocumented either way (see #671).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 591,
+          "end": 706,
+          "sha256": "79c61a98484fa354ff1b77af84f88d0206cb2481a454fbf2ab5da6b615f4bfce"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e8533a9d8bfccc38",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: This fix assumes sharing is possible (as the issue does) and is a no-op for single-threaded use: one extra lock acquisition per first access, no behavior change otherwise.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 707,
+          "end": 878,
+          "sha256": "d474c8230fef778436d1e1548c231830041337842cc8d72d619c25e2e3d59b8f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_5cc1655ef42ffe75",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: The `_ensure_connection`/reconnect interplay is unchanged.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 879,
+          "end": 937,
+          "sha256": "b0891d414e756ccf0a323e0f88f63b5d2249b8042c0ae5e38f7f353e0cd180e8"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_c64740e538622cbd",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: Verification:",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 939,
+          "end": 952,
+          "sha256": "5a2bb00d9b1fd8631bf55adc02e33b3d2f4689e55b1d181aa3fd21facc2bffc3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_6589f6218a4c7a4c",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: New test `test_Connection::test_default_channel_created_once_under_concurrency` fails on unpatched code (2 channels created, one orphaned) and passes with the fix.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 956,
+          "end": 1119,
+          "sha256": "b6d4aaf8ee034c053d79b5eae2203917e5fdec2386ee1c6797446fcabcdf8d00"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8b4541c1d9588ed7",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: `python -m pytest t/unit/test_connection.py`: 155 passed, 6 skipped.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 1122,
+          "end": 1190,
+          "sha256": "bbe5a05d9a43dfd60aafde35b12f3f43e326faab08efa3d9cb40959c02b1011f"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_964d0b53ee99f572",
+      "kind": "attributed_position",
+      "text": "pull request 2873 says: `flake8 kombu/connection.py t/unit/test_connection.py`: clean.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_242d793a35419073",
+          "start": 1193,
+          "end": 1255,
+          "sha256": "c6cac2438f8c16f9f2ad8efb65bd2adc879e708948d69837f4fbc341717c8f2b"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T23:45:10Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_13fc63b7d80f6d33",
+      "kind": "attributed_position",
+      "text": "issue 2869 says: `Connection.default_channel` (`kombu/connection.py`) is lazily created with an unguarded check-then-act:",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_8a4c96e954c9b485",
+          "start": 16,
+          "end": 120,
+          "sha256": "e1ea7395880dbe248f9178b35c82f1fe234c8bb99b1e187ddd20795ce0872783"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T22:50:50Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_b9734d9a121069d6",
+      "kind": "attributed_position",
+      "text": "issue 2869 says: If two threads share one `Connection` and both touch `.default_channel` for the first time concurrently, both can read `None`, both call `self.channel()` (creating server-side AMQP channels), and only one result is kept.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_8a4c96e954c9b485",
+          "start": 243,
+          "end": 463,
+          "sha256": "a7f9646d0d359ac3e08e53cd6c491c16ff99c59cab745039b457991d9eb2c173"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T22:50:50Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_640b2d1a7a8e9361",
+      "kind": "attributed_position",
+      "text": "issue 2869 says: The other channel is orphaned: it is never closed and never reachable.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_8a4c96e954c9b485",
+          "start": 464,
+          "end": 534,
+          "sha256": "68d6113c0535c4f11112f29f70f99e411a401ccec480d44cb68f713895270651"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T22:50:50Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_8d7c9bb44a8b5c51",
+      "kind": "attributed_position",
+      "text": "issue 2869 says: Formal modeling of this code path (TLA+ model of the property + model checker), with the resulting interleaving confirmed against the source.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_8a4c96e954c9b485",
+          "start": 550,
+          "end": 691,
+          "sha256": "0c9d4969c340cac500449d8335721cd016acb07ec9fb69b1bd51fa9feeb43611"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T22:50:50Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_0b3311c158479a3a",
+      "kind": "attributed_position",
+      "text": "issue 2869 says: The race is real **if** a `Connection` may be shared across threads in supported use — which appears undocumented either way (see #671).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_8a4c96e954c9b485",
+          "start": 692,
+          "end": 828,
+          "sha256": "3fe5639fd3483ee6a17352a56abf2d3351eead12702ba7fa09e8c1711f0f8882"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T22:50:50Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_7851e16183c322a6",
+      "kind": "attributed_position",
+      "text": "issue 2869 says: Observed in 5.7.0a1; the code is unchanged on `main` as of 2026-11-20.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_8a4c96e954c9b485",
+          "start": 843,
+          "end": 913,
+          "sha256": "c01662535461fd4a39fbd0381b621ba16aef6b02c53d20cb648db12a1c66295d"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T22:50:50Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_50b764993459db17",
+      "kind": "attributed_position",
+      "text": "issue 2869 says: Share one `Connection` across two threads; barrier both onto first `.default_channel` access with a counting `channel()` factory.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_8a4c96e954c9b485",
+          "start": 932,
+          "end": 1061,
+          "sha256": "13d518975a3a725f4208c59883626881364f592ad2bf05b22f53ea78ac119fae"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T22:50:50Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_a1df0c596420fdbc",
+      "kind": "attributed_position",
+      "text": "issue 2869 says: The factory gets called twice and one channel is orphaned.",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_8a4c96e954c9b485",
+          "start": 1062,
+          "end": 1120,
+          "sha256": "56a3e6809507cc29ce905d010b26a77f711a58d47f94008b627bd89b7fc420f6"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T22:50:50Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_e91b85b53dc58414",
+      "kind": "attributed_position",
+      "text": "issue 2869 says: Guard the lazy init with a lock (or document that a `Connection` must not be shared across threads, with `ConnectionPool`/clones as the sharing pattern).",
+      "refs": [
+        {
+          "schema_version": 1,
+          "version_id": "av_8a4c96e954c9b485",
+          "start": 1613,
+          "end": 1766,
+          "sha256": "3ace1dccc6223c148826aae2e182439339da02710930889b7944823b936ff8e3"
+        }
+      ],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": "2026-11-20T22:50:50Z"
+    },
+    {
+      "schema_version": 1,
+      "id": "claim_937810e13c2db352",
+      "kind": "interpretation",
+      "text": "The lesson the journey draws from its central claim. Allowed only in the payoff.",
+      "refs": [],
+      "observations": [],
+      "event": null,
+      "query": null,
+      "available_by": null
+    }
+  ],
+  "gates": [
+    {
+      "schema_version": 1,
+      "id": "W1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "W2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "S3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "C7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "T5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P4",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P6",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P8",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P9",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P10",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "P11",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "K1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E2",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E3",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E5",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "E7",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "R1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "V1",
+      "passed": true,
+      "detail": "holds"
+    },
+    {
+      "schema_version": 1,
+      "id": "V2",
+      "passed": true,
+      "detail": "holds"
+    }
+  ],
+  "review": [
+    {
+      "schema_version": 1,
+      "rule": "B1",
+      "verdict": "yes",
+      "cites": [
+        "Situation: `default_channel` checked `None` with no lock before `channel()`; the change adds a lock around it."
+      ],
+      "note": "Nothing says the change was later found wanting, reverted or released with a problem. The test comment about orphaning a channel describes what the code does, not a later verdict."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B2",
+      "verdict": "yes",
+      "cites": [
+        "`default_channel` checked `None` with no lock before `channel()`; the change adds a lock around it."
+      ],
+      "note": "The before code checks `None` and then calls `self.channel()` with no lock. The after code adds a lock with a double check."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B3",
+      "verdict": "yes",
+      "cites": [
+        "Adds `_default_channel_lock`, used in `default_channel` and `revive`, plus a test.",
+        "Returns `__init__`, `revive` and `default_channel` to the author for changes."
+      ],
+      "note": "Each option is something a reviewer could do. The details match the diff, which changes those three places and adds a test."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B4",
+      "verdict": "yes",
+      "cites": [
+        "Keeps the `None` check then `self.channel()` in `default_channel`, with no lock.",
+        "Returns `__init__`, `revive` and `default_channel` to the author for changes."
+      ],
+      "note": "Merging and keeping the old code are distinct. Sending it back is a request that ships nothing until the author makes changes."
+    },
+    {
+      "schema_version": 1,
+      "rule": "B5",
+      "verdict": "yes",
+      "cites": [
+        "`default_channel` is a property on `Connection` that returns one lazily created channel, after `_ensure_connection` runs. `revive` clears that stored channel when the connection is re-established."
+      ],
+      "note": "The context says what the property is for. Together with the situation, it makes clear that the decision is whether to guard lazy creation with a lock."
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S1",
+      "verdict": "yes",
+      "cites": [
+        "1"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S2",
+      "verdict": "yes",
+      "cites": [
+        "10"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S3",
+      "verdict": "yes",
+      "cites": [
+        "1",
+        "10"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S4",
+      "verdict": "yes",
+      "cites": [
+        "5"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S5",
+      "verdict": "yes",
+      "cites": [
+        "12"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S6",
+      "verdict": "yes",
+      "cites": [
+        "18",
+        "10"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S7",
+      "verdict": "yes",
+      "cites": [
+        "5"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S8",
+      "verdict": "yes",
+      "cites": [
+        "7",
+        "28"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S9",
+      "verdict": "yes",
+      "cites": [
+        "29"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S10",
+      "verdict": "yes",
+      "cites": [
+        "14",
+        "28"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S11",
+      "verdict": "yes",
+      "cites": [
+        "6"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S12",
+      "verdict": "yes",
+      "cites": [
+        "36"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "sentence:S13",
+      "verdict": "yes",
+      "cites": [
+        "36"
+      ],
+      "note": ""
+    },
+    {
+      "schema_version": 1,
+      "rule": "U1",
+      "verdict": "yes",
+      "cites": [],
+      "note": "Each non-payoff sentence stays within its claims."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U2",
+      "verdict": "yes",
+      "cites": [
+        "It would have let the second caller reuse the first channel",
+        "The old code passed the same-channel `revive` test at the base",
+        "It would have waited for main's condition"
+      ],
+      "note": "Each response says what its option would have done and compares it with what happened, without grading."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U3",
+      "verdict": "yes",
+      "cites": [
+        "run the case where the new value is the one already stored"
+      ],
+      "note": "Follows from the failing same-channel test."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U4",
+      "verdict": "yes",
+      "cites": [
+        "When a fix moves a reset under a lock"
+      ],
+      "note": "The rule applies in any codebase."
+    },
+    {
+      "schema_version": 1,
+      "rule": "U5",
+      "verdict": "yes",
+      "cites": [
+        "but `revive` would have cleared the current one",
+        "but two threads could each create a channel",
+        "while the unlocked first access stayed live"
+      ],
+      "note": "Each response states both its gain and its loss."
+    }
+  ],
+  "quality": {
+    "schema_version": 1,
+    "accepted_by_project": null,
+    "approved_by_other": null,
+    "own_tests_agree": null,
+    "input_untested": false,
+    "independent_report": null,
+    "days_to_report": null,
+    "review_comments": 1,
+    "reviewers": 1,
+    "lines_at_entry": 104,
+    "lines_on_request": 136,
+    "changed_lines": 15,
+    "options_from_participants": 0,
+    "options_counterfactual": 1,
+    "mechanism_shown": 0.2564,
+    "templated_slots": [],
+    "missing": {
+      "accepted_by_project": "no stored review record names the pull request",
+      "approved_by_other": "no stored review record names the pull request",
+      "own_tests_agree": "no probe carries what its test asserts",
+      "independent_report": "the episode records no report",
+      "days_to_report": "the episode records no report"
+    }
+  },
+  "flags": [],
+  "usage": {
+    "schema_version": 1,
+    "requests": 44,
+    "bytes": 60039,
+    "input_tokens": 79873,
+    "output_tokens": 11645,
+    "seconds": 102.876,
+    "sandbox_seconds": 0.02564148798410315,
+    "cost_usd": 0.280852,
+    "cache_read_tokens": 14698,
+    "cache_write_tokens": 65159,
+    "provider": null
+  },
+  "model": "anthropic/claude-sonnet-5.5",
+  "horizon": "2026-12-30"
+}

@@ -1,0 +1,22 @@
+key: kombu-messages-2
+title: Locking a Connection default channel
+destination: Decide whether a lock around lazy creation of the default channel in a Connection is the right change, and weigh
+  it against keeping creation without a lock.
+introduction: Kombu is a Python messaging library from the Celery project, and its Connection class holds a default channel
+  that is created lazily the first time it is used. The revive method clears that stored channel when the connection is re-established.
+  The change adds a lock used in both places, along with a test that has two threads read the default channel at once.
+service:
+- name: revive
+  signature: 'def revive(self, new_channel):'
+- name: _info
+  signature: 'def _info(self, resolve=True):'
+- name: autoretry
+  signature: 'def autoretry(self, fun, channel=None, **ensure_options):'
+- name: __init__
+  signature: 'def __init__(self, connection):'
+topics:
+- python
+- celery
+- message-queue
+cases:
+- kombu-2873-fix-connection-create-default-channel-only-once-under-concurrent-firs

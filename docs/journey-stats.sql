@@ -143,7 +143,8 @@ WITH members (journey_key, case_key) AS (
         ('grpc-go-connections', 'grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver'),
         ('grpc-go-connections', 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
         ('kombu-messages', 'kombu-2134-feature-urllib3-instead-of-curl'),
-        ('prometheus-metrics', 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory')
+        ('prometheus-metrics', 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory'),
+        ('kombu-messages-2', 'kombu-2873-fix-connection-create-default-channel-only-once-under-concurrent-firs')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -213,7 +214,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('grpc-go-connections', 1, 'grpc-go-6923-grpc-canonicalize-string-returned-by-clientconn-target-and-resolver'),
         ('grpc-go-connections', 2, 'grpc-go-8278-grpc-fix-cardinality-violations-in-non-server-streaming-rpcs'),
         ('kombu-messages', 1, 'kombu-2134-feature-urllib3-instead-of-curl'),
-        ('prometheus-metrics', 1, 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory')
+        ('prometheus-metrics', 1, 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory'),
+        ('kombu-messages-2', 1, 'kombu-2873-fix-connection-create-default-channel-only-once-under-concurrent-firs')
 )
 SELECT
     p.journey_key,

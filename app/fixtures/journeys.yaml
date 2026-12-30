@@ -32,3 +32,4 @@ journeys:
 - grpc-go-connections
 - kombu-messages
 - prometheus-metrics
+- kombu-messages-2
