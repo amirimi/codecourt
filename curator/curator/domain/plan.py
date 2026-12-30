@@ -1,11 +1,12 @@
 """The skeletons of section 9: which beats exist, in what order, which event each tells, which source it quotes and
 what each discloses, decided by code from the episode so the model never chooses them.
 
-Every skeleton opens with the change as merged and its views, then one decision with one option per role of the
+Every skeleton opens with the change at its cut and its views, then one decision with one option per role of the
 family. The introducing change's skeleton reveals the first release that holds it when that precedes the report, else
 its merge, then tells the report, any advisory, and the fix's release or merge or revert. The held change's skeleton
 reveals its merge, then its first release when a tag holds it, and code writes the end state at the newest change to
-the function into the last beat, so it tells no report and no correction. The correction's skeleton
+the function into the last beat, so it tells no report and no correction. The revised change's skeleton reveals the
+reviewer's comment, then tells the merge and the first release. The correction's skeleton
 reveals the fix's merge, then its release when a tag holds it. The repair's skeleton shows the report at entry, as a
 quote of its opening paragraphs, then reveals the fix's merge and its release when a tag holds it. A beat that tells
 only a merge or a release is written by code from its event, and the model writes every other beat. Skeletons are
@@ -256,6 +257,26 @@ def the_correction(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Exc
     return skeleton(cut, family, exhibits, beats, decision, events)
 
 
+def revised_then_merged(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpts, texts: Mapping[str, str]) -> Skeleton | Abstain:
+    """The change as a reviewer saw it, then the reviewer's comment, the merge of the revised change and its first
+    release when a tag holds it."""
+    objection = episode.objection
+    merge = merged_event(episode, cut.subject)
+    if objection is None or merge is None:
+        return Abstain(reason="source_gap", stage="plan", detail="the episode holds no review comment and merge of the change")
+    comment = episode.event(objection.event)
+    assert comment is not None, "an objection names an event of the episode"
+    exhibits, beats, decision = opening(episode, cut, family, excerpts)
+    events = [comment, merge]
+    beats.append(told(cut, "reveal", comment, True))
+    beats.append(told(cut, "after", merge, False))
+    release = first_release(episode, cut.subject)
+    if release is not None:
+        events.append(release)
+        beats.append(told(cut, "after", release, False))
+    return skeleton(cut, family, exhibits, beats, decision, events)
+
+
 def admissible_report(version: ArtifactVersion | None, cut: Cut, texts: Mapping[str, str]) -> EvidenceRef | None:
     """The opening paragraphs of a version a reader may meet at entry: available by the boundary on a proven basis,
     quotable, and holding text."""
@@ -313,6 +334,7 @@ def the_repair(episode: Episode, cut: Cut, family: FamilySpec, excerpts: Excerpt
 SKELETONS: dict[str, SkeletonRule] = {
     "merged_then_corrected": merged_then_corrected,
     "merged_then_held": merged_then_held,
+    "revised_then_merged": revised_then_merged,
     "the_correction": the_correction,
     "the_repair": the_repair,
 }

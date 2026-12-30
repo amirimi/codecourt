@@ -5,8 +5,8 @@ The rule is looked up by the name the family record gives, so this module names 
 from __future__ import annotations
 
 
-from curator.domain.contracts import ArtifactVersion, Capacity, CodeRevisions, Cut, Episode, FamilySpec, HistoryEvent, PullSnapshot
-from curator.domain.cut import CUT_RULES, CutFacts, cut_record, reviewed_revision
+from curator.domain.contracts import ArtifactVersion, CodeRevisions, Cut, Episode, FamilySpec, HistoryEvent, PullSnapshot
+from curator.domain.cut import CUT_RULES, CutChoice, CutFacts, SeenCommit, cut_record, reviewed_revision
 from curator.domain.distil import CodeInputs, blob_key
 from curator.domain.outcome import Abstain
 from curator.domain.profile import Profile
@@ -15,9 +15,10 @@ from curator.services.lineage import is_test_path
 from curator.services.ports import GitObjects
 
 
-def gather_code(git: GitObjects, code: CodeRevisions, extra: tuple[str, ...], profile: Profile) -> CodeInputs:
-    """The source files the change touched between its base and `reviewed`, read at every revision a cut compares."""
-    changed = tuple(path for path in git.changed_paths(code.reviewed, code.base) if reader_for(profile.language).is_source(path))
+def gather_code(git: GitObjects, code: CodeRevisions, extra: tuple[str, ...], profile: Profile, within: frozenset[str] | None) -> CodeInputs:
+    """The source files the change touched between its base and `reviewed`, read at every revision a cut compares.
+    `within` keeps only the named files, for two commits that other work landed between."""
+    changed = tuple(path for path in git.changed_paths(code.reviewed, code.base) if reader_for(profile.language).is_source(path) and (within is None or path in within))
     revisions = sorted({code.base, code.teaching_base, code.reviewed, *extra})
     blobs: dict[str, str] = {}
     for path in changed:
@@ -73,10 +74,21 @@ def candidates(episode: Episode, pull: PullSnapshot, code: CodeRevisions, inputs
     )
 
 
-def cut(episode: Episode, family: FamilySpec, rule_name: str, pull: PullSnapshot, prerequisite: Cut | None, git: GitObjects, capacity: Capacity, profile: Profile) -> Cut | Abstain:
-    """The cut a rule makes on one merged pull request."""
-    rule = CUT_RULES.get(rule_name)
-    assert rule is not None, f"no cut rule is named {rule_name}"
+def seen_commit(episode: Episode, pull: PullSnapshot, git: GitObjects, mainline: str) -> SeenCommit | Abstain | None:
+    """The commit the episode's review comment was written on, or None when the change was not revised in its review."""
+    objection = episode.objection
+    if objection is None:
+        return None
+    event = episode.event(objection.event)
+    assert event is not None, "an objection names an event of the episode"
+    base = git.merge_base(objection.commit, mainline)
+    if base is None:
+        return Abstain(reason="source_gap", stage="cut", detail=f"no merge base for the reviewed commit {objection.commit}")
+    return SeenCommit(commit=objection.commit, base=base, title=pull.title_at(event.at), at=event.at, event=event.id, withheld=objection.withheld)
+
+
+def cut_facts(episode: Episode, pull: PullSnapshot, prerequisite: Cut | None, git: GitObjects) -> CutFacts | Abstain:
+    """What git and the API say of one merged pull request, or why it has no cut."""
     merged = merge_event(episode, pull)
     if merged is None or pull.merge_commit is None:
         return Abstain(reason="source_gap", stage="cut", detail=f"pull request {pull.number} has no merge event")
@@ -89,7 +101,10 @@ def cut(episode: Episode, family: FamilySpec, rule_name: str, pull: PullSnapshot
         base = git.merge_base(reviewed, merge.parents[0])
     if reviewed is None or base is None:
         return Abstain(reason="source_gap", stage="cut", detail=f"no reviewed revision or merge base for {pull.merge_commit}")
-    facts = CutFacts(
+    seen = seen_commit(episode, pull, git, merge.parents[0])
+    if isinstance(seen, Abstain):
+        return seen
+    return CutFacts(
         subject=pull.version,
         subject_title=pull.title_at(merged.at),
         reviewed=reviewed,
@@ -97,7 +112,26 @@ def cut(episode: Episode, family: FamilySpec, rule_name: str, pull: PullSnapshot
         boundary=merged.at,
         boundary_event=merged.id,
         prerequisite=prerequisite,
+        seen=seen,
     )
-    choice = rule(facts)
-    inputs = gather_code(git, choice.code, (), profile)
-    return cut_record(family, facts, choice, candidates(episode, pull, choice.code, inputs, prerequisite, merged))
+
+
+def chosen_cut(rule_name: str, facts: CutFacts) -> CutChoice:
+    rule = CUT_RULES.get(rule_name)
+    assert rule is not None, f"no cut rule is named {rule_name}"
+    return rule(facts)
+
+
+def own_files(pull: PullSnapshot, facts: CutFacts) -> frozenset[str] | None:
+    """The files to read when the cut compares two commits of one pull request, whose branch may have taken in other
+    work between them. Every other cut compares a change with its own merge base and needs no bound."""
+    if facts.seen is None or facts.prerequisite is None:
+        return None
+    return frozenset(found.path for found in pull.files)
+
+
+def recorded_cut(episode: Episode, family: FamilySpec, facts: CutFacts, choice: CutChoice, pull: PullSnapshot, inputs: CodeInputs) -> Cut:
+    """The chosen cut with its admitted view."""
+    merged = merge_event(episode, pull)
+    assert merged is not None, "the cut's facts were read from the merge"
+    return cut_record(family, facts, choice, candidates(episode, pull, choice.code, inputs, facts.prerequisite, merged))

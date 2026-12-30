@@ -26,16 +26,19 @@ The rules here supersede the 19 October Phase 2 text and the 31 October curator 
 
 A family is one record in `curator/domain/families.py`. It names the kinds of evidence its central claim may rest on, the evidence builders that run before any model request, how its cuts are chosen, the skeleton of its plan, and the gates it adds to the universal ones. The pipeline reads the registry and holds no family name in its own code. Adding a family adds a record, its evidence builder, its skeleton and its acceptance table, and leaves the stages, the store, the contracts and the adapter as they are.
 
-Two families are built, and a change's trajectory picks the one it seeds. They are where the work starts, and they do not bound what the curator may produce.
+Three families are built. A change's trajectory picks `lineage` or `held`, and a review comment that a pull request answered with a change picks `revised`. They are where the work starts, and they do not bound what the curator may produce.
 
 | Family | Seeded by | The reader meets | The central claim rests on |
 | --- | --- | --- | --- |
 | `lineage`, a change one function's history later undid | `fixed`, `reverted` | A change as it was merged, with a context on what the code is for | An observation: rows of the function's table that flip at the change and flip again at a later change, or a later commit that reverts the change |
 | `held`, a change one function's history kept | `held` | The same | An observation: rows that flip at the change and keep their value through every later change to the newest one |
+| `revised`, a change its review corrected | `revised` | The change as one reviewer saw it, before it merged | An observation: a test of the merged version that passes at the pull request's base, fails at the commit the reviewer commented on, and passes as merged |
 
 A seed is one behaviour change with its consequence, read from the table in [Lineage and tables](#lineage-and-tables). The journey's cut is the pull request that holds the change's commit, compared with its own base. The consequence's pull request is cut too, with the journey's cut as its prerequisite, so the evidence gates can compare the two. That second cut is never composed, and the consequence becomes a challenge of its own only when a still later change undid it. A function's challenges form one journey in commit order, and a journey of one challenge is allowed.
 
 A held seed is the change's own pull request, and its one cut has no consequence beside it. A held challenge ends with the change merged and nothing after it, which gives the reader little to learn, so the catalogue keeps only a few. A held change becomes a seed only when three things are true. It outlived something: a later change to the function ran on it, or it is the newest change and was committed at least 90 days before the run's clock. Its pull request carries a judgement a reader can test: a review or comment written before the merge by someone other than the author and no bot, or a test diff that rewrites an existing assertion. And the whole catalogue in the tree, every repository and every hand-written case counted, holds fewer than seven held cases. A case counts as held when its record's outcome is `merged`.
+
+A revised seed is one review comment, named to `curator build` as `<path>::<function>@pr<number>#r<comment>`. The build reads the comment and the commit it was written on, runs the merged version's tests at the pull request's base, at that commit and at the merged head, and stops with `no_discriminating_probe` when no test breaks at the commit and passes as merged. The reader decides at the moment of the comment. The comment, everything sent in the same review and everything written later are kept back until the decision. A person picks the comment, because code cannot tell an objection to behaviour from a remark on style. The family starts disabled in `policy.yaml`, and the owner enables it after judging its first challenge.
 
 Rulebook 3 built F1, the change, and F2, the correction, from a fix seed, with F3, a lone repair, when the pair could not be built. The owner read an F3 that passed every gate and could not tell what it asked, and its reveal restated merge dates. Rulebook 4 deleted all three. The lineage family covers what F1 showed, finds it without walking back from a fix, and has no time window.
 
@@ -45,14 +48,13 @@ None of the situations below is built in M0 through M6. Each is listed with the 
 
 | Situation | The central claim would rest on | How its plan differs |
 | --- | --- | --- |
-| Revised in review, a preventive catch | Attributed: an objection anchored to a retrievable revision. Structural: a later revision changes the anchored lines. An observation where the code can be probed, as the upgrade row in [section 2](curator-history.md#2-what-was-verified-while-writing-this) can | The decision sits before the merge. What follows is the objection, the revision and the merge |
 | Kept as proposed, a constructive approval | Observation or structural: the change's own tests fail at its base and pass at its head, and its members are unchanged on the default branch after a stated interval. Recorded: no corroborated correction | The reveal confirms what was accepted |
 | Justified complexity, an architectural tradeoff | Attributed: the constraints and positions participants stated, each quoted. Structural: what the code does to meet the constraint | The options are positions participants held. None is confirmed. The reveal shows what was chosen and what it cost |
 | Evolving requirements | Recorded and attributed: two dated versions of a stated requirement, and the change that followed | More than one cut. Later beats disclose the changed requirement |
 | A multi-stage decision | Any of the above, stage by stage | Several decisions in order, each with its own boundary |
 | A situation with no decision | Recorded, structural or attributed | Entry, exploration and reveal, with no decision beat |
 
-Two limits apply to those rows today. The `codecourt_case` adapter shows a plan with exactly one decision of two to four options, so a plan with none or several validates and stays unpublished until an adapter or the app can show it. And a family is enabled only after its own acceptance table is added to this file, and it starts in shadow.
+Two limits apply to those rows today. The `codecourt_case` adapter shows a plan with exactly one decision of two to four options, so a plan with none or several validates and stays unpublished until an adapter or the app can show it. And a family is enabled only after its own acceptance table is added to this file, and it starts disabled.
 
 ### Limits of the first build
 
@@ -557,7 +559,7 @@ The table names the commit where the behaviour began: the cut, where its rows fl
 
 ## 8. From episode to cut
 
-`assemble` turns a seed into an episode with deterministic steps, and `cut` picks the revisions a reader will compare. No model is involved. Steps 1, 6 and 7 are the same for every family. Steps 2 to 5 are the lineage family's evidence builders, `table` and `report`, and another family's record names its own in their place. The fix in these steps is the consequence's pull request. The held family's builder, `held_table`, reads the change's own pull request in step 1, observes its rows at its own base and head, records `contains` and `introduces` with no `corrects`, observes the discriminating probes at the newest change to the function, and finds no report.
+`assemble` turns a seed into an episode with deterministic steps, and `cut` picks the revisions a reader will compare. No model is involved. Steps 1, 6 and 7 are the same for every family. Steps 2 to 5 are the lineage family's evidence builders, `table` and `report`, and another family's record names its own in their place. The fix in these steps is the consequence's pull request. The held family's builder, `held_table`, reads the change's own pull request in step 1, observes its rows at its own base and head, records `contains` and `introduces` with no `corrects`, observes the discriminating probes at the newest change to the function, and finds no report. The revised family's builder, `review`, reads the change's own pull request in step 1 and the review comment in it. It observes the merged version's tests at the commit the comment was written on and at the merged head, and keeps those that ran the function the comment points at. That commit's version is available from the comment's own time, because the comment names it.
 
 1. Read the fix and what it closes. Closing keywords in its body and commit messages, and `connected` and `cross-referenced` timeline events, give `closes` and `references` relationships, state `explicit`.
 2. Take the table's rows as probes and observe them at the fix's base and head ([section 7](#7-evidence-for-the-lineage-family-probes-and-observation)).
@@ -571,8 +573,9 @@ The table names the commit where the behaviour began: the cut, where its rows fl
 | --- | --- |
 | `merged_then_fixed` | The reviewed change was merged, and a `corrects` relationship from a later merged change is `corroborated` |
 | `merged_then_reverted` | The same, and the correcting change's commit message matches `^Revert "` or names the merge after `This reverts commit` |
+| `revised_before_merge` | The journey's cut is a commit of a pull request that the same pull request's later cut revises |
 | `merged` | The change was merged, and no `corrects` or `reverts` relationship to it is `corroborated` up to the horizon |
-| `closed_by_maintainer`, `superseded`, `abandoned` | Not produced by the lineage or held family |
+| `closed_by_maintainer`, `superseded`, `abandoned` | Not produced by any family |
 
 ### The two cuts
 
@@ -586,6 +589,19 @@ The table names the commit where the behaviour began: the cut, where its rows fl
 | `prerequisite` | None | The journey's cut |
 
 The consequence's cut is recorded so that gates E2 and E7 compare the change's reviewed revision with the consequence's. It is never composed. The held family names no consequence rule, so its episode holds the journey's cut alone, and the gates read that cut as both the change and the revision it is compared by. The case's `record.base` holds `teaching_base`, because the loader defines it as the commit the excerpt can be rebuilt from.
+
+The revised family cuts one pull request twice.
+
+| Field | The journey's cut, rule `reviewed_commit` | The merged version's cut, rule `revision` |
+| --- | --- | --- |
+| `subject` | The pull request | The same pull request |
+| `code.reviewed` | The commit the comment was written on | The head at merge |
+| `code.base` | `git merge-base reviewed <first parent of the merge>` | The commit the comment was written on |
+| `code.teaching_base` | `code.base` | `code.base` |
+| `boundary` | The comment's time | The merge event's time |
+| `prerequisite` | None | The journey's cut |
+
+The second cut reads only the files the pull request changed, because the branch may have taken in other work between the two commits. The journey's cut excludes the comment, every other comment sent with it and the review's body, although they were available at the boundary.
 
 ### Distilling
 
@@ -680,13 +696,13 @@ A plan may hold no decision, one, or several, and a decision holds two or more o
 
 Code builds the skeleton from the episode, so the model never chooses which beats or events exist, their order, their dates or their kinds. Code also decides which options the decision offers, and writes every beat that tells only a merge or a release.
 
-| Beat | The lineage family, `merged_then_corrected` | The held family, `merged_then_held` |
-| --- | --- | --- |
-| `entry` | The change as merged: the excerpts from `distil`, the title as of the boundary, the situation and the context | The same |
-| `explore` | The views from `distil` | The same |
-| `decide` | One decision with two to four committed options: `accept` and `keep_existing` always, `accept_narrower` when a participant proposed a narrower change and code finds hunks for it, and `request` when a participant demanded something before the merge | The same |
-| `reveal` | The first release that holds the change when one precedes the report, else its merge | The change's merge |
-| `after` | The report. The advisory, when one exists. The consequence's release, else its merge, or its revert | The first release that holds the change, when its notes are quotable. Code writes the end state at the newest change to the function into the last beat's aside |
+| Beat | The lineage family, `merged_then_corrected` | The held family, `merged_then_held` | The revised family, `revised_then_merged` |
+| --- | --- | --- | --- |
+| `entry` | The change as merged: the excerpts from `distil`, the title as of the boundary, the situation and the context | The same | The change as the reviewer saw it, the title as of the comment, the situation and the context |
+| `explore` | The views from `distil` | The same | The same |
+| `decide` | One decision with two to four committed options: `accept` and `keep_existing` always, `accept_narrower` when a participant proposed a narrower change and code finds hunks for it, and `request` when a participant demanded something before the merge | The same | One decision with three committed options: `accept`, `keep_existing` and `request` |
+| `reveal` | The first release that holds the change when one precedes the report, else its merge | The change's merge | The reviewer's comment, quoted |
+| `after` | The report. The advisory, when one exists. The consequence's release, else its merge, or its revert | The first release that holds the change, when its notes are quotable. Code writes the end state at the newest change to the function into the last beat's aside | The merge of the revised change, then the first release that holds it, when its notes are quotable. Code writes what the same test did in the merged version into the last beat's aside |
 
 A result at the newest change that too few runs agreed on is left out of the episode. A result at a cut's base or head that too few runs agreed on stops the build with E2 before its first model request. A held skeleton stops with `unknown` when no discriminating probe was observed at the newest change. Its payoff states what made the change safe to merge, drawn from the central claim. The family record's `lesson` says so to the reveal and to the second review.
 
@@ -697,6 +713,7 @@ Every `reveal` and `after` beat carries at least one quote exhibit. A release qu
 Code first decides the options from the remarks the cut admits, written before the merge by participants other than the pull request's author and no bot. The pull request's reviews, review comments and comments are read with their GraphQL edit state, so one never edited is admitted at its creation, and an edited one without recovered history is not. Code reads no family, trajectory or later change, so the same evidence gives the same options in every family.
 
 - `request` needs an engineering question still open at the cut that the evidence can inform. It must be a review comment holding a demand marker ("should", "please", "could you", "can you", "would you mind", "would you", "we want", "need to", "needs to", "must"). Its line must still stand at the pull request's head, since GitHub gives an outdated comment no line, and a discriminating probe must have run that line at the reviewed revision. A review or comment with no line is history alone and offers nothing. The option quotes the first such sentence.
+- A family that requires `request` offers it with no participant's words, since the demand that answers it is kept back. The model words it as a counterfactual that names the part of the code to rework and says nothing of what is wrong there.
 - `accept_narrower` needs a sentence in a review or review comment holding a narrowing marker ("for this patch", "focus on", "split", "separate pull request", "separate PR", "follow-up", "follow up", "out of scope", "for now"). Code then judges partial versions through the change's entry points: the discriminating probes observed both before the change, where their target was present, and at its head. A probe whose target the change introduced calls a helper no caller reached, so it judges nothing. Code keeps the smallest proper subset of hunks, first in number order, whose partial version parses, gives the whole change's result on an input where the change differs from the code before it, and differs from the whole change on another. It runs at most 15 partial versions. With no entry point or no such subset, the option does not exist.
 
 `frame` receives the admitted view and the options code offers, and returns the entry beat's `topic`, `area`, `situation` and `context`, and each offered option's label and detail. Each detail cites a shown line, and code checks the line is shown. The context holds at most three sentences and 400 characters. It says what the code is for and how callers reach it, resting on the shown code and views, so a reader new to the project can follow the decision. The attrs 675 reading needed two such facts that the 120-character situation could not hold.
@@ -789,7 +806,7 @@ The `codecourt_case` adapter renders a validated plan as the case folder of [sec
 | The adapter declares | Value |
 | --- | --- |
 | Capacity | Exactly one decision, with two to four options whose roles map onto the directions, `accept` and `keep_existing` always among them. At most two files and three views, a quote disclosed at entry counting as a view. A diff of at most 60 changed lines, 240 lines an excerpt, 80 a view |
-| Events it can show | `merged`, `released`, `disclosed`, `reverted`, and `reported`, which it writes as `broke` |
+| Events it can show | `reviewed`, `merged`, `released`, `disclosed`, `reverted`, and `reported`, which it writes as `broke` |
 | Slot limits | Situation 120 characters. Option label 40, detail 90, response 200. Beat tab 32, title 60, text 320, aside 240. Quote 320. Payoff 200. Two sentences at most in each. A quote disclosed at entry may run to 1,500 characters, as a saved source does |
 
 | `case.yaml` field | From the plan |
@@ -800,6 +817,7 @@ The `codecourt_case` adapter renders a validated plan as the case folder of [sec
 | `files`, `views` | The code and view exhibits, in order. A quote disclosed at entry is written as a Markdown view labelled by its source, such as "Issue 4850", holding the quoted paragraphs and nothing else |
 | `directions`: `carry`, `keep`, and `narrow` or `hold` when offered | The options with role `accept`, `keep_existing`, `accept_narrower` and `request`, through a table the adapter holds: label, detail, and the response as `echo` |
 | `unwind[]` | One entry per `reveal` and `after` beat, in order: `date` and `kind` from its event, `tab`, `title`, `text` and `aside` from its slots, `sources` from its quote exhibits, `cites` from its citations |
+| `taken` | `hold` when the record's outcome is `revised_before_merge`, else `carry` |
 | `lesson` | The payoff |
 | `provenance` | `kind: adapted`, the pull request, and a note built from the excerpt map: the files, the members shown, and each changed member left out |
 | `record` | The cuts and the episode. `review_notes` and `later` are one templated line per event |
@@ -895,6 +913,15 @@ These are the gates the lineage record names: E1 to E8 and R1. The held record n
 | R1 | Every option's response binds an `observation`, an `absence` or an `attributed_position` claim, so none restates only a merge or a release | check |
 
 Five rules of rulebook 1 are no longer gates. The project's approval and its own tests agreeing, the untested input, the report's author, and the reading cost are recorded as signals in [section 11](#11-journey-quality). The minimum of three changed lines is gone, because a one-line change can carry the whole lesson. A change that matches no track goes to the profile's default track.
+
+### The revised family
+
+The revised record names E1, E2, E3, E5, E7 and R1, and these two of its own. E4, E6 and E8 read a report it does not have.
+
+| Gate | Rule | By |
+| --- | --- | --- |
+| V1 | The decision turns on a review comment by someone other than the pull request's author and no bot. The cut shows the commit it was written on, at the moment it was written, with the line it points at, and admits nothing of that review | check |
+| V2 | The merged version changes the function that comment points at, and a discriminating test ran that function at the commit the reviewer saw | observe, check |
 
 ### The adapter: `codecourt_case`
 
@@ -1274,6 +1301,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 8 | A pair qualifies when either pull request edits any test, where the fix had to edit a test line naming the function | The name check dropped 165 of 783 mentions, because a test can reach a function through a public call. Over 21 repositories the pairs of pull requests rise from 80 to 216. Of 20 new ones drawn at random, 8 showed their correction in the sandbox |
 | 8 | A fix copied to another branch makes no pair when it copies the earlier change itself, or a fix that already makes the same pair | Over 21 repositories this drops 30 of 216 pairs of pull requests, 29 of them in aiohttp, and saves their sandbox time. A copy that holds the only link to the change it corrects still makes a pair |
 | 12 | `evidence/check.py` compares the message of a failing test as well as its outcome, and `probes.json` records it | Sphinx #12514 fails on both sides of its change with another message. The table counted that as a change, and the check compared outcomes alone and refused the case at L2 after the model had run |
+| 3, 8, 9, 10 | The revised family tells a change its review corrected before the merge, with gates V1 and V2 | Over 22 repositories, 261 pull requests with a review comment before a small change to the same function were tested. In 70 a test breaks at the commit the reviewer saw and passes as merged, and neither the pair search nor the function tables can see one |
 | 9, E2 | A result too few runs agreed on stops the build before the model at a cut's base or head, and is left out at the newest change | Starlette #1422's test gave its recorded result in one run of two. E2 refused the case for it after the model had run |
 
 ### Feasibility answers

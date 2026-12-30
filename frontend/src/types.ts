@@ -198,6 +198,7 @@ export type UnwindOutcome =
   | 'merged'
   | 'merged_then_fixed'
   | 'merged_then_reverted'
+  | 'revised_before_merge'
   | 'closed_by_maintainer'
   | 'superseded'
   | 'abandoned'

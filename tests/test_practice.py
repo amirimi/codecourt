@@ -1,4 +1,5 @@
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ import yaml
 from app.patches import cited_line_keys
 from app.practice import (
     FIXTURES,
+    OUTCOME_KINDS,
     DiffCitation,
     PracticeError,
     ViewCitation,
@@ -47,6 +49,14 @@ def test_practice_lists_its_journeys_in_order_and_every_case_folder_once():
     keys = [case.key for case in cases()]
     assert keys == [case.key for journey in journeys() for case in journey.cases]
     assert sorted(keys) == sorted(path.name for path in (FIXTURES / "cases").iterdir() if path.is_dir())
+
+
+def test_every_outcome_a_record_may_hold_has_its_own_label():
+    case = find_case(DJANGO_PARSER)
+    assert case is not None and case.record is not None
+    labels = {outcome: replace(case.record, outcome=outcome).outcome_label for outcome in OUTCOME_KINDS}
+    assert labels["revised_before_merge"] == "Revised before merge"
+    assert len(set(labels.values())) == len(OUTCOME_KINDS)
 
 
 @pytest.mark.parametrize("key", JOURNEYS_OF_ONE)

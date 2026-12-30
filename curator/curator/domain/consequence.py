@@ -14,7 +14,10 @@ already says the later change corrects the earlier, so the row's origin need not
 A fix or a revert is a change of its own, so its trajectory is read the same way, and the chain runs on until a link
 holds, is changed again, is unknown, or the policy's limit stops it. A change that was fixed or reverted, or that
 held to the newest column, can become a build's seed. Every other change stops before any model request with its
-trajectory as the reason."""
+trajectory as the reason.
+
+A review's table holds three commits of one pull request: its base, the commit a reviewer's remark was written on and
+the head that merged. A row that flips at the second and passes at the third is what the revision corrected."""
 
 from __future__ import annotations
 
@@ -63,6 +66,20 @@ class Held:
 
 
 @dataclass(frozen=True)
+class Revised:
+    """A change as one reviewer saw it, whose pull request answered the reviewer's remark before it merged. `cut` is
+    the commit the remark was written on, `revision` the head that merged, and the rows flip at both."""
+
+    cut: str
+    revision: str
+    pull: int
+    remark: int
+    rows: tuple[str, ...]
+    flipped_at_cut: tuple[str, ...]
+    kind: Literal["revised"] = "revised"
+
+
+@dataclass(frozen=True)
 class NoConsequence:
     cut: str
     trajectory: Trajectory
@@ -71,12 +88,12 @@ class NoConsequence:
 
 @dataclass(frozen=True)
 class Finding:
-    """A behaviour change that was fixed, reverted or held, and the table and lineage it was read from, as a build
-    takes it."""
+    """A behaviour change that was fixed, reverted, held or revised in its review, and the table and lineage it was read
+    from, as a build takes it."""
 
     lineage: Lineage
     table: Table
-    change: Consequence | Held
+    change: Consequence | Held | Revised
 
 
 @dataclass(frozen=True)
@@ -183,6 +200,17 @@ def classified(table: Table, lineage: Lineage, cut: str, limit: int, pair: PairS
             return NoConsequence(cut=cut, trajectory=trajectory, flipped_at_cut=flipped)
         case other:
             assert_never(other)
+
+
+def revision_of(table: Table, pull: int, remark: int) -> Revised | None:
+    """The revision a review's table shows: the rows that flip at the commit the reviewer saw and pass once the change
+    was revised, or None when the table has no such row."""
+    _, seen, head = table.revisions
+    revised = set(table.flips_at(head))
+    rows = tuple(row for row in table.flips_at(seen) if row in revised and table.cell(row, head) == "passed")
+    if not rows:
+        return None
+    return Revised(cut=seen, revision=head, pull=pull, remark=remark, rows=rows, flipped_at_cut=rows)
 
 
 def behaviour_changes(table: Table) -> tuple[str, ...]:

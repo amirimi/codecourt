@@ -59,6 +59,17 @@ class Columns:
         return tuple(dict.fromkeys((*self.revisions, *self.parents.values())))
 
 
+@dataclass(frozen=True)
+class ReviewedCommits:
+    """The commits of one pull request a review's table compares: the base of the commit a reviewer's comment was
+    written on, that commit, the head that merged, and the head's own base."""
+
+    base: str
+    seen: str
+    head: str
+    head_base: str
+
+
 def parent_path(git: GitObjects, parent: str, path: str, previous: str) -> str:
     """The function's file at a change's parent: the change's own path, or the earlier name when the change renamed it."""
     if git.blob(parent, path) is not None:
@@ -95,6 +106,11 @@ def test_files(git: GitObjects, profile: Profile, sha: str) -> tuple[tuple[str, 
     parent = next(iter(info.parents), None)
     if parent is None:
         return ()
+    return edited_tests(git, profile, sha, parent)
+
+
+def edited_tests(git: GitObjects, profile: Profile, sha: str, parent: str) -> tuple[tuple[str, str | None, str], ...]:
+    """Each test file that differs between two commits, as its path, its text at the first and its text at the second."""
     found: list[tuple[str, str | None, str]] = []
     for path in git.changed_paths(sha, parent):
         after = decoded(git.blob(sha, path))
@@ -185,20 +201,23 @@ class TableBuilder:
         return tuple(missing)
 
     def observe_tests(self, change: FunctionChange, found: Columns) -> None:
+        self.observe_edited(change.sha, test_files(self.git, self.profile, change.sha), found)
+
+    def observe_edited(self, sha: str, edited: tuple[tuple[str, str | None, str], ...], found: Columns) -> None:
+        """The tests a commit edited, each run at every column with that commit's test files laid over it."""
         assert self.tier is not None
-        edited = test_files(self.git, self.profile, change.sha)
-        overlay = ProbeOverlay(revision=change.sha, paths=tuple(sorted(path for path, _, _ in edited)))
+        overlay = ProbeOverlay(revision=sha, paths=tuple(sorted(path for path, _, _ in edited)))
         probes: list[Probe] = []
         for path, before, after in edited:
             data = after.encode()
-            probes.extend(probe_for_test(test, self.profile.repository, change.sha, data, overlay) for test in reader_for(self.profile.language).changed_tests(path, before, after))
+            probes.extend(probe_for_test(test, self.profile.repository, sha, data, overlay) for test in reader_for(self.profile.language).changed_tests(path, before, after))
         probes = probes[: self.limits.inputs]
         if not probes:
             return
         started = time.perf_counter()
         observed = self.timed(self.tier.observe(tuple(probes), found.observed()), started)
         for probe in probes:
-            self.rows.append(Row(key=probe.id, label=probe.target, introduced_by=change.sha, tier="tests", args=(), test=probe))
+            self.rows.append(Row(key=probe.id, label=probe.target, introduced_by=sha, tier="tests", args=(), test=probe))
         for observation in observed:
             cell = (observation.probe_id, observation.revision)
             self.cells[cell] = cell_of(observation, self.repeats, self.profile.packages)
@@ -215,6 +234,17 @@ class TableBuilder:
         tested = tuple(change.sha for change in found.changes if change.tested)
         cells = {**self.cells, **absent_before(found.revisions, found.parents, self.cells, frozenset(self.lacking))}
         return Table(lineage=lineage.key, revisions=found.revisions, parents=found.parents, paths=found.paths, tested=tested, rows=tuple(self.rows), cells=cells)
+
+
+def review_table(builder: TableBuilder, path: str, member: str, commits: ReviewedCommits) -> Table:
+    """One pull request's own tests, as merged, run at its base, at the commit a reviewer saw and at the head that
+    merged. A row that flips at the second and passes at the third is behaviour the review corrected."""
+    revisions = (commits.base, commits.seen, commits.head)
+    parents = {commits.seen: commits.base, commits.head: commits.seen}
+    found = Columns(revisions=revisions, parents=parents, paths=dict.fromkeys(revisions, path), changes=())
+    builder.observe_edited(commits.head, edited_tests(builder.git, builder.profile, commits.head, commits.head_base), found)
+    cells = {**builder.cells, **absent_before(revisions, parents, builder.cells, frozenset(builder.lacking))}
+    return Table(lineage=f"{path}::{member}", revisions=revisions, parents=parents, paths=found.paths, tested=(commits.head,), rows=tuple(builder.rows), cells=cells)
 
 
 def observed_while_budget_lasts(changes: tuple[FunctionChange, ...], observe: Callable[[FunctionChange], None]) -> tuple[FunctionChange, ...]:

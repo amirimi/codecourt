@@ -129,8 +129,9 @@ def first_marked(remarks: list[tuple[ArtifactVersion, str]], pattern: re.Pattern
 
 
 def offer(family: FamilySpec, episode: Episode, cut: Cut, texts: dict[str, str], anchors: dict[str, Anchor]) -> Offer:
-    """What the evidence the cut admits offers, among the roles the family has."""
-    roles = {role.key for role in family.option_roles}
+    """What the evidence the cut admits offers, among the roles the family leaves optional. A role a family requires
+    rests on no remark."""
+    roles = {role.key for role in family.option_roles if not role.required}
     request = None
     if "request" in roles:
         anchored = admitted_remarks(episode, cut, texts, ("review_comment",))

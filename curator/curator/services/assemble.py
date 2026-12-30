@@ -6,7 +6,8 @@ its evidence builders, which run in order. `table` takes the rows of the functio
 consequence as probes, observes them at the fix's base and head, and reads the pull request that holds the cut commit
 as the change that began the behaviour, with no walk (steps 2 to 4). `held_table` takes the rows that flipped at the
 change, observes them at its own base and head and at the newest change to the function. `report` finds the report
-(step 5). Step 6 maps
+(step 5). `review` reads the comment a change was revised after, and observes the merged version's tests at the commit
+that comment was written on and at the head that merged. Step 6 maps
 each merge to the first release that holds it. The cut stage later fills `Episode.cuts`, and `derive_outcomes` gives each cut's record outcome (step 7)."""
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from curator.domain.contracts import (
     FamilySpec,
     HistoryEvent,
     IssueSnapshot,
+    Objection,
     LinkTrajectory,
     Observation,
     Probe,
@@ -49,8 +51,10 @@ from curator.domain.contracts import (
     short_id,
     version_id,
 )
-from curator.domain.consequence import Consequence, Finding, Held
-from curator.domain.relations import correcting_changes
+from curator.domain.consequence import Consequence, Finding, Held, Revised
+from curator.domain.observed import executed
+from curator.domain.readers import unit_at
+from curator.domain.relations import correcting_changes, revised_in_review
 from curator.domain.release_notes import release_date, release_section
 from curator.domain.outcome import Abstain
 from curator.domain.observed import repeated
@@ -58,6 +62,7 @@ from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.services.observe import MeteredSandbox, PackageFiles, classify
 from curator.services.ports import CommitInfo, GitObjects, Sandbox, SourceReader, Store, TagRef
+from curator.services.remarks import pull_comments, same_review
 from curator.services.table import harness_probe
 from curator.services.tests_tier import SecondTier, SuiteTools, observe_probes, second_tier
 
@@ -110,6 +115,7 @@ class Assembly:
     chain: list[ChainLink] = field(default_factory=list)
     end: Trajectory | None = None
     newest: str | None = None
+    objection: Objection | None = None
 
     def relate(self, source: str, target: str, kind: RelationshipKind, state: RelationshipState, method: RelationshipMethod, basis: tuple[str, ...]) -> None:
         found = Relationship(source=source, target=target, kind=kind, state=state, method=method, basis=basis)
@@ -177,9 +183,14 @@ def git_version(context: Context, assembly: Assembly, kind: VersionKind, native_
 
 
 def commit_version(context: Context, assembly: Assembly, info: CommitInfo, pull: PullSnapshot) -> str:
+    return dated_commit(context, assembly, info, (pull.merged_at, (pull.version,)))
+
+
+def dated_commit(context: Context, assembly: Assembly, info: CommitInfo, available: tuple[datetime | None, tuple[str, ...]]) -> str:
+    """A commit's version, available by the API event that names it."""
     data = json.dumps({"sha": info.sha, "parents": list(info.parents), "tree": info.tree, "message": info.message}, sort_keys=True).encode()
     url = f"https://github.com/{context.profile.repository}/commit/{info.sha}"
-    return git_version(context, assembly, "commit", info.sha, data, url, info.committed_at, (pull.merged_at, (pull.version,)), context.policy.use["repository_code"])
+    return git_version(context, assembly, "commit", info.sha, data, url, info.committed_at, available, context.policy.use["repository_code"])
 
 
 def read_pull(context: Context, number: int) -> PullSnapshot | Abstain:
@@ -285,12 +296,15 @@ def record_merge(context: Context, assembly: Assembly, pull: PullSnapshot, revis
 
 def flipping(finding: Finding) -> tuple[str, frozenset[str]]:
     """The revision whose file the probes target and the test rows they take: the consequence's file and the rows it
-    flipped again for a fix or a revert, the change's file and every row it flipped for a change that held."""
+    flipped again for a fix or a revert, the change's file and every row it flipped for a change that held, and the
+    merged file and the rows the revision corrected for a change revised in its review."""
     match finding.change:
         case Consequence():
             return finding.change.consequence, frozenset(finding.change.rows)
         case Held():
             return finding.change.cut, frozenset(finding.change.flipped_at_cut)
+        case Revised():
+            return finding.change.revision, frozenset(finding.change.rows)
         case other:
             assert_never(other)
 
@@ -345,15 +359,19 @@ def introducing_number(context: Context) -> int | None:
 
 def observed_rows(context: Context, assembly: Assembly) -> Abstain | None:
     """The table's rows as probes, observed at the seed's base and head, and the ones that differ there."""
+    return observed_between(context, assembly, assembly.fix_revisions.base, assembly.fix_revisions.head)
+
+
+def observed_between(context: Context, assembly: Assembly, before: str, after: str) -> Abstain | None:
+    """The table's rows as probes, observed at two revisions, and the ones that differ between them."""
     probes = table_probes(context)
-    revisions = assembly.fix_revisions
-    observations = observe_probes(probes, (revisions.base, revisions.head), context.sandbox, context.files, context.tier)
-    classified = classify(probes, observations, revisions.base, revisions.head)
+    observations = observe_probes(probes, (before, after), context.sandbox, context.files, context.tier)
+    classified = classify(probes, observations, before, after)
     assembly.probes = probes
     assembly.observations = observations
     assembly.discriminating = classified.discriminating
     if not classified.discriminating:
-        return stop("no_discriminating_probe", "table", f"none of {len(probes)} rows differs between {revisions.base[:8]} and {revisions.head[:8]}")
+        return stop("no_discriminating_probe", "table", f"none of {len(probes)} rows differs between {before[:8]} and {after[:8]}")
     return None
 
 
@@ -407,6 +425,63 @@ def build_held_table(context: Context, assembly: Assembly) -> Abstain | None:
     assembly.end = "held"
     assembly.newest = context.finding.table.revisions[-1]
     observe_newest(context, assembly)
+    return None
+
+
+def objection_of(context: Context, assembly: Assembly, revised: Revised) -> Objection | Abstain:
+    """The review comment the change was revised after, with the versions of its review, told as an event of its own."""
+    comments = pull_comments(context.sources, context.store, assembly.fix)
+    held = next(((version, comment) for version, comment in comments if comment.id == revised.remark), None)
+    if held is None:
+        return stop("source_gap", "review", f"pull request {assembly.fix.number} has no review comment {revised.remark}")
+    version, comment = held
+    if comment.original_commit_id != revised.cut or comment.original_line is None or comment.side == "LEFT":
+        return stop("source_gap", "review", f"review comment {revised.remark} points at no line of the change at {revised.cut[:8]}")
+    reviews = tuple(found for identifier in assembly.fix.reviews if (found := context.sources.version(identifier)) is not None)
+    event = assembly.event("reviewed", comment.created_at, "api_event", version.id, assembly.fix.number, None)
+    return Objection(version=version.id, event=event, commit=revised.cut, path=comment.path, line=comment.original_line, withheld=same_review(comments, reviews, comment))
+
+
+def pointed_lines(context: Context, objection: Objection) -> frozenset[int]:
+    """The lines of the function a review comment points at, at the commit it was written on."""
+    data = context.git.blob(objection.commit, objection.path)
+    if data is None:
+        return frozenset()
+    unit = unit_at(objection.path, data.decode(errors="replace"), objection.line)
+    if unit is None:
+        return frozenset()
+    return frozenset(unit.lines())
+
+
+def running(assembly: Assembly, objection: Objection, lines: frozenset[int]) -> tuple[Probe, ...]:
+    """The discriminating probes that ran the pointed function at the commit the reviewer saw."""
+    observed = {found.probe_id: found for found in assembly.observations if found.revision == objection.commit}
+    return tuple(probe for probe in assembly.discriminating if lines & executed(probe, observed[probe.id]).get(objection.path, frozenset()))
+
+
+def build_review(context: Context, assembly: Assembly) -> Abstain | None:
+    """The evidence of a change its review corrected: the reviewer's comment, and the merged version's tests observed
+    at the commit it was written on and at the head that merged. Only the tests that ran the function the comment points
+    at stand behind the journey."""
+    revised = context.finding.change
+    assert isinstance(revised, Revised), "the review builder reads a change revised in its review"
+    objection = objection_of(context, assembly, revised)
+    if isinstance(objection, Abstain):
+        return objection
+    keep_version(context, assembly, objection.version)
+    stopped = observed_between(context, assembly, revised.cut, revised.revision)
+    if stopped is not None:
+        return stopped
+    assembly.discriminating = running(assembly, objection, pointed_lines(context, objection))
+    if not assembly.discriminating:
+        return stop("no_discriminating_probe", "review", f"no test that the revision corrected runs line {objection.line}'s function in {objection.path}")
+    assembly.attribution = table_attribution(context, assembly.discriminating, revised.pull)
+    comment = assembly.versions[objection.version]
+    info = context.git.commit(revised.cut)
+    assert info is not None, f"the table was observed at {revised.cut}, which git cannot read"
+    seen = dated_commit(context, assembly, info, (comment.created_at, (comment.id,)))
+    assembly.relate(assembly.fix.version, seen, "contains", "explicit", "timeline", (comment.id,))
+    assembly.objection = objection
     return None
 
 
@@ -561,7 +636,7 @@ def find_report(context: Context, assembly: Assembly) -> Abstain | None:
     return stop("no_report", "report", f"pull request {fix.number} closes no issue, no advisory names it, and it has no description")
 
 
-BUILDERS: dict[str, Builder] = {"table": build_table, "held_table": build_held_table, "report": find_report}
+BUILDERS: dict[str, Builder] = {"table": build_table, "held_table": build_held_table, "report": find_report, "review": build_review}
 
 
 @dataclass
@@ -653,6 +728,7 @@ def episode_from(context: Context, assembly: Assembly) -> Episode:
         chain=tuple(assembly.chain),
         end=assembly.end,
         newest=assembly.newest,
+        objection=assembly.objection,
     )
 
 
@@ -728,7 +804,9 @@ def derive_outcomes(episode: Episode, cuts: tuple[Cut, ...]) -> tuple[CutOutcome
         if cut.subject not in merged:
             continue
         outcome: RecordOutcome = "merged"
-        if corrected(episode, cut.subject, "reverts"):
+        if revised_in_review(cut, cuts):
+            outcome = "revised_before_merge"
+        elif corrected(episode, cut.subject, "reverts"):
             outcome = "merged_then_reverted"
         elif corrected(episode, cut.subject, "corrects"):
             outcome = "merged_then_fixed"

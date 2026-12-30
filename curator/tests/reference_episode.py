@@ -49,7 +49,7 @@ from curator.domain.families import LINEAGE
 from curator.domain.outcome import Abstain
 from curator.adapters.package_data import profile_file
 from curator.domain.profile import Profile, load_profile
-from curator.services.cuts import cut, gather_code
+from curator.services.cuts import chosen_cut, cut_facts, gather_code, recorded_cut
 from curator.services.ports import GitObjects
 from tests.conftest import REFERENCE
 
@@ -413,12 +413,18 @@ def build(git: GitObjects, store: FileStore) -> Reference:
     return with_cuts(episode, introducing, fix, git, texts)
 
 
+def reference_cut(episode: Episode, rule: str | None, pull: PullSnapshot, prerequisite: Cut | None, git: GitObjects, profile: Profile) -> Cut:
+    assert rule is not None, "the lineage family names both cut rules"
+    facts = cut_facts(episode, pull, prerequisite, git)
+    assert not isinstance(facts, Abstain), facts
+    choice = chosen_cut(rule, facts)
+    return recorded_cut(episode, LINEAGE, facts, choice, pull, gather_code(git, choice.code, (), profile, None))
+
+
 def with_cuts(episode: Episode, introducing: PullSnapshot, fix: PullSnapshot, git: GitObjects, texts: dict[str, str]) -> Reference:
     profile = requests_profile()
-    first = cut(episode, LINEAGE, LINEAGE.cut_rule, introducing, None, git, CODECOURT_CAPACITY, profile)
-    assert not isinstance(first, Abstain), first
-    second = cut(episode, LINEAGE, LINEAGE.consequence_rule, fix, first, git, CODECOURT_CAPACITY, profile)
-    assert not isinstance(second, Abstain), second
+    first = reference_cut(episode, LINEAGE.cut_rule, introducing, None, git, profile)
+    second = reference_cut(episode, LINEAGE.consequence_rule, fix, first, git, profile)
     episode = episode.model_copy(update={
         "cuts": (first, second),
         "outcomes": (CutOutcome(cut=first.id, outcome="merged_then_fixed"), CutOutcome(cut=second.id, outcome="merged")),
@@ -428,7 +434,7 @@ def with_cuts(episode: Episode, introducing: PullSnapshot, fix: PullSnapshot, gi
     for record in (first, second):
         assert record.code is not None
         compared = compared_revisions(record, episode.cuts)
-        code[record.id] = gather_code(git, record.code, compared or (), profile)
+        code[record.id] = gather_code(git, record.code, compared or (), profile, None)
         distilled = distil(episode, record, CODECOURT_CAPACITY, code[record.id], compared)
         assert not isinstance(distilled, Abstain), distilled
         excerpts[record.id] = distilled

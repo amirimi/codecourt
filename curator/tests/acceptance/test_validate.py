@@ -33,16 +33,52 @@ from tests.acceptance.pair import (
     Journey,
     blob_id,
     pair,
+    reviewed,
     sources,
     text_ref,
 )
 from tests.golden.blobs import BASE_4851, HEAD_4718, SESSIONS
 
 PAIR = pair()
+REVIEWED = reviewed(PAIR.first)
+REVIEW_GATES = LINEAGE.model_copy(update={"gates": (*LINEAGE.gates, "V1", "V2")})
 
 
 def first(journey: Journey) -> Run:
     return Run(journey=journey, family=LINEAGE, catalogue=(), passed=frozenset())
+
+
+def under_review(journey: Journey) -> Run:
+    return Run(journey=journey, family=REVIEW_GATES, catalogue=(), passed=frozenset())
+
+
+def edit_objection(update: dict) -> Run:
+    episode = REVIEWED.evidence.episode
+    assert episode.objection is not None
+    return under_review(edits.with_episode(REVIEWED, episode.model_copy(update={"objection": episode.objection.model_copy(update=update)})))
+
+
+def comment_by_the_author() -> Run:
+    author = edits.version(REVIEWED, "av_pull_4718").author
+    return under_review(edits.edit_version(REVIEWED, "av_remark", {"author": author}))
+
+
+def comment_on_another_commit() -> Run:
+    return edit_objection({"commit": BASE_4851})
+
+
+def comment_on_a_line_left_out() -> Run:
+    return edit_objection({"line": 1})
+
+
+def comment_admitted_before_the_decision() -> Run:
+    first_cut, second_cut = REVIEWED.evidence.episode.cuts
+    admitted = first_cut.model_copy(update={"admitted": (*first_cut.admitted, "av_remark")})
+    return under_review(edits.with_episode(REVIEWED, REVIEWED.evidence.episode.model_copy(update={"cuts": (admitted, second_cut)})))
+
+
+def comment_on_a_function_the_revision_leaves_alone() -> Run:
+    return edit_objection({"line": 250})
 
 
 def said(text: str, claims: tuple[str, ...]) -> Sentence:
@@ -365,10 +401,15 @@ FAILURES: tuple[tuple[str, Callable[[], Run]], ...] = (
     ("E7", executed_line_left_unshown),
     ("E8", report_that_nothing_closes),
     ("R1", response_binding_only_a_merge),
+    ("V1", comment_by_the_author),
+    ("V1", comment_on_another_commit),
+    ("V1", comment_on_a_line_left_out),
+    ("V1", comment_admitted_before_the_decision),
+    ("V2", comment_on_a_function_the_revision_leaves_alone),
 )
 
 
-@pytest.mark.parametrize("run", [first(PAIR.first)], ids=["merged"])
+@pytest.mark.parametrize("run", [first(PAIR.first), under_review(REVIEWED)], ids=["merged", "under review"])
 def test_every_gate_holds_for_the_hand_built_pair(run, policy, limits):
     found = edits.results(run, policy, limits)
     assert [result.id for result in found] == [*UNIVERSAL_GATES, *run.family.gates]

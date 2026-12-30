@@ -33,6 +33,7 @@ from curator.domain.contracts import (
     short_id,
 )
 from curator.domain.observed import DECIDING, target_path
+from curator.domain.relations import revised_in_review
 from curator.domain.release_notes import is_underline, release_section
 
 
@@ -245,6 +246,8 @@ def revision_label(episode: Episode, revision: str) -> str:
     for cut in episode.cuts:
         if cut.code is None:
             continue
+        if revision == cut.code.reviewed and revised_in_review(cut, episode.cuts):
+            return f"the commit of {subject_label(episode, cut.subject)} the reviewer saw"
         if revision == cut.code.reviewed:
             return f"the head of {subject_label(episode, cut.subject)} as merged"
         if revision == cut.code.base:
@@ -254,6 +257,13 @@ def revision_label(episode: Episode, revision: str) -> str:
     if revision == episode.narrower:
         return "the narrower version"
     return f"commit {revision[:8]}"
+
+
+def test_label(episode: Episode) -> str:
+    """Whose test a test probe is: the revised change's own, or the later correction's."""
+    if any(revised_in_review(cut, episode.cuts) for cut in episode.cuts):
+        return "the merged version's test"
+    return "the correction's test"
 
 
 def test_result_text(observation: Observation) -> str:
@@ -275,7 +285,7 @@ def observation_text(episode: Episode, probe: Probe, observation: Observation) -
             lines = ", ".join(str(line) for line in observation.lines)
             return f"At {where}, {call_text(probe)} {result_text(probe, observation)}; lines {lines} of {target_path(probe)} ran."
         case "tests":
-            return f"At {where}, the correction's test `{member_name(probe)}` {test_result_text(observation)}."
+            return f"At {where}, {test_label(episode)} `{member_name(probe)}` {test_result_text(observation)}."
         case other:
             assert_never(other)
 

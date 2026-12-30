@@ -16,7 +16,7 @@ from curator.domain.gates.context import GateContext
 from curator.domain.gates.registry import GATES
 from tests.acceptance import edits
 from tests.acceptance.edits import Run
-from tests.acceptance.pair import Journey, pair
+from tests.acceptance.pair import Journey, pair, reviewed
 from tests.conftest import PACKAGE
 
 PAIR = pair()
@@ -44,7 +44,7 @@ def test_capacity_and_limits_are_those_section_9_declares(case):
     assert (CAPACITY.decisions, CAPACITY.options_per_decision, CAPACITY.files, CAPACITY.views) == ((1,), (2, 3, 4), 2, 3)
     assert CAPACITY.required_roles == ("accept", "keep_existing")
     assert (CAPACITY.changed_lines, CAPACITY.excerpt_lines, CAPACITY.view_lines) == (60, 240, 80)
-    assert CAPACITY.events == {"merged", "released", "disclosed", "reverted", "reported"}
+    assert CAPACITY.events == {"reviewed", "merged", "released", "disclosed", "reverted", "reported"}
     characters = {slot: limit.characters for slot, limit in case.limits().slots.items()}
     assert characters == {
         "situation": 120, "context": 400, "label": 40, "detail": 90, "response": 200, "tab": 32,
@@ -71,6 +71,18 @@ def test_directions_unwind_and_record_come_from_the_plan_through_the_role_table(
     ]
     assert document["record"]["outcome"] == "merged_then_fixed"
     assert document["provenance"]["source_url"] == "https://github.com/psf/requests/pull/4718"
+
+
+def test_a_change_revised_in_its_review_records_that_the_project_asked_for_a_change_and_tells_the_comment_later(case):
+    journey = reviewed(PAIR.first)
+    outcomes = tuple(found.model_copy(update={"outcome": "revised_before_merge"}) if found.cut == "cut_4718" else found for found in journey.evidence.episode.outcomes)
+    journey = edits.with_episode(journey, journey.evidence.episode.model_copy(update={"outcomes": outcomes}))
+    document = yaml.safe_load(files_of(drafted(case, journey))["case.yaml"])
+    record = document["record"]
+    assert (record["outcome"], document["taken"]) == ("revised_before_merge", "hold")
+    remark = "A reviewer comments on pull request 4718."
+    assert remark not in [note["summary"] for note in record["review_notes"]]
+    assert record["later"][0]["summary"] == remark
 
 
 def no_decision() -> Journey:

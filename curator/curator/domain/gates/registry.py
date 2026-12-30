@@ -22,6 +22,7 @@ from curator.domain.gates.prose import (
     gate_p8,
     gate_p9,
 )
+from curator.domain.gates.review import gate_v1, gate_v2
 from curator.domain.gates.sources import gate_s1, gate_s2, gate_s3
 from curator.domain.gates.timeline import gate_t1, gate_t2, gate_t3, gate_t4, gate_t5
 from curator.domain.outcome import UNIVERSAL_GATES
@@ -65,6 +66,8 @@ GATES: dict[str, Gate] = {
     "E7": gate_e7,
     "E8": gate_e8,
     "R1": gate_r1,
+    "V1": gate_v1,
+    "V2": gate_v2,
     "L0": gate_l0,
 }
 

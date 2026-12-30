@@ -70,6 +70,8 @@ export function outcomeIcon(outcome: UnwindOutcome): Icon {
       return ToolsIcon
     case 'merged_then_reverted':
       return UndoIcon
+    case 'revised_before_merge':
+      return CodeReviewIcon
     case 'closed_by_maintainer':
       return GitPullRequestClosedIcon
     case 'superseded':

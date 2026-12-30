@@ -10,7 +10,7 @@ from typing import Literal
 from curator.domain.contracts import Frozen
 
 Enforcement = Literal["check", "observe", "review"]
-RuleGroup = Literal["central_claim", "sources", "code", "time", "prose", "catalogue", "family", "adapter", "blind_review", "second_review", "editorial"]
+RuleGroup = Literal["central_claim", "sources", "code", "time", "prose", "catalogue", "family", "revised", "adapter", "blind_review", "second_review", "editorial"]
 PromptName = Literal["frame", "review_blind", "review_reveal"]
 
 
@@ -367,6 +367,27 @@ RULES: tuple[Rule, ...] = (
             "none restates only a merge or a release"
         ),
         by=("check",),
+        prompts={},
+    ),
+    Rule(
+        id="V1",
+        group="revised",
+        requires=(
+            "The decision turns on a review comment by someone other than the pull request's author and no bot. The "
+            "cut shows the commit it was written on, at the moment it was written, with the line it points at, and "
+            "admits nothing of that review"
+        ),
+        by=("check",),
+        prompts={},
+    ),
+    Rule(
+        id="V2",
+        group="revised",
+        requires=(
+            "The merged version changes the function that comment points at, and a discriminating test ran that "
+            "function at the commit the reviewer saw"
+        ),
+        by=("observe", "check"),
         prompts={},
     ),
     Rule(

@@ -187,6 +187,27 @@ def pair_key(path: str, member: str, earlier: str, later: str) -> str:
     return f"{path}::{member}@{earlier}..{later}"
 
 
+REVIEW_KEY = re.compile(r"^(?P<path>[^:]+)::(?P<member>[^@]+)@pr(?P<pull>\d+)#r(?P<remark>\d+)$")
+
+
+@dataclass(frozen=True)
+class ReviewKey:
+    """The function, the pull request and the review comment a revised change's build names."""
+
+    path: str
+    member: str
+    pull: int
+    remark: int
+
+
+def review_key(key: str) -> ReviewKey | None:
+    """The review a function key names, as in `app/core.py::Pool.get@pr12#r345`, or None when it names none."""
+    found = REVIEW_KEY.match(key)
+    if found is None:
+        return None
+    return ReviewKey(path=found.group("path"), member=found.group("member"), pull=int(found.group("pull")), remark=int(found.group("remark")))
+
+
 def parsed_key(key: str) -> tuple[str, str, tuple[str, str] | None]:
     """A function's path and member, with the pair's two commits when the key names a pair."""
     path, _, rest = key.partition("::")

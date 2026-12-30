@@ -6,6 +6,7 @@ oracle. The observed values are the ones section 15 of docs/curator.md lists for
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
@@ -30,6 +31,7 @@ from curator.domain.contracts import (
     Exhibit,
     Finding,
     HistoryEvent,
+    Objection,
     InputManifest,
     JourneyPlan,
     Observation,
@@ -72,6 +74,8 @@ FIX_QUOTE = (
     "http://example.com:80 -> http://example.com."
 )
 STRIP_LINE = 132
+EVENT_LABEL = re.compile(r"(?<=[:,])E(\d)(?=[,}])")
+REMARK = "This drops the header when the default port is written out."
 DEFAULT_PORT_LINE = 135
 PROBE_ARGS = {
     "d1": ("https://example.com:443/foo", "https://example.com/bar"),
@@ -505,6 +509,30 @@ def manifests(cut: Cut, excerpt_ids: tuple[str, ...]) -> tuple[InputManifest, ..
         InputManifest(stage=stage, cut=cut.id, versions=cut.admitted, excerpts=excerpt_ids, rulebook_sha256="2" * 64)
         for stage in ("frame", "review_blind")
     )
+
+
+def one_event_later(composition: Composition) -> Composition:
+    """The composition with every event label moved up by one, for an episode that gained an earlier event."""
+    return Composition.model_validate_json(EVENT_LABEL.sub(lambda found: f"E{int(found.group(1)) + 1}", composition.model_dump_json()))
+
+
+def reviewed(journey: Journey) -> Journey:
+    """The hand-built journey as a decision made at a reviewer's comment, written on the head before it merged."""
+    episode = journey.evidence.episode
+    pull = episode.version("av_pull_4718")
+    assert pull is not None
+    remark = pull.model_copy(update={"id": "av_remark", "kind": "review_comment", "native_id": "9", "author": "a-reviewer", "text_sha256": sha256_of(REMARK), "created_at": REVIEW_4718, "available_by": REVIEW_4718})
+    event = HistoryEvent(id="Erev", kind="reviewed", at=REVIEW_4718, at_basis="api_event", subject=remark.id, number=4718, release=None)
+    objection = Objection(version=remark.id, event=event.id, commit=HEAD_4718, path=SESSIONS, line=STRIP_LINE, withheld=(remark.id,))
+    first_cut, second_cut = episode.cuts
+    changed = episode.model_copy(update={
+        "versions": (*episode.versions, remark),
+        "events": (event, *episode.events),
+        "cuts": (first_cut.model_copy(update={"boundary": REVIEW_4718, "boundary_basis": event.id}), second_cut),
+        "objection": objection,
+    })
+    evidence = journey.evidence.model_copy(update={"episode": changed, "texts": {**journey.evidence.texts, sha256_of(REMARK): REMARK}})
+    return Journey(composition=one_event_later(journey.composition), evidence=evidence)
 
 
 def pair() -> Pair:

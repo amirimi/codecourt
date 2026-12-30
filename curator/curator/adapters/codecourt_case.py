@@ -81,7 +81,7 @@ CAPACITY = Capacity(
     changed_lines=60,
     excerpt_lines=240,
     view_lines=80,
-    events=frozenset({"merged", "released", "disclosed", "reverted", "reported"}),
+    events=frozenset({"reviewed", "merged", "released", "disclosed", "reverted", "reported"}),
 )
 MAX_KEY = 80
 OUTCOMES: TypeAdapter[RecordOutcome] = TypeAdapter(RecordOutcome)
@@ -149,9 +149,9 @@ def loader_event(kind: EventKind) -> str:
     match kind:
         case "reported":
             return "broke"
-        case "merged" | "released" | "disclosed" | "reverted":
+        case "reviewed" | "merged" | "released" | "disclosed" | "reverted":
             return kind
-        case "opened" | "reviewed" | "objected" | "revised" | "closed":
+        case "opened" | "objected" | "revised" | "closed":
             raise ValueError(f"The codecourt_case adapter cannot show a {kind} event.")
         case _:
             assert_never(kind)
@@ -351,6 +351,8 @@ def render_directions(rendering: Rendering) -> list[dict[str, str]]:
 def event_label(rendering: Rendering, event: HistoryEvent) -> str:
     if event.kind == "released" and event.release is not None:
         return f"{rendering.profile.project} {event.release} is released."
+    if event.kind == "reviewed":
+        return f"A reviewer comments on pull request {event.number}."
     version = rendering.evidence.episode.version(event.subject)
     subject = "The change"
     if version is not None:
@@ -358,11 +360,16 @@ def event_label(rendering: Rendering, event: HistoryEvent) -> str:
     return f"{subject} is {event.kind}."
 
 
+def follows_cut(rendering: Rendering, event: HistoryEvent) -> bool:
+    """Whether an event comes after the decision. The review comment a cut is made at is told only after it."""
+    cut = rendering.cut
+    return event.at > cut.boundary or (event.id == cut.boundary_basis and event.kind in REVIEW_KINDS)
+
+
 def render_notes(rendering: Rendering, later: bool) -> list[dict[str, str]]:
     notes = []
-    boundary = rendering.cut.boundary
     for event in sorted(rendering.evidence.episode.events, key=lambda each: each.at):
-        if later != (event.at > boundary):
+        if later != follows_cut(rendering, event):
             continue
         if not later and event.kind not in REVIEW_KINDS:
             continue
@@ -373,13 +380,25 @@ def render_notes(rendering: Rendering, later: bool) -> list[dict[str, str]]:
     return notes
 
 
+def record_outcome(rendering: Rendering) -> RecordOutcome:
+    outcome = next((each.outcome for each in rendering.evidence.episode.outcomes if each.cut == rendering.cut.id), None)
+    assert outcome is not None, f"the episode records no outcome for {rendering.cut.id}"
+    return outcome
+
+
+def direction_taken(outcome: RecordOutcome) -> str:
+    """The direction the project took with the change shown: it asked for a change first, or it merged what the reader
+    sees."""
+    if outcome == "revised_before_merge":
+        return DIRECTIONS["request"]
+    return DIRECTIONS["accept"]
+
+
 def render_record(rendering: Rendering) -> dict:
     code = rendering.cut.code
     assert code is not None, "a rendered case compares code"
-    outcome = next((each.outcome for each in rendering.evidence.episode.outcomes if each.cut == rendering.cut.id), None)
-    assert outcome is not None, f"the episode records no outcome for {rendering.cut.id}"
     return {
-        "outcome": outcome,
+        "outcome": record_outcome(rendering),
         "base": code.teaching_base,
         "reviewed": code.reviewed,
         "checked_through": rendering.evidence.episode.horizon.isoformat(),
@@ -455,7 +474,7 @@ def render_case(rendering: Rendering, key: str, number: int) -> dict:
         "files": files,
         "views": view_entries,
         "directions": render_directions(rendering),
-        "taken": "carry",
+        "taken": direction_taken(record_outcome(rendering)),
         "unwind": unwind,
         "provenance": {
             "kind": "adapted",
