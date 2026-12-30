@@ -247,7 +247,7 @@ class Attribution(Frozen):
     path: tuple[str, ...]
 
 
-RecordOutcome = Literal["merged", "merged_then_fixed", "merged_then_reverted", "closed_by_maintainer", "superseded", "abandoned"]
+RecordOutcome = Literal["merged", "merged_then_fixed", "merged_then_reverted", "revised_before_merge", "closed_by_maintainer", "superseded", "abandoned"]
 
 
 class CutOutcome(Frozen):
@@ -257,6 +257,7 @@ class CutOutcome(Frozen):
 
 Trajectory = Literal["reverted", "fixed", "changed_again", "held", "unknown"]
 LinkTrajectory = Literal["reverted", "fixed", "changed_again"]
+Seeding = Literal["reverted", "fixed", "held", "revised"]
 
 
 class ChainLink(Frozen):
@@ -267,10 +268,23 @@ class ChainLink(Frozen):
     trajectory: LinkTrajectory
 
 
+class Objection(Frozen):
+    """A review comment that the pull request answered with a change before it merged: the comment's version, the event
+    of its writing, the commit it was written on, and the file and line it points at there. `withheld` names every
+    version of the same review, so none of it is read before the decision."""
+
+    version: str
+    event: str
+    commit: str
+    path: str
+    line: int
+    withheld: tuple[str, ...]
+
+
 class Episode(Frozen):
     """What happened around one seed. Versions are carried whole so pure gates can read their availability. `chain`
     holds the handoffs after the consequence and `end` how the chain ended, observed at `newest`, the newest change to
-    the function the table read."""
+    the function the table read. `objection` is set for a change that was revised in its review."""
 
     id: str
     profile: str
@@ -289,6 +303,7 @@ class Episode(Frozen):
     end: Trajectory | None = None
     newest: str | None = None
     narrower: str | None = None
+    objection: Objection | None = None
 
     def version(self, version_id: str) -> ArtifactVersion | None:
         return next((version for version in self.versions if version.id == version_id), None)
@@ -413,15 +428,17 @@ class OptionRole(Frozen):
 
 
 class FamilySpec(Frozen):
-    """One family of journeys: the trajectories whose changes seed it, what its central claim may rest on, and the
+    """One family of journeys: what happened to the changes that seed it, what its central claim may rest on, and the
     named functions that build it. `outcome_words` are the words gate T4 refuses before a decision.
     `consequence_rule` names the cut rule of the later change that is recorded beside the journey's cut for the
     evidence gates and never composed, and a family whose changes no later change touched has none. `lesson` tells the
-    reveal and its review what the payoff draws from, when the family's payoff differs from the default rule."""
+    reveal and its review what the payoff draws from, when the family's payoff differs from the default rule.
+    `framing` tells the writer of the opening, and `telling` the writer of the rest, what this family's decision needs
+    said beyond the shared prompts."""
 
     key: str
     title: str
-    seeds_from: frozenset[Trajectory]
+    seeds_from: frozenset[Seeding]
     central_claim_kinds: frozenset[ClaimKind]
     evidence: tuple[str, ...]
     cut_rule: str
@@ -431,6 +448,8 @@ class FamilySpec(Frozen):
     gates: tuple[str, ...]
     outcome_words: tuple[str, ...]
     lesson: str | None = None
+    framing: str | None = None
+    telling: str | None = None
 
     def role(self, key: str) -> OptionRole | None:
         return next((role for role in self.option_roles if role.key == key), None)

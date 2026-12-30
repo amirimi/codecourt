@@ -109,7 +109,7 @@ def version(identifier: str, available: datetime | None, basis: str) -> Artifact
     )
 
 
-def test_the_admitted_view_reads_availability_and_never_admits_an_unknown_basis():
+def test_the_admitted_view_reads_availability_and_never_admits_an_unknown_basis_or_a_withheld_version():
     boundary = datetime(2020, 1, 1, tzinfo=UTC)
     admitted, excluded = admitted_view(
         (
@@ -117,11 +117,17 @@ def test_the_admitted_view_reads_availability_and_never_admits_an_unknown_basis(
             version("av_b", datetime(2020, 1, 1, tzinfo=UTC), "edit_history"),
             version("av_c", datetime(2020, 1, 2, tzinfo=UTC), "never_edited"),
             version("av_d", datetime(2019, 1, 1, tzinfo=UTC), "unknown"),
+            version("av_e", datetime(2020, 1, 1, tzinfo=UTC), "never_edited"),
         ),
         boundary,
+        ("av_e",),
     )
     assert admitted == ("av_a", "av_b")
-    assert dict(excluded) == {"av_c": "available only from 2020-01-02T00:00:00+00:00", "av_d": "availability unknown"}
+    assert dict(excluded) == {
+        "av_c": "available only from 2020-01-02T00:00:00+00:00",
+        "av_d": "availability unknown",
+        "av_e": "part of the review the decision turns on",
+    }
 
 
 def test_the_reviewed_revision_is_the_merge_second_parent_or_the_pull_head():

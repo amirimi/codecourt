@@ -81,6 +81,9 @@ class ApiReviewComment(Payload):
     html_url: str
     path: str = ""
     line: int | None = None
+    original_line: int | None = None
+    side: str | None = None
+    pull_request_review_id: int | None = None
 
 
 class ApiIssueComment(Payload):

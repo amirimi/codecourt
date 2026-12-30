@@ -10,8 +10,9 @@ from curator.domain.claims import call_text, member_name
 from curator.domain.contracts import Claim, Cut, Episode, HistoryEvent, Observation, Probe
 from curator.domain.drafts import DraftSentence
 from curator.domain.placeholders import event_labels
+from curator.domain.relations import revised_in_review, revising_cut
 
-EVENT_TABS = {"merged": "Merged", "released": "Released", "reported": "Reported", "disclosed": "Disclosed", "reverted": "Reverted"}
+EVENT_TABS = {"merged": "Merged", "released": "Released", "reported": "Reported", "disclosed": "Disclosed", "reverted": "Reverted", "reviewed": "Reviewed"}
 
 
 def claim_number(claims: tuple[Claim, ...], claim_id: str) -> int | None:
@@ -45,6 +46,8 @@ def event_sentence(episode: Episode, event: HistoryEvent) -> str | None:
     date = f"{{date:{label}}}"
     if event.kind == "released" and event.release is not None:
         return f"{{release:{event.release}}} shipped it on {date}."
+    if event.kind == "reviewed":
+        return f"A reviewer commented on {{pr:{event.number}}} on {date}."
     subject = subject_placeholder(episode, event)
     if subject is None:
         return None
@@ -82,7 +85,7 @@ def beat_template(episode: Episode, event: HistoryEvent, claims: tuple[Claim, ..
     if number is None:
         return None
     bound: tuple[int, ...] = (number,)
-    if slot == "text" and event.kind == "reported" and quoted is not None and 1 <= quoted <= len(claims) and claims[quoted - 1].kind == "attributed_position":
+    if slot == "text" and event.kind in ("reported", "reviewed") and quoted is not None and 1 <= quoted <= len(claims) and claims[quoted - 1].kind == "attributed_position":
         bound = (number, quoted)
     match slot:
         case "text":
@@ -176,6 +179,8 @@ def shipped_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> t
     follower = next((found for found in episode.cuts if found.prerequisite == cut.id and found.code is not None), None)
     if shipped is None or follower is None or follower.code is None:
         return shipped
+    if revised_in_review(cut, episode.cuts):
+        return revised_template(shipped, first_observed(episode, claims, follower.code.reviewed))
     fix = episode.version(follower.subject)
     later = first_observed(episode, claims, follower.code.reviewed)
     if fix is None or fix.kind != "pull" or later is None:
@@ -186,6 +191,29 @@ def shipped_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> t
         return shipped
     sentence = shipped[0]
     return (DraftSentence(template=f"{sentence.template.removesuffix('.')}; after {{pr:{fix.native_id}}}, {phrase}.", claims=(*sentence.claims, number)),)
+
+
+def revised_template(shipped: tuple[DraftSentence, ...], later: tuple[Probe, Observation, int] | None) -> tuple[DraftSentence, ...]:
+    """The accept response for a change its review corrected: what shipping it as it stood gave, then what the same
+    test gave once the change was revised."""
+    if later is None:
+        return shipped
+    probe, observation, number = later
+    phrase = later_phrase(probe, observation)
+    if phrase is None:
+        return shipped
+    sentence = shipped[0]
+    return (sentence, DraftSentence(template=f"Once the change was revised, {phrase}.", claims=(number,)))
+
+
+def request_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...]) -> tuple[DraftSentence, ...] | None:
+    """The request response: what the revised change does when the request was met before the merge, else what the code
+    before the change did until it was."""
+    assert cut.code is not None
+    revision = revising_cut(cut, episode.cuts)
+    if revision is not None and revision.code is not None:
+        return observed_template(episode, claims, revision.code.reviewed, "With the change revised")
+    return observed_template(episode, claims, cut.code.teaching_base, "Until the request was met")
 
 
 def said_by(claim: Claim) -> str:
@@ -219,7 +247,8 @@ def reported_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...], lim
 def response_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...], role: str, limit: int) -> tuple[DraftSentence, ...] | None:
     """An option's response from what was observed for the code that option stands for, so a templated response still
     states the option's cost: the change's head and the consequence for accept, the report the change closed for
-    keep_existing, else its base, the base for a request until it is met, and the partial version for accept_narrower."""
+    keep_existing, else its base, the base for a request until it is met or the revised change when it was met before the
+    merge, and the partial version for accept_narrower."""
     assert cut.code is not None
     match role:
         case "accept":
@@ -229,19 +258,27 @@ def response_template(episode: Episode, cut: Cut, claims: tuple[Claim, ...], rol
         case "accept_narrower":
             return observed_template(episode, claims, episode.narrower, "In the narrower version")
         case "request":
-            return observed_template(episode, claims, cut.code.teaching_base, "Until the request was met")
+            return request_template(episode, cut, claims)
         case _:
             return None
 
 
 def end_state_template(episode: Episode, claims: tuple[Claim, ...]) -> tuple[DraftSentence, ...] | None:
-    """The sentence a chain that held ends on: what the first discriminating probe still returned at the newest change
-    to the function, bound to that observation."""
-    if episode.end != "held" or episode.newest is None:
-        return None
+    """The sentence code ends a journey on, bound to one observation: what the first discriminating probe still returned
+    at the newest change to the function for a chain that held, or in the merged version for a change its review
+    corrected."""
+    if episode.end == "held" and episode.newest is not None:
+        return ending_at(episode, claims, episode.newest, "At the newest change to the function")
+    merged = next((found for cut in episode.cuts if (found := revising_cut(cut, episode.cuts)) is not None), None)
+    if merged is not None and merged.code is not None:
+        return ending_at(episode, claims, merged.code.reviewed, "In the merged version")
+    return None
+
+
+def ending_at(episode: Episode, claims: tuple[Claim, ...], revision: str, opening: str) -> tuple[DraftSentence, ...] | None:
     for probe_id in episode.discriminating:
         probe = next((found for found in episode.probes if found.id == probe_id), None)
-        observation = next((item for item in episode.observations if item.probe_id == probe_id and item.revision == episode.newest), None)
+        observation = next((item for item in episode.observations if item.probe_id == probe_id and item.revision == revision), None)
         if probe is None or observation is None:
             continue
         claim = next((found for found in claims if found.kind == "observation" and observation.id in found.observations), None)
@@ -250,5 +287,5 @@ def end_state_template(episode: Episode, claims: tuple[Claim, ...]) -> tuple[Dra
             continue
         number = claim_number(claims, claim.id)
         assert number is not None
-        return (DraftSentence(template=f"At the newest change to the function, {phrase}.", claims=(number,)),)
+        return (DraftSentence(template=f"{opening}, {phrase}.", claims=(number,)),)
     return None

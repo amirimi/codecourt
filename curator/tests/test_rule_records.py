@@ -31,6 +31,7 @@ HEADINGS = {
     "prose": "### Prose",
     "catalogue": "### The catalogue",
     "family": "### The lineage family",
+    "revised": "### The revised family",
     "adapter": "### The adapter: `codecourt_case`",
 }
 NAMED_IN_CODE = re.compile(r"""(?:verdict\(|GateResult\(id=)["']([A-Z][0-9]+)["']""")

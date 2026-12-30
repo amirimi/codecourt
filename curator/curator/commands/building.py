@@ -21,16 +21,17 @@ from curator.commands.wiring import (
     suite_tools,
     table_builder,
 )
-from curator.domain.budget import BudgetExhausted
-from curator.domain.consequence import Consequence, Finding, Held, NoConsequence, PairSpan, trajectories
-from curator.domain.contracts import Seed
-from curator.domain.corrections import parsed_key
+from curator.domain.budget import BudgetExhausted, Meter
+from curator.domain.consequence import Consequence, Finding, Held, NoConsequence, PairSpan, Revised, revision_of, trajectories
+from curator.domain.contracts import PullSnapshot, Seed
+from curator.domain.corrections import ReviewKey, parsed_key, review_key
 from curator.domain.lineage import Lineage
+from curator.domain.outcome import Abstain
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile, Source
 from curator.domain.selection import HELD_CEILING, OUTLIVED_AFTER, Remark, judgement, outlived, room_for_held
 from curator.domain.table import barren
-from curator.services.assemble import owning_pull
+from curator.services.assemble import owning_pull, pull_revisions
 from curator.services.build import Pipeline, SandboxPartials, build
 from curator.services.compose.session import Composer, load_prompts
 from curator.services.fetch import SourceDeferred
@@ -39,27 +40,30 @@ from curator.services.lineage import lineages
 from curator.services.observe import PackageFiles
 from curator.services.ports import GitObjects
 from curator.services.report import report_lines
+from curator.services.remarks import pull_comments
 from curator.services.search import pair_lineage
-from curator.services.table import chain_text
+from curator.services.table import ReviewedCommits, chain_text, review_table
 from curator.services.tests_tier import SuiteTools, second_tier
 
 
-def seeding_commits(finding: Finding) -> tuple[str, str | None]:
-    """The commit whose pull request seeds the build, and the consequence: the fix or revert for a change a later one
-    corrected, the change itself for one that held."""
+def seeding_pull(pipeline: Pipeline, finding: Finding) -> tuple[int | None, str | None]:
+    """The pull request that seeds the build, and the consequence: the fix or revert for a change a later one
+    corrected, the change itself for one that held, and the change's own merged head for one revised in its review."""
+    repository = pipeline.profile.repository
     match finding.change:
         case Consequence():
-            return finding.change.consequence, finding.change.consequence
+            return owning_pull(pipeline.sources, repository, finding.change.consequence), finding.change.consequence
         case Held():
-            return finding.change.cut, None
+            return owning_pull(pipeline.sources, repository, finding.change.cut), None
+        case Revised():
+            return finding.change.pull, finding.change.revision
 
 
 def seed_for(pipeline: Pipeline, finding: Finding) -> Seed | None:
     """The seed of one behaviour change: the consequence's pull request, or the change's own when it held, or None
     when that commit belongs to none."""
     repository = pipeline.profile.repository
-    commit, consequence = seeding_commits(finding)
-    number = owning_pull(pipeline.sources, repository, commit)
+    number, consequence = seeding_pull(pipeline, finding)
     if number is None:
         return None
     found = pipeline.sources.pull(repository, number)
@@ -105,6 +109,7 @@ class Building:
     suite: SuiteTools
     tree: Path
     remaining: float
+    run_id: str
 
 
 def held_last(result: Consequence | Held | NoConsequence) -> bool:
@@ -113,13 +118,17 @@ def held_last(result: Consequence | Held | NoConsequence) -> bool:
 
 def build_function(adapters: Adapters, profile_key: str, function: str, tree: Path, remaining: float, run_id: str) -> FunctionReport:
     """One function's table, then a build for each behaviour change that was fixed or reverted, then for each that
-    held, while the catalogue has room for one. A pair's held changes build nothing."""
+    held, while the catalogue has room for one. A pair's held changes build nothing. A key that names a review comment
+    builds the change that comment was written on."""
     policy, profile = policy_and_profile(profile_key)
     store, git = adapters.store, adapters.git
-    found, pair = function_lineage(git, profile.source, function)
+    review = review_key(function)
     sandbox = RecordedSandbox(inner=adapters.inner, store=store, run_id=run_id, harness=harness_sha256(adapters.target.checkout.harness()))
     suite = suite_tools(store, run_id, policy, profile, adapters.tests)
-    building = Building(adapters=adapters, policy=policy, profile=profile, model=recorded_model(store, policy, run_id, adapters.live), sandbox=sandbox, suite=suite, tree=tree, remaining=remaining)
+    building = Building(adapters=adapters, policy=policy, profile=profile, model=recorded_model(store, policy, run_id, adapters.live), sandbox=sandbox, suite=suite, tree=tree, remaining=remaining, run_id=run_id)
+    if review is not None:
+        return build_review_key(building, function, review)
+    found, pair = function_lineage(git, profile.source, function)
     table = table_builder(store, policy, profile, git, sandbox, suite, run_id, adapters.stopwatch).build(found, profile.window.since)
     report = FunctionReport(function=function, barren=barren(table))
     for result in sorted(trajectories(table, found, policy.lineage.chain, pair), key=held_last):
@@ -156,6 +165,59 @@ def function_lineage(git: GitObjects, source: Source, function: str) -> tuple[Li
     return found, None
 
 
+def building_pipeline(building: Building, meter: Meter) -> Pipeline:
+    adapters = building.adapters
+    return pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, building.policy, building.profile, meter, building.tree, adapters.target, adapters.closed, adapters.now)
+
+
+def reviewed_commits(git: GitObjects, pull: PullSnapshot, seen: str) -> ReviewedCommits | Abstain:
+    """The commits a review's table compares, or why one of them cannot be read."""
+    revisions = pull_revisions(git, pull)
+    if isinstance(revisions, Abstain):
+        return revisions
+    merge, commit = git.commit(revisions.merge), git.commit(seen)
+    assert merge is not None, "the pull request's revisions were read from its merge"
+    base = None
+    if commit is not None:
+        base = git.merge_base(seen, merge.parents[0])
+    if base is None:
+        return Abstain(reason="source_gap", stage="review", detail=f"the reviewed commit {seen} or its merge base is missing")
+    return ReviewedCommits(base=base, seen=seen, head=revisions.head, head_base=revisions.base)
+
+
+def reviewed_change(building: Building, pipeline: Pipeline, key: ReviewKey) -> Finding | Abstain:
+    """The change a review comment was written on, with its table, or why the comment gives no build."""
+    pull = pipeline.sources.pull(pipeline.profile.repository, key.pull).pull
+    if pull is None or pull.merged_at is None:
+        return Abstain(reason="source_gap", stage="review", detail=f"pull request {key.pull} was not merged or cannot be read")
+    seen = next((comment.original_commit_id for _, comment in pull_comments(pipeline.sources, pipeline.store, pull) if comment.id == key.remark), None)
+    if seen is None:
+        return Abstain(reason="source_gap", stage="review", detail=f"pull request {key.pull} has no review comment {key.remark} with a commit")
+    commits = reviewed_commits(pipeline.git, pull, seen)
+    if isinstance(commits, Abstain):
+        return commits
+    adapters = building.adapters
+    builder = table_builder(adapters.store, building.policy, building.profile, adapters.git, building.sandbox, building.suite, building.run_id, adapters.stopwatch)
+    table = review_table(builder, key.path, key.member, commits)
+    revised = revision_of(table, key.pull, key.remark)
+    if revised is None:
+        return Abstain(reason="no_discriminating_probe", stage="review", detail=f"none of {len(table.rows)} tests flips at {seen[:8]} and passes as merged")
+    return Finding(lineage=Lineage(path=key.path, member=key.member, changes=()), table=table, change=revised)
+
+
+def build_review_key(building: Building, function: str, key: ReviewKey) -> FunctionReport:
+    """The build of one change as a reviewer saw it."""
+    report = FunctionReport(function=function, barren=None)
+    meter = meter_within(building.policy, building.remaining, building.adapters.stopwatch)
+    found = reviewed_change(building, building_pipeline(building, meter), key)
+    if isinstance(found, Abstain):
+        report.note(f"pr{key.pull}", found.reason, found.detail)
+        return report
+    report.note(found.change.cut, found.change.kind, f"{len(found.change.flipped_at_cut)} rows flipped and pass as merged")
+    build_change(building, report, found)
+    return report
+
+
 def build_change(building: Building, report: FunctionReport, finding: Finding) -> None:
     """One change's build, unless the run's money is spent, its seed has no merged pull request, or it held without a
     judgement worth testing or room in the repository's catalogue."""
@@ -166,7 +228,7 @@ def build_change(building: Building, report: FunctionReport, finding: Finding) -
         return
     adapters, policy, profile = building.adapters, building.policy, building.profile
     meter = meter_within(policy, left, adapters.stopwatch)
-    pipeline = pipeline_over(adapters.store, adapters.http, adapters.token, adapters.git, building.sandbox, building.suite, building.model, policy, profile, meter, building.tree, adapters.target, adapters.closed, adapters.now)
+    pipeline = building_pipeline(building, meter)
     seed = admitted_seed(pipeline, report, finding, building.tree)
     if seed is None:
         return

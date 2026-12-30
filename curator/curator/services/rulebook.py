@@ -17,7 +17,7 @@ from curator.domain.rules import RULES, Rule, RuleGroup, rule
 MARKER = re.compile(r"^<!-- rules (list|bullets|table): ([^>]+) -->$", re.MULTILINE)
 CONTINUATION = "\n  "
 PROMPTS = ("frame", "review_blind", "reveal", "review_reveal", "editorial")
-GATE_GROUPS: tuple[RuleGroup, ...] = ("central_claim", "sources", "code", "time", "prose", "catalogue", "family", "adapter")
+GATE_GROUPS: tuple[RuleGroup, ...] = ("central_claim", "sources", "code", "time", "prose", "catalogue", "family", "revised", "adapter")
 TABLE_HEAD = "| Gate | Rule | By |\n| --- | --- | --- |"
 
 
@@ -63,7 +63,7 @@ def enforced_by(found: Rule) -> str:
 
 def gate_table(group: RuleGroup) -> str:
     match group:
-        case "central_claim" | "sources" | "code" | "time" | "prose" | "catalogue" | "family" | "adapter":
+        case "central_claim" | "sources" | "code" | "time" | "prose" | "catalogue" | "family" | "revised" | "adapter":
             rows = [f"| {found.id} | {found.requires} | {enforced_by(found)} |" for found in RULES if found.group == group]
             return "\n".join([TABLE_HEAD, *rows])
         case "blind_review" | "second_review" | "editorial":

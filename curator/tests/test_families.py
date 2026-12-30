@@ -64,8 +64,8 @@ def stub_plan(decisions: tuple[Decision, ...]) -> JourneyPlan:
     )
 
 
-def test_the_registry_holds_the_lineage_family_with_its_consequence_cut_and_the_held_family_without_one():
-    assert REGISTRY.keys() == ("lineage", "held")
+def test_the_registry_holds_each_family_with_its_builders_cut_rules_and_gates():
+    assert REGISTRY.keys() == ("lineage", "held", "revised")
     family = REGISTRY.get("lineage")
     assert family is not None
     assert family.evidence == ("table", "report")
@@ -77,8 +77,13 @@ def test_the_registry_holds_the_lineage_family_with_its_consequence_cut_and_the_
     assert not {"E4", "E6", "E7", "E8"} & set(held.gates)
     assert [found.key for found in REGISTRY.seeded_by("fixed")] == ["lineage"] == [found.key for found in REGISTRY.seeded_by("reverted")]
     assert [found.key for found in REGISTRY.seeded_by("held")] == ["held"]
-    assert REGISTRY.seeded_by("changed_again") == ()
     assert "bug" in family.outcome_words
+    revised = REGISTRY.get("revised")
+    assert revised is not None
+    assert (revised.evidence, revised.cut_rule, revised.consequence_rule) == (("review",), "reviewed_commit", "revision")
+    assert [role.key for role in revised.option_roles if role.required] == ["accept", "keep_existing", "request"]
+    assert {"V1", "V2"} <= set(revised.gates) and not {"V1", "V2"} & {*family.gates, *held.gates}
+    assert [found.key for found in REGISTRY.seeded_by("revised")] == ["revised"]
 
 
 def test_a_stub_family_resting_on_an_attributed_position_registers_without_touching_any_stage():

@@ -5,7 +5,7 @@ referenced by name and resolved through the services that hold them."""
 
 from __future__ import annotations
 
-from curator.domain.contracts import FamilySpec, OptionRole, Trajectory
+from curator.domain.contracts import FamilySpec, OptionRole, Seeding
 
 
 LINEAGE_ROLES = (
@@ -55,6 +55,47 @@ HELD = FamilySpec(
 )
 
 
+REVISED_ROLES = (
+    OptionRole(key="accept", response_claims=frozenset({"observation", "attributed_position", "recorded_fact"}), required=True),
+    OptionRole(key="keep_existing", response_claims=frozenset({"observation", "attributed_position", "recorded_fact"}), required=True),
+    OptionRole(key="request", response_claims=frozenset({"observation", "attributed_position", "recorded_fact"}), required=True),
+)
+
+REVISED = FamilySpec(
+    key="revised",
+    title="A change its review corrected before it merged",
+    seeds_from=frozenset({"revised"}),
+    central_claim_kinds=frozenset({"observation"}),
+    evidence=("review",),
+    cut_rule="reviewed_commit",
+    consequence_rule="revision",
+    skeleton="revised_then_merged",
+    option_roles=REVISED_ROLES,
+    gates=("E1", "E2", "E3", "E5", "E7", "R1", "V1", "V2"),
+    outcome_words=FAILURE_WORDS,
+    lesson=(
+        "A reviewer saw what the change did before it merged, and the author revised it. The payoff states what to check "
+        "in a change of this kind, drawn from the central claim, the behaviour at the commit the reviewer saw."
+    ),
+    framing=(
+        "The change is still open. The reader sees it as it stood in its review, before it merged. The accept option "
+        "merges it exactly as it stands. The request option refuses to merge this version and sends it back to its "
+        "author for changes, with grounding counterfactual. It is a firm position: this version does not merge. Its "
+        "detail names every function this change edits as what goes back, and never one alone when there are more. It "
+        "never says what is missing, what goes wrong or which case is affected, because finding that is the reader's "
+        "task. Cite it to edited lines that carry no `=` mark."
+    ),
+    telling=(
+        "The first beat tells the reviewer's comment. It says what the comment describes, bound to the attributed claims "
+        "it quotes, and what the test gave at the commit the reviewer saw, bound to that observation. The project took "
+        "the request option. The request response states what the revised change does, from the observation at the head "
+        "as merged. The accept response states what merging it as it stood would have shipped, from the observation at "
+        "the commit the reviewer saw. The keep_existing response states what keeping the old code leaves, from the "
+        "description of the pull request, the issue it closes or an observation at the base."
+    ),
+)
+
+
 class FamilyRegistry:
     """The families the curator knows, by key. Registering a family adds a record and changes no stage."""
 
@@ -72,9 +113,9 @@ class FamilyRegistry:
     def with_family(self, family: FamilySpec) -> FamilyRegistry:
         return FamilyRegistry((*self.families.values(), family))
 
-    def seeded_by(self, trajectory: Trajectory) -> tuple[FamilySpec, ...]:
-        """The families a change of this trajectory seeds."""
-        return tuple(family for family in self.families.values() if trajectory in family.seeds_from)
+    def seeded_by(self, seeding: Seeding) -> tuple[FamilySpec, ...]:
+        """The families a change with this history seeds."""
+        return tuple(family for family in self.families.values() if seeding in family.seeds_from)
 
 
-REGISTRY = FamilyRegistry((LINEAGE, HELD))
+REGISTRY = FamilyRegistry((LINEAGE, HELD, REVISED))

@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from curator.adapters.github_payloads import ApiReviewComment
 from curator.domain.budget import BudgetExhausted, Meter
 from curator.domain.consequence import Finding
 from curator.domain.contracts import (
@@ -48,19 +47,19 @@ from curator.domain.evidence_text import text_key
 from curator.domain.families import FamilyRegistry
 from curator.domain.gates.catalogue import catalogued
 from curator.domain.observed import target_path, unrepeated
-from curator.domain.offers import Anchor
 from curator.domain.outcome import Abstain
 from curator.domain.plan import SKELETONS
 from curator.domain.policy import Policy, enablement
 from curator.domain.profile import Profile
-from curator.services.assemble import assemble, derive_outcomes, pull_revisions
+from curator.services.assemble import assemble, derive_outcomes
 from curator.services.briefs import Material
 from curator.services.compose.plan import material_claims, plan
 from curator.services.compose.session import Composer
-from curator.services.cuts import cut, gather_code
+from curator.services.cuts import chosen_cut, cut_facts, gather_code, own_files, recorded_cut
 from curator.services.evaluate import editorial_read, signals
 from curator.services.observe import PackageFiles
 from curator.services.ports import CaseAdapter, GitObjects, Model, ModelFailed, ProbeRun, Sandbox, SourceReader, Store
+from curator.services.remarks import remark_anchors
 from curator.services.validate import first_failure, validate
 from curator.services.tests_tier import SecondTier, SuiteTools, observe_probes, second_tier
 from curator.services.write import write
@@ -138,16 +137,18 @@ def cut_on(pipeline: Pipeline, episode: Episode, family: FamilySpec, rule: str, 
     found = pipeline.sources.pull(pipeline.profile.repository, number)
     if found.pull is None:
         return episode, Abstain(reason="source_gap", stage="cut", detail=f"pull request {number} is {found.status}")
-    revisions = pull_revisions(pipeline.git, found.pull)
-    if isinstance(revisions, Abstain):
-        return episode, revisions
-    teaching = revisions.base
+    facts = cut_facts(episode, found.pull, prerequisite, pipeline.git)
+    if isinstance(facts, Abstain):
+        return episode, facts
+    choice = chosen_cut(rule, facts)
+    compared = choice.code
     if prerequisite is not None and prerequisite.code is not None:
-        teaching = prerequisite.code.reviewed
-    candidate = CodeRevisions(reviewed=revisions.head, base=revisions.base, teaching_base=teaching)
-    episode = observed_at(pipeline, episode, (candidate.base, candidate.teaching_base, candidate.reviewed), tier)
-    episode = code_versions(pipeline, episode, candidate, gather_code(pipeline.git, candidate, (), pipeline.profile))
-    return episode, cut(episode, family, rule, found.pull, prerequisite, pipeline.git, pipeline.adapter.capacity(), pipeline.profile)
+        compared = compared.model_copy(update={"teaching_base": prerequisite.code.reviewed})
+    within = own_files(found.pull, facts)
+    episode = observed_at(pipeline, episode, (compared.base, compared.teaching_base, compared.reviewed), tier)
+    episode = code_versions(pipeline, episode, compared, gather_code(pipeline.git, compared, (), pipeline.profile, within))
+    inputs = gather_code(pipeline.git, choice.code, (), pipeline.profile, within)
+    return episode, recorded_cut(episode, family, facts, choice, found.pull, inputs)
 
 
 def observed_at(pipeline: Pipeline, episode: Episode, revisions: tuple[str, ...], tier: SecondTier | None) -> Episode:
@@ -276,24 +277,7 @@ def material_for(pipeline: Pipeline, episode: Episode, record: Cut, family: Fami
         return excerpts
     tests = {path: code.blob(path, record.code.reviewed) or "" for path in code.tests}
     hunks, bases = shown_change(code, record.code, excerpts)
-    return Material(episode=episode, cut=record, family=family, excerpts=excerpts, texts={**texts, **excerpts.texts}, tests=tests, project=pipeline.profile.project, hunks=hunks, bases=bases, anchors=remark_anchors(pipeline.store, episode))
-
-
-def remark_anchors(store: Store, episode: Episode) -> dict[str, Anchor]:
-    """Where each review comment of the episode sits in its change, read from the page it was stored from."""
-    anchors: dict[str, Anchor] = {}
-    for version in episode.versions:
-        if version.kind != "review_comment":
-            continue
-        page = json.loads(store.get_object(version.object_sha256))
-        items = page
-        if isinstance(page, dict):
-            items = [page]
-        for item in items:
-            comment = ApiReviewComment.model_validate(item)
-            if str(comment.id) == version.native_id:
-                anchors[version.id] = Anchor(path=comment.path, line=comment.line)
-    return anchors
+    return Material(episode=episode, cut=record, family=family, excerpts=excerpts, texts={**texts, **excerpts.texts}, tests=tests, project=pipeline.profile.project, hunks=hunks, bases=bases, anchors=remark_anchors(pipeline.store, episode.versions))
 
 
 def claims_of(material: Material) -> tuple[Claim, ...]:
@@ -465,7 +449,7 @@ def code_for(pipeline: Pipeline, seeded: Seeded, record: Cut) -> CodeInputs:
     if found is not None:
         return found
     assert record.code is not None, "a cut that shows code compares revisions"
-    found = gather_code(pipeline.git, record.code, compared_revisions(record, seeded.episode.cuts) or (), pipeline.profile)
+    found = gather_code(pipeline.git, record.code, compared_revisions(record, seeded.episode.cuts) or (), pipeline.profile, None)
     seeded.episode = code_versions(pipeline, seeded.episode, record.code, found)
     seeded.codes[record.id] = found
     return found

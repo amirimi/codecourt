@@ -3,7 +3,7 @@ section 8 records it, so a change is corrected when a merged change corrects it 
 
 from __future__ import annotations
 
-from curator.domain.contracts import Episode, RelationshipKind
+from curator.domain.contracts import Cut, Episode, RelationshipKind
 
 
 def correcting_changes(episode: Episode, subject: str, kind: RelationshipKind) -> tuple[str, ...]:
@@ -16,3 +16,13 @@ def correcting_changes(episode: Episode, subject: str, kind: RelationshipKind) -
         if item.kind == kind and item.state == "corroborated" and item.source in merged and (item.target == subject or item.target in introduced)
     }
     return tuple(sorted(found))
+
+
+def revising_cut(cut: Cut, cuts: tuple[Cut, ...]) -> Cut | None:
+    """The later cut of the same pull request that assumes this one, when the change shown was revised before it
+    merged."""
+    return next((other for other in cuts if other.prerequisite == cut.id and other.subject == cut.subject), None)
+
+
+def revised_in_review(cut: Cut, cuts: tuple[Cut, ...]) -> bool:
+    return revising_cut(cut, cuts) is not None

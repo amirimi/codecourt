@@ -339,8 +339,7 @@ def templated_reveal(session: Session, skeleton: Skeleton, claims: tuple[Claim, 
 
 
 def with_end_state(material: Material, skeleton: Skeleton, claims: tuple[Claim, ...], answer: RevealAnswer) -> RevealAnswer:
-    """The answer with the last beat's aside set to the chain's end state when the chain held, written by code from
-    the observation at the newest change to the function."""
+    """The answer with the last beat's aside set to the sentence code ends the journey on, when it has one."""
     sentence = end_state_template(material.episode, claims)
     told = skeleton.told()
     if sentence is None or not told:

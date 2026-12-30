@@ -20,6 +20,7 @@ from curator.domain.observed import executed
 from curator.domain.offers import Anchor, Remark
 from curator.domain.plan import Skeleton
 from curator.domain.placeholders import PlaceholderContext, event_labels, labelled_events
+from curator.domain.relations import revised_in_review
 from curator.domain.release_notes import release_section
 
 
@@ -193,6 +194,13 @@ def premise_line(material: Material) -> str:
     return "Reader's premise: the reader has met no failure. Nothing may name one."
 
 
+def title_line(material: Material) -> str:
+    """The change's title and the moment it is read at, which for a change revised in its review comes before the merge."""
+    if revised_in_review(material.cut, material.episode.cuts):
+        return f"The change's title while it was under review: {material.cut.subject_title}"
+    return f"The change's title when it was merged: {material.cut.subject_title}"
+
+
 def opening_quotes(material: Material, skeleton: Skeleton) -> list[str]:
     """The report a reader meets at entry, as the quoted paragraphs."""
     found = []
@@ -240,9 +248,10 @@ def frame_brief(material: Material, limits: SlotLimits, skeleton: Skeleton, hunk
     context = frame_context(material)
     parts = [
         "<request>",
-        f"Repository: {material.episode.profile}. The change's title when it was merged: {material.cut.subject_title}",
+        f"Repository: {material.episode.profile}. {title_line(material)}",
         *option_lines(skeleton.roles, hunks),
         premise_line(material),
+        *framing_lines(material.family),
         f"Words you must not use before the decision, nor their other forms: {', '.join(material.family.outcome_words)}",
         f"Excerpt labels for cites: {labels_text(material)}",
         f"Placeholders you may use: {', '.join([f'{{pr:{n}}}' for n in sorted(context.pulls)] + [f'{{issue:{n}}}' for n in sorted(context.issues)]) or 'none'}",
@@ -385,6 +394,19 @@ def lesson_lines(family: FamilySpec) -> list[str]:
     return ["Payoff:", family.lesson]
 
 
+def framing_lines(family: FamilySpec) -> list[str]:
+    """What the family's opening needs said, for a family whose decision differs from the shared prompt's."""
+    if family.framing is None:
+        return []
+    return ["This decision:", family.framing]
+
+
+def telling_lines(family: FamilySpec) -> list[str]:
+    if family.telling is None:
+        return []
+    return ["The beats and responses:", family.telling]
+
+
 def review_lesson(family: FamilySpec) -> list[str]:
     if family.lesson is None:
         return []
@@ -405,6 +427,7 @@ def reveal_brief(material: Material, skeleton: Skeleton, claims: tuple[Claim, ..
         "Limits:",
         limits_text(limits, SLOTS_AFTER),
         *lesson_lines(material.family),
+        *telling_lines(material.family),
         "</request>",
         f"## What the reader saw before deciding\n\nTopic: {answer.topic}\n\nSituation: {answer.situation}\n\nContext: {answer.context}",
         "## The code, lines a discriminating probe executed marked `>`",

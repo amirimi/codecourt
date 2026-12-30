@@ -99,6 +99,7 @@ OutcomeKind = Literal[
     "merged",
     "merged_then_fixed",
     "merged_then_reverted",
+    "revised_before_merge",
     "closed_by_maintainer",
     "superseded",
     "abandoned",
@@ -107,6 +108,7 @@ OUTCOME_KINDS: tuple[OutcomeKind, ...] = (
     "merged",
     "merged_then_fixed",
     "merged_then_reverted",
+    "revised_before_merge",
     "closed_by_maintainer",
     "superseded",
     "abandoned",
@@ -316,6 +318,8 @@ class Record:
                 return "Merged, then fixed"
             case "merged_then_reverted":
                 return "Merged, then reverted"
+            case "revised_before_merge":
+                return "Revised before merge"
             case "closed_by_maintainer":
                 return "Closed by a maintainer without merging"
             case "superseded":

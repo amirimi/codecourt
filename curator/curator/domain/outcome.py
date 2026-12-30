@@ -18,6 +18,7 @@ GateId = Literal[
     "K1",
     "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8",
     "R1",
+    "V1", "V2",
     "L0", "L1", "L2", "L3", "L4",
 ]
 StopReason = Literal[

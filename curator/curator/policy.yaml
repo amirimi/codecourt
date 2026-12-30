@@ -30,6 +30,7 @@ budget:
 families:
   lineage: {enabled: true}
   held: {enabled: true}
+  revised: {enabled: false}
 document_hosts: [docs.python.org, peps.python.org, datatracker.ietf.org, www.rfc-editor.org]
 use:
   repository_code: excerpt
