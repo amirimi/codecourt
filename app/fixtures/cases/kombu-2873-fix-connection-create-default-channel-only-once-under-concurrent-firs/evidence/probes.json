@@ -1,0 +1,39 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_0c2a8502aecc794f",
+      "target": "t/unit/test_connection.py::test_Connection::test_revive_when_default_channel_is_same_channel"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "82619ff1bf141193c72fd412bc3494dbac3d58b2",
+      "files": {
+        "connection.before.py": "b0b9210c9bd48b1bcfec18878c69e2bb43cb581c49d41bc0ac1bf86d40939229"
+      },
+      "results": {
+        "pt_0c2a8502aecc794f": {
+          "outcome": "passed",
+          "exception": null,
+          "detail": null,
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "1c9cef9aae88c3d998ce9c02f76d57c926c1d014",
+      "files": {
+        "connection.after.py": "4e277a3edc0a0a54879ebf3a8ffafc3612395e0ee998a0f50652863933adaa00"
+      },
+      "results": {
+        "pt_0c2a8502aecc794f": {
+          "outcome": "failed",
+          "exception": "AssertionError",
+          "detail": "assert None is <t.mocks.Channel object at 0x?>",
+          "repeats": 2
+        }
+      }
+    }
+  }
+}

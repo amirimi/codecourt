@@ -100,6 +100,9 @@ journeys:
   pydantic-models-3:
     title: "Constructing a Pydantic model with aliases: model_construct"
     description: "Review one change from pydantic about model_construct and validation_alias, then say whether you would approve how values are matched to fields."
+  kombu-messages-2:
+    title: "Locking a Connection default channel: review a kombu change"
+    description: "Review one change from the kombu project that adds a lock around default channel creation, then choose to merge it, keep it lock-free or send it back."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -240,4 +243,8 @@ cases:
   pydantic-9144-fix-model-construct-with-validation-alias:
     title: "Pydantic PR 9144: model_construct with validation_alias"
     description: "This change makes model_construct read a field's value under its validation_alias, not only the alias or field name. Decide if the new branch is correct."
+    published: 2026-12-30
+  kombu-2873-fix-connection-create-default-channel-only-once-under-concurrent-firs:
+    title: "Kombu PR 2873: lock around default_channel creation"
+    description: "This change adds a lock so default_channel creates its channel only once when threads first access it together. Decide if the lock in revive is safe."
     published: 2026-12-30

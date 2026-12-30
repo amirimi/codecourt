@@ -27,3 +27,4 @@ journeys:
 - sphinx-builds-2
 - pydantic-models-2
 - pydantic-models-3
+- kombu-messages-2

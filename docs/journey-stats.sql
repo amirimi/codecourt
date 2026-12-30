@@ -143,7 +143,8 @@ WITH members (journey_key, case_key) AS (
         ('prometheus-metrics', 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory'),
         ('sphinx-builds-2', 'sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati'),
         ('pydantic-models-2', 'pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types'),
-        ('pydantic-models-3', 'pydantic-9144-fix-model-construct-with-validation-alias')
+        ('pydantic-models-3', 'pydantic-9144-fix-model-construct-with-validation-alias'),
+        ('kombu-messages-2', 'kombu-2873-fix-connection-create-default-channel-only-once-under-concurrent-firs')
 ),
 journeys AS (
     SELECT journey_key, COUNT(*) AS cases FROM members GROUP BY journey_key
@@ -213,7 +214,8 @@ WITH positions (journey_key, position, case_key) AS (
         ('prometheus-metrics', 1, 'prometheus-12647-scraping-limit-detail-on-dropped-targets-to-save-memory'),
         ('sphinx-builds-2', 1, 'sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati'),
         ('pydantic-models-2', 1, 'pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types'),
-        ('pydantic-models-3', 1, 'pydantic-9144-fix-model-construct-with-validation-alias')
+        ('pydantic-models-3', 1, 'pydantic-9144-fix-model-construct-with-validation-alias'),
+        ('kombu-messages-2', 1, 'kombu-2873-fix-connection-create-default-channel-only-once-under-concurrent-firs')
 )
 SELECT
     p.journey_key,

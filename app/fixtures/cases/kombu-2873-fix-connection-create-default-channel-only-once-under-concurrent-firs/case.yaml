@@ -1,0 +1,91 @@
+key: kombu-2873-fix-connection-create-default-channel-only-once-under-concurrent-firs
+repository: celery/kombu
+language: Python
+title: 'fix(connection): create default_channel only once under concurrent first access'
+topic: Default channel lock
+lesson: When a fix moves a reset under a lock, run the case where the new value is the one already stored. A reset that used
+  to be a no-op can silently drop a live resource.
+area: Connection
+situation: '`default_channel` checked `None` with no lock before `channel()`; the change adds a lock around it.'
+context: '`default_channel` is a property on `Connection` that returns one lazily created channel, after `_ensure_connection`
+  runs. `revive` clears that stored channel when the connection is re-established.'
+files:
+- path: kombu/connection.py
+  before: connection.before.py
+  after: connection.after.py
+views:
+- key: caller
+  label: Caller
+  path: kombu/connection.py
+  file: caller.py
+- key: tests
+  label: Tests
+  path: t/unit/test_connection.py
+  file: tests.py
+directions:
+- key: carry
+  label: Merge the lock as written
+  detail: Adds `_default_channel_lock`, used in `default_channel` and `revive`, plus a test.
+  echo: It would have let the second caller reuse the first channel, but `revive` would have cleared the current one. The
+    same-channel test failed there with None.
+- key: keep
+  label: Keep creation without a lock
+  detail: Keeps the `None` check then `self.channel()` in `default_channel`, with no lock.
+  echo: The old code passed the same-channel `revive` test at the base, but two threads could each create a channel. The issue
+    said one of them is orphaned.
+- key: hold
+  label: Send it back for changes
+  detail: Returns `__init__`, `revive` and `default_channel` to the author for changes.
+  echo: It would have waited for main's condition to be kept inside the lock, while the unlocked first access stayed live.
+    The head as merged passed the same-channel test.
+taken: hold
+unwind:
+- date: '2026-11-25'
+  kind: reviewed
+  tab: Review comment
+  title: Review found `revive` dropping the channel
+  text: 'The review on 25 November 2026 said that `revive` called with the current default channel drops the reference without
+    closing it. At that commit, `test_revive_when_default_channel_is_same_channel` failed with AssertionError: assert None
+    is a channel object.'
+  aside: The review said `ensure()` calls `revive` with the default channel after reconnecting.
+  sources:
+  - label: Review comment
+    url: https://github.com/celery/kombu/pull/2873#discussion_r4697675836
+    file: comment-4697675836.md
+    quote: Now `revive(conn.default_channel)` drops the reference without closing the channel. The next access to `conn.default_channel`
+      then opens a second channel, and the first one stays open with nothing on the connection pointing to it.
+  cites:
+  - path: kombu/connection.py
+    side: new
+    text: default_channel, self._default_channel = self._default_channel, None
+- date: '2026-11-30'
+  kind: merged
+  tab: Merged
+  title: Merged on 30 November 2026
+  text: Pull request 2873 was merged on 30 November 2026.
+  aside: In the merged version, the same test passed.
+  sources:
+  - label: Pull request 2873
+    url: https://github.com/celery/kombu/pull/2873
+    file: pull-2873.md
+    quote: 'Fixes #2869.'
+provenance:
+  kind: adapted
+  source_label: celery/kombu pull request 2873
+  source_url: https://github.com/celery/kombu/pull/2873
+  note: 'Cut from `kombu/connection.py` at 82619ff1 and 1c9cef9a. Shown: `__init__`, `__repr__`, `_info`, `as_uri`, `default_channel`,
+    `info`, `revive`, `import threading`. Shown by its changed lines, with marked gaps: `Connection.__init__`, `Connection.as_uri`,
+    `Connection.default_channel`.'
+record:
+  outcome: revised_before_merge
+  base: 82619ff1bf141193c72fd412bc3494dbac3d58b2
+  reviewed: 1c9cef9aae88c3d998ce9c02f76d57c926c1d014
+  checked_through: '2026-12-30'
+  review_notes: []
+  later:
+  - date: '2026-11-25'
+    summary: A reviewer comments on pull request 2873.
+    url: https://github.com/celery/kombu/pull/2873#discussion_r4697675836
+  - date: '2026-11-30'
+    summary: Pull request 2873 is merged.
+    url: https://github.com/celery/kombu/pull/2873
