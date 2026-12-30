@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import assert_never
 
-from curator.domain.contracts import Observation, Probe
+from curator.domain.contracts import Episode, Observation, Probe
 
 
 SIGNATURE_ERRORS = frozenset({"TypeError", "AttributeError", "NameError", "ImportError", "ModuleNotFoundError"})
@@ -40,6 +40,20 @@ def deciding(observation: Observation) -> bool:
 
 def same_value(left: Observation, right: Observation) -> bool:
     return (left.outcome, left.value, left.exception) == (right.outcome, right.value, right.exception)
+
+
+def repeated(observations: tuple[Observation, ...], repeats: int) -> tuple[Observation, ...]:
+    """The observations enough runs agreed on. One with fewer is unobserved, as it is in a table's cell."""
+    return tuple(observation for observation in observations if observation.repeats >= repeats)
+
+
+def unrepeated(episode: Episode, repeats: int) -> tuple[Observation, ...]:
+    """The discriminating probes' observations at the revisions the episode's cuts compare that too few runs agreed
+    on. Gate E2 and the case's evidence check refuse every journey that rests on one."""
+    compared = {revision for cut in episode.cuts if cut.code is not None for revision in (cut.code.base, cut.code.reviewed)}
+    depended = tuple(item for item in episode.observations if item.probe_id in episode.discriminating and item.revision in compared)
+    settled = repeated(depended, repeats)
+    return tuple(item for item in depended if item not in settled)
 
 
 def expanded(ranges: tuple[tuple[int, int], ...]) -> frozenset[int]:

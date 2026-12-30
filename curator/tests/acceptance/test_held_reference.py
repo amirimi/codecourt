@@ -35,7 +35,7 @@ from curator.domain.plan import SKELETONS, Skeleton
 from curator.domain.templates import end_state_template
 from curator.services.assemble import Assembled, assemble
 from curator.services.briefs import Material
-from curator.services.build import Pipeline, Seeded, code_for, episode_texts, make_cut, material_for
+from curator.services.build import Pipeline, Seeded, build_journey, code_for, episode_texts, make_cut, material_for
 from curator.services.compose.plan import material_claims
 from curator.services.fetch import SourceDeferred
 from curator.services.funnel import FunctionReport
@@ -115,6 +115,32 @@ def test_its_one_cut_is_a_plain_merge_and_its_skeleton_tells_no_report_or_correc
     assert central_claim(material.episode, material.cut, claims) is not None
     ending = end_state_template(material.episode, claims)
     assert ending is not None and ending[0].template.startswith("At the newest change to the function, ")
+
+
+def test_a_result_at_the_newest_change_that_too_few_runs_agreed_on_is_left_out_of_the_episode(held):
+    pipeline = held.pipeline
+    strict = pipeline.policy.model_copy(update={"sandbox": pipeline.policy.sandbox.model_copy(update={"repeats": 3})})
+    meter = Meter(limits=strict.budget, price=strict.price(), stopwatch=no_time)
+    assembled = assemble(held.seed, held.finding, (HELD,), pipeline.store, pipeline.sandbox, pipeline.sources, pipeline.git, pipeline.profile, strict, meter, pipeline.suite)
+    assert isinstance(assembled, Assembled)
+    revisions = {item.revision for item in assembled.episode.observations}
+    assert assembled.episode.newest not in revisions and FIX_HEAD in revisions
+
+
+def test_a_result_the_journey_rests_on_that_too_few_runs_agreed_on_stops_it_before_any_model_request(held):
+    seeded = Seeded(episode=held.episode, stopped={})
+    assert make_cut(held.pipeline, seeded, held.seed, HELD, None) is None
+    record = seeded.cuts[HELD.key]
+    code_for(held.pipeline, seeded, record)
+    probe = seeded.episode.discriminating[0]
+    observations = tuple(
+        item.model_copy(update={"repeats": 1}) if (item.probe_id, item.revision) == (probe, record.code.reviewed) else item
+        for item in seeded.episode.observations
+    )
+    episode = seeded.episode.model_copy(update={"observations": observations})
+    journey = build_journey(replace(held.pipeline, catalogue=tuple), episode, HELD, record, seeded.codes, None, frozenset())
+    assert journey.stopped is not None and (journey.stopped.reason, journey.stopped.stage) == ("E2", "compose")
+    assert journey.composition is None
 
 
 def test_the_evidence_gates_read_the_one_cut_as_both_the_change_and_what_it_is_compared_by(held):
