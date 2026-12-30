@@ -1274,7 +1274,7 @@ Building M0 to M2 against `main` at `0152ac25` changed the rules below. Each ent
 | 8 | A pair qualifies when either pull request edits any test, where the fix had to edit a test line naming the function | The name check dropped 165 of 783 mentions, because a test can reach a function through a public call. Over 21 repositories the pairs of pull requests rise from 80 to 216. Of 20 new ones drawn at random, 8 showed their correction in the sandbox |
 | 8 | A fix copied to another branch makes no pair when it copies the earlier change itself, or a fix that already makes the same pair | Over 21 repositories this drops 30 of 216 pairs of pull requests, 29 of them in aiohttp, and saves their sandbox time. A copy that holds the only link to the change it corrects still makes a pair |
 | 12 | `evidence/check.py` compares the message of a failing test as well as its outcome, and `probes.json` records it | Sphinx #12514 fails on both sides of its change with another message. The table counted that as a change, and the check compared outcomes alone and refused the case at L2 after the model had run |
-| 9, E2 | A result too few runs agreed on stops the build before the model at a cut's base or head, and is left out at the newest change | One run of Starlette #1422's test covered other lines than the next. E2 refused the case for it after the model had run |
+| 9, E2 | A result too few runs agreed on stops the build before the model at a cut's base or head, and is left out at the newest change | Starlette #1422's test gave its recorded result in one run of two. E2 refused the case for it after the model had run |
 
 ### Feasibility answers
 
