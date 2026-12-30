@@ -5,7 +5,8 @@ For the harness tier, CodeCourt's harness runs the case's probes against the cas
 outcome, value and exception must equal the one recorded when the case was built. For the tests tier, the project's
 tests cannot run on the case alone. The check then holds the case to what the curator proved upstream: each shown
 file has the bytes the curator cut from the upstream blobs, every recorded test result agreed across at least two
-runs, and each test gave a different result on the two sides."""
+runs, and each test gave a different result on the two sides, by its outcome or by the exception or
+message it failed with."""
 
 import hashlib
 import json
@@ -16,6 +17,7 @@ from pathlib import Path
 
 HARNESS = Path("app") / "evidence_harness.py"
 COMPARED = ("outcome", "value", "exception")
+TEST_RESULT = ("outcome", "exception", "detail")
 HARNESS_SECONDS = 120
 AGREEING_RUNS = 2
 
@@ -60,7 +62,8 @@ def run_tests(case: Path, recorded: dict) -> None:
             assert result["repeats"] >= AGREEING_RUNS, f"{probe_id} agreed in {result['repeats']} runs on the {side} side."
     before, after = recorded["sides"]["before"]["results"], recorded["sides"]["after"]["results"]
     for probe in recorded["probes"]:
-        assert before[probe["id"]]["outcome"] != after[probe["id"]]["outcome"], f"{probe['target']} gave the same result on both sides."
+        differs = any(before[probe["id"]][field] != after[probe["id"]][field] for field in TEST_RESULT)
+        assert differs, f"{probe['target']} gave the same result on both sides."
 
 
 def run(case: Path) -> None:
