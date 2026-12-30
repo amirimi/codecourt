@@ -95,3 +95,17 @@ JOIN reporting.catalogue_cases c ON c.case_key = k.case_key
 WHERE k.completed_at IS NOT NULL
 GROUP BY k.learner, c.journey_key
 HAVING COUNT(DISTINCT k.case_key) = (SELECT COUNT(*) FROM reporting.catalogue_cases all_cases WHERE all_cases.journey_key = c.journey_key);
+
+-- What people did about signing in. `method` and `claim` are set only on a completed sign-in, where `claim` says what
+-- happened to the work the person did as a guest.
+CREATE VIEW reporting.sign_in_steps AS
+SELECT l.learner, r.kind AS step, r.detail ->> 'method' AS method, r.detail ->> 'claim' AS claim, r.created_at AS at
+FROM public.interaction_records r
+JOIN reporting.scope l ON l.owner_id = r.session_id
+WHERE r.kind IN ('one_tap_shown', 'one_tap_dismissed', 'sign_in_prompted', 'sign_in_completed')
+    AND r.created_at >= '2026-11-06T00:00:00Z';
+
+-- How many public repositories on GitHub carry each topic. Only topics found on a connected GitHub account are counted.
+CREATE VIEW reporting.topic_popularity AS
+SELECT tag AS topic, repositories, counted_at
+FROM public.topic_counts;
