@@ -24,13 +24,15 @@ wait_for() {
 }
 
 main() {
-    local attempt
+    local attempt unreachable newest
     for ((attempt = 1; attempt < LAST_ATTEMPT; attempt++)); do
-        if [[ "$(never_reached_the_server "$attempt")" != true ]]; then
+        unreachable=$(never_reached_the_server "$attempt")
+        if [[ "$unreachable" != true ]]; then
             echo "Attempt $attempt reached the server or stopped before the deploy. Nothing to retry."
             return
         fi
-        if [[ "$(newest_run)" != "$RUN" ]]; then
+        newest=$(newest_run)
+        if [[ "$newest" != "$RUN" ]]; then
             echo "A newer run deploys main. Nothing to retry."
             return
         fi
