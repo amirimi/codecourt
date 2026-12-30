@@ -94,6 +94,9 @@ journeys:
   sphinx-builds-2:
     title: "Intersphinx inventory cache expiry: a negative limit"
     description: "Review one change from Sphinx about how intersphinx expires cached inventories for a negative limit, then decide whether to approve the branch."
+  pydantic-models-2:
+    title: "Equality for Pydantic secret types: review a code change"
+    description: "Review one change from pydantic about equality on SecretStr and SecretBytes, then decide whether the new constant-time comparison should stand."
 cases:
   netrc-hostname-lookup:
     title: "Requests PR 6965: .netrc lookup by hostname, not netloc"
@@ -226,4 +229,8 @@ cases:
   sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati:
     title: "Sphinx PR 12514: handle negative intersphinx cache limit"
     description: "Adds a branch on a negative intersphinx_cache_limit when computing cache_time for inventories. Decide whether the branch and its tests are right."
+    published: 2026-12-30
+  pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types:
+    title: "Pydantic PR 13518: constant-time SecretStr comparison"
+    description: "Adds an __eq__ to SecretStr and SecretBytes that compares values with secrets.compare_digest. Decide whether to ship it or keep the inherited equality."
     published: 2026-12-30

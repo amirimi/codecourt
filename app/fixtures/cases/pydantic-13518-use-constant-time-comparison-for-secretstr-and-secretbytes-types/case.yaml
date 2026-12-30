@@ -1,0 +1,87 @@
+key: pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types
+repository: pydantic/pydantic
+language: Python
+title: Use constant-time comparison for `SecretStr` and `SecretBytes` types
+topic: Secret equality
+lesson: When you make secret comparison constant-time, test it with non-ASCII text. A comparison routine can raise an error
+  on such input instead of returning a result.
+area: Secret types
+situation: '`SecretStr` and `SecretBytes` had no own equality check; the change adds `__eq__` using `secrets.compare_digest`.'
+context: These types wrap secrets in model fields; comparing instances uses `__eq__`.
+files:
+- path: pydantic/types.py
+  before: types.before.py
+  after: types.after.py
+views: []
+directions:
+- key: carry
+  label: Add constant-time `__eq__`
+  detail: Both types compare values with `secrets.compare_digest`, as the docstrings now state.
+  echo: Shipping it, `test_secretstr_equality` fails with `TypeError`; after pull request 13537, the same test passed.
+- key: keep
+  label: Keep existing equality
+  detail: Neither type defines its own `__eq__` or `__hash__`, so the inherited behavior stays.
+  echo: Keeping the old code, `test_secretstr_equality` passes.
+taken: carry
+unwind:
+- date: '2026-07-29'
+  kind: merged
+  tab: Merged
+  title: Merged on 29 July 2026
+  text: Pull request 13518 was merged on 29 July 2026.
+  sources:
+  - label: Pull request 13518
+    url: https://github.com/pydantic/pydantic/pull/13518
+    file: pull-13518.md
+    quote: Replaces https://github.com/pydantic/pydantic/pull/13497.
+- date: '2026-07-29'
+  kind: broke
+  tab: The correction opened
+  title: A follow-up pull request was opened
+  text: 'Pull request 13537 was opened on 29 July 2026, and its report says encoding the secret values to bytes restores equality
+    for any string value. At its base, `test_secretstr_equality` failed with TypeError: comparing strings with non-ASCII characters
+    is not supported.'
+  sources:
+  - label: Pull request 13537
+    url: https://github.com/pydantic/pydantic/pull/13537
+    file: pull-13537.md
+    quote: Encoding the secret values to bytes before the comparison keeps the constant-time property and restores equality
+      for any string value. `SecretBytes` is unaffected, as `secrets.compare_digest()` accepts arbitrary bytes.
+  cites:
+  - path: pydantic/types.py
+    side: new
+    text: return _secret_display(self._secret_value)
+- date: '2026-08-06'
+  kind: released
+  tab: Released
+  title: Released in Pydantic 2.14.0b1
+  text: Pydantic 2.14.0b1 shipped it on 6 August 2026.
+  aside: At the newest change to the function, the same test passed.
+  sources:
+  - label: Release notes
+    url: https://github.com/pydantic/pydantic/blob/5922459fcf33d9a8767fd0fd25a982bbf0d7668d/HISTORY.md
+    file: HISTORY-v2.14.0b1.md
+    quote: This is the first beta release of the 2.14 version, providing some new features and performance improvements for
+      model builds.
+provenance:
+  kind: adapted
+  source_label: pydantic/pydantic pull request 13518
+  source_url: https://github.com/pydantic/pydantic/pull/13518
+  note: 'Cut from `pydantic/types.py` at a187a654 and ae9ad4a4. Shown: `<docstring>`, `<docstring>`, `__eq__`, `__hash__`,
+    `<docstring>`, `__eq__`, `__hash__`, `_display`, `__repr__`, `_secret_display`, `import secrets`.'
+record:
+  outcome: merged_then_fixed
+  base: a187a65467a588ccc00761d80f325b45381ca819
+  reviewed: ae9ad4a4a061c801c7f2729da41942e575a7785b
+  checked_through: '2026-12-29'
+  review_notes: []
+  later:
+  - date: '2026-07-29'
+    summary: Pull request 13537 is reported.
+    url: https://github.com/pydantic/pydantic/pull/13537
+  - date: '2026-07-29'
+    summary: Pull request 13537 is merged.
+    url: https://github.com/pydantic/pydantic/pull/13537
+  - date: '2026-08-06'
+    summary: Pydantic v2.14.0b1 is released.
+    url: https://github.com/pydantic/pydantic/blob/5922459fcf33d9a8767fd0fd25a982bbf0d7668d/HISTORY.md
