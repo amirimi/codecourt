@@ -174,7 +174,7 @@ def verdict_word_problems(title: str | None, shown: tuple[Shown, ...], words: tu
     """T4: a word the family's record lists, outside code and outside the title as of the boundary."""
     problems = []
     for item in shown:
-        for word in forbidden_words(without_title(without_code(item.text), title), words):
+        for word in forbidden_words(without_code(without_title(item.text, title)), words):
             problems.append(f"{item.where} says {word!r} before the decision")
     return problems
 
