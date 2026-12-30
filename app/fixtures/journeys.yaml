@@ -26,3 +26,4 @@ journeys:
 - prometheus-metrics
 - sphinx-builds-2
 - pydantic-models-2
+- pydantic-models-3

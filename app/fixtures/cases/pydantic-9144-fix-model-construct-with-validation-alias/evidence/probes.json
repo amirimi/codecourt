@@ -1,0 +1,71 @@
+{
+  "tier": "tests",
+  "probes": [
+    {
+      "id": "pt_08c38c3ad7f82c0c",
+      "target": "tests/test_construction.py::test_model_construct_with_alias_choices"
+    },
+    {
+      "id": "pt_d423840b70164d5e",
+      "target": "tests/test_construction.py::test_model_construct_with_alias_path"
+    },
+    {
+      "id": "pt_bf5733645c1b6d83",
+      "target": "tests/test_construction.py::test_model_construct_with_alias_choices_and_path"
+    }
+  ],
+  "sides": {
+    "before": {
+      "revision": "8128821b864db533b7c5c0c75589777c10d5cda7",
+      "files": {
+        "main.before.py": "cea9155c8e017cda44d0c9cb589b9fc675ce00c4a43f3f6fd6aab834c4650822"
+      },
+      "results": {
+        "pt_08c38c3ad7f82c0c": {
+          "outcome": "failed",
+          "exception": "AttributeError",
+          "detail": "'MyModel' object has no attribute 'a'",
+          "repeats": 2
+        },
+        "pt_d423840b70164d5e": {
+          "outcome": "failed",
+          "exception": "AttributeError",
+          "detail": "'MyModel' object has no attribute 'a'",
+          "repeats": 2
+        },
+        "pt_bf5733645c1b6d83": {
+          "outcome": "failed",
+          "exception": "AttributeError",
+          "detail": "'MyModel' object has no attribute 'a'",
+          "repeats": 2
+        }
+      }
+    },
+    "after": {
+      "revision": "a20b693d5eae5701a6911aadc30dbcbdc42acfe1",
+      "files": {
+        "main.after.py": "2ad05fbb6f6aebbf14e1b4b73a00d705b19fb70129092db2280ae685abf6d78b"
+      },
+      "results": {
+        "pt_08c38c3ad7f82c0c": {
+          "outcome": "failed",
+          "exception": "TypeError",
+          "detail": "unhashable type: 'AliasChoices'",
+          "repeats": 2
+        },
+        "pt_d423840b70164d5e": {
+          "outcome": "failed",
+          "exception": "TypeError",
+          "detail": "unhashable type: 'AliasPath'",
+          "repeats": 2
+        },
+        "pt_bf5733645c1b6d83": {
+          "outcome": "failed",
+          "exception": "TypeError",
+          "detail": "unhashable type: 'AliasChoices'",
+          "repeats": 2
+        }
+      }
+    }
+  }
+}
