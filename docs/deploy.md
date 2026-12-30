@@ -17,6 +17,7 @@ Each project on the host publishes one port on 127.0.0.1 and gets one route on t
 | 3000 | vocately |
 | 3001 | codecourt |
 | 3002 | codecourt's Umami dashboard, reached only through an SSH tunnel and never routed on the tunnel |
+| 3003 | codecourt's Grafana dashboards, reached the same way |
 
 Cloudflare's single rate limiting rule allows 10 requests per 10 s from one IP on paths containing `/commands` or `/reproduce`. No route has either path since the investigation workbench left, so the rule limits nothing until it names another path, such as `/api/auth/` for sign-in attempts.
 
@@ -110,6 +111,34 @@ The page sends these events, and `ALLOWED` in `frontend/src/analytics.ts` is the
 A page view keeps campaign parameters only when they form a complete share link, the approved LinkedIn launch link, or a known assistant's `utm_source` alone. Other parameters, fragments and the path of an outside referrer are removed in the browser.
 
 Umami drops visits from browsers that identify as automated, such as headless Chrome. Checks with a scripted browser need an ordinary user agent before they appear in the dashboard.
+
+## Dashboards setup
+
+Grafana shows how learners move through CodeCourt and what the catalogue covers. A deploy migrates the database and rebuilds the `reporting` schema. With the `dashboards` Compose profile, the `dashboards-setup` step then gives Grafana's role its password and grants and copies the release's dashboards into a volume, and Grafana starts from those files.
+
+1. On the server, run `free -m`. Grafana may use 512 MB, so go on only with more than 2.5 GB available.
+2. Pull the image named under `grafana` in `/opt/codecourt/current/compose.yaml`, so the deploy doesn't wait for the download.
+3. Add these lines to `/opt/codecourt/.env`, generating each secret with `openssl rand -hex 32`:
+
+   ```sh
+   COMPOSE_PROFILES=analytics,dashboards
+   GRAFANA_DB_PASSWORD=<generated>
+   GRAFANA_ADMIN_PASSWORD=<generated>
+   ```
+
+4. Leave out your own accounts, with `docker exec -it codecourt-database-1 psql -U codecourt -d codecourt`:
+
+   ```sql
+   INSERT INTO reporting.excluded_accounts SELECT id FROM accounts WHERE email IN ('<yours>') ON CONFLICT DO NOTHING;
+   ```
+
+5. Deploy any release.
+6. From your machine, run `ssh -L 3003:127.0.0.1:3003 <server>`, open `http://localhost:3003` and log in as `admin`.
+7. Run `free -m` again an hour later. With less than 2 GB available, take `dashboards` out of `COMPOSE_PROFILES` and run `docker rm --force codecourt-grafana-1`.
+
+The role can select from the views and the catalogue and from nothing else. No view returns an email, a name, a photo, a login or a note. Activity before 6 November 2026 is left out, because it was almost all the owner's own. The owner's guest visits can't be told apart, so guests are always counted on their own.
+
+To change a dashboard, edit its file in `deploy/grafana/dashboards/` and deploy. Grafana can't save a provisioned dashboard, and it keeps nothing of its own. Each deploy starts it afresh, so you log in again.
 
 ## Index notifications
 

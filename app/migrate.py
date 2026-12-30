@@ -5,8 +5,8 @@
 A database with an Alembic version upgrades to head. An empty database is created from the baseline and upgraded.
 A database created by an earlier release, with CodeCourt's tables but no version, first gets the column alignments
 those releases ran at start, is then compared with the frozen baseline, and is stamped at the baseline only if
-nothing differs. Any difference stops the run with a report and changes nothing further. A PostgreSQL advisory
-lock keeps two migrators from running at once.
+nothing differs. Any difference stops the run with a report and changes nothing further. The `reporting` schema is then
+rebuilt for the dashboards. A PostgreSQL advisory lock keeps two migrators from running at once.
 """
 
 from __future__ import annotations
@@ -26,6 +26,8 @@ from sqlalchemy.exc import OperationalError
 
 from app.db import engine
 from app.migrations import baseline
+from app.practice import journeys
+from app.reporting import rebuild_reporting
 
 
 ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
@@ -114,6 +116,8 @@ def migrate(target: Engine) -> str:
                 case _:
                     assert_never(state)
             command.upgrade(alembic_config(connection), "head")
+            connection.commit()
+            rebuild_reporting(connection, journeys())
             connection.commit()
             return MigrationContext.configure(connection).get_current_revision() or ""
         finally:

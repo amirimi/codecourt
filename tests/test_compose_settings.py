@@ -63,3 +63,24 @@ def test_every_service_rotates_its_logs():
     unbounded = [name for name, service in base.items() if not rotates(service)]
     unbounded += [name for name, service in production.items() if name not in base and not rotates(service)]
     assert unbounded == [], f"Give these services the x-logging block: {unbounded}"
+
+
+def services(*files: str) -> list[dict]:
+    return [yaml.load((ROOT / file).read_text(), Loader=ComposeLoader)["services"] for file in files]
+
+
+def test_grafana_runs_only_with_its_profile_and_is_published_on_loopback_through_the_gateway():
+    base, production = services("compose.yaml", "deploy/compose.production.yaml")
+    for name in ("dashboards-setup", "grafana"):
+        assert base[name]["profiles"] == ["dashboards"]
+        assert "ports" not in base[name] and "ports" not in production[name]
+        assert set(production[name]["networks"]) <= {"backend", "front"}
+    assert "@sha256:" in base["grafana"]["image"]
+    assert "slim" not in base["grafana"]["image"], "The slim image has no PostgreSQL data source."
+    assert "127.0.0.1:3003:8082" in production["gateway"]["ports"]
+    assert all(port.startswith("127.0.0.1:") for port in production["gateway"]["ports"])
+
+
+def test_grafana_starts_afresh_with_each_release_so_a_changed_data_source_is_read():
+    (base,) = services("compose.yaml")
+    assert "RELEASE" in base["grafana"]["environment"]["GRAFANA_RELEASE"]

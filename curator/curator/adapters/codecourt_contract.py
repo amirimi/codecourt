@@ -32,7 +32,6 @@ class CaseContract:
     evidence_harness: str
     check_module: str
     fixtures: str
-    journey_stats: str
     search_copy: str
     delivered_paths: tuple[str, ...]
     delivery_tests: tuple[str, ...]
@@ -129,7 +128,6 @@ def read_contract(values: dict[str, Any], root: Path) -> CaseContract:
         evidence_harness=text(values, "EVIDENCE_HARNESS"),
         check_module=text(values, "CHECK_MODULE"),
         fixtures=text(values, "FIXTURES"),
-        journey_stats=text(values, "JOURNEY_STATS"),
         search_copy=text(values, "SEARCH_COPY"),
         delivered_paths=texts(values, "DELIVERED_PATHS"),
         delivery_tests=texts(values, "DELIVERY_TESTS"),

@@ -1,0 +1,316 @@
+{
+  "uid": "codecourt-challenge-quality",
+  "title": "Challenge quality",
+  "description": "How each case is read, answered and disputed.",
+  "tags": [
+    "codecourt"
+  ],
+  "timezone": "utc",
+  "editable": false,
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "codecourt"
+      ],
+      "title": "Dashboards",
+      "asDropdown": false,
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Time to a call",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n    c.title AS \"Case\",\n    COUNT(*) AS \"Calls\",\n    ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY k.seconds_to_call))::numeric, 1) AS \"Median\",\n    ROUND((PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY k.seconds_to_call))::numeric, 1) AS \"90th percentile\"\nFROM reporting.calls k\nJOIN reporting.catalogue_cases c ON c.case_key = k.case_key\nWHERE $__timeFilter(k.kept_at)\nGROUP BY c.title\nORDER BY 3 DESC, 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing in this time range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Calls"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Median|90th/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "From opening the case to keeping the call, sign-in included. A time past two hours reads as two hours."
+    },
+    {
+      "id": 2,
+      "title": "Directions people took",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n    c.title AS \"Case\",\n    INITCAP(k.direction_key) AS \"Direction\",\n    COUNT(*) AS \"Calls\",\n    COUNT(*)::float / SUM(COUNT(*)) OVER (PARTITION BY c.case_key) AS \"Share\"\nFROM reporting.calls k\nJOIN reporting.catalogue_cases c ON c.case_key = k.case_key\nWHERE $__timeFilter(k.kept_at)\nGROUP BY c.case_key, c.title, k.direction_key\nORDER BY c.title, 3 DESC, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing in this time range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Direction"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Calls"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "A case where nearly everyone takes one direction asks for little judgement."
+    },
+    {
+      "id": 3,
+      "title": "Context opened before the call",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT c.title AS \"Case\", INITCAP(v.view_key) AS \"View\", COUNT(DISTINCT v.learner) AS \"People\"\nFROM reporting.context_views v\nJOIN reporting.catalogue_cases c ON c.case_key = v.case_key\nWHERE $__timeFilter(v.kept_at)\nGROUP BY c.title, v.view_key\nORDER BY 3 DESC, 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing in this time range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "View"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "People"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 4,
+      "title": "Reports by reason",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "codecourt"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "codecourt"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n    c.title AS \"Case\",\n    CASE r.reason\n        WHEN 'record_wrong' THEN 'The record is wrong'\n        WHEN 'too_much_context' THEN 'Too much context'\n        WHEN 'other' THEN 'Other'\n    END AS \"Reason\",\n    COUNT(*) AS \"Reports\"\nFROM reporting.reports r\nJOIN reporting.catalogue_cases c ON c.case_key = r.case_key\nWHERE $__timeFilter(r.reported_at)\nGROUP BY c.title, r.reason\nORDER BY 3 DESC, 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Nothing in this time range"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reason"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reports"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "The notes stay in the database. docs/case-reports.sql reads them."
+    }
+  ]
+}

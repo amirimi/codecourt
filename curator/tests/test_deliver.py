@@ -66,9 +66,6 @@ class Repository:
         root = self.scratch / "base"
         if not root.is_dir():
             scratch_tree(self.codecourt, root, HAND_WRITTEN_PAIR)
-            stats = root / self.codecourt.contract.journey_stats
-            stats.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(self.codecourt.root / self.codecourt.contract.journey_stats, stats)
             copy = root / self.codecourt.contract.search_copy
             held = yaml.safe_load((self.codecourt.root / self.codecourt.contract.search_copy).read_text())
             journeys = {key: entry for key, entry in held["journeys"].items() if (root / "app" / "fixtures" / "journeys" / f"{key}.yaml").is_file()}
@@ -183,7 +180,7 @@ def profiles(profile: Profile) -> dict[str, Profile]:
 
 
 def layout(codecourt: Checkout) -> Layout:
-    return Layout(fixtures=PurePosixPath(codecourt.contract.fixtures), stats=PurePosixPath(codecourt.contract.journey_stats), search_copy=PurePosixPath(codecourt.contract.search_copy), search_limits=SearchLimits(title=60, description=155))
+    return Layout(fixtures=PurePosixPath(codecourt.contract.fixtures), search_copy=PurePosixPath(codecourt.contract.search_copy), search_limits=SearchLimits(title=60, description=155))
 
 
 def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pull_request(tmp_path, requests_profile, codecourt):
@@ -201,8 +198,6 @@ def test_two_built_challenges_go_onto_one_branch_one_commit_each_and_open_one_pu
     assert yaml.safe_load((journeys / "requests-credentials-2.yaml").read_text())["cases"] == keys
     assert (journeys / "requests-credentials.yaml").read_bytes() == (repository.base() / "app" / "fixtures" / "journeys" / "requests-credentials.yaml").read_bytes()
     assert checks.rendered == [tmp_path / "branch-1", tmp_path / "branch-1"]
-    stats = (tmp_path / "branch-1" / "docs" / "journey-stats.sql").read_text()
-    assert all(f"('requests-credentials-2', '{key}')" in stats for key in keys)
     assert delivery.url == "https://github.com/o/codecourt/pull/1" and not delivery.failed
 
 

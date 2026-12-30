@@ -52,7 +52,7 @@ def test_a_change_to_the_case_contract_runs_both(root, event):
 
 
 def test_a_delivery_runs_codecourt_s_job_because_its_cases_ship_in_the_app(root):
-    changed = ("app/fixtures/cases/requests-4718-strip/case.yaml", "docs/journey-stats.sql")
+    changed = ("app/fixtures/cases/requests-4718-strip/case.yaml", "app/search_copy.yaml")
     assert runs(triggers(root, "ci-cd.yml")["pull_request"], changed)
 
 

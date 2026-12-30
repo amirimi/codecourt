@@ -19,14 +19,12 @@ REQUIREMENTS = "requirements.txt"
 EVIDENCE_HARNESS = "app/evidence_harness.py"
 CHECK_MODULE = "app.check_fixtures"
 FIXTURES = "app/fixtures"
-JOURNEY_STATS = "docs/journey-stats.sql"
 SEARCH_COPY = "app/search_copy.yaml"
-DELIVERED_PATHS = ("app/fixtures", "docs/journey-stats.sql", "frontend/public/og", SEARCH_COPY)
+DELIVERED_PATHS = ("app/fixtures", "frontend/public/og", SEARCH_COPY)
 DELIVERY_TESTS = (
     "tests/test_check_fixtures.py",
     "tests/test_search_copy.py",
     "tests/test_journey_evidence.py",
-    "tests/test_journey_stats.py::test_the_stats_file_keeps_every_journey_in_fixture_order",
     "tests/test_link_preview.py",
     "tests/test_practice.py",
 )
