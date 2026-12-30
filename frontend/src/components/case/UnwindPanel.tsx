@@ -59,7 +59,7 @@ function Story({event, journeyCase, onShowCite}: {event: UnwindEvent; journeyCas
     <div className="unwind-story">
       {event.date && <p className="unwind-when">{eventDate(event.date)}</p>}
       <h3 className="unwind-title" id="unwind-title">
-        {event.title}
+        <InlineCode text={event.title} />
       </h3>
       <p className="unwind-text">
         <InlineCode text={event.text} />

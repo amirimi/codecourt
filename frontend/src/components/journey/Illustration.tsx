@@ -3,6 +3,7 @@ import {Button, IconButton, SegmentedControl} from '@primer/react'
 import {ChevronLeftIcon, ChevronRightIcon} from '@primer/octicons-react'
 import {mountDrawing, showStep} from '../../drawing'
 import {InlineCode} from './InlineCode'
+import {plainText} from '../../inlineCode'
 import {Citation} from './Citation'
 import type {IllustrationScene, JourneyCase, UnwindCite} from '../../types'
 
@@ -15,10 +16,6 @@ interface Props {
   journeyCase: JourneyCase
   onShowCite: (cite: UnwindCite) => void
   onStep?: (cite: UnwindCite) => void
-}
-
-function plain(text: string) {
-  return text.replaceAll('`', '')
 }
 
 function replayLabel(playing: boolean) {
@@ -147,7 +144,7 @@ export function Illustration({label, svg, scenes, journeyCase, onShowCite, onSte
         ref={holder}
         className="illustration-drawing"
         role="img"
-        aria-label={`${label}. Step ${step + 1} of ${total}: ${plain(shown.title)}`}
+        aria-label={`${label}. Step ${step + 1} of ${total}: ${plainText(shown.title)}`}
       />
     </figure>
   )

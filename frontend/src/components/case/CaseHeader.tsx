@@ -3,6 +3,7 @@ import {BookIcon, ChevronLeftIcon} from '@primer/octicons-react'
 import {Detail} from '../Detail'
 import {InternalLink} from '../InternalLink'
 import {InlineCode} from '../journey/InlineCode'
+import {plainText} from '../../inlineCode'
 import {LanguageName} from '../journey/LanguageName'
 import type {Journey, JourneyCase} from '../../types'
 
@@ -11,10 +12,6 @@ interface Props {
   journeyCase: JourneyCase
   total: number
   action: ReactNode
-}
-
-function plain(text: string) {
-  return text.replaceAll('`', '')
 }
 
 function projectLine(journeyCase: JourneyCase) {
@@ -37,7 +34,7 @@ export function CaseHeader({journey, journeyCase, total, action}: Props) {
             <ChevronLeftIcon size={14} aria-hidden="true" />
             {journey.title} · {journeyCase.position} of {total}
           </InternalLink>
-          <h1 className="case-header-title" title={plain(intro.heading)}>
+          <h1 className="case-header-title" title={plainText(intro.heading)}>
             <InlineCode text={intro.heading} />
           </h1>
         </div>

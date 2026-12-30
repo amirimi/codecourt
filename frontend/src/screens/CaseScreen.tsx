@@ -19,6 +19,7 @@ import {useSubmitFocus} from '../focus'
 import {typingInto} from '../keys'
 import {useIdentity} from '../identity/IdentityProvider'
 import {journeyEvent} from '../analytics'
+import {plainText} from '../inlineCode'
 import {recordStep} from '../interactions'
 import {bringIntoView, fileAnchor, jumpTo, lineAnchor, viewLineAnchor} from '../jump'
 import {submissionPause} from '../motion'
@@ -91,7 +92,7 @@ function railSteps(attempt: JourneyAttempt | null): RailStep[] {
     ...attempt.unwind.events.map((event, index) => {
       let icon: RailStep['icon'] = null
       if (event.kind) icon = eventIcon(event.kind)
-      return {marker: String(index + 1), label: event.tab ?? event.title, icon}
+      return {marker: String(index + 1), label: plainText(event.tab ?? event.title), icon}
     }),
   ]
 }

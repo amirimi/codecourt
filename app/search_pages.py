@@ -38,7 +38,7 @@ from app.structured_data import as_script_text, structured_data
 
 
 TEMPLATES = Path(__file__).parent / "templates"
-INLINE_CODE = re.compile(r"`([^`]*)`")
+INLINE_CODE = re.compile(r"(`+)(.+?)\1")
 FEED_PATH = "/cases.atom"
 FEED_TITLE = "New cases on CodeCourt"
 PROPOSITION = "AI writes the code. You still answer for it."
@@ -58,7 +58,7 @@ class SearchPage:
 
 def inline_code(text: str) -> Markup:
     """Authored text with its backticked code marked up, as the page renders it."""
-    return Markup(INLINE_CODE.sub(r"<code>\1</code>", escape(text)))
+    return Markup(INLINE_CODE.sub(r"<code>\2</code>", escape(text)))
 
 
 @cache

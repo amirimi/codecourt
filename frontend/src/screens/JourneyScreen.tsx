@@ -8,6 +8,7 @@ import {PublicationLayout} from '../components/PageShell'
 import {ShareButton} from '../components/share/ShareButton'
 import {journeyPage} from '../components/share/shareLink'
 import {AfterJourney} from '../components/journey/AfterJourney'
+import {InlineCode} from '../components/journey/InlineCode'
 import {LanguageName} from '../components/journey/LanguageName'
 import {ServiceFigure} from '../components/journey/ServiceFigure'
 import {JourneyProgressLine} from '../components/journey/JourneyProgress'
@@ -24,7 +25,7 @@ function stepNote(step: JourneyStep) {
   }
 }
 
-function CaseRow({step}: {step: JourneyStep}) {
+export function CaseRow({step}: {step: JourneyStep}) {
   return (
     <li className="journey-case" data-state={step.state}>
       <span className="journey-case-number" aria-hidden="true">
@@ -33,7 +34,7 @@ function CaseRow({step}: {step: JourneyStep}) {
       </span>
       <div className="journey-case-text">
         <InternalLink to={step.url} className="journey-case-title">
-          {step.title}
+          <InlineCode text={step.title} />
         </InternalLink>
         <span className="note">{step.topic}</span>
       </div>

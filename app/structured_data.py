@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from app.addresses import AboutPage, CasePage, HomePage, IndexablePage, JourneyPage, JourneysPage, LanguagePage, SitePage
 from app.language_pages import language_pages
-from app.link_preview import case_card, image_address, site_card
+from app.link_preview import case_card, image_address, plain, site_card
 from app.practice import Journey
 from app.search_copy import SITE_NAME, search_copy
 from app.site_pages import site_pages
@@ -138,7 +138,7 @@ def structured_data(page: IndexablePage, origin: str) -> list[dict[str, object]]
         case JourneyPage():
             return [breadcrumbs(origin, journey_trail(page.journey))]
         case CasePage():
-            trail = [*journey_trail(page.journey), (page.case.title, page.path)]
+            trail = [*journey_trail(page.journey), (plain(page.case.title), page.path)]
             return [article(origin, page), breadcrumbs(origin, trail)]
         case LanguagePage():
             trail = [("Journeys", "/journeys"), (language_pages()[page.key].heading, page.path)]

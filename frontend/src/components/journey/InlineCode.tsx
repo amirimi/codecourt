@@ -1,12 +1,13 @@
 import {Fragment} from 'react'
+import {textParts} from '../../inlineCode'
 
-/** Authored journey copy marks identifiers with backticks, the way a review comment would. */
+/** Authored copy and pull request titles with their backticked code shown as code. */
 export function InlineCode({text}: {text: string}) {
   return (
     <>
-      {text.split('`').map((part, index) => {
-        if (index % 2 === 1) return <code key={index}>{part}</code>
-        return <Fragment key={index}>{part}</Fragment>
+      {textParts(text).map((part, index) => {
+        if (part.code) return <code key={index}>{part.text}</code>
+        return <Fragment key={index}>{part.text}</Fragment>
       })}
     </>
   )
