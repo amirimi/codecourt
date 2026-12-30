@@ -1,0 +1,16 @@
+key: what-a-setting-means
+title: What each setting value means
+destination: Say what the code does with every value a setting can hold.
+introduction: Three changes to how a library reads one setting. Two settings belong to Sphinx, and the third is the
+  extension suffix that Python's own build reports.
+service: []
+topics:
+- python
+- sphinx
+- documentation
+- packaging
+- pip
+cases:
+- sphinx-12514-intersphinx-handle-the-case-where-intersphinx-cache-limit-is-negati
+- sphinx-13452-warn-on-all-redirects-if-linkcheck-allowed-redirects-is-an-empty-di
+- packaging-607-refactor-generic-api-to-use-ext-suffix

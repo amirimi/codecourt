@@ -1,0 +1,18 @@
+key: forms-a-caller-can-pass
+title: Every form a caller can pass
+destination: Say what each change does with every form of input the code accepts.
+introduction: Four changes to code that takes more than one form of input. They cover a nested object, a field's alias,
+  a secret string and a validator's signature.
+service: []
+topics:
+- python
+- attrs
+- dataclasses
+- pydantic
+- data-validation
+- json
+cases:
+- attrs-759-recursively-evolve-nested-attrs-classes
+- pydantic-9144-fix-model-construct-with-validation-alias
+- pydantic-13518-use-constant-time-comparison-for-secretstr-and-secretbytes-types
+- pydantic-11957-do-not-implicitly-convert-after-model-validators-to-class-methods

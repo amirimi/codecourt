@@ -10,7 +10,7 @@ about:
         - "The [worked example](/how-to-practice-code-review) shows one review from the contract to the comment."
     - heading: Where the cases come from
       paragraphs:
-        - "The cases in [Cancel cleanly](/journeys/cancel-cleanly) and [Keys that cross tenants](/journeys/tenant-profile-cache) use invented services. Every other case adapts a public change from an open-source project, trimmed to the code the decision needs."
+        - "The cases in [Cancel cleanly](/journeys/cancel-cleanly) and the case on [caching profile lookups](/cases/tenant-profile-cache) use invented services. Every other case adapts a public change from an open-source project, trimmed to the code the decision needs."
         - "An adapted case links the files its project changed. A quote appears in a case only when an automated check finds the same words in the saved copy of its source. A report on a case goes to Amir."
 how-to-practice-code-review:
   heading: How to practice code review

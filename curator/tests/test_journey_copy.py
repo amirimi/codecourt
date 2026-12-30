@@ -77,13 +77,17 @@ def test_a_sentence_held_back_until_after_the_call_is_refused():
 
 
 def test_words_close_to_a_published_journey_s_are_refused(codecourt_main, requests_profile):
+    earlier = PublishedJourney(title=DECODING.title, destination=DECODING.destination.replace("Trace", "Say"), introduction="Another change.")
     published = published_journeys(codecourt_main.fixtures(), published_tracks(codecourt_main.fixtures()))
-    refused = found(DECODING, held(codecourt_main, requests_profile, BOM), published)
+    cases = held(codecourt_main, requests_profile, BOM)
+    assert found(DECODING, cases, published) == ""
+    refused = found(DECODING, cases, (*published, earlier))
     assert "belongs to a published journey" in refused and "repeats a published journey's" in refused
 
 
 def test_every_published_journey_s_title_and_topics_hold_against_its_own_cases(codecourt_main):
-    """The titles repaired by hand pass the rule new ones must, so the rule asks nothing a person would not write."""
+    """The titles repaired by hand pass the rule new ones must, so the rule asks nothing a person would not write. A
+    journey the owner grouped by concern sits under no profile's key and names a review question, so it is left out."""
     profiles = {profile.key: profile for profile in map(load_profile, profile_files())}
     fixtures = codecourt_main.fixtures()
     checked = 0
@@ -96,7 +100,7 @@ def test_every_published_journey_s_title_and_topics_hold_against_its_own_cases(c
         public = "\n".join(member.public for member in members(fixtures, owner, cases))
         assert not names_another_subject(journey.title, public), key
         checked += 1
-    assert checked >= 14
+    assert checked >= 5
 
 
 def test_cases_with_no_shared_subject_are_put_to_the_owner(codecourt_main, requests_profile):
