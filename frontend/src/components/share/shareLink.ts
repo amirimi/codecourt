@@ -1,3 +1,5 @@
+import {plainText} from '../../inlineCode'
+
 /**
  * What a share sends: a CodeCourt address, tagged for attribution, and a line of text. A challenge quotes the case's
  * question and never an answer. A finished journey names the journey and how many cases it holds, and never a score.
@@ -32,7 +34,7 @@ function fitted(question: string) {
 }
 
 export function challengePage(path: string, question: string): SharePage {
-  const plain = question.replaceAll('`', '')
+  const plain = plainText(question)
   return {kind: 'challenge', path, title: plain, text: `${fitted(plain)}${CHALLENGE_TAIL}`}
 }
 

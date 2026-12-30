@@ -17,7 +17,7 @@ from app.practice import Case, journey_moves, journeys
 from app.search_copy import search_copy
 from app.search_pages import FEED_PATH, indexable_head, inline_code, search_page
 from app.site_pages import SITE_PAGE_KEYS, site_pages
-from app.structured_data import as_script_text
+from app.structured_data import as_script_text, structured_data
 from tests.support.browser import BASE_URL, Browser
 from tests.support.tags import Document, plain, read
 
@@ -197,6 +197,13 @@ def test_a_cases_structured_data_marks_only_the_gate_as_not_free(page):
     assert [item["position"] for item in trail["itemListElement"]] == [1, 2, 3]
 
 
+def test_structured_data_names_each_case_without_backticks():
+    marked = [page for page in CASE_PAGES if "`" in page.case.title]
+    assert marked
+    for page in marked:
+        assert "`" not in json.dumps(structured_data(page, ORIGIN))
+
+
 def test_without_a_public_origin_a_page_names_no_address():
     tags = read(f"<html><head>{indexable_head(FIRST, None)}</head></html>")
     assert tags.canonicals == []
@@ -206,6 +213,7 @@ def test_without_a_public_origin_a_page_names_no_address():
 
 def test_authored_text_cannot_leave_its_element():
     assert str(inline_code("<b> & `x<y`")) == "&lt;b&gt; &amp; <code>x&lt;y</code>"
+    assert str(inline_code("Warn if ``x`` is `y`, not a lone ` mark")) == "Warn if <code>x</code> is <code>y</code>, not a lone ` mark"
     script = as_script_text({"name": "</script><script>alert(1)</script> & more"})
     assert "<" not in script and ">" not in script
     assert json.loads(script)["name"] == "</script><script>alert(1)</script> & more"

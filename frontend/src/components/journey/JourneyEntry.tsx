@@ -3,6 +3,7 @@ import {Button} from '@primer/react'
 import {ArrowRightIcon} from '@primer/octicons-react'
 import {useNavigate} from 'react-router-dom'
 import {InternalLink} from '../InternalLink'
+import {InlineCode} from './InlineCode'
 import {JourneyProgressLine} from './JourneyProgress'
 import type {OtherJourney, JourneySummary} from '../../types'
 
@@ -36,7 +37,9 @@ function NextAction({summary, emphasis}: {summary: JourneySummary; emphasis: Emp
       <Button variant={buttonVariant(emphasis)} trailingVisual={ArrowRightIcon} onClick={() => navigate(next.url)}>
         {label}
       </Button>
-      <span className="note">{next.title}</span>
+      <span className="note">
+        <InlineCode text={next.title} />
+      </span>
     </div>
   )
 }
