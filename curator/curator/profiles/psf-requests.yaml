@@ -9,6 +9,7 @@ test_requirements: []
 test_extras: []
 source_builds:
   - {pin: flasgger==0.9.7.1, released: 2023-05-18}
+  - {pin: markupsafe==2.0.1, released: 2021-05-18}
 history_file: HISTORY.md
 tag_pattern: "v*"
 bug_labels: [Bug, Regression]

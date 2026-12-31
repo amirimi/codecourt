@@ -32,6 +32,17 @@ class LinedGit(BranchGit):
 
     written: dict[str, tuple[str, ...]] = field(default_factory=dict)
     merge_bases: dict[tuple[str, str], str] = field(default_factory=dict)
+    support: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
+    def paths(self, commit: str, prefix: str) -> tuple[str, ...]:
+        return tuple(path for path in self.support.get(commit, ()) if path.startswith(prefix))
+
+    def blob(self, commit: str, path: str) -> bytes | None:
+        if path in self.support.get(commit, ()):
+            return b""
+        if any(path in held for held in self.support.values()):
+            return None
+        return super().blob(commit, path)
 
     def merge_base(self, left: str, right: str) -> str | None:
         return self.merge_bases.get((left, right))
@@ -46,14 +57,24 @@ class Suite:
 
     outcomes: dict[str, str]
     asked: list[str] = field(default_factory=list)
+    held: dict[str, str] = field(default_factory=dict)
+    laid: dict[str, frozenset[str]] = field(default_factory=dict)
 
     def observe(self, probes: tuple[Probe, ...], revisions: tuple[str, ...]) -> tuple[Observation, ...]:
         self.asked.extend(revisions)
         return tuple(ran(probe, revision, self.outcomes[revision]) for revision in revisions for probe in probes)
 
+    def observe_overlaid(self, probes: tuple[Probe, ...], revision: str, extra: dict[str, bytes], label: str) -> tuple[Observation, ...]:
+        """The tests whose file could not be imported, run with each import held to the tests that need it."""
+        self.laid[revision] = frozenset(extra)
+        return tuple(ran(probe, revision, self.held.get(revision, self.outcomes[revision])) for probe in probes)
+
 
 def ran(probe: Probe, revision: str, outcome: str) -> Observation:
-    """One test's run, where `absent` is a build that fails because the revision lacks what the test calls."""
+    """One test's run, where `absent` is a build that fails because the revision lacks what the test calls, and
+    `unloaded` a test file that imports a name the revision lacks."""
+    if outcome == "unloaded":
+        return observed(probe, revision, "errored").model_copy(update={"exception": "ImportError", "detail": "cannot import name 'new' from 'pkg.mod' (/work/tree/pkg/mod.py)"})
     if outcome == "absent":
         return observed(probe, revision, "errored").model_copy(update={"exception": "build"})
     return observed(probe, revision, outcome)
@@ -239,12 +260,6 @@ def test_a_large_change_that_broke_the_test_is_the_cause_and_makes_no_piece():
     assert (found.pulls[-1].outcome, found.pieces) == ("cause_too_large", ())
 
 
-def test_an_edit_of_the_same_function_that_only_left_the_problem_there_is_no_cause():
-    git = lined(mb=("base", "base", "mb", "mb", "mb", "mb"))
-    found = scanned(git, Suite({"base": "failed", "ma": "failed", "mb": "failed", "mc": "passed"}), PULLS)
-    assert (found.pulls[-1].outcome, found.pieces) == ("not_the_cause", ())
-
-
 def test_a_revert_no_test_shows_stands_on_the_pull_its_text_names():
     git = LinedGit(texts={"base": OLD, "ma": BROKEN, "mb": OLD}, tests={}, order=("base", "ma", "mb"))
     later = merged(2, "mb", 10, "Revert stripping", "This PR reverts the changes from #1.")
@@ -265,3 +280,43 @@ def test_the_change_that_wrote_the_replaced_lines_comes_before_one_the_text_only
     found = scanned(lined(**BLAMED), fails, (*PULLS[:2], follow_up))
     assert [(link.earlier, link.kind, link.verdict) for link in found.links if link.later == 3] == [(2, "named", "incomplete"), (1, "lines", "incomplete")]
     assert [(piece.earlier, piece.kind) for piece in found.pieces if piece.later == 3] == [(1, "lines")]
+
+
+def test_a_test_file_that_imports_a_later_name_still_judges_the_change():
+    suite = Suite({"base": "unloaded", "ma": "unloaded", "mb": "failed", "mc": "passed"}, held={"base": "passed", "ma": "failed"})
+    found = scanned(lined(**BLAMED), suite, PULLS)
+    assert [(piece.earlier, piece.kind, piece.result) for piece in found.pieces if piece.later == 3] == [(1, "lines", "broke")]
+
+
+def test_a_test_that_needs_the_later_name_says_nothing_of_the_change():
+    suite = Suite({"base": "unloaded", "ma": "unloaded", "mb": "failed", "mc": "passed"})
+    found = scanned(lined(**BLAMED), suite, PULLS)
+    assert (found.pulls[-1].outcome, found.pieces) == ("not_the_cause", ())
+
+
+def test_a_large_change_that_brought_the_behaviour_already_wrong_is_too_large():
+    found = after_a_large_edit(LONG.replace("'/'", "'//'"), {"base": "absent", "ma": "absent", "mb": "failed", "mc": "passed"})
+    assert (found.pulls[-1].outcome, found.pieces) == ("cause_too_large", ())
+
+
+def test_a_change_the_fix_only_mentions_is_tried_when_both_change_one_function():
+    fails = Suite({"base": "passed", "ma": "failed", "mb": "failed", "mc": "passed"})
+    texts = {"base": OLD, "ma": BROKEN, "mb": BROKEN + "\n\ndef other(): ...\n", "mc": FIXED}
+    git = LinedGit(texts=texts, tests={"mc": TEST}, order=("base", "ma", "mb", "mc"))
+    found = scanned(git, fails, (*PULLS[:2], merged(3, "mc", 20, "Keep the trailing slash", "#1 only covered the leading one, unlike #2.")))
+    assert [(link.earlier, link.kind, link.verdict) for link in found.links if link.later == 3][0] == (1, "mentioned", "broke")
+
+
+def test_a_large_change_that_brought_the_behaviour_is_the_cause_before_a_later_small_edit():
+    texts = {"base": OLD, "ma": LONG.replace("'/'", "'//'"), "mb": LONG.replace("'/'", "'///'"), "mc": LONG}
+    git = LinedGit(texts=texts, tests={"mc": TEST}, order=("base", "ma", "mb", "mc"), written={"mb": ("ma",) * len(texts["mb"].splitlines())})
+    found = scanned(git, Suite({"base": "absent", "ma": "failed", "mb": "failed", "mc": "passed"}), PULLS)
+    assert (found.pulls[-1].outcome, [piece for piece in found.pieces if piece.later == 3]) == ("cause_too_large", [])
+
+
+def test_a_test_folder_made_since_is_laid_whole_over_an_earlier_revision():
+    suite = Suite({"base": "unloaded", "ma": "unloaded", "mb": "failed", "mc": "passed"}, held={"base": "passed", "ma": "failed"})
+    git = lined(**BLAMED)
+    git.support = {"base": ("tests/conftest.py",), "mc": ("tests/__init__.py", "tests/conftest.py", "tests/data.txt", "tests/sub/__init__.py")}
+    scanned(git, suite, PULLS)
+    assert suite.laid == {"base": {"tests/test_mod.py", "tests/__init__.py"}, "ma": {"tests/test_mod.py", "tests/__init__.py", "tests/conftest.py"}}

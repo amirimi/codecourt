@@ -50,6 +50,7 @@ INTERPRETER_SETTLES = timedelta(days=90)
 WHEELS_SETTLE = timedelta(days=180)
 FOLLOW_DEPTH = 2
 PROJECT_LINE = re.compile(r"^(?:-e\s+|--editable\s+)?\.(?:\[(?P<extras>[^\]]*)\])?/?$")
+ANY_VERSION = re.compile(r"^(?P<name>[\w.-]+)\s*>=?\s*dev$")
 INCLUDE = re.compile(r"^(?:-r|--requirement)\s*=?\s*(?P<path>\S+)$")
 
 
@@ -588,6 +589,14 @@ def requirements_for_tests(files: dict[str, str], named_files: tuple[str, ...], 
     return collected
 
 
+def current_form(line: str) -> str:
+    """A requirement line as today's tools read it. `pytz>dev` once meant any version of pytz."""
+    old = ANY_VERSION.match(line)
+    if old is None:
+        return line
+    return old.group("name")
+
+
 def normalised(lines: list[str], project: str | None, dropped: list[str]) -> tuple[str, ...]:
     found: set[str] = set()
     own = None
@@ -595,7 +604,7 @@ def normalised(lines: list[str], project: str | None, dropped: list[str]) -> tup
         own = canonicalize_name(project)
     for line in lines:
         try:
-            requirement = Requirement(line)
+            requirement = Requirement(current_form(line))
         except InvalidRequirement:
             dropped.append(line)
             continue

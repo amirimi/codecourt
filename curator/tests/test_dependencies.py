@@ -366,3 +366,8 @@ def test_a_project_s_version_is_its_own_pin_and_0_0_0_without_one():
     assert pinned_version("My_Pkg", ("my-pkg==2.0 ; python_version >= '3'",)) == "2.0"
     assert pinned_version("aiohttp", ("pytest==8.3.4", "pytest-aiohttp==1.0.5")) == "0.0.0"
     assert pinned_version(None, ("pytest==8.3.4",)) == "0.0.0"
+
+
+def test_the_old_way_to_admit_any_version_reads_as_the_name_alone():
+    found = project_inputs({"ci/test.txt": "pytz>dev\npytest\n"}, ("ci/test.txt",), (), "fallback")
+    assert (found.tests, found.dropped) == (("pytest", "pytz"), ())

@@ -21,7 +21,8 @@ Unshown = Literal["no_tests", "flaky", "cannot_run", "new_interface", "fails_aft
 Obstacle = Literal["environment", "time", "crash", "skipped"]
 
 VERDICT_ORDER: tuple[Verdict, ...] = ("reverted", "broke", "incomplete", "unproven", "not_the_cause")
-MISSING_VALUE = "'NoneType' object has no attribute"
+MISSING_ATTRIBUTE = re.compile(r"'(?P<type>\w+)' object has no attribute '(?P<name>\w+)'")
+PLAIN_VALUES = frozenset({"NoneType", "bool", "bytes", "dict", "float", "frozenset", "function", "int", "list", "set", "str", "tuple"})
 SKIPPED = "Skipped"
 NO_ENVIRONMENT = "the environment did not"
 MISSING_FROM_MODULE = re.compile(r"module '(?P<root>[^'.]+)[^']*'.* has no attribute")
@@ -38,11 +39,13 @@ class Cells:
     fixed: State
 
 
-def lacks_what_it_tests(observation: Observation) -> bool:
-    """An attribute missing from None is a wrong value the code produced, and any other missing name is an interface
-    the revision does not have."""
-    if observation.exception == "AttributeError" and MISSING_VALUE in (observation.detail or ""):
-        return False
+def lacks_what_it_tests(observation: Observation, own: frozenset[str]) -> bool:
+    """An attribute missing from a plain value, or one the test's own class would have set, is the code handling a value
+    wrongly. Any other missing name is an interface the revision does not have. `own` holds the attributes the test
+    file's classes set, as `Class.name`."""
+    missing = MISSING_ATTRIBUTE.search(observation.detail or "")
+    if observation.exception == "AttributeError" and missing is not None:
+        return missing.group("type") not in PLAIN_VALUES and f"{missing.group('type')}.{missing.group('name')}" not in own
     return signature_error(observation)
 
 
@@ -66,7 +69,7 @@ def obstacle(observation: Observation) -> Obstacle:
     return "environment"
 
 
-def state_of(observation: Observation, repeats: int, packages: frozenset[str]) -> State:
+def state_of(observation: Observation, repeats: int, packages: frozenset[str], own: frozenset[str]) -> State:
     if observation.outcome == "errored" and observation.exception == BUILD_FAILURE:
         return "absent"
     if observation.outcome in ("failed", "errored") and own_import_failure(observation, packages):
@@ -79,7 +82,7 @@ def state_of(observation: Observation, repeats: int, packages: frozenset[str]) -
                 return "unstable"
             if observation.outcome == "passed":
                 return "pass"
-            if lacks_what_it_tests(observation):
+            if lacks_what_it_tests(observation, own):
                 return "absent"
             return "fail"
         case "value" | "raised" | "absent" | "unharnessable" | "harness_error" | "timeout" | "errored":

@@ -24,6 +24,10 @@ def observation(outcome: str, exception: str | None = None, detail: str | None =
         (observation("failed", "TypeError", "f() got an unexpected keyword argument 'x'"), "absent"),
         (observation("failed", "AttributeError", "module 'pkg' has no attribute 'new'"), "absent"),
         (observation("failed", "AttributeError", "'NoneType' object has no attribute 'close'"), "fail"),
+        (observation("failed", "AttributeError", "'int' object has no attribute 'lower'"), "fail"),
+        (observation("failed", "AttributeError", "'Late' object has no attribute 'text'"), "fail"),
+        (observation("failed", "AttributeError", "'Late' object has no attribute 'span'"), "absent"),
+        (observation("failed", "AttributeError", "'Marker' object has no attribute 'text'"), "absent"),
         (observation("errored", "ImportError", "cannot import name 'new' from 'pkg.mod' (/work/tree/pkg/mod.py)"), "absent"),
         (observation("errored", "ModuleNotFoundError", "No module named 'boto3'"), "unknown"),
         (observation("errored", "build"), "absent"),
@@ -37,7 +41,7 @@ def observation(outcome: str, exception: str | None = None, detail: str | None =
     ],
 )
 def test_a_test_run_reads_as_one_state(found, expected):
-    assert state_of(found, 2, PACKAGES) == expected
+    assert state_of(found, 2, PACKAGES, frozenset({"Late.text"})) == expected
 
 
 @pytest.mark.parametrize(

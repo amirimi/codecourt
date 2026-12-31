@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from curator.domain.code_shape import replaced_lines
-from curator.domain.corrections import LINK_ORDER, Link, MergedPull, PullIndex
+from curator.domain.corrections import LINK_ORDER, Link, MergedPull, PullIndex, mentions
 from curator.domain.profile import Source
 from curator.domain.readers import reader_for
 from curator.domain.scan import Dropped, ScannedLink
@@ -88,6 +88,12 @@ class Linker:
         earlier = {pull.number for pull in self.landed.before(later)}
         return tuple(link for link in found if link.earlier in earlier)
 
+    def by_mention(self, later: MergedPull) -> tuple[Link, ...]:
+        """The earlier pull requests the fix's text names without blaming them, when both change one function."""
+        edited = self.landed.functions(later).keys()
+        shared = {pull.number for pull in self.landed.before(later) if edited & self.landed.functions(pull).keys()}
+        return tuple(link for link in mentions(later, self.message(later), self.index(), self.source.repository) if link.earlier in shared)
+
     def fixed_paths(self, later: MergedPull) -> tuple[str, ...]:
         return tuple(dict.fromkeys(edit.change.path for edit in self.landed.functions(later).values() if edit.small()))
 
@@ -122,7 +128,7 @@ class Linker:
         return (Link(kind="function", earlier=last.number, later=later.number, evidence=f"last edited {', '.join(shared)}", issue=None),)
 
     def suspects(self, later: MergedPull, opened: datetime) -> Suspects:
-        links = list(self.by_text(later))
+        links = [*self.by_text(later), *self.by_mention(later)]
         dropped: list[ScannedLink] = []
         writers = self.writers(later)
         total = sum(writers.values())

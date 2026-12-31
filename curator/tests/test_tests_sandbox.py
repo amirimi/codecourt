@@ -11,7 +11,7 @@ import pytest
 
 from curator.adapters import tests_sandbox
 from curator.adapters.store import FileStore
-from curator.adapters.tests_sandbox import READY, DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, environment_bytes, lay_overlay, lay_version_files, observations_of, python_run_key, spec_key, stand_in_metadata
+from curator.adapters.tests_sandbox import NOT_INSTALLED, READY, DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, environment_bytes, lay_overlay, lay_version_files, observations_of, python_run_key, spec_key, stand_in_metadata
 from curator.domain.contracts import Observation, Probe, ProbeOverlay
 from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, SourceBuild, builds_by
 from curator.domain.policy import Policy
@@ -202,3 +202,23 @@ def test_every_install_joins_one_lasting_network(tmp_path: Path, monkeypatch: py
     environments.resolve(SPEC)
     environments.installed(LOCK)
     assert [command[command.index("--network") + 1] for command in commands] == ["container:holder", "container:holder"]
+
+
+@dataclass
+class Offline:
+    """Cannot install the environment on the first run, and passes on the next."""
+
+    batches: int = 0
+
+    def run(self, run: SuiteRun) -> tuple[Observation, ...]:
+        self.batches += 1
+        if self.batches == 1:
+            return observations_of([report("harness_error", f"{NOT_INSTALLED}: Failed to download")], run, "image", "runner")
+        return observations_of([report("passed", None)], run, "image", "runner")
+
+
+def test_a_run_whose_environment_did_not_install_is_asked_again(tmp_path: Path):
+    inner = Offline()
+    runner = RecordedTestRunner(inner=inner, store=FileStore(tmp_path / "store"), run_id="scan", runner="runner", image="image", key_of=python_run_key)
+    assert [runner.run(run())[0].outcome for _ in range(3)] == ["harness_error", "passed", "passed"]
+    assert inner.batches == 2

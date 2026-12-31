@@ -41,6 +41,7 @@ RUNNER_FILES = ("curator_trace.py", "run_tests.py")
 STARTUP_SECONDS = 30
 PROVISION_SECONDS = 900
 READY = ".ready"
+NOT_INSTALLED = "the environment did not install"
 NETWORK_HOLDER = "curator-network"
 HOLDER_SECONDS = 86400
 MADE_UP_NUMBER = re.compile(r"0x[0-9a-f]+|\d{6,}")
@@ -419,7 +420,7 @@ class DockerTestRunner:
     def run(self, run: SuiteRun[PythonSetting]) -> tuple[Observation, ...]:
         environment = self.environments.installed(run.setting.environment)
         if isinstance(environment, str):
-            return observations_of([failed_results(run, "harness_error", f"the environment did not install: {environment}")], run, self.policy.image, self.runner)
+            return observations_of([failed_results(run, "harness_error", f"{NOT_INSTALLED}: {environment}")], run, self.policy.image, self.runner)
         with tempfile.TemporaryDirectory(prefix="curator-tests-") as temporary:
             work = Path(temporary) / "work"
             work.mkdir()
@@ -444,6 +445,11 @@ def python_run_key(run: SuiteRun[PythonSetting], runner: str, image: str) -> str
     return hashlib.sha256(material.encode()).hexdigest()
 
 
+def not_installed(found: tuple[Observation, ...]) -> bool:
+    """Whether a run ended because its packages could not be fetched or installed, which a later run may do."""
+    return any(item.outcome == "harness_error" and (item.detail or "").startswith(NOT_INSTALLED) for item in found)
+
+
 def recorded(stored: str) -> tuple[Observation, ...]:
     return tuple(Observation.model_validate(item) for item in json.loads(stored))
 
@@ -455,7 +461,7 @@ def probes_key(key: str, probes: tuple[Probe, ...]) -> str:
 @dataclass(frozen=True)
 class RecordedTestRunner[Setting]:
     """Answers a test batch from the store's jobs when its key was recorded, else runs it and records the answer.
-    With no inner runner it is pure replay. A key names the tests and not the probes asked, so two commits that edit the
+    With no inner runner it is pure replay. A run whose environment did not install is never recorded. A key names the tests and not the probes asked, so two commits that edit the
     same tests in the same way share one. The second commit's probes are then recorded under a key of their own."""
 
     inner: SuiteRunner[Setting] | None
@@ -479,6 +485,8 @@ class RecordedTestRunner[Setting]:
             if self.inner is None:
                 raise ReplayMiss(f"no recorded test run of {len(run.probes)} tests at {run.revision}")
             found = self.inner.run(run)
+            if not_installed(found):
+                return found
             self.store.commit_job(self.run_id, key, json.dumps([item.model_dump(mode="json") for item in found], sort_keys=True))
             return found
         return recorded(stored)

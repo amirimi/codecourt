@@ -6,7 +6,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time
-from typing import assert_never
 
 from curator.domain.conversation import ClosedPull, Comment, LineComment
 from curator.domain.corrections import MergedPull, PullIndex, copied_from
@@ -73,23 +72,17 @@ def unfit_cause(landed: Landed, trial: Trial, later: MergedPull) -> Outcome:
     return "cause_shares_no_function"
 
 
-def wrote_the_behaviour(trial: Trial) -> bool:
-    """Whether a change that left a problem unsolved wrote what the fix corrects: a text blames it, it wrote the lines
-    the fix replaces, or what the test calls did not exist before it. Having edited the same function shows nothing."""
-    match trial.link.kind:
-        case "revert" | "named" | "issue" | "lines":
-            return True
-        case "function" | "search":
-            return any(row.before == "absent" and row.after == "fail" for row in trial.rows)
-        case other:
-            assert_never(other)
+def brought(trial: Trial) -> bool:
+    """Whether what the test calls did not exist before a change and was already wrong after it."""
+    return any(row.before == "absent" and row.after == "fail" for row in trial.rows)
 
 
 def caused(landed: Landed, proof: Proof, later: MergedPull) -> tuple[Outcome, Piece | None] | None:
     """What the proven cause makes, or None when no change is one. A change that was reverted or broke the behaviour is
     the cause whatever its size. One that left it unsolved counts only when it is small and edits the same function,
-    since a large edit, such as a reformatting, fails the same test without having tried to pass it. It must also have
-    written the behaviour, and the one that wrote the replaced lines comes before one a text only names."""
+    since a large edit, such as a reformatting, fails the same test without having tried to pass it. The one that
+    brought what the test calls comes first and is the cause whatever its size, then the one that wrote the replaced
+    lines."""
     results: tuple[PieceResult, ...] = ("reverted", "broke")
     for result in results:
         for trial in proof.having(result):
@@ -97,12 +90,13 @@ def caused(landed: Landed, proof: Proof, later: MergedPull) -> tuple[Outcome, Pi
             if piece is None:
                 return unfit_cause(landed, trial, later), None
             return "piece", piece
-    for trial in sorted(proof.having("incomplete"), key=lambda trial: trial.link.kind != "lines"):
-        if not wrote_the_behaviour(trial):
-            continue
+    unsolved = sorted(proof.having("incomplete"), key=lambda trial: (not brought(trial), trial.link.kind != "lines"))
+    for trial in unsolved:
         piece = piece_of(landed, trial, "incomplete", later)
         if piece is not None:
             return "piece", piece
+        if brought(trial):
+            return unfit_cause(landed, trial, later), None
     return None
 
 

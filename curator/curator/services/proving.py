@@ -3,14 +3,19 @@ own tests run on either side of both changes, and a search through the function'
 
 from __future__ import annotations
 
+import posixpath
 from dataclasses import dataclass, field
 from typing import Protocol
 
 from curator.domain.contracts import Observation, Probe
 from curator.domain.corrections import Link, MergedPull
+from curator.domain.observed import target_path
 from curator.domain.profile import Profile
 from curator.domain.proof import Cells, Obstacle, State, Unshown, Verdict, decides, decides_revert, fix_unshown, obstacle, proved, state_of, verdict
+from curator.domain.readers import reader_for
 from curator.domain.scan import TestRow
+from curator.domain.table import IMPORT_ERRORS
+from curator.domain.test_imports import held_imports, own_attributes
 from curator.services.linking import Landed, function_history
 from curator.services.ports import GitObjects
 from curator.services.table import edited_probes, test_files
@@ -18,6 +23,8 @@ from curator.services.table import edited_probes, test_files
 
 class Tests(Protocol):
     def observe(self, probes: tuple[Probe, ...], revisions: tuple[str, ...]) -> tuple[Observation, ...]: ...
+
+    def observe_overlaid(self, probes: tuple[Probe, ...], revision: str, extra: dict[str, bytes], label: str) -> tuple[Observation, ...]: ...
 
 
 @dataclass(frozen=True)
@@ -61,6 +68,42 @@ class Prover:
             self.probes[sha] = edited_probes(self.profile, sha, test_files(self.git, self.profile, sha), self.inputs)
         return self.probes[sha]
 
+    def python_files(self, sha: str) -> dict[str, str]:
+        if self.profile.language != "python":
+            return {}
+        return {path: after for path, _, after in test_files(self.git, self.profile, sha)}
+
+    def own_attributes(self, sha: str) -> frozenset[str]:
+        return frozenset(name for text in self.python_files(sha).values() for name in own_attributes(text))
+
+    def support_files(self, sha: str, paths: set[str], revision: str) -> dict[str, bytes]:
+        """The other Python files beside a fix's test files that an earlier revision lacks, such as the package file of
+        a test folder made since."""
+        reader = reader_for(self.profile.language)
+        found: dict[str, bytes] = {}
+        for folder in sorted({posixpath.dirname(path) for path in paths}):
+            for path in self.git.paths(sha, f"{folder}/"):
+                if posixpath.dirname(path) != folder or not reader.is_source(path) or reader.is_test_file(path):
+                    continue
+                data = self.git.blob(sha, path)
+                if data is not None and self.git.blob(revision, path) is None:
+                    found[path] = data
+        return found
+
+    def observed(self, sha: str, probes: tuple[Probe, ...], revision: str) -> tuple[Observation, ...]:
+        """The tests at a revision. One whose file could not be imported there runs again with each import held to the
+        tests that need it."""
+        seen = self.tests.observe(probes, (revision,))
+        files = self.python_files(sha)
+        stopped = {item.probe_id for item in seen if item.outcome == "errored" and item.exception in IMPORT_ERRORS}
+        again = tuple(probe for probe in probes if probe.id in stopped and target_path(probe) in files)
+        if not again:
+            return seen
+        paths = {target_path(probe) for probe in again}
+        extra = self.support_files(sha, paths, revision) | {path: held_imports(files[path]).encode() for path in paths}
+        repeated = {item.probe_id: item for item in self.tests.observe_overlaid(again, revision, extra, revision)}
+        return tuple(repeated.get(item.probe_id, item) for item in seen)
+
     def states(self, sha: str, revision: str) -> dict[str, State]:
         """How each test the commit `sha` edited runs at a revision, by the test's name."""
         if (sha, revision) not in self.ran:
@@ -68,8 +111,9 @@ class Prover:
             found: dict[str, State] = {}
             if probes:
                 names = {probe.id: probe.target for probe in probes}
-                for seen in self.tests.observe(probes, (revision,)):
-                    found[names[seen.probe_id]] = state_of(seen, self.repeats, self.profile.packages)
+                own = self.own_attributes(sha)
+                for seen in self.observed(sha, probes, revision):
+                    found[names[seen.probe_id]] = state_of(seen, self.repeats, self.profile.packages, own)
                     if found[names[seen.probe_id]] == "unknown":
                         self.obstacles.setdefault(sha, obstacle(seen))
             self.ran[(sha, revision)] = found
