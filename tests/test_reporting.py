@@ -383,7 +383,7 @@ class Umami:
         self.connection = connection
         self.now = datetime.now(UTC) - timedelta(days=1)
 
-    def session(self, os: str, screen: str, country: str) -> str:
+    def session(self, os: str, screen: str | None, country: str) -> str:
         key = str(uuid4())
         self.connection.execute(
             text("INSERT INTO reporting.umami_session VALUES (:key, :os, :screen, 'laptop', 'chrome', :country)"),
@@ -441,6 +441,19 @@ def test_an_excluded_device_leaves_every_visit_figure(umami):
     assert found["Page views"] == [(4,)]
     assert found["Engaged visitors"] == [(2,)]
     assert busy(found["Shares and the visits they brought"]) == [(0, 1)]
+
+
+@pytest.mark.parametrize(("os", "screen"), [("Windows 10", "800x600"), ("Linux", "800x600"), ("iOS", "800x600"), ("iOS", "1920x1080"), ("iOS", "1366x768")])
+def test_an_automated_browser_s_screen_leaves_every_visit_figure(umami, os, screen):
+    before = figures(umami.connection)
+    umami.visit(umami.session(os, screen, "US"), ["/", "/cases/a"], event="share")
+    assert figures(umami.connection) == before
+
+
+@pytest.mark.parametrize(("os", "screen"), [("iOS", "393x852"), ("iOS", "1024x1366"), ("Windows 10", "1920x1080"), ("Windows 10", None), ("iOS", None)])
+def test_a_person_s_screen_or_an_unknown_one_stays_in_the_figures(umami, os, screen):
+    umami.visit(umami.session(os, screen, "US"), ["/"])
+    assert figures(umami.connection)["Visitors"] == [(5,)]
 
 
 def test_a_visitor_with_one_page_in_each_of_two_visits_is_engaged(umami):
