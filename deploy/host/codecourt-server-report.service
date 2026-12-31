@@ -6,6 +6,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/codecourt-server-report --output /var/lib/codecourt-figures/containers.prom
+Environment=DOCKER_CONFIG=/var/lib/codecourt-figures/docker
 EnvironmentFile=-/etc/codecourt-server-report.env
 StateDirectory=codecourt-figures
 StateDirectoryMode=0755
