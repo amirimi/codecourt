@@ -7,10 +7,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time
 
+from curator.domain.bugs import Mapped
 from curator.domain.conversation import ClosedPull, Comment, LineComment
 from curator.domain.corrections import MergedPull, PullIndex, copied_from
 from curator.domain.profile import Profile, Source
-from curator.domain.scan import ClosedLine, Outcome, Piece, PieceResult, Reason, Scan, ScannedLink, ScannedPull, SpokenPiece, StatedRevert
+from curator.domain.scan import ClosedLine, Outcome, Piece, PieceResult, Reason, Scan, ScannedLink, ScannedPull, SpokenPiece, StatedFix
+from curator.services.bugs import BugMap, Candidate, Edited, stated_fix
 from curator.services.lineage import FileChanges, History
 from curator.services.linking import Landed, Linker, Suspects, fixed_functions, function_history
 from curator.services.ports import GitObjects
@@ -24,11 +26,12 @@ REVERT_TITLE = "Revert"
 
 @dataclass(frozen=True)
 class Judged:
-    """One pull request's outcome with the links tried for it and the piece it makes."""
+    """One pull request's outcome with the links tried for it, the piece it makes and the earlier changes its tests clear."""
 
     pull: ScannedPull
     links: tuple[ScannedLink, ...] = ()
-    piece: Piece | StatedRevert | None = None
+    piece: Piece | StatedFix | None = None
+    cleared: frozenset[int] = frozenset()
 
 
 def landed_pulls(git: GitObjects, profile: Profile, pulls: tuple[MergedPull, ...], since: date) -> Landed:
@@ -132,14 +135,16 @@ class Scanner:
     prover: Prover
     since: date
     index: PullIndex = field(init=False)
+    bugs: BugMap = field(init=False)
 
     def __post_init__(self) -> None:
         self.index = PullIndex(pulls=self.landed.pulls)
+        self.bugs = BugMap(landed=self.landed, linker=self.linker, index=self.index, issues=self.linker.issues, repository=self.linker.source.repository)
 
     def line(self, pull: MergedPull, outcome: Outcome, reason: Reason | None) -> ScannedPull:
         return ScannedPull(number=pull.number, title=pull.title, merged_at=pull.merged_at, merge_commit=pull.merge_commit, functions=tuple(sorted(self.landed.functions(pull))), outcome=outcome, reason=reason)
 
-    def stated_revert(self, later: MergedPull) -> StatedRevert | None:
+    def stated_revert(self, later: MergedPull, bug: Mapped) -> StatedFix | None:
         """The pull request a revert's own title and text say it takes back, when both edit one function of any size."""
         if not later.title.startswith(REVERT_TITLE):
             return None
@@ -147,18 +152,44 @@ class Scanner:
             earlier = self.landed.pull(link.earlier)
             functions = tuple(sorted(self.landed.functions(earlier).keys() & self.landed.functions(later).keys()))
             if functions:
-                return StatedRevert(later=later.number, earlier=earlier.number, later_commit=later.merge_commit, earlier_commit=earlier.merge_commit, evidence=link.evidence, functions=functions)
+                return stated_fix(self.landed, later, bug, Candidate(earlier=earlier.number, kind=link.kind, link=link.evidence), Edited(later=functions, earlier=functions))
         return None
 
+    def mappable(self, later: MergedPull, outcome: Outcome) -> bool:
+        """Whether a pull request may join the map of bugs: it changes a function in a small way, or is a revert."""
+        match outcome:
+            case "edits_no_function" | "copied_fix":
+                return False
+            case "no_small_edit":
+                return later.title.startswith(REVERT_TITLE)
+            case _:
+                return True
+
     def judged(self, later: MergedPull) -> Judged:
-        """The tests decide first. A revert they do not show stands on what its text says."""
+        """The tests decide first. A fix they do not prove stands on its words when those map it to a bug. A pull
+        request joins the map when it changes a function in a small way or takes another back."""
         found = self.tested(later)
-        if found.piece is not None:
+        if not self.mappable(later, found.pull.outcome):
             return found
-        stated = self.stated_revert(later)
-        if stated is None:
+        bug = self.bugs.mapped(later)
+        if bug is None:
             return found
-        return Judged(pull=found.pull.model_copy(update={"outcome": "stated_revert", "reason": None}), links=found.links, piece=stated)
+        judged = found
+        if found.piece is None:
+            judged = self.stated(later, bug, found)
+        if judged.piece is not None:
+            self.bugs.add(later, bug, judged.piece.earlier, found.piece is not None)
+        elif found.pull.outcome != "no_small_edit":
+            self.bugs.add(later, bug, None, False)
+        return judged
+
+    def stated(self, later: MergedPull, bug: Mapped, found: Judged) -> Judged:
+        piece = self.stated_revert(later, bug)
+        if piece is None and found.pull.outcome != "no_small_edit":
+            piece = self.bugs.stated(later, bug, found.links, found.cleared)
+        if piece is None:
+            return found
+        return Judged(pull=found.pull.model_copy(update={"outcome": "stated", "reason": None}), links=found.links, piece=piece)
 
     def tested(self, later: MergedPull) -> Judged:
         outcome = untried(self.landed, self.index, later)
@@ -169,12 +200,13 @@ class Scanner:
             return Judged(pull=self.line(later, "first_edit", None), links=suspects.dropped)
         proof = self.prover.prove(later, suspects.links)
         links = recorded_links(self.landed, suspects, proof)
+        cleared = frozenset(trial.link.earlier for trial in proof.trials if trial.cleared)
         cause = caused(self.landed, proof, later)
         if cause is None:
             unproven, reason = unproved(proof)
-            return Judged(pull=self.line(later, unproven, reason), links=links)
+            return Judged(pull=self.line(later, unproven, reason), links=links, cleared=cleared)
         proven, piece = cause
-        return Judged(pull=self.line(later, proven, None), links=links, piece=piece)
+        return Judged(pull=self.line(later, proven, None), links=links, piece=piece, cleared=cleared)
 
 
 def by_pull[Written: (Comment, LineComment)](comments: tuple[Written, ...], number: Callable[[Written], int]) -> dict[int, tuple[Written, ...]]:
@@ -226,4 +258,5 @@ def scan(git: GitObjects, texts: Conversations, profile: Profile, since: date, p
             *reviewed,
             *(spoken(line, written.get(line.number, ())) for line in turned_down if line.outcome == "rejected"),
         ),
+        bugs=scanner.bugs.bugs(),
     )

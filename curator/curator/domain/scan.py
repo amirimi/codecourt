@@ -6,10 +6,12 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
+from curator.domain.bugs import MappedBy
 from curator.domain.contracts import Frozen
 from curator.domain.corrections import LinkKind
 from curator.domain.proof import Obstacle, State, Unshown, Verdict
 
+StatedKind = Literal["attempt"] | LinkKind
 PieceResult = Literal["reverted", "broke", "incomplete"]
 Outcome = Literal[
     "edits_no_function",
@@ -17,7 +19,7 @@ Outcome = Literal[
     "first_edit",
     "copied_fix",
     "piece",
-    "stated_revert",
+    "stated",
     "cause_too_large",
     "cause_shares_no_function",
     "not_the_cause",
@@ -25,7 +27,7 @@ Outcome = Literal[
 ]
 OUTCOME_ORDER: tuple[Outcome, ...] = (
     "piece",
-    "stated_revert",
+    "stated",
     "cause_too_large",
     "cause_shares_no_function",
     "not_the_cause",
@@ -85,16 +87,40 @@ class Piece(Frozen):
     rows: tuple[TestRow, ...]
 
 
-class StatedRevert(Frozen):
-    """A merged pull request titled as a revert whose text names the one it takes back, when no test shows it."""
+class StatedFix(Frozen):
+    """A fix no test proves, mapped to a bug by its own words or labels, with the earlier change it corrects.
+    `evidence` is what maps it and `link` is what names the earlier change."""
 
-    piece: Literal["stated_revert"] = "stated_revert"
+    piece: Literal["stated"] = "stated"
     later: int
     earlier: int
+    kind: StatedKind
+    by: MappedBy
+    issues: tuple[int, ...]
+    evidence: str
+    link: str
+    functions: tuple[str, ...]
+    earlier_functions: tuple[str, ...]
     later_commit: str
     earlier_commit: str
+
+
+class MappedFix(Frozen):
+    """One pull request that fixes a bug, with the earlier change it is paired with when there is one to show."""
+
+    pull: int
+    by: MappedBy
     evidence: str
-    functions: tuple[str, ...]
+    earlier: int | None
+    proven: bool
+
+
+class Bug(Frozen):
+    """A bug and every pull request that fixes it, in the order they merged. `issue` is None when the only fix names
+    no issue."""
+
+    issue: int | None
+    fixes: tuple[MappedFix, ...]
 
 
 class TestResult(Frozen):
@@ -137,7 +163,7 @@ class ClosedLine(Frozen):
     outcome: RejectedOutcome
 
 
-StockedPiece = Piece | StatedRevert | ReviewedPiece | SpokenPiece
+StockedPiece = Piece | StatedFix | ReviewedPiece | SpokenPiece
 
 
 class Scan(Frozen):
@@ -148,3 +174,4 @@ class Scan(Frozen):
     closed: tuple[ClosedLine, ...]
     links: tuple[ScannedLink, ...]
     pieces: tuple[StockedPiece, ...]
+    bugs: tuple[Bug, ...]

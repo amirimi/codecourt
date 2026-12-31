@@ -33,6 +33,7 @@ class MergedPull:
     number: int
     title: str
     body: str
+    labels: tuple[str, ...]
     merged_at: datetime
     merge_commit: str
     head: str
@@ -40,6 +41,15 @@ class MergedPull:
     def text(self, message: str) -> str:
         """The pull request's title and body with its merge commit's message, which a squash merge fills."""
         return "\n".join((self.title, self.body, message))
+
+
+@dataclass(frozen=True)
+class IssueText:
+    """An issue's title and body with its labels. GitHub answers for a pull request's number too."""
+
+    text: str
+    labels: tuple[str, ...]
+    is_pull: bool
 
 
 @dataclass(frozen=True)

@@ -19,7 +19,7 @@ from curator.domain.availability import normalise_text
 from curator.domain.budget import Meter
 from curator.domain.contracts import ArtifactVersion, AvailabilityBasis, SourceRequest, SourceResult, SourceStatus, sha256_text
 from curator.domain.conversation import ClosedPull, Comment, LineComment
-from curator.domain.corrections import MergedPull
+from curator.domain.corrections import IssueText, MergedPull
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.services.ports import GitObjects, Store
@@ -219,7 +219,7 @@ def fetch(request: SourceRequest, sources: GitHubSources) -> SourceResult:
 def merged_pull(pull: ApiPull) -> MergedPull | None:
     if pull.merged_at is None or pull.merge_commit_sha is None:
         return None
-    return MergedPull(number=pull.number, title=pull.title, body=pull.body or "", merged_at=pull.merged_at, merge_commit=pull.merge_commit_sha, head=pull.head.sha)
+    return MergedPull(number=pull.number, title=pull.title, body=pull.body or "", labels=tuple(label.name for label in pull.labels), merged_at=pull.merged_at, merge_commit=pull.merge_commit_sha, head=pull.head.sha)
 
 
 def closed_pull(pull: ApiPull) -> ClosedPull:
@@ -299,12 +299,12 @@ class GitHubPullTexts:
         found = (parse(ApiReview, item) for item in self.listed(f"pulls/{number}/reviews"))
         return tuple(written(review.id, number, review.user, review.author_association, review.submitted_at, review.html_url) for review in found if review.body and review.submitted_at is not None)
 
-    def issue_text(self, number: int) -> str | None:
-        """The issue's title and body, or None when GitHub has no such issue."""
+    def issue(self, number: int) -> IssueText | None:
+        """The issue's title, body and labels, or None when GitHub has no such issue."""
         found = self.rest.get(f"{API}/repos/{self.repository}/issues/{number}", self.meter)
         if found.status == "retry_at":
             raise SourceDeferred(found.detail, found.retry_at)
         if found.status != "ok" or found.item is None:
             return None
         issue = parse(ApiIssue, found.item)
-        return f"{issue.title}\n{issue.body or ''}"
+        return IssueText(text=f"{issue.title}\n{issue.body or ''}", labels=tuple(label.name for label in issue.labels), is_pull=issue.pull_request is not None)

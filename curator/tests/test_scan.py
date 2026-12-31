@@ -264,11 +264,11 @@ def test_a_revert_no_test_shows_stands_on_the_pull_its_text_names():
     git = LinedGit(texts={"base": OLD, "ma": BROKEN, "mb": OLD}, tests={}, order=("base", "ma", "mb"))
     later = merged(2, "mb", 10, "Revert stripping", "This PR reverts the changes from #1.")
     found = scanned(git, Suite({}), (merged(1, "ma", 0), later))
-    assert [(piece.piece, piece.later, piece.earlier, piece.evidence) for piece in found.pieces] == [("stated_revert", 2, 1, "This PR reverts the changes from #1.")]
-    assert (found.pulls[-1].outcome, found.pulls[-1].reason) == ("stated_revert", None)
+    assert [(piece.piece, piece.later, piece.earlier, piece.link) for piece in found.pieces] == [("stated", 2, 1, "This PR reverts the changes from #1.")]
+    assert (found.pulls[-1].outcome, found.pulls[-1].reason) == ("stated", None)
 
 
-def test_a_fix_that_only_names_an_earlier_pull_is_no_stated_revert():
+def test_a_change_that_only_names_an_earlier_pull_is_no_stated_fix():
     git = LinedGit(texts={"base": OLD, "ma": BROKEN, "mb": OLD}, tests={}, order=("base", "ma", "mb"))
     found = scanned(git, Suite({}), (merged(1, "ma", 0), merged(2, "mb", 10, "Stop stripping", "This broke in #1.")))
     assert found.pieces == ()

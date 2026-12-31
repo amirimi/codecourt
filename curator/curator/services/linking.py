@@ -112,6 +112,14 @@ class Linker:
                 found.update(blamed[line - 1] for line in lines)
         return found
 
+    def last_writer(self, later: MergedPull) -> int | None:
+        """The pull request that last wrote most of the lines the fix replaces, or None when none does or the code is
+        older than the window. Of two that wrote as many, a pull request comes before a commit outside one."""
+        writers = self.writers(later)
+        most = max(writers.values(), default=0)
+        pulls = (self.landed.by_commit.get(commit) for commit in sorted(writers) if writers[commit] == most)
+        return next((pull.number for pull in pulls if pull is not None), None)
+
     def dropped(self, later: MergedPull, commit: str, evidence: str, opened: datetime) -> ScannedLink:
         reason: Dropped = "outside_pull_requests"
         if self.landed.history.commit(commit).committed_at < opened:

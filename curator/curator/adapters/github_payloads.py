@@ -22,6 +22,10 @@ class ApiRef(Payload):
     ref: str
 
 
+class ApiLabel(Payload):
+    name: str
+
+
 class ApiPull(Payload):
     number: int
     node_id: str
@@ -35,6 +39,7 @@ class ApiPull(Payload):
     html_url: str
     head: ApiRef
     base: ApiRef
+    labels: tuple[ApiLabel, ...] = ()
 
 
 class ApiSha(Payload):
@@ -136,10 +141,6 @@ class ApiTimelineEvent(Payload):
     actor: ApiUser | None = None
     user: ApiUser | None = None
     html_url: str | None = None
-
-
-class ApiLabel(Payload):
-    name: str
 
 
 class ApiIssue(Payload):

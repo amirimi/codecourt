@@ -29,11 +29,13 @@ class Tests(Protocol):
 
 @dataclass(frozen=True)
 class Trial:
-    """What the tests said of one earlier pull request."""
+    """What the tests said of one earlier pull request. `cleared` is whether every deciding test passed right
+    after it."""
 
     link: Link
     verdict: Verdict
     rows: tuple[TestRow, ...]
+    cleared: bool = False
 
 
 @dataclass(frozen=True)
@@ -147,7 +149,7 @@ class Prover:
         fails after it."""
         after = self.states(later.merge_commit, earlier.merge_commit)
         if all(after[test] in ("pass", "absent") for test in tests):
-            return Trial(link=link, verdict="not_the_cause", rows=())
+            return Trial(link=link, verdict="not_the_cause", rows=(), cleared=all(after[test] == "pass" for test in tests))
         rows = tuple(self.row(later.merge_commit, test, earlier, later) for test in tests)
         return Trial(link=link, verdict=proved(tuple(verdict(row.before, row.after) for row in rows)), rows=rows)
 

@@ -23,7 +23,7 @@ from curator.domain.budget import BudgetExhausted, Meter, no_time
 from curator.domain.contracts import Frozen
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
-from curator.domain.scan import OUTCOME_ORDER, Piece, ReviewedPiece, Scan, SpokenPiece, StatedRevert, StockedPiece
+from curator.domain.scan import OUTCOME_ORDER, Piece, ReviewedPiece, Scan, SpokenPiece, StatedFix, StockedPiece
 from curator.services.fetch import GitHubPullTexts, PullsUnread, SourceDeferred
 from curator.services.linking import Landed
 from curator.services.ports import Http
@@ -79,13 +79,16 @@ def write_scan(folder: Path, found: Scan) -> None:
     write_lines(folder / "closed.jsonl", found.closed)
     write_lines(folder / "links.jsonl", found.links)
     write_lines(folder / "pieces.jsonl", found.pieces)
+    write_lines(folder / "bugs.jsonl", found.bugs)
 
 
 def piece_label(piece: StockedPiece) -> str:
     match piece:
         case Piece():
             return f"{piece.result} by {piece.kind}"
-        case StatedRevert() | ReviewedPiece() | SpokenPiece():
+        case StatedFix():
+            return f"stated by {piece.kind}"
+        case ReviewedPiece() | SpokenPiece():
             return piece.piece
         case _:
             assert_never(piece)
@@ -101,6 +104,8 @@ def scan_lines(found: Scan) -> list[str]:
     lines.extend(f"{found.repository}\tunproven\t{reason}\t{count}" for reason, count in reasons.most_common())
     lines.extend(f"{found.repository}\tclosed\t{outcome}\t{count}" for outcome, count in closed.most_common())
     lines.extend(f"{found.repository}\tpieces\t{label}\t{count}" for label, count in made.most_common())
+    paired = sum(1 for bug in found.bugs if any(fix.earlier is not None for fix in bug.fixes))
+    lines.append(f"{found.repository}\tbugs\t{len(found.bugs)} mapped, {paired} with an earlier change")
     return lines
 
 

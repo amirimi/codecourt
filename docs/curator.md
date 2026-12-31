@@ -673,7 +673,7 @@ The search reads Python and Go, as the profile's `language` names. Python files 
 
 ### The scan
 
-`curator scan` reads a repository once and keeps every piece a later case can start from. It lists the pull requests closed since `policy.yaml`'s `scan.since`, links each merged one to the earlier changes it may correct, and runs its own tests to prove which one it corrects. It then reads what people wrote on the rest. No model is called. The results are `pulls.jsonl`, `closed.jsonl`, `links.jsonl` and `pieces.jsonl` under `scans/<owner>-<name>/` in the store.
+`curator scan` reads a repository once and keeps every piece a later case can start from. It lists the pull requests closed since `policy.yaml`'s `scan.since`, links each merged one to the earlier changes it may correct, and runs its own tests to prove which one it corrects. A fix the tests do not prove is mapped to its bug by its own words. The scan then reads what people wrote on the rest. No model is called. The results are `pulls.jsonl`, `closed.jsonl`, `links.jsonl`, `pieces.jsonl` and `bugs.jsonl` under `scans/<owner>-<name>/` in the store.
 
 A merged pull request that changes a function in at most 60 lines is linked, strongest link first:
 
@@ -703,7 +703,7 @@ Every merged pull request ends with one outcome:
 | Outcome | Meaning |
 | --- | --- |
 | `piece` | A test proves the earlier change, and both change one function in at most 60 lines |
-| `stated_revert` | No test shows it, and its title says it is a revert, its text names the pull request it takes back, and both change one function |
+| `stated` | No test proves it, its own words or labels map it to a bug, and an earlier change of at most 60 lines can be shown |
 | `cause_too_large` | The proven cause changes more than 60 lines |
 | `cause_shares_no_function` | The proven cause changes none of the functions the fix does |
 | `not_the_cause` | No earlier change in the window caused what the fix corrects |
@@ -713,7 +713,26 @@ Every merged pull request ends with one outcome:
 | `no_small_edit` | It changes more than 60 lines in every function's file |
 | `edits_no_function` | It changes no function of the package |
 
-Three kinds of piece rest on what people wrote:
+A merged pull request is mapped to a bug when it changes a function in at most 60 lines and one of these holds. The first that holds is recorded with the words that show it.
+
+| Mapped by | When |
+| --- | --- |
+| `closes` | It closes an issue in words, such as "Fixes #12". Hidden template comments do not count, and neither does the number of a pull request |
+| `label` | Its own label starts a word with "bug" or "regression" |
+| `title` | Its title starts with "fix" or "revert" |
+
+An issue labelled as a feature or an enhancement removes the pull request. `bugs.jsonl` holds one line for each bug, keyed by the issue it closes, with every pull request that fixes it in merge order.
+
+A mapped fix that no test proves is paired with the first of these:
+
+1. The last pull request that already fixed the same issue.
+2. A pull request its own text blames or reverts.
+3. A pull request its text names or an issue blames, when both change one function in at most 60 lines. One issue can list many bugs, so the shared function is what ties the two.
+4. The pull request that last wrote the most replaced lines. When code older than the window wrote more of them, there is no pair.
+
+The pair becomes a `stated` piece only when the earlier change is small enough to show. A revert whose text names what it takes back is kept at any size when both change one function. The tests still have the last word. No pair is made when one shows which change broke the behaviour, and a change is passed over when every deciding test passes right after it.
+
+Three more kinds of piece rest on what people wrote:
 
 | Piece | Kept when |
 | --- | --- |
