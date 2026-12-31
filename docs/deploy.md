@@ -139,6 +139,8 @@ Grafana shows how learners move through CodeCourt and what the catalogue covers.
 
    A device is an operating system and a screen size, as Umami records them. A real visitor with the same pair is left out too, so list only uncommon ones.
 
+   Visits from automated browsers are left out without a row here. `app/traffic.sql` drops every 800x600 screen and every iPhone or iPad that reports 1,100 pixels or more in width. Umami's own dashboard still counts them.
+
 6. Deploy any release.
 7. From your machine, run `ssh -L 3003:127.0.0.1:3003 <server>` and open `http://localhost:3003`. Google asks for your account. The address must be exactly this one, because Google refuses `127.0.0.1` or another port.
 8. Run `free -m` again an hour later. With less than 2 GB available, take `dashboards` out of `COMPOSE_PROFILES` and run `docker rm --force codecourt-grafana-1`.

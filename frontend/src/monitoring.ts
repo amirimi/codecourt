@@ -1,13 +1,15 @@
 /**
  * Crash and error reports for Sentry. The server writes the page's DSN into the page only when monitoring is
  * configured, so local runs and tests start nothing. Reports go to CodeCourt's own `/api/monitoring`, which forwards
- * them, so the page never contacts Sentry itself. Every event passes `scrubEvent` first. It drops expected failures
- * and repeats, and keeps the error and its place in the code, never who someone is or what they wrote.
+ * them, so the page never contacts Sentry itself. Every event passes `scrubEvent` first. It drops expected failures,
+ * errors thrown inside Google's sign-in script and repeats, and keeps the error and its place in the code, never who
+ * someone is or what they wrote.
  */
 
 import * as Sentry from '@sentry/react'
 import type {Breadcrumb, ErrorEvent, EventHint} from '@sentry/react'
 import {ApiError, IdentityChanged} from './api'
+import {GSI_SCRIPT} from './identity/oneTap'
 
 const TUNNEL = '/api/monitoring'
 const KEPT_HEADERS = ['User-Agent']
@@ -33,10 +35,22 @@ export function expected(error: unknown) {
   return error instanceof DOMException && error.name === 'AbortError'
 }
 
+type Exception = NonNullable<NonNullable<ErrorEvent['exception']>['values']>[number]
+
+function innermostFrame(exception: Exception) {
+  const frames = exception.stacktrace?.frames ?? []
+  return frames[frames.length - 1]
+}
+
+/** Thrown by Google's own code, which CodeCourt can't fix. Our callback failing inside that script is still ours. */
+export function thrownByGoogle(event: ErrorEvent) {
+  const exceptions = event.exception?.values ?? []
+  return exceptions.length > 0 && exceptions.every((exception) => innermostFrame(exception)?.filename === GSI_SCRIPT)
+}
+
 export function signature(event: ErrorEvent) {
   const parts = (event.exception?.values ?? []).map((value) => {
-    const frames = value.stacktrace?.frames ?? []
-    const innermost = frames[frames.length - 1]
+    const innermost = innermostFrame(value)
     return `${value.type}:${value.value}:${innermost?.filename}:${innermost?.lineno}`
   })
   if (parts.length === 0) parts.push(event.message ?? '')
@@ -56,7 +70,7 @@ export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
 }
 
 export function scrubEvent(event: ErrorEvent, hint: EventHint, seen: Set<string>): ErrorEvent | null {
-  if (expected(hint.originalException)) return null
+  if (expected(hint.originalException) || thrownByGoogle(event)) return null
   const key = signature(event)
   if (seen.has(key)) return null
   seen.add(key)

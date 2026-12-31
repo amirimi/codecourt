@@ -2,6 +2,7 @@ import {getClient} from '@sentry/react'
 import type {ErrorEvent} from '@sentry/react'
 import {describe, expect, it} from 'vitest'
 import {ApiError, IdentityChanged} from './api'
+import {GSI_SCRIPT} from './identity/oneTap'
 import {expected, scrubAddress, scrubBreadcrumb, scrubEvent, startMonitoring} from './monitoring'
 
 function event(lineno = 3): ErrorEvent {
@@ -52,6 +53,18 @@ describe('error reports carry the failure and nothing about the person', () => {
     expect(expected(new IdentityChanged())).toBe(true)
     expect(expected(new DOMException('aborted', 'AbortError'))).toBe(true)
     expect(scrubEvent(event(), {originalException: new ApiError(409, 'Conflict', null)}, new Set())).toBeNull()
+  })
+
+  it("drops errors thrown inside Google's sign-in script and keeps ours when that script called us", () => {
+    const thrownIn = (...filenames: string[]): ErrorEvent => ({
+      type: undefined,
+      exception: {values: [{type: 'Error', value: 'pa', stacktrace: {frames: filenames.map((filename) => ({filename, lineno: 1}))}}]},
+    })
+    const ours = 'https://codecourt.example/assets/index.js'
+    const hint = {originalException: new Error('pa')}
+    expect(scrubEvent(thrownIn(ours, GSI_SCRIPT), hint, new Set())).toBeNull()
+    expect(scrubEvent(thrownIn(GSI_SCRIPT, ours), hint, new Set())).not.toBeNull()
+    expect(scrubEvent({type: undefined, message: 'no exception'}, hint, new Set())).not.toBeNull()
   })
 
   it('drops console and click breadcrumbs entirely', () => {
