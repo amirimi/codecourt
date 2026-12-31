@@ -23,7 +23,7 @@ from curator.domain.budget import BudgetExhausted, Meter, no_time
 from curator.domain.contracts import Frozen
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
-from curator.domain.scan import OUTCOME_ORDER, Piece, ReviewedPiece, Scan, SpokenPiece, StockedPiece
+from curator.domain.scan import OUTCOME_ORDER, Piece, ReviewedPiece, Scan, SpokenPiece, StatedRevert, StockedPiece
 from curator.services.fetch import GitHubPullTexts, PullsUnread, SourceDeferred
 from curator.services.linking import Landed
 from curator.services.ports import Http
@@ -85,7 +85,7 @@ def piece_label(piece: StockedPiece) -> str:
     match piece:
         case Piece():
             return f"{piece.result} by {piece.kind}"
-        case ReviewedPiece() | SpokenPiece():
+        case StatedRevert() | ReviewedPiece() | SpokenPiece():
             return piece.piece
         case _:
             assert_never(piece)

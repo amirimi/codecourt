@@ -17,6 +17,7 @@ Outcome = Literal[
     "first_edit",
     "copied_fix",
     "piece",
+    "stated_revert",
     "cause_too_large",
     "cause_shares_no_function",
     "not_the_cause",
@@ -24,6 +25,7 @@ Outcome = Literal[
 ]
 OUTCOME_ORDER: tuple[Outcome, ...] = (
     "piece",
+    "stated_revert",
     "cause_too_large",
     "cause_shares_no_function",
     "not_the_cause",
@@ -83,6 +85,18 @@ class Piece(Frozen):
     rows: tuple[TestRow, ...]
 
 
+class StatedRevert(Frozen):
+    """A merged pull request titled as a revert whose text names the one it takes back, when no test shows it."""
+
+    piece: Literal["stated_revert"] = "stated_revert"
+    later: int
+    earlier: int
+    later_commit: str
+    earlier_commit: str
+    evidence: str
+    functions: tuple[str, ...]
+
+
 class TestResult(Frozen):
     test: str
     reviewed: State
@@ -123,7 +137,7 @@ class ClosedLine(Frozen):
     outcome: RejectedOutcome
 
 
-StockedPiece = Piece | ReviewedPiece | SpokenPiece
+StockedPiece = Piece | StatedRevert | ReviewedPiece | SpokenPiece
 
 
 class Scan(Frozen):

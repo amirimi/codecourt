@@ -6,11 +6,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time
+from typing import assert_never
 
 from curator.domain.conversation import ClosedPull, Comment, LineComment
 from curator.domain.corrections import MergedPull, PullIndex, copied_from
 from curator.domain.profile import Profile, Source
-from curator.domain.scan import ClosedLine, Outcome, Piece, PieceResult, Reason, Scan, ScannedLink, ScannedPull, SpokenPiece
+from curator.domain.scan import ClosedLine, Outcome, Piece, PieceResult, Reason, Scan, ScannedLink, ScannedPull, SpokenPiece, StatedRevert
 from curator.services.lineage import FileChanges, History
 from curator.services.linking import Landed, Linker, Suspects, fixed_functions, function_history
 from curator.services.ports import GitObjects
@@ -19,13 +20,16 @@ from curator.services.search import Edits, Issues, on_branch
 from curator.services.stocking import Conversations, Rejections, Reviews
 
 
+REVERT_TITLE = "Revert"
+
+
 @dataclass(frozen=True)
 class Judged:
     """One pull request's outcome with the links tried for it and the piece it makes."""
 
     pull: ScannedPull
     links: tuple[ScannedLink, ...] = ()
-    piece: Piece | None = None
+    piece: Piece | StatedRevert | None = None
 
 
 def landed_pulls(git: GitObjects, profile: Profile, pulls: tuple[MergedPull, ...], since: date) -> Landed:
@@ -69,10 +73,23 @@ def unfit_cause(landed: Landed, trial: Trial, later: MergedPull) -> Outcome:
     return "cause_shares_no_function"
 
 
+def wrote_the_behaviour(trial: Trial) -> bool:
+    """Whether a change that left a problem unsolved wrote what the fix corrects: a text blames it, it wrote the lines
+    the fix replaces, or what the test calls did not exist before it. Having edited the same function shows nothing."""
+    match trial.link.kind:
+        case "revert" | "named" | "issue" | "lines":
+            return True
+        case "function" | "search":
+            return any(row.before == "absent" and row.after == "fail" for row in trial.rows)
+        case other:
+            assert_never(other)
+
+
 def caused(landed: Landed, proof: Proof, later: MergedPull) -> tuple[Outcome, Piece | None] | None:
     """What the proven cause makes, or None when no change is one. A change that was reverted or broke the behaviour is
     the cause whatever its size. One that left it unsolved counts only when it is small and edits the same function,
-    since a large edit, such as a reformatting, fails the same test without having tried to pass it."""
+    since a large edit, such as a reformatting, fails the same test without having tried to pass it. It must also have
+    written the behaviour, and the one that wrote the replaced lines comes before one a text only names."""
     results: tuple[PieceResult, ...] = ("reverted", "broke")
     for result in results:
         for trial in proof.having(result):
@@ -80,7 +97,9 @@ def caused(landed: Landed, proof: Proof, later: MergedPull) -> tuple[Outcome, Pi
             if piece is None:
                 return unfit_cause(landed, trial, later), None
             return "piece", piece
-    for trial in proof.having("incomplete"):
+    for trial in sorted(proof.having("incomplete"), key=lambda trial: trial.link.kind != "lines"):
+        if not wrote_the_behaviour(trial):
+            continue
         piece = piece_of(landed, trial, "incomplete", later)
         if piece is not None:
             return "piece", piece
@@ -126,7 +145,28 @@ class Scanner:
     def line(self, pull: MergedPull, outcome: Outcome, reason: Reason | None) -> ScannedPull:
         return ScannedPull(number=pull.number, title=pull.title, merged_at=pull.merged_at, merge_commit=pull.merge_commit, functions=tuple(sorted(self.landed.functions(pull))), outcome=outcome, reason=reason)
 
+    def stated_revert(self, later: MergedPull) -> StatedRevert | None:
+        """The pull request a revert's own title and text say it takes back, when both edit one function of any size."""
+        if not later.title.startswith(REVERT_TITLE):
+            return None
+        for link in self.linker.by_text(later):
+            earlier = self.landed.pull(link.earlier)
+            functions = tuple(sorted(self.landed.functions(earlier).keys() & self.landed.functions(later).keys()))
+            if functions:
+                return StatedRevert(later=later.number, earlier=earlier.number, later_commit=later.merge_commit, earlier_commit=earlier.merge_commit, evidence=link.evidence, functions=functions)
+        return None
+
     def judged(self, later: MergedPull) -> Judged:
+        """The tests decide first. A revert they do not show stands on what its text says."""
+        found = self.tested(later)
+        if found.piece is not None:
+            return found
+        stated = self.stated_revert(later)
+        if stated is None:
+            return found
+        return Judged(pull=found.pull.model_copy(update={"outcome": "stated_revert", "reason": None}), links=found.links, piece=stated)
+
+    def tested(self, later: MergedPull) -> Judged:
         outcome = untried(self.landed, self.index, later)
         if outcome is not None:
             return Judged(pull=self.line(later, outcome, None))

@@ -49,7 +49,14 @@ class Suite:
 
     def observe(self, probes: tuple[Probe, ...], revisions: tuple[str, ...]) -> tuple[Observation, ...]:
         self.asked.extend(revisions)
-        return tuple(observed(probe, revision, self.outcomes[revision]) for revision in revisions for probe in probes)
+        return tuple(ran(probe, revision, self.outcomes[revision]) for revision in revisions for probe in probes)
+
+
+def ran(probe: Probe, revision: str, outcome: str) -> Observation:
+    """One test's run, where `absent` is a build that fails because the revision lacks what the test calls."""
+    if outcome == "absent":
+        return observed(probe, revision, "errored").model_copy(update={"exception": "build"})
+    return observed(probe, revision, outcome)
 
 
 @dataclass
@@ -222,11 +229,39 @@ def after_a_large_edit(large: str, outcomes: dict[str, str]) -> Scan:
     return scanned(git, Suite(outcomes), PULLS)
 
 
-def test_a_large_change_that_only_left_the_problem_there_gives_way_to_the_function_s_last_small_edit():
-    found = after_a_large_edit(LONG, {"base": "failed", "ma": "failed", "mb": "failed", "mc": "passed"})
+def test_a_large_change_that_only_left_the_problem_there_gives_way_to_the_small_edit_that_brought_it():
+    found = after_a_large_edit(LONG, {"base": "absent", "ma": "failed", "mb": "failed", "mc": "passed"})
     assert [(piece.earlier, piece.kind, piece.result) for piece in found.pieces if piece.later == 3] == [(1, "function", "incomplete")]
 
 
 def test_a_large_change_that_broke_the_test_is_the_cause_and_makes_no_piece():
     found = after_a_large_edit(LONG.replace("'/'", "'//'"), {"base": "passed", "ma": "passed", "mb": "failed", "mc": "passed"})
     assert (found.pulls[-1].outcome, found.pieces) == ("cause_too_large", ())
+
+
+def test_an_edit_of_the_same_function_that_only_left_the_problem_there_is_no_cause():
+    git = lined(mb=("base", "base", "mb", "mb", "mb", "mb"))
+    found = scanned(git, Suite({"base": "failed", "ma": "failed", "mb": "failed", "mc": "passed"}), PULLS)
+    assert (found.pulls[-1].outcome, found.pieces) == ("not_the_cause", ())
+
+
+def test_a_revert_no_test_shows_stands_on_the_pull_its_text_names():
+    git = LinedGit(texts={"base": OLD, "ma": BROKEN, "mb": OLD}, tests={}, order=("base", "ma", "mb"))
+    later = merged(2, "mb", 10, "Revert stripping", "This PR reverts the changes from #1.")
+    found = scanned(git, Suite({}), (merged(1, "ma", 0), later))
+    assert [(piece.piece, piece.later, piece.earlier, piece.evidence) for piece in found.pieces] == [("stated_revert", 2, 1, "This PR reverts the changes from #1.")]
+    assert (found.pulls[-1].outcome, found.pulls[-1].reason) == ("stated_revert", None)
+
+
+def test_a_fix_that_only_names_an_earlier_pull_is_no_stated_revert():
+    git = LinedGit(texts={"base": OLD, "ma": BROKEN, "mb": OLD}, tests={}, order=("base", "ma", "mb"))
+    found = scanned(git, Suite({}), (merged(1, "ma", 0), merged(2, "mb", 10, "Stop stripping", "This broke in #1.")))
+    assert found.pieces == ()
+
+
+def test_the_change_that_wrote_the_replaced_lines_comes_before_one_the_text_only_names():
+    fails = Suite({"base": "failed", "ma": "failed", "mb": "failed", "mc": "passed"})
+    follow_up = merged(3, "mc", 20, "Keep the trailing slash", "This fixes a regression from #2.")
+    found = scanned(lined(**BLAMED), fails, (*PULLS[:2], follow_up))
+    assert [(link.earlier, link.kind, link.verdict) for link in found.links if link.later == 3] == [(2, "named", "incomplete"), (1, "lines", "incomplete")]
+    assert [(piece.earlier, piece.kind) for piece in found.pieces if piece.later == 3] == [(1, "lines")]
