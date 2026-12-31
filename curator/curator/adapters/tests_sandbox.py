@@ -28,7 +28,7 @@ from pydantic import ValidationError
 
 from curator.adapters.git_objects import full_clone
 from curator.domain.contracts import Frozen, Observation, ObservationOutcome, Probe, short_id
-from curator.domain.dependencies import METADATA_FILES, PLUGIN_GROUP, EnvironmentLock, EnvironmentSpec, generated_version_files, lock_id, pinned_version
+from curator.domain.dependencies import METADATA_FILES, PLUGIN_GROUP, EnvironmentLock, EnvironmentSpec, SourceBuild, builds_by, generated_version_files, lock_id, pinned_version
 from curator.domain.observed import expanded
 from curator.domain.policy import SuiteSandboxPolicy
 from curator.domain.pytest_options import OPTION_READERS, plugin_options
@@ -127,7 +127,7 @@ class DockerEnvironments:
     image: str
     home: Path
     cache_bytes: int
-    source_builds: tuple[str, ...]
+    source_builds: tuple[SourceBuild, ...]
     used: set[str] = field(default_factory=set)
 
     def provision(self, action: str, document_name: str, document: dict[str, object], mounts: list[str]) -> bytes | None:
@@ -150,7 +150,7 @@ class DockerEnvironments:
             return docker_output(command, PROVISION_SECONDS)
 
     def resolve(self, spec: EnvironmentSpec) -> EnvironmentLock:
-        document = {"python": spec.python, "requirements": list(spec.requirements), "exclude_newer": spec.exclude_newer.isoformat(), "source_builds": list(self.source_builds)}
+        document = {"python": spec.python, "requirements": list(spec.requirements), "exclude_newer": spec.exclude_newer.isoformat(), "source_builds": list(builds_by(spec.exclude_newer, self.source_builds))}
         output = self.provision("resolve", "spec.json", document, [])
         try:
             report = ResolveReport.model_validate_json(output or b"")
@@ -174,7 +174,9 @@ class DockerEnvironments:
         if target.exists():
             shutil.rmtree(target)
         target.mkdir(parents=True)
-        output = self.provision("install", "lock.json", {"python": lock.python, "pins": list(lock.pins), "source_builds": list(self.source_builds)}, ["--volume", f"{target}:/env"])
+        pinned = {pin.split(" ")[0] for pin in lock.pins}
+        builds = [build.pin for build in self.source_builds if build.pin in pinned]
+        output = self.provision("install", "lock.json", {"python": lock.python, "pins": list(lock.pins), "source_builds": builds}, ["--volume", f"{target}:/env"])
         try:
             report = InstallReport.model_validate_json(output or b"")
         except ValidationError:
@@ -210,10 +212,10 @@ class RecordedEnvironments:
     store: Store
     run_id: str
     image: str
-    source_builds: tuple[str, ...]
+    source_builds: tuple[SourceBuild, ...]
 
     def resolve(self, spec: EnvironmentSpec) -> EnvironmentLock:
-        key = spec_key(spec, self.image, self.source_builds)
+        key = spec_key(spec, self.image, builds_by(spec.exclude_newer, self.source_builds))
         stored = self.store.find_job(key)
         if stored is not None:
             return EnvironmentLock.model_validate_json(stored)

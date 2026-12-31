@@ -12,7 +12,7 @@ import pytest
 from curator.adapters.store import FileStore
 from curator.adapters.tests_sandbox import READY, DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, environment_bytes, lay_overlay, lay_version_files, observations_of, python_run_key, spec_key, stand_in_metadata
 from curator.domain.contracts import Observation, Probe, ProbeOverlay
-from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
+from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, SourceBuild, builds_by
 from curator.domain.policy import Policy
 from curator.services.ports import PythonSetting, ReplayMiss, SuiteRun
 
@@ -175,3 +175,14 @@ def test_two_commits_with_the_same_edited_test_each_get_their_own_probes_back(tm
 def test_runs_whose_failure_differs_only_in_an_object_s_address_agree():
     found = observations_of([report("failed", "assert <Tag @ 125413354832576> in []"), report("failed", "assert <Tag @ 133215858125888> in []")], run(), "image", "runner")
     assert (found[0].repeats, found[0].detail) == (2, "assert <Tag @ N> in []")
+
+
+def test_a_dated_source_build_applies_from_its_release_day():
+    builds = (SourceBuild(pin="forbiddenfruit==0.1.4"), SourceBuild(pin="flasgger==0.9.7.1", released=date(2023, 5, 18)))
+    assert builds_by(date(2023, 5, 17), builds) == ("forbiddenfruit==0.1.4",)
+    assert builds_by(date(2023, 5, 18), builds) == ("forbiddenfruit==0.1.4", "flasgger==0.9.7.1")
+
+
+def test_a_source_build_names_one_exact_version():
+    with pytest.raises(ValueError):
+        SourceBuild(pin="flasgger>=0.9")

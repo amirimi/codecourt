@@ -50,29 +50,41 @@ def untried(landed: Landed, index: PullIndex, later: MergedPull) -> Outcome | No
     return None
 
 
-def shared_functions(landed: Landed, earlier: MergedPull, later: MergedPull) -> tuple[str, ...]:
-    return tuple(sorted(landed.functions(earlier).keys() & set(fixed_functions(landed, later))))
-
-
 def small_functions(landed: Landed, earlier: MergedPull, later: MergedPull) -> tuple[str, ...]:
+    """The functions both pull requests change in a small way."""
     return tuple(sorted(set(fixed_functions(landed, earlier)) & set(fixed_functions(landed, later))))
 
 
-def piece_result(trial: Trial) -> PieceResult:
-    assert trial.verdict in ("reverted", "broke", "incomplete"), f"{trial.verdict} proves no cause"
-    return trial.verdict
-
-
-def caused(landed: Landed, trial: Trial, later: MergedPull) -> tuple[Outcome, Piece | None]:
-    """What a proven cause makes: a piece when both changes are small and edit one function."""
-    earlier = next(pull for pull in landed.pulls if pull.number == trial.link.earlier)
+def piece_of(landed: Landed, trial: Trial, result: PieceResult, later: MergedPull) -> Piece | None:
+    earlier = landed.pull(trial.link.earlier)
     functions = small_functions(landed, earlier, later)
-    if functions:
-        piece = Piece(later=later.number, earlier=earlier.number, kind=trial.link.kind, result=piece_result(trial), functions=functions, later_commit=later.merge_commit, earlier_commit=earlier.merge_commit, rows=trial.rows)
-        return "piece", piece
-    if shared_functions(landed, earlier, later):
-        return "cause_too_large", None
-    return "cause_shares_no_function", None
+    if not functions:
+        return None
+    return Piece(later=later.number, earlier=earlier.number, kind=trial.link.kind, result=result, functions=functions, later_commit=later.merge_commit, earlier_commit=earlier.merge_commit, rows=trial.rows)
+
+
+def unfit_cause(landed: Landed, trial: Trial, later: MergedPull) -> Outcome:
+    if landed.functions(landed.pull(trial.link.earlier)).keys() & set(fixed_functions(landed, later)):
+        return "cause_too_large"
+    return "cause_shares_no_function"
+
+
+def caused(landed: Landed, proof: Proof, later: MergedPull) -> tuple[Outcome, Piece | None] | None:
+    """What the proven cause makes, or None when no change is one. A change that was reverted or broke the behaviour is
+    the cause whatever its size. One that left it unsolved counts only when it is small and edits the same function,
+    since a large edit, such as a reformatting, fails the same test without having tried to pass it."""
+    results: tuple[PieceResult, ...] = ("reverted", "broke")
+    for result in results:
+        for trial in proof.having(result):
+            piece = piece_of(landed, trial, result, later)
+            if piece is None:
+                return unfit_cause(landed, trial, later), None
+            return "piece", piece
+    for trial in proof.having("incomplete"):
+        piece = piece_of(landed, trial, "incomplete", later)
+        if piece is not None:
+            return "piece", piece
+    return None
 
 
 def unproved(proof: Proof) -> tuple[Outcome, Reason | None]:
@@ -123,11 +135,11 @@ class Scanner:
             return Judged(pull=self.line(later, "first_edit", None), links=suspects.dropped)
         proof = self.prover.prove(later, suspects.links)
         links = recorded_links(self.landed, suspects, proof)
-        cause = proof.cause()
+        cause = caused(self.landed, proof, later)
         if cause is None:
             unproven, reason = unproved(proof)
             return Judged(pull=self.line(later, unproven, reason), links=links)
-        proven, piece = caused(self.landed, cause, later)
+        proven, piece = cause
         return Judged(pull=self.line(later, proven, None), links=links, piece=piece)
 
 

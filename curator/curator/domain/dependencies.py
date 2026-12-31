@@ -24,6 +24,7 @@ from packaging.markers import Marker
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
+from pydantic import field_validator
 
 from curator.domain.contracts import Frozen, short_id
 
@@ -229,6 +230,25 @@ def exact_version(requirement: Requirement) -> str | None:
     if len(specifiers) != 1 or specifiers[0].operator != "==" or specifiers[0].version.endswith(".*"):
         return None
     return specifiers[0].version
+
+
+class SourceBuild(Frozen):
+    """One package at one exact version that provisioning may build from source, since it has no wheel. A dated one
+    applies only to environments of its release day or later, which are the ones that could have installed it."""
+
+    pin: str
+    released: date | None = None
+
+    @field_validator("pin")
+    @classmethod
+    def names_one_exact_version(cls, pin: str) -> str:
+        if not is_exact_pin(pin):
+            raise ValueError(f"the source build {pin!r} is not one package at one exact version")
+        return pin
+
+
+def builds_by(day: date, builds: tuple[SourceBuild, ...]) -> tuple[str, ...]:
+    return tuple(build.pin for build in builds if build.released is None or build.released <= day)
 
 
 def is_exact_pin(line: str) -> bool:

@@ -11,6 +11,7 @@ from typing import Literal
 import yaml
 
 from curator.domain.contracts import Frozen
+from curator.domain.dependencies import SourceBuild
 
 
 TRACK_KEY = re.compile(r"^[a-z0-9-]+$")
@@ -56,6 +57,7 @@ class Profile(Frozen):
     test_roots: tuple[str, ...]
     test_requirements: tuple[str, ...]
     test_extras: tuple[str, ...]
+    source_builds: tuple[SourceBuild, ...] = ()
     history_file: str
     tag_pattern: str
     bug_labels: tuple[str, ...]

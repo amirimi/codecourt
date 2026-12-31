@@ -134,7 +134,7 @@ def test_a_test_that_passes_before_the_fix_proves_nothing_and_no_earlier_revisio
 
 def test_a_line_older_than_every_scanned_pull_drops_its_link():
     found = scanned(lined(mb=("base", "base", "mb", "mb", "mb", "mb")), Suite({"base": "failed", "ma": "failed", "mb": "failed", "mc": "passed"}), PULLS)
-    assert [(link.commit, link.dropped) for link in found.links if link.later == 3] == [("base", "outside_pull_requests")]
+    assert [(link.commit, link.dropped) for link in found.links if link.later == 3 and link.kind == "lines"] == [("base", "outside_pull_requests")]
 
 
 def test_the_search_finds_the_change_no_link_names():
@@ -211,3 +211,22 @@ def test_a_comment_on_a_commit_where_a_merged_test_fails_is_a_review_piece():
 def test_the_author_s_own_comment_one_on_the_final_commit_or_on_another_function_is_no_review_piece(remark):
     found = talked(lined(**BLAMED), Suite(FAILING), Talk(pulls=PULLS, lines=(remark,)))
     assert [piece for piece in found.pieces if piece.piece == "review"] == []
+
+
+LONG = "def strip(url):\n    return (\n        url.strip('/')\n    )\n" + "".join(f"\n\ndef added{index}():\n    return {index}\n" for index in range(20))
+
+
+def after_a_large_edit(large: str, outcomes: dict[str, str]) -> Scan:
+    """A small edit, then one of over sixty lines that last wrote the replaced line, then the fix."""
+    git = LinedGit(texts={"base": OLD, "ma": BROKEN, "mb": large, "mc": large.replace(".strip(", ".lstrip(")}, tests={"mc": TEST}, order=("base", "ma", "mb", "mc"))
+    return scanned(git, Suite(outcomes), PULLS)
+
+
+def test_a_large_change_that_only_left_the_problem_there_gives_way_to_the_function_s_last_small_edit():
+    found = after_a_large_edit(LONG, {"base": "failed", "ma": "failed", "mb": "failed", "mc": "passed"})
+    assert [(piece.earlier, piece.kind, piece.result) for piece in found.pieces if piece.later == 3] == [(1, "function", "incomplete")]
+
+
+def test_a_large_change_that_broke_the_test_is_the_cause_and_makes_no_piece():
+    found = after_a_large_edit(LONG.replace("'/'", "'//'"), {"base": "passed", "ma": "passed", "mb": "failed", "mc": "passed"})
+    assert (found.pulls[-1].outcome, found.pieces) == ("cause_too_large", ())

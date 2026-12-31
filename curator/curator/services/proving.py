@@ -38,14 +38,8 @@ class Proof:
     unshown: Unshown | None
     obstacle: Obstacle | None = None
 
-    def cause(self) -> Trial | None:
-        """The change that caused what the fix corrects. One that broke the behaviour or was reverted comes before one
-        that only left it unsolved, and among equals the first tried wins."""
-        for wanted in ("reverted", "broke", "incomplete"):
-            for trial in self.trials:
-                if trial.verdict == wanted:
-                    return trial
-        return None
+    def having(self, wanted: Verdict) -> tuple[Trial, ...]:
+        return tuple(trial for trial in self.trials if trial.verdict == wanted)
 
 
 @dataclass

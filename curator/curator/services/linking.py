@@ -1,6 +1,6 @@
 """The scan's links from a fix to the earlier pull requests that may have caused what it corrects (docs/curator.md,
-"The scan"). Text comes first, then the pull requests that last wrote the lines the fix removes or rewrites, then,
-where a fix only adds lines, the last pull request to edit the same function."""
+"The scan"). Text comes first, then the pull requests that last wrote the lines the fix removes or rewrites, then the
+last one to edit the same function, which answers for a fix that only adds lines and for lines a reformatting moved."""
 
 from __future__ import annotations
 
@@ -36,6 +36,9 @@ class Landed:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "by_commit", {pull.merge_commit: pull for pull in self.pulls})
+
+    def pull(self, number: int) -> MergedPull:
+        return next(pull for pull in self.pulls if pull.number == number)
 
     def before(self, later: MergedPull) -> tuple[MergedPull, ...]:
         return tuple(pull for pull in self.pulls if pull.merged_at < later.merged_at)
@@ -110,11 +113,12 @@ class Linker:
         return ScannedLink(later=later.number, earlier=None, commit=commit, kind="lines", evidence=evidence, dropped=reason, verdict=None)
 
     def by_function(self, later: MergedPull) -> tuple[Link, ...]:
-        history = function_history(self.landed, later)
-        if not history:
+        """The last pull request to change, in a small way, a function the fix changes in one."""
+        wanted = set(fixed_functions(self.landed, later))
+        last = next((pull for pull in reversed(self.landed.before(later)) if wanted.intersection(fixed_functions(self.landed, pull))), None)
+        if last is None:
             return ()
-        last = history[-1]
-        shared = sorted(set(fixed_functions(self.landed, later)) & self.landed.functions(last).keys())
+        shared = sorted(wanted.intersection(fixed_functions(self.landed, last)))
         return (Link(kind="function", earlier=last.number, later=later.number, evidence=f"last edited {', '.join(shared)}", issue=None),)
 
     def suspects(self, later: MergedPull, opened: datetime) -> Suspects:
@@ -129,8 +133,7 @@ class Linker:
                 dropped.append(self.dropped(later, commit, evidence, opened))
             else:
                 links.append(Link(kind="lines", earlier=earlier.number, later=later.number, evidence=evidence, issue=None))
-        if not writers:
-            links.extend(self.by_function(later))
+        links.extend(self.by_function(later))
         return Suspects(links=strongest(tuple(links)), dropped=tuple(dropped))
 
 

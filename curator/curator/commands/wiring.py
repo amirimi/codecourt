@@ -39,6 +39,7 @@ from curator.adapters.tests_sandbox import (
 )
 from curator.domain.budget import Meter, no_time
 from curator.domain.contracts import Subscription
+from curator.domain.dependencies import SourceBuild
 from curator.domain.families import REGISTRY
 from curator.domain.policy import GoSandboxPolicy, Policy, SuiteSandboxPolicy, load_policy, model_policy_sha256
 from curator.domain.profile import Profile, Source, load_profile
@@ -117,12 +118,13 @@ def recorded_model(store: Store, policy: Policy, run_id: str, live: Exchanger | 
 
 def python_suite(store: FileStore, run_id: str, policy: SuiteSandboxPolicy, profile: Profile, live: bool) -> PythonSuite:
     environments, runner = None, None
+    builds = (*(SourceBuild(pin=pin) for pin in policy.source_builds), *profile.source_builds)
     if live:
-        environments = DockerEnvironments(image=policy.image, home=store.root, cache_bytes=policy.cache_bytes, source_builds=policy.source_builds)
+        environments = DockerEnvironments(image=policy.image, home=store.root, cache_bytes=policy.cache_bytes, source_builds=builds)
         runner = DockerTestRunner(policy=policy, environments=environments, trees=suite_trees(store, profile), runner=python_runner_sha256())
     return PythonSuite(
         runner=RecordedTestRunner(inner=runner, store=store, run_id=run_id, runner=python_runner_sha256(), image=policy.image, key_of=python_run_key),
-        environments=RecordedEnvironments(inner=environments, store=store, run_id=run_id, image=policy.image, source_builds=policy.source_builds),
+        environments=RecordedEnvironments(inner=environments, store=store, run_id=run_id, image=policy.image, source_builds=builds),
     )
 
 
