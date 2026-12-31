@@ -168,24 +168,25 @@ The three containers run with the `metrics` Compose profile, which needs `dashbo
    systemctl daemon-reload && systemctl enable --now codecourt-server-report.timer
    ```
 
-3. Give the report the address the app already uses. The first report creates the `codecourt-server` monitor in Sentry, along with its alert rule. Every Sentry plan includes one cron monitor, and this is the one:
+3. Give the report the address the app already uses. The first report creates the `codecourt-server` monitor in Sentry. Every Sentry plan includes one cron monitor, and this is the one:
 
    ```sh
    (umask 077 && grep '^CODECOURT_API_DSN=' /opt/codecourt/.env > /etc/codecourt-server-report.env)
    ```
 
-4. Pull the images named under `prometheus`, `node-exporter` and `postgres-exporter` in `/opt/codecourt/current/compose.yaml`, so the deploy doesn't wait for the download.
-5. Set these lines in `/opt/codecourt/.env`, generating the password with `openssl rand -hex 32`:
+4. In Sentry, create an alert connected to the `codecourt-server` monitor that emails you on a new, regressed or reappeared issue. Without it the monitor opens an issue and nobody is told.
+5. Pull the images named under `prometheus`, `node-exporter` and `postgres-exporter` in `/opt/codecourt/current/compose.yaml`, so the deploy doesn't wait for the download.
+6. Set these lines in `/opt/codecourt/.env`, generating the password with `openssl rand -hex 32`:
 
    ```sh
    COMPOSE_PROFILES=analytics,dashboards,metrics
    METRICS_DB_PASSWORD=<generated>
    ```
 
-6. Deploy any release. The Server, Containers, Requests and Database dashboards appear under System.
-7. Run `free -m` again an hour later. With less than 2 GB available, take `metrics` out of `COMPOSE_PROFILES`, delete `METRICS_DB_PASSWORD`, run `docker rm --force codecourt-prometheus-1 codecourt-node-exporter-1 codecourt-postgres-exporter-1`, and deploy.
+7. Deploy any release. The Server, Containers, Requests and Database dashboards appear under System.
+8. Run `free -m` again an hour later. With less than 2 GB available, take `metrics` out of `COMPOSE_PROFILES`, delete `METRICS_DB_PASSWORD`, run `docker rm --force codecourt-prometheus-1 codecourt-node-exporter-1 codecourt-postgres-exporter-1`, and deploy.
 
-Sentry alerts after five bad or missing reports in a row. A report is bad when the disk is over 85% full, less than 500 MB of memory is available, or any container is unhealthy or restarting. The alert doesn't say which, so read `journalctl -u codecourt-server-report` or the Containers dashboard. When the server is down the reports stop, and Sentry alerts from outside.
+The monitor opens an issue after five bad or missing reports in a row, and the alert emails it. A report is bad when the disk is over 85% full, less than 500 MB of memory is available, or any container is unhealthy or restarting. The alert doesn't say which, so read `journalctl -u codecourt-server-report` or the Containers dashboard. When the server is down the reports stop, and Sentry alerts from outside.
 
 No container holds Docker's socket, because it would give that container root on the server. The report runs as root outside any container, without capabilities, and may write only to its own folder. Its file holds container, project and image names and numbers.
 
