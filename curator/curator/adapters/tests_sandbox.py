@@ -41,6 +41,8 @@ RUNNER_FILES = ("curator_trace.py", "run_tests.py")
 STARTUP_SECONDS = 30
 PROVISION_SECONDS = 900
 READY = ".ready"
+NETWORK_HOLDER = "curator-network"
+HOLDER_SECONDS = 86400
 MADE_UP_NUMBER = re.compile(r"0x[0-9a-f]+|\d{6,}")
 
 
@@ -119,6 +121,22 @@ def environment_bytes(directory: Path) -> int:
     return size
 
 
+def network_holder(image: str) -> str:
+    """The container whose network every provisioning container joins, started when it isn't running. A container on a
+    network of its own adds and removes an interface on the host, and hundreds of those an hour reset the host's open
+    connections."""
+    subprocess.run(
+        [
+            "docker", "run", "--detach", "--rm", "--name", NETWORK_HOLDER,
+            "--user", "nobody", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only", "--memory", "64m",
+            "--entrypoint", "sleep", image, str(HOLDER_SECONDS),
+        ],
+        capture_output=True,
+        check=False,
+    )
+    return NETWORK_HOLDER
+
+
 @dataclass
 class DockerEnvironments:
     """Resolves specs and installs locks under `home/environments`, evicting the least recently used environments
@@ -137,7 +155,7 @@ class DockerEnvironments:
             cache = self.home / "uv-cache"
             cache.mkdir(parents=True, exist_ok=True)
             command = [
-                "docker", "run", "--rm",
+                "docker", "run", "--rm", "--network", f"container:{network_holder(self.image)}",
                 "--user", f"{os.getuid()}:{os.getgid()}",
                 "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                 "--env", "HOME=/tmp", "--env", "UV_CACHE_DIR=/cache",

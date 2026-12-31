@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from curator.adapters import tests_sandbox
 from curator.adapters.store import FileStore
 from curator.adapters.tests_sandbox import READY, DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, environment_bytes, lay_overlay, lay_version_files, observations_of, python_run_key, spec_key, stand_in_metadata
 from curator.domain.contracts import Observation, Probe, ProbeOverlay
@@ -186,3 +187,18 @@ def test_a_dated_source_build_applies_from_its_release_day():
 def test_a_source_build_names_one_exact_version():
     with pytest.raises(ValueError):
         SourceBuild(pin="flasgger>=0.9")
+
+
+def test_every_install_joins_one_lasting_network(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    commands: list[list[str]] = []
+
+    def kept(command: list[str], seconds: int) -> bytes:
+        commands.append(command)
+        return b""
+
+    monkeypatch.setattr(tests_sandbox, "docker_output", kept)
+    monkeypatch.setattr(tests_sandbox, "network_holder", lambda image: "holder")
+    environments = DockerEnvironments(image="image", home=tmp_path, cache_bytes=1, source_builds=())
+    environments.resolve(SPEC)
+    environments.installed(LOCK)
+    assert [command[command.index("--network") + 1] for command in commands] == ["container:holder", "container:holder"]

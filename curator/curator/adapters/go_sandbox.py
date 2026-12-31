@@ -21,7 +21,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from curator.adapters.tests_sandbox import PROVISION_SECONDS, STARTUP_SECONDS, SuiteReport, SuiteResult, directory_bytes, docker_output, failed_results, lay_overlay, lines_every_run_covered, overlay_hashes, world_readable
+from curator.adapters.tests_sandbox import PROVISION_SECONDS, STARTUP_SECONDS, SuiteReport, SuiteResult, directory_bytes, docker_output, failed_results, lay_overlay, lines_every_run_covered, network_holder, overlay_hashes, world_readable
 from curator.domain.contracts import Frozen, Observation, short_id
 from curator.domain.go_modules import GoModules, ModuleLock, module_directory
 from curator.domain.observed import target_path
@@ -67,7 +67,7 @@ class DockerModules:
 
     def command(self, work: Path) -> list[str]:
         return [
-            "docker", "run", "--rm",
+            "docker", "run", "--rm", "--network", f"container:{network_holder(self.image)}",
             "--user", f"{os.getuid()}:{os.getgid()}",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--tmpfs", "/tmp:rw,size=1g",
