@@ -161,3 +161,9 @@ def test_the_unit_holds_no_capability_and_can_write_only_its_own_folder():
     for line in ("Type=oneshot", "CapabilityBoundingSet=", "ProtectSystem=strict", "NoNewPrivileges=yes", "StateDirectory=codecourt-figures"):
         assert line in service.splitlines()
     assert "OnCalendar=*-*-* *:*:00" in (UNITS / "codecourt-server-report.timer").read_text().splitlines()
+
+
+def test_docker_reads_its_settings_from_a_folder_the_unit_can_open():
+    service = (UNITS / "codecourt-server-report.service").read_text().splitlines()
+    assert "ProtectHome=yes" in service
+    assert "Environment=DOCKER_CONFIG=/var/lib/codecourt-figures/docker" in service
