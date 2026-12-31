@@ -48,6 +48,10 @@ Open <http://localhost:8000> once the containers are healthy. Every case is ther
 - **Your data:** The [privacy page](https://codecourt.org/privacy) lists what CodeCourt keeps. You can download or delete it in Settings.
 - **Contributing:** Tests, local development and the case format are in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability as [SECURITY.md](SECURITY.md) describes.
 
+## Author
+
+CodeCourt is made and run by [Amir Karimi](https://amirkarimi.org).
+
 ## License
 
 [MIT](LICENSE). Code copied into the cases keeps its own project's license, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
