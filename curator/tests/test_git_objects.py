@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from curator.adapters.git_objects import LiveGit, fetch
+from curator.adapters.git_objects import LiveGit, RecordingGit, ReplayGit, fetch
 from curator.adapters.http import TRANSPORT_ATTEMPTS
+from curator.adapters.store import FileStore
 
 MISSING = "b544c40f96e594668fc60aec0e130f627bcebc96"
 
@@ -111,3 +112,23 @@ def test_a_symlink_that_never_reaches_a_file_reads_as_absent(tmp_path):
     clone, head = linked_clone(tmp_path)
     assert LiveGit(clone).blob(head, "LOOP.md") is None
     assert LiveGit(clone).blob(head, "MISSING.md") is None
+
+
+def committed(work: Path, text: str) -> str:
+    (work / "mod.py").write_text(text)
+    subprocess.run(["git", "-C", str(work), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(work), "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "--quiet", "-m", "change"], check=True)
+    return subprocess.run(["git", "-C", str(work), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def test_blame_names_the_commit_that_last_wrote_each_line_and_looks_past_a_change_of_spacing(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    subprocess.run(["git", "-C", str(work), "init", "--quiet"], check=True)
+    first = committed(work, "a = 1\nb = 2\n")
+    second = committed(work, "a = 1\nb = 3\n")
+    spaced = committed(work, "a  =  1\nb = 3\n")
+    store = FileStore(tmp_path / "store")
+    recording = RecordingGit(live=LiveGit(work / ".git"), store=store, repository="example/pkg")
+    assert recording.blame(spaced, "mod.py") == (first, second)
+    assert ReplayGit(store, "example/pkg").blame(spaced, "mod.py") == (first, second)

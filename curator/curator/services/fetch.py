@@ -8,22 +8,26 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import assert_never
 
 from curator.adapters.github_graphql import GitHubGraphql
-from curator.adapters.github_payloads import ApiAdvisory, ApiIssue, ApiNumbered, ApiPull
+from curator.adapters.github_payloads import ApiAdvisory, ApiIssue, ApiIssueComment, ApiNumbered, ApiPull, ApiReview, ApiReviewComment, ApiUser
 from curator.adapters.github_rest import API, UNCAPPED, GitHubRest, Item
 from curator.adapters.http import DocumentAnswer, fetch_document
 from curator.domain.availability import normalise_text
 from curator.domain.budget import Meter
 from curator.domain.contracts import ArtifactVersion, AvailabilityBasis, SourceRequest, SourceResult, SourceStatus, sha256_text
+from curator.domain.conversation import ClosedPull, Comment, LineComment
 from curator.domain.corrections import MergedPull
 from curator.domain.policy import Policy
 from curator.domain.profile import Profile
 from curator.services.ports import GitObjects, Store
-from curator.services.records import Draft, Recorder, parse
+from curator.services.records import Draft, Recorder, agent_of, login, parse
 from curator.services.snapshots import Collector, IssueReader, PullReader, stopped
+
+
+DELETED_ACCOUNT = "ghost"
 
 
 class SourceDeferred(RuntimeError):
@@ -218,23 +222,82 @@ def merged_pull(pull: ApiPull) -> MergedPull | None:
     return MergedPull(number=pull.number, title=pull.title, body=pull.body or "", merged_at=pull.merged_at, merge_commit=pull.merge_commit_sha, head=pull.head.sha)
 
 
+def closed_pull(pull: ApiPull) -> ClosedPull:
+    assert pull.closed_at is not None, f"GitHub lists pull request {pull.number} as closed with no time"
+    return ClosedPull(
+        number=pull.number,
+        title=pull.title,
+        author=login(pull.user) or DELETED_ACCOUNT,
+        bot=agent_of(pull.user, False) == "platform_agent",
+        closed_at=pull.closed_at,
+        head=pull.head.sha,
+        base=pull.base.sha,
+        merged=merged_pull(pull),
+    )
+
+
+def numbered(url: str) -> int:
+    """The number at the end of a pull request's or an issue's API address."""
+    return int(url.rsplit("/", 1)[-1])
+
+
+def written(identifier: int, pull: int, user: ApiUser | None, association: str, at: datetime, url: str) -> Comment:
+    return Comment(id=identifier, pull=pull, author=login(user) or DELETED_ACCOUNT, bot=agent_of(user, False) == "platform_agent", association=association, written_at=at, url=url)
+
+
+def line_comment(comment: ApiReviewComment) -> LineComment:
+    assert comment.original_commit_id is not None, "a line comment names the commit it was written on"
+    return LineComment(
+        comment=written(comment.id, numbered(comment.pull_request_url), comment.user, comment.author_association, comment.created_at, comment.html_url),
+        thread=comment.in_reply_to_id or comment.id,
+        commit=comment.original_commit_id,
+        path=comment.path,
+        line=comment.original_line,
+    )
+
+
 @dataclass
 class GitHubPullTexts:
-    """A repository's merged pull requests and its issues' text, as `curator search` reads them. The list is paged
-    oldest first, so a page's contents stay put and a later search revalidates it by its ETag."""
+    """A repository's closed pull requests, what people wrote on them and its issues' text, as `curator search` and
+    `curator scan` read them. Every list is paged oldest first, so a page's contents stay put and a later read
+    revalidates it by its ETag."""
 
     rest: GitHubRest
     repository: str
     meter: Meter
 
-    def merged_pulls(self) -> tuple[MergedPull, ...]:
-        found = self.rest.collection(f"{API}/repos/{self.repository}/pulls?state=closed&sort=created&direction=asc", UNCAPPED, self.meter)
+    def listed(self, path: str) -> tuple[Item, ...]:
+        found = self.rest.collection(f"{API}/repos/{self.repository}/{path}", UNCAPPED, self.meter)
         if found.status == "retry_at":
             raise SourceDeferred(found.detail, found.retry_at)
         if found.status != "ok":
             raise PullsUnread(found.detail)
-        pulls = (merged_pull(parse(ApiPull, item)) for item in found.items)
+        return found.items
+
+    def pulls(self) -> tuple[ApiPull, ...]:
+        return tuple(parse(ApiPull, item) for item in self.listed("pulls?state=closed&sort=created&direction=asc"))
+
+    def merged_pulls(self) -> tuple[MergedPull, ...]:
+        pulls = (merged_pull(pull) for pull in self.pulls())
         return tuple(pull for pull in pulls if pull is not None)
+
+    def closed_pulls(self) -> tuple[ClosedPull, ...]:
+        return tuple(closed_pull(pull) for pull in self.pulls())
+
+    def discussion(self, since: date) -> tuple[Comment, ...]:
+        """Every comment on a pull request's or an issue's page written or edited since a date."""
+        found = (parse(ApiIssueComment, item) for item in self.listed(f"issues/comments?sort=created&direction=asc&since={since.isoformat()}T00:00:00Z"))
+        return tuple(written(comment.id, numbered(comment.issue_url), comment.user, comment.author_association, comment.created_at, comment.html_url) for comment in found)
+
+    def line_comments(self, since: date) -> tuple[LineComment, ...]:
+        """Every comment on a line of a pull request written or edited since a date, with the commit it was written on."""
+        found = (parse(ApiReviewComment, item) for item in self.listed(f"pulls/comments?sort=created&direction=asc&since={since.isoformat()}T00:00:00Z"))
+        return tuple(line_comment(comment) for comment in found if comment.original_commit_id is not None)
+
+    def reviews(self, number: int) -> tuple[Comment, ...]:
+        """The text of each review of a pull request, for those that say something as a whole."""
+        found = (parse(ApiReview, item) for item in self.listed(f"pulls/{number}/reviews"))
+        return tuple(written(review.id, number, review.user, review.author_association, review.submitted_at, review.html_url) for review in found if review.body and review.submitted_at is not None)
 
     def issue_text(self, number: int) -> str | None:
         """The issue's title and body, or None when GitHub has no such issue."""

@@ -16,8 +16,8 @@ from curator.domain.lineage import FunctionChange, Lineage, SuiteEdit, reverted_
 SMALL_CHANGE = 60
 EVIDENCE_CHARACTERS = 200
 
-LinkKind = Literal["revert", "named", "issue"]
-LINK_ORDER: tuple[LinkKind, ...] = ("revert", "named", "issue")
+LinkKind = Literal["revert", "named", "issue", "lines", "function", "search"]
+LINK_ORDER: tuple[LinkKind, ...] = ("revert", "named", "issue", "lines", "function", "search")
 
 CORRECTION_WORD = re.compile(r"\b(regress\w*|revert\w*|broke|broken|breaking|introduced|caused by)\b", re.IGNORECASE)
 NUMBER = re.compile(r"(?<![\w/#])(?:(?P<repository>[\w.-]+/[\w.-]+))?#(?P<number>\d+)\b")

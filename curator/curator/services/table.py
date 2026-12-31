@@ -119,6 +119,17 @@ def edited_tests(git: GitObjects, profile: Profile, sha: str, parent: str) -> tu
     return tuple(found)
 
 
+def edited_probes(profile: Profile, sha: str, edited: tuple[tuple[str, str | None, str], ...], limit: int) -> tuple[Probe, ...]:
+    """The tests a commit added or changed, up to the limit, each run with all of that commit's test files laid over the
+    revision."""
+    overlay = ProbeOverlay(revision=sha, paths=tuple(sorted(path for path, _, _ in edited)))
+    probes: list[Probe] = []
+    for path, before, after in edited:
+        data = after.encode()
+        probes.extend(probe_for_test(test, profile.repository, sha, data, overlay) for test in reader_for(profile.language).changed_tests(path, before, after))
+    return tuple(probes[:limit])
+
+
 def change_inputs(git: GitObjects, profile: Profile, lineage: Lineage, change: FunctionChange, limit: int) -> tuple[tuple[JsonValue, ...], ...]:
     """The literal arguments a change's own new test lines pass to the function."""
     name = lineage.member.rsplit(".", 1)[-1]
@@ -206,16 +217,11 @@ class TableBuilder:
     def observe_edited(self, sha: str, edited: tuple[tuple[str, str | None, str], ...], found: Columns) -> None:
         """The tests a commit edited, each run at every column with that commit's test files laid over it."""
         assert self.tier is not None
-        overlay = ProbeOverlay(revision=sha, paths=tuple(sorted(path for path, _, _ in edited)))
-        probes: list[Probe] = []
-        for path, before, after in edited:
-            data = after.encode()
-            probes.extend(probe_for_test(test, self.profile.repository, sha, data, overlay) for test in reader_for(self.profile.language).changed_tests(path, before, after))
-        probes = probes[: self.limits.inputs]
+        probes = edited_probes(self.profile, sha, edited, self.limits.inputs)
         if not probes:
             return
         started = time.perf_counter()
-        observed = self.timed(self.tier.observe(tuple(probes), found.observed()), started)
+        observed = self.timed(self.tier.observe(probes, found.observed()), started)
         for probe in probes:
             self.rows.append(Row(key=probe.id, label=probe.target, introduced_by=sha, tier="tests", args=(), test=probe))
         for observation in observed:

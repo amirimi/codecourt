@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import json
 import posixpath
+import re
 import subprocess
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from itertools import groupby
 from pathlib import Path
 
 from pydantic import JsonValue
@@ -32,6 +34,7 @@ FETCH_SECONDS = 120.0
 NO_LAZY_FETCH = ("env", "GIT_NO_LAZY_FETCH=1")
 LINK_HOPS = 8
 SYMLINK_MODE = b"120000 "
+BLAMED_LINE = re.compile(rb"^([0-9a-f]{40}) \d+ \d+(?: \d+)?$", re.MULTILINE)
 
 
 class GitFailed(RuntimeError):
@@ -182,6 +185,12 @@ class LiveGit:
                 sha = ""
         return tuple(reversed(found))
 
+    def blame(self, commit: str, path: str) -> tuple[str, ...]:
+        """The commit that last wrote each line of a file, in line order. Only first parents are followed, so a merged
+        branch's lines name its merge, and a change to spacing alone or a move within the file is looked through."""
+        output = git(self.clone, ["blame", "-w", "-M", "--first-parent", "--porcelain", commit, "--", path], allow_failure=False).stdout
+        return tuple(found.group(1).decode() for found in BLAMED_LINE.finditer(output))
+
 
 def commit_answer(info: CommitInfo | None) -> JsonValue:
     if info is None:
@@ -218,6 +227,21 @@ def file_log_answer(found: tuple[FileCommit, ...]) -> JsonValue:
 def file_log_from(answer: JsonValue) -> tuple[FileCommit, ...]:
     assert isinstance(answer, list)
     return tuple(FileCommit(sha=str(pair[0]), path=str(pair[1])) for pair in answer if isinstance(pair, list))
+
+
+def blame_answer(shas: tuple[str, ...]) -> JsonValue:
+    return [[sha, len(list(lines))] for sha, lines in groupby(shas)]
+
+
+def blame_from(answer: JsonValue) -> tuple[str, ...]:
+    assert isinstance(answer, list)
+    found: list[str] = []
+    for run in answer:
+        assert isinstance(run, list)
+        sha, count = run
+        assert isinstance(sha, str) and isinstance(count, int)
+        found.extend([sha] * count)
+    return tuple(found)
 
 
 def strings(answer: JsonValue) -> tuple[str, ...]:
@@ -294,6 +318,11 @@ class RecordingGit:
         self.keep("file_log", (head, path), file_log_answer(found), None)
         return found
 
+    def blame(self, commit: str, path: str) -> tuple[str, ...]:
+        found = self.live.blame(commit, path)
+        self.keep("blame", (commit, path), blame_answer(found), None)
+        return found
+
 
 @dataclass
 class ReplayGit:
@@ -349,3 +378,6 @@ class ReplayGit:
 
     def file_log(self, head: str, path: str) -> tuple[FileCommit, ...]:
         return file_log_from(self.answer("file_log", (head, path)).answer)
+
+    def blame(self, commit: str, path: str) -> tuple[str, ...]:
+        return blame_from(self.answer("blame", (commit, path)).answer)

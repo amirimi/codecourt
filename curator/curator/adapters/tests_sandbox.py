@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -26,10 +27,12 @@ from packaging.version import Version
 from pydantic import ValidationError
 
 from curator.adapters.git_objects import full_clone
-from curator.domain.contracts import Frozen, Observation, ObservationOutcome, short_id
+from curator.domain.contracts import Frozen, Observation, ObservationOutcome, Probe, short_id
 from curator.domain.dependencies import METADATA_FILES, PLUGIN_GROUP, EnvironmentLock, EnvironmentSpec, generated_version_files, lock_id, pinned_version
+from curator.domain.observed import expanded
 from curator.domain.policy import SuiteSandboxPolicy
 from curator.domain.pytest_options import OPTION_READERS, plugin_options
+from curator.domain.source_shape import Ranges, merged
 from curator.services.ports import PythonSetting, ReplayMiss, Store, SuiteRun, SuiteRunner, Trees
 
 
@@ -38,6 +41,7 @@ RUNNER_FILES = ("curator_trace.py", "run_tests.py")
 STARTUP_SECONDS = 30
 PROVISION_SECONDS = 900
 READY = ".ready"
+MADE_UP_NUMBER = re.compile(r"0x[0-9a-f]+|\d{6,}")
 
 
 def python_runner_sha256() -> str:
@@ -93,6 +97,26 @@ def world_readable(directory: Path) -> None:
                 extra |= 0o111
             path.chmod(mode | extra)
     directory.chmod(stat.S_IMODE(directory.stat().st_mode) | 0o555)
+
+
+def directory_bytes(directory: Path) -> int:
+    return sum(path.lstat().st_size for path in directory.rglob("*") if path.is_file())
+
+
+def environment_bytes(directory: Path) -> int:
+    """An environment's size, read from its marker. One whose marker holds none is measured, and a finished one then
+    keeps the answer under its old time, which says when it was last used."""
+    marker = directory / READY
+    if not marker.is_file():
+        return directory_bytes(directory)
+    recorded = marker.read_text()
+    if recorded:
+        return int(recorded)
+    used = marker.stat()
+    size = directory_bytes(directory)
+    marker.write_text(str(size))
+    os.utime(marker, (used.st_atime, used.st_mtime))
+    return size
 
 
 @dataclass
@@ -158,13 +182,13 @@ class DockerEnvironments:
         if report.status != "ready":
             return report.detail
         world_readable(target)
-        (target / READY).touch()
+        (target / READY).write_text(str(directory_bytes(target)))
         self.evict()
         return target
 
     def evict(self) -> None:
         root = self.home / "environments"
-        sizes = {path: sum(item.stat().st_size for item in path.rglob("*") if item.is_file()) for path in root.iterdir() if path.is_dir()}
+        sizes = {path: environment_bytes(path) for path in root.iterdir() if path.is_dir()}
         total = sum(sizes.values())
         if total <= self.cache_bytes:
             return
@@ -261,8 +285,29 @@ def lay_overlay(tree: Path, overlay: dict[str, bytes | None]) -> None:
         target.write_bytes(data)
 
 
-def comparable(result: SuiteResult) -> tuple[object, ...]:
-    return (result.outcome, result.exception, result.detail, result.used)
+def masked(detail: str | None) -> str | None:
+    """A failure's message with the numbers a process makes up, such as an object's address or hash, replaced."""
+    if detail is None:
+        return None
+    return MADE_UP_NUMBER.sub("N", detail)
+
+
+def agreeing(results: list[SuiteResult]) -> list[SuiteResult]:
+    """The results that say what the first one says. Runs whose messages differ only in made-up numbers agree, and each
+    then carries the message without them, so the same failure reads the same at every revision."""
+    first = results[0]
+    if any(other.detail != first.detail for other in results):
+        results = [result.model_copy(update={"detail": masked(result.detail)}) for result in results]
+        first = results[0]
+    return [result for result in results if (result.outcome, result.exception, result.detail) == (first.outcome, first.exception, first.detail)]
+
+
+def lines_every_run_covered(results: list[SuiteResult]) -> dict[str, Ranges]:
+    """The lines of each file that every result covered, as ranges."""
+    shared = {path: expanded(ranges) for path, ranges in results[0].used.items()}
+    for result in results[1:]:
+        shared = {path: lines & expanded(result.used.get(path, ())) for path, lines in shared.items()}
+    return {path: merged([(line, line) for line in lines]) for path, lines in sorted(shared.items()) if lines}
 
 
 def failed_results[Setting](run: SuiteRun[Setting], outcome: ObservationOutcome, detail: str) -> SuiteReport:
@@ -271,11 +316,10 @@ def failed_results[Setting](run: SuiteRun[Setting], outcome: ObservationOutcome,
 
 def observations_of(reports: list[SuiteReport], run: SuiteRun[PythonSetting], image: str, runner: str) -> tuple[Observation, ...]:
     assert reports, "a batch runs at least once"
-    first = {result.node: result for result in reports[0].results}
     found = []
     for probe in run.probes:
-        result = first[probe.target]
-        agreeing = sum(1 for report in reports if any(other.node == probe.target and comparable(other) == comparable(result) for other in report.results))
+        agreed = agreeing([next(result for result in report.results if result.node == probe.target) for report in reports])
+        result = agreed[0]
         found.append(
             Observation(
                 id=short_id("ob", probe.id, run.revision, run.setting.environment.id, runner),
@@ -286,11 +330,11 @@ def observations_of(reports: list[SuiteReport], run: SuiteRun[PythonSetting], im
                 exception=result.exception,
                 detail=result.detail,
                 lines=(),
-                used=result.used,
+                used=lines_every_run_covered(agreed),
                 harness_sha256=runner,
                 image=image,
                 environment=run.setting.environment.id,
-                repeats=agreeing,
+                repeats=len(agreed),
             )
         )
     return tuple(found)
@@ -380,10 +424,19 @@ def python_run_key(run: SuiteRun[PythonSetting], runner: str, image: str) -> str
     return hashlib.sha256(material.encode()).hexdigest()
 
 
+def recorded(stored: str) -> tuple[Observation, ...]:
+    return tuple(Observation.model_validate(item) for item in json.loads(stored))
+
+
+def probes_key(key: str, probes: tuple[Probe, ...]) -> str:
+    return hashlib.sha256(json.dumps([key, sorted(probe.id for probe in probes)]).encode()).hexdigest()
+
+
 @dataclass(frozen=True)
 class RecordedTestRunner[Setting]:
     """Answers a test batch from the store's jobs when its key was recorded, else runs it and records the answer.
-    With no inner runner it is pure replay."""
+    With no inner runner it is pure replay. A key names the tests and not the probes asked, so two commits that edit the
+    same tests in the same way share one. The second commit's probes are then recorded under a key of their own."""
 
     inner: SuiteRunner[Setting] | None
     store: Store
@@ -392,8 +445,15 @@ class RecordedTestRunner[Setting]:
     image: str
     key_of: Callable[[SuiteRun[Setting], str, str], str]
 
+    def key(self, run: SuiteRun[Setting]) -> str:
+        shared = self.key_of(run, self.runner, self.image)
+        stored = self.store.find_job(shared)
+        if stored is not None and {item.probe_id for item in recorded(stored)} != {probe.id for probe in run.probes}:
+            return probes_key(shared, run.probes)
+        return shared
+
     def run(self, run: SuiteRun[Setting]) -> tuple[Observation, ...]:
-        key = self.key_of(run, self.runner, self.image)
+        key = self.key(run)
         stored = self.store.find_job(key)
         if stored is None:
             if self.inner is None:
@@ -401,4 +461,4 @@ class RecordedTestRunner[Setting]:
             found = self.inner.run(run)
             self.store.commit_job(self.run_id, key, json.dumps([item.model_dump(mode="json") for item in found], sort_keys=True))
             return found
-        return tuple(Observation.model_validate(item) for item in json.loads(stored))
+        return recorded(stored)
