@@ -48,6 +48,13 @@ check_reach() {
     expect "" "$(as_curator docker ps --all --format '{{.Names}}' | grep -Fxf <(docker ps --all --format '{{.Names}}') || true)" "the curator's Docker lists none of production's containers"
 }
 
+check_figures() {
+    expect allowed "$(outcome as_curator touch /var/lib/codecourt-figures/curator/.check)" "the curator can write its own figures"
+    expect refused "$(outcome as_curator touch /var/lib/codecourt-figures/containers.prom)" "the curator cannot change the containers' figures"
+    expect refused "$(outcome as_curator touch /var/lib/codecourt-figures/another.prom)" "the curator cannot add to the containers' figures"
+    rm -f /var/lib/codecourt-figures/curator/.check
+}
+
 check_containers() {
     as_curator docker pull --quiet "$IMAGE" >/dev/null
     expect lo "$(as_curator docker run --rm --network none "$IMAGE" ls /sys/class/net | xargs)" "a test container has no network"
@@ -75,6 +82,7 @@ check_overuse() {
 }
 
 check_reach
+check_figures
 check_containers
 check_limits
 check_overuse

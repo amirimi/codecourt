@@ -57,8 +57,9 @@ jobs:
         env:
           CODECOURT_FIGURES: ./figures
         run: |
-          mkdir figures
+          mkdir -p figures/curator
           docker compose --profile dashboards --profile analytics --profile metrics -f compose.yaml -f compose.test.yaml up --detach --no-build --wait --wait-timeout 180 grafana gateway prometheus node-exporter postgres-exporter
+          cp tests/data/curator.prom figures/curator/curator.prom
           python3 deploy/host/server_report.py --output figures/containers.prom
           docker compose -f compose.yaml -f compose.test.yaml exec -T app python -m pytest -m dashboards --basetemp=/pytest-tmp/dashboards
 

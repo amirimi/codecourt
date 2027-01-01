@@ -59,6 +59,7 @@ scan:
   revisions: 8
   tests: 24
   sandbox_seconds: 86400
+  enough: 40
 tests_sandbox:
   image: sha256:5684c25c2653f7315ccabe7f4cfac4089018f9c370cf9c7836cfa0a30b3e00cf
   memory: 2g

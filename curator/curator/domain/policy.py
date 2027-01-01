@@ -135,13 +135,14 @@ class SearchPolicy(Frozen):
 class ScanPolicy(Frozen):
     """What one `curator scan` may spend: the first day a pull request counts from, the earlier changes it tries for one
     fix, the revisions its search through a function's history runs, the tests it takes from one change, and its
-    sandbox time."""
+    sandbox time. `enough` is how many bugs with an earlier change to show a repository needs before a second round."""
 
     since: date
     links: int
     revisions: int
     tests: int
     sandbox_seconds: int
+    enough: int
 
 
 class DeliveryPolicy(Frozen):

@@ -1,0 +1,120 @@
+# HELP curator_step The state of each scanner step, as a number the dashboard names.
+# TYPE curator_step gauge
+curator_step{repository="grpc/grpc-go",step="1 Admit"} 2
+curator_step{repository="grpc/grpc-go",step="2 Clone"} 2
+curator_step{repository="grpc/grpc-go",step="3 List"} 2
+curator_step{repository="grpc/grpc-go",step="4 Link"} 1
+curator_step{repository="grpc/grpc-go",step="5 Prove"} 1
+curator_step{repository="grpc/grpc-go",step="6 Archive"} 0
+curator_step{repository="grpc/grpc-go",step="7 Check"} 0
+curator_step{repository="grpc/grpc-go",step="8 Delete"} 0
+curator_step{repository="psf/requests",step="1 Admit"} 2
+curator_step{repository="psf/requests",step="2 Clone"} 2
+curator_step{repository="psf/requests",step="3 List"} 2
+curator_step{repository="psf/requests",step="4 Link"} 2
+curator_step{repository="psf/requests",step="5 Prove"} 2
+curator_step{repository="psf/requests",step="6 Archive"} 2
+curator_step{repository="psf/requests",step="7 Check"} 2
+curator_step{repository="psf/requests",step="8 Delete"} 5
+# HELP curator_substep What each scanner step read or found.
+# TYPE curator_substep gauge
+curator_substep{repository="psf/requests",order="01",line="3 List: merged"} 11
+curator_substep{repository="psf/requests",order="02",line="3 List: not merged"} 5
+curator_substep{repository="psf/requests",order="03",line="4 Link: reverted"} 0
+curator_substep{repository="psf/requests",order="04",line="4 Link: named as cause"} 0
+curator_substep{repository="psf/requests",order="05",line="4 Link: blamed in issue"} 0
+curator_substep{repository="psf/requests",order="06",line="4 Link: mentioned"} 0
+curator_substep{repository="psf/requests",order="07",line="4 Link: wrote those lines"} 1
+curator_substep{repository="psf/requests",order="08",line="4 Link: same function"} 0
+curator_substep{repository="psf/requests",order="09",line="4 Link: found by search"} 0
+curator_substep{repository="psf/requests",order="10",line="5 Prove: by a test"} 1
+curator_substep{repository="psf/requests",order="11",line="5 Prove: by the text"} 0
+curator_substep{repository="psf/requests",order="12",line="7 Check: pieces rebuilt"} 2
+# HELP curator_merged Merged pull requests by what became of them.
+# TYPE curator_merged gauge
+curator_merged{repository="grpc/grpc-go",order="01",line="Kept: a test proves it"} 5
+curator_merged{repository="grpc/grpc-go",order="02",line="Kept: its text names the bug"} 0
+curator_merged{repository="grpc/grpc-go",order="03",line="Dropped: changes no function"} 0
+curator_merged{repository="grpc/grpc-go",order="04",line="Dropped: over 60 lines"} 0
+curator_merged{repository="grpc/grpc-go",order="05",line="Dropped: no earlier change"} 0
+curator_merged{repository="grpc/grpc-go",order="06",line="Dropped: copies another"} 0
+curator_merged{repository="grpc/grpc-go",order="07",line="Dropped: cause over 60 lines"} 0
+curator_merged{repository="grpc/grpc-go",order="08",line="Dropped: cause is elsewhere"} 0
+curator_merged{repository="grpc/grpc-go",order="09",line="Dropped: no change caused it"} 0
+curator_merged{repository="grpc/grpc-go",order="10",line="Dropped: no test"} 25
+curator_merged{repository="grpc/grpc-go",order="11",line="Dropped: test is unstable"} 0
+curator_merged{repository="grpc/grpc-go",order="12",line="Dropped: test could not run"} 0
+curator_merged{repository="grpc/grpc-go",order="13",line="Dropped: test needs the fix"} 0
+curator_merged{repository="grpc/grpc-go",order="14",line="Dropped: test fails when fixed"} 0
+curator_merged{repository="grpc/grpc-go",order="15",line="Dropped: test passes unfixed"} 0
+curator_merged{repository="grpc/grpc-go",order="16",line="Dropped: install failed"} 0
+curator_merged{repository="grpc/grpc-go",order="17",line="Dropped: test ran too long"} 0
+curator_merged{repository="grpc/grpc-go",order="18",line="Dropped: test crashed"} 0
+curator_merged{repository="grpc/grpc-go",order="19",line="Dropped: test is skipped"} 0
+curator_merged{repository="psf/requests",order="01",line="Kept: a test proves it"} 1
+curator_merged{repository="psf/requests",order="02",line="Kept: its text names the bug"} 1
+curator_merged{repository="psf/requests",order="03",line="Dropped: changes no function"} 1
+curator_merged{repository="psf/requests",order="04",line="Dropped: over 60 lines"} 1
+curator_merged{repository="psf/requests",order="05",line="Dropped: no earlier change"} 1
+curator_merged{repository="psf/requests",order="06",line="Dropped: copies another"} 1
+curator_merged{repository="psf/requests",order="07",line="Dropped: cause over 60 lines"} 1
+curator_merged{repository="psf/requests",order="08",line="Dropped: cause is elsewhere"} 1
+curator_merged{repository="psf/requests",order="09",line="Dropped: no change caused it"} 1
+curator_merged{repository="psf/requests",order="10",line="Dropped: no test"} 1
+curator_merged{repository="psf/requests",order="11",line="Dropped: test is unstable"} 1
+curator_merged{repository="psf/requests",order="12",line="Dropped: test could not run"} 0
+curator_merged{repository="psf/requests",order="13",line="Dropped: test needs the fix"} 0
+curator_merged{repository="psf/requests",order="14",line="Dropped: test fails when fixed"} 0
+curator_merged{repository="psf/requests",order="15",line="Dropped: test passes unfixed"} 0
+curator_merged{repository="psf/requests",order="16",line="Dropped: install failed"} 0
+curator_merged{repository="psf/requests",order="17",line="Dropped: test ran too long"} 0
+curator_merged{repository="psf/requests",order="18",line="Dropped: test crashed"} 0
+curator_merged{repository="psf/requests",order="19",line="Dropped: test is skipped"} 0
+# HELP curator_unmerged Pull requests closed without merging by what became of them.
+# TYPE curator_unmerged gauge
+curator_unmerged{repository="psf/requests",order="01",line="Kept: turned down"} 1
+curator_unmerged{repository="psf/requests",order="02",line="Dropped: opened by a bot"} 1
+curator_unmerged{repository="psf/requests",order="03",line="Dropped: nobody answered"} 1
+curator_unmerged{repository="psf/requests",order="04",line="Dropped: commits are gone"} 1
+curator_unmerged{repository="psf/requests",order="05",line="Dropped: changes no function"} 1
+# HELP curator_pieces Pieces kept, by kind.
+# TYPE curator_pieces gauge
+curator_pieces{repository="psf/requests",order="01",line="Fix, proven by a test"} 1
+curator_pieces{repository="psf/requests",order="02",line="Fix, from the text"} 0
+curator_pieces{repository="psf/requests",order="03",line="Review comment a test backs"} 0
+curator_pieces{repository="psf/requests",order="04",line="Design debate"} 0
+curator_pieces{repository="psf/requests",order="05",line="Rejected proposal"} 1
+# HELP curator_limit The figure each limit is held against.
+# TYPE curator_limit gauge
+curator_limit{repository="psf/requests",order="01",line="Bugs to show, 40 or more"} 1
+curator_limit{repository="psf/requests",order="02",line="Fixes linked, 90% or more"} 100.0
+curator_limit{repository="psf/requests",order="03",line="Fixes tested, 10% or more"} 0.0
+curator_limit{repository="psf/requests",order="04",line="Lost to one reason, 33% or less"} 100.0
+curator_limit{repository="psf/requests",order="05",line="Pieces rebuilt, 100%"} 100.0
+# HELP curator_progress An unfinished scan's settled and total pull requests, and the runs it stored.
+# TYPE curator_progress gauge
+curator_progress{repository="grpc/grpc-go",count="settled"} 30
+curator_progress{repository="grpc/grpc-go",count="total"} 120
+curator_progress{repository="grpc/grpc-go",count="stored_runs"} 44
+# HELP curator_recorded_timestamp_seconds When the repository last changed step.
+# TYPE curator_recorded_timestamp_seconds gauge
+curator_recorded_timestamp_seconds{repository="grpc/grpc-go"} 1798804800.0
+curator_recorded_timestamp_seconds{repository="psf/requests"} 1798804800.0
+# HELP curator_matcher_step The state of each step from a piece to a journey.
+# TYPE curator_matcher_step gauge
+curator_matcher_step{step="1 Screen for worth"} 6
+curator_matcher_step{step="2 Label and compare"} 6
+curator_matcher_step{step="3 Group by concern"} 6
+curator_matcher_step{step="4 Propose a journey"} 6
+curator_matcher_step{step="5 Build its cases"} 6
+curator_matcher_step{step="6 Read it fresh"} 6
+curator_matcher_step{step="7 Send a pull request"} 6
+curator_matcher_step{step="8 Record the verdict"} 6
+# HELP curator_room_bytes Memory and disk the curator's user holds.
+# TYPE curator_room_bytes gauge
+curator_room_bytes{room="Memory"} 943718400
+curator_room_bytes{room="Disk"} 7340032000
+# HELP curator_room_limit_bytes The most it may hold of each.
+# TYPE curator_room_limit_bytes gauge
+curator_room_limit_bytes{room="Memory"} 2684354560
+curator_room_limit_bytes{room="Disk"} 27917287424

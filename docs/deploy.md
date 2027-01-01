@@ -33,7 +33,8 @@ Cloudflare's single rate limiting rule allows 10 requests per 10 s from one IP o
 | `/etc/codecourt-server-report.env` | The Sentry address that report goes to |
 | `/home/curator` | The curator's own disk: its store, clones, test environments and Docker images |
 | `/var/lib/curator-disk.img` | The 26 GB file that disk lives in |
-| `/var/lib/codecourt-figures/containers.prom` | The containers' figures, which `node-exporter` reads |
+| `/var/lib/codecourt-figures/containers.prom` | The containers' figures and the curator's memory and disk, which `node-exporter` reads |
+| `/var/lib/codecourt-figures/curator/` | The curator's own figures, the one folder there its user can write to |
 
 The source of `codecourt-deploy` is `deploy/codecourt-deploy` in this repository, and `codecourt-server-report` is in `deploy/host/`. A deploy updates neither, so install a changed one by hand. `deploy/compose.production.yaml` publishes the gateway on `127.0.0.1:3001` and adds the egress proxy and the internal networks on top of `compose.yaml`.
 
@@ -217,6 +218,8 @@ The curator reads other projects' repositories and runs their tests, so it gets 
 | Memory | 2.5 GB, no swap | The kernel stops the curator's processes and nothing else |
 | Processor | One core, and the lowest share when the server is busy | The curator slows down |
 | Disk | 26 GB for clones, test environments, images and archives | The curator's writes fail, and the rest of the server keeps its space |
+
+The curator writes its figures with `CURATOR_FIGURES=/var/lib/codecourt-figures/curator`, and the **Curator** dashboard under System draws them. `check` confirms that its user can change no other figures. The server report adds the curator's memory and disk to the containers' figures, so install the report again when it changes.
 
 If the whole server runs short of memory, the kernel picks the curator first. A full curator disk puts the server at about 81%, under the 85% that alerts.
 

@@ -310,7 +310,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "time() - max(node_textfile_mtime_seconds)",
+          "expr": "time() - max(node_textfile_mtime_seconds{file=~\".*containers.prom\"})",
           "legendFormat": "",
           "range": false,
           "instant": true,

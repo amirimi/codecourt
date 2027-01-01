@@ -34,6 +34,15 @@ class Judged:
     cleared: frozenset[int] = frozenset()
 
 
+@dataclass(frozen=True)
+class Settled:
+    """One judged pull request and its place among the merged ones a scan goes through."""
+
+    judged: Judged
+    number: int
+    total: int
+
+
 def landed_pulls(git: GitObjects, profile: Profile, pulls: tuple[MergedPull, ...], since: date) -> Landed:
     source = profile.source
     history = History(git=git, source=source)
@@ -229,7 +238,7 @@ def rejected_lines(git: GitObjects, source: Source, texts: Conversations, closed
     return tuple(found)
 
 
-def scan(git: GitObjects, texts: Conversations, profile: Profile, since: date, prover_over: Callable[[Landed], Prover], report: Callable[[Judged], None]) -> Scan:
+def scan(git: GitObjects, texts: Conversations, profile: Profile, since: date, prover_over: Callable[[Landed], Prover], report: Callable[[Settled], None]) -> Scan:
     source = profile.source
     closed = tuple(pull for pull in texts.closed_pulls() if pull.closed_at.date() >= since)
     landed = landed_pulls(git, profile, tuple(pull.merged for pull in closed if pull.merged is not None), since)
@@ -238,9 +247,9 @@ def scan(git: GitObjects, texts: Conversations, profile: Profile, since: date, p
     prover = prover_over(landed)
     scanner = Scanner(landed=landed, linker=Linker(git=git, source=source, landed=landed, issues=Issues(texts=texts)), prover=prover, since=since)
     judged: list[Judged] = []
-    for pull in landed.pulls:
+    for number, pull in enumerate(landed.pulls, start=1):
         judged.append(scanner.judged(pull))
-        report(judged[-1])
+        report(Settled(judged=judged[-1], number=number, total=len(landed.pulls)))
     written = {number: (*discussion.get(number, ()), *(item.comment for item in remarks.get(number, ()))) for number in discussion.keys() | remarks.keys()}
     turned_down = rejected_lines(git, source, texts, tuple(pull for pull in closed if pull.merged is None), written)
     on_the_branch = {pull.number for pull in landed.pulls}
