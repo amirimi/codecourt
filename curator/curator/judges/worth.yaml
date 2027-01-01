@@ -1,0 +1,347 @@
+# What the Worth judge learns from. The owner approves this file by merging it. Every example is a real piece, and
+# `shown` is copied from its page. No piece here may also be in the judge's gold set.
+examples:
+- repository: psf/requests
+  piece: 7315-corrects-6644
+  shown: |-
+    ## First change: what its author wrote
+
+    Trim excess leading path separators
+
+    A URL with excess leading / (path-separator)s would cause urllib3 to attempt to reparse the request-uri as a full URI with a host and port. This bypasses that logic in ConnectionPool.urlopen by replacing these leading /s with just a single /.
+
+    ## First change: the code
+
+             url = request.path_url
+    +        if url.startswith("//"):  # Don't confuse urllib3
+    +            url = f"/{url.lstrip('/')}"
+    +
+
+    ## The bug report
+
+    This has introduced an issue where generated presigned urls for s3 keys that start with a / can no longer be used. requests now strips that second / meaning that the key is modified and the signature does not match resulting in 403 errors. We can adjust to remove the leading / in our keys but this may be affecting other users or use cases
+
+    ## Second change: the code
+
+             url = request.path_url
+    -        if url.startswith("//"):  # Don't confuse urllib3
+    -            url = f"/{url.lstrip('/')}"
+  quotes:
+  - requests now strips that second / meaning that the key is modified and the signature does not match resulting in 403 errors.
+  call: Trim the extra slashes, which stops a real crash and changes the address the caller asked for. Or send the address untouched, which keeps every caller's request as written and leaves the crash to be fixed in the library that causes it.
+  deciding_fact: Some callers sign the exact path before it reaches this code, so any change to it breaks the signature.
+  lesson: Rewriting a request before sending it can change what a signature covers.
+  reason: The trim fixes a real crash and looks harmless in the diff. The cost falls on callers the diff never mentions.
+  answer: take
+- repository: pypa/packaging
+  piece: pull request 1121
+  shown: |-
+    ## The change: what its author wrote
+
+    fix: charset error message formatting
+
+    charset is a string, so calling list on it produces `["i", "s", "o", "-", "8", ...]`
+
+    ## The change: the code
+
+             if charset != "UTF-8":
+                 raise self._invalid_metadata(
+    -                f"{{field}} can only specify the UTF-8 charset, not {list(charset)}"
+    +                f"{{field}} can only specify the UTF-8 charset, not {charset!r}"
+                 )
+  quotes:
+  - charset is a string, so calling list on it produces `["i", "s", "o", "-", "8", ...]`
+  call: ''
+  deciding_fact: The value is a string, so listing it splits it into letters.
+  lesson: ''
+  reason: This is a real bug in an error message. Nobody would defend the old line once they saw its output, so there is no call to make.
+  answer: leave
+- repository: grpc/grpc-go
+  piece: 6903-corrects-6884
+  shown: |-
+    ## First change: what its author wrote
+
+    alts: Queue ALTS handshakes once limit is reached rather than dropping.
+
+    ## First change: the code
+
+     func (h *altsHandshaker) ClientHandshake(ctx context.Context) (net.Conn, credentials.AuthInfo, error) {
+    -	if !clientHandshakes.TryAcquire(1) {
+    -		return nil, nil, errDropped
+    +	if err := clientHandshakes.Acquire(ctx, 1); err != nil {
+    +		return nil, nil, err
+     	}
+     	defer clientHandshakes.Release(1)
+
+    ## Second change: what its author wrote
+
+    Reverts grpc/grpc-go#6884, due to flakiness introduced in the e2e tests (https://github.com/grpc/grpc-go/issues/6890). I think (but am not 100% sure) that these failures are due to the test setup, but reverting the PR to be safe while I investigate.
+  quotes:
+  - 'if err := clientHandshakes.Acquire(ctx, 1); err != nil {'
+  - Reverts grpc/grpc-go#6884, due to flakiness introduced in the e2e tests (https://github.com/grpc/grpc-go/issues/6890).
+  call: Make callers over the limit wait, which saves them from an error and holds them for as long as the queue takes. Or fail them at once, which frees them to act and turns a burst into errors.
+  deciding_fact: With waiting, a caller over the limit blocks until a slot is free, and the end-to-end tests that reached the limit became unreliable.
+  lesson: A limit that starts blocking callers instead of rejecting them has to be tested at the limit.
+  reason: Both behaviours are things a team would want, and the one line that changes moves the cost from an error to a wait.
+  answer: take
+- repository: psf/requests
+  piece: 5380-rejected
+  shown: |-
+    ## The change: what its author wrote
+
+    Added a better way to assign default values to variables
+
+    ## The change: the code
+
+             # Default empty dicts for dict params.
+    -        data = [] if data is None else data
+    -        files = [] if files is None else files
+    -        headers = {} if headers is None else headers
+    [...]
+    +        data = data or []
+    +        files = files or []
+    +        headers = headers or {}
+
+    ## The change: what people wrote
+
+    [maintainer] Hey @sukurcf,
+
+    Thanks for contributing! Unfortunately, the suggestion isn’t directly equivalent to the logic that’s currently in place. You’re now defaulting for any “false-y” value instead of explicitly None. This would be considered a breaking change, so we can’t accept it at this time.
+  quotes:
+  - You’re now defaulting for any “false-y” value instead of explicitly None.
+  call: ''
+  deciding_fact: An empty value passed by the caller is replaced as if nothing had been passed.
+  lesson: Check for a missing value, not for any false value.
+  reason: The reason is technical and true. The proposal is a plain slip with one right answer, and it offers nothing in return but shorter lines.
+  answer: leave
+- repository: celery/kombu
+  piece: 2873-review-4697675836
+  shown: |-
+    ## The change: what its author wrote
+
+    `Connection.default_channel` was lazily created with an unguarded check-then-act: two threads sharing one `Connection` and touching `.default_channel` for the first time concurrently could both read `None`, both call `channel()`, and only one result was kept — the other channel was orphaned (never closed, never reachable).
+
+    ## The file as the reviewer saw it
+
+         def revive(self, new_channel):
+             """Revive connection after connection re-established."""
+    -        if self._default_channel and new_channel is not self._default_channel:
+    -            self.maybe_close_channel(self._default_channel)
+    -            self._default_channel = None
+    +        with self._default_channel_lock:
+    +            default_channel, self._default_channel = self._default_channel, None
+    +        if default_channel and new_channel is not default_channel:
+    +            self.maybe_close_channel(default_channel)
+
+    ## The review comment
+
+    [reader] This clears `_default_channel` even when `new_channel is default_channel`. On main, that case was a no-op: the condition `self._default_channel and new_channel is not self._default_channel` guarded both the close and the reset.
+
+    Now `revive(conn.default_channel)` drops the reference without closing the channel. The next access to `conn.default_channel` then opens a second channel, and the first one stays open with nothing on the connection pointing to it.
+
+    ## What changed in that file before the merge
+
+    +            default_channel = self._default_channel
+    +            if default_channel is None or new_channel is default_channel:
+    +                return
+    +            self._default_channel = None
+    +        self.maybe_close_channel(default_channel)
+  quotes:
+  - Now `revive(conn.default_channel)` drops the reference without closing the channel.
+  call: Swap the value out under the lock and close it afterwards, which keeps the lock short. Or keep the old check inside the lock, which is longer and leaves the same-value case alone.
+  deciding_fact: The reset now runs even when the new value is the one already stored, so the connection forgets a channel that is still open.
+  lesson: When a reset moves under a lock, check the case where the new value is the one already stored.
+  reason: The lock is right and fixes a real race. The harm hides in a case the old condition covered without saying so.
+  answer: take
+- repository: pypa/packaging
+  piece: 747-corrects-728
+  shown: |-
+    ## First change: the code
+
+    +    if py_version >= (3, 13) and _get_config_var("Py_NOGIL", warn):
+    +        threading = "t"
+
+    ## Second change: what its author wrote
+
+    PEP 703: Rename `Py_NOGIL` to `Py_GIL_DISABLED`
+
+    The steering council has chosen `Py_GIL_DISABLED` instead of `Py_NOGIL`:
+
+    ## Second change: the code
+
+    -    if py_version >= (3, 13) and _get_config_var("Py_NOGIL", warn):
+    +    if py_version >= (3, 13) and _get_config_var("Py_GIL_DISABLED", warn):
+
+    ## How the two are connected
+
+    Tests failed after the first change and pass after the second.
+  quotes:
+  - 'The steering council has chosen `Py_GIL_DISABLED` instead of `Py_NOGIL`:'
+  call: ''
+  deciding_fact: A build flag got a new name after the first change was merged.
+  lesson: ''
+  reason: The old name was right when it was written, so the first change made no mistake. The fact is true of that one flag only.
+  answer: leave
+- repository: psf/requests
+  piece: 6767-corrects-6667
+  shown: |-
+    ## First change: what its author wrote
+
+    Avoid reloading root certificates to improve concurrent performance
+
+    ## First change: the code
+
+    +_preloaded_ssl_context = create_urllib3_context()
+    +_preloaded_ssl_context.load_verify_locations(
+    +    extract_zipped_paths(DEFAULT_CA_BUNDLE_PATH)
+    +)
+    [...]
+    +    elif verify is True:
+    +        pool_kwargs["ssl_context"] = _preloaded_ssl_context
+
+    ## First change: what people wrote
+
+    [reader] `SSLContext` is designed to be shared and used for multiple connections. It is thread safe as long as you don't reconfigure it once it is used by a connection. Adding new certs to the internal trust store is fine, but changing ciphers, verification settings, or mTLS certs can lead to surprising behavior. The problem is unrelated to threads and can even occur in a single-threaded program.
+
+    ## Second change: what its author wrote
+
+    This PR reverts the changes from #6667 to the previous behavior. Due to the number of edge cases and concurrency issues we've encountered with this change, we've decided the benefit doesn't currently outweigh the pain to existing infrastructure.
+  quotes:
+  - It is thread safe as long as you don't reconfigure it once it is used by a connection.
+  - '+        pool_kwargs["ssl_context"] = _preloaded_ssl_context'
+  call: Build the context once and share it, which saves slow work on every connection. Or build one for each pool, which costs that work again and keeps one caller's settings away from another's.
+  deciding_fact: The shared context is handed to a library that sets certificates and verification on whatever context it is given.
+  lesson: An object shared by a whole process must not go to code that changes it.
+  reason: Sharing saves real time, and the danger is in what the receiving code does with the object.
+  answer: take
+- repository: celery/kombu
+  piece: pull request 2728
+  shown: |-
+    ## The change: what its author wrote
+
+    SQL Server creates sequences as BIGINT and, when no START WITH is given, starts them at their minimum value. With SQLAlchemy 2.x no START WITH is emitted, so the first value from `queue_id_sequence` doesn't fit in the INT `id` column.
+
+    ## The change: the code
+
+    +DialectSpecificInteger = Integer().with_variant(BigInteger, 'mssql')
+    [...]
+    -    id = Column(Integer, Sequence('queue_id_sequence'), primary_key=True,
+    -                autoincrement=True)
+    +    id = Column(DialectSpecificInteger, Sequence('queue_id_sequence'),
+    +                primary_key=True, autoincrement=True)
+  quotes:
+  - SQL Server creates sequences as BIGINT and, when no START WITH is given, starts them at their minimum value.
+  call: ''
+  deciding_fact: One database starts its sequences at the lowest number the type holds.
+  lesson: ''
+  reason: The crash is real, and the fact behind it is something to look up about one product. Reasoning about the code would not find it.
+  answer: leave
+- repository: kubernetes/kubernetes
+  piece: 140990-corrects-140448
+  shown: |-
+    ## First change: what its author wrote
+
+    Under high rates of scheduling failures, kube-scheduler can accumulate goroutines continuously and eventually experience significant memory growth or OOM.
+
+    ## First change: the code
+
+    +	recordWorkers    = 8
+    [...]
+    +		case e.eventQueue <- record:
+    [...]
+    +		case record := <-e.eventQueue:
+    +			// TODO: Add a metric counting the number of recording attempts
+    +			e.attemptRecording(ctx, record)
+    [...]
+    +	for range recordWorkers {
+    +		go e.recordingWorker(ctx)
+    +	}
+
+    ## The bug report
+
+    Found that the tests started failing after https://github.com/kubernetes/kubernetes/pull/140448 was merged.
+
+    expected that 2 identical Eventf calls would result in the creation of an Event with a Serie
+
+    ## Second change: what its author wrote
+
+    Reverts #140448 because the follow-up fix requires risky rework too close to the release candidates.
+  quotes:
+  - 'for range recordWorkers {'
+  - expected that 2 identical Eventf calls would result in the creation of an Event with a Serie
+  call: Send the writes through a fixed pool, which bounds memory in a storm of failures. Or keep one goroutine for each write, which grows without a bound and never makes one write wait for another.
+  deciding_fact: Several workers read one queue, so a later write for the same object can finish before an earlier one.
+  lesson: A pool bounds how much work runs at once, and it gives up the order in which that work finishes.
+  reason: A bound and an order are both things a team would want, and the diff shows only the bound.
+  answer: take
+- repository: pypa/packaging
+  piece: 428-debate-625764262
+  shown: |-
+    ## The change: what its author wrote
+
+    There are some existing sdists with `.zip` extension on PyPI. Add
+    support for it in `parse_wheel_filename` to properly handle these files.
+
+    ## The debate, on one line of it
+
+    [maintainer] I’d just do `not any(filename.endswith(suffix) for suffix in (".tar.gz", ".zip"))`, no need to use regex for this (it’s probably slower as well).
+
+    [author] I'm using the regex to find the length of the extension as well. This is used in parsing the file name on line 127. I can switch to hard coded extensions lengths though if you prefer.
+    [...]
+    [maintainer] Agreed I think @pradyunsg's approach keeps things simple.
+  quotes:
+  - Agreed I think @pradyunsg's approach keeps things simple.
+  call: ''
+  deciding_fact: Both versions accept the same file names, and one reads more simply.
+  lesson: ''
+  reason: The feature was missing, so no earlier choice was wrong. The debate is about which of two working versions reads better.
+  answer: leave
+- repository: psf/requests
+  piece: 5880-rejected
+  shown: |-
+    ## The change: what its author wrote
+
+    Set encoding for +json media type suffix responses like application/json
+
+    https://tools.ietf.org/html/rfc6839#section-3.1
+
+    ## The change: the code
+
+    -    if 'application/json' in content_type:
+    +    if 'application/json' in content_type or content_type.endswith('+json'):
+
+    ## The change: what people wrote
+
+    [maintainer] While this may be correct to spec, I'm pretty hesitant with making this change. We're using this function in the hot-path for all responses and how they interact with `.text`. Currently, these all rely on chardet/charset_normalizer for encoding, anything that isn't encodable with utf-8 will break with this change. That's likely a small subset, but blast radius is hard to gauge.
+  quotes:
+  - While this may be correct to spec, I'm pretty hesitant with making this change.
+  - Currently, these all rely on chardet/charset_normalizer for encoding, anything that isn't encodable with utf-8 will break with this change.
+  call: Follow the standard, which is right for every well-behaved server. Or keep guessing the encoding, which is wrong by the standard and keeps working for callers whose servers break it.
+  deciding_fact: Responses in another encoding are read correctly today, because the code guesses, and would be misread after the change.
+  lesson: Following a standard can break callers who relied on the old behaviour.
+  reason: The maintainer is torn, and the reason given is about what callers would see, which holds in any library.
+  answer: take
+- repository: psf/requests
+  piece: 7507-rejected
+  shown: |-
+    ## The change: what its author wrote
+
+    Use str.(r)partition instead of .(r)split where appropriate
+
+    Microbenchmark'y, (r)partition is much faster than (r)split on first/last only access.
+
+    ## The change: the code
+
+    -    netloc = netloc.rsplit("@", 1)[-1]
+    +    netloc = netloc.rpartition("@")[2]
+
+    ## The change: what people wrote
+
+    [maintainer] Hi @scop, I'm not sure this is a needed change. These are not hot-path operations and function fine today. A quick benchmark shows <20 ns of perf delta in the context of a 10-100+ ms HTTP request. We're talking about a ~0.00002% delta which is effectively noise.
+  quotes:
+  - We're talking about a ~0.00002% delta which is effectively noise.
+  call: ''
+  deciding_fact: The gain is far too small to measure in a real request.
+  lesson: ''
+  reason: A maintainer measured the gain and found nothing, which leaves one side of the choice empty.
+  answer: leave

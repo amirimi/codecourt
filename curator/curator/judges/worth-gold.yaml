@@ -1,0 +1,42 @@
+# What the Worth judge is measured against, labelled before the judge read any of it. `owner` marks the pieces the
+# owner labels too, without seeing these answers, and the owner's answer counts. `final` marks the half whose mistakes
+# are only counted, so no change to the prompt can be fitted to them.
+pieces:
+- {profile: pypa-packaging, piece: 484-review-756869289, answer: leave, owner: true, final: true}
+- {profile: celery-kombu, piece: 1777-corrects-1199, answer: take, owner: true, final: true}
+- {profile: psf-requests, piece: 6356-corrects-6154, answer: take, owner: true, final: false}
+- {profile: pypa-packaging, piece: 753-debate-1445243909, answer: leave, owner: true, final: false}
+- {profile: celery-kombu, piece: 2806-corrects-2174, answer: take, owner: true, final: true}
+- {profile: pypa-packaging, piece: 1234-corrects-1150, answer: leave, owner: true, final: true}
+- {profile: pypa-packaging, piece: 1155-corrects-1082, answer: take, owner: true, final: false}
+- {profile: pypa-packaging, piece: 541-corrects-466, answer: leave, owner: true, final: false}
+- {profile: celery-kombu, piece: 2885-corrects-1733, answer: take, owner: true, final: true}
+- {profile: pypa-packaging, piece: 1199-corrects-785, answer: leave, owner: true, final: true}
+- {profile: celery-kombu, piece: 2300-review-2094055382, answer: leave, owner: true, final: false}
+- {profile: celery-kombu, piece: 2134-debate-1797244786, answer: take, owner: true, final: false}
+- {profile: celery-kombu, piece: 2104-corrects-1998, answer: take, owner: true, final: true}
+- {profile: pypa-packaging, piece: 1119-review-3003226090, answer: leave, owner: true, final: true}
+- {profile: pypa-packaging, piece: 1469-corrects-1376, answer: leave, owner: true, final: false}
+- {profile: pypa-packaging, piece: 804-corrects-880, answer: leave, owner: true, final: true}
+- {profile: psf-requests, piece: 5924-corrects-5681, answer: take, owner: true, final: false}
+- {profile: celery-kombu, piece: 1830-corrects-1587, answer: take, owner: true, final: true}
+- {profile: pypa-packaging, piece: 1264-corrects-541, answer: leave, owner: true, final: false}
+- {profile: pypa-packaging, piece: 728-corrects-376, answer: leave, owner: true, final: true}
+- {profile: pypa-packaging, piece: 754-rejected, answer: leave, owner: true, final: false}
+- {profile: pypa-packaging, piece: 900-review-2231685476, answer: leave, owner: true, final: true}
+- {profile: pypa-packaging, piece: 1297-review-3478800248, answer: leave, owner: true, final: false}
+- {profile: psf-requests, piece: 5323-rejected, answer: leave, owner: false, final: true}
+- {profile: psf-requests, piece: 5747-rejected, answer: take, owner: true, final: false}
+- {profile: pypa-packaging, piece: 293-review-410489986, answer: leave, owner: false, final: false}
+- {profile: psf-requests, piece: 6522-rejected, answer: leave, owner: false, final: true}
+- {profile: pypa-packaging, piece: 1099-review-2894380355, answer: leave, owner: false, final: false}
+- {profile: celery-kombu, piece: 2165-corrects-2148, answer: take, owner: false, final: true}
+- {profile: psf-requests, piece: 5792-rejected, answer: leave, owner: false, final: true}
+- {profile: celery-kombu, piece: 2492-corrects-1476, answer: take, owner: false, final: false}
+- {profile: psf-requests, piece: 6796-rejected, answer: leave, owner: false, final: false}
+- {profile: pypa-packaging, piece: 951-corrects-785, answer: leave, owner: false, final: true}
+- {profile: celery-kombu, piece: 2862-rejected, answer: leave, owner: false, final: false}
+- {profile: celery-kombu, piece: 2710-corrects-2678, answer: take, owner: false, final: true}
+- {profile: celery-kombu, piece: 1211-corrects-1209, answer: take, owner: false, final: false}
+- {profile: celery-kombu, piece: 810-rejected, answer: leave, owner: false, final: true}
+- {profile: pypa-packaging, piece: 675-corrects-662, answer: leave, owner: false, final: false}

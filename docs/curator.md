@@ -129,6 +129,9 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator scan <profile>` | Settles every pull request the repository merged or closed since `policy.yaml`'s date, as [the scan](#the-scan) describes, and writes each one's outcome, each link and each piece to the store. A stopped scan resumes where it was. `--replay` answers from the store |
 | `curator archive <profile> --delete-clone` | Packs a scanned repository into [an archive](#the-archive) and checks that the archive alone gives the whole scan back. With `--delete-clone` it then deletes the clone, its test environments and the package cache |
 | `curator screen <profile> --show <piece>` | Drops the pieces of an archived repository that teach nothing, by the rules [the screen](#the-screen) lists, and writes each one's reason. With `--show` it prints that piece's page and changes nothing |
+| `curator label` | Shows the owner each piece of [the Worth judge](#the-worth-judge)'s gold set they have not labelled and records `take` or `leave`. Stopping and starting again goes on from the next one |
+| `curator measure` | Asks the Worth judge about every gold piece and checks its answers against the bar in `policy.yaml` |
+| `curator judge <profile>` | Asks the Worth judge about each piece the screen left and writes its answers. It refuses a judge that has not met its bar |
 | `curator figures` | Counts the store's results into [the figures](#the-figures) behind the Curator dashboard and prints the file's path. `curator scan` and `curator archive` do the same at every step |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout>` | Builds each behaviour change of one function that has a consequence, from the store alone, and writes the cases that pass every gate into the fixture tree. Given a pair as `curator search` prints it, the build tables only the pair's two merge commits and builds only the correction |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
@@ -771,6 +774,20 @@ An archive that fails step 3 is packed once more. If it fails again, the command
 `screen.jsonl`, beside the scan's results, holds one line for each piece with its reason, or none while it waits for the Worth judge. A dropped piece stays in the archive.
 
 `--show <piece>` prints a piece as the page the judge and the owner read. The page holds what the authors wrote, the code and test changes, what people wrote, and how the two changes are connected. People appear as `author`, `maintainer` or `reader`, without their names. Long parts are cut at a line, and the page says how many lines were left out.
+
+### The Worth judge
+
+One model request decides whether a piece the screen left is worth a reader's time. The judge reads the piece's page and nothing else. Its prompt is `prompts/worth.md`, followed by the examples in `judges/worth.yaml`, each one a real piece with the answer it should get.
+
+The judge replies in a fixed order, so it finds its evidence before it answers: one to three quotes, the call, the deciding fact, the lesson, its reason, then `take`, `leave` or `unsure`. Code looks for every quote on the page. A piece is taken only when the answer is `take`, each quote is found and all three parts are written. `worth.jsonl`, beside `screen.jsonl`, holds every reply and why its piece was dropped:
+
+| Reason | Dropped when |
+| --- | --- |
+| `quote_missing` | A quote is not on the page |
+| `not_worth_it` | The judge answered `leave` |
+| `unsure` | The judge answered `unsure`, or answered `take` without the call, the deciding fact or the lesson |
+
+The judge decides nothing until it is measured. `judges/worth-gold.yaml` holds pieces labelled before the judge read them, and none of them is an example. The owner labels a share of them with `curator label`, which never shows the label already there, and the owner's answer counts. `curator measure` then asks the judge about each piece once. The judge qualifies when it keeps and drops at least the shares `policy.yaml` sets and the owner's share is labelled. Changing the prompt, an example or the model changes the judge's version, and a new version has to be measured again.
 
 ### The figures
 
