@@ -130,6 +130,9 @@ class HistoryGit:
     def file_log(self, head: str, path: str) -> tuple[FileCommit, ...]:
         return tuple(FileCommit(sha=sha, path=path) for sha in self.order)
 
+    def blame(self, commit: str, path: str) -> tuple[str, ...]:
+        return ()
+
 
 def test_a_lineage_records_creation_then_each_tree_change_with_its_tests():
     git = HistoryGit(

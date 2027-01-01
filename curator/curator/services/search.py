@@ -17,6 +17,7 @@ from typing import Literal, Protocol
 from curator.domain.corrections import (
     LINK_ORDER,
     SMALL_CHANGE,
+    IssueText,
     Link,
     MergedPull,
     Pair,
@@ -60,7 +61,7 @@ LOSS_ORDER: tuple[LossReason, ...] = (
 class PullTexts(Protocol):
     def merged_pulls(self) -> tuple[MergedPull, ...]: ...
 
-    def issue_text(self, number: int) -> str | None: ...
+    def issue(self, number: int) -> IssueText | None: ...
 
 
 @dataclass(frozen=True)
@@ -175,14 +176,14 @@ def small_edit(edits: Edits, sha: str, function: str) -> bool:
 
 @dataclass
 class Issues:
-    """Each issue's text, fetched once however many candidate fixes name it."""
+    """Each issue, fetched once however many candidate fixes name it."""
 
     texts: PullTexts
-    read: dict[int, str | None] = field(default_factory=dict)
+    read: dict[int, IssueText | None] = field(default_factory=dict)
 
-    def text(self, number: int) -> str | None:
+    def issue(self, number: int) -> IssueText | None:
         if number not in self.read:
-            self.read[number] = self.texts.issue_text(number)
+            self.read[number] = self.texts.issue(number)
         return self.read[number]
 
 
@@ -193,9 +194,9 @@ def text_links(later: MergedPull, message: str, index: PullIndex, repository: st
 def blamed_in_issues(later: MergedPull, message: str, index: PullIndex, issues: Issues, repository: str) -> tuple[Link, ...]:
     found: list[Link] = []
     for number in mentioned_issues(later, message, index, repository):
-        text = issues.text(number)
-        if text is not None:
-            found.extend(issue_links(later, number, text, index, repository))
+        issue = issues.issue(number)
+        if issue is not None:
+            found.extend(issue_links(later, number, issue.text, index, repository))
     return tuple(found)
 
 

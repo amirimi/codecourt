@@ -50,7 +50,7 @@ def command_words(words: list[str]) -> list[str]:
 
 def test_the_docs_list_every_command_the_parser_offers(codecourt):
     listed = {words[0] for words in documented(codecourt.root)}
-    assert listed == {"lineage", "table", "build", "run", "replay", "status", "eval", "deliver", "record", "search"}
+    assert listed == {"lineage", "table", "build", "run", "replay", "status", "eval", "deliver", "record", "search", "scan"}
 
 
 def test_every_documented_row_parses_and_its_help_names_its_flags(codecourt, capsys):

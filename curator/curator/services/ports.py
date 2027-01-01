@@ -127,6 +127,8 @@ class GitObjects(Protocol):
 
     def file_log(self, head: str, path: str) -> tuple[FileCommit, ...]: ...
 
+    def blame(self, commit: str, path: str) -> tuple[str, ...]: ...
+
 
 @dataclass(frozen=True)
 class ProbeRun:

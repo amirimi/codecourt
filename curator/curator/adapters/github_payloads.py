@@ -22,6 +22,10 @@ class ApiRef(Payload):
     ref: str
 
 
+class ApiLabel(Payload):
+    name: str
+
+
 class ApiPull(Payload):
     number: int
     node_id: str
@@ -29,11 +33,13 @@ class ApiPull(Payload):
     body: str | None
     user: ApiUser | None
     created_at: datetime
+    closed_at: datetime | None = None
     merged_at: datetime | None
     merge_commit_sha: str | None
     html_url: str
     head: ApiRef
     base: ApiRef
+    labels: tuple[ApiLabel, ...] = ()
 
 
 class ApiSha(Payload):
@@ -69,6 +75,7 @@ class ApiReview(Payload):
     submitted_at: datetime | None = None
     commit_id: str | None
     html_url: str
+    author_association: str = "NONE"
 
 
 class ApiReviewComment(Payload):
@@ -84,6 +91,9 @@ class ApiReviewComment(Payload):
     original_line: int | None = None
     side: str | None = None
     pull_request_review_id: int | None = None
+    in_reply_to_id: int | None = None
+    pull_request_url: str = ""
+    author_association: str = "NONE"
 
 
 class ApiIssueComment(Payload):
@@ -94,6 +104,8 @@ class ApiIssueComment(Payload):
     created_at: datetime
     html_url: str
     performed_via_github_app: dict[str, JsonValue] | None = None
+    issue_url: str = ""
+    author_association: str = "NONE"
 
 
 class ApiRename(Payload):
@@ -129,10 +141,6 @@ class ApiTimelineEvent(Payload):
     actor: ApiUser | None = None
     user: ApiUser | None = None
     html_url: str | None = None
-
-
-class ApiLabel(Payload):
-    name: str
 
 
 class ApiIssue(Payload):

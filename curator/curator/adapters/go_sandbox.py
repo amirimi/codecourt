@@ -21,17 +21,15 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from curator.adapters.tests_sandbox import PROVISION_SECONDS, STARTUP_SECONDS, SuiteReport, SuiteResult, docker_output, failed_results, lay_overlay, overlay_hashes, world_readable
+from curator.adapters.tests_sandbox import PROVISION_SECONDS, STARTUP_SECONDS, SuiteReport, SuiteResult, directory_bytes, docker_output, failed_results, lay_overlay, lines_every_run_covered, network_holder, overlay_hashes, world_readable
 from curator.domain.contracts import Frozen, Observation, short_id
 from curator.domain.go_modules import GoModules, ModuleLock, module_directory
-from curator.domain.observed import expanded, target_path
+from curator.domain.observed import target_path
 from curator.domain.policy import GoSandboxPolicy
-from curator.domain.source_shape import merged
 from curator.services.ports import ReplayMiss, Store, SuiteRun, Trees
 
 GO_TIER = resources.files("curator").joinpath("sandbox", "go")
 RUNNER_FILE = "run_tests.py"
-Ranges = tuple[tuple[int, int], ...]
 
 
 class GoReport(Frozen):
@@ -42,10 +40,6 @@ class GoReport(Frozen):
 
 def go_runner_sha256() -> str:
     return hashlib.sha256((GO_TIER / RUNNER_FILE).read_bytes()).hexdigest()
-
-
-def directory_bytes(directory: Path) -> int:
-    return sum(path.lstat().st_size for path in directory.rglob("*") if path.is_file())
 
 
 @dataclass(frozen=True)
@@ -73,7 +67,7 @@ class DockerModules:
 
     def command(self, work: Path) -> list[str]:
         return [
-            "docker", "run", "--rm",
+            "docker", "run", "--rm", "--network", f"container:{network_holder(self.image)}",
             "--user", f"{os.getuid()}:{os.getgid()}",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--tmpfs", "/tmp:rw,size=1g",
@@ -128,14 +122,6 @@ class RecordedModules:
         found = self.inner.resolve(modules)
         self.store.commit_job(self.run_id, key, found.model_dump_json())
         return found
-
-
-def lines_every_run_covered(results: list[SuiteResult]) -> dict[str, Ranges]:
-    """The lines of each file that every result covered, as ranges."""
-    shared = {path: expanded(ranges) for path, ranges in results[0].used.items()}
-    for result in results[1:]:
-        shared = {path: lines & expanded(result.used.get(path, ())) for path, lines in shared.items()}
-    return {path: merged([(line, line) for line in lines]) for path, lines in sorted(shared.items()) if lines}
 
 
 def go_observations(reports: tuple[SuiteReport, ...], run: SuiteRun[GoModules], image: str, runner: str) -> tuple[Observation, ...]:

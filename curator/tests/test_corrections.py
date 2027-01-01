@@ -23,7 +23,7 @@ START = datetime(2024, 1, 1, tzinfo=UTC)
 
 
 def pull(number: int, days: int, title: str = "Change", body: str = "") -> MergedPull:
-    return MergedPull(number=number, title=title, body=body, merged_at=START + timedelta(days=days), merge_commit=f"{number:x}".ljust(40, "a"), head=f"{number:x}".ljust(40, "b"))
+    return MergedPull(number=number, title=title, body=body, labels=(), merged_at=START + timedelta(days=days), merge_commit=f"{number:x}".ljust(40, "a"), head=f"{number:x}".ljust(40, "b"))
 
 
 INTRODUCER = pull(12, 0, "Strip leading slashes")

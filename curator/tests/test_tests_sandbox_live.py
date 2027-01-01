@@ -9,7 +9,7 @@ import pytest
 
 from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, python_runner_sha256
 from curator.domain.contracts import Probe, ProbeOverlay
-from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
+from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, SourceBuild
 from curator.domain.policy import Policy
 from curator.services.ports import PythonSetting, SuiteRun
 
@@ -40,7 +40,7 @@ class OneFileTree:
 
 
 def pytest_environment(tmp_path: Path, policy: Policy) -> tuple[DockerEnvironments, EnvironmentSpec, EnvironmentLock]:
-    environments = DockerEnvironments(image=policy.tests_sandbox.image, home=tmp_path / "home", cache_bytes=policy.tests_sandbox.cache_bytes, source_builds=policy.tests_sandbox.source_builds)
+    environments = DockerEnvironments(image=policy.tests_sandbox.image, home=tmp_path / "home", cache_bytes=policy.tests_sandbox.cache_bytes, source_builds=tuple(SourceBuild(pin=pin) for pin in policy.tests_sandbox.source_builds))
     spec = EnvironmentSpec(id="es_network", python="3.12.16", requirements=("pytest",), exclude_newer=date(2025, 1, 1), project=None, source_root="", plugins=())
     lock = environments.resolve(spec)
     assert lock.status == "resolved"
@@ -76,7 +76,7 @@ def test_a_file_that_cannot_be_collected_leaves_the_other_files_to_run(tmp_path,
 
 @pytest.mark.live
 def test_only_the_source_build_the_policy_names_installs_without_a_wheel(tmp_path, policy):
-    environments = DockerEnvironments(image=policy.tests_sandbox.image, home=tmp_path / "home", cache_bytes=policy.tests_sandbox.cache_bytes, source_builds=policy.tests_sandbox.source_builds)
+    environments = DockerEnvironments(image=policy.tests_sandbox.image, home=tmp_path / "home", cache_bytes=policy.tests_sandbox.cache_bytes, source_builds=tuple(SourceBuild(pin=pin) for pin in policy.tests_sandbox.source_builds))
     requirements = ("blockbuster==1.5.24", "docopt==0.6.2", "pytest")
     spec = EnvironmentSpec(id="es_source", python="3.12.16", requirements=requirements, exclude_newer=date(2025, 6, 1), project=None, source_root="", plugins=())
     lock = environments.resolve(spec)

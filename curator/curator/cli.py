@@ -18,6 +18,7 @@ from curator.commands.evals import run_eval_command
 from curator.commands.lineage import run_lineage, run_table
 from curator.commands.reference import run_record_reference
 from curator.commands.replay import run_replay
+from curator.commands.scan import run_scan
 from curator.commands.search import run_search
 from curator.commands.status import run_status
 from curator.commands.wiring import HOME_VARIABLE, CommandStopped
@@ -64,6 +65,9 @@ def parser() -> argparse.ArgumentParser:
     searching.add_argument("--language", choices=("python", "go"), default="python", help="That repository's language.")
     searching.add_argument("--since", type=date.fromisoformat, default=None, help="The first day an earlier pull request may be merged, as YYYY-MM-DD.")
     searching.add_argument("--replay", action="store_true", help="Answer from the store alone: no network.")
+    scanning = actions.add_parser("scan", help="Settle every pull request of a profile's repository since policy.yaml's date, and keep each fix whose own tests prove which earlier change it corrects.")
+    scanning.add_argument("profile")
+    scanning.add_argument("--replay", action="store_true", help="Answer from the store alone: no network and no Docker.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
     via_argument(delivering)
@@ -111,6 +115,8 @@ def main(argv: list[str]) -> int:
                 return run_table(arguments)
             case "search":
                 return run_search(arguments)
+            case "scan":
+                return run_scan(arguments)
             case "deliver":
                 return run_deliver(arguments)
             case "replay":

@@ -69,6 +69,17 @@ def changed_lines(before: str, after: str) -> frozenset[str]:
     return frozenset(found)
 
 
+def replaced_lines(before: str, after: str, comment: str) -> tuple[int, ...]:
+    """The 1-based lines of `before` that `after` removes or rewrites, without blank lines and whole-line comments."""
+    old = before.splitlines()
+    found: list[int] = []
+    matcher = difflib.SequenceMatcher(a=old, b=after.splitlines(), autojunk=False)
+    for tag, start, end, _, _ in matcher.get_opcodes():
+        if tag in ("replace", "delete"):
+            found.extend(range(start + 1, end + 1))
+    return tuple(line for line in found if old[line - 1].strip() and not old[line - 1].strip().startswith(comment))
+
+
 def changed_line_count(before: str, after: str) -> int:
     count = 0
     for line in difflib.unified_diff(before.splitlines(), after.splitlines(), n=0, lineterm=""):

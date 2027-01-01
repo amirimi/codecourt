@@ -37,7 +37,7 @@ from curator.services.ports import Environments, GitObjects, ModuleDownloads, Py
 
 READ = "outcome"
 SOURCE_LAYOUT = "src"
-MOST_DEPENDENCY_FILES = 24
+MOST_DEPENDENCY_FILES = 64
 WHOLE_REPOSITORY = "."
 
 

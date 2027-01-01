@@ -16,8 +16,8 @@ from curator.domain.lineage import FunctionChange, Lineage, SuiteEdit, reverted_
 SMALL_CHANGE = 60
 EVIDENCE_CHARACTERS = 200
 
-LinkKind = Literal["revert", "named", "issue"]
-LINK_ORDER: tuple[LinkKind, ...] = ("revert", "named", "issue")
+LinkKind = Literal["revert", "named", "issue", "mentioned", "lines", "function", "search"]
+LINK_ORDER: tuple[LinkKind, ...] = ("revert", "named", "issue", "mentioned", "lines", "function", "search")
 
 CORRECTION_WORD = re.compile(r"\b(regress\w*|revert\w*|broke|broken|breaking|introduced|caused by)\b", re.IGNORECASE)
 NUMBER = re.compile(r"(?<![\w/#])(?:(?P<repository>[\w.-]+/[\w.-]+))?#(?P<number>\d+)\b")
@@ -33,6 +33,7 @@ class MergedPull:
     number: int
     title: str
     body: str
+    labels: tuple[str, ...]
     merged_at: datetime
     merge_commit: str
     head: str
@@ -40,6 +41,15 @@ class MergedPull:
     def text(self, message: str) -> str:
         """The pull request's title and body with its merge commit's message, which a squash merge fills."""
         return "\n".join((self.title, self.body, message))
+
+
+@dataclass(frozen=True)
+class IssueText:
+    """An issue's title and body with its labels. GitHub answers for a pull request's number too."""
+
+    text: str
+    labels: tuple[str, ...]
+    is_pull: bool
 
 
 @dataclass(frozen=True)
@@ -142,6 +152,16 @@ def revert_links(later: MergedPull, message: str, index: PullIndex, repository: 
 
 def named_links(later: MergedPull, message: str, index: PullIndex, repository: str) -> tuple[Link, ...]:
     return tuple(Link(kind="named", earlier=number, later=later.number, evidence=line, issue=None) for number, line in blamed(later.text(message), index, repository, frozenset({later.number})))
+
+
+def mentions(later: MergedPull, message: str, index: PullIndex, repository: str) -> tuple[Link, ...]:
+    """Every merged pull request the later one names, with the first line that does, whatever the line says of it."""
+    found: dict[int, str] = {}
+    for line in later.text(message).splitlines():
+        for number in cited(line, repository).pulls(index):
+            if number != later.number:
+                found.setdefault(number, evidence(line))
+    return tuple(Link(kind="mentioned", earlier=number, later=later.number, evidence=line, issue=None) for number, line in found.items())
 
 
 def mentioned_issues(later: MergedPull, message: str, index: PullIndex, repository: str) -> tuple[int, ...]:

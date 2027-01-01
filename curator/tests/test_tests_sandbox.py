@@ -2,15 +2,18 @@
 
 import hashlib
 import json
+import os
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
 import pytest
 
+from curator.adapters import tests_sandbox
 from curator.adapters.store import FileStore
-from curator.adapters.tests_sandbox import DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, lay_overlay, lay_version_files, observations_of, python_run_key, spec_key, stand_in_metadata
-from curator.domain.contracts import Probe, ProbeOverlay
-from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec
+from curator.adapters.tests_sandbox import NOT_INSTALLED, READY, DockerEnvironments, DockerTestRunner, RecordedTestRunner, SuiteReport, SuiteResult, environment_bytes, lay_overlay, lay_version_files, observations_of, python_run_key, spec_key, stand_in_metadata
+from curator.domain.contracts import Observation, Probe, ProbeOverlay
+from curator.domain.dependencies import EnvironmentLock, EnvironmentSpec, SourceBuild, builds_by
 from curator.domain.policy import Policy
 from curator.services.ports import PythonSetting, ReplayMiss, SuiteRun
 
@@ -137,3 +140,85 @@ def test_a_recorded_resolution_answers_only_for_the_source_builds_it_was_made_wi
     old = hashlib.sha256(json.dumps(["resolve", SPEC.model_dump(mode="json"), "image"], sort_keys=True).encode()).hexdigest()
     assert spec_key(SPEC, "image", ()) == old
     assert spec_key(SPEC, "image", ("forbiddenfruit==0.1.4",)) != old
+
+
+def test_an_environment_s_size_is_measured_once_and_keeps_its_last_use(tmp_path):
+    (tmp_path / "module.py").write_text("x = 1\n")
+    (tmp_path / READY).touch()
+    os.utime(tmp_path / READY, (1000, 1000))
+    assert environment_bytes(tmp_path) == 6
+    assert (tmp_path / READY).stat().st_mtime == 1000
+    (tmp_path / "module.py").write_text("x = 1\ny = 2\n")
+    assert environment_bytes(tmp_path) == 6
+
+
+@dataclass
+class Counted:
+    """Passes every test and counts the batches it ran."""
+
+    batches: int = 0
+
+    def run(self, run: SuiteRun) -> tuple[Observation, ...]:
+        self.batches += 1
+        return observations_of([report("passed", None)], run, "image", "runner")
+
+
+def test_two_commits_with_the_same_edited_test_each_get_their_own_probes_back(tmp_path: Path):
+    inner = Counted()
+    runner = RecordedTestRunner(inner=inner, store=FileStore(tmp_path / "store"), run_id="scan", runner="runner", image="image", key_of=python_run_key)
+    other = replace(run(), probes=(probe().model_copy(update={"id": "pt_2"}),))
+    for _ in range(2):
+        assert [item.probe_id for item in runner.run(run())] == ["pt_1"]
+        assert [item.probe_id for item in runner.run(other)] == ["pt_2"]
+    assert inner.batches == 2
+
+
+def test_runs_whose_failure_differs_only_in_an_object_s_address_agree():
+    found = observations_of([report("failed", "assert <Tag @ 125413354832576> in []"), report("failed", "assert <Tag @ 133215858125888> in []")], run(), "image", "runner")
+    assert (found[0].repeats, found[0].detail) == (2, "assert <Tag @ N> in []")
+
+
+def test_a_dated_source_build_applies_from_its_release_day():
+    builds = (SourceBuild(pin="forbiddenfruit==0.1.4"), SourceBuild(pin="flasgger==0.9.7.1", released=date(2023, 5, 18)))
+    assert builds_by(date(2023, 5, 17), builds) == ("forbiddenfruit==0.1.4",)
+    assert builds_by(date(2023, 5, 18), builds) == ("forbiddenfruit==0.1.4", "flasgger==0.9.7.1")
+
+
+def test_a_source_build_names_one_exact_version():
+    with pytest.raises(ValueError):
+        SourceBuild(pin="flasgger>=0.9")
+
+
+def test_every_install_joins_one_lasting_network(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    commands: list[list[str]] = []
+
+    def kept(command: list[str], seconds: int) -> bytes:
+        commands.append(command)
+        return b""
+
+    monkeypatch.setattr(tests_sandbox, "docker_output", kept)
+    monkeypatch.setattr(tests_sandbox, "network_holder", lambda image: "holder")
+    environments = DockerEnvironments(image="image", home=tmp_path, cache_bytes=1, source_builds=())
+    environments.resolve(SPEC)
+    environments.installed(LOCK)
+    assert [command[command.index("--network") + 1] for command in commands] == ["container:holder", "container:holder"]
+
+
+@dataclass
+class Offline:
+    """Cannot install the environment on the first run, and passes on the next."""
+
+    batches: int = 0
+
+    def run(self, run: SuiteRun) -> tuple[Observation, ...]:
+        self.batches += 1
+        if self.batches == 1:
+            return observations_of([report("harness_error", f"{NOT_INSTALLED}: Failed to download")], run, "image", "runner")
+        return observations_of([report("passed", None)], run, "image", "runner")
+
+
+def test_a_run_whose_environment_did_not_install_is_asked_again(tmp_path: Path):
+    inner = Offline()
+    runner = RecordedTestRunner(inner=inner, store=FileStore(tmp_path / "store"), run_id="scan", runner="runner", image="image", key_of=python_run_key)
+    assert [runner.run(run())[0].outcome for _ in range(3)] == ["harness_error", "passed", "passed"]
+    assert inner.batches == 2

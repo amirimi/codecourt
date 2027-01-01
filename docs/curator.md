@@ -126,6 +126,7 @@ A command that spends or delivers writes a run manifest to the store, which `cur
 | `curator table <profile> <path>::<function> --codecourt <checkout>` | Observes one function's behaviour table on both sandbox tiers and prints each behaviour change with its trajectory. `--replay` answers from the store |
 | `curator search <profile>` | Finds the profile's pairs of merged pull requests where the later one fixes or reverts the earlier, as [the correction search](#correction-search) describes, and prints each link, each pair, each mention it dropped with the reason, and the count at each stage. `--replay` answers from the store |
 | `curator search --repository <owner/name> --branch <branch> --package-root <dir> --test-root <dir> --language python --since 2019-01-01` | Searches a repository with no profile yet the same way. `--language go` reads a Go repository, to see whether a profile is worth writing. `--package-root` and `--test-root` may repeat, so a package that moved under `src/` can name both its roots |
+| `curator scan <profile>` | Settles every pull request the repository merged or closed since `policy.yaml`'s date, as [the scan](#the-scan) describes, and writes each one's outcome, each link and each piece to the store. A stopped scan resumes where it was. `--replay` answers from the store |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout>` | Builds each behaviour change of one function that has a consequence, from the store alone, and writes the cases that pass every gate into the fixture tree. Given a pair as `curator search` prints it, the build tables only the pair's two merge commits and builds only the correction |
 | `curator build <profile> <path>::<function> --tree <fixtures> --codecourt <checkout> --live --spend <dollars>` | The same build reading GitHub, running Docker and calling the model, which may cost at most `--spend` US dollars, 3 by default |
 | `curator run <profile> --tree <fixtures> --codecourt <checkout> --spend <dollars>` | The development run: searches the profile's corrected pairs, then tables and builds them live, most direct link first, until the spend is used up |
@@ -531,8 +532,8 @@ The second tier runs a fix's own tests when the harness ends with `no_discrimina
 
 - **Environment.** Runtime requirements come from `pyproject.toml`, `setup.cfg` and the literal values of `setup.py`, which is read by AST and never run. Test requirements come from the first source that has any: the profile's `test_requirements`, the conventional requirement files, a root `requirements.txt` that names pytest, then tox's base test environment, then the noxfile's test sessions, then `tests_require` with the extras and dependency groups named `test`, `tests` or `testing`, then those named `dev`. A requirement line naming the project expands to its own requirements and the extras it asks for, because the project is never installed. The extras the profile's `test_extras` names join them too, for a project whose CI installs an extra that no test source lists, such as anyio's `trio` backend. It is imported from its source root, with stand-in metadata so `importlib.metadata` finds it. A version module the build backend would generate, which `pyproject.toml` names under hatch's `vcs` hook or `setuptools_scm` and older projects name in `setup.py`'s `use_scm_version`, gets a stand-in when the tree lacks it, so urllib3 imports. The stand-in module and metadata carry the version the environment pins the project itself at, as pytest's does, because pytest's own configuration asks for at least 2.0. Every other project stands in at 0.0.0. The stand-in carries the project's own `pytest11` entry points, read from the same three files, so pytest registers a plugin the project ships, such as anyio's. A `src` layout also has the tree root on its import path after `src/`, so top-level test helpers such as urllib3's `dummyserver` import. `pytest` is always added.
 - **Interpreter and date.** The image holds CPython 3.8 to 3.12. A revision gets the newest one released at least 90 days before its committer date that its `python_requires` admits, or the oldest it admits when none is that old. Nothing is installed that was published after the end of the revision's date in UTC, so a release of that same day counts, or after six months past the interpreter's release when that is later, because packages ship wheels for an interpreter after it comes out. uv offers nothing older than 3.8.
-- **Resolution.** `uv pip compile --only-binary :all:` resolves every requirement at once. `policy.yaml`'s `tests_sandbox.source_builds` names the packages that may build from source, each as `name==version`, and uv is held to that version. It holds `forbiddenfruit==0.1.4`, which aiohttp's 2025 tests need through `blockbuster` and which ships no wheel. When that fails it keeps pytest, adds each other requirement in turn and drops those that no longer resolve, so one requirement with no wheel costs only the tests that import it. A spec where pytest does not resolve stops the candidate with `environment_unresolved`. Revisions whose specs resolve to the same pins share one environment, kept under `$CURATOR_HOME/environments` up to 30 GiB and evicted least recently used.
-- **Runs.** Provisioning has network and runs the code of no package outside `source_builds`, because everything else installs from wheels. A source build's `setup.py` runs with network and can write to the shared wheel cache, in a container with no credentials and no capabilities, so each addition to the list is a reviewed policy change. The image holds `git` for projects whose tests run it, such as Sphinx. Test runs keep the harness's container rules with 2 GiB of memory, 60 seconds a test and 300 a batch. pytest runs with the project's own configuration, its `addopts` cleared except for the `-p` options that load a plugin or turn one off, and `PytestUnknownMarkWarning` ignored from pytest 4.5, which names it, because a change's test file can use a mark the older revision does not register. A test function's result is `passed`, `failed` with the exception's type and the first line of its message, `errored` for a failure in setup, collection or a skip, `timeout`, or `absent` when the revision does not hold it. pytest runs with `--continue-on-collection-errors`, so a file that cannot be collected marks only its own tests `errored` and the batch's other files still run. A session that stops before any test is `errored` with the last error its output names, or with its last line when it names none. Parametrised cases count as one result, failed when any case failed. `used` holds the lines the test ran in each file of the revision, the overlay excluded.
+- **Resolution.** `uv pip compile --only-binary :all:` resolves every requirement at once. `policy.yaml`'s `tests_sandbox.source_builds` names the packages that may build from source, each as `name==version`, and uv is held to that version. It holds `forbiddenfruit==0.1.4`, which aiohttp's 2025 tests need through `blockbuster` and which ships no wheel. A profile's `source_builds` adds more for its own repository, each with its release date, and one applies only to a revision of that day or later. Requests names `flasgger==0.9.7.1`, because its tests' local HTTP server cannot import the last `flasgger` wheel with Flask 3, and `markupsafe==2.0.1`, because Flask 1 needs a version with no wheel for Python 3.11. When that fails it keeps pytest, adds each other requirement in turn and drops those that no longer resolve, so one requirement with no wheel costs only the tests that import it. A spec where pytest does not resolve stops the candidate with `environment_unresolved`. Revisions whose specs resolve to the same pins share one environment, kept under `$CURATOR_HOME/environments` up to 30 GiB and evicted least recently used.
+- **Runs.** Every provisioning container joins the network of one lasting container, `curator-network`, because a network each would add and remove an interface on the host for every install and reset the host's open connections. It ends after a day and the next install starts another. Provisioning has network and runs the code of no package outside `source_builds`, because everything else installs from wheels. A source build's `setup.py` runs with network and can write to the shared wheel cache, in a container with no credentials and no capabilities, so each addition to the list is a reviewed policy change. The image holds `git` for projects whose tests run it, such as Sphinx. Test runs keep the harness's container rules with 2 GiB of memory, 60 seconds a test and 300 a batch. pytest runs with the project's own configuration, its `addopts` cleared except for the `-p` options that load a plugin or turn one off, and `PytestUnknownMarkWarning` ignored from pytest 4.5, which names it, because a change's test file can use a mark the older revision does not register. A test function's result is `passed`, `failed` with the exception's type and the first line of its message, `errored` for a failure in setup, collection or a skip, `timeout`, or `absent` when the revision does not hold it. pytest runs with `--continue-on-collection-errors`, so a file that cannot be collected marks only its own tests `errored` and the batch's other files still run. A session that stops before any test is `errored` with the last error its output names, or with its last line when it names none. Parametrised cases count as one result, failed when any case failed. `used` holds the lines the test ran in each file of the revision, the overlay excluded.
 - **Discriminating.** A test discriminates when it fails at the fix's base with an exception other than `TypeError`, `AttributeError`, `NameError`, `ImportError` or `ModuleNotFoundError`, and passes at its head. A `TypeError` whose message is not about the call's arguments counts, since a test can fail on wrong data with one.
 
 A tier-2 case cannot rerun its tests on its own files, so its `evidence/check.py` holds it to what the curator proved upstream, as [section 12](#12-what-the-adapter-writes) says.
@@ -669,6 +670,77 @@ A pair's key is `<path>::<function>@<earlier merge commit>..<later merge commit>
 The search reads Python and Go, as the profile's `language` names. Python files are read with Python's `ast`, and Go files with tree-sitter's Go grammar. A Go function is named by itself and a method as `Receiver.Method`. Two versions of a Go function are the same when their tokens match with comments dropped, and a Go file with a syntax error has no functions. A Go test file ends in `_test.go`, and a file under `vendor` or `testdata` is not the project's source. A package root of `.` holds the whole repository, which suits Go's layout.
 
 `policy.yaml`'s `search` section caps one search at 4,000 GitHub requests and 1 GiB of stored responses. GitHub allows 5,000 requests an hour, so a search that GitHub asks to wait past five minutes stops and says when to rerun. The list is paged oldest first, so a rerun revalidates every stored page by its ETag and pays only for new ones.
+
+### The scan
+
+`curator scan` reads a repository once and keeps every piece a later case can start from. It lists the pull requests closed since `policy.yaml`'s `scan.since`, links each merged one to the earlier changes it may correct, and runs its own tests to prove which one it corrects. A fix the tests do not prove is mapped to its bug by its own words. The scan then reads what people wrote on the rest. No model is called. The results are `pulls.jsonl`, `closed.jsonl`, `links.jsonl`, `pieces.jsonl` and `bugs.jsonl` under `scans/<owner>-<name>/` in the store.
+
+A merged pull request that changes a function in at most 60 lines is linked, strongest link first:
+
+| Link | Names |
+| --- | --- |
+| `revert`, `named`, `issue` | The pull request a text names, as in the [correction search](#correction-search) |
+| `mentioned` | A pull request the fix's text names without blaming it, when both change one function |
+| `lines` | The pull requests that last wrote the lines this one removes or rewrites, the one with the most lines first. `git blame` follows first parents and looks past spacing and moves within a file. Blank lines and comments are left out |
+| `function` | The last pull request to change the same function in at most 60 lines. It answers for a fix that only adds lines, and for lines a reformatting rewrote |
+| `search` | The pull request where the fix's test goes from passing to failing, found by halving the function's history. It runs only when no link broke the test, and stops after `scan.revisions` revisions |
+
+At most `scan.links` earlier pull requests are tried. A test decides when it fails at the fix's parent and passes at the fix. It then runs on either side of the earlier change.
+
+| Before the change | After the change | Result |
+| --- | --- | --- |
+| Passes | Fails | `broke` |
+| Fails, or the revision lacks what it tests | Fails | `incomplete` |
+| Any | Passes, or the revision lacks what it tests | `not_the_cause` |
+| Cannot run | Fails | `unproven` |
+
+A revert is proven by the earlier change's own tests, which pass only while the change stood. A cause that broke the test comes before one that left it failing. Among causes that left it failing, the one that brought what the test calls comes first, then the one that last wrote the replaced lines. A cause that brought it and is too large, or shares no function with the fix, ends the search with that outcome. Whether an `incomplete` cause wrote the behaviour is a question for a reader, so the scan keeps every small one.
+
+A fix's test file often imports a name an earlier revision lacks, and the whole file then fails to load. Its tests run again with each missing import held to the tests that need it, and with the Python files beside it that the revision lacks. A test that needs the missing name says nothing about the change. A missing attribute counts the same way, except on a plain value such as an `int` or on something the test file's own class sets, where the code handled a value wrongly and the test failed. A run whose packages could not be installed is never recorded, so the next scan asks for it again.
+
+Every merged pull request ends with one outcome:
+
+| Outcome | Meaning |
+| --- | --- |
+| `piece` | A test proves the earlier change, and both change one function in at most 60 lines |
+| `stated` | No test proves it, its own words or labels map it to a bug, and an earlier change of at most 60 lines can be shown |
+| `cause_too_large` | The proven cause changes more than 60 lines |
+| `cause_shares_no_function` | The proven cause changes none of the functions the fix does |
+| `not_the_cause` | No earlier change in the window caused what the fix corrects |
+| `unproven` | The tests cannot say. The reason is `no_tests`, `new_interface`, `passes_before_the_fix`, `fails_after_the_fix`, `flaky`, `environment`, `time`, `crash` or `skipped` |
+| `copied_fix` | It copies another pull request to this branch |
+| `first_edit` | No earlier pull request in the window touched what it changes |
+| `no_small_edit` | It changes more than 60 lines in every function's file |
+| `edits_no_function` | It changes no function of the package |
+
+A merged pull request is mapped to a bug when it changes a function in at most 60 lines and one of these holds. The first that holds is recorded with the words that show it.
+
+| Mapped by | When |
+| --- | --- |
+| `closes` | It closes an issue in words, such as "Fixes #12". Hidden template comments do not count, and neither does the number of a pull request |
+| `label` | Its own label starts a word with "bug" or "regression" |
+| `title` | Its title starts with "fix" or "revert" |
+
+An issue labelled as a feature or an enhancement removes the pull request. `bugs.jsonl` holds one line for each bug, keyed by the issue it closes, with every pull request that fixes it in merge order.
+
+A mapped fix that no test proves is paired with the first of these:
+
+1. The last pull request that already fixed the same issue.
+2. A pull request its own text blames or reverts.
+3. A pull request its text names or an issue blames, when both change one function in at most 60 lines. One issue can list many bugs, so the shared function is what ties the two.
+4. The pull request that last wrote the most replaced lines. When code older than the window wrote more of them, there is no pair.
+
+The pair becomes a `stated` piece only when the earlier change is small enough to show. A revert whose text names what it takes back is kept at any size when both change one function. The tests still have the last word. No pair is made when one shows which change broke the behaviour, and a change is passed over when every deciding test passes right after it.
+
+Three more kinds of piece rest on what people wrote:
+
+| Piece | Kept when |
+| --- | --- |
+| `review` | Someone other than the author opened a review thread on a function the pull request changes, and a merged test fails at the commit they read and passes as merged |
+| `debate` | A review thread on a changed function holds at least 4 comments from at least 2 people, bots left out |
+| `rejected` | A person opened the pull request, it changes a function, it closed without merging, and an owner, member or collaborator other than the author had answered |
+
+`policy.yaml`'s `scan` section sets the first day, the links tried, the revisions searched, the tests taken from one change and the sandbox seconds of one scan. A scan that spends its seconds stops, and a rerun goes on from there because every test run is in the store.
 
 ## 9. Planning the journey
 

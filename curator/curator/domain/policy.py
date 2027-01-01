@@ -4,6 +4,7 @@ none is a measured result. Every delivery is a shadow pull request the owner mer
 from __future__ import annotations
 
 import hashlib
+from datetime import date
 from importlib.resources.abc import Traversable
 from typing import Literal
 
@@ -131,6 +132,18 @@ class SearchPolicy(Frozen):
     source_bytes: int
 
 
+class ScanPolicy(Frozen):
+    """What one `curator scan` may spend: the first day a pull request counts from, the earlier changes it tries for one
+    fix, the revisions its search through a function's history runs, the tests it takes from one change, and its
+    sandbox time."""
+
+    since: date
+    links: int
+    revisions: int
+    tests: int
+    sandbox_seconds: int
+
+
 class DeliveryPolicy(Frozen):
     """Where `curator deliver` opens its pull request, and how many challenges one carries."""
 
@@ -155,6 +168,7 @@ class Policy(Frozen):
     go_sandbox: GoSandboxPolicy
     lineage: LineagePolicy
     search: SearchPolicy
+    scan: ScanPolicy
     delivery: DeliveryPolicy
 
     def enabled(self, family: str) -> bool:

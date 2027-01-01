@@ -11,7 +11,7 @@ from curator.commands.building import function_lineage
 from curator.adapters.package_data import profile_file
 from curator.commands.search import search_lines, searched_source
 from curator.commands.wiring import CommandStopped
-from curator.domain.corrections import Link, MergedPull, pair_key
+from curator.domain.corrections import IssueText, Link, MergedPull, pair_key
 from curator.domain.profile import Source, load_profile
 from curator.services.lineage import FileChanges, lineages
 from curator.services.search import Searched, pair_lineage, search
@@ -45,13 +45,18 @@ class Texts:
     def merged_pulls(self) -> tuple[MergedPull, ...]:
         return self.pulls
 
-    def issue_text(self, number: int) -> str | None:
+    labels: dict[int, tuple[str, ...]] = field(default_factory=dict)
+
+    def issue(self, number: int) -> IssueText | None:
         self.read.append(number)
-        return self.issues.get(number)
+        text = self.issues.get(number)
+        if text is None:
+            return None
+        return IssueText(text=text, labels=self.labels.get(number, ()), is_pull=False)
 
 
-def merged(number: int, sha: str, days: int, title: str = "Change", body: str = "") -> MergedPull:
-    return MergedPull(number=number, title=title, body=body, merged_at=MERGED + timedelta(days=days), merge_commit=sha, head=sha)
+def merged(number: int, sha: str, days: int, title: str = "Change", body: str = "", labels: tuple[str, ...] = ()) -> MergedPull:
+    return MergedPull(number=number, title=title, body=body, labels=labels, merged_at=MERGED + timedelta(days=days), merge_commit=sha, head=sha)
 
 
 def history(broken: str = BROKEN, tests: dict[str, tuple[str, str]] | None = None, off_branch: frozenset[str] = frozenset()) -> BranchGit:
