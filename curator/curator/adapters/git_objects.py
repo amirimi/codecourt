@@ -116,16 +116,17 @@ class LiveGit:
 
     def blob(self, commit: str, path: str) -> bytes | None:
         """The bytes of a file at a commit. A symlink reads as the file it points to, as a checkout would show it, so a
-        history file kept as a link to the release notes reads as those notes."""
+        history file kept as a link to the release notes reads as those notes. A file the commit lists and git cannot
+        read, as when its download fails, raises `GitFailed`, since recording it as absent would be wrong for good."""
         if not self.ensure(commit):
             return None
         for _ in range(LINK_HOPS):
             listed = git(self.clone, ["ls-tree", commit, "--", path], allow_failure=True)
             if listed.returncode != 0 or not listed.stdout:
                 return None
-            finished = git(self.clone, ["cat-file", "blob", f"{commit}:{path}"], allow_failure=True)
-            if finished.returncode != 0:
+            if b" blob " not in listed.stdout.split(b"\t", 1)[0]:
                 return None
+            finished = git(self.clone, ["cat-file", "blob", f"{commit}:{path}"], allow_failure=False)
             if not listed.stdout.startswith(SYMLINK_MODE):
                 return finished.stdout
             path = posixpath.normpath(posixpath.join(posixpath.dirname(path), finished.stdout.decode()))

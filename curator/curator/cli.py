@@ -12,6 +12,8 @@ from inference.contracts import SignInRefused
 
 from curator.adapters.codecourt_contract import ContractRefused
 from curator.adapters.codecourt_environment import EnvironmentFailed
+from curator.adapters.git_objects import GitFailed
+from curator.commands.archive import run_archive
 from curator.commands.build import run_build, run_profile
 from curator.commands.deliver import run_deliver
 from curator.commands.evals import run_eval_command
@@ -68,6 +70,9 @@ def parser() -> argparse.ArgumentParser:
     scanning = actions.add_parser("scan", help="Settle every pull request of a profile's repository since policy.yaml's date, and keep each fix whose own tests prove which earlier change it corrects.")
     scanning.add_argument("profile")
     scanning.add_argument("--replay", action="store_true", help="Answer from the store alone: no network and no Docker.")
+    archiving = actions.add_parser("archive", help="Pack a scanned repository into an archive and check that the archive alone gives the whole scan back.")
+    archiving.add_argument("profile")
+    archiving.add_argument("--delete-clone", action="store_true", help="Then delete its clone, its test environments and the shared package cache.")
     delivering = actions.add_parser("deliver", help="Open one pull request with the built challenges not yet delivered, for the owner to merge, edit or close.")
     delivering.add_argument("--tree", type=Path, required=True, help="The fixture directory builds wrote the cases into.")
     via_argument(delivering)
@@ -117,6 +122,8 @@ def main(argv: list[str]) -> int:
                 return run_search(arguments)
             case "scan":
                 return run_scan(arguments)
+            case "archive":
+                return run_archive(arguments)
             case "deliver":
                 return run_deliver(arguments)
             case "replay":
@@ -129,7 +136,7 @@ def main(argv: list[str]) -> int:
                 return run_eval_command(arguments)
             case other:
                 raise CommandStopped(f"unknown command {other}")
-    except (CommandStopped, ContractRefused, EnvironmentFailed, SignInRefused) as stopped:
+    except (CommandStopped, ContractRefused, EnvironmentFailed, GitFailed, SignInRefused) as stopped:
         print(stopped, file=sys.stderr)
         return 2
 
