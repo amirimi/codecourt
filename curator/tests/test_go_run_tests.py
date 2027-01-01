@@ -90,7 +90,26 @@ def test_coverage_names_the_code_lines_of_every_module_by_path(runner, tmp_path:
     (tmp_path / "server" / "server.go").write_text("package server\n\nfunc Clean(p string) string {\n\tif p == \"\" {\n\t\t// root\n\n\t\treturn \"/\"\n\t}\n\treturn p\n}\n")
     (tmp_path / "api" / "api.go").write_text("package api\n\nfunc V() int { return 1 }\n")
     profile = "mode: set\nexample.com/m/server/server.go:3.29,4.13 1 1\nexample.com/m/server/server.go:4.13,8.3 1 1\nexample.com/m/server/server.go:9.2,9.10 1 0\nexample.com/m/api/api.go:3.14,3.26 1 1\nexample.com/other/o.go:1.1,2.2 1 1\n"
-    assert runner.covered(profile, NAMES, str(tmp_path)) == {"server/server.go": [[3, 4], [7, 8]], "api/api.go": [[3, 3]]}
+    assert runner.covered(profile, NAMES, set(NAMES), str(tmp_path)) == {"server/server.go": [[3, 4], [7, 8]], "api/api.go": [[3, 3]]}
+
+
+def test_coverage_leaves_out_a_module_built_from_its_published_version(runner, tmp_path: Path):
+    (tmp_path / "server").mkdir()
+    (tmp_path / "server" / "server.go").write_text("package server\n")
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "api.go").write_text("package api\n\nfunc V() int { return 1 }\n")
+    profile = "mode: set\nexample.com/m/server/server.go:90.1,91.2 1 1\nexample.com/m/api/api.go:3.14,3.26 1 1\n"
+    assert runner.covered(profile, NAMES, {"api"}, str(tmp_path)) == {"api/api.go": [[3, 3]]}
+
+
+def test_a_module_is_built_from_the_tree_only_when_it_is_replaced_by_its_directory(runner):
+    published = {"Module": {"Path": "example.com/m/api"}, "Replace": None}
+    beside = {"Module": {"Path": "example.com/m/api"}, "Replace": [{"Old": {"Path": "example.com/m"}, "New": {"Path": "../"}}]}
+    another = {"Replace": [{"Old": {"Path": "example.com/m"}, "New": {"Path": "example.com/fork", "Version": "v1.0.0"}}]}
+    assert runner.replaced(published, "api", NAMES) == {"api"}
+    assert runner.replaced(beside, "api", NAMES) == {"", "api"}
+    assert runner.replaced(another, "api", NAMES) == {"api"}
+    assert runner.replaced({}, "", NAMES) == {""}
 
 
 def test_a_package_is_named_from_its_module_and_either_may_be_the_root(runner):
