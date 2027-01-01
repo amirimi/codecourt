@@ -15,7 +15,7 @@ from curator.adapters.git_objects import ReplayGit
 from curator.adapters.go_sandbox import delete_build_volumes, module_folders
 from curator.adapters.http import utc_now
 from curator.adapters.store import FileStore, WriterLock, write_atomically
-from curator.commands.scan import archive_folder, replay_scan, scan_folder, step_log, write_lines, write_scan
+from curator.commands.scan import STOPPED, archive_folder, replay_scan, scan_folder, step_log, write_lines, write_scan
 from curator.commands.wiring import CommandStopped, full_clone_path, home, pinned_git, policy_and_profile
 from curator.domain.archive import ArchivedChange, Scanned
 from curator.domain.dependencies import EnvironmentLock
@@ -50,9 +50,9 @@ def packed(store: FileStore, folder: Path, policy: Policy, profile: Profile, log
     problems: tuple[str, ...] = ()
     for _ in range(ATTEMPTS):
         shutil.rmtree(folder, ignore_errors=True)
-        with log.step("archive", (ReplayMiss, KeyboardInterrupt)):
+        with log.step("archive", (ReplayMiss, *STOPPED)):
             found, kept = pack(store, folder, policy, profile)
-        with log.step("check", (KeyboardInterrupt,)):
+        with log.step("check", STOPPED):
             problems = rebuild_problems(FileStore(folder), found, kept, lambda archive: rescanned(archive, policy, profile), lambda archive: ReplayGit(archive, profile.repository))
         if not problems:
             return found, kept
@@ -98,7 +98,7 @@ def run_archive(arguments: argparse.Namespace) -> int:
         if not arguments.delete_clone:
             log.record("not_needed", ("delete",))
             return 0
-        with log.step("delete", (KeyboardInterrupt,)):
+        with log.step("delete", STOPPED):
             if profile.language == "go":
                 delete_build_volumes()
             for path in delete_working_copies(store, FileStore(folder), profile):

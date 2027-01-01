@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import signal
 import sys
 from datetime import date
 from pathlib import Path
+from types import FrameType
 from typing import get_args
 
 from inference.contracts import SignInRefused
@@ -26,6 +28,8 @@ from curator.commands.search import run_search
 from curator.commands.status import run_status
 from curator.commands.wiring import HOME_VARIABLE, CommandStopped
 from curator.domain.contracts import Subscription
+
+INTERRUPTED = 130
 
 
 def via_argument(command: argparse.ArgumentParser) -> None:
@@ -143,7 +147,17 @@ def main(argv: list[str]) -> int:
     except (CommandStopped, ContractRefused, EnvironmentFailed, GitFailed, SignInRefused) as stopped:
         print(stopped, file=sys.stderr)
         return 2
+    except KeyboardInterrupt:
+        print("The curator was asked to stop.", file=sys.stderr)
+        return INTERRUPTED
+
+
+def interrupt(number: int, frame: FrameType | None) -> None:
+    raise KeyboardInterrupt
 
 
 def entry() -> None:
+    """Runs one command. Systemd ends a service with a signal and would call a scan it cut short finished, so that signal
+    stops the command as Ctrl-C does, with a code of its own."""
+    signal.signal(signal.SIGTERM, interrupt)
     sys.exit(main(sys.argv[1:]))

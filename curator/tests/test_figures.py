@@ -167,5 +167,5 @@ def test_a_live_scan_records_every_step_it_passes_and_leaves_the_dashboard_s_fig
     monkeypatch.setattr("curator.commands.scan.github_token", lambda: "token")
     monkeypatch.setattr("curator.commands.scan.scanned", scanned)
     assert live_scan(store, policy, profile, "run") == found
-    assert states(tmp_path / "scans" / "psf-requests") == dict.fromkeys(("admit", "clone", "list", "link", "prove"), "done")
+    assert states(tmp_path / "scans" / "psf-requests") == {**dict.fromkeys(("admit", "clone", "list", "link", "prove"), "done"), **dict.fromkeys(("archive", "check", "delete"), "waiting")}
     assert 'curator_merged{repository="psf/requests",order="05",line="Dropped: no earlier change"} 1' in (tmp_path / "figures" / "curator.prom").read_text()
