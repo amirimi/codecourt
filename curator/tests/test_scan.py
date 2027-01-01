@@ -103,11 +103,11 @@ class Talk(Texts):
 
 
 def closed(number: int, head: str, pull: MergedPull | None, author: str = "ada") -> ClosedPull:
-    return ClosedPull(number=number, title="Change", author=author, bot=False, closed_at=MERGED + timedelta(days=50), head=head, base="base", merged=pull)
+    return ClosedPull(number=number, title="Change", body="", author=author, bot=False, closed_at=MERGED + timedelta(days=50), head=head, base="base", merged=pull)
 
 
 def said(identifier: int, pull: int, author: str, association: str = "NONE", bot: bool = False, days: int = 5) -> Comment:
-    return Comment(id=identifier, pull=pull, author=author, bot=bot, association=association, written_at=MERGED + timedelta(days=days), url=f"https://example.org/{identifier}")
+    return Comment(id=identifier, pull=pull, author=author, bot=bot, association=association, written_at=MERGED + timedelta(days=days), url=f"https://example.org/{identifier}", text="Thanks")
 
 
 def on_line(comment: Comment, commit: str, thread: int, line: int = 2) -> LineComment:

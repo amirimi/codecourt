@@ -228,6 +228,7 @@ def closed_pull(pull: ApiPull) -> ClosedPull:
     return ClosedPull(
         number=pull.number,
         title=pull.title,
+        body=pull.body or "",
         author=login(pull.user) or DELETED_ACCOUNT,
         bot=agent_of(pull.user, False) == "platform_agent",
         closed_at=pull.closed_at,
@@ -242,14 +243,14 @@ def numbered(url: str) -> int:
     return int(url.rsplit("/", 1)[-1])
 
 
-def written(identifier: int, pull: int, user: ApiUser | None, association: str, at: datetime, url: str) -> Comment:
-    return Comment(id=identifier, pull=pull, author=login(user) or DELETED_ACCOUNT, bot=agent_of(user, False) == "platform_agent", association=association, written_at=at, url=url)
+def written(identifier: int, pull: int, user: ApiUser | None, association: str, at: datetime, url: str, text: str) -> Comment:
+    return Comment(id=identifier, pull=pull, author=login(user) or DELETED_ACCOUNT, bot=agent_of(user, False) == "platform_agent", association=association, written_at=at, url=url, text=text)
 
 
 def line_comment(comment: ApiReviewComment) -> LineComment:
     assert comment.original_commit_id is not None, "a line comment names the commit it was written on"
     return LineComment(
-        comment=written(comment.id, numbered(comment.pull_request_url), comment.user, comment.author_association, comment.created_at, comment.html_url),
+        comment=written(comment.id, numbered(comment.pull_request_url), comment.user, comment.author_association, comment.created_at, comment.html_url, comment.body),
         thread=comment.in_reply_to_id or comment.id,
         commit=comment.original_commit_id,
         path=comment.path,
@@ -294,7 +295,7 @@ class GitHubPullTexts:
     def discussion(self, since: date) -> tuple[Comment, ...]:
         """Every comment on a pull request's or an issue's page written or edited since a date."""
         found = (parse(ApiIssueComment, item) for item in self.listed(f"issues/comments?sort=created&direction=asc&since={since.isoformat()}T00:00:00Z"))
-        return tuple(written(comment.id, numbered(comment.issue_url), comment.user, comment.author_association, comment.created_at, comment.html_url) for comment in found)
+        return tuple(written(comment.id, numbered(comment.issue_url), comment.user, comment.author_association, comment.created_at, comment.html_url, comment.body or "") for comment in found)
 
     def line_comments(self, since: date) -> tuple[LineComment, ...]:
         """Every comment on a line of a pull request written or edited since a date, with the commit it was written on."""
@@ -304,7 +305,7 @@ class GitHubPullTexts:
     def reviews(self, number: int) -> tuple[Comment, ...]:
         """The text of each review of a pull request, for those that say something as a whole."""
         found = (parse(ApiReview, item) for item in self.listed(f"pulls/{number}/reviews"))
-        return tuple(written(review.id, number, review.user, review.author_association, review.submitted_at, review.html_url) for review in found if review.body and review.submitted_at is not None)
+        return tuple(written(review.id, number, review.user, review.author_association, review.submitted_at, review.html_url, review.body) for review in found if review.body and review.submitted_at is not None)
 
     def issue(self, number: int) -> IssueText | None:
         """The issue's title, body and labels, or None when GitHub has no such issue."""

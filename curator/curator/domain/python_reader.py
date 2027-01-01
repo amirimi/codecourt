@@ -13,6 +13,8 @@ from curator.domain.proposal import ChangedTest, ProposedCall
 from curator.domain.source_shape import FunctionShape, Member, Ranges, Unit, blanks_above
 
 SUFFIX = ".py"
+TYPING = frozenset({"typing", "typing_extensions", "__future__"})
+CHECKING = frozenset({"TYPE_CHECKING", "typing.TYPE_CHECKING"})
 
 
 def without_docstring(node: ast.FunctionDef | ast.AsyncFunctionDef) -> ast.FunctionDef | ast.AsyncFunctionDef:
@@ -47,6 +49,48 @@ def function_trees(source: str) -> dict[str, str]:
     return found
 
 
+class Untyped(ast.NodeTransformer):
+    """A module's tree without what only a reader or a type checker uses."""
+
+    def visit_arg(self, node: ast.arg) -> ast.arg:
+        node.annotation = None
+        return node
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.AST:
+        node.returns = None
+        return self.generic_visit(without_docstring(node))
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.AST:
+        node.returns = None
+        return self.generic_visit(without_docstring(node))
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> ast.AST:
+        if node.value is None:
+            node.annotation = ast.Constant(None)
+            return node
+        return self.generic_visit(ast.Assign(targets=[node.target], value=node.value))
+
+    def visit_Expr(self, node: ast.Expr) -> ast.AST | None:
+        if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            return None
+        return self.generic_visit(node)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> ast.AST | None:
+        if node.module in TYPING:
+            return None
+        return node
+
+    def visit_Import(self, node: ast.Import) -> ast.AST | None:
+        if all(name.name in TYPING for name in node.names):
+            return None
+        return node
+
+    def visit_If(self, node: ast.If) -> ast.AST | None:
+        if ast.unparse(node.test) in CHECKING and not node.orelse:
+            return None
+        return self.generic_visit(node)
+
+
 @dataclass(frozen=True)
 class PythonReader:
     @property
@@ -62,6 +106,12 @@ class PythonReader:
 
     def function_trees(self, source: str) -> dict[str, str]:
         return function_trees(source)
+
+    def code(self, source: str) -> str | None:
+        tree = python_shape.parse(source)
+        if tree is None:
+            return None
+        return ast.dump(Untyped().visit(tree), annotate_fields=False, include_attributes=False)
 
     def parses(self, source: str) -> bool:
         return python_shape.parse(source) is not None

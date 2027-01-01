@@ -22,6 +22,7 @@ class Comment:
     association: str
     written_at: datetime
     url: str
+    text: str
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ class ClosedPull:
 
     number: int
     title: str
+    body: str
     author: str
     bot: bool
     closed_at: datetime
