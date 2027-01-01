@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly ACCOUNT=curator
+readonly IMAGE=busybox:1.37
+readonly MEMORY=$((2560 * 1024 * 1024))
+NUMBER=$(id --user "$ACCOUNT")
+readonly NUMBER
+readonly SLICE=/sys/fs/cgroup/user.slice/user-$NUMBER.slice
+failures=0
+
+as_curator() {
+    systemd-run --quiet --pipe --wait --collect --uid="$ACCOUNT" --gid="$ACCOUNT" --slice="user-$NUMBER.slice" \
+        --property=OOMScoreAdjust=900 --working-directory=/home/curator \
+        --setenv=HOME=/home/curator --setenv=TMPDIR=/home/curator/tmp \
+        --setenv=XDG_RUNTIME_DIR="/run/user/$NUMBER" --setenv=DOCKER_HOST="unix:///run/user/$NUMBER/docker.sock" \
+        "$@" </dev/null
+}
+
+expect() {
+    local wanted=$1 found=$2 what=$3
+    if [[ "$found" == "$wanted" ]]; then
+        echo "ok      $what"
+    else
+        echo "FAILED  $what: expected '$wanted', found '$found'"
+        failures=$((failures + 1))
+    fi
+}
+
+outcome() {
+    if "$@" >/dev/null 2>&1; then
+        echo allowed
+    else
+        echo refused
+    fi
+}
+
+production() {
+    docker ps --quiet --no-trunc | sort | xargs docker inspect --format '{{.Name}} {{.State.StartedAt}} {{.RestartCount}} {{.State.OOMKilled}}'
+}
+
+check_reach() {
+    expect allowed "$(outcome as_curator docker info)" "the curator can use its own Docker"
+    expect allowed "$(outcome as_curator touch /home/curator/tmp/check)" "the curator can write to its own disk"
+    expect refused "$(outcome as_curator env DOCKER_HOST=unix:///var/run/docker.sock docker ps)" "the curator cannot use production's Docker"
+    expect refused "$(outcome as_curator ls /opt/codecourt)" "the curator cannot read /opt/codecourt"
+    expect refused "$(outcome as_curator sudo -n true)" "the curator cannot become root"
+    expect "" "$(as_curator docker ps --all --format '{{.Names}}' | grep -Fxf <(docker ps --all --format '{{.Names}}') || true)" "the curator's Docker lists none of production's containers"
+}
+
+check_containers() {
+    as_curator docker pull --quiet "$IMAGE" >/dev/null
+    expect lo "$(as_curator docker run --rm --network none "$IMAGE" ls /sys/class/net | xargs)" "a test container has no network"
+    expect "" "$(as_curator docker run --rm --network none "$IMAGE" env | grep -iE 'token|key|secret|password' || true)" "a test container holds no credential"
+    expect $((1024 * 1024 * 1024)) "$(as_curator docker run --rm --network none --memory 1g "$IMAGE" cat /sys/fs/cgroup/memory.max)" "a test container keeps its own memory limit"
+    expect "100000 100000" "$(as_curator docker run --rm --network none --cpus 1 "$IMAGE" cat /sys/fs/cgroup/cpu.max)" "a test container keeps its own processor limit"
+}
+
+check_limits() {
+    expect "$MEMORY" "$(cat "$SLICE/memory.max")" "everything the curator runs shares 2.5 GB of memory"
+    expect 0 "$(cat "$SLICE/memory.swap.max")" "the curator uses no swap"
+    expect "100000 100000" "$(cat "$SLICE/cpu.max")" "everything the curator runs shares one processor"
+    expect /dev/loop "$(findmnt --noheadings --output SOURCE /home/curator | sed 's/[0-9]*$//')" "the curator's files sit on a disk of their own"
+}
+
+check_overuse() {
+    local before after kills
+    before=$(production)
+    kills=$(awk '$1 == "oom_kill" {print $2}' "$SLICE/memory.events")
+    expect refused "$(outcome as_curator docker run --rm --network none "$IMAGE" sh -c 'head -c 3221225472 /dev/zero | tail')" "a container that asks for 3 GB is stopped"
+    after=$(awk '$1 == "oom_kill" {print $2}' "$SLICE/memory.events")
+    expect yes "$( ((after > kills)) && echo yes || echo no)" "the curator's own limit stopped it"
+    expect "$before" "$(production)" "no production container restarted or was stopped"
+}
+
+check_reach
+check_containers
+check_limits
+check_overuse
+if ((failures > 0)); then
+    echo "$failures checks failed"
+    exit 1
+fi
+echo "every check passed"
