@@ -76,7 +76,7 @@ tests_sandbox:
     - {version: 3.11.18, released: 2022-10-24}
     - {version: 3.12.16, released: 2023-10-02}
 go_sandbox:
-  image: sha256:d2751757fe09b2f9c778960476cdf2091aa6e4bbe5a4655cc41db1ff83e441af
+  image: sha256:311029abdc3c71e3244b1ed79914ef4279b933a4198c3aacb2e81db50674e41e
   go: 1.27.5
   memory: 2g
   cpus: "1"

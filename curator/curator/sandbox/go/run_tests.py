@@ -156,12 +156,21 @@ def outcome_of(code, output, name):
     return "failed", None, last_message(output)
 
 
-def tree_path(name, names):
-    """A profile's file, named by import path, as a path in the tree, or None when no module of the repository holds it."""
+def replaced(document, module, names):
+    """The modules of the repository a build in one of them takes from the tree: itself, and each that its go.mod
+    replaces with a directory. Any other comes from the module cache as it was published, with other lines."""
+    targets = {os.path.normpath(os.path.join(module or ".", found["New"]["Path"])) for found in document.get("Replace") or [] if "Version" not in found["New"]}
+    return {directory for directory in names if directory == module or os.path.normpath(directory or ".") in targets}
+
+
+def tree_path(name, names, local):
+    """A profile's file, named by import path, as a path in the tree, or None when it was not built from the tree."""
     holding = [(module, directory) for directory, module in names.items() if name.startswith(f"{module}/")]
     if not holding:
         return None
     module, directory = max(holding, key=lambda item: len(item[0]))
+    if directory not in local:
+        return None
     return os.path.normpath(os.path.join(directory, name[len(module) + 1:]))
 
 
@@ -175,14 +184,14 @@ def ranges_of(lines):
     return found
 
 
-def covered(profile, names, tree):
+def covered(profile, names, local, tree):
     """The lines of code each covered block spans, by path, without blank lines and lines that hold only a comment."""
     lines = {}
     for entry in profile.splitlines():
         found = PROFILE_LINE.match(entry)
         if found is None or found.group(4) == "0":
             continue
-        path = tree_path(found.group(1), names)
+        path = tree_path(found.group(1), names, local)
         if path is not None:
             lines.setdefault(path, set()).update(range(int(found.group(2)), int(found.group(3)) + 1))
     result = {}
@@ -228,8 +237,15 @@ def package_argument(package, module):
     return f"./{os.path.relpath(package or '.', module or '.')}"
 
 
+def local_modules(module, names):
+    code, output = finished(["go", "mod", "edit", "-json"], os.path.join(BUILD, "tree", module), environment(), GRACE_SECONDS)
+    if code != 0:
+        return {module}
+    return replaced(json.loads(output), module, names)
+
+
 def compiled(package, module, names, binary, deadline):
-    patterns = ",".join(f"{name}/..." for name in names.values())
+    patterns = ",".join(f"{names[directory]}/..." for directory in sorted(local_modules(module, names)))
     command = ["go", "test", "-c", "-vet=off", "-gcflags=-e", "-cover", f"-coverpkg={patterns}", "-o", binary, package_argument(package, module)]
     return finished(command, os.path.join(BUILD, "tree", module), environment(), deadline - time.monotonic())
 
@@ -238,7 +254,7 @@ def result(node, outcome, exception, detail, used):
     return {"node": node, "outcome": outcome, "exception": exception, "detail": detail, "used": used}
 
 
-def run_test(node, binary, names, test_seconds, deadline):
+def run_test(node, binary, names, local, test_seconds, deadline):
     path, test = node.split("::", 1)
     directory = os.path.join(BUILD, "tree", os.path.dirname(path))
     chosen = selector(directory, os.path.basename(path), test)
@@ -258,7 +274,7 @@ def run_test(node, binary, names, test_seconds, deadline):
         code, output = ran
         used = {}
         if os.path.exists(profile):
-            used = covered(read(profile), names, os.path.join(BUILD, "tree"))
+            used = covered(read(profile), names, local, os.path.join(BUILD, "tree"))
     return result(node, *outcome_of(code, output, name), used)
 
 
@@ -274,7 +290,8 @@ def package_results(package, nodes, request, built, binary, deadline):
         return [[result(node, *build_failure(node, broken, output, names), {}) for node in nodes]] * repeats
     if not os.path.exists(binary):
         return [[result(node, "absent", None, None, {}) for node in nodes]] * repeats
-    return [[run_test(node, binary, names, request["test_seconds"], deadline) for node in nodes] for _ in range(repeats)]
+    local = local_modules(module, names)
+    return [[run_test(node, binary, names, local, request["test_seconds"], deadline) for node in nodes] for _ in range(repeats)]
 
 
 def packages_of(request):
